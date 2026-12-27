@@ -13,22 +13,14 @@ namespace Humans.Google.Services;
 /// </summary>
 internal sealed class GoogleCaller(
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles,
     IPermissionService permissions,
     ITeamService teams,
     TeamResourceManagementOptions resourceOptions)
 {
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
-
-    public async Task<Guid> RequireUserIdAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
-
     public async Task<Guid> RequireAdminAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;
@@ -37,7 +29,7 @@ internal sealed class GoogleCaller(
     /// <summary>The caller, when they are <paramref name="targetUserId"/> or a Users Admin or Admin.</summary>
     public async Task<Guid> RequireSelfOrUsersAdminAsync(Guid targetUserId, CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (userId != targetUserId
             && !await roles.IsUserAdminAsync(userId, ct)
             && !await roles.HasActiveRoleAsync(userId, UsersRoles.UsersAdmin, ct))
@@ -49,12 +41,12 @@ internal sealed class GoogleCaller(
     /// Rights over a team's resources sit on its department, so a sub-team's coordinators do not pass.
     /// </summary>
     public async Task<bool> CanManageTeamResourcesAsync(TeamInfo team, CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && await ManagesAsync(userId, team.ParentTeamId ?? team.Id, ct);
+        caller.UserId is { } userId && await ManagesAsync(userId, team.ParentTeamId ?? team.Id, ct);
 
     /// <summary>The caller, when they manage <paramref name="teamId"/>'s resources.</summary>
     public async Task<Guid> RequireTeamResourcesManagerAsync(Guid teamId, CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         var team = await teams.GetTeamAsync(teamId, ct);
         if (!await ManagesAsync(userId, team?.ParentTeamId ?? teamId, ct))
             throw new AccessDeniedException("The caller may not manage this team's resources.");

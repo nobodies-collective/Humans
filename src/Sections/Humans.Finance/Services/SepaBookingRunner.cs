@@ -1,4 +1,7 @@
+using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
+using Humans.Finance.Contracts;
+using Humans.Finance.Domain;
 using Humans.Finance.Models;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -21,17 +24,28 @@ internal sealed class SepaBookingRunner(
         get { lock (_lock) return _run; }
     }
 
-    public bool TryBookTransfer(Guid transferId, string bankMovementId, int toleranceDays, Guid actorUserId) =>
-        TryStart("Booking one transfer",
+    public Task<bool> TryBookTransferAsync(Guid transferId, string bankMovementId, int toleranceDays, Guid actorUserId) =>
+        TryStartAsync("Booking one transfer", Service.SepaTransferSubjectType, transferId,
             s => s.BookSepaTransferAsync(transferId, bankMovementId, actorUserId, toleranceDays));
 
-    public bool TryBookFile(Guid fileId, string bankMovementId, int toleranceDays, Guid actorUserId) =>
-        TryStart("Booking a file against its one Sabadell line",
+    public Task<bool> TryBookFileAsync(Guid fileId, string bankMovementId, int toleranceDays, Guid actorUserId) =>
+        TryStartAsync("Booking a file against its one Sabadell line", nameof(SepaPayoutFile), fileId,
             s => s.BookSepaFileAsync(fileId, bankMovementId, actorUserId, toleranceDays));
 
-    public bool TryBookFileMatches(Guid fileId, int toleranceDays, Guid actorUserId) =>
-        TryStart("Booking a file's matched transfers",
+    public Task<bool> TryBookFileMatchesAsync(Guid fileId, int toleranceDays, Guid actorUserId) =>
+        TryStartAsync("Booking a file's matched transfers", nameof(SepaPayoutFile), fileId,
             s => s.BookSepaFileMatchesAsync(fileId, actorUserId, toleranceDays));
+
+    /// <summary>The run's own audit entries name the job, so the start names the person.</summary>
+    private async Task<bool> TryStartAsync(
+        string what, string subjectType, Guid subjectId, Func<IFinanceAdminService, Task<SepaBookingResult>> booking)
+    {
+        if (!TryStart(what, booking)) return false;
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IAuditLogService>()
+            .LogAsync(FinanceAuditActions.SepaBookingStarted, subjectType, subjectId, what);
+        return true;
+    }
 
     public bool TryStart(string what, Func<IFinanceAdminService, Task<SepaBookingResult>> booking)
     {

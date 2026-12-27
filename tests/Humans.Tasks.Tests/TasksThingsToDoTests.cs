@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
+using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using static Humans.Tasks.Tests.TaskTestKit;
@@ -37,7 +38,7 @@ public sealed class TasksThingsToDoTests
     {
         await RequestAsync(Production, "Bar");
         _kit.SignIn(_manager, [Production]);
-        _kit.State = Humans.Users.Contracts.UserState.Suspended;
+        _kit.State = UserState.Suspended;
         (await _kit.Service.GetMetersAsync(_manager)).Should().BeEmpty();
     }
 

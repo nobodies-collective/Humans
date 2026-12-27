@@ -22,7 +22,7 @@ internal sealed record LLMModelRow(
 /// The model families and effort levels an admin can pick on <c>/LLMs</c>, and the per-1M-token prices spend estimates
 /// use. When a new model ships, add its row and move <c>Current</c> to it: every default follows. Anthropic publishes no
 /// catalog or pricing API, so this is a code change. Cache writes are not priced: callers count them as input.
-/// Sources, as of 2026-12-07 (the weekly dependency job checks this file against them):
+/// Sources, as of 2026-12-27 (the weekly dependency job checks this file against them):
 /// https://platform.claude.com/docs/en/about-claude/models/overview,
 /// https://platform.claude.com/docs/en/about-claude/pricing,
 /// https://platform.claude.com/docs/en/build-with-claude/effort.
@@ -44,12 +44,14 @@ internal static class LLMModelCatalog
         new("claude-mythos-5-2", "mythos", "Claude Mythos 5.2", EffortLevels, "high", 8m, 40m, 0.20m, Current: true, Note: Limited),
         new("claude-mythos-5-1", "mythos", "Claude Mythos 5.1", EffortLevels, "high", 10m, 50m, 0.25m, Note: Limited),
         new("claude-mythos-5", "mythos", "Claude Mythos 5", EffortLevels, "high", 10m, 50m, 1.00m, Note: Limited),
-        new("claude-opus-5-5", "opus", "Claude Opus 5.5", EffortLevels, "medium", 4m, 20m, 0.20m, Current: true),
+        new("claude-opus-5-6", "opus", "Claude Opus 5.6", EffortLevels, "medium", 4m, 20m, 0.20m, Current: true),
+        new("claude-opus-5-5", "opus", "Claude Opus 5.5", EffortLevels, "medium", 4m, 20m, 0.20m),
         new("claude-opus-5", "opus", "Claude Opus 5", EffortLevels, "high", 5m, 25m, 0.50m),
         new("claude-opus-4-8", "opus", "Claude Opus 4.8", EffortLevels, "high", 5m, 25m, 0.50m),
         new("claude-opus-4-7", "opus", "Claude Opus 4.7", EffortLevels, "high", 5m, 25m, 0.50m),
         new("claude-opus-4-6", "opus", "Claude Opus 4.6", NoXhigh, "high", 5m, 25m, 0.50m),
-        new("claude-sonnet-5-5", "sonnet", "Claude Sonnet 5.5", EffortLevels, "high", 2m, 10m, 0.10m, Current: true),
+        new("claude-sonnet-5-6", "sonnet", "Claude Sonnet 5.6", EffortLevels, "medium", 2m, 10m, 0.10m, Current: true),
+        new("claude-sonnet-5-5", "sonnet", "Claude Sonnet 5.5", EffortLevels, "high", 2m, 10m, 0.10m),
         new("claude-sonnet-5", "sonnet", "Claude Sonnet 5", EffortLevels, "high", 2m, 10m, 0.20m),
         new("claude-sonnet-4-6", "sonnet", "Claude Sonnet 4.6", NoXhigh, "high", 3m, 15m, 0.30m),
         new("claude-haiku-5-5", "haiku", "Claude Haiku 5.5", EffortLevels, "medium", 0.10m, 0.50m, 0.01m, Current: true,
@@ -96,7 +98,7 @@ internal static class LLMModelCatalog
 
     /// <summary>
     /// A model id is a catalog id, optionally followed by an 8-digit snapshot date (<c>claude-opus-4-20250514</c>).
-    /// Anything else, such as a newer <c>claude-opus-5-6</c>, is unknown rather than priced as its neighbor.
+    /// Anything else, such as a newer <c>claude-opus-5-7</c>, is unknown rather than priced as its neighbor.
     /// </summary>
     internal static LLMModelPrice GetPrice(string model)
     {

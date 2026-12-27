@@ -1,6 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base.Demo;
-using Humans.Containers.Services.Demo;
 using Humans.Base.Enums;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
@@ -95,83 +93,6 @@ public sealed class ServiceImageTests
         return container;
     }
 
-    [HumansFact]
-    public async Task DemoInventory_InterruptedLedger_ReusesOwnedRows()
-    {
-        var unrelated = await SeedContainerAsync();
-        var secondCampId = Guid.NewGuid();
-        _camps.GetCampByIdAsync(secondCampId, Arg.Any<CancellationToken>())
-            .Returns(new CampInfo(secondCampId, "second-camp", string.Empty, string.Empty, false, 0, []));
-        var department = new TeamInfo(Guid.NewGuid(), "Gate (demo)", null, "gate-demo", true, false,
-            SystemTeamType.None, false, false, false, false, StartTime, []);
-        _teams.GetTeamAsync(department.Id, Arg.Any<CancellationToken>()).Returns(department);
-        _teams.GetTeamsWithParentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, TeamInfo> { [department.Id] = department });
-        var camps = new Dictionary<string, Guid>(StringComparer.Ordinal)
-        {
-            [$"camps:camp:{TestEvents.Event.Id:N}:ember"] = CampId,
-            [$"camps:camp:{TestEvents.Event.Id:N}:moon"] = secondCampId,
-        };
-        var teams = new Dictionary<string, Guid>(StringComparer.Ordinal) { [TeamsDemo.Teams[0].Key] = department.Id };
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var actor = Guid.NewGuid();
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(actor);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var prefix = call.Arg<string>();
-            IReadOnlyDictionary<string, Guid> rows = prefix.StartsWith("camps:", StringComparison.Ordinal) ? camps
-                : string.Equals(prefix, TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal) ? teams : made;
-            return Task.FromResult(rows);
-        });
-        var interrupt = true;
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
-                return existing;
-            if (!planned.TryGetValue(key, out var id))
-                planned[key] = id = Guid.NewGuid();
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
-            if (interrupt)
-            {
-                interrupt = false;
-                throw new IOException("Ledger update interrupted");
-            }
-            made[key] = created;
-            return created;
-        });
-        _caller.AsSystem("DemoWorldJob");
-        var story = new ContainersDemoStory(_sut, TestEvents.Settings());
-
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
-        interrupted.Should().BeOfType<IOException>();
-        await story.TellAsync(world, CancellationToken.None);
-        await story.TellAsync(world, CancellationToken.None);
-
-        var inventory = await _sut.GetAllAsync();
-        inventory.Select(container => container.Id).Should().BeEquivalentTo([unrelated.Id, .. made.Values]);
-        made.Should().HaveCount(3);
-        (await _sut.GetByCampAsync(CampId)).Should().HaveCount(2);
-        (await _sut.GetByCampAsync(secondCampId)).Should().ContainSingle();
-        inventory.Single(container => container.DepartmentId == department.Id).OwnerName.Should().Be(department.Name);
-        inventory.Where(container => made.Values.Contains(container.Id)).Should()
-            .OnlyContain(container => container.RegistrationNumber != null);
-        var audits = _auditLog.ReceivedCalls().Select(call => call.GetArguments()).ToList();
-        audits.Should().HaveCount(3, "retrying a recorded creation must not duplicate its audit");
-        audits.Should().OnlyContain(args => Equals(args[4], actor));
-
-        await _sut.DeleteAsync(made.Values.Last(), actor, CancellationToken.None);
-        await story.RetireAsync(world, CancellationToken.None);
-
-        (await _sut.GetAllAsync()).Should().ContainSingle().Which.Id.Should().Be(unrelated.Id);
-        await world.Received(3).MarkRetiredAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -242,7 +163,42 @@ public sealed class ServiceImageTests
         (await _sut.GetByCampAsync(CampId)).Should().BeEmpty();
         (await _sut.GetAllAsync()).Single().OwnerName.Should().Be("Site");
         await _auditLog.Received().LogAsync(ContainersAuditActions.ContainerUpdated, "Container", container.Id,
-            Arg.Is<string>(s => s.Contains("DP04") && s.Contains(CampId.ToString())), Arg.Any<Guid>(), department.Id, "Team");
+            Arg.Is<string>(s => s.Contains("DP04") && s.Contains(CampId.ToString())), department.Id, "Team");
+    }
+
+    [HumansTheory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public async Task UpdateAsync_IneligibleDepartment_Refuses(bool active, bool system, bool child)
+    {
+        var container = await SeedContainerAsync();
+        var team = new TeamInfo(Guid.NewGuid(), "Site", null, "site", active, system,
+            SystemTeamType.None, false, false, false, false, StartTime, [], child ? Guid.NewGuid() : null);
+        _teams.GetTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
+
+        var result = await _sut.UpdateAsync(container.Id, new ContainerData(null, "Tools", null)
+        { Inventory = new(team.Id, null) });
+
+        result.ErrorKey.Should().Be("Choose an active department.");
+        (await _sut.GetByIdAsync(container.Id))!.CampId.Should().Be(CampId);
+    }
+
+    [HumansTheory]
+    [InlineData("BB-73")]
+    [InlineData("BÑ73")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("bb01")]
+    public async Task UpdateAsync_UnusableNumber_ChangesNothing(string number)
+    {
+        await _sut.CreateAsync(new ContainerData(CampId, "One", null) { Inventory = new(null, "BB01") });
+        var second = (await _sut.CreateAsync(new ContainerData(CampId, "Two", null) { Inventory = new(null, "BB02") })).Value!;
+
+        var result = await _sut.UpdateAsync(second.Id, new ContainerData(CampId, "Renamed", null)
+        { Inventory = new(null, number) });
+
+        result.ErrorField.Should().Be(nameof(ContainerDto.RegistrationNumber));
+        (await _sut.GetByIdAsync(second.Id)).Should().BeEquivalentTo(second);
     }
 
     [HumansTheory]
@@ -266,7 +222,7 @@ public sealed class ServiceImageTests
         using var request = new CancellationTokenSource();
         var container = update ? await SeedContainerAsync(galleryImages: 1) : null;
         _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(async _ => await request.CancelAsync());
         var data = new ContainerData(CampId, "Completed", null, NewImages: FakeImages(1));
 
@@ -316,18 +272,6 @@ public sealed class ServiceImageTests
 
         refusal.ErrorKey.Should().Be("Containers_Error_TooManyImages");
         Localizer[refusal.ErrorKey!, refusal.ErrorArgs ?? []].Value.Should().Be("A container can have at most 5 images.");
-    }
-
-    [HumansFact]
-    public async Task CreateAsync_RejectsMoreThanFiveImages()
-    {
-        var act = async () => await _sut.CreateAsync(data: new ContainerData(
-            CampId: CampId,
-            Name: "Test",
-            Description: null,
-            NewImages: FakeImages(6)));
-
-        (await act()).ErrorKey.Should().Be("Containers_Error_TooManyImages");
     }
 
     [HumansFact]
@@ -433,7 +377,7 @@ public sealed class ServiceImageTests
         foreach (var key in attemptedKeys.Take(failedUpload - 1))
             await _fileStorage.Received(1).DeleteAsync(key, CancellationToken.None);
         await _auditLog.DidNotReceive().LogAsync(ContainersAuditActions.ContainerUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -463,7 +407,7 @@ public sealed class ServiceImageTests
             await _fileStorage.Received(1).DeleteAsync(key, CancellationToken.None);
         (await _sut.GetAllAsync()).Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(ContainersAuditActions.ContainerCreated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -570,7 +514,7 @@ public sealed class ServiceImageTests
         foreach (var path in paths)
             await _fileStorage.Received(1).DeleteAsync(path, CancellationToken.None);
         await _auditLog.Received(1).LogAsync(ContainersAuditActions.ContainerUpdated, Arg.Any<string>(), container.Id,
-            Arg.Any<string>(), Arg.Any<Guid>(), container.CampId, Arg.Any<string?>());
+            Arg.Any<string>(), container.CampId, Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -606,21 +550,6 @@ public sealed class ServiceImageTests
         legacy.SortOrder.Should().Be(int.MinValue);
         dto.Images.Where(image => image.Id != Guid.Empty).Select(image => image.SortOrder)
             .Should().BeEquivalentTo([0, 1]);
-    }
-
-    [HumansFact]
-    public async Task UpdateAsync_RemovingGuidEmpty_ClearsTheLegacyImage()
-    {
-        var container = await SeedContainerAsync(legacyImagePath: "uploads/containers/id/main-guid.jpg");
-
-        var updated = (await _sut.UpdateAsync(container.Id, new ContainerData(
-            CampId: container.CampId,
-            Name: container.Name,
-            Description: null,
-            RemoveImageIds: [Guid.Empty]))).Value!;
-
-        await _fileStorage.Received(1).DeleteAsync("uploads/containers/id/main-guid.jpg", Arg.Any<CancellationToken>());
-        updated.Images.Should().BeEmpty();
     }
 
     private static readonly Dictionary<string, Func<Service, Guid, Guid, Task>> ImageWriteOperations = new(StringComparer.Ordinal)
@@ -716,8 +645,7 @@ public sealed class ServiceImageTests
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(call => inner.DeleteAsync(container.Id, call.Arg<CancellationToken>()));
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>()).Returns(call => inner.UpsertPlacementAsync(call.Arg<ContainerPlacement>(), call.Arg<CancellationToken>()));
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-                Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
         Func<Task> action = () => ImageWriteOperations[operation](service, container.Id, images[0].Id);
@@ -733,25 +661,6 @@ public sealed class ServiceImageTests
         else
             files.Should().BeEquivalentTo(references);
         files.Should().Contain("uploads/containers/other.jpg");
-    }
-
-    [HumansFact]
-    public async Task DeleteAsync_DatabaseDeleteFails_KeepsImageFiles()
-    {
-        var container = await SeedContainerAsync(legacyImagePath: "uploads/containers/legacy.jpg");
-        var repo = Substitute.For<IContainerRepository>();
-        repo.GetByIdAsync(container.Id, Arg.Any<CancellationToken>()).Returns(container);
-        repo.GetImagesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
-        repo.GetPlacementsAsync(null, Arg.Any<CancellationToken>()).Returns([]);
-        var original = new IOException("Database delete failed");
-        repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(Task.FromException<IReadOnlyList<string>>(original));
-        var service = new Service(repo, _fileStorage, Substitute.For<ICampService>(), Substitute.For<ITeamService>(), TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
-
-        var act = () => service.DeleteAsync(container.Id);
-
-        var thrown = await act.Should().ThrowAsync<IOException>();
-        thrown.Which.Should().BeSameAs(original);
-        await _fileStorage.DidNotReceiveWithAnyArgs().DeleteAsync(default!);
     }
 
     [HumansFact]
@@ -795,7 +704,7 @@ public sealed class ServiceImageTests
         metadataDeletedBeforeCleanup.Should().BeTrue();
         auditedBeforeCleanup.Should().BeTrue();
         await _auditLog.Received(1).LogAsync(ContainersAuditActions.ContainerDeleted, ContainersAuditSubjectTypes.Container, container.Id,
-            Arg.Any<string>(), actorId, CampId, ContainersAuditSubjectTypes.Camp);
+            Arg.Any<string>(), CampId, ContainersAuditSubjectTypes.Camp);
         _logger.ReceivedCalls().Where(call =>
             call.GetArguments()[0] is Microsoft.Extensions.Logging.LogLevel level && level == Microsoft.Extensions.Logging.LogLevel.Error
             && ReferenceEquals(call.GetArguments()[3], cleanupFailure)).Should().ContainSingle();

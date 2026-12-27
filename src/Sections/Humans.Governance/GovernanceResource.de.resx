@@ -53,10 +53,10 @@
     <value>Noch nicht beworben</value>
   </data>
   <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Asociados sind die formellen stimmberechtigten Mitglieder von Nobodies Collective. Als Asociado können Sie an Mitgliederversammlungen teilnehmen, über kollektive Entscheidungen abstimmen und an Wahlen teilnehmen.</value>
+    <value>Asociados sind die formellen stimmberechtigten Mitglieder von Nobodies Collective. Als Asociado kannst du an Mitgliederversammlungen teilnehmen, über kollektive Entscheidungen abstimmen und an Wahlen teilnehmen.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
-    <value>Dies ist freiwillig. Die meisten humans müssen keine Asociados werden. Sie haben bereits Zugang zu Ressourcen, sobald Sie Ihr Profil und Ihre Einwilligungen abgeschlossen haben.</value>
+    <value>Dies ist freiwillig. Die meisten humans müssen keine Asociados werden. Du hast bereits Zugang zu Ressourcen, sobald du dein Profil und deine Einwilligungen abgeschlossen hast.</value>
   </data>
   <data name="Governance_ApplyButton" xml:space="preserve">
     <value>Als Asociado bewerben</value>
@@ -68,7 +68,7 @@
     <value>Als Asociado bewerben</value>
   </data>
   <data name="Governance_YourApplication" xml:space="preserve">
-    <value>Ihr Antrag</value>
+    <value>Dein Antrag</value>
   </data>
   <data name="Governance_Submitted" xml:space="preserve">
     <value>Eingereicht</value>
@@ -77,13 +77,13 @@
     <value>Abgeschlossen</value>
   </data>
   <data name="Governance_UnderReviewMessage" xml:space="preserve">
-    <value>Ihr Antrag wird geprüft. Wir benachrichtigen Sie per E-Mail, sobald eine Entscheidung getroffen wurde.</value>
+    <value>Dein Antrag wird geprüft. Wir benachrichtigen dich per E-Mail, sobald eine Entscheidung getroffen wurde.</value>
   </data>
   <data name="Governance_ApprovedMessageColaborador" xml:space="preserve">
-    <value>Sie sind ein/e genehmigte/r Colaborador/a von Nobodies Collective.</value>
+    <value>Du bist ein/e genehmigte/r Colaborador/a von Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Willkommen! Sie sind jetzt Asociado/a von Nobodies Collective.</value>
+    <value>Willkommen. Du bist jetzt Asociado/a von Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Kategorie</value>
@@ -92,7 +92,7 @@
     <value>Amtszeit endet</value>
   </data>
   <data name="Governance_RejectedMessage" xml:space="preserve">
-    <value>Ihr Antrag wurde nicht genehmigt. Bei Fragen wenden Sie sich an den Vorstand.</value>
+    <value>Dein Antrag wurde nicht genehmigt. Bei Fragen wende dich an den Vorstand.</value>
   </data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve">
     <value>Was ist ein Asociado?</value>
@@ -101,7 +101,7 @@
     <value>Asociados sind die formellen stimmberechtigten Mitglieder des Vereins nach spanischem Recht.</value>
   </data>
   <data name="Governance_AsociadoCanDo" xml:space="preserve">
-    <value>Als Asociado können Sie:</value>
+    <value>Als Asociado kannst du:</value>
   </data>
   <data name="Governance_AttendAssemblies" xml:space="preserve">
     <value>An Mitgliederversammlungen teilnehmen</value>
@@ -125,13 +125,13 @@
     <value>Meta-Freiwillige und Team Leads</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Langfristig engagierte Community-Mitglieder</value>
+    <value>Humans, die sich langfristig für die Community engagieren</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>Der Vorstand prüft Anträge auf Grundlage des Community-Engagements und der Übereinstimmung mit der Mission des Kollektivs.</value>
   </data>
   <data name="Governance_NoteNotRequired" xml:space="preserve">
-    <value>Hinweis: Sie müssen kein Asociado sein, um auf Ressourcen zuzugreifen oder an Veranstaltungen teilzunehmen.</value>
+    <value>Hinweis: Du musst kein Asociado sein, um auf Ressourcen zuzugreifen oder an Veranstaltungen teilzunehmen.</value>
   </data>
   <data name="Governance_Statutes" xml:space="preserve">
     <value>Satzung</value>
@@ -153,16 +153,16 @@
     <value>Colaboradores und Asociados übernehmen Governance-Verantwortung. Wähle die Kategorie, die am besten zu deinem Engagement passt.</value>
   </data>
   <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve">
-    <value>Teilen Sie Ihre Motivation für den Beitritt mit...</value>
+    <value>Teile deine Motivation für den Beitritt mit...</value>
   </data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve">
-    <value>Mindestens 50 Zeichen. Erzählen Sie uns von sich und warum Sie Teil des Kollektivs werden möchten.</value>
+    <value>Mindestens 50 Zeichen. Erzähle uns von dir und warum du Teil des Kollektivs werden möchtest.</value>
   </data>
   <data name="Governance_Create_AdditionalInfoPlaceholder" xml:space="preserve">
-    <value>Weitere Informationen, die Sie teilen möchten...</value>
+    <value>Weitere Informationen, die du teilen möchtest...</value>
   </data>
   <data name="Governance_Create_AdditionalInfoHelp" xml:space="preserve">
-    <value>Optional. Geben Sie relevante Fähigkeiten, Erfahrungen oder an, wie Sie von uns erfahren haben.</value>
+    <value>Optional. Nenne relevante Fähigkeiten und Erfahrungen oder beschreibe, wie du von uns erfahren hast.</value>
   </data>
   <data name="Governance_Create_ConfirmAccuracy" xml:space="preserve">
     <value>Ich bestätige, dass alle in diesem Antrag gemachten Angaben korrekt und wahrheitsgemäß sind.</value>
@@ -180,16 +180,16 @@
     <value>Was passiert als Nächstes?</value>
   </data>
   <data name="Governance_Create_Step1" xml:space="preserve">
-    <value>Ihr Antrag wird vom Vorstand geprüft</value>
+    <value>Dein Antrag wird vom Vorstand geprüft</value>
   </data>
   <data name="Governance_Create_Step2" xml:space="preserve">
     <value>Der Vorstand berücksichtigt Community-Engagement und Eignung</value>
   </data>
   <data name="Governance_Create_Step3" xml:space="preserve">
-    <value>Möglicherweise kontaktieren wir Sie für weitere Informationen</value>
+    <value>Möglicherweise kontaktieren wir dich für weitere Informationen</value>
   </data>
   <data name="Governance_Create_Step4" xml:space="preserve">
-    <value>Sie erhalten eine E-Mail, sobald eine Entscheidung getroffen wurde</value>
+    <value>Du erhältst eine E-Mail, sobald eine Entscheidung getroffen wurde</value>
   </data>
   <data name="Governance_ApplicationDetail_Details" xml:space="preserve">
     <value>Details</value>
@@ -201,7 +201,7 @@
     <value>Geprüft von</value>
   </data>
   <data name="Governance_ApplicationDetail_YourMotivation" xml:space="preserve">
-    <value>Ihre Motivation</value>
+    <value>Deine Motivation</value>
   </data>
   <data name="Governance_ApplicationDetail_AdditionalInfo" xml:space="preserve">
     <value>Zusätzliche Informationen</value>
@@ -213,10 +213,10 @@
     <value>Antrag zurückziehen</value>
   </data>
   <data name="Governance_ApplicationDetail_WithdrawDescription" xml:space="preserve">
-    <value>Wenn Sie den Antrag nicht mehr fortführen möchten, können Sie ihn zurückziehen.</value>
+    <value>Wenn du den Antrag nicht mehr fortführen möchtest, kannst du ihn zurückziehen.</value>
   </data>
   <data name="Governance_ApplicationDetail_WithdrawConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie diesen Antrag zurückziehen möchten?</value>
+    <value>Bist du sicher, dass du diesen Antrag zurückziehen möchtest?</value>
   </data>
   <data name="Governance_ApplicationDetail_WithdrawButton" xml:space="preserve">
     <value>Antrag zurückziehen</value>
@@ -268,9 +268,6 @@
   </data>
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Stimme</value>
-  </data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve">
-    <value>Notiz</value>
   </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Datum</value>
@@ -361,12 +358,6 @@
   </data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Geschlossen {0}</value>
-  </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Du stehst auf der offiziellen Wählerliste.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Du stehst auf der indikativen Wählerliste.</value>
   </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>Nicht auf der Wählerliste</value>
@@ -555,26 +546,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Ergebnisse</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Angenommener offizieller Text</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Zur Abstimmung gestellter offizieller Text</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Offizielles Ergebnis</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Indikatives Ergebnis (zählt nicht zum offiziellen Ergebnis)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Erforderliche Mehrheit</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Einfache Mehrheit</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Zweidrittelmehrheit</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Ergebnis</value>
@@ -597,24 +573,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Sofortige Stichwahl</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Runden</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>Keine Runde gezählt: Niemand hat eine Rangfolge abgegeben.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Runde</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Erschöpfte Stimmen</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Ausgeschieden: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Gewinner: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Gleichstände beim Ausscheiden werden zuerst durch die wenigsten Stimmen in der Vorrunde, dann durch die Reihenfolge der Optionen bei der Erstellung entschieden.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Keine Option erreichte eine Mehrheit der verbliebenen Stimmzettel.</value>
@@ -628,26 +591,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Runde {0}: {1} Optionen gleichauf für das Ausscheiden; entschieden nach der angelegten Reihenfolge der Optionen.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Hinweise zum Stichentscheid</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Protokolltext</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Markiere und kopiere diesen Text für das Protokoll.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Vorzeitige Einblicke</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Niemand hat sich das Ergebnis vor dem Abschluss angesehen.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Eingesehen von</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Wann</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Abstimmung</value>
@@ -664,9 +609,6 @@
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Gewinner</value>
   </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>CSV herunterladen</value>
-  </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Jede Option braucht einen eigenen Rang. Zwei Optionen haben denselben, deshalb wurde die Stimme nicht erfasst.</value>
   </data>
@@ -677,12 +619,12 @@
     <value>Weitere Angaben (optional)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Willkommen im Verein!</value>
+    <value>Willkommen im Verein</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Dein Antrag wurde genehmigt!&lt;/h2&gt;
+    <value>&lt;h2&gt;Dein Antrag wurde genehmigt&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
-&lt;p&gt;Wir freuen uns, dir mitteilen zu können, dass dein {1}-Antrag genehmigt wurde. Willkommen im Verein!&lt;/p&gt;
+&lt;p&gt;Wir freuen uns, dir mitteilen zu können, dass dein {1}-Antrag genehmigt wurde. Willkommen im Verein.&lt;/p&gt;
 &lt;p&gt;Du kannst jetzt auf dein Profil zugreifen und Teams erkunden:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Dein Profil ansehen&lt;/a&gt;&lt;/li&gt;
@@ -690,11 +632,11 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Rechtliche Dokumente prüfen&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Bei Fragen zögere nicht, uns zu kontaktieren.&lt;/p&gt;
-&lt;p&gt;Willkommen!&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
+&lt;p&gt;Herzlich willkommen,&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
-    <value>Bezüglich Ihres Mitgliedschaftsantrags</value>
+    <value>Bezüglich deines Mitgliedschaftsantrags</value>
   </data>
   <data name="Governance_Email_ApplicationRejected_Body" xml:space="preserve">
     <value>&lt;h2&gt;Aktualisierung zum Antrag&lt;/h2&gt;
@@ -713,10 +655,10 @@
     <value>&lt;h2&gt;Verlängerung der Amtszeit&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 &lt;p&gt;Deine &lt;strong&gt;{1}&lt;/strong&gt;-Amtszeit läuft am &lt;strong&gt;{2}&lt;/strong&gt; ab.&lt;/p&gt;
-&lt;p&gt;Wenn du als {1} weitermachen möchtest, reiche bitte vor Ablauf einen Verlängerungsantrag ein.&lt;/p&gt;
+&lt;p&gt;Wenn du als {1} weitermachen möchtest, reiche vor Ablauf einen Verlängerungsantrag ein.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Verlängerungsantrag einreichen&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Ohne Verlängerung bleibst du ein aktiver Human, hast aber keinen {1}-Zugang mehr.&lt;/p&gt;
-&lt;p&gt;Vielen Dank für dein Engagement!&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
+&lt;p&gt;Vielen Dank für dein Engagement,&lt;br/&gt;Das Humans-Team&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Abstimmung abgesagt: {0}</value><comment>{0} = vote title</comment></data>
@@ -731,14 +673,13 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Dein Antrag auf {0} wurde genehmigt</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Herzlichen Glückwunsch! Dein Antrag auf {0} wurde genehmigt.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Herzlichen Glückwunsch, dein Antrag auf {0} wurde genehmigt.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Dein Antrag auf {0} wurde nicht genehmigt</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Dein Antrag auf {0} wurde nicht genehmigt.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Antrag ansehen</value></data>
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Deine Amtszeit als {0} endet am {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Stelle einen Verlängerungsantrag, um deine Mitgliedschaftskategorie zu behalten.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Verlängern →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>Die Notiz darf höchstens 4000 Zeichen enthalten. Deine Stimme wurde nicht geändert.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>Die Entscheidungsnotiz darf höchstens 4000 Zeichen enthalten. Der Antrag wurde nicht abgeschlossen.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Zum Ablehnen eines Antrags ist eine Entscheidungsnotiz erforderlich. Der Antrag wurde nicht abgeschlossen.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Vorstandsmitglieder</value></data>
@@ -813,25 +754,25 @@
     <value>Beschreibe dein Verständnis der Asociado-Rolle.</value>
   </data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve">
-    <value>Sie haben bereits einen ausstehenden Antrag.</value>
+    <value>Du hast bereits einen ausstehenden Antrag.</value>
   </data>
   <data name="Governance_Application_InvalidTier" xml:space="preserve">
-    <value>Wählen Sie Colaborador oder Asociado für Ihren Antrag.</value>
+    <value>Wähle Colaborador oder Asociado für deinen Antrag.</value>
   </data>
   <data name="Governance_Application_ConfirmAccuracy" xml:space="preserve">
-    <value>Sie müssen die Richtigkeit Ihrer Angaben bestätigen.</value>
+    <value>Du musst die Richtigkeit deiner Angaben bestätigen.</value>
   </data>
   <data name="Governance_Application_Submitted" xml:space="preserve">
-    <value>Ihr Antrag wurde eingereicht.</value>
+    <value>Dein Antrag wurde eingereicht.</value>
   </data>
   <data name="Governance_Application_SubmitError" xml:space="preserve">
-    <value>Beim Einreichen Ihres Antrags ist ein Fehler aufgetreten. Versuchen Sie es erneut.</value>
+    <value>Beim Einreichen deines Antrags ist ein Fehler aufgetreten. Versuche es erneut.</value>
   </data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve">
     <value>Dieser Antrag kann nicht zurückgezogen werden.</value>
   </data>
   <data name="Governance_Application_Withdrawn" xml:space="preserve">
-    <value>Ihr Antrag wurde zurückgezogen.</value>
+    <value>Dein Antrag wurde zurückgezogen.</value>
   </data>
   <data name="Governance_Application_MotivationLength" xml:space="preserve"><value>Die Motivation muss zwischen 50 und 2000 Zeichen enthalten.</value></data>
   <data name="Governance_Application_AdditionalInfoTooLong" xml:space="preserve"><value>Zusätzliche Informationen dürfen höchstens 1000 Zeichen enthalten.</value></data>
@@ -1038,9 +979,6 @@
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Antragsmotivation</value>
   </data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
-    <value>Optionale Notizen...</value>
-  </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Die Abstimmung läuft</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Jetzt abstimmen</value></data>
   <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Deine Stimmen ansehen</value></data>
@@ -1115,7 +1053,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Stimme ab</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>Stimmberechtigte</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Status als {0} verlängern</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>Mitglieder vor der Verlängerung</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>Humans vor der Verlängerung</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>Das Colaborador-/Asociado-Abzeichen neben dem Namen im Dashboard. Ein Vorstandssitz hat Vorrang. Volunteers ohne Vorstandssitz haben kein Abzeichen, daher kann dieses Beispiel leer bleiben.</value>
   </data>

@@ -111,12 +111,18 @@ internal sealed class SurveyRepository(IDbContextFactory<SurveysDbContext> facto
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, int>> GetInvitedCountsBySurveyAsync(CancellationToken ct = default)
+    public Task<IReadOnlyDictionary<Guid, int>> GetInvitedCountsBySurveyAsync(CancellationToken ct = default) =>
+        CountSentInvitationsAsync(completedOnly: false, ct);
+
+    public Task<IReadOnlyDictionary<Guid, int>> GetCompletedInvitationCountsAsync(CancellationToken ct = default) =>
+        CountSentInvitationsAsync(completedOnly: true, ct);
+
+    private async Task<IReadOnlyDictionary<Guid, int>> CountSentInvitationsAsync(bool completedOnly, CancellationToken ct)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var rows = await ctx.SurveyInvitations
             .AsNoTracking()
-            .Where(i => i.SentAt != null)
+            .Where(i => i.SentAt != null && (!completedOnly || i.Completed))
             .GroupBy(i => i.SurveyId)
             .Select(g => new { SurveyId = g.Key, Count = g.Count() })
             .ToListAsync(ct);

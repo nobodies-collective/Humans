@@ -8,18 +8,30 @@ namespace Humans.Governance.Services;
 /// <summary>
 /// Holds each looked-up member's tier, Volunteer included, which the tier pill reads on each render. Writers
 /// of <c>membership_tiers</c> (the expiry job, approvals, merges) call <see cref="TrackedCache{TKey,TValue}.Clear"/>.
+/// Terms end with the UTC day, so the cache starts empty each day.
 /// The full tier list and term reads go to the database: they are rare, and term reads are date-dependent.
 /// </summary>
 internal sealed class CachingGovernanceService(
     IServiceScopeFactory scopeFactory,
+    IClock clock,
     ILogger<CachingGovernanceService> logger)
     : TrackedCache<Guid, MembershipTier>("Governance.MembershipTiers", warmOnStartup: false, logger),
       IGovernanceService
 {
     public const string InnerServiceKey = "governance-inner";
 
-    public async Task<MembershipTier> GetMembershipTierAsync(Guid userId, CancellationToken ct = default) =>
-        await GetAsync(userId, ct);
+    private LocalDate _day;
+
+    public async Task<MembershipTier> GetMembershipTierAsync(Guid userId, CancellationToken ct = default)
+    {
+        var today = clock.GetCurrentInstant().InUtc().Date;
+        if (today != _day)
+        {
+            _day = today;
+            Clear();
+        }
+        return await GetAsync(userId, ct);
+    }
 
     protected override async ValueTask<MembershipTier> LoadRowAsync(Guid key, CancellationToken ct) =>
         await WithInnerAsync(inner => inner.GetMembershipTierAsync(key, ct));

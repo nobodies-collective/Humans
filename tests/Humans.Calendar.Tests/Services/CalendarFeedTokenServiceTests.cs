@@ -45,7 +45,6 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         audit[2].Should().Be(_user);
         audit[0].Should().Be(CalendarAuditActions.CalendarFeedTokenCreated);
         audit[3].Should().Be("Personal calendar feed token created");
-        audit[4].Should().Be(_user);
         audit[3]!.ToString().Should().NotContain(first.ToString());
     }
 
@@ -80,7 +79,6 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         audit[2].Should().Be(_user);
         audit[0].Should().Be(CalendarAuditActions.CalendarFeedTokenRotated);
         audit[3].Should().Be("Personal calendar feed token rotated");
-        audit[4].Should().Be(_user);
         audit[3]!.ToString().Should().NotContain(original.ToString()).And.NotContain(rotated.ToString());
         (await _sut.GetAsync(_user)).Should().Be(rotated);
         (await _db.CalendarFeedTokens.CountAsync(t => t.UserId == _user)).Should().Be(1);

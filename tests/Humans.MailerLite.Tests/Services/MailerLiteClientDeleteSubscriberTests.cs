@@ -2,7 +2,11 @@ using System.Net;
 using System.Text;
 using Xunit;
 using AwesomeAssertions;
+using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.MailerLite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Humans.MailerLite.Tests.Services;
 
@@ -119,7 +123,7 @@ public class MailerLiteClientDeleteSubscriberTests
             + summary.BouncedCount + summary.JunkCount).Should().Be(0);
         (await SnapshotEmailsAsync(client)).Should().Contain(Erased);
         var warning = logger.Entries.Should().ContainSingle().Subject;
-        warning.Level.Should().Be(Microsoft.Extensions.Logging.LogLevel.Warning);
+        warning.Level.Should().Be(LogLevel.Warning);
         warning.Message.Should().Contain("future-status");
         warning.Exception.Should().BeNull();
     }
@@ -140,6 +144,39 @@ public class MailerLiteClientDeleteSubscriberTests
         (await client.GetAccountSummaryAsync()).Should().Be(before);
     }
 
+    /// <summary>Production is debugged from these lines, so they carry the whole URL, address included.</summary>
+    [HumansTheory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task DeleteSubscriberAsync_FailedLookup_LogsWholeUrl(HttpStatusCode lookup)
+    {
+        var log = new CapturingLogger<MailerLiteClient>();
+        var services = new ServiceCollection();
+        new Section().Register(services, new ConfigurationBuilder().Build());
+        services.Configure<MailerLiteOptions>(o => o.ApiKey = "test-key");
+        services.AddSingleton<NodaTime.IClock>(NodaTime.SystemClock.Instance);
+        services.AddLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new OneLogProvider(log)));
+        services.AddHttpClient(MailerLiteClient.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new DeleteHandler(HttpStatusCode.OK) { LookupStatus = lookup });
+        await using var provider = services.BuildServiceProvider();
+
+        _ = await Record.ExceptionAsync(() => provider.GetRequiredService<IMailerLiteService>().DeleteSubscriberAsync(Erased));
+
+        var url = "/api/subscribers/" + Uri.EscapeDataString(Erased);
+        log.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.EndsWith($"{(int)lookup}: GET {url}"));
+        log.Entries.Should().Contain(e => e.Message.StartsWith("Sending HTTP request GET") && e.Message.Contains("erased"),
+            "the framework's own request log stays on");
+    }
+
+    private sealed class OneLogProvider(ILogger log) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => log;
+
+        public void Dispose()
+        {
+        }
+    }
+
     private static async Task DrainAsync(MailerLiteClient client)
     {
         (await SnapshotEmailsAsync(client)).Should().Contain(Erased, "the snapshot must be warm first");
@@ -153,7 +190,7 @@ public class MailerLiteClientDeleteSubscriberTests
         return emails;
     }
 
-    private static MailerLiteClient BuildClient(HttpMessageHandler handler, Microsoft.Extensions.Logging.ILogger<MailerLiteClient>? logger = null) =>
+    private static MailerLiteClient BuildClient(HttpMessageHandler handler, ILogger<MailerLiteClient>? logger = null) =>
         new(new StubHttpClientFactory(handler), NodaTime.SystemClock.Instance,
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<MailerLiteClient>.Instance);
 

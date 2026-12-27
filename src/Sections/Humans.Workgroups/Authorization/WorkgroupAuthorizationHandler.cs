@@ -2,11 +2,10 @@ using Humans.Base.Extensions;
 using Humans.Base.Constants;
 using Humans.Workgroups.Services;
 using Microsoft.AspNetCore.Authorization;
-using Humans.Users.Contracts;
 
 namespace Humans.Workgroups.Authorization;
 
-internal sealed class WorkgroupAuthorizationHandler(IUserService users)
+internal sealed class WorkgroupAuthorizationHandler
     : AuthorizationHandler<WorkgroupOperationRequirement, WorkgroupInfo>
 {
     protected override async Task HandleRequirementAsync(
@@ -41,10 +40,9 @@ internal sealed class WorkgroupAuthorizationHandler(IUserService users)
         }
 
         if (context.User.GetUserId() is not { } userId) return;
-        var user = await users.GetUserInfoAsync(userId);
-        if (user is not null && (requirement == WorkgroupOperationRequirement.ManageMembership
-                ? resource.IsCoordinator(user.Id)
-                : resource.IsMember(user.Id)))
+        if (requirement == WorkgroupOperationRequirement.ManageMembership
+                ? resource.IsCoordinator(userId)
+                : resource.IsMember(userId))
             context.Succeed(requirement);
     }
 }

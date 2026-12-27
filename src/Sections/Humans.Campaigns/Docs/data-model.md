@@ -39,6 +39,7 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 | Code | string | The code value (unique per campaign) |
 | ImportOrder | int | Import sequence within the campaign; codes are handed out in this order |
 | ImportedAt | Instant | When imported |
+| SpentAt | Instant? | When its grant was deleted; a spent code is never handed out again |
 
 **Index:** unique `(CampaignId, Code)`.
 
@@ -50,12 +51,12 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 |----------|------|---------|
 | Id | Guid | PK |
 | CampaignId | Guid | FK → Campaign |
-| CampaignCodeId | Guid | FK → CampaignCode (unique — one grant per code) |
+| CampaignCodeId | Guid | FK → CampaignCode |
 | UserId | Guid | The human who holds the code |
 | AssignedAt | Instant | When assigned |
 | LatestEmailStatus | EmailOutboxStatus? | Not written; old grants' last status, included in the data export. Kept until a drop is approved |
 | LatestEmailAt | Instant? | Not written or read. Kept until a drop is approved |
-| RedeemedAt | Instant? | Not written; when an old grant was redeemed. Null means no redemption was recorded |
+| RedeemedAt | Instant? | Not written; when an old grant was redeemed, if recorded |
 
 **Indexes:** unique `CampaignCodeId` (one grant per code); unique `(CampaignId, UserId)` (one grant per human per campaign); `UserId`.
 

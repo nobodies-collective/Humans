@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Humans.Agent.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Web.Extensions;
+using Xunit;
 
 namespace Humans.Web.Tests.Sections;
 
@@ -27,7 +28,7 @@ public class SectionCatalogTests
         SectionCatalogBuilder.Build(Shipped(), annotators, NoneUnmet);
 
     [HumansFact]
-    public void Catalog_Describes_Every_Shipped_Section()
+    public void Build_ShippedSections_DescribesEach()
     {
         var catalog = Build();
 
@@ -36,14 +37,14 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void A_Table_Owning_Section_Reports_Its_Context()
+    public void Build_TableOwningSection_ListsItsDbContext()
     {
         Build().Sections.Single(s => string.Equals(s.Name, "Issues", StringComparison.Ordinal))
             .DbContexts.Should().Contain("IssuesDbContext");
     }
 
     [HumansFact]
-    public void Section_Facts_Are_Derived_From_The_Assembly_Not_Declared()
+    public void Build_SectionFacts_ComeFromTheAssembly()
     {
         var issues = Build().Sections.Single(s => string.Equals(s.Name, "Issues", StringComparison.Ordinal));
 
@@ -58,7 +59,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void Catalog_Resource_Types_Are_The_Ones_The_Boot_Diagnostic_Checks()
+    public void Build_ResourceTypes_MatchTheParityTests()
     {
         // /Development/Translations reads its set list from the catalog; it must not drift from the parity tests' list.
         Build().Sections.Where(s => s.IsActive && s.ResourceType is not null).Select(s => s.ResourceType)
@@ -66,7 +67,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void An_Annotation_Lands_On_Its_Section_Whatever_Its_Casing()
+    public void Build_AnnotationCasingDiffers_StillMatchesSection()
     {
         var catalog = Build(new Annotator(new SectionAnnotation("iSsUeS", "Guide page", "/Guide/Issues")));
 
@@ -76,7 +77,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void An_Annotation_Naming_No_Section_Is_Surfaced_Not_Dropped()
+    public void Build_AnnotationForUnknownSection_IsListedUnmatched()
     {
         var catalog = Build(new Annotator(
             new SectionAnnotation("Profiles", "Issue queue", "UsersAdmin"),
@@ -88,7 +89,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void TryResolve_Canonicalizes_Casing_And_Rejects_What_Is_Not_A_Section()
+    public void TryResolve_AnyCasing_ReturnsCanonicalName()
     {
         var catalog = Build();
 
@@ -96,10 +97,14 @@ public class SectionCatalogTests
         canonical.Should().Be("Issues");
 
         catalog.TryResolve("  Issues  ", out _).Should().BeTrue();
-        catalog.TryResolve("NotASection", out _).Should().BeFalse();
-        catalog.TryResolve(null, out _).Should().BeFalse();
-        catalog.TryResolve("   ", out _).Should().BeFalse();
     }
+
+    [HumansTheory]
+    [InlineData("NotASection")]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void TryResolve_NotASection_Fails(string? name) =>
+        Build().TryResolve(name, out _).Should().BeFalse();
 
     [HumansFact]
     public void AgentDocKeys_EachNameARealSection()
@@ -113,7 +118,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void The_Real_Contributions_Are_Discovered()
+    public void Build_RealAnnotators_AreDiscovered()
     {
         var annotators = SectionDiscoveryExtensions.DiscoverImplementations<ISectionAnnotations>();
 
@@ -127,7 +132,7 @@ public class SectionCatalogTests
     }
 
     [HumansFact]
-    public void An_Unmet_Dependency_Is_Published_On_The_Section_It_Names()
+    public void Build_UnmetDependency_ShowsOnNamedSection()
     {
         var target = Shipped()[0].Name;
         var unmet = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)

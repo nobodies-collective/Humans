@@ -31,7 +31,7 @@ Mailing List decides who belongs on which mailing list. It works out groups of h
 
 | Actor | Capabilities |
 |-------|--------------|
-| Admin | See the overview of accounts by profile and ticket, for all time or one year of ticket purchases |
+| Admin | See the overview of accounts by profile and ticket, for all time or one event's tickets |
 
 ## Negative Access Rules
 

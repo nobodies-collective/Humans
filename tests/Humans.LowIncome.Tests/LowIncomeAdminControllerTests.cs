@@ -40,7 +40,7 @@ public sealed class LowIncomeAdminControllerTests
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, _actor.ToString())], "test")),
         };
-        var service = new LowIncomeService(_grants, new FakeCurrentUserContext().AsUser(_actor), _users, _roles);
+        var service = new LowIncomeService(_grants, new FakeCurrentUserContext().AsUser(_actor), _roles);
         return new LowIncomeAdminController(service, _users, _logger)
         {
             ControllerContext = new ControllerContext { HttpContext = http },

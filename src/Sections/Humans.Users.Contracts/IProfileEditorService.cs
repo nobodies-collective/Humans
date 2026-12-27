@@ -1,7 +1,8 @@
+using Humans.Base.Interfaces;
 
 namespace Humans.Users.Contracts;
 
-public interface IProfileEditorService
+public interface IProfileEditorService : IApplicationService
 {
     /// <summary>
     /// Backstops the cross-field rules (a CV payload needs entries or <c>NoPriorBurnExperience</c>) with a refusal

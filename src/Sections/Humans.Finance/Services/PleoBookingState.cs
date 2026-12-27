@@ -1,3 +1,5 @@
+using Humans.Audit.Contracts;
+using Humans.Finance.Contracts;
 using Humans.Base.Authorization;
 using Humans.Finance.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +25,7 @@ internal sealed class PleoBookingState
 
 /// <summary>Runs a Pleo run off the request, so it survives the page being left. One at a time, of any kind: a second
 /// start while one is going is refused here, and <see cref="PleoBooking"/>'s own gate refuses any other caller. The run
-/// is the system caller; the admin who started it travels as data.</summary>
+/// is the system caller; an audit entry names the admin who started it.</summary>
 internal sealed class PleoBookingRunner(
     IServiceScopeFactory scopes, ISystemCallerScope systemCaller, ILogger<PleoBookingRunner> logger)
 {
@@ -31,9 +33,21 @@ internal sealed class PleoBookingRunner(
 
     public bool IsRunning => Volatile.Read(ref _running) == 1;
 
-    public bool TryStart(PleoRunKind kind, int? limit, Guid actorUserId)
+    public async Task<bool> TryStartAsync(PleoRunKind kind, int? limit)
     {
         if (Interlocked.CompareExchange(ref _running, 1, 0) != 0) return false;
+        Start(kind, limit);
+
+        // The run's own audit entries name the job, so the start names the person.
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IAuditLogService>().LogAsync(
+            FinanceAuditActions.PleoRunStarted, PleoBooking.AuditSubjectType, Guid.Empty,
+            $"Started a Pleo run: {kind}, {(limit is { } most ? $"at most {most}" : "everything waiting")}");
+        return true;
+    }
+
+    private void Start(PleoRunKind kind, int? limit)
+    {
         using var detached = ExecutionContext.SuppressFlow();
         _ = Task.Run(async () =>
         {
@@ -42,7 +56,7 @@ internal sealed class PleoBookingRunner(
             {
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<PleoBooking>()
-                    .RunAsync(kind, limit, actorUserId, CancellationToken.None);
+                    .RunAsync(kind, limit, CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -53,6 +67,5 @@ internal sealed class PleoBookingRunner(
                 Interlocked.Exchange(ref _running, 0);
             }
         });
-        return true;
     }
 }

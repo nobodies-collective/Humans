@@ -11,8 +11,6 @@ using Humans.Users.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Crosscut: filled by the actions other sections' stories take.")]
-
 namespace Humans.Notifications;
 
 public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
@@ -36,7 +34,6 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
         services.AddScoped<INotificationInboxService>(sp => sp.GetRequiredService<NotificationInboxService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<NotificationInboxService>());
 
-        services.AddScoped<NotificationsCaller>();
         services.AddScoped<NotificationMeterProvider>();
         services.AddScoped<INotificationInboxRead, NotificationInboxRead>();
 

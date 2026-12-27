@@ -87,7 +87,7 @@ public class CantinaRosterServiceTests
             HumansCsv.Utf8WithBom.GetString(file.FileContents).Should().Contain("Chef").And.Contain("Peanuts");
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaRosterExported, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.StartsWith(daily ? "Daily" : "Weekly", StringComparison.Ordinal)
-                && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)), actorId);
+                && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)));
         var page = daily ? await controller.Day(0) : await controller.Roster(0);
         page.Should().BeOfType<ViewResult>();
         _audit.ReceivedCalls().Should().ContainSingle("page reads do not disclose a file");
@@ -114,7 +114,7 @@ public class CantinaRosterServiceTests
         reveal.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(daily ? nameof(CantinaController.Day) : nameof(CantinaController.Roster));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("allergy and intolerance details revealed", StringComparison.Ordinal)
-                && text.Contains("1 people rows", StringComparison.Ordinal)), actorId);
+                && text.Contains("1 people rows", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle("a reveal is one row for the page, not one per member it shows");
         _audit.ClearReceivedCalls();
 
@@ -143,7 +143,7 @@ public class CantinaRosterServiceTests
         await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("200 people rows", StringComparison.Ordinal)
-                && !text.Contains("Peanuts", StringComparison.Ordinal)), actorId);
+                && !text.Contains("Peanuts", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 
@@ -405,6 +405,28 @@ public class CantinaRosterServiceTests
     }
 
     [HumansFact]
+    public async Task GetWeeklyRoster_StoredPreference_BreakdownSumsToHeadcount()
+    {
+        _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
+        var other = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        SetupDay(WeekStartOffset, other, unknown);
+        var otherHuman = Human(other, "Ava", "Other");
+        SetupHumans(
+            otherHuman with { Diet = otherHuman.Diet! with { DietaryPreferenceOtherText = " Raw food " } },
+            Human(unknown, "Beth", "Flexitarian"));
+
+        var result = await _service.GetWeeklyRosterAsync(WeekStartOffset);
+
+        result.DietaryBreakdown["Other"].Should().Be(1);
+        result.DietaryBreakdown["Unanswered"].Should().Be(1);
+        result.DietaryBreakdown.Values.Sum().Should().Be(result.TotalUniqueOnSite);
+        result.UnansweredCount.Should().Be(1);
+        result.Days[0].UnansweredOnDay.Should().Be(1);
+        result.DietaryOtherEntries.Should().Equal(new RollupItemDto("Raw food", 1));
+    }
+
+    [HumansFact]
     public async Task GetWeeklyRoster_MixedCohort_RollsUpUniqueAcrossWeek()
     {
         var es = ActiveEvent();
@@ -448,7 +470,7 @@ public class CantinaRosterServiceTests
         allergy["Soy"].Should().Be(0);
         allergy["Sesame"].Should().Be(0);
 
-        result.AllergyOtherEntries.Should().BeEquivalentTo(["MSG"]);
+        result.AllergyOtherEntries.Should().Equal(new RollupItemDto("MSG", 1));
 
         var intolerance = result.IntoleranceRollup.ToDictionary(r => r.Label, r => r.Count, StringComparer.Ordinal);
         intolerance["Lactose"].Should().Be(1);
@@ -479,14 +501,13 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 2, b);
         SetupHumans(
             Human(a, "Ava", "Omnivore", allergies: ["Other"], allergyOther: "MSG"),
-            // identical free-text — must dedup
-            Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "MSG"));
+            // Same text in another case counts as one entry.
+            Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "msg"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(2);
-        result.AllergyOtherEntries.Should().BeEquivalentTo(["MSG"]);
-        result.AllergyOtherEntries.Should().HaveCount(1);
+        result.AllergyOtherEntries.Should().Equal(new RollupItemDto("MSG", 2));
     }
 
     [HumansFact]

@@ -7,9 +7,11 @@ namespace Humans.Governance.Services;
 
 internal interface IGovernanceIndexService : IApplicationService
 {
-    Task<GovernanceIndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>The page as the caller sees it.</summary>
+    Task<GovernanceIndexData> GetIndexDataAsync(CancellationToken ct = default);
 
-    /// <summary>The body's members, and its group and files (null when it has none).</summary>
+    /// <summary>The body's members, and its group and files: null when it has none, or when the caller is neither one of its
+    /// members nor Board or Admin.</summary>
     Task<GovernanceBodyPageData> GetBodyPageAsync(GovernanceBody body, CancellationToken ct = default);
 }
 

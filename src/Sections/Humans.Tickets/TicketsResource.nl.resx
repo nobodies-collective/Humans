@@ -640,4 +640,34 @@
   <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
     <value>Hier niet weergegeven: ticketstroken voor de opgegeven persoon, met diens Early Entry-datum. Toont niets als er geen tickets worden gehouden. Gebruikt de kaart {0} hierboven en verschijnt op de startpagina.</value>
   </data>
+  <data name="Tickets_Forecast_Title" xml:space="preserve">
+    <value>Bezoekersprognose</value>
+  </data>
+  <data name="Tickets_Forecast_Expected" xml:space="preserve">
+    <value>Verwachte mensen</value>
+  </data>
+  <data name="Tickets_Forecast_AsOf" xml:space="preserve">
+    <value>Per {0}</value>
+  </data>
+  <data name="Tickets_Forecast_GatesOpen" xml:space="preserve">
+    <value>Poorten open</value>
+  </data>
+  <data name="Tickets_Forecast_Sold" xml:space="preserve">
+    <value>Verkochte tickets</value>
+  </data>
+  <data name="Tickets_Forecast_Date" xml:space="preserve">
+    <value>Datum</value>
+  </data>
+  <data name="Tickets_Forecast_Explain" xml:space="preserve">
+    <value>Het gearceerde gebied laat zien hoeveel mensen we op het evenement verwachten. Het begint breed en wordt smaller naarmate er meer tickets worden verkocht en het evenement dichterbij komt. Weinig verkochte tickets in het begin zeggen dus weinig over het uiteindelijke aantal.</value>
+  </data>
+  <data name="Tickets_Forecast_ByHand" xml:space="preserve">
+    <value>Op sommige dagen heeft het ticketteam het bereik met de hand ingesteld.</value>
+  </data>
+  <data name="Tickets_Forecast_ByDay" xml:space="preserve">
+    <value>Aantallen per dag</value>
+  </data>
+  <data name="Tickets_Forecast_NoDays" xml:space="preserve">
+    <value>De eerste dag komt erbij in de nacht nadat de ticketverkoop is geopend.</value>
+  </data>
 </root>

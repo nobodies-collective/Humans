@@ -130,14 +130,14 @@ internal sealed class CachingCampService(
         Guid campId, Guid? eventSettingsId = null, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.GetCampEditDataAsync(campId, eventSettingsId, cancellationToken));
 
-    // A camp surfaces in global search only when its active-event season is publicly visible.
-    private static readonly CampSeasonStatus[] PublicCampSeasonStatuses =
-        [CampSeasonStatus.Active, CampSeasonStatus.Full];
+    public Task<IReadOnlyList<CampSearchHit>> SearchHiddenAsync(
+        string query, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SearchHiddenAsync(query, cancellationToken));
 
     public async Task<IReadOnlyList<CampSearchHit>> SearchAsync(
         string query, int max, CancellationToken cancellationToken = default)
     {
-        // Served from the cached CampInfo snapshot — search must never hit the DB.
+        // Public camps come from the cached CampInfo snapshot; only a camps admin's hidden ones reach the DB.
         if (string.IsNullOrWhiteSpace(query) || max <= 0)
             return [];
 
@@ -158,7 +158,7 @@ internal sealed class CachingCampService(
             ];
         }
 
-        // Case-insensitive name match against the active-event season name, public statuses only.
+        // Case-insensitive name match against the active-event season name.
         if (activeEventId is null)
             return [];
         var camps = await GetCampsForEventAsync(activeEventId.Value, cancellationToken);
@@ -167,11 +167,12 @@ internal sealed class CachingCampService(
         foreach (var camp in camps)
         {
             var season = camp.Seasons.FirstOrDefault(s =>
-                PublicCampSeasonStatuses.Contains(s.Status)
+                s.IsPublic
                 && s.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
             if (season is not null)
                 hits.Add(new CampSearchHit(camp.Id, season.Name, season.Name.NameMatchScore(trimmed)));
         }
+        hits.AddRange(await SearchHiddenAsync(trimmed, cancellationToken));
 
         return [.. hits
             .OrderByDescending(hit => hit.Score)
@@ -742,12 +743,12 @@ internal sealed class CachingCampService(
     Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken, Guid? plannedId) =>
+        CancellationToken cancellationToken) =>
         MutateAsync(async () =>
         {
             var campId = await WithInnerAsync(inner => ((ICampSeeding)inner).CreateCampForSeedAsync(
                 createdByUserId, name, contactEmail, contactPhone, isSwissCamp, timesAtNowhere, seasonData,
-                eventSettingsId, cancellationToken, plannedId));
+                eventSettingsId, cancellationToken));
             InvalidateCamp(campId);
             return campId;
         });

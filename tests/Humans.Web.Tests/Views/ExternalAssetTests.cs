@@ -22,7 +22,12 @@ public partial class ExternalAssetTests
     [HumansFact]
     public void Sources_AssetUrl_IsSameOrigin()
     {
-        var offenders = ListSourceFiles()
+        var files = ListSourceFiles().ToList();
+        files.Should().Contain(f => f.EndsWith(".cshtml", StringComparison.Ordinal))
+            .And.Contain(f => f.EndsWith(".css", StringComparison.Ordinal))
+            .And.Contain(f => f.EndsWith(".js", StringComparison.Ordinal), "the scan must reach every kind of source it checks");
+
+        var offenders = files
             .SelectMany(f => ExternalAsset().Matches(File.ReadAllText(f)).Select(m => $"{f}: {m.Value}"))
             .ToList();
 

@@ -25,6 +25,7 @@ public class GuideArchitectureTests
         // An unmapped parenthetical is silent: the segment carries no privilege and reaches
         // nobody it was written for.
         var unmapped = new List<string>();
+        var tokens = 0;
 
         foreach (var file in Directory.GetFiles(Path.Combine(LocateRepoRoot(), "docs", "guide"), "*.md"))
         {
@@ -48,6 +49,7 @@ public class GuideArchitectureTests
                 foreach (var token in match.Groups["paren"].Value
                     .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
+                    tokens++;
                     if (!GuideTestRoles.Map.TryResolve(token, out _))
                     {
                         unmapped.Add($"{Path.GetFileName(file)}: ({token})");
@@ -56,6 +58,7 @@ public class GuideArchitectureTests
             }
         }
 
+        tokens.Should().BePositive("the guide scopes headings by role; finding none means the heading format changed");
         unmapped.Should().BeEmpty(
             because: "every guide heading parenthetical must name a key in GuideRolePrivilegeMap");
     }

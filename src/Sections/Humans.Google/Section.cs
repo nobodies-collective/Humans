@@ -1,4 +1,3 @@
-using Humans.Base.Demo;
 using Humans.Google.Domain;
 using Humans.Teams.Contracts;
 using Humans.Base.Models.Tables;
@@ -30,8 +29,6 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Google.Controllers;
-
-[assembly: NoDemoStory("Mirrors Google Workspace: demo people must never reach real Google.")]
 
 namespace Humans.Google;
 
@@ -160,9 +157,9 @@ public sealed class Section :
         services.AddScoped<ITeamResourceService>(sp => sp.GetRequiredService<ITeamResourceManagement>());
         services.AddScoped<IAuthorizationHandler, TeamResourceAuthorizationHandler>();
 
-        // Real Google clients when a service-account key is configured, stubs otherwise.
-        // The health check reports the missing configuration as Degraded in every environment.
-        if (hasGoogleCredentials)
+        // Production always gets the real clients: a missing key must never make Google work look done. Without one they
+        // start, and each call fails naming the missing setting. The health check reports it as Degraded everywhere.
+        if (hasGoogleCredentials || !configuration.IsNonProductionHost())
         {
             services.AddScoped<IGoogleSyncManagement, GoogleWorkspaceSyncService>();
             services.AddScoped<IGoogleDriveSync, GoogleDriveAccessSyncService>();
@@ -181,8 +178,6 @@ public sealed class Section :
 
             services.AddHttpClient<GoogleTranslationClient>();
             services.AddScoped<IGoogleTranslationService>(sp => sp.GetRequiredService<GoogleTranslationClient>());
-
-            services.AddDemoSafetyCheck<GoogleDemoSafetyCheck>(configuration);
         }
         else
         {

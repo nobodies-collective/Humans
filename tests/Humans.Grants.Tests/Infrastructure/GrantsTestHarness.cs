@@ -75,7 +75,7 @@ public abstract class GrantsTestHarness : IDisposable
         else _admins.Remove(userId);
     }
 
-    private protected GrantsCaller NewCaller() => new(Caller, Users, Roles);
+    private protected GrantsCaller NewCaller() => new(Caller, Roles);
 
     /// <summary>The service over the real repository and the substitutes above.</summary>
     private protected GrantService NewService() => new(

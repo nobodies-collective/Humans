@@ -237,7 +237,7 @@ Explicit out-of-scope list, to keep docs from drifting into other files' territo
 - **No workflow diagrams.** State machines live under `src/Sections/Humans.<Section>/Docs/features/<feature>.md`. The section doc states "Status follows: Submitted → Approved/Rejected" and stops.
 - **No implementation walk-throughs.** If a PR needs one, it goes in the PR description, not the section doc.
 - **No open questions, TODOs, "thinking about..." notes.** Those are issues on GitHub.
-- **No demo data.** What the demo story creates is in its code.
+- **No demo data.** That is in [`tests/Humans.DemoData`](../../tests/Humans.DemoData/README.md).
 - **No repo-wide mechanics.** Localization, cancellation, save recovery, cache plumbing and DI work the same everywhere.
 - **No deploy / infra notes.** [`build.md`](../architecture/build.md) owns deployment; section docs describe the section as it runs, not how it ships.
 - **No "before" state.** Section docs describe the current architecture only. The history is in git.

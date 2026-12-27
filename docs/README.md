@@ -43,7 +43,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Administration](features/global/administration.md) | Admin dashboards and management screens for members, applications, teams, and organizational compliance |
 | [Background Jobs](features/global/background-jobs.md) | Cron-run automated operations for syncing, reminders, compliance enforcement, and system team maintenance |
 | [GDPR Data Export](features/global/gdpr-export.md) | Self-service download fulfilling GDPR Article 15 right to a copy of all personal data held |
-| [Global Search (`/Search`)](features/global/global-search.md) | Single-entry magnifying-glass search that fans out across humans, teams, camps, shifts, and (when `Features:Events` is on) approved events |
+| [Global Search (`/Search`)](features/global/global-search.md) | Single-entry magnifying-glass search that fans out across humans, teams, camps, shifts, and (while Events is open) approved events |
 | [Section Activation](features/global/section-activation.md) | `ISection.IsActive` defaults to true so every section assembly ships active by default; a section opts itself out by overriding it, with no configuration key or name list |
 | [Pre-approvals](features/global/preapprovals.md) | Programs of pre-authorized reimbursements: event-scoped pools with per-person grants that become capped, pre-booked expense reports with a claim deadline |
 | [Supplier payments](features/global/supplier-payments.md) | Proposed workflow for Production and Finance to approve supplier quotes, pay them in the weekly run and track missing invoices |
@@ -101,12 +101,13 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Hidden Teams](../src/Sections/Humans.Teams/Docs/features/hidden-teams.md) | Privacy-sensitive teams invisible to non-admin users for campaign targeting (e.g., low-income ticket programs) |
 | [Tasks](../src/Sections/Humans.Tasks/Docs/features/Tasks-feature.md) | Pieces of work with an end, hanging on a team: dates fixed or relative to gate opening, status, slots, assignments, and "waits on" dependencies |
 | [Teams & Working Groups](../src/Sections/Humans.Teams/Docs/features/Teams-feature.md) | Self-organizing working groups with optional department hierarchy and three system-managed teams tracking key organizational roles |
-| [Test System Reliability](testing/test-system-reliability.md) | Multi-phase rebuild of the test setup so CI catches what local sees, integration tests survive concurrent runs, and "pre-existing failures on main" stops being said |
+| [Test System Reliability](testing/test-system-reliability.md) | How section and integration tests work, why every integration test gets its own database and app, and what doesn't work instead |
 | [Accountant Donor List](../src/Sections/Humans.Tickets/Docs/features/accountant-donor-list.md) | Yearly audited export of ticketing donors (VIP amount above the threshold plus standalone donations) so the accountant can declare donations apart from taxable ticket income |
 | [Event Participation Tracking](../src/Sections/Humans.Tickets/Docs/features/event-participation.md) | Yearly event participation status per human, including self-service opt-out and ticket-driven auto-tracking |
 | [Ticket Vendor Integration](../src/Sections/Humans.Tickets/Docs/features/ticket-vendor-integration.md) | Dedicated Tickets section with TicketTailor sync, sales dashboard, revenue metrics, and attendee tracking |
 | [Ticket Checkout (2027)](../src/Sections/Humans.Tickets/Docs/features/checkout.md) | Humans owns the order, price and named ticket behind the `ITicketingPlatform` port; pretix, Hi.Events or Box Office only take the payment and refund it |
 | [Ticket Delivery (2027)](../src/Sections/Humans.Tickets/Docs/features/ticket-delivery.md) | Every named person gets their own barcoded ticket by email and can open it in Humans at any time |
+| [Attendance Forecast](../src/Sections/Humans.Tickets/Docs/features/attendance-forecast.md) | A shareable range for how many people an event is expected to end up with, calculated daily or set by hand |
 | [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 
@@ -128,7 +129,7 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Camps](../src/Sections/Humans.Camps/Docs/Camps.md) | Themed community camps (Barrios) with per-year season registrations, leads, images, and renaming history |
 | [Cantina](../src/Sections/Humans.Cantina/Docs/Cantina.md) | Who is on site each day and what they can and cannot eat, for the food team; keeps what members say they eat |
 | [City Planning](../src/Sections/Humans.CityPlanning/Docs/CityPlanning.md) | Interactive map surface with three screens: read-only overview, barrio polygon editing, and container placement |
-| [Containers](../src/Sections/Humans.Containers/Docs/Containers.md) | Physical shipping containers managed per-barrio or at org level, placed on the City Planning map |
+| [Containers](../src/Sections/Humans.Containers/Docs/Containers.md) | Physical shipping containers managed by camp or department and placed on the City Planning map |
 | [Debug](../src/Sections/Humans.Debug/Docs/Debug.md) | Developer/diagnostics section: Board-readable pages with Admin-only actions exposing operational insight (client demographics, request health) that no domain section owns — owns no tables |
 | [Development](../src/Sections/Humans.Development/Docs/Development.md) | Signed-in design reference and admin tabs. Dev login and fixture seeding require a non-Production host |
 | [Early Entry](../src/Sections/Humans.EarlyEntry/Docs/EarlyEntry.md) | Cross-source Early Entry: who may enter the site before gates open, on which day, and because of what — owns no data, fans out over every contributing section |

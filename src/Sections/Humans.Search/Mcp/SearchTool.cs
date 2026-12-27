@@ -15,10 +15,10 @@ namespace Humans.Search.Mcp;
 internal sealed class SearchTool(ISearchService search)
 {
     [McpServerTool(Name = "search", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Searches humans (by burner name), teams, camps, shifts and events, as /Search does. A pasted id resolves to its entity.")]
+    [Description("Searches humans (by burner name), teams, camps, shifts, events, tasks, workgroups, surveys and rides (by place), as /Search does. A pasted id resolves to its entity.")]
     public async Task<IReadOnlyList<SearchToolHit>> SearchAsync(
         [Description("At least 2 characters, or an entity id.")] string query,
-        [Description("Only this category: Human, Team, Camp, Shift or Event.")] string? category = null,
+        [Description("Only this category: Human, Team, Camp, Shift, Event, Task, Workgroup, Survey or Ride.")] string? category = null,
         CancellationToken ct = default)
     {
         var results = await search.SearchAsync(query, category, ct);

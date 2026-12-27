@@ -59,8 +59,7 @@ internal sealed class SystemTeamSyncJob(
             await SyncCoordinatorsTeamAsync(report, cancellationToken);
             await SyncBarrioLeadsTeamAsync(report, cancellationToken);
 
-            // Without credentials the group reconciler runs against in-memory stubs and would record successful
-            // sync-log rows.
+            // Without credentials a stub would record successful sync-log rows, and in Production the run would fail.
             if (googleClient.IsConfigured)
             {
                 await googleGroupSync.ReconcileAllAsync(SyncAction.Execute, cancellationToken, GoogleSyncSource.SystemTeamSync);
@@ -333,7 +332,11 @@ internal sealed class SystemTeamSyncJob(
     {
         var currentMemberIds = team.ActiveMemberUserIds.ToHashSet();
 
-        var eligibleSet = eligibleUserIds.ToHashSet();
+        // Asking for deletion ends every team at once; the facts that admit someone here outlive that request.
+        var eligibleUsers = await userService.GetUserInfosAsync(eligibleUserIds, cancellationToken);
+        var eligibleSet = eligibleUserIds
+            .Where(id => !(eligibleUsers.TryGetValue(id, out var user) && user.IsDeletionPending))
+            .ToHashSet();
 
         // Single-user mode evaluates only that user and removes nobody else.
         var scopeIds = singleUserSync.HasValue
@@ -373,13 +376,18 @@ internal sealed class SystemTeamSyncJob(
                 targetId: userId, targetType: AuditSubjectTypes.User);
         }
 
-        foreach (var userId in toAdd)
+        // Without credentials the grant throws in Production and would cost the member their welcome; the nightly
+        // reconciliation gives the access once there is a key.
+        if (googleClient.IsConfigured)
         {
-            await googleSyncService.AddUserToTeamResourcesAsync(
-                team.Id,
-                userId,
-                cancellationToken,
-                GoogleSyncSource.SystemTeamSync);
+            foreach (var userId in toAdd)
+            {
+                await googleSyncService.AddUserToTeamResourcesAsync(
+                    team.Id,
+                    userId,
+                    cancellationToken,
+                    GoogleSyncSource.SystemTeamSync);
+            }
         }
 
         logger.LogInformation(
@@ -391,12 +399,9 @@ internal sealed class SystemTeamSyncJob(
             var resources = await TeamResourceService.GetTeamResourcesAsync(team.Id, cancellationToken);
             var resourceTuples = resources.Select(r => (r.Name, r.Url)).ToList();
 
-            var addedUsersWithEmails = await userService
-                .GetUserInfosAsync(toAdd, cancellationToken);
-
             foreach (var userId in toAdd)
             {
-                if (!addedUsersWithEmails.TryGetValue(userId, out var user))
+                if (!eligibleUsers.TryGetValue(userId, out var user))
                     continue;
                 if (user.IsTombstone)
                 {

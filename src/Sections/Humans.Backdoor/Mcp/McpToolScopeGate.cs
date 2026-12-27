@@ -13,7 +13,7 @@ namespace Humans.Backdoor.Mcp;
 /// Denies by default, where the SDK allows: a tool is listed and callable only when it declares a
 /// <see cref="BackdoorScopeAttribute"/> that admits the caller, read fresh on every request, or an ASP.NET
 /// <see cref="IAuthorizeData"/> (<c>[Authorize]</c>), which the SDK's authorization filters then enforce. Other sections'
-/// tools use the latter, since the scope is Backdoor's own. A service's <see cref="AccessDeniedException"/> answers as
+/// tools use the latter, since the scope is Backdoor's own. A service's <see cref="AccessDeniedException"/> becomes
 /// the same protocol error as the gate's own refusal.
 /// </summary>
 internal static class McpToolScopeGate

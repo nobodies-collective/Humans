@@ -46,7 +46,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var user = await SeedUserAsync();
         var profile = NewProfile(user.Id);
         await _repo.AddAsync(profile, CancellationToken.None, new UserNames("Old", "First", "Last"));
-        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.UserId == profile.UserId);
 
         // A save that carries no names, such as medical conditions.
         await _repo.UpdateAsync(detached);
@@ -238,13 +238,10 @@ public sealed class UserRepositoryProfileTests : IDisposable
     }
 
     [HumansFact]
-    public async Task SetSuspensionAsync_Suspend_KeepsAdminNotes()
+    public async Task SetSuspensionAsync_Suspend_LeavesProfileUntouched()
     {
-        // AdminNotes is a general-purpose field admins own. The suspension reason lives in the
-        // audit log and the notification, so suspending must not overwrite what is there.
         var user = await SeedUserAsync(UserState.Active);
         var profile = NewProfile(user.Id);
-        profile.AdminNotes = "Prefers email contact";
         _dbContext.Profiles.Add(profile);
         await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
@@ -260,7 +257,6 @@ public sealed class UserRepositoryProfileTests : IDisposable
             .AsNoTracking()
             .FirstAsync(p => p.UserId == user.Id);
         persistedUser.State.Should().Be(UserState.AdminSuspended);
-        persistedProfile.AdminNotes.Should().Be("Prefers email contact");
         persistedProfile.UpdatedAt.Should().Be(profileUpdatedAt);
     }
 
@@ -385,7 +381,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
 
         await _repo.EraseProfileExtrasForUserAsync(user.Id);
 
-        var erased = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        var erased = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.UserId == profile.UserId);
         erased.MedicalConditions.Should().BeNull();
     }
 
@@ -400,7 +396,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
 
         await _repo.ReplaceLanguagesAsync(user.Id,
             [new ProfileLanguage { Id = Guid.NewGuid(), UserId = user.Id, LanguageCode = "es" }]);
-        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.UserId == profile.UserId);
         await _repo.UpdateAsync(detached, CancellationToken.None, [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)]);
 
         (await _dbContext.ProfileLanguages.AsNoTracking().SingleAsync()).UserId.Should().Be(user.Id);
@@ -428,7 +424,6 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var now = _clock.GetCurrentInstant();
         return new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = now,
             UpdatedAt = now,

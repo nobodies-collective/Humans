@@ -118,7 +118,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
-        string? note,
         Instant now,
         CancellationToken ct = default)
     {
@@ -131,7 +130,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         if (existing is not null)
         {
             existing.Vote = vote;
-            existing.Note = note;
             existing.UpdatedAt = now;
         }
         else
@@ -142,7 +140,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                 ApplicationId = applicationId,
                 BoardMemberUserId = boardMemberUserId,
                 Vote = vote,
-                Note = note,
                 VotedAt = now,
             });
         }
@@ -241,6 +238,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             .Where(a => a.Status == ApplicationStatus.Approved
                 && (a.TermExpiresAt == null || a.TermExpiresAt >= today));
 
+    public async Task<IReadOnlyList<BoardVote>> GetBoardVotesCastAsync(
+        IReadOnlyCollection<Guid> boardMemberUserIds, CancellationToken ct = default) =>
+        await WithContextAsync(async ctx => await ctx.BoardVotes
+            .AsNoTracking()
+            .Where(v => boardMemberUserIds.Contains(v.BoardMemberUserId))
+            .ToListAsync(ct), ct);
+
     public async Task<int> ScrubFreeTextForUserAsync(
         Guid userId, Instant updatedAt, CancellationToken ct = default)
     {
@@ -271,9 +275,10 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             application.UpdatedAt = updatedAt;
         }
 
-        // Notes the user wrote as a voting Board member are their words too.
+        // Notes the user wrote as a voting Board member are their words too, and notes on their own applications are
+        // about them.
         var votes = await ctx.BoardVotes
-            .Where(v => v.BoardMemberUserId == userId)
+            .Where(v => v.BoardMemberUserId == userId || v.Application.UserId == userId)
             .ToListAsync(ct);
         foreach (var vote in votes)
         {

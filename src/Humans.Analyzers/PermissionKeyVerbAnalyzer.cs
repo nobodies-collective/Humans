@@ -18,7 +18,7 @@ public sealed class PermissionKeyVerbAnalyzer : DiagnosticAnalyzer
     private const string PermissionType = "Humans.Permissions.Contracts.Permission";
 
     private static readonly ImmutableHashSet<string> Verbs =
-        ImmutableHashSet.Create(System.StringComparer.Ordinal, "View", "Manage", "Admin");
+        ImmutableHashSet.Create(StringComparer.Ordinal, "View", "Manage", "Admin");
 
     public static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
@@ -43,10 +43,10 @@ public sealed class PermissionKeyVerbAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCreation(OperationAnalysisContext context)
     {
         var creation = (IObjectCreationOperation)context.Operation;
-        if (!string.Equals(creation.Type?.ToDisplayString(), PermissionType, System.StringComparison.Ordinal))
+        if (!string.Equals(creation.Type?.ToDisplayString(), PermissionType, StringComparison.Ordinal))
             return;
 
-        var key = creation.Arguments.FirstOrDefault(a => string.Equals(a.Parameter?.Name, "Key", System.StringComparison.Ordinal));
+        var key = creation.Arguments.FirstOrDefault(a => string.Equals(a.Parameter?.Name, "Key", StringComparison.Ordinal));
         if (key?.Value.ConstantValue is not { HasValue: true, Value: string value } || IsOnTheLadder(value))
             return;
 

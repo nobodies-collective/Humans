@@ -60,7 +60,6 @@ internal sealed class GateService(
         var outcome = GateAdmissionRules.Evaluate(new GateScanContext(
             IsVoid: ticket.IsVoid,
             AlreadyAdmittedLocally: priorAdmit is not null,
-            CheckedInAtVendor: ticket.CheckedInAtVendor,
             Now: now,
             GeneralEntryOpensAt: settings.IsCutoffConfigured ? settings.GeneralEntryOpensAt : null,
             MatchedToHuman: ticket.EntryUserId is not null,
@@ -72,7 +71,6 @@ internal sealed class GateService(
             code,
             ticket.Name,
             IsEarly: outcome == GatePreCheckOutcome.NeedsIdCheckEarly,
-            TicketAttendeeId: ticket.TicketAttendeeId,
             GuestUserId: ticket.GuestUserId,
             // Date only, never the EE source (privacy).
             EarliestEntryDate: ee?.EarliestEntryDate,
@@ -84,43 +82,26 @@ internal sealed class GateService(
         };
     }
 
-    /// <summary>
-    /// A Ticket Tailor ticket of the current event, else a ticket Humans' checkout issued for the active event. Either
-    /// way Gate's own scan row is the check-in record; only Ticket Tailor tickets carry a vendor check-in to respect.
-    /// </summary>
+    /// <summary>A ticket Humans' checkout issued for the active event; Gate's own scan row is its check-in record.</summary>
     private async Task<ScannedTicket?> FindTicketAsync(string code, EventSettingsInfo? burn, CancellationToken ct)
     {
-        var attendee = (await CurrentEventAttendeesAsync(ct))
-            .FirstOrDefault(a => a.Barcode is not null
-                && string.Equals(GateBarcode.Normalize(a.Barcode), code, StringComparison.Ordinal));
-        if (attendee is not null)
-            return new ScannedTicket(
-                attendee.AttendeeName,
-                IsVoid: attendee.Status == TicketAttendeeStatus.Void,
-                CheckedInAtVendor: IsCheckedInAtVendor(attendee),
-                GuestUserId: attendee.MatchedUserId, EntryUserId: attendee.MatchedUserId,
-                TicketAttendeeId: attendee.Id, CheckoutTicketId: null,
-                InResaleQueue: false);
-
         if (burn is null || await issuedTickets.FindIssuedTicketAsync(code, ct) is not { } issued
             || issued.EventSettingsId != burn.Id)
             return null;
 
         return new ScannedTicket(
             issued.HolderName,
-            IsVoid: !issued.IsValid, CheckedInAtVendor: false,
+            IsVoid: !issued.IsValid,
             GuestUserId: issued.HolderUserId, EntryUserId: issued.EntryUserId,
-            TicketAttendeeId: null, CheckoutTicketId: issued.Id,
+            CheckoutTicketId: issued.Id,
             InResaleQueue: issued.InResaleQueue);
     }
 
     private sealed record ScannedTicket(
         string? Name,
         bool IsVoid,
-        bool CheckedInAtVendor,
         Guid? GuestUserId,
         Guid? EntryUserId,
-        Guid? TicketAttendeeId,
         Guid? CheckoutTicketId,
         bool InResaleQueue);
 
@@ -129,8 +110,7 @@ internal sealed class GateService(
     {
         var scannedByUserId = await caller.RequireAdmitterAsync(ct);
         if (!FitsStorage(GateBarcode.Normalize(input.Barcode), GateScanEvent.BarcodeMaxLength)
-            || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength)
-            || !FitsStorage(input.Note, GateScanEvent.NoteMaxLength))
+            || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength))
         {
             logger.LogWarning("Rejected gate decision exceeding storage limits from scanner {ScannerId}", scannedByUserId);
             return new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true);
@@ -220,7 +200,7 @@ internal sealed class GateService(
     public async Task<IReadOnlyList<GateNameMatch>> FindTicketsByNameAsync(string? query, CancellationToken ct = default)
     {
         var q = query?.Trim() ?? string.Empty;
-        if (q.Length < MinSearchLength)
+        if (q.Length < MinSearchLength || settingsService.GetActiveEventSettings() is not { } burn)
             return [];
 
         // Legal names are searched on purpose (G3): the guest says a name, the agent then checks it against the photo ID.
@@ -231,20 +211,9 @@ internal sealed class GateService(
         bool Matches(string? ticketName, params Guid?[] userIds) =>
             NameContains(ticketName, q) || userIds.Any(id => id is { } uid && people.Contains(uid));
 
-        var vendor = (await CurrentEventAttendeesAsync(ct))
-            .Where(a => a.Status != TicketAttendeeStatus.Void && !string.IsNullOrWhiteSpace(a.Barcode)
-                && Matches(a.AttendeeName, a.MatchedUserId))
-            .Select(a => new GateNameMatch(GateBarcode.Normalize(a.Barcode), a.AttendeeName ?? string.Empty, a.TicketTypeName));
-
-        var burn = settingsService.GetActiveEventSettings();
-        var issued = burn is null
-            ? []
-            : (await issuedTickets.GetIssuedTicketsForEventAsync(burn.Id, ct))
-                .Where(t => (t.IsValid || t.InResaleQueue) && Matches(t.HolderName, t.HolderUserId, t.EntryUserId))
-                .Select(t => new GateNameMatch(GateBarcode.Normalize(t.Barcode), t.HolderName, t.TicketLabel));
-
-        return [.. vendor.Concat(issued)
-            .DistinctBy(m => m.Barcode, StringComparer.Ordinal)
+        return [.. (await issuedTickets.GetIssuedTicketsForEventAsync(burn.Id, ct))
+            .Where(t => (t.IsValid || t.InResaleQueue) && Matches(t.HolderName, t.HolderUserId, t.EntryUserId))
+            .Select(t => new GateNameMatch(GateBarcode.Normalize(t.Barcode), t.HolderName, t.TicketLabel))
             .Take(MaxSearchResults)];
     }
 
@@ -297,7 +266,7 @@ internal sealed class GateService(
             return new GateUndoResult(GateUndoOutcome.NotAdmitted);
 
         await auditLog.LogAsync(GateAuditActions.GateAdmitUndone, nameof(GateScanEvent), undone.Id,
-            $"Undid a gate admit ({undone.Verdict}, {undone.OccurredAt.ToIso8601()}): {reason}", actorUserId,
+            $"Undid a gate admit ({undone.Verdict}, {undone.OccurredAt.ToIso8601()}): {reason}",
             targetId: undone.GuestUserId, targetType: undone.GuestUserId is null ? null : AuditSubjectTypes.User);
 
         // The undo is committed: finish the rollback even if the kiosk disconnects, since a retry finds nothing to undo.
@@ -307,17 +276,9 @@ internal sealed class GateService(
         return new GateUndoResult(GateUndoOutcome.Undone);
     }
 
-    // Ticket Tailor's only: checkout tickets come through issuedTickets, which knows resale and entry holders.
-    private async Task<IEnumerable<TicketAttendeeInfo>> CurrentEventAttendeesAsync(CancellationToken ct) =>
-        (await tickets.GetTicketOrdersAsync(ct)).Where(o => o.IsCurrentEvent && !o.IsCheckout).SelectMany(o => o.Attendees);
-
-    // A checked-in ticket keeps Status Valid, so testing Status alone would miss every synced check-in.
-    private static bool IsCheckedInAtVendor(TicketAttendeeInfo attendee) =>
-        attendee.CheckedInAt is not null || attendee.Status == TicketAttendeeStatus.CheckedIn;
-
     /// <summary>
-    /// Ticket Tailor's own scanner checked the ticket in: the ticket sync would read that back and mark the guest
-    /// Attended again, and the gate would STOP the rescan as a duplicate.
+    /// Only an old Ticket Tailor admit has one: its scanner checked the ticket in too, and the ticket sync would read
+    /// that back and mark the guest Attended again.
     /// </summary>
     private async Task<bool> IsAtVendorAsync(GateScanEvent admit, CancellationToken ct)
     {
@@ -327,7 +288,8 @@ internal sealed class GateService(
         var attendee = (await tickets.GetTicketOrdersAsync(ct))
             .SelectMany(o => o.Attendees)
             .FirstOrDefault(a => a.Id == attendeeId);
-        return attendee is not null && IsCheckedInAtVendor(attendee);
+        // A checked-in ticket keeps Status Valid, so testing Status alone would miss every synced check-in.
+        return attendee is not null && (attendee.CheckedInAt is not null || attendee.Status == TicketAttendeeStatus.CheckedIn);
     }
 
     /// <summary>Only when no other admit of theirs stands, or a second ticket of theirs would read as not arrived.</summary>
@@ -351,7 +313,9 @@ internal sealed class GateService(
             return null;
         var zone = burn.TimeZone;
 
-        var attendees = (await CurrentEventAttendeesAsync(ct)).ToList();
+        // Ticket Tailor's, for the scans the gate made of them before it stopped admitting them.
+        var attendees = (await tickets.GetTicketOrdersAsync(ct))
+            .Where(o => o.IsCurrentEvent && !o.IsCheckout).SelectMany(o => o.Attendees).ToList();
         var issued = await issuedTickets.GetIssuedTicketsForEventAsync(burn.Id, ct);
         var vendorById = attendees.ToDictionary(a => a.Id);
         var issuedById = issued.ToDictionary(t => t.Id);
@@ -464,7 +428,7 @@ internal sealed class GateService(
         repository.EraseUserFromScansAsync(userId, ct);
 
     private static GateScanResult NotFound(string code) =>
-        new(GatePreCheckOutcome.Invalid, code, null, false, null, null);
+        new(GatePreCheckOutcome.Invalid, code, null, false, null);
 
     private static GateVerdict ResolveVerdict(GatePreCheckOutcome outcome, GateDecisionInput input, bool overrideAuthorized) => outcome switch
     {
@@ -493,13 +457,11 @@ internal sealed class GateService(
             OccurredAt = clock.GetCurrentInstant(),
             ScannedByUserId = scannedByUserId,
             Barcode = eval.Barcode,
-            TicketAttendeeId = eval.TicketAttendeeId,
             CheckoutTicketId = eval.CheckoutTicketId,
             GuestUserId = eval.GuestUserId,
             Verdict = verdict,
             LaneId = input.LaneId,
             ClientScanAt = input.ClientScanAt,
-            Note = input.Note,
             OverrideByUserId = admit && overrideAuthorized ? scannedByUserId : null,
             AdmitDedupeKey = admit ? eval.Barcode : null,
         };

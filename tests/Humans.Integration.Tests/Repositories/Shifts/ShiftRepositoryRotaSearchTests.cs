@@ -11,8 +11,8 @@ using Humans.Shifts.Contracts;
 namespace Humans.Integration.Tests.Repositories.Shifts;
 
 /// <summary>
-/// The admin-only-rota half of the global-search privacy guarantee: a rota with
-/// <c>IsVisibleToVolunteers = false</c> must never match a text query by name, for anyone.
+/// A rota with <c>IsVisibleToVolunteers = false</c> matches a text query only when the service asks for hidden
+/// rotas, which it does for Shifts Admin and Admin.
 /// </summary>
 /// <remarks>
 /// The filter is a Postgres <c>ILike</c> predicate, so it needs a real database. The by-GUID counterpart, which
@@ -23,7 +23,7 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
     : IntegrationTestBase(database)
 {
     [HumansFact]
-    public async Task SearchVolunteerVisibleRotasAsync_ExcludesRotasHiddenFromVolunteers()
+    public async Task SearchRotasAsync_HiddenRota_FoundOnlyWhenAsked()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TeamsDbContext>();
@@ -36,14 +36,15 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
         await SeedRotaAsync(shiftsDb, es, team, $"{token} Prep", visibleToVolunteers: true);
         await SeedRotaAsync(shiftsDb, es, team, $"{token} Admin", visibleToVolunteers: false);
 
-        var hits = await sut.SearchVolunteerVisibleRotasAsync(
-            token, es.Id);
+        var visible = await sut.SearchRotasAsync(token, es.Id, includeHidden: false);
+        var all = await sut.SearchRotasAsync(token, es.Id, includeHidden: true);
 
-        hits.Select(r => r.Name).Should().Equal($"{token} Prep");
+        visible.Select(r => r.Name).Should().Equal($"{token} Prep");
+        all.Select(r => r.Name).Should().BeEquivalentTo($"{token} Prep", $"{token} Admin");
     }
 
     [HumansFact]
-    public async Task SearchVolunteerVisibleRotasAsync_GivenEvent_IgnoresCase()
+    public async Task SearchRotasAsync_GivenEvent_IgnoresCase()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TeamsDbContext>();
@@ -57,8 +58,8 @@ public class ShiftRepositoryRotaSearchTests(HumansTestDatabase database)
         await SeedRotaAsync(shiftsDb, es, team, $"{token} Crew", visibleToVolunteers: true);
         await SeedRotaAsync(shiftsDb, otherEvent, team, $"{token} Crew", visibleToVolunteers: true);
 
-        var hits = await sut.SearchVolunteerVisibleRotasAsync(
-            token.ToUpperInvariant(), es.Id);
+        var hits = await sut.SearchRotasAsync(
+            token.ToUpperInvariant(), es.Id, includeHidden: false);
 
         hits.Should().ContainSingle().Which.EventSettingsId.Should().Be(es.Id);
     }

@@ -1,5 +1,7 @@
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
+using NodaTime;
 
 namespace Humans.Agent.Models;
 
@@ -11,5 +13,10 @@ internal sealed record AgentUserContext(
     IReadOnlyList<(string RoleName, string ExpiresIsoDate)> SystemRoles,
     IReadOnlyList<TeamMembership> Teams,
     IReadOnlyList<string> PendingConsentDocs,
-    IReadOnlyList<Guid> OpenTicketIds,
-    IReadOnlyList<UpcomingShiftEntry> UpcomingShifts);
+    IReadOnlyList<Guid> TicketEventIds,
+    IReadOnlyList<UpcomingShiftEntry> UpcomingShifts)
+{
+    public LocalDate Today { get; init; }
+
+    public EventSettingsInfo? CurrentEvent { get; init; }
+}

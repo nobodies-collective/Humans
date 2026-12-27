@@ -216,7 +216,7 @@
                                 <button type="submit" class="btn btn-outline-warning btn-sm"
                                         title="Issue a fresh temporary password — shown once after submit"
                                         data-bs-toggle="tooltip">
-                                    <i class="fa-solid fa-key me-1"></i>@Localizer["Google_Accounts_ResetPassword"]
+                                    <i class="fa-solid fa-key me-1"></i>Reset password
                                 </button>
                             </form>
                             @if (!item.IsEnrolledIn2Sv)
@@ -245,7 +245,7 @@
                     .Template("Recovery Email", recoveryEmailCell, sortBy: a => a.RecoveryEmail)
                     .Template("Created", createdCell, c => c.Css("text-nowrap"), sortBy: a => a.CreationTime)
                     .Template("Last Login", lastLoginCell, sortBy: a => a.LastLoginTime)
-                    .Template(Localizer["Google_Accounts_Actions"], actionsCell, o => o.End())
+                    .Template("Actions", actionsCell, o => o.End())
                     .Id("accounts-table")
                     .RowCss(a => a.IsSuspended ? "table-secondary" : null)
                     .RowData("is-enrolled-2sv", a => a.IsEnrolledIn2Sv ? "true" : "false")

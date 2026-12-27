@@ -2,8 +2,8 @@
 @{
     ViewData["Title"] = Localizer["Notifications_PageTitle"];
     var tabs = new[] {
-        ("unread", "Notifications_Tab_Unread", (int?)Model.UnreadCount),
-        ("work", "Notifications_MyWork", (int?)Model.WorkCount),
+        ("unread", "Notifications_Tab_Unread", Model.UnreadCount),
+        ("work", "Notifications_MyWork", Model.WorkCount),
         ("history", "Notifications_History", (int?)null),
     };
 }

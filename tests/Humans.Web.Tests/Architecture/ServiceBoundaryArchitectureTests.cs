@@ -12,35 +12,16 @@ public class ServiceBoundaryArchitectureTests
     private const string EntityReadReturnBaselinePath =
         "tests/Humans.Web.Tests/Architecture/Baselines/ApplicationServiceEntityReadReturns.baseline.txt";
 
-    /// <summary>
-    /// Boundary interfaces on <c>Humans.Users.Contracts</c> that cannot carry their marker: Base references that leaf,
-    /// so it cannot reference the markers back without a cycle. The csproj carries the record.
-    /// </summary>
-    /// <remarks>
-    /// Listed by name, not by assembly, so a new unmarked I*Service on the leaf still fails. Delete the list when the
-    /// leaf can name the markers again, and re-add the inheritance in the same commit.
-    /// </remarks>
-    private static readonly HashSet<string> MarkersDroppedForBaseCycle =
-    [
-        "Humans.Users.Contracts.IAccountDeletionService",
-        "Humans.Users.Contracts.IAccountProvisioningService",
-        "Humans.Users.Contracts.ICommunicationPreferenceService",
-        "Humans.Users.Contracts.IContactFieldService",
-        "Humans.Users.Contracts.IHumanLifecycleService",
-        "Humans.Users.Contracts.IProfileEditorService",
-        "Humans.Users.Contracts.IUserEmailService",
-        "Humans.Users.Contracts.IUserService",
-    ];
-
     [HumansFact]
     public void BoundaryInterfaces_Each_IsMarkedApplicationService()
     {
-        var unmarked = ApplicationInterfaceTypes()
-            .Where(IsApplicationServiceBoundaryName)
+        var boundaries = ApplicationInterfaceTypes().Where(IsApplicationServiceBoundaryName).ToList();
+        boundaries.Should().NotBeEmpty("the sweep must find the service interfaces it checks");
+
+        var unmarked = boundaries
             .Where(t => t != typeof(IApplicationService) && t != typeof(IOrchestrator))
             .Where(t => !typeof(IApplicationService).IsAssignableFrom(t))
             .Where(t => !typeof(IOrchestrator).IsAssignableFrom(t))
-            .Where(t => !MarkersDroppedForBaseCycle.Contains(t.FullName ?? string.Empty))
             .Select(t => t.FullName)
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -52,9 +33,13 @@ public class ServiceBoundaryArchitectureTests
     [HumansFact]
     public void RepositoryInterfaces_Each_IsMarkedRepository()
     {
-        var unmarked = ApplicationInterfaceTypes()
+        var repositories = ApplicationInterfaceTypes()
             .Where(t => t.Name.EndsWith("Repository", StringComparison.Ordinal))
             .Where(t => t != typeof(IRepository))
+            .ToList();
+        repositories.Should().NotBeEmpty("the sweep must find the repository interfaces it checks");
+
+        var unmarked = repositories
             .Where(t => !typeof(IRepository).IsAssignableFrom(t))
             .Select(t => t.FullName)
             .Order(StringComparer.Ordinal)
@@ -96,15 +81,20 @@ public class ServiceBoundaryArchitectureTests
                 .Where(t => t.IsClass && t.Namespace?.EndsWith(".Domain", StringComparison.Ordinal) == true))
             .Concat(LeafResidentEntities)
             .ToHashSet();
+        entityTypes.Should().HaveCountGreaterThan(LeafResidentEntities.Length,
+            "the sections' entities sit in their .Domain namespaces; none found means they moved");
 
-        foreach (var serviceType in ApplicationInterfaceTypes()
+        var serviceTypes = ApplicationInterfaceTypes()
                      // Both role markers: the axis is exclusive, so a service reclassified as an orchestrator
-                     // would otherwise drop out. The unmarked Users.Contracts leaf interfaces are scanned by name.
+                     // would otherwise drop out.
                      .Where(t => typeof(IApplicationService).IsAssignableFrom(t)
-                                 || typeof(IOrchestrator).IsAssignableFrom(t)
-                                 || MarkersDroppedForBaseCycle.Contains(t.FullName ?? string.Empty))
+                                 || typeof(IOrchestrator).IsAssignableFrom(t))
                      .Where(t => t != typeof(IApplicationService) && t != typeof(IOrchestrator))
-                     .OrderBy(t => t.FullName, StringComparer.Ordinal))
+                     .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                     .ToList();
+        serviceTypes.Should().NotBeEmpty("the sweep must find the service interfaces it checks");
+
+        foreach (var serviceType in serviceTypes)
         {
             foreach (var (memberName, returnType) in EntityReturnReadMembers(serviceType))
             {
@@ -121,16 +111,13 @@ public class ServiceBoundaryArchitectureTests
 
     // Contracts leaves are scanned too: they carry neither the section namespace nor [Section], and a service
     // interface living entirely on a leaf would otherwise leave the sweep and its baseline rows read as fixed.
-    // Base's own interfaces are not scanned; Base declares no entity to expose.
-    private static IEnumerable<Type> ApplicationInterfaceTypes()
-    {
-        return SectionAssemblies()
+    // Base is scanned for the Users core it holds.
+    private static IEnumerable<Type> ApplicationInterfaceTypes() =>
+        SectionAssemblies()
+            .Concat(SectionContractsAssemblies())
+            .Append(typeof(IApplicationService).Assembly)
             .SelectMany(a => a.GetTypes())
-            .Where(t => t.IsInterface)
-            .Concat(SectionContractsAssemblies()
-                .SelectMany(a => a.GetTypes())
-                .Where(t => t.IsInterface));
-    }
+            .Where(t => t.IsInterface);
 
     private static IEnumerable<Assembly> SectionAssemblies() =>
         Extensions.SectionDiscoveryExtensions.SectionAssemblies();

@@ -65,7 +65,7 @@ What the code does on purpose, and a change could easily break:
 - **Google often names a person only as `people/{id}`.** Monitor asks Google's directory first, then compares Google sign-ins in Users, and otherwise keeps the raw id. The service account can appear that way too.
 - **The first check looks back 24 hours.** Anything older is never seen.
 - **An incomplete check is repeated in full**, so its changes can appear in the log twice.
-- **Without Google credentials the point in time does not move**, so nothing is skipped once they are there.
+- **Without Google credentials the hourly check is skipped and the point in time does not move**, so nothing is missed once they are there.
 - **The point in time is saved before the audit entries**, and from there on a shutdown does not stop the check; otherwise changes could be lost.
 
 ## Reference

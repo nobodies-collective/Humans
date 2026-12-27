@@ -174,11 +174,11 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
         Caller.AsNobody();
         var seeding = (IShiftSeeding)_service;
-        var rotaId = Guid.NewGuid();
 
-        (await seeding.CreateRotaAsync(new(team.Id, es.Id, "Demo", ShiftPriority.Normal,
-            SignupPolicy.RequireApproval, RotaPeriod.Event, true, rotaId))).Should().Be(rotaId);
+        var rotaId = await seeding.CreateRotaAsync(new(team.Id, es.Id, "Gate", ShiftPriority.Normal,
+            SignupPolicy.RequireApproval, RotaPeriod.Event, true));
         var rota = await ShiftsDb.Rotas.AsNoTracking().SingleAsync();
+        rota.Id.Should().Be(rotaId);
         (await seeding.CreateShiftAsync(NewShiftInput(rota, 0))).Succeeded.Should().BeTrue();
 
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
@@ -289,7 +289,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         ShiftsDb.Rotas.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)), actor);
+            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -304,7 +304,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         ShiftsDb.Shifts.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)), actor);
+            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)));
     }
 
     [HumansTheory]
@@ -502,7 +502,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             : service.UpdateRotaAsync(EditOf(rota, "Renamed", [tag.Id]));
 
         await write.Should().ThrowAsync<IOException>();
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        AuditLog.ReceivedCalls().Should().BeEmpty();
         await using var db = await ShiftsDbFactory.CreateDbContextAsync();
         var saved = await db.Rotas.AsNoTracking().Include(r => r.Tags).SingleOrDefaultAsync(r => r.Id == rota.Id);
         if (create) saved.Should().BeNull();
@@ -667,8 +667,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rota is already in this team.");
         await AuditLog.DidNotReceive().LogAsync(
-            ShiftsAuditActions.RotaMovedToTeam, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            ShiftsAuditActions.RotaMovedToTeam, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -744,8 +743,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         (await ShiftsDb.ShiftSignups.AsNoTracking().AnyAsync(s => s.ShiftId == shift.Id)).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), pending.Id,
             Arg.Is<string>(text => text.Contains(rota.Name, StringComparison.Ordinal)
-                && text.Contains("deleted", StringComparison.Ordinal)),
-            actorUserId, alice.Id, "User");
+                && text.Contains("deleted", StringComparison.Ordinal)), alice.Id, "User");
         AuditLog.ReceivedCalls().Where(call => Equals(call.GetArguments()[0], ShiftsAuditActions.ShiftSignupCancelled))
             .Should().ContainSingle();
     }
@@ -765,7 +763,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         preview.Succeeded.Should().BeTrue();
         preview.Message.Should().Contain("Would create 2");
         ShiftsDb.Shifts.Should().BeEmpty();
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -931,7 +929,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeTrue();
         result.Message.Should().Contain("Created 0");
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

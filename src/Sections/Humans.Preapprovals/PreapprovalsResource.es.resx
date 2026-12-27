@@ -83,7 +83,6 @@
   <data name="Preapprovals_Notice_Issued" xml:space="preserve"><value>Tienes una preaprobación</value></data>
   <data name="Preapprovals_Notice_Released" xml:space="preserve"><value>Tu preaprobación vuelve a estar abierta</value></data>
   <data name="Preapprovals_Notice_DeadlineChanged" xml:space="preserve"><value>Ha cambiado el plazo de tu preaprobación</value></data>
-  <data name="Preapprovals_Notice_Reminder" xml:space="preserve"><value>Presenta pronto tu informe de gastos</value></data>
   <data name="Preapprovals_Notice_Declined" xml:space="preserve"><value>Tu solicitud ha sido rechazada</value></data>
   <data name="Preapprovals_Notice_Revoked" xml:space="preserve"><value>Tu preaprobación ha sido revocada</value></data>
   <data name="Preapprovals_Notice_AmountChanged" xml:space="preserve"><value>Ha cambiado el importe de tu preaprobación</value></data>
@@ -111,7 +110,7 @@
   <data name="Preapprovals_Email_DeadlineChanged_Body" xml:space="preserve"><value>&lt;p&gt;{0}&lt;/p&gt;&lt;p&gt;El plazo de reclamación de tu preaprobación dentro de &lt;strong&gt;{1}&lt;/strong&gt; ha cambiado.&lt;/p&gt;{2}&lt;p&gt;&lt;strong&gt;Hasta:&lt;/strong&gt; {3}&lt;br&gt;&lt;strong&gt;Nuevo plazo:&lt;/strong&gt; {4}&lt;/p&gt;&lt;p&gt;&lt;a href="{5}"&gt;Ver tus preaprobaciones&lt;/a&gt;.&lt;/p&gt;</value></data>
   <data name="Preapprovals_Error_AmountPrecision" xml:space="preserve"><value>Los importes deben tener como máximo dos decimales.</value></data>
   <data name="Preapprovals_Error_AmountTooLarge" xml:space="preserve"><value>El importe es demasiado grande.</value></data>
-  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>Esta cuenta de miembro ya no está disponible.</value></data>
+  <data name="Preapprovals_Error_PersonUnavailable" xml:space="preserve"><value>La cuenta de este human ya no está disponible.</value></data>
   <data name="Preapprovals_Work_Applications" xml:space="preserve"><value>Revisar solicitudes</value></data>
   <data name="Preapprovals_Work_Manager" xml:space="preserve"><value>Responsable del programa: {0}</value></data>
 </root>

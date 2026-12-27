@@ -18,7 +18,6 @@ public interface ITeamWrite : IApplicationService
         Guid teamId,
         Guid userId,
         TeamMemberRole role,
-        Guid actorUserId,
         CancellationToken cancellationToken = default);
 
     /// <summary>For when the user's Google service email changes.</summary>

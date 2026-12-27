@@ -18,8 +18,6 @@ using Humans.Governance.Jobs;
 using Humans.Governance.Models;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Contributors;
-using Humans.Governance.Services.Demo;
-using Humans.Base.Demo;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.ViewComponents;
 using Humans.Issues.Contracts;
@@ -73,6 +71,7 @@ public sealed class Section :
         services.AddSingleton<IGovernanceService>(sp => sp.GetRequiredService<CachingGovernanceService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingGovernanceService>());
 
+        services.AddScoped<GovernanceCaller>();
         services.AddScoped<ApplicationDecisionService>();
         services.AddKeyedScoped<IGovernanceManagement>(CachingGovernanceManagement.InnerServiceKey,
             (sp, _) => sp.GetRequiredService<ApplicationDecisionService>());
@@ -103,13 +102,11 @@ public sealed class Section :
         services.AddScoped<IAssemblyVoteService>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<AssemblyVoteService>());
-        services.AddDemoStory<GovernanceDemoStory>(configuration);
         // Singleton: the cache of linked pull requests outlives a request.
         services.AddSingleton<GitHubPullRequestSource>();
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<GitHubPullRequestSource>());
         services.AddScoped<ICalendarFeedContributor, GeneralAssemblyCalendarContributor>();
         services.AddScoped<AssemblyVoteLapseJob>();
-
 
         // Base cannot name a moved section's enums, so the section pushes its badge rows into
         // the Humans.UI registry rather than Humans.UI referencing this section.

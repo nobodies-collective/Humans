@@ -23,7 +23,8 @@ internal sealed class StubTeamResourceGoogleClient(ILogger<StubTeamResourceGoogl
                 Name: itemId,
                 WebViewLink: webViewLink,
                 IsFolder: expectFolder,
-                FullPath: itemId),
+                FullPath: itemId,
+                IsOnSharedDrive: true),
             Error: null));
     }
 

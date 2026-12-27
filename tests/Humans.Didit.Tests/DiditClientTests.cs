@@ -6,6 +6,7 @@ using Humans.Didit.Contracts;
 using Humans.Didit.Services;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Didit.Tests;
 
@@ -110,17 +111,63 @@ public sealed class DiditClientTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Didit:ApiKey is not set.");
     }
 
+    [HumansTheory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task GetDecision_FailedAnswer_ThrowsWithoutPersonalData(HttpStatusCode status)
+    {
+        var handler = new RecordingHandler(status, Decision("Approved"));
+
+        var read = () => NewClient(handler).GetDecisionAsync(SessionId);
+
+        var failure = (await read.Should().ThrowAsync<HttpRequestException>()).Which;
+        failure.StatusCode.Should().Be(status);
+        failure.ToString().Should().NotContain("2003-05-17").And.NotContain("García");
+        var (request, _) = handler.Requests.Should().ContainSingle().Subject;
+        request.RequestUri.Should().Be(new Uri($"https://verification.didit.me/v3/session/{SessionId}/decision/"));
+        request.Headers.GetValues("x-api-key").Should().Equal("key");
+    }
+
+    [HumansTheory]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task Start_FailedAnswer_NeverPostsTwice(HttpStatusCode status)
+    {
+        var handler = new RecordingHandler(status, "{}");
+
+        var start = () => NewClient(handler).StartAsync(new DiditSessionRequest(
+            Member, "Ana", "García", new Uri("https://humans.test/YoungAdult/Result"), "es"));
+
+        (await start.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(status);
+        handler.Requests.Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task GetDecision_CallerCancels_ThrowsCancellation()
+    {
+        using var caller = new CancellationTokenSource();
+        var handler = new RecordingHandler(HttpStatusCode.OK, Decision("Approved")) { BeforeAnswer = caller.CancelAsync };
+
+        var read = () => NewClient(handler).GetDecisionAsync(SessionId, caller.Token);
+
+        await read.Should().ThrowAsync<OperationCanceledException>();
+    }
+
     private static DiditClient NewClient(RecordingHandler handler) =>
         new(new HttpClient(handler), Options.Create(new DiditOptions { ApiKey = "key", WorkflowId = "workflow" }));
 
     private sealed class RecordingHandler(HttpStatusCode status, string response) : HttpMessageHandler
     {
         public List<(HttpRequestMessage Request, string Body)> Requests { get; } = [];
+        public Func<Task>? BeforeAnswer { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct);
             Requests.Add((request, body));
+            if (BeforeAnswer is not null) await BeforeAnswer();
+            ct.ThrowIfCancellationRequested();
             return new HttpResponseMessage(status) { Content = new StringContent(response, Encoding.UTF8, "application/json") };
         }
     }

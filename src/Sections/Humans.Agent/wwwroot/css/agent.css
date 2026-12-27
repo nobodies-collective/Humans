@@ -94,6 +94,9 @@ body:has(> .help-widget) {
 .agent-transcript .agent-msg {
     max-width: 90%;
 }
+/* Here the bubble holds the view's own markup, so only the message itself keeps its line breaks. */
+.agent-transcript .agent-msg-user { white-space: normal; }
+.agent-transcript .agent-user-content p { white-space: pre-wrap; }
 .agent-transcript .agent-user-content p:last-child,
 .agent-transcript .agent-assistant-content p:last-child {
     margin-bottom: 0;

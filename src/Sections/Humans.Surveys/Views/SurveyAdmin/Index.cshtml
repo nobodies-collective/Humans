@@ -7,8 +7,6 @@
         Model.ManagesEverySurvey || (s.Status == SurveyStatus.Draft && s.CanRun);
     bool CanReadResults(SurveyAdminSummary s) =>
         Model.SeesEverySurvey || (s.Status == SurveyStatus.Closed && (s.CanView || s.ShareResults));
-    int Rate(SurveyAdminSummary s) =>
-        s.InvitedCount > 0 ? (int)Math.Round(100.0 * s.ResponseCount / s.InvitedCount) : 0;
 
     Func<SurveyAdminSummary, IHtmlContent> titleCell = @<text>
         @{ var title = string.IsNullOrWhiteSpace(item.Title) ? Localizer["Surveys_Admin_Index_Untitled"].Value : item.Title; }
@@ -78,7 +76,7 @@
         .Template(Localizer["Surveys_Admin_Index_ColumnStatus"], statusCell, sortBy: s => s.Status)
         .Column(Localizer["Surveys_Admin_Index_ColumnInvited"], s => s.InvitedCount, o => o.Number().End())
         .Column(Localizer["Surveys_Admin_Index_ColumnResponses"], s => s.ResponseCount, o => o.Number().End())
-        .Column(Localizer["Surveys_Admin_Index_ColumnRate"], s => s.InvitedCount > 0 ? $"{Rate(s)}%" : null, o => o.End())
+        .Column(Localizer["Surveys_Admin_Index_ColumnRate"], s => s.InvitedCount > 0 ? $"{s.ResponseRatePercent}%" : null, o => o.End())
         .Template("", actionsCell, o => o.NoSort().Css("text-end"))
         .Css("align-middle")
         .Empty(Localizer["Surveys_Admin_Index_Empty"])

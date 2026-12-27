@@ -51,6 +51,11 @@ internal sealed class CantinaProfileController(
             return View(model);
 
         // Field-targeted and localized; the service refuses the same case as a backstop.
+        if (model.OtherPreferenceWithoutText)
+        {
+            ModelState.AddModelError(nameof(model.DietaryPreferenceOtherText), localizer["Cantina_Dietary_PreferenceOther_Required"].Value);
+            return View(model);
+        }
         if (model.OtherAllergyWithoutText)
         {
             ModelState.AddModelError(nameof(model.AllergyOtherText), localizer["Cantina_Dietary_AllergyOther_Required"].Value);

@@ -101,11 +101,8 @@ public class ExpenseReportServiceHoldedOutboxTests
         _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
             .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "holded-contact-1", SupplierAccountNum = 40000050 }]));
 
-        var callerUsers = Substitute.For<IUserService>();
-        callerUsers.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => MinimalUserInfo(new User { Id = call.Arg<Guid>() }));
         _callerRoles.IsUserAdminAsync(FinanceAdminId, Arg.Any<CancellationToken>()).Returns(true);
-        var expenseCaller = new ExpenseCaller(Caller, callerUsers, _callerRoles,
+        var expenseCaller = new ExpenseCaller(Caller, _callerRoles,
             budgetService, Substitute.For<IPermissionService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>());
         _sut = new ExpenseReportService(_repo, expenseCaller, _fileStorage, budgetService, _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, Substitute.For<IFinanceWrite>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, Substitute.For<ILogger<ExpenseReportService>>());
         _review = new ExpenseReviewService(_repo, _sut, expenseCaller, budgetService, Substitute.For<IPermissionService>(), _userService, Substitute.For<Humans.Auth.Contracts.ISystemRoleService>(), Substitute.For<IEmailService>(), TestExpensesEmails.Create(), _auditLog, Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalService>(), Substitute.For<Humans.Preapprovals.Contracts.IPreapprovalWrite>(), _clock, NullLogger<ExpenseReviewService>.Instance);
@@ -1529,7 +1526,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         result.Succeeded.Should().BeTrue();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseHoldedRequeued, Arg.Any<string>(), reportId,
-            Arg.Any<string>(), actorId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1542,8 +1539,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             reportId);
 
         result.Succeeded.Should().BeFalse();
-        await _auditLog.DidNotReceiveWithAnyArgs()
-            .LogAsync(null!, null!, default, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

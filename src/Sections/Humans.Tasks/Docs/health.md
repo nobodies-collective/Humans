@@ -34,12 +34,11 @@ account cleans up the places that person held.
 | **What needs an answer** | `ISectionThingsToDo` on `Section`, `GetMetersAsync`, `GET /Tasks/Admin` | Waiting requests per managed team; counts and blocked work for overseers. |
 | **Load many** | `ITaskWrite.BulkLoadAsync` (Backdoor) | All-or-nothing planned create with payload-local links. |
 | **Tell other sections** | `IUserDataContributor`, `IUserMerge`, `IEmailPreviewContributor`, `IAuditActionContributor`, `ITeamTasksPart` | Fan-outs Tasks answers for GDPR, merges, the email gallery, audit and the team page. |
-| **Seed** | `ITaskSeeding` | The demo story's writes as named people, unchecked. |
 
 ## 3. Structure
 
 ```
-Contracts/                 the public face: ITaskWrite and its bulk DTOs, policy, permission and system-role names
+Contracts/                 the public face: ITaskRead, ITaskWrite and its bulk DTOs, policy, permission and system-role names
 Services/TaskService.cs    every rule: visibility, permission checks, validation, writes, audit, emails, GDPR, merge, bulk load, meters
 Services/TasksEmails.cs    the two answer emails; TasksEmailPreviews the gallery samples
 Authorization/             TasksAccess (one request's answers) and the policy that gates task_manage discovery
@@ -73,7 +72,7 @@ Section.cs                 DI, the TasksAdmin role, the Tasks.Manage permission,
 - Blocked needs a note and leaving blocked clears it — `TaskService.SetStatusAsync`,
   `TaskServiceTests.SetStatus_BlockedNeedsANoteAndLeavingBlockedClearsIt`.
 - No task waits on itself and no circle of waits is stored — `TaskService.Reaches`,
-  `TaskBulkLoadTests.Dependencies_ACircleIsRefusedOnceAndNamesItsTasks`,
+  `TaskBulkLoadTests.Load_DependencyCircle_IsOneProblemNamingItsTasks`,
   `TaskServiceTests.Dependencies_RefuseSelfDuplicateAndCircles`.
 - A person is on a task at most once; only confirmed people fill slots; a claim on a full, done or
   cancelled task is refused, while approving and assigning may overfill — `TaskService.ClaimAsync`,

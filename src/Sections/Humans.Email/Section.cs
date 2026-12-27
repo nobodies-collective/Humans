@@ -25,8 +25,6 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Crosscut: filled by the actions other sections' stories take.")]
-
 namespace Humans.Email;
 
 /// <summary><c>EmailSettings</c> is bound in Shell, not here: many sections read it.</summary>
@@ -110,6 +108,14 @@ public sealed class Section :
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CommunicationPreferenceService>());
         services.AddScoped<IUnsubscribeService, UnsubscribeService>();
 
+        services.AddSingleton<INewsletterSignupRepository, NewsletterSignupRepository>();
+        services.AddScoped<NewsletterEmails>();
+        services.AddScoped<IEmailPreviewContributor, NewsletterEmailPreviews>();
+        services.AddScoped<NewsletterSignupService>();
+        services.AddScoped<INewsletterSignupService>(sp => sp.GetRequiredService<NewsletterSignupService>());
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<NewsletterSignupService>());
+        services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<NewsletterSignupService>());
+
         services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();
 
         services.AddScoped<ProcessEmailOutboxJob>();
@@ -124,6 +130,7 @@ public sealed class Section :
         AdminGroup([
             AdminLink<EmailController>("Preview", nameof(EmailController.EmailPreview), "fa-solid fa-envelope", PolicyNames.AdminOnly, weight: 0),
             OutboxLink,
+            AdminLink<EmailController>("Newsletter signup", nameof(EmailController.NewsletterSignup), "fa-solid fa-envelope-open-text", PolicyNames.AdminOnly, weight: 20),
         ]),
     ];
 

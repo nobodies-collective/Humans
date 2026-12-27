@@ -62,8 +62,8 @@
   <data name="Users_Profile_LegalName" xml:space="preserve">
     <value>Nom legal</value>
   </data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>només visible per a tu i la junta</value>
+  <data name="Users_Profile_NotShownPublicly" xml:space="preserve">
+    <value>No es mostra públicament.</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telèfon</value>
@@ -388,7 +388,7 @@
     <value>Coordinadors + Junta</value>
   </data>
   <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve">
-    <value>Només junta</value>
+    <value>Junta + administradors</value>
   </data>
   <data name="Users_Emails_ConfirmRemove" xml:space="preserve">
     <value>Segur que vols eliminar aquest correu?</value>
@@ -593,9 +593,6 @@
   <data name="Users_AdminHuman_UserId" xml:space="preserve">
     <value>ID d'usuari</value>
   </data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve">
-    <value>Notes de la junta</value>
-  </data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve">
     <value>Aquest membre pot sol·licitar veure aquestes notes segons el RGPD.</value>
   </data>
@@ -642,7 +639,7 @@
   <data name="Enum_ContactFieldType_Telegram" xml:space="preserve"><value>Telegram</value></data>
   <data name="Enum_ContactFieldType_WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
   <data name="Enum_ContactFieldVisibility_AllActiveProfiles" xml:space="preserve"><value>Tots els humans actius</value></data>
-  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Només la junta</value></data>
+  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>La junta i els administradors</value></data>
   <data name="Enum_ContactFieldVisibility_CoordinatorsAndBoard" xml:space="preserve"><value>Coordinadors + Junta</value></data>
   <data name="Enum_ContactFieldVisibility_MyTeams" xml:space="preserve"><value>Els meus equips (+ coordinadors i junta)</value></data>
   <data name="Enum_LanguageProficiency_Basic" xml:space="preserve"><value>Bàsic</value></data>
@@ -901,4 +898,21 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Equip d’exemple</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Canvia el nom</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Actualment tenim el teu nom legal com a</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Els canvis necessiten aprovació.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Pendent d'aprovació: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Envia la sol·licitud</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Canviar el teu nom legal necessita aprovació.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>El teu nom legal ha canviat</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Hem aprovat el canvi que vas demanar.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>S'ha rebutjat el canvi del teu nom legal</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>El teu nom legal continua com estava.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Has de corregir el teu nom legal</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Escriu el teu nom tal com apareix al teu document d'identitat.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Has de corregir el teu nom legal&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;El teu nom legal no sembla correcte. Escriu el teu nom tal com apareix al teu document d'identitat.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Canvia el nom&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;L'equip de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

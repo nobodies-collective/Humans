@@ -13,8 +13,6 @@ using Humans.Pleo.Controllers;
 using Humans.Base.Models.Tables;
 using Humans.Pleo.Models;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Pleo sync, never from demo stories.")]
-
 namespace Humans.Pleo;
 
 /// <summary>No GDPR contributor: cardholders are mirrored by Pleo id, name and code only, bound to no member, and a sweep

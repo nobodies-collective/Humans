@@ -75,7 +75,7 @@
 &lt;/ul&gt;
 &lt;p&gt;As a human, you need to review and accept these updated documents to maintain your active status.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Consent"&gt;Review and Accept&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;If you have any questions about the changes, please contact us.&lt;/p&gt;
+&lt;p&gt;If you have any questions about the changes, contact us.&lt;/p&gt;
 &lt;p&gt;Thank you,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = document list items HTML, {2} = base URL</comment></data>
   <data name="Consent_Email_ReConsentReminder_Subject" xml:space="preserve"><value>Reminder: {0} days to review updated documents</value><comment>{0} = days remaining</comment></data>
   <data name="Consent_Email_ReConsentReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Consent Reminder&lt;/h2&gt;
@@ -160,9 +160,7 @@
   <data name="Consent_Queue_ReviewLink" xml:space="preserve"><value>Review</value></data>
   <data name="Consent_Queue_SelectRowLabel" xml:space="preserve"><value>Select {0}</value></data>
   <data name="Consent_Meter_ReviewsPending" xml:space="preserve"><value>Consent reviews pending</value></data>
-  <data name="Consent_Meter_OnboardingProfilesPending" xml:space="preserve"><value>Onboarding profiles pending</value></data>
   <data name="Consent_Meter_AudienceConsentAdmin" xml:space="preserve"><value>Consent Admins</value></data>
-  <data name="Consent_Meter_AudienceBoard" xml:space="preserve"><value>the Board</value></data>
   <data name="Consent_Dashboard_AgreementSingular" xml:space="preserve"><value>agreement to review</value></data>
   <data name="Consent_Dashboard_AgreementPlural" xml:space="preserve"><value>agreements to review</value></data>
   <data name="Consent_LegalDocument_Estatutos" xml:space="preserve"><value>Statutes</value></data>

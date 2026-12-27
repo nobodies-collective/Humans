@@ -18,6 +18,6 @@ internal interface IEventParticipationManagement : ITicketWrite
     /// <summary>Bulk import of historical participation after admin confirmation; each changed record is
     /// audited as <c>ParticipationBackfilled</c> with the admin as actor. Returns the count changed.</summary>
     Task<int> BackfillParticipationsAsync(
-        Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries, Guid actorUserId,
+        Guid eventSettingsId, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> entries,
         CancellationToken ct = default);
 }

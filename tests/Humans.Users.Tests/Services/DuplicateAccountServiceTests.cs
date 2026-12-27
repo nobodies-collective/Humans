@@ -36,7 +36,6 @@ public sealed class DuplicateAccountServiceTests
         };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Now,
             UpdatedAt = Now,
@@ -146,8 +145,6 @@ public sealed class DuplicateAccountServiceTests
         var groups = await Sut.DetectDuplicatesAsync();
 
         groups.Should().ContainSingle("the pair is still surfaced to the queue");
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 }

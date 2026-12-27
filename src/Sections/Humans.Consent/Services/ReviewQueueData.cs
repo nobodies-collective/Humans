@@ -8,12 +8,12 @@ internal sealed record ReviewQueueData(
     List<UserInfo> Pending,
     List<UserInfo> Flagged,
     Dictionary<Guid, ConsentProgress> ConsentProgress,
-    IReadOnlyDictionary<Guid, NameConcern> NameConcerns);
+    IReadOnlyDictionary<Guid, NameMark> NameMarks);
 
 /// <summary>An active account whose legal name looks suspicious; null status means never reviewed.</summary>
 internal sealed record NameCheckRow(
     Guid UserId,
     string LegalName,
-    NameConcern Concern,
+    NameMark Mark,
     ConsentCheckStatus? Status,
     Instant JoinedAt);

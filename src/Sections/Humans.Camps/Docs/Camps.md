@@ -101,8 +101,8 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **A returning camp** gets last season's details but not its leads or members. It is Active at once if an earlier season was ever approved, otherwise Pending.
 - **Accepting or refusing a join request**, or **giving someone a role**, notifies that human. Taking a role away does not.
 - **Rejecting or withdrawing a season** tells everyone with a waiting request. The requests stay, and count again if the season is reactivated.
-- **A new join request** shows that season's leads a waiting count, not a notification each.
-- **Writing to a camp** emails its contact address and notifies the leads of the season shown. A human can write to the same camp once every ten minutes.
+- **A new join request** shows that season's leads a waiting count, not a notification each. While the season has no lead, the leads of the camp's other seasons see it.
+- **Writing to a camp** emails its contact address and notifies the leads of the season shown, or of the camp's other seasons while that one has none. A human can write to the same camp once every ten minutes.
 - **Changes** to camps, seasons, members, roles, Early Entry and registration, and every download of the export, write an audit entry.
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
 - **A role with a short name** keeps a Google Group for its holders in each year; events of one year share it. A camp with nobody in the role is represented by its leads.
@@ -133,8 +133,6 @@ What the code does on purpose, and a change could easily break:
 - **A camp can end up without a lead** if the system roles were never created: registration still succeeds and logs a warning.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.
 - **Removing a member removes their roles in the same save**, so nobody keeps a role in a camp they left.
-- **Every season has an event.** Start-up files an older install's seasons under the closest one before it drops their year.
-- **Camps reads City Planning's settings table once, in a handover**, to take over the Register page text. Nothing else may.
 
 ## Reference
 

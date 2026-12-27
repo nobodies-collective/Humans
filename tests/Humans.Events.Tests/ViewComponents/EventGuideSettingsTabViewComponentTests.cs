@@ -1,12 +1,15 @@
+using Humans.Base.Models;
 using Humans.Events.Services.Dtos;
 using AwesomeAssertions;
+using Humans.Base.Enums;
+using Humans.Base.Interfaces;
 using Humans.Events.Models;
 using Humans.Events.Services;
 using Humans.Events.ViewComponents;
 using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
-using Microsoft.Extensions.Configuration;
 using NodaTime;
+using NodaTime.Testing;
 using NSubstitute;
 
 namespace Humans.Events.Tests.ViewComponents;
@@ -19,24 +22,24 @@ public sealed class EventGuideSettingsTabViewComponentTests
     private readonly IEventManagement _guide = Substitute.For<IEventManagement>();
     private readonly ISettingsService _settings = Substitute.For<ISettingsService>();
 
-    private EventGuideSettingsTabViewComponent BuildSut(bool enabled)
+    private async Task<EventGuideSettingsTabViewModel> InvokeAsync(OpenWindow? section = null)
     {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["Features:Events"] = enabled ? "true" : "false",
-            })
-            .Build();
-        return new EventGuideSettingsTabViewComponent(_guide, _settings, config);
+        _guide.GetSectionWindowAsync(Arg.Any<CancellationToken>()).Returns(section ?? new OpenWindow());
+        var zone = Substitute.For<IOrgTimeZone>();
+        zone.Zone.Returns(DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
+        var result = await new EventGuideSettingsTabViewComponent(_guide, _settings, zone,
+            new FakeClock(Instant.FromUtc(2026, 2, 1, 0, 0))).InvokeAsync();
+        return (EventGuideSettingsTabViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
     }
 
     [HumansFact]
-    public async Task InvokeAsync_GuideDisabled_ShowsFlagInsteadOfUnsavableForm()
+    public async Task InvokeAsync_EventsClosed_StillShowsTheSwitch()
     {
-        var result = await BuildSut(enabled: false).InvokeAsync();
+        var section = (await InvokeAsync(new OpenWindow(OpensAt: Instant.FromUtc(2026, 3, 1, 11, 0), Override: false))).Section;
 
-        result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().Be("Features:Events = false");
-        await _guide.DidNotReceive().GetGuideSettingsAsync(Arg.Any<CancellationToken>());
+        section.State.Should().Be(OpenState.Closed);
+        section.Override.Should().BeFalse();
+        section.OpensAt.Should().Be(new LocalDateTime(2026, 3, 1, 12, 0));
     }
 
     [HumansFact]
@@ -44,9 +47,7 @@ public sealed class EventGuideSettingsTabViewComponentTests
     {
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns((EventGuideSettingsView?)null);
 
-        var sut = BuildSut(enabled: true);
-        var result = await sut.InvokeAsync();
-        var model = (GuideSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
+        var model = (await InvokeAsync()).Guide;
 
         model.Id.Should().BeNull();
         model.MaxPrintSlots.Should().Be(100);
@@ -61,8 +62,7 @@ public sealed class EventGuideSettingsTabViewComponentTests
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
             Id: existingId,
             EventSettingsId: settingsId,
-            SubmissionOpenAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-            SubmissionCloseAt: Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow: new OpenWindow(Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
             GuidePublishAt: Instant.FromUtc(2026, 6, 15, 0, 0),
             MaxPrintSlots: 50,
             TimeZoneId: "Europe/Madrid"));
@@ -76,13 +76,12 @@ public sealed class EventGuideSettingsTabViewComponentTests
         var active = edition with { Id = Guid.NewGuid() };
         _settings.GetActiveEventSettings().Returns(active);
 
-        var sut = BuildSut(enabled: true);
-        var result = await sut.InvokeAsync();
-        var model = (GuideSettingsViewModel)((ViewViewComponentResult)result).ViewData!.Model!;
+        var model = (await InvokeAsync()).Guide;
 
         model.Id.Should().Be(existingId);
         model.EventSettingsId.Should().Be(settingsId);
         model.MaxPrintSlots.Should().Be(50);
+        model.SubmissionState.Should().Be(OpenState.Open);
         model.TimeZoneId.Should().Be("Europe/Madrid");
         model.AvailableEventSettings.Should().ContainSingle().Which.Id.Should().Be(active.Id);
     }

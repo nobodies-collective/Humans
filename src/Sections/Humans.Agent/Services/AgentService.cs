@@ -75,6 +75,15 @@ internal sealed class AgentService(
         if (existing is not null && existing.UserId != request.UserId)
             throw new UnauthorizedAccessException("Conversation does not belong to this user.");
 
+        // Before the limits (Agent-15): a member in distress must never get the limit notice instead.
+        if (_distressCheck.Matches(request.Message))
+        {
+            await PersistOutcomeAsync(request, existing, AgentTurnOutcome.DistressReply, cancellationToken);
+            yield return new AgentTurnToken(LocalizedReply("Agent_DistressReply", request.Locale), null);
+            yield return Finalizer(stopReason: AgentTurnOutcome.DistressReply);
+            yield break;
+        }
+
         var now = _clock.GetCurrentInstant();
         var nowZoned = now.InUtc();
         var today = nowZoned.Date;
@@ -85,14 +94,6 @@ internal sealed class AgentService(
             // Invariant 6 (Agent.md): every unanswered turn writes an AgentMessage with its Outcome.
             await PersistOutcomeAsync(request, existing, AgentTurnOutcome.LimitReached, cancellationToken);
             yield return Finalizer(stopReason: AgentTurnOutcome.LimitReached);
-            yield break;
-        }
-
-        if (_distressCheck.Matches(request.Message))
-        {
-            await PersistOutcomeAsync(request, existing, AgentTurnOutcome.DistressReply, cancellationToken);
-            yield return new AgentTurnToken(LocalizedReply("Agent_DistressReply", request.Locale), null);
-            yield return Finalizer(stopReason: AgentTurnOutcome.DistressReply);
             yield break;
         }
 

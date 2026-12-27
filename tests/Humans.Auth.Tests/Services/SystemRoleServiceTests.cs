@@ -90,7 +90,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             _userService.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(target);
         }
 
-        var result = await _service.AssignRoleAsync(userId, RoleNames.Board, Guid.NewGuid(), null);
+        var result = await _service.AssignRoleAsync(userId, RoleNames.Board, Guid.NewGuid());
 
         result.Should().Be(new SystemRoleResult(false, "UserUnavailable"));
         AuthDb.SystemRoles.Should().BeEmpty();
@@ -110,7 +110,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         _userService.GetRawUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(archived with { State = UserState.Merged });
         _userService.GetUserInfoAsync(archivedId, Arg.Any<CancellationToken>()).Returns(survivor with { MergedUserIds = [archivedId] });
 
-        var result = await _service.AssignRoleAsync(archivedId, RoleNames.Admin, Guid.NewGuid(), null);
+        var result = await _service.AssignRoleAsync(archivedId, RoleNames.Admin, Guid.NewGuid());
 
         result.Should().Be(new SystemRoleResult(false, "UserUnavailable"));
         AuthDb.SystemRoles.Should().BeEmpty();
@@ -131,14 +131,13 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             .Should().BeEmpty();
 
         await _service.AssignRoleAsync(
-            userId, RoleNames.Board, assignerId, null);
+            userId, RoleNames.Board, assignerId);
 
         (await _rowCache.GetActiveForUserAsync(userId))
             .Select(r => r.RoleName).Should().Equal(RoleNames.Board);
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RoleAssigned, nameof(User), userId,
-            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)),
-            assignerId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -154,49 +153,13 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             .Select(r => r.RoleName).Should().Equal(RoleNames.Board);
 
         await _service.RevokeRoleAsync(
-            assignment.Id, revokerId, null);
+            assignment.Id, revokerId);
 
         (await _rowCache.GetActiveForUserAsync(userId))
             .Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RoleRevoked, nameof(User), userId,
-            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)),
-            revokerId, Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task AssignRoleAsync_NotesOverColumnLimit_RefusedWithoutWriting()
-    {
-        var userId = Guid.NewGuid();
-        await SeedUserAsync(userId, "Target");
-
-        var refused = await _service.AssignRoleAsync(
-            userId, RoleNames.Board, Guid.NewGuid(), new string('x', 2001));
-        var accepted = await _service.AssignRoleAsync(
-            userId, RoleNames.Admin, Guid.NewGuid(), new string('x', 2000));
-
-        refused.ErrorKey.Should().Be("NotesTooLong");
-        accepted.Success.Should().BeTrue();
-        (await AuthDb.SystemRoles.AsNoTracking().Where(r => r.UserId == userId)
-            .Select(r => r.RoleName).ToListAsync()).Should().Equal(RoleNames.Admin);
-    }
-
-    [HumansFact]
-    public async Task RevokeRole_NotesOverLimit_IsRefused()
-    {
-        var userId = Guid.NewGuid();
-        await SeedUserAsync(userId, "Target");
-        var existingNotes = new string('x', 1990);
-        var assignment = await AddAssignmentAsync(
-            userId, RoleNames.Board, Clock.GetCurrentInstant() - Duration.FromDays(1), null,
-            notes: existingNotes);
-
-        var result = await _service.RevokeRoleAsync(assignment.Id, Guid.NewGuid(), "stepping down");
-
-        result.ErrorKey.Should().Be("NotesTooLong");
-        var row = await AuthDb.SystemRoles.AsNoTracking().SingleAsync(r => r.Id == assignment.Id);
-        row.ValidTo.Should().BeNull();
-        row.Notes.Should().Be(existingNotes);
+            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -211,7 +174,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             Clock.GetCurrentInstant() - Duration.FromDays(1));
 
         var result = await _service.RevokeRoleAsync(
-            assignment.Id, Guid.NewGuid(), null);
+            assignment.Id, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("RoleNotActive");
@@ -226,7 +189,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             userId, RoleNames.Board, Clock.GetCurrentInstant() + Duration.FromDays(1), null);
 
         var result = await _service.RevokeRoleAsync(
-            assignment.Id, Guid.NewGuid(), null);
+            assignment.Id, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("RoleNotActive");
@@ -252,9 +215,9 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
                 .Returns(user with { PreferredLanguage = language });
 
-        var assigned = await _service.AssignRoleAsync(userId, RoleNames.Board, actorId, null);
+        var assigned = await _service.AssignRoleAsync(userId, RoleNames.Board, actorId);
         var row = await AuthDb.SystemRoles.AsNoTracking().SingleAsync(r => r.UserId == userId);
-        var ended = await _service.RevokeRoleAsync(row.Id, actorId, null);
+        var ended = await _service.RevokeRoleAsync(row.Id, actorId);
 
         assigned.Success.Should().BeTrue();
         ended.Success.Should().BeTrue();
@@ -293,7 +256,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             .ThrowsAsync(new InvalidOperationException("notifications down"));
 
         var result = await _service.AssignRoleAsync(
-            userId, RoleNames.Board, assignerId, null);
+            userId, RoleNames.Board, assignerId);
 
         result.Success.Should().BeTrue();
         var rows = await AuthDb.SystemRoles.AsNoTracking()
@@ -320,7 +283,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             .ThrowsAsync(new InvalidOperationException("notifications down"));
 
         var result = await _service.RevokeRoleAsync(
-            assignment.Id, revokerId, null);
+            assignment.Id, revokerId);
 
         result.Success.Should().BeTrue();
         var row = await AuthDb.SystemRoles.AsNoTracking()
@@ -337,11 +300,11 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         await SeedUserAsync(adminId, "Admin");
         var first = await AddAssignmentAsync(
             userId, RoleNames.Board, Clock.GetCurrentInstant() - Duration.FromDays(10), null);
-        (await _service.RevokeRoleAsync(first.Id, adminId, null))
+        (await _service.RevokeRoleAsync(first.Id, adminId))
             .Success.Should().BeTrue();
 
         var result = await _service.AssignRoleAsync(
-            userId, RoleNames.Board, adminId, null);
+            userId, RoleNames.Board, adminId);
 
         result.Success.Should().BeTrue();
         var rows = await AuthDb.SystemRoles.AsNoTracking()
@@ -422,6 +385,28 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     }
 
     [HumansFact]
+    public async Task EraseForUserAsync_HeldRoles_LoseTheirNotes()
+    {
+        var userId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        await SeedUserAsync(userId, "Target");
+        await SeedUserAsync(otherId, "Other");
+        var now = Clock.GetCurrentInstant();
+        await AddAssignmentAsync(userId, RoleNames.Admin, now - Duration.FromDays(5), null);
+        await AddAssignmentAsync(userId, RoleNames.Board, now - Duration.FromDays(10), now - Duration.FromDays(6));
+        await AddAssignmentAsync(otherId, RoleNames.Board, now - Duration.FromDays(5), null);
+        await AuthDb.SystemRoles.ForEachAsync(role => role.Notes = "About them");
+        await AuthDb.SaveChangesAsync();
+
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+
+        var roles = await AuthDb.SystemRoles.AsNoTracking().ToListAsync();
+        roles.Where(role => role.UserId == userId).Should().HaveCount(2, "who held office stays on record (Auth-18)")
+            .And.OnlyContain(role => role.Notes == null && role.ValidTo != null);
+        roles.Single(role => role.UserId == otherId).Notes.Should().Be("About them");
+    }
+
+    [HumansFact]
     public async Task RevokeAllActiveAsync_EndsAllActive()
     {
         var userId = Guid.NewGuid();
@@ -448,7 +433,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         await SeedUserAsync(assignerId, "Admin");
         await AddAssignmentAsync(userId, RoleNames.Board, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
 
-        var result = await _service.AssignRoleAsync(userId, RoleNames.Board, assignerId, null);
+        var result = await _service.AssignRoleAsync(userId, RoleNames.Board, assignerId);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("RoleAlreadyActive");
@@ -457,7 +442,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     [HumansFact]
     public async Task RevokeRoleAsync_NotFound_ReturnsFailure()
     {
-        var result = await _service.RevokeRoleAsync(Guid.NewGuid(), Guid.NewGuid(), null);
+        var result = await _service.RevokeRoleAsync(Guid.NewGuid(), Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -569,7 +554,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         await SeedUserAsync(assignerId, "Admin User");
 
         var result = await _service.AssignRoleAsync(
-            userId, "RoleNobodyDeclared", assignerId, null);
+            userId, "RoleNobodyDeclared", assignerId);
 
         result.Should().Be(new SystemRoleResult(false, "UnknownRole"));
         (await _repository.GetByUserIdAsync(userId)).Should().BeEmpty();
@@ -589,7 +574,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey).Should().Equal("EarlyEntry.View");
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionAdded, "SystemRole", Guid.Empty,
-            "'EarlyEntry.View' added to system role 'TeamsAdmin'", adminId);
+            "'EarlyEntry.View' added to system role 'TeamsAdmin'");
         var holding = (await _rowCache.GetHoldingsAsync()).Should().ContainSingle().Subject;
         holding.UserId.Should().Be(holderId);
         holding.Owner.Should().BeNull();
@@ -608,7 +593,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionRemoved, "SystemRole", Guid.Empty,
-            "'EarlyEntry.View' removed from system role 'TeamsAdmin'", adminId);
+            "'EarlyEntry.View' removed from system role 'TeamsAdmin'");
         (await _rowCache.GetHoldingsAsync()).Should().BeEmpty();
     }
 
@@ -701,8 +686,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     }
 
     private async Task<SystemRole> AddAssignmentAsync(
-        Guid userId, string roleName, Instant validFrom, Instant? validTo, Guid? createdByUserId = null,
-        string? notes = null)
+        Guid userId, string roleName, Instant validFrom, Instant? validTo, Guid? createdByUserId = null)
     {
         var assignment = new SystemRole
         {
@@ -713,7 +697,6 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             ValidTo = validTo,
             CreatedAt = validFrom,
             CreatedByUserId = createdByUserId ?? Guid.NewGuid(),
-            Notes = notes,
         };
 
         AuthDb.SystemRoles.Add(assignment);

@@ -287,18 +287,24 @@ public abstract class CheckoutServiceFixture
                 [.. Orders.Where(o => o.BuyerUserId == userId || o.Lines.Any(l => l.HolderUserId == userId))]);
         public Task<IReadOnlyList<TicketCheckoutOrder>> GetOpenOrdersAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutOrder>>([.. Orders.Where(o => o.IsOpen)]);
-        public Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
+        /// <summary>Set to hold every save of a new order until it completes.</summary>
+        public TaskCompletionSource? SavingOrder { get; set; }
+
+        public async Task AddOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default)
         {
+            if (SavingOrder is { } saving)
+                await saving.Task.WaitAsync(ct);
             Orders.Add(order);
-            return Task.CompletedTask;
         }
         public Task UpdateOrderAsync(TicketCheckoutOrder order, CancellationToken ct = default) => Task.CompletedTask;
         public Task<IReadOnlyList<TicketCheckoutRefund>> GetRefundsAsync(Guid orderId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<TicketCheckoutRefund>>([.. Refunds.Select(r => r.Refund).Where(r => r.OrderId == orderId)]);
-        public Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
+        public Task<bool> AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
         {
+            if (Refunds.Any(r => r.RefundId == refund.Id))
+                return Task.FromResult(false);
             Refunds.Add((refund.Id, refund));
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
         public Task UpdateRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
         {
@@ -325,8 +331,11 @@ public abstract class CheckoutServiceFixture
         public Task<bool> TryClaimPaidAsync(Guid orderId, Instant paidAt, CancellationToken ct = default) =>
             Task.FromResult(ClaimedPaid.Add(orderId));
 
+        public bool AddTicketsThrows { get; set; }
         public Task<bool> AddTicketsAsync(IReadOnlyList<TicketCheckoutTicket> tickets, CancellationToken ct = default)
         {
+            if (AddTicketsThrows)
+                throw new InvalidOperationException("Database gone");
             if (tickets.Any(n => Tickets.Any(t => t.OrderId == n.OrderId && t.LineIndex == n.LineIndex)))
                 return Task.FromResult(false);
             Tickets.AddRange(tickets);
@@ -350,7 +359,10 @@ public abstract class CheckoutServiceFixture
             Offers.Add(offer);
             return Task.CompletedTask;
         }
-        public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) => Task.CompletedTask;
+        /// <summary>An offer whose every save fails.</summary>
+        public Guid? BrokenOffer { get; set; }
+        public Task UpdateOfferAsync(TicketResaleOffer offer, CancellationToken ct = default) =>
+            offer.Id == BrokenOffer ? Task.FromException(new InvalidOperationException("Row refused")) : Task.CompletedTask;
         public Task<TicketResaleOffer?> GetOfferAsync(Guid id, CancellationToken ct = default) =>
             Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
         public Task<TicketResaleOffer?> GetOfferByTokenHashAsync(string tokenHash, CancellationToken ct = default) =>

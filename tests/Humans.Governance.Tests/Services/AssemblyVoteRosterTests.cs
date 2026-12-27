@@ -26,7 +26,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     public void Dispose() => _fx.Dispose();
 
     [HumansFact]
-    public async Task OpenAsync_Roster_IncludesActiveAsociadosAndBoardMembersAsOfficial()
+    public async Task Open_AsociadosPlusBoard_FormTheOfficialRoster()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var asociado = Guid.NewGuid();
@@ -38,8 +38,8 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([boardMember]));
         _fx.StubActiveUsers(asociado, boardMember);
 
-        var (result, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (result, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
         var roster = await _fx.Db.AssemblyVoteRosterEntries
@@ -53,7 +53,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
     }
 
     [HumansFact]
-    public async Task OpenAsync_PersonBothAsociadoAndBoardMember_GetsExactlyOneOfficialRow()
+    public async Task Open_AsociadoAlsoOnBoard_GetsOneOfficialRow()
     {
         var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
         var person = Guid.NewGuid();
@@ -64,7 +64,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([person]));
         _fx.StubActiveUsers(person);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         var roster = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
@@ -86,7 +86,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([colaborador]));
         _fx.StubActiveUsers(colaborador);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         var row = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
@@ -109,7 +109,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                     TeamMemberRole.Member, _fx.Clock.GetCurrentInstant())])));
         _fx.StubActiveUsers(volunteer);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         var row = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
@@ -128,7 +128,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
         _fx.StubActiveUsers(asociado);
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         await _fx.Teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -144,8 +144,8 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         // Deliberately not stubbed active: GetUserInfosAsync returns the fixture's default
         // empty map, so the candidate has no known Active state and is dropped.
 
-        var (result, _) = await _fx.Service.OpenAsync(
-            vote.Id, Guid.NewGuid());
+        var (result, _) = await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(
+            vote.Id);
 
         // No survivors at all makes an empty roster, which OpenAsync itself refuses.
         result.Should().Be(AssemblyVoteActionResult.Invalid);
@@ -187,7 +187,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
         _fx.Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
 
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         var roster = await _fx.Db.AssemblyVoteRosterEntries
             .AsNoTracking()
@@ -206,7 +206,7 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([earlyAsociado]));
         _fx.StubActiveUsers(earlyAsociado);
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         // A member becomes Asociado only after the vote already opened.
         var lateAsociado = Guid.NewGuid();
@@ -215,8 +215,8 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([earlyAsociado, lateAsociado]));
         _fx.StubActiveUsers(earlyAsociado, lateAsociado);
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, lateAsociado, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(lateAsociado).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.NotOnRoster);
         (await _fx.Db.AssemblyVoteRosterEntries
@@ -233,15 +233,15 @@ public sealed class AssemblyVoteRosterTests : IDisposable
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([asociado]));
         _fx.StubActiveUsers(asociado);
-        await _fx.Service.OpenAsync(vote.Id, Guid.NewGuid());
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
 
         // Their term now expires; the roster row does not know or care.
         _fx.Applications.GetActiveApprovedTierUserIdsAsync(
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
-        var outcome = await _fx.Service.CastBallotAsync(
-            vote.Id, asociado, AssemblyBallotChoice.Yes, null);
+        var outcome = await _fx.AsMember(asociado).CastBallotAsync(
+            vote.Id, AssemblyBallotChoice.Yes, null);
 
         outcome.Should().Be(BallotSubmissionOutcome.Recorded);
     }

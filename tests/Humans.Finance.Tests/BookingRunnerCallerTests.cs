@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Audit.Contracts;
+using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Microsoft.AspNetCore.Http;
@@ -16,15 +18,20 @@ public sealed class BookingRunnerCallerTests
     private readonly HttpContextAccessor _http = new();
     private readonly TestCallerContext _caller;
     private readonly IServiceScopeFactory _scopes = Substitute.For<IServiceScopeFactory>();
+    private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly TaskCompletionSource<(Guid? UserId, string? SystemName, HttpContext? Request)> _seen =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public BookingRunnerCallerTests()
     {
         _caller = new TestCallerContext(_http);
-        // The run's first step opens its scope: record the caller there, then stop the run.
+        // The run's first step opens its scope: record the caller there, then stop the run. The admin's own scope
+        // writes the start entry.
+        var adminScope = Substitute.For<IServiceScope>();
+        adminScope.ServiceProvider.GetService(typeof(IAuditLogService)).Returns(_audit);
         _scopes.CreateScope().Returns(_ =>
         {
+            if (_caller.UserId is not null) return adminScope;
             _seen.TrySetResult((_caller.UserId, _caller.SystemName, _http.HttpContext));
             throw new InvalidOperationException("stop");
         });
@@ -38,11 +45,24 @@ public sealed class BookingRunnerCallerTests
     [HumansFact]
     public async Task TryStart_PleoFromAdminRequest_RunsAsSystem()
     {
-        new PleoBookingRunner(_scopes, _caller, NullLogger<PleoBookingRunner>.Instance)
-            .TryStart(PleoRunKind.Book, null, Guid.NewGuid()).Should().BeTrue();
+        (await new PleoBookingRunner(_scopes, _caller, NullLogger<PleoBookingRunner>.Instance)
+            .TryStartAsync(PleoRunKind.Book, null)).Should().BeTrue();
 
         var seen = await _seen.Task.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
         seen.Should().Be((null, nameof(PleoBookingRunner), null));
+        await _audit.Received(1).LogAsync(
+            FinanceAuditActions.PleoRunStarted, PleoBooking.AuditSubjectType, Guid.Empty, Arg.Any<string>());
+    }
+
+    [HumansFact]
+    public async Task TryBookTransferAsync_FromAdminRequest_AuditsStart()
+    {
+        var transferId = Guid.NewGuid();
+        (await new SepaBookingRunner(_scopes, _caller, SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance)
+            .TryBookTransferAsync(transferId, "line", 3, Guid.NewGuid())).Should().BeTrue();
+
+        await _audit.Received(1).LogAsync(
+            FinanceAuditActions.SepaBookingStarted, Service.SepaTransferSubjectType, transferId, Arg.Any<string>());
     }
 
     [HumansFact]

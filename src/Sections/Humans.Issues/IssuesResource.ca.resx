@@ -77,7 +77,7 @@
     <value>Totes les àrees</value>
   </data>
   <data name="Issue_AllReporters" xml:space="preserve">
-    <value>Tots els reporters</value>
+    <value>Tots els informadors</value>
   </data>
   <data name="Issue_SearchPlaceholder" xml:space="preserve">
     <value>Cerca títol o descripció…</value>
@@ -113,7 +113,7 @@
     <value>Encara no hi ha activitat.</value>
   </data>
   <data name="Issue_Reporter" xml:space="preserve">
-    <value>Reporter</value>
+    <value>Informador/a</value>
   </data>
   <data name="Issue_ComposerPlaceholder" xml:space="preserve">
     <value>Afegir un comentari…</value>
@@ -209,7 +209,7 @@
     <value>Cancel·lar</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Gràcies! Incidència registrada. Veure-la aquí: {0}</value>
+    <value>Incidència registrada, gràcies. Veure-la aquí: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Això no és correu — les respostes passen aquí, en la conversa de la incidència.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Incidència enviada. Gràcies!</value>
+    <value>Incidència enviada, gràcies.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Alguna cosa ha anat malament. Torna-ho a provar.</value>
@@ -291,11 +291,6 @@
     <comment>{0} = display name, {1} = issue title, {2} = comment HTML, {3} = issue URL</comment>
   </data>
   <data name="Issue_ComposerRecipientsHandlers" xml:space="preserve"><value>Els responsables d'aquesta incidència (notificació a l'app)</value></data>
-  <data name="Issue_Notice_CommentTitle" xml:space="preserve"><value>Comentari nou a l'assumpte: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedTitle" xml:space="preserve"><value>Ha canviat l'estat de l'assumpte: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedBody" xml:space="preserve"><value>Estat: {0} → {1}</value></data>
-  <data name="Issue_Notice_SubmittedTitle" xml:space="preserve"><value>S'ha presentat un assumpte nou: {0}</value></data>
-  <data name="Issue_Notice_AssignedTitle" xml:space="preserve"><value>Se t'ha assignat un assumpte: {0}</value></data>
   <data name="Issue_Notice_Open" xml:space="preserve"><value>Mostra l'assumpte</value></data>
   <data name="Issue_Section_TooLong" xml:space="preserve">
     <value>La secció ha de tenir {0} caràcters o menys.</value>

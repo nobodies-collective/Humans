@@ -30,14 +30,17 @@
 </page-header>
 
 
-<div class="alert alert-warning d-flex align-items-center" role="alert">
-    <i class="fa-solid fa-triangle-exclamation fa-lg me-2"></i>
-    <div>
-        <strong>@Localizer["Budget_VatGuidanceIntro"]</strong>
-        @Localizer["Budget_VatGuidanceBody"] <strong>@Localizer["Budget_VatGuidanceWarning"]</strong>
-        @Localizer["Budget_VatGuidanceRate"]
+@if (Model.CanEdit)
+{
+    <div class="alert alert-warning d-flex align-items-center" role="alert">
+        <i class="fa-solid fa-triangle-exclamation fa-lg me-2"></i>
+        <div>
+            <strong>@Localizer["Budget_VatGuidanceIntro"]</strong>
+            @Localizer["Budget_VatGuidanceBody"] <strong>@Localizer["Budget_VatGuidanceWarning"]</strong>
+            @Localizer["Budget_VatGuidanceRate"]
+        </div>
     </div>
-</div>
+}
 
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value + " " + Localizer["Budget_IncludingVat"].Value, category.AllocatedAmount.ToEuro()))" />
@@ -47,15 +50,19 @@
 
 @if (category.AllocatedAmount != 0)
 {
-    var pct = Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
-    var barClass = pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success";
+    var isIncome = category.AllocatedAmount > 0;
+    var pct = isIncome ? Math.Max(lineItemTotal / category.AllocatedAmount * 100, 0) : Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
+    // Income above its target is good news; spending above its budget is not.
+    var barClass = isIncome
+        ? pct >= 100 ? "bg-success" : "bg-secondary"
+        : pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success";
     <div class="mb-4">
         <div class="d-flex justify-content-between mb-1">
             <small class="text-muted">@Localizer["Budget_Utilization"]</small>
-            <small class="text-muted">@pct.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)%</small>
+            <small class="text-muted">@pct.ToString("N0", CultureInfo.CurrentUICulture)%</small>
         </div>
         <div class="progress">
-            <div class="progress-bar @barClass" style="width: @Math.Min(pct, 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+            <div class="progress-bar @barClass" style="width: @Math.Min(pct, 100).ToString("0", CultureInfo.InvariantCulture)%"></div>
         </div>
     </div>
 }

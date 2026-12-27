@@ -30,6 +30,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-6.** A role gives a permission only where that permission can apply to its team.
 - **Roles-7.** An edit never removes a place somebody holds.
 - **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
+- **Roles-13.** Roles only apply to current users, never to merged or deleted accounts.
 
 **Who sees a role**
 
@@ -92,7 +93,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 | `IRoleWrite` | Teams, to take someone out of all roles when their membership ends |
 | `IRoleOwner` | A section whose things have roles implements it (Teams). It makes the person a member first, or refuses |
 | `RolesCard` | The roles card on the team page |
-| `IRoleSeeding` | Demo and test data |
+| `IRoleSeeding` | Dev personas and tests |
 | `RolesPolicies`, `RolesSystemRoles` | The policy of `/Roles/Admin` and the Roles Admin role |
 
 What the code does on purpose, and a change could easily break:

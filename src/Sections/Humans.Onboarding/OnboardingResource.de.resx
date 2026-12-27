@@ -50,9 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>Der Name, unter dem dich alle kennen werden.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Weiter</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>Das nächste zu unterzeichnende Dokument konnte nicht geladen werden. Versuche es gleich noch einmal oder melde dich bei uns, wenn es weiterhin auftritt.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>nicht</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>und würden sie nur offenlegen, wenn das Gesetz oder eine förmliche Prüfung es erfordert.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Wird intern gespeichert, ist nur für Admins sichtbar und wird nur dort verwendet, wo das spanische Recht es verlangt — zum Beispiel für unseren Prüfnachweis, dass du der Volunteer-Vereinbarung zu einem bestimmten Datum und einer bestimmten Uhrzeit zugestimmt hast. Wir exportieren diese Information ausdrücklich</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Für offizielle Aufzeichnungen und Notfälle. Nicht öffentlich sichtbar.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Bürgerlicher Name</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Zwei kurze Schritte, bevor du eine Schicht auswählst.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Willkommen — fangen wir mit deinem Namen an</value></data>
@@ -187,7 +185,7 @@
   </data>
   <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Kontolöschung beantragen? Sobald du die Löschung beantragst, enden deine Rollen und Teammitgliedschaften. Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her. Prüfe nach dem Antrag den geplanten Termin. Widerrufe vor diesem Datum.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
-    <value>Bezüglich Ihrer Anmeldung</value>
+    <value>Bezüglich deiner Anmeldung</value>
   </data>
   <data name="Onboarding_Email_SignupRejected_Body" xml:space="preserve">
     <value>&lt;h2&gt;Aktualisierung zur Anmeldung&lt;/h2&gt;
@@ -207,5 +205,5 @@
   <data name="Onboarding_Notification_ProfileRejectedWithReason" xml:space="preserve"><value>Deine Anmeldung konnte nicht genehmigt werden: {0}</value></data>
   <data name="Onboarding_Notification_ViewProfile" xml:space="preserve"><value>Profil ansehen</value></data>
   <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Dein Profil konnte nicht gespeichert werden. Versuche es erneut.</value></data>
-  <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Bitte tragen Sie Ihren amtlichen Namen ein, bevor Sie Einwilligungen unterzeichnen.</value></data>
+  <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Trag deinen amtlichen Namen ein, bevor du Einwilligungen unterzeichnest.</value></data>
 </root>

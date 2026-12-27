@@ -3,7 +3,6 @@ using Humans.Camps.Contracts;
 using Humans.CityPlanning.Contracts;
 using Humans.Containers.Services;
 using Humans.Settings.Contracts;
-using Humans.Users.Contracts;
 using NSubstitute;
 
 namespace Humans.Containers.Tests;
@@ -20,10 +19,7 @@ internal static class TestContainersCaller
             roles = Substitute.For<ISystemRoleService>();
             roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         }
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
-        return new ContainersCaller(caller, users, roles, camps ?? Substitute.For<ICampService>(),
+        return new ContainersCaller(caller, roles, camps ?? Substitute.For<ICampService>(),
             cityPlanning ?? Substitute.For<ICityPlanningService>(), settings ?? TestEvents.Settings());
     }
 }

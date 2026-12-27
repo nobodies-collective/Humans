@@ -69,7 +69,7 @@
                                 <i class="fa-solid fa-plus me-1"></i> @Localizer["Camps_Edit_AddLink"]
                             </button>
                             @{
-                                var hasWebsite = Model.Links?.Any(u => !string.IsNullOrEmpty(u) && !PlatformDetector.IsSocialMedia(u)) ?? false;
+                                var hasWebsite = Model.Links.Any(u => !string.IsNullOrEmpty(u) && !PlatformDetector.IsSocialMedia(u));
                             }
                             @if (!hasWebsite)
                             {

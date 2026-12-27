@@ -19,13 +19,17 @@ public class OnboardingArchitectureTests
     {
         string[] allowed = ["OnboardingResource", "SharedResource"];
 
-        var offenders = SectionTypes()
+        var localizers = SectionTypes()
             .SelectMany(t => t.GetConstructors().Select(c => (Type: t, Ctor: c)))
             .SelectMany(x => x.Ctor.GetParameters().Select(p => (x.Type, Param: p)))
             .Where(x => x.Param.ParameterType.IsGenericType
                      && (x.Param.ParameterType.GetGenericTypeDefinition() == typeof(IStringLocalizer<>)
                       || x.Param.ParameterType.GetGenericTypeDefinition().Name.StartsWith("IHtmlLocalizer", StringComparison.Ordinal)))
             .Select(x => (x.Type, Marker: x.Param.ParameterType.GetGenericArguments()[0].Name))
+            .ToList();
+        localizers.Should().NotBeEmpty("the section's types take localizers; finding none means they are injected some other way now");
+
+        var offenders = localizers
             .Where(x => !allowed.Contains(x.Marker, StringComparer.Ordinal))
             .Select(x => $"{x.Type.Name} -> {x.Marker}")
             .ToList();

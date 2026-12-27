@@ -887,7 +887,7 @@
     <value>Officiële achternaam</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>We vragen je officiële naam zodat we weten wie er achter de burnernamen zit en je later de vrijwilligersovereenkomst kunt ondertekenen. Deze naam is alleen zichtbaar voor beheerders binnen Humans en wordt nooit buiten de app gedeeld. Overal elders word je alleen met je burnernaam weergegeven.</value>
+    <value>Officiële naam — Voor officiële registraties en noodgevallen. Niet openbaar zichtbaar.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lees ons privacybeleid</value>
@@ -904,6 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Je link verloopt om {0}.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Inloglink</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Tik niet op de link in je e-mail: die opent in je browser, niet in deze app. Houd hem ingedrukt, kopieer hem en plak hem hier.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Dit is niet de link uit je e-mail. Kopieer de volledige link en plak hem opnieuw.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Inloggen</value>
   </data>
@@ -1050,9 +1053,6 @@
   </data>
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Gegevens worden bewaard zolang je account actief is</value>
-  </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Gegevens worden maximaal 7 jaar bewaard om aan wettelijke verplichtingen te voldoen</value>
   </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Voor onbepaalde tijd bewaard zoals vereist voor naleving van de AVG</value>
@@ -1279,6 +1279,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Alleen overdag</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>Nee</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Gesloten</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>Nee</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Wordt aan gewerkt</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Ja</value></data>
@@ -1342,7 +1344,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Voor de boekhouding van de vereniging (voor terugbetalingen van declaraties: officiële naam, burnernaam, IBAN, declaratiegegevens en bonnen; voor winkelfacturen: naam, fiscaal identificatienummer, adres en e-mailadres van de koper)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Voor ticketverkoop en het uitgeven van tickets (naam van de tickethouder, e-mailadres en check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Voor mailinglijsten (e-mailadres en lijstlidmaatschap, zoals tickethouder of dienstvrijwilliger; wordt niet gedeeld als je je hebt afgemeld voor marketingmails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor de hulpassistent in de app, alleen wanneer je deze gebruikt (je berichten plus je burnernaam, taal, lidmaatschapsniveau, rollen, teams en aankomende diensten)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor AI-hulp en automatische controles</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>
@@ -1406,6 +1408,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Je account heeft geen e-mailadres om naar te sturen.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dit veld is verplicht.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Voer maximaal {1} tekens in.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Voer minstens 2 letters in.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Voer een waarde tussen {1} en {2} in.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Dit veld bevat ongeldige tekens.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>
@@ -1419,7 +1422,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Kampleiders</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Juridisch</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Moeten coördinatoren iets weten over je gezondheid?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Alleen jij en de No-Info-beheerders kunnen dit zien.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Niet openbaar zichtbaar.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Taken</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Naar hoofdinhoud springen</value></data>

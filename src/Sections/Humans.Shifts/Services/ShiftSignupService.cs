@@ -48,10 +48,10 @@ internal sealed class ShiftSignupService(
     internal const string ShiftTagPreferences = "ShiftTagPreferences";
 
     public async Task<SignupResult> SignUpAsync(Guid shiftId) =>
-        await SignUpAsync(await shiftsCaller.RequireUserIdAsync(), shiftId);
+        await SignUpAsync(shiftsCaller.RequireUserId(), shiftId);
 
     public async Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
-        await SignUpRangeAsync(await shiftsCaller.RequireUserIdAsync(), rotaId, startDayOffset, endDayOffset);
+        await SignUpRangeAsync(shiftsCaller.RequireUserId(), rotaId, startDayOffset, endDayOffset);
 
     public Task<SignupResult> SignUpAsync(
         Guid userId,
@@ -67,9 +67,6 @@ internal sealed class ShiftSignupService(
         var actorUserId = await shiftsCaller.RequireApproverAsync(shift.Rota.TeamId);
         return await EnrollAsync(userId, shiftId, Enrollment.Voluntell(actorUserId));
     }
-
-    Task<SignupResult> IShiftSignupSeeding.VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
-        EnrollAsync(userId, shiftId, Enrollment.Voluntell(enrollerUserId));
 
     public Task<SignupResult> SignUpRangeAsync(
         Guid userId,
@@ -329,7 +326,6 @@ internal sealed class ShiftSignupService(
                 : (ShiftsAuditActions.ShiftSignupCreated, range ? $"{on} (range, {statusSuffix})" : $"shift {on} ({statusSuffix})");
             await auditLogService.LogAsync(
                 action, nameof(ShiftSignup), signup.Id, description,
-                enrollment.ActorUserId ?? userId,
                 userId, AuditSubjectTypes.User);
         }
     }
@@ -364,13 +360,6 @@ internal sealed class ShiftSignupService(
         return await RefuseGroupAsync([signup], reviewerUserId, reason);
     }
 
-    async Task<SignupResult> IShiftSignupSeeding.RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason)
-    {
-        var signup = await repo.GetByIdForMutationAsync(signupId);
-        if (signup is null) return SignupResult.Fail(localizer["Shifts_SignupNotFound"]);
-        return await RefuseGroupAsync([signup], reviewerUserId, reason);
-    }
-
     public async Task<SignupResult> RefuseRangeAsync(Guid signupBlockId, string? reason)
     {
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingOnly);
@@ -380,7 +369,7 @@ internal sealed class ShiftSignupService(
     }
 
     public async Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
-        await BailAsync(signupId, await shiftsCaller.RequireUserIdAsync(), reason);
+        await BailAsync(signupId, shiftsCaller.RequireUserId(), reason);
 
     public async Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason)
     {
@@ -393,7 +382,7 @@ internal sealed class ShiftSignupService(
 
     public async Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, string? reason = null)
     {
-        var actorUserId = await shiftsCaller.RequireUserIdAsync();
+        var actorUserId = shiftsCaller.RequireUserId();
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingAndConfirmed);
         if (signups.Count == 0) return new();
         return new(await BailGroupAsync(signups, actorUserId, reason, "Shifts_BailRange_NotAuthorized"));
@@ -439,13 +428,12 @@ internal sealed class ShiftSignupService(
         enrollmentLock.Dispose();
 
         foreach (var signup in approved)
-            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupConfirmed, group, signup, reviewerUserId, reason: null);
+            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupConfirmed, group, signup, reason: null);
         foreach (var signup in full)
         {
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupRefused, nameof(ShiftSignup), signup.Id,
                 $"shift '{signup.Shift.Rota.Name}' day {signup.Shift.DayOffset} (auto-refused, at capacity)",
-                reviewerUserId,
                 signup.UserId, AuditSubjectTypes.User);
         }
 
@@ -476,7 +464,7 @@ internal sealed class ShiftSignupService(
         await repo.SaveChangesAsync();
 
         foreach (var signup in group)
-            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reviewerUserId, reason);
+            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reason);
 
         await NotifyVolunteerOfReviewAsync(group, reviewerUserId, "Shifts_Notification_Refused", _ => reason);
         return SignupResult.Ok(group[0].Id);
@@ -517,20 +505,19 @@ internal sealed class ShiftSignupService(
         await repo.SaveChangesAsync();
 
         foreach (var signup in group)
-            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, actorUserId, reason);
+            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, reason);
 
         foreach (var signup in confirmed)
             await NotifyCoverageGapAsync(signup, signup.Shift);
         return null;
     }
 
-    private Task AuditGroupMemberAsync(AuditActionDefinition action, List<ShiftSignup> group, ShiftSignup signup, Guid actorUserId, string? reason) =>
+    private Task AuditGroupMemberAsync(AuditActionDefinition action, List<ShiftSignup> group, ShiftSignup signup, string? reason) =>
         auditLogService.LogAsync(
             action, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'"
                 + (group.Count > 1 ? $" day {signup.Shift.DayOffset} (range)" : "")
                 + (reason is not null ? $": {reason}" : ""),
-            actorUserId,
             signup.UserId, AuditSubjectTypes.User);
 
     public async Task<SignupResult> MarkNoShowAsync(Guid signupId)
@@ -557,7 +544,6 @@ internal sealed class ShiftSignupService(
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupNoShow, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'",
-            reviewerUserId,
             signup.UserId, AuditSubjectTypes.User);
 
         return SignupResult.Ok(signup.Id);
@@ -583,7 +569,6 @@ internal sealed class ShiftSignupService(
             ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'" +
             (reason is not null ? $": {reason}" : ""),
-            removedByUserId,
             signup.UserId, AuditSubjectTypes.User);
 
         await NotifyCoverageGapAsync(signup, signup.Shift);
@@ -647,7 +632,7 @@ internal sealed class ShiftSignupService(
                 "Partially retained: the signup row (shift, status, timestamps, keyed to the user " +
                 "id the Users section tombstones) is the association's record of who covered " +
                 "which volunteer shift — Ley Orgánica 1/2002 Art. 14, GDPR Art. 17(3)(b). Every " +
-                "still-active signup is cancelled immediately, and the free-text status reason " +
+                "signup for a shift still to come is cancelled immediately, and the free-text status reason " +
                 "a coordinator wrote on any signup is cleared.",
             [VolunteerEventProfiles] = null,
             [GeneralAvailability] = null,
@@ -684,7 +669,16 @@ internal sealed class ShiftSignupService(
     {
         var confirmed = (await repo.GetForUsersAsync([userId], null, ct))
             .Where(signup => signup.Status == SignupStatus.Confirmed).ToList();
-        var cancelled = await repo.CancelActiveSignupsForUserAsync(userId, reason, ct);
+        var now = clock.GetCurrentInstant();
+        var worked = new HashSet<Guid>();
+        foreach (var signup in confirmed)
+        {
+            var calendar = await calendarResolver.GetByIdAsync(signup.Shift.Rota.EventSettingsId, ct);
+            if (calendar is not null && signup.Shift.GetAbsoluteEnd(calendar) <= now)
+                worked.Add(signup.Id);
+        }
+
+        var cancelled = await repo.CancelActiveSignupsForUserAsync(userId, reason, worked, ct);
         var cancelledIds = cancelled.Select(item => item.SignupId).ToHashSet();
         foreach (var signup in confirmed.Where(signup => cancelledIds.Contains(signup.Id)))
         {
@@ -737,7 +731,6 @@ internal sealed class ShiftSignupService(
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupReassigned, AuditSubjectTypes.User, targetUserId,
                 $"Reassigned {movedCount} shift signup(s) from merged source user {sourceUserId}",
-                actorUserId,
                 targetUserId, AuditSubjectTypes.User);
         }
     }

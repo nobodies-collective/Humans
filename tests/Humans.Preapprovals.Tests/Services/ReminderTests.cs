@@ -165,7 +165,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
     public async Task Run_D3AfterD14_RecordsBoth()
     {
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(10));
-        var grant = await SeedGrantAsync(program);
+        await SeedGrantAsync(program);
         var service = NewReminders();
         await service.SendDeadlineRemindersAsync();
         SetToday(Today.PlusDays(8));
@@ -201,7 +201,7 @@ public sealed class ReminderTests : PreapprovalsTestHarness
     public async Task Run_MovedDeadline_RemindsAgainForTheNewDate()
     {
         var program = await SeedProgramAsync(claimBy: Today.PlusDays(10));
-        var grant = await SeedGrantAsync(program);
+        await SeedGrantAsync(program);
         var service = NewReminders();
         await service.SendDeadlineRemindersAsync();
 

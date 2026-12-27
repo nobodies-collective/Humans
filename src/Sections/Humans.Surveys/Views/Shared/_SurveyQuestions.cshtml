@@ -1,5 +1,5 @@
 @model Humans.Surveys.Models.SurveyPageViewModel
-@inject Microsoft.Extensions.Localization.IStringLocalizer<SharedResource> SharedLocalizer
+@inject IStringLocalizer<SharedResource> SharedLocalizer
 
 @{
     var nextAnswerIndex = 0;
@@ -253,7 +253,7 @@
                 }
                 var rejected = q.RankedValue?.Rejected.ToHashSet(StringComparer.Ordinal)
                     ?? new HashSet<string>(StringComparer.Ordinal);
-                var optionIndexes = q.Options.Select((o, i) => (o.Value, Index: i))
+                var optionIndexes = q.Options.Select((o, index) => (o.Value, Index: index))
                     .ToDictionary(x => x.Value, x => x.Index, StringComparer.Ordinal);
                 Func<SurveyPageOption, IHtmlContent> optionCell = @<text>
                     <span class="fw-bold" id="q@(answerIndex)-rank-@optionIndexes[item.Value]">@item.Label</span>

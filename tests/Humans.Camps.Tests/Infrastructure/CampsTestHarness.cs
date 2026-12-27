@@ -43,7 +43,7 @@ public abstract class CampsTestHarness : IDisposable
     private protected Humans.Permissions.Contracts.IPermissionService Permissions { get; } =
         Substitute.For<Humans.Permissions.Contracts.IPermissionService>();
     /// <summary>Callers are Camps admins unless a test says otherwise. Free Camping is separately granted.</summary>
-    private protected CampCaller CampCaller => new(Caller, SystemRoles, Substitute.For<IUserService>(), CampReads, Permissions);
+    private protected CampCaller CampCaller => new(Caller, SystemRoles, CampReads, Permissions);
 
     protected CampsTestHarness(Instant? now = null)
     {

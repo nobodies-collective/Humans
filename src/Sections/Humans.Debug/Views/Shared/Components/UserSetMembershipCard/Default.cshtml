@@ -1,5 +1,5 @@
 @using System.Globalization
-@model UserSetMembership
+@model UserSetMembership?
 @{
     if (Model is null)
     {
@@ -11,7 +11,7 @@
     var contacts = Model.Contacts;
     var accounts = Model.Accounts;
     var holders = Model.Groups.FirstOrDefault(g => g.Name == "Ticket holders");
-    string[] colors = ["var(--h-sage-dark)", "var(--h-blue-muted)", "var(--h-amber-dark)", "var(--h-border)"];
+    string[] colors = ["var(--h-sage-dark)", "var(--h-blue-muted)", "var(--h-amber-dark)", "var(--h-aged-ink)", "var(--h-rust)"];
     static string Number(int n) => n.ToString("N0", CultureInfo.CurrentCulture);
     static string Percent(int n, int total) => total == 0 ? "—" : ((double)n / total).ToString("P0", CultureInfo.CurrentCulture);
     static string Counts(int[] values) => string.Join(',', values.Select(n => n.ToString(CultureInfo.InvariantCulture)));
@@ -37,12 +37,12 @@
                 <div class="card-body">
                     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
                         <div>
-                            <h3 class="h4 mb-0">Volunteer roster</h3>
-                            <span class="text-muted">@Number(roster.Count) Volunteers across @Number(accounts.Count) accounts</span>
+                            <h3 class="h4 mb-0">Everyone</h3>
+                            <span class="text-muted">@Number(roster.Count) Volunteers</span>
                         </div>
-                        @if (roster.Count > 0)
+                        @if (accounts.Count > 0)
                         {
-                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <div class="@(Model.Breakdowns.Count == 1 ? "d-none" : "d-flex") flex-wrap gap-2 align-items-center">
                                 <label for="roster-by">Group by</label>
                                 <select class="form-select w-auto" id="roster-by">
                                     @foreach (var lens in Model.Breakdowns)
@@ -53,17 +53,17 @@
                             </div>
                         }
                     </div>
-                    @if (roster.Count > 0)
+                    @if (accounts.Count > 0)
                     {
                         <div class="row g-3 align-items-center">
                             <figure class="col-md-auto mb-0 text-center">
                                 <svg width="516" viewBox="0 0 516 265" class="mw-100 h-auto" aria-hidden="true">
                                     <g id="roster-dots"></g>
                                     <text id="roster-count" x="258" y="221" text-anchor="middle" fill="currentColor"
-                                          font-family="var(--h-font-display)" font-weight="700" font-size="54">@Number(roster.Count)</text>
-                                    <text id="roster-label" x="258" y="257" text-anchor="middle" fill="currentColor" font-size="24">Volunteers</text>
+                                          font-family="var(--h-font-display)" font-weight="700" font-size="54">@Number(accounts.Count)</text>
+                                    <text id="roster-label" x="258" y="257" text-anchor="middle" fill="currentColor" font-size="24">people</text>
                                 </svg>
-                                <figcaption class="text-muted small mt-1">One dot per Volunteer</figcaption>
+                                <figcaption class="text-muted small mt-1">One dot per person</figcaption>
                             </figure>
                             <div class="col-md">
                                 @foreach (var lens in Model.Breakdowns)
@@ -74,10 +74,10 @@
                                             var slice = lens.Slices[index];
                                             <button type="button" class="btn btn-link text-body text-decoration-none w-100 d-flex gap-2 align-items-center py-2 px-1"
                                                     data-slice="@slice.Count" aria-pressed="false">
-                                                <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="@colors[index]" /></svg>
+                                                <svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="@(index == lens.Slices.Count - 1 ? "var(--h-border)" : colors[index])" /></svg>
                                                 <span class="text-start me-auto">@slice.Label</span>
                                                 <strong>@Number(slice.Count)</strong>
-                                                <span class="text-muted text-end col-auto">@Percent(slice.Count, roster.Count)</span>
+                                                <span class="text-muted text-end col-auto">@Percent(slice.Count, accounts.Count)</span>
                                             </button>
                                         }
                                     </div>
@@ -87,16 +87,16 @@
                     }
                     else
                     {
-                        <p class="mb-0 text-muted">No Volunteers on the current roster.</p>
+                        <p class="mb-0 text-muted">No accounts yet.</p>
                     }
                 </div>
-                @if (roster.Count > 0)
+                @if (accounts.Count > 0)
                 {
                     <div class="card-footer d-flex gap-2 align-items-baseline">
                         <i class="fa-solid fa-leaf text-success" aria-hidden="true"></i>
-                        @if (season && roster.SignedUp > 0)
+                        @if (season)
                         {
-                            <span>Of the @Number(roster.SignedUp) Volunteers with a shift signup, <strong>@Number(Model.ShiftOnly) aren’t on a team.</strong></span>
+                            <span><strong>@Percent(Model.Helping, accounts.Count)</strong> have a shift or task.</span>
                         }
                         else
                         {

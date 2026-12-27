@@ -63,7 +63,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
     {
         var service = new CityPlanningService(
             new CityPlanningRepository(CityPlanningDbFactory), Clock, _camps, _users, Substitute.For<IAuditLogService>(), settings, NewCaller());
-        var component = new CampPlacementPhaseViewComponent(service, _users, _authorization);
+        var component = new CampPlacementPhaseViewComponent(service, _authorization);
         component.ViewComponentContext = new ViewComponentContext
         {
             ViewContext = new ViewContext

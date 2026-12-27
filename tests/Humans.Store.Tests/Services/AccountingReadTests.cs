@@ -297,7 +297,7 @@ public class AccountingReadTests
         history.Should().AllSatisfy(h => h.Year.Should().Be(2026));
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreOrderHistoryExported, Arg.Any<string>(), Guid.Empty,
-            Arg.Is<string>(d => d.Contains("5 entries")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("5 entries")));
     }
 
     [HumansFact]
@@ -309,7 +309,7 @@ public class AccountingReadTests
         var published = (await ((IStoreAccountingRead)reader).GetCampInvoicingAsync(2026)).Single();
 
         published.Should().Be(new AccountingCampInvoicingDto(
-            2026, CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
+            CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
             internalRow.Refusal, internalRow.CreatedAt));
         published.BalanceEur.Should().Be(7.40m, "the camp still owes: positive");
     }

@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Notifications.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,7 +10,7 @@ namespace Humans.Notifications.Services;
 /// </summary>
 internal sealed class NotificationMeterProvider(
     IEnumerable<INotificationMeterContributor> contributors,
-    NotificationsCaller caller,
+    ICurrentUserContext caller,
     ILogger<NotificationMeterProvider> logger) : IOrchestrator
 {
     private Guid? _viewer;
@@ -19,7 +20,7 @@ internal sealed class NotificationMeterProvider(
 
     public async Task<IReadOnlyList<NotificationMeter>> GetMetersAsync(CancellationToken cancellationToken = default)
     {
-        if (await caller.GetUserIdAsync(cancellationToken) is not { } id)
+        if (caller.UserId is not { } id)
             return [];
 
         if (_viewer == id && _meters is not null) return _meters;

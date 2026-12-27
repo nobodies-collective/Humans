@@ -1,3 +1,4 @@
+using Humans.Base.Models;
 using AwesomeAssertions;
 using Humans.Base.Extensions;
 using Humans.Events.Contracts;
@@ -7,18 +8,20 @@ using Humans.Events.Services.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
+using NodaTime.Testing;
 using NSubstitute;
 using Xunit;
 
 namespace Humans.Events.Tests.Services;
 
 /// <summary>
-/// <see cref="CachingEventService.SearchAsync"/> is served entirely from the approved-event cache
-/// warmed off the substitute inner <see cref="IEventManagement"/>; no DB involved.
+/// <see cref="CachingEventService.SearchAsync"/> serves approved events from the cache
+/// warmed off the substitute inner <see cref="IEventManagement"/>, which adds the unapproved ones.
 /// </summary>
 public sealed class CachingEventServiceTests
 {
     private readonly IEventManagement _inner = Substitute.For<IEventManagement>();
+    private readonly FakeClock _clock = new(Instant.FromUtc(2026, 5, 5, 12, 0));
     private readonly CachingEventService _service;
 
     public CachingEventServiceTests()
@@ -29,6 +32,8 @@ public sealed class CachingEventServiceTests
             .Returns(Task.FromResult<IReadOnlyList<EventVenueView>>([]));
         _inner.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<EventGuideSettingsView?>(null));
+        _inner.SearchUnapprovedAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
+        _inner.GetSectionWindowAsync(Arg.Any<CancellationToken>()).Returns(new OpenWindow());
 
         var services = new ServiceCollection();
         services.AddKeyedScoped<IEventManagement>(
@@ -37,6 +42,7 @@ public sealed class CachingEventServiceTests
 
         _service = new CachingEventService(
             provider.GetRequiredService<IServiceScopeFactory>(),
+            _clock,
             NullLogger<CachingEventService>.Instance);
     }
 
@@ -69,6 +75,35 @@ public sealed class CachingEventServiceTests
 
         (await _service.GetApprovedEventByIdAsync(before.Id)).Should().BeNull();
         (await _service.GetApprovedEventsAsync(null, null, null, null, [])).Should().BeEmpty();
+    }
+
+    private bool MenusShowEvents => _service.IsOpen();
+
+    [HumansFact]
+    public async Task IsOpen_WarmupFailed_IsClosedUntilLoaded()
+    {
+        _inner.GetAllVenuesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<EventVenueView>>(
+            _ => throw new InvalidOperationException("database down"), _ => []);
+        await ((Microsoft.Extensions.Hosting.IHostedService)_service).StartAsync(CancellationToken.None);
+        MenusShowEvents.Should().BeFalse();
+
+        (await _service.IsOpenAsync()).Should().BeTrue();
+        MenusShowEvents.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task IsOpen_AfterSave_FollowsNewWindow()
+    {
+        await _service.WarmAllAsync();
+        MenusShowEvents.Should().BeTrue();
+
+        _inner.GetSectionWindowAsync(Arg.Any<CancellationToken>())
+            .Returns(new OpenWindow(OpensAt: _clock.GetCurrentInstant() + Duration.FromHours(1)));
+        await _service.SaveSectionWindowAsync(default, null, null);
+        MenusShowEvents.Should().BeFalse();
+
+        _clock.AdvanceHours(1);
+        MenusShowEvents.Should().BeTrue();
     }
 
     [HumansFact]
@@ -141,6 +176,29 @@ public sealed class CachingEventServiceTests
         var results = await _service.GetApprovedEventsAsync(null, null, null, query, []);
 
         results.Should().ContainSingle().Which.Id.Should().Be(expected.Id);
+    }
+
+    [HumansFact]
+    public async Task SearchAsync_UnapprovedHits_RankAmongApproved()
+    {
+        var approved = Approved("Morning Sunset");
+        SeedApproved(approved);
+        var pending = new EventSearchHit(Guid.NewGuid(), "Sunset", StringSearchExtensions.ExactNameScore);
+        _inner.SearchUnapprovedAsync("Sunset", Arg.Any<CancellationToken>()).Returns([pending]);
+
+        var hits = await _service.SearchAsync(" Sunset ", 10);
+
+        hits.Select(hit => hit.EventId).Should().Equal(pending.EventId, approved.Id);
+    }
+
+    [HumansFact]
+    public async Task SearchAsync_UnapprovedId_FindsIt()
+    {
+        SeedApproved();
+        var pending = new EventSearchHit(Guid.NewGuid(), "Sunset", StringSearchExtensions.ExactNameScore);
+        _inner.SearchUnapprovedAsync(pending.EventId.ToString(), Arg.Any<CancellationToken>()).Returns([pending]);
+
+        (await _service.SearchAsync(pending.EventId.ToString(), 10)).Should().Equal(pending);
     }
 
     [HumansFact]
@@ -435,8 +493,7 @@ public sealed class CachingEventServiceTests
     private static EventGuideSettingsView GuideSettings(string timeZoneId) => new(
         Id: Guid.NewGuid(),
         EventSettingsId: Guid.NewGuid(),
-        SubmissionOpenAt: Instant.FromUtc(2026, 1, 1, 0, 0),
-        SubmissionCloseAt: Instant.FromUtc(2026, 2, 1, 0, 0),
+        SubmissionWindow: new OpenWindow(Instant.FromUtc(2026, 1, 1, 0, 0), Instant.FromUtc(2026, 2, 1, 0, 0)),
         GuidePublishAt: Instant.FromUtc(2026, 3, 1, 0, 0),
         MaxPrintSlots: 3,
         TimeZoneId: timeZoneId);

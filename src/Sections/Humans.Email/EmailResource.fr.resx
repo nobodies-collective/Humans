@@ -44,7 +44,7 @@
     <value>Message Humans de : {0}</value>
   </data>
   <data name="Email_FacilitatedMessage_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Message de {1}&lt;/h2&gt;&lt;p&gt;Bonjour {0},&lt;/p&gt;&lt;p&gt;{1} vous a envoyé un message via Humans :&lt;/p&gt;&lt;hr /&gt;&lt;p&gt;{2}&lt;/p&gt;&lt;hr /&gt;{3}</value>
+    <value>&lt;h2&gt;Message de {1}&lt;/h2&gt;&lt;p&gt;Bonjour {0},&lt;/p&gt;&lt;p&gt;{1} t'a envoyé un message via Humans :&lt;/p&gt;&lt;hr /&gt;&lt;p&gt;{2}&lt;/p&gt;&lt;hr /&gt;{3}</value>
   </data>
   <data name="Email_FacilitatedMessage_NoContactInfo" xml:space="preserve">
     <value>Cet humain a choisi de ne pas partager ses coordonnées.</value>
@@ -61,7 +61,7 @@
   <data name="Email_Outbox_BackToAdmin" xml:space="preserve"><value>Retour à Administration</value></data>
   <data name="Email_Outbox_BackToProfile" xml:space="preserve"><value>Retour au profil</value></data>
   <data name="Email_Outbox_DescriptionAdmin" xml:space="preserve"><value>E-mails que le système a envoyés à ce human.</value></data>
-  <data name="Email_Outbox_DescriptionSelf" xml:space="preserve"><value>E-mails que le système vous a envoyés (au cours des 150 derniers jours).</value></data>
+  <data name="Email_Outbox_DescriptionSelf" xml:space="preserve"><value>E-mails que le système t'a envoyés (au cours des 150 derniers jours).</value></data>
   <data name="Email_Outbox_Empty" xml:space="preserve"><value>Aucun e-mail enregistré.</value></data>
   <data name="Email_Outbox_BodyHidden" xml:space="preserve"><value>Envoyé à {0}. Le texte s'affiche ici une fois cette adresse confirmée sur ce compte.</value></data>
   <data name="Email_Outbox_Subject" xml:space="preserve"><value>Objet</value></data>
@@ -82,20 +82,20 @@
     <value>Inclure mes coordonnées</value>
   </data>
   <data name="Email_SendMessage_IncludeContactInfoHelp" xml:space="preserve">
-    <value>Votre nom et votre e-mail seront inclus pour que la personne puisse vous répondre directement.</value>
+    <value>Ton nom et ton e-mail seront inclus pour que la personne puisse te répondre directement.</value>
   </data>
   <data name="Email_SendMessage_Send" xml:space="preserve">
     <value>Envoyer le message</value>
   </data>
   <data name="Email_SendMessage_Success" xml:space="preserve">
-    <value>Votre message a été envoyé à {0}.</value>
+    <value>Ton message a été envoyé à {0}.</value>
   </data>
   <data name="Email_SendMessage_OptedOut" xml:space="preserve"><value>Cette personne a choisi de ne pas recevoir de messages.</value></data>
   <data name="Email_CommPrefs_Title" xml:space="preserve">
     <value>Préférences de communication</value>
   </data>
   <data name="Email_CommPrefs_Description" xml:space="preserve">
-    <value>Choisissez quelles communications vous recevez et comment.</value>
+    <value>Choisis quelles communications tu reçois et comment.</value>
   </data>
   <data name="Email_CommPrefs_Category" xml:space="preserve">
     <value>Catégorie</value>
@@ -113,16 +113,16 @@
     <value>Retour au tableau de bord</value>
   </data>
   <data name="Email_CommPrefs_OneClick_Prompt" xml:space="preserve">
-    <value>Vous avez cliqué sur un lien de désabonnement dans les e-mails de {0}.</value>
+    <value>Tu as cliqué sur un lien de désabonnement dans les e-mails de {0}.</value>
   </data>
   <data name="Email_CommPrefs_OneClick_Hint" xml:space="preserve">
-    <value>Désabonnement en un clic, ou ajustez les détails dans la matrice ci-dessous.</value>
+    <value>Désabonnement en un clic, ou ajuste les détails dans la matrice ci-dessous.</value>
   </data>
   <data name="Email_CommPrefs_OneClick_Button" xml:space="preserve">
     <value>Se désabonner de {0}</value>
   </data>
   <data name="Email_CommPrefs_OneClick_Done" xml:space="preserve">
-    <value>Désabonné. Vous pouvez réactiver n'importe quelle catégorie ci-dessous.</value>
+    <value>Désabonné. Tu peux réactiver n'importe quelle catégorie ci-dessous.</value>
   </data>
   <data name="Email_CommPrefs_UpdateSource" xml:space="preserve">
     <value>Source de la modification</value>
@@ -143,21 +143,21 @@
     <comment>{0} = display name</comment>
   </data>
   <data name="Email_Unsubscribe_ConfirmMessage" xml:space="preserve">
-    <value>Si vous confirmez, vous ne recevrez plus les e-mails {0} de Humans.</value>
+    <value>Si tu confirmes, tu ne recevras plus les e-mails {0} de Humans.</value>
     <comment>{0} = category name</comment>
   </data>
   <data name="Email_Unsubscribe_ConfirmButton" xml:space="preserve">
     <value>Confirmer le désabonnement</value>
   </data>
   <data name="Email_Unsubscribe_DoneTitle" xml:space="preserve">
-    <value>Vous êtes désabonné(e)</value>
+    <value>Tu es désabonné(e)</value>
   </data>
   <data name="Email_Unsubscribe_DoneMessage" xml:space="preserve">
-    <value>Vous ne recevrez plus les e-mails {0} de Humans.</value>
+    <value>Tu ne recevras plus les e-mails {0} de Humans.</value>
     <comment>{0} = category name</comment>
   </data>
   <data name="Email_Unsubscribe_DoneManage" xml:space="preserve">
-    <value>Vous pouvez gérer vos préférences de communication depuis vos</value>
+    <value>Tu peux gérer tes préférences de communication depuis tes</value>
   </data>
   <data name="Email_Unsubscribe_DoneManageLink" xml:space="preserve">
     <value>préférences de communication</value>
@@ -172,10 +172,10 @@
     <value>Ce lien de désabonnement a expiré</value>
   </data>
   <data name="Email_Unsubscribe_ExpiredMessage" xml:space="preserve">
-    <value>Utilisez le lien d'un e-mail plus récent, ou</value>
+    <value>Utilise le lien d'un e-mail plus récent, ou</value>
   </data>
   <data name="Email_Unsubscribe_ExpiredSignIn" xml:space="preserve">
-    <value>connectez-vous pour gérer vos préférences de communication</value>
+    <value>connecte-toi pour gérer tes préférences de communication</value>
   </data>
   <data name="Email_CommPrefs_Name_System" xml:space="preserve"><value>Système</value></data>
   <data name="Email_CommPrefs_Name_CampaignCodes" xml:space="preserve"><value>Codes de campagne</value></data>
@@ -204,4 +204,9 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valeur par défaut : &lt;code&gt;{0}&lt;/code&gt; ; &lt;code&gt;{1}&lt;/code&gt; masque les formulaires et ajoute des colonnes sur les modifications</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>contrôles désactivés dans cet exemple</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vue d’administration</value></data>
+  <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Confirme ton inscription à la newsletter</value></data>
+  <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Bonjour {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Confirmer l'inscription&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirmer l'inscription</value></data>
+  <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Merci, ton inscription est confirmée.</value></data>
+  <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Ce lien d'inscription a expiré</value></data>
 </root>

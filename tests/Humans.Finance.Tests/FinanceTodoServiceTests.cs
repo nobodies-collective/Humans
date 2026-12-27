@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Interfaces;
 using Humans.Budget.Contracts;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
@@ -78,7 +79,7 @@ public class FinanceTodoServiceTests
     public async Task GetAsync_StoreReads_ListsCampKinds()
     {
         _store.GetCampInvoicingAsync(2026, Arg.Any<CancellationToken>()).Returns([
-            new AccountingCampInvoicingDto(2026, Guid.NewGuid(), "Olive Odyssey", OrderState.Open, 120m, 0m, null, Now),
+            new AccountingCampInvoicingDto(Guid.NewGuid(), "Olive Odyssey", OrderState.Open, 120m, 0m, null, Now),
         ]);
 
         var vm = await Make().GetAsync(2026);
@@ -111,8 +112,7 @@ public class FinanceTodoServiceTests
             Arg.Is<ManualTodoItem>(i => i.Text == "Ice bill, not booked" && i.Amount == 20m && i.CreatedAt == Now),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceManualTodoItemAdded, Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("Ice bill, not booked")), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("Ice bill, not booked")));
     }
 
     [HumansFact]
@@ -141,7 +141,7 @@ public class FinanceTodoServiceTests
         (await service.MarkManualItemDoneAsync(Guid.NewGuid())).Should().BeFalse();
 
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceManualTodoItemDone, Arg.Any<string>(),
-            item.Id, Arg.Is<string>(d => d.Contains("Ice bill")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            item.Id, Arg.Is<string>(d => d.Contains("Ice bill")));
     }
 
     [HumansFact]
@@ -182,7 +182,7 @@ public class FinanceTodoServiceTests
     [HumansFact]
     public void Job_Schedule_RunsAfterTheOtherNightlyJobs()
     {
-        ((Humans.Base.Interfaces.ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
+        ((ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
             .Should().ContainSingle(j => j.JobType == typeof(DailyDifferenceJob))
             .Which.Cron.Should().Be("50 3 * * *");
     }

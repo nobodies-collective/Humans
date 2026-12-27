@@ -58,7 +58,7 @@ internal sealed class CalendarService(
             "Calendar_OwningTeamUnavailable");
     }
 
-    private CalendarEventMutationResult PrepareEvent(CreateCalendarEventDto dto, Guid createdByUserId, Guid? plannedId = null)
+    private CalendarEventMutationResult PrepareEvent(CreateCalendarEventDto dto, Guid createdByUserId)
     {
         if (CalendarRecurrenceRules.RecurrenceRuleRefusal(dto.RecurrenceRule) is { } recurrenceRefusal)
         {
@@ -83,7 +83,7 @@ internal sealed class CalendarService(
 
         var ev = new CalendarEvent
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             Title = dto.Title,
             Description = dto.Description,
             Location = dto.Location,
@@ -114,20 +114,13 @@ internal sealed class CalendarService(
         return CalendarEventMutationResult.Success(ev);
     }
 
-    public Task<CalendarEventMutationResult> CreateEventWithResultAsync(
-        CreateCalendarEventDto dto, CancellationToken ct = default) =>
-        CreateEventWithResultAsync(dto, null, null, ct);
-
     public async Task<CalendarEventMutationResult> CreateEventWithResultAsync(
-        CreateCalendarEventDto dto, Guid? actorUserId, Guid? plannedId, CancellationToken ct)
+        CreateCalendarEventDto dto, CancellationToken ct = default)
     {
-        var createdByUserId = actorUserId ?? caller.RequireUserId();
+        var createdByUserId = caller.RequireUserId();
         try
         {
-            // A saved series can outlive an interrupted cache refresh or demo-ledger update.
-            if (plannedId is { } id && await repo.GetEventByIdAsync(id, ct) is { } existing)
-                return CalendarEventMutationResult.Success(existing);
-            var prepared = PrepareEvent(dto, createdByUserId, plannedId);
+            var prepared = PrepareEvent(dto, createdByUserId);
             if (!prepared.Succeeded) return prepared;
             if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
             var ev = prepared.Event!;
@@ -136,7 +129,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventCreated, ev.Id,
-                $"Created calendar event '{ev.Title}'", createdByUserId, ev.OwningTeamId);
+                $"Created calendar event '{ev.Title}'", ev.OwningTeamId);
 
             return CalendarEventMutationResult.Success(ev);
         }
@@ -225,7 +218,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventUpdated, mutated.Id,
-                $"Updated calendar event '{mutated.Title}'", updatedByUserId, mutated.OwningTeamId);
+                $"Updated calendar event '{mutated.Title}'", mutated.OwningTeamId);
 
             return CalendarEventMutationResult.Success(mutated);
         }
@@ -236,25 +229,22 @@ internal sealed class CalendarService(
         }
     }
 
-    public Task DeleteEventAsync(Guid id, CancellationToken ct = default) =>
-        DeleteEventAsync(id, null, ct);
-
-    public async Task DeleteEventAsync(Guid id, Guid? actorUserId, CancellationToken ct)
+    public async Task DeleteEventAsync(Guid id, CancellationToken ct = default)
     {
-        var deletedByUserId = actorUserId ?? caller.RequireUserId();
+        var deletedByUserId = caller.RequireUserId();
         var now = clock.GetCurrentInstant();
         var result = await repo.SoftDeleteAsync(id, now, ct);
         if (result is null) return;
 
         await LogCommittedMutationAsync(
             CalendarAuditActions.CalendarEventDeleted, id,
-            $"Deleted calendar event '{result.Value.Title}'", deletedByUserId, result.Value.OwningTeamId);
+            $"Deleted calendar event '{result.Value.Title}'", result.Value.OwningTeamId);
     }
 
     internal Task LogCommittedMutationAsync(
-        AuditActionDefinition action, Guid eventId, string description, Guid actorUserId, Guid? owningTeamId = null) =>
+        AuditActionDefinition action, Guid eventId, string description, Guid? owningTeamId = null) =>
         audit.LogAsync(
-            action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description, actorUserId,
+            action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description,
             targetId: owningTeamId,
             targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
 
@@ -407,7 +397,7 @@ internal sealed class CalendarService(
             },
             ct: ct, originalDate: originalDate);
 
-        await LogCommittedMutationAsync(auditAction, eventId, auditDescription, userId);
+        await LogCommittedMutationAsync(auditAction, eventId, auditDescription);
         return true;
 
         bool Refuse(string reason)

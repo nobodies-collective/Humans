@@ -27,7 +27,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
         var repo = new CityPlanningRepository(CityPlanningDbFactory);
         var options = new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" };
         _sut = new CityPlanningService(
-            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
+            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
     }
 
     [HumansFact]
@@ -35,7 +35,7 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     {
         var userId = Guid.NewGuid();
 
-        await _sut.OpenContainerPlacementAsync(userId);
+        await AsAdmin(_sut).OpenContainerPlacementAsync();
 
         var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeTrue();
@@ -48,9 +48,9 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     public async Task ContainerPlacement_Close_SetsClosedTimestamp()
     {
         var userId = Guid.NewGuid();
-        await _sut.OpenContainerPlacementAsync(userId);
+        await AsAdmin(_sut).OpenContainerPlacementAsync();
 
-        await _sut.CloseContainerPlacementAsync(userId);
+        await AsAdmin(_sut).CloseContainerPlacementAsync();
 
         var settings = (await _sut.GetSettingsAsync())!;
         settings.IsContainerPlacementOpen.Should().BeFalse();

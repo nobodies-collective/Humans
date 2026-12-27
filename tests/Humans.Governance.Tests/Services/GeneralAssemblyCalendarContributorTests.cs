@@ -26,7 +26,7 @@ public sealed class GeneralAssemblyCalendarContributorTests : IDisposable
 
         (await contributor.GetCalendarItemsForUserAsync(Guid.NewGuid(), CancellationToken.None)).Should().BeEmpty();
 
-        await _fx.Service.AnnounceAsync(assemblyId, IndicativeAudience.None, _actorId);
+        await _fx.AsAdmin(_actorId).AnnounceAsync(assemblyId, IndicativeAudience.None);
         var item = (await contributor.GetCalendarItemsForUserAsync(Guid.NewGuid(), CancellationToken.None)).Should().ContainSingle().Subject;
 
         item.Uid.Should().Be($"general-assembly-{assemblyId}@humans.nobodies.team");
@@ -44,10 +44,9 @@ public sealed class GeneralAssemblyCalendarContributorTests : IDisposable
     }
 
     private async Task<Guid> CreateAssemblyAsync() =>
-        (await _fx.Service.CreateAssemblyAsync(
+        (await _fx.AsBoard(_actorId).CreateAssemblyAsync(
             new GeneralAssemblyDraft(
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(15),
                 MeetingUrl,
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Join at 18:00." }),
-            _actorId))!.Value;
+                new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Join at 18:00." })))!.Value;
 }

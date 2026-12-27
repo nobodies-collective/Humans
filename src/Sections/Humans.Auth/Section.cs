@@ -3,11 +3,9 @@ using Humans.Auth.Contracts;
 using Humans.Auth.Data;
 using Humans.Auth.Models;
 using Humans.Auth.Services;
-using Humans.Auth.Services.Demo;
 using Humans.Auth.ViewComponents;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
-using Humans.Base.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -102,8 +100,6 @@ public sealed class Section :
         services.AddHostedService(sp => sp.GetRequiredService<CachingSystemRoleService>());
 
         services.AddSingleton<IAuthorizationHandler, SystemRoleAuthorizationHandler>();
-
-        services.AddDemoStory<AuthDemoStory>(configuration);
 
         services.AddScoped<ISignInLinkUrlBuilder, SignInLinkUrlBuilder>();
         services.AddScoped<ISignInLinkRateLimiter, SignInLinkRateLimiter>();

@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Base.Extensions;
+using Humans.Base.Http;
 using Humans.Stripe.Contracts;
 using Humans.Tickets.Contracts;
 using Microsoft.Extensions.Logging;
@@ -25,7 +27,12 @@ namespace Humans.HiEvents.Services;
 /// Transport and unexpected HTTP failures throw <see cref="HttpRequestException"/>.
 /// </para>
 /// </summary>
-internal sealed class HiEventsPlatform : ITicketingPlatform
+internal sealed class HiEventsPlatform(
+    HttpClient http,
+    IOptions<HiEventsSettings> settings,
+    IClock clock,
+    ILogger<HiEventsPlatform> logger,
+    IStripeService stripe) : ApiClientBase(http, settings.Value.ApiUrl.TrimEnd('/') + "/"), ITicketingPlatform
 {
     public const string PlatformKey = "hievents";
     /// <summary>The <c>Stripe:MirrorAccounts</c> entry for the account the fork's STRIPE_SECRET_KEY charges into.</summary>
@@ -41,32 +48,15 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     private static readonly HashSet<string> SupportedLocales =
         ["en", "de", "fr", "it", "nl", "es", "pt", "pl", "cs", "fi", "hu", "se", "sk", "tr", "el", "ja", "ko", "vi"];
 
-    private readonly Lazy<HttpClient> _http;
-    private readonly HiEventsSettings _settings;
-    private readonly IClock _clock;
-    private readonly ILogger<HiEventsPlatform> _logger;
-    private readonly IStripeService _stripe;
+    private readonly HiEventsSettings _settings = settings.Value;
 
-    public HiEventsPlatform(
-        HttpClient http,
-        IOptions<HiEventsSettings> settings,
-        IClock clock,
-        ILogger<HiEventsPlatform> logger,
-        IStripeService stripe)
-    {
-        _settings = settings.Value;
-        _clock = clock;
-        _logger = logger;
-        _stripe = stripe;
+    protected override string ApiName => "Hi.Events";
 
-        _http = new Lazy<HttpClient>(() =>
-        {
-            http.BaseAddress = _settings.ApiBaseUri;
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            return http;
-        });
-    }
+    protected override void Authorize(HttpRequestMessage request) =>
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
+
+    protected override Exception Failure(HttpResponseMessage response, string body, string caller) =>
+        Permanent($"Hi.Events returned {(int)response.StatusCode}: {body}", response.StatusCode);
 
     public string Key => PlatformKey;
 
@@ -106,7 +96,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
             Items = request.Lines.Select(line => ToItem(line, eventId, products)).ToList(),
         };
 
-        using var response = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/checkout", body, JsonOptions, ct);
+        using var response = await CallAsync(HttpMethod.Post, $"events/{eventId}/orders/checkout", ct, body);
 
         if (response.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Conflict)
         {
@@ -157,11 +147,11 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     /// Humans did not record.
     /// </summary>
     private Task<long?> FeeAsync(int eventId, HiEventsOrder order, CancellationToken ct) =>
-        _stripe.FindAccountPaymentFeeAsync(StripeAccountName, new Dictionary<string, string>(StringComparer.Ordinal)
+        stripe.FindAccountPaymentFeeAsync(StripeAccountName, new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["event_id"] = eventId.ToString(CultureInfo.InvariantCulture),
             ["order_id"] = order.Id.ToString(CultureInfo.InvariantCulture),
-        }, ParseCreatedAt(order.CreatedAt) ?? _clock.GetCurrentInstant(), ct);
+        }, ParseCreatedAt(order.CreatedAt) ?? clock.GetCurrentInstant(), ct);
 
     public async Task<RefundResult> RefundAsync(RefundRequest request, CancellationToken ct = default)
     {
@@ -176,13 +166,13 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
             IdempotencyKey = request.RefundId.ToString("N"),
         };
 
-        using var response = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/{orderId}/refund", body, JsonOptions, ct);
+        using var response = await CallAsync(HttpMethod.Post, $"events/{eventId}/orders/{orderId}/refund", ct, body);
 
         // A retry of this refund under its key succeeds in Hi.Events, so a 422 is always a refund that did not happen.
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
             var reason = await response.Content.ReadAsStringAsync(ct);
-            _logger.LogWarning("Hi.Events declined refund {RefundId} on {PlatformOrderId}: {Reason}",
+            logger.LogWarning("Hi.Events declined refund {RefundId} on {PlatformOrderId}: {Reason}",
                 request.RefundId, request.PlatformOrderId, reason);
             return new RefundResult(RefundState.Failed, null, reason);
         }
@@ -216,8 +206,8 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 return;
         }
 
-        using var response = await _http.Value.PostAsJsonAsync(
-            $"events/{eventId}/orders/{orderId}/cancel", new { refund = false }, JsonOptions, ct);
+        using var response = await CallAsync(
+            HttpMethod.Post, $"events/{eventId}/orders/{orderId}/cancel", ct, new { refund = false });
 
         if (response.StatusCode == HttpStatusCode.Conflict)
             return;
@@ -234,7 +224,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     {
         EnsureConfigured();
         var (eventId, orderId) = ParsePlatformOrderId(platformOrderId);
-        using var response = await _http.Value.PostAsync($"events/{eventId}/orders/{orderId}/anonymize", content: null, ct);
+        using var response = await CallAsync(HttpMethod.Post, $"events/{eventId}/orders/{orderId}/anonymize", ct);
         await ReadOrderAsync(response, ct);
     }
 
@@ -286,12 +276,12 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 ? new(false, "HIEVENTS_WEBHOOK_SECRET is unset: the webhook answers 503 and outcomes arrive only from Tickets' poll.")
                 : new(true, "Webhook signing secret is set."),
         };
-        findings.AddRange((await _stripe.CheckAccountAsync(StripeAccountName, ct)).Select(c => new PlatformFinding(c.Ok, c.Text)));
+        findings.AddRange((await stripe.CheckAccountAsync(StripeAccountName, ct)).Select(c => new PlatformFinding(c.Ok, c.Text)));
         if (IsCloud)
             findings.Add(new(false, "Hi.Events Cloud cannot sell Humans orders: it has no checkout endpoint taking Humans' prices."));
         try
         {
-            using (var me = await _http.Value.GetAsync("users/me", ct))
+            using (var me = await CallAsync(HttpMethod.Get, "users/me", ct))
             {
                 findings.Add(!me.IsSuccessStatusCode
                     ? new(false, $"Hi.Events answered {(int)me.StatusCode} to the API key.")
@@ -308,7 +298,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 return findings;
             }
 
-            using (var ev = await _http.Value.GetAsync($"events/{eventId}", ct))
+            using (var ev = await CallAsync(HttpMethod.Get, $"events/{eventId}", ct))
             {
                 if (!ev.IsSuccessStatusCode)
                 {
@@ -336,7 +326,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 findings.Add(new(false, $"Products {string.Join(", ", visible)} are visible and would sell on the event's public page; hide them."));
 
             // Fails validation before anything is made; tells the fork apart from stock Hi.Events.
-            using var probe = await _http.Value.PostAsJsonAsync($"events/{eventId}/orders/checkout", new { }, JsonOptions, ct);
+            using var probe = await CallAsync(HttpMethod.Post, $"events/{eventId}/orders/checkout", ct, new { });
             findings.Add(probe.StatusCode switch
             {
                 HttpStatusCode.UnprocessableEntity => new(true, "The fork's checkout endpoint answers."),
@@ -346,8 +336,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 _ => new(false, $"The checkout endpoint answered {(int)probe.StatusCode}."),
             });
         }
-        catch (Exception ex) when ((ex is HttpRequestException or TaskCanceledException or JsonException)
-            && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             findings.Add(new(false, $"Hi.Events could not be read: {ex.Message}"));
         }
@@ -367,21 +356,21 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     {
         if (!IsConfigured)
             return null;
-        StripeAccountLedger? stripe;
+        StripeAccountLedger? account;
         try
         {
-            stripe = await _stripe.GetAccountLedgerAsync(StripeAccountName, from, to, ct);
+            account = await stripe.GetAccountLedgerAsync(StripeAccountName, from, to, ct);
         }
         catch (InvalidOperationException ex)
         {
             throw new TicketingPlatformException(ex.Message, ex);
         }
-        if (stripe is null)
+        if (account is null)
             return null;
 
         var orderOf = new Dictionary<string, Guid?>(StringComparer.Ordinal);
         var entries = new List<PaymentLedgerEntry>();
-        foreach (var line in stripe.Lines)
+        foreach (var line in account.Lines)
         {
             Guid? humansOrderId = null;
             if (line.Payment is { } payment && !orderOf.TryGetValue(payment.PaymentIntentId, out humansOrderId))
@@ -390,7 +379,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
                 line.AmountMinor, line.FeeMinor, humansOrderId, line.Description));
         }
 
-        return new PaymentLedger(entries, [.. stripe.Payouts.Select(p => new PaymentPayout(
+        return new PaymentLedger(entries, [.. account.Payouts.Select(p => new PaymentPayout(
             p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount))]);
     }
 
@@ -398,7 +387,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
     {
         if (!TryReadId(metadata, "event_id", out var eventId) || !TryReadId(metadata, "order_id", out var orderId))
             return null;
-        using var response = await _http.Value.GetAsync($"events/{eventId}/orders/{orderId}", ct);
+        using var response = await CallAsync(HttpMethod.Get, $"events/{eventId}/orders/{orderId}", ct);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
             return null;
         var order = await ReadOrderAsync(response, ct);
@@ -424,7 +413,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         var orders = new Dictionary<int, PlatformOrderSummary>();
         for (var page = 1; page <= PageSafetyCap; page++)
         {
-            using var response = await _http.Value.GetAsync(string.Create(CultureInfo.InvariantCulture,
+            using var response = await CallAsync(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture,
                 $"events/{eventId}/orders?per_page={ListPageSize}&page={page}&sort_by=created_at&sort_direction=asc&{range}"), ct);
             var read = await ReadAsync<OrderPage>(response, ct);
             var meta = read.Meta ?? throw new HttpRequestException("Hi.Events answered an order page without its paging.");
@@ -481,7 +470,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         "RESERVED" or "ABANDONED" when order.PaymentProcessingAt is not null => PlatformOrderState.Processing,
         "ABANDONED" => PlatformOrderState.Expired,
         "RESERVED" => DateFormattingExtensions.ParseInvariantTimestamp(order.ReservedUntil) is { } until
-            ? until <= _clock.GetCurrentInstant() ? PlatformOrderState.Expired : PlatformOrderState.Pending
+            ? until <= clock.GetCurrentInstant() ? PlatformOrderState.Expired : PlatformOrderState.Pending
             : throw new HttpRequestException($"Hi.Events order {order.Id} has an unreadable reserved_until '{order.ReservedUntil}'."),
         // Only reachable when offline payment is on for the event, which it must not be; the order is still unpaid.
         "AWAITING_OFFLINE_PAYMENT" => PlatformOrderState.Pending,
@@ -498,7 +487,7 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
         var products = new List<HiEventsProduct>();
         for (var page = 1; page <= PageSafetyCap; page++)
         {
-            using var response = await _http.Value.GetAsync(string.Create(CultureInfo.InvariantCulture,
+            using var response = await CallAsync(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture,
                 $"events/{eventId}/products?per_page={ListPageSize}&page={page}"), ct);
             var read = await ReadAsync<ProductPage>(response, ct);
             var meta = read.Meta ?? throw new HttpRequestException("Hi.Events answered a product page without its paging.");
@@ -543,23 +532,27 @@ internal sealed class HiEventsPlatform : ITicketingPlatform
 
     private async Task<HiEventsOrder> GetOrderAsync(int eventId, int orderId, CancellationToken ct)
     {
-        using var response = await _http.Value.GetAsync($"events/{eventId}/orders/{orderId}", ct);
+        using var response = await CallAsync(HttpMethod.Get, $"events/{eventId}/orders/{orderId}", ct);
         return await ReadOrderAsync(response, ct);
     }
 
-    private static async Task<HiEventsOrder> ReadOrderAsync(HttpResponseMessage response, CancellationToken ct) =>
+    private async Task<HttpResponseMessage> CallAsync(
+        HttpMethod method, string path, CancellationToken ct, object? body = null, [CallerMemberName] string caller = "")
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (body is not null)
+            request.Content = JsonContent.Create(body, options: JsonOptions);
+        return await SendRawAsync(request, ct, caller);
+    }
+
+    private async Task<HiEventsOrder> ReadOrderAsync(HttpResponseMessage response, CancellationToken ct) =>
         (await ReadAsync<Envelope>(response, ct)).Data
             ?? throw new HttpRequestException("Hi.Events returned an order response without data.");
 
-    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
+    private async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken ct) where T : class
     {
-        if (!response.IsSuccessStatusCode)
-        {
-            var text = await response.Content.ReadAsStringAsync(ct);
-            throw new HttpRequestException(
-                $"Hi.Events returned {(int)response.StatusCode}: {text}", null, response.StatusCode);
-        }
-
+        await EnsureSuccessAsync(response, ct);
         return await response.Content.ReadFromJsonAsync<T>(JsonOptions, ct)
             ?? throw new HttpRequestException("Hi.Events returned an empty response.");
     }

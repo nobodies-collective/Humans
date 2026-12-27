@@ -6,8 +6,8 @@ namespace Humans.Google.Tests.Architecture;
 
 /// <summary>
 /// <see cref="IWorkspaceUserDirectoryClient"/> is the connector every Google SDK call for
-/// Workspace accounts goes through: it must sit in the connector namespace and stay
-/// shape-neutral.
+/// Workspace accounts goes through: it must sit in the connector namespace, where
+/// <see cref="GoogleWorkspaceSyncBridgeArchitectureTests"/> checks that it names no SDK type.
 /// </summary>
 public class GoogleWorkspaceUserArchitectureTests
 {
@@ -17,39 +17,5 @@ public class GoogleWorkspaceUserArchitectureTests
         typeof(IWorkspaceUserDirectoryClient).Namespace
             .Should().Be(GoogleSdkContainment.ConnectorNamespace,
                 because: "connector interfaces sit with their SDK-touching implementations, which is the section's Google-SDK boundary since the G5 move");
-    }
-
-    [HumansFact]
-    public void IWorkspaceUserDirectoryClient_Signatures_AvoidGoogleSdk()
-    {
-        // No method parameter or return type may name a global::Google.Apis.* type.
-        var methods = typeof(IWorkspaceUserDirectoryClient).GetMethods();
-
-        foreach (var method in methods)
-        {
-            var types = new[] { method.ReturnType }
-                .Concat(method.GetParameters().Select(p => p.ParameterType))
-                .SelectMany(UnwrapGenericArgs);
-
-            foreach (var t in types)
-            {
-                (t.Namespace ?? string.Empty)
-                    .Should().NotStartWith("Google.Apis",
-                        because: $"{method.Name} leaks a Google SDK type through its signature; connector contracts must be shape-neutral");
-            }
-        }
-
-        static IEnumerable<Type> UnwrapGenericArgs(Type t)
-        {
-            yield return t;
-            if (t.IsGenericType)
-            {
-                foreach (var arg in t.GetGenericArguments())
-                {
-                    foreach (var inner in UnwrapGenericArgs(arg))
-                        yield return inner;
-                }
-            }
-        }
     }
 }

@@ -50,12 +50,12 @@
   <data name="Tickets_TicketHoldings_Empty" xml:space="preserve"><value>Aucun billet.</value></data>
   <data name="Tickets_Onsite_Since" xml:space="preserve"><value>Sur place depuis {0}</value></data>
   <data name="Tickets_Onsite_Title" xml:space="preserve"><value>Admis·e à l'entrée</value></data>
-  <data name="Tickets_NotAttending_Declared" xml:space="preserve"><value>Vous avez été marqué·e comme ne participant pas cette année.</value></data>
+  <data name="Tickets_NotAttending_Declared" xml:space="preserve"><value>Tu as été marqué·e comme ne participant pas cette année.</value></data>
   <data name="Tickets_NotAttending_AlreadyAttended" xml:space="preserve"><value>Ta présence a déjà été enregistrée. Tu ne peux donc plus indiquer que tu ne participeras pas.</value></data>
   <data name="Tickets_NotAttending_Failed" xml:space="preserve"><value>Une erreur s'est produite. Réessaie.</value></data>
   <data name="Tickets_NotAttending_NoActiveEvent" xml:space="preserve"><value>Aucun événement actif n'est configuré.</value></data>
-  <data name="Tickets_NotAttending_Undone" xml:space="preserve"><value>Votre déclaration a été supprimée.</value></data>
-  <data name="Tickets_NotAttending_UndoFailed" xml:space="preserve"><value>Impossible d'annuler : la synchronisation des billets a peut-être mis à jour votre statut.</value></data>
+  <data name="Tickets_NotAttending_Undone" xml:space="preserve"><value>Ta déclaration a été supprimée.</value></data>
+  <data name="Tickets_NotAttending_UndoFailed" xml:space="preserve"><value>Impossible d'annuler : la synchronisation des billets a peut-être mis à jour ton statut.</value></data>
   <data name="Tickets_MemberTicketStatus_Unavailable" xml:space="preserve"><value>Le statut de ton billet est indisponible pour le moment. Réessaie plus tard.</value></data>
   <data name="Tickets_Buy_Title" xml:space="preserve">
     <value>Acheter des billets</value>
@@ -70,7 +70,7 @@
     <value>Total</value>
   </data>
   <data name="Tickets_Buy_ForSelfHeading" xml:space="preserve">
-    <value>Votre billet</value>
+    <value>Ton billet</value>
   </data>
   <data name="Tickets_Buy_ForSelf" xml:space="preserve">
     <value>Un billet pour moi ({0})</value>
@@ -368,7 +368,7 @@
     <value>Paiement en cours</value>
   </data>
   <data name="Tickets_Buy_ProcessingHelp" xml:space="preserve">
-    <value>Votre paiement est en cours. Les paiements bancaires peuvent prendre quelques jours ; votre billet reste réservé jusqu'à son arrivée et nous vous écrirons une fois payé.</value>
+    <value>Ton paiement est en cours. Les paiements bancaires peuvent prendre quelques jours ; ton billet reste réservé jusqu'à son arrivée et nous t'écrirons une fois payé.</value>
   </data>
   <data name="Tickets_Buy_PaymentProcessing" xml:space="preserve">
     <value>Ce paiement est déjà en cours et ne peut plus être annulé.</value>
@@ -639,5 +639,35 @@
   </data>
   <data name="Tickets_Gallery_MyStubs" xml:space="preserve">
     <value>Non affiché ici : talons des billets de la personne indiquée, avec sa date d’Early Entry. N’affiche rien si aucun billet n’est détenu. Utilise la carte {0} ci-dessus et apparaît sur la page d’accueil.</value>
+  </data>
+  <data name="Tickets_Forecast_Title" xml:space="preserve">
+    <value>Prévision de fréquentation</value>
+  </data>
+  <data name="Tickets_Forecast_Expected" xml:space="preserve">
+    <value>Personnes attendues</value>
+  </data>
+  <data name="Tickets_Forecast_AsOf" xml:space="preserve">
+    <value>Au {0}</value>
+  </data>
+  <data name="Tickets_Forecast_GatesOpen" xml:space="preserve">
+    <value>Ouverture des portes</value>
+  </data>
+  <data name="Tickets_Forecast_Sold" xml:space="preserve">
+    <value>Billets vendus</value>
+  </data>
+  <data name="Tickets_Forecast_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Tickets_Forecast_Explain" xml:space="preserve">
+    <value>La zone ombrée indique combien de personnes nous attendons à l’événement. Large au début, elle se resserre à mesure que les billets se vendent et que l’événement approche : peu de billets vendus au début en dit donc peu sur le nombre final.</value>
+  </data>
+  <data name="Tickets_Forecast_ByHand" xml:space="preserve">
+    <value>Certains jours, l’équipe billetterie a fixé la fourchette à la main.</value>
+  </data>
+  <data name="Tickets_Forecast_ByDay" xml:space="preserve">
+    <value>Chiffres par jour</value>
+  </data>
+  <data name="Tickets_Forecast_NoDays" xml:space="preserve">
+    <value>Le premier jour est ajouté la nuit suivant l’ouverture des ventes.</value>
   </data>
 </root>

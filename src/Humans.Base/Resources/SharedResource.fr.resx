@@ -78,7 +78,7 @@
     <value>Chargement de l'aperçu…</value>
   </data>
   <data name="EmailComposer_PreviewError" xml:space="preserve">
-    <value>Impossible de charger l’aperçu. Réessayez.</value>
+    <value>Impossible de charger l’aperçu. Réessaie.</value>
   </data>
   <data name="EmailComposer_MarkdownSupported" xml:space="preserve">
     <value>Prend en charge Markdown : gras, liens, listes, images.</value>
@@ -193,10 +193,10 @@
     <value>Non renseigné</value>
   </data>
   <data name="Common_Error" xml:space="preserve">
-    <value>Une erreur est survenue. Réessayez plus tard.</value>
+    <value>Une erreur est survenue. Réessaie plus tard.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
-    <value>Impossible de confirmer si cela a fonctionné, la page a donc été rechargée. Vérifiez l'état actuel.</value>
+    <value>Impossible de confirmer si cela a fonctionné, la page a donc été rechargée. Vérifie l'état actuel.</value>
   </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Inconnu</value>
@@ -250,7 +250,7 @@
     <value>Connexion</value>
   </data>
   <data name="Login_Description" xml:space="preserve">
-    <value>Connectez-vous pour accéder à Humans.</value>
+    <value>Connecte-toi pour accéder à Humans.</value>
   </data>
   <data name="LinkPreview_About_Title" xml:space="preserve">
     <value>À propos</value>
@@ -346,7 +346,7 @@
     <value>Notifications</value>
   </data>
   <data name="LinkPreview_Notifications_Description" xml:space="preserve">
-    <value>Vos notifications Humans.</value>
+    <value>Tes notifications Humans.</value>
   </data>
   <data name="LinkPreview_Profile_Title" xml:space="preserve">
     <value>Profil</value>
@@ -370,13 +370,13 @@
     <value>Paramètres</value>
   </data>
   <data name="LinkPreview_Settings_Description" xml:space="preserve">
-    <value>Vos paramètres Humans.</value>
+    <value>Tes paramètres Humans.</value>
   </data>
   <data name="LinkPreview_Shifts_Title" xml:space="preserve">
     <value>Créneaux</value>
   </data>
   <data name="LinkPreview_Shifts_Description" xml:space="preserve">
-    <value>Créneaux bénévoles : inscrivez-vous et voyez qui est de service.</value>
+    <value>Créneaux bénévoles : inscris-toi et vois qui est de service.</value>
   </data>
   <data name="LinkPreview_Store_Title" xml:space="preserve">
     <value>Boutique</value>
@@ -400,7 +400,7 @@
     <value>Billets</value>
   </data>
   <data name="LinkPreview_Tickets_Description" xml:space="preserve">
-    <value>Vos billets et la billetterie.</value>
+    <value>Tes billets et la billetterie.</value>
   </data>
   <data name="LinkPreview_Tour_Title" xml:space="preserve">
     <value>Visite</value>
@@ -418,7 +418,7 @@
     <value>Assistant</value>
   </data>
   <data name="LinkPreview_Agent_Description" xml:space="preserve">
-    <value>Posez une question à l'assistant Humans.</value>
+    <value>Pose une question à l'assistant Humans.</value>
   </data>
   <data name="LinkPreview_Camp_Title" xml:space="preserve">
     <value>Camp</value>
@@ -430,30 +430,30 @@
     <value>Consentements</value>
   </data>
   <data name="LinkPreview_Consent_Description" xml:space="preserve">
-    <value>Vos consentements et les politiques associées.</value>
+    <value>Tes consentements et les politiques associées.</value>
   </data>
   <data name="LinkPreview_Welcome_Title" xml:space="preserve">
     <value>Bienvenue</value>
   </data>
   <data name="LinkPreview_Welcome_Description" xml:space="preserve">
-    <value>Configurez votre compte sur Humans.</value>
+    <value>Configure ton compte sur Humans.</value>
   </data>
   <data name="Login_SignInWithProvider" xml:space="preserve">
     <value>Se connecter avec {0}</value>
   </data>
-  <data name="Login_SetupFailed" xml:space="preserve"><value>Nous n’avons pas pu terminer la configuration de votre compte. Réessayez.</value></data>
+  <data name="Login_SetupFailed" xml:space="preserve"><value>Nous n’avons pas pu terminer la configuration de ton compte. Réessaie.</value></data>
   <data name="Login_SignInFailed" xml:space="preserve">
-    <value>Échec de la connexion. Réessayez.</value>
+    <value>Échec de la connexion. Réessaie.</value>
   </data>
   <data name="Login_Cancelled" xml:space="preserve"><value>La connexion a été annulée chez le fournisseur de connexion.</value></data>
-  <data name="Login_CookieMissing" xml:space="preserve"><value>Votre navigateur n’a pas renvoyé le cookie de connexion. Reconnectez-vous.</value></data>
-  <data name="Login_LockedOut" xml:space="preserve"><value>Ce compte est verrouillé. Contactez un administrateur si vous avez besoin d’aide pour vous connecter.</value></data>
-  <data name="Login_AddressErased" xml:space="preserve"><value>Cette adresse a été supprimée de notre système. Contactez le Conseil si vous souhaitez revenir.</value></data>
+  <data name="Login_CookieMissing" xml:space="preserve"><value>Ton navigateur n’a pas renvoyé le cookie de connexion. Reconnecte-toi.</value></data>
+  <data name="Login_LockedOut" xml:space="preserve"><value>Ce compte est verrouillé. Contacte un administrateur si tu as besoin d’aide pour te connecter.</value></data>
+  <data name="Login_AddressErased" xml:space="preserve"><value>Cette adresse a été supprimée de notre système. Contacte le Conseil si tu souhaites revenir.</value></data>
   <data name="AccessDenied_Title" xml:space="preserve">
     <value>Accès refusé</value>
   </data>
   <data name="AccessDenied_Description" xml:space="preserve">
-    <value>Vous n'avez pas la permission d'accéder à cette page.</value>
+    <value>Tu n'as pas la permission d'accéder à cette page.</value>
   </data>
   <data name="Error_Title" xml:space="preserve">
     <value>Erreur</value>
@@ -465,13 +465,13 @@
     <value>Erreur {0} · Référence {1}</value>
   </data>
   <data name="Error_TryAgainLater" xml:space="preserve">
-    <value>Nous n’avons pas pu traiter votre demande. Réessayez plus tard.</value>
+    <value>Nous n’avons pas pu traiter ta demande. Réessaie plus tard.</value>
   </data>
   <data name="Error404_Title" xml:space="preserve">
     <value>Page introuvable</value>
   </data>
   <data name="Error404_Description" xml:space="preserve">
-    <value>La page que vous recherchez n'existe pas ou a été déplacée.</value>
+    <value>La page que tu recherches n'existe pas ou a été déplacée.</value>
   </data>
   <data name="Home_Title" xml:space="preserve">
     <value>Accueil</value>
@@ -560,10 +560,10 @@
     <value>Catégorie d'adhésion</value>
   </data>
   <data name="Dashboard_TierApplicationPending" xml:space="preserve">
-    <value>Votre candidature de catégorie est en attente d'examen par le Conseil.</value>
+    <value>Ta candidature de catégorie est en attente d'examen par le Conseil.</value>
   </data>
   <data name="Dashboard_TierActive" xml:space="preserve">
-    <value>Votre catégorie d'adhésion est active.</value>
+    <value>Ta catégorie d'adhésion est active.</value>
   </data>
   <data name="Dashboard_ManageConsents" xml:space="preserve">
     <value>Consulter les accords</value>
@@ -654,13 +654,13 @@
     <value>Catégorie d'adhésion</value>
   </data>
   <data name="ProfileEdit_TierDescription" xml:space="preserve">
-    <value>Choisissez comment vous souhaitez participer :</value>
+    <value>Choisis comment tu souhaites participer :</value>
   </data>
   <data name="ProfileEdit_TierColaboradorDesc" xml:space="preserve">
-    <value>Vous voulez vous impliquer davantage : rejoindre des groupes de travail, assister aux Assemblées Générales et faire partie des conversations organisationnelles. Vous n'êtes pas encore prêt(e) (ou éligible) pour les droits de vote, mais vous voulez un siège sans vote à la table.</value>
+    <value>Tu veux t'impliquer davantage : rejoindre des groupes de travail, assister aux Assemblées Générales et faire partie des conversations organisationnelles. Tu n'es pas encore prêt(e) (ou éligible) pour les droits de vote, mais tu veux un siège sans vote à la table.</value>
   </data>
   <data name="ProfileEdit_TierAsociadoDesc" xml:space="preserve">
-    <value>Vous avez dirigé ou contribué de manière significative à un domaine de l'événement ou de la communauté, vous comprenez que ce rôle consiste à prendre des décisions de gouvernance au nom de toute la communauté, et vous êtes prêt(e) à assumer cette responsabilité sérieusement. En cas de doute, collaborateur est probablement le meilleur choix pour le moment.</value>
+    <value>Tu as dirigé ou contribué de manière significative à un domaine de l'événement ou de la communauté, tu comprends que ce rôle consiste à prendre des décisions de gouvernance au nom de toute la communauté, et tu es prêt(e) à assumer cette responsabilité sérieusement. En cas de doute, collaborateur est probablement le meilleur choix pour le moment.</value>
   </data>
   <data name="ProfileEdit_TierAsociadoSubtitle" xml:space="preserve">
     <value>membre votant</value>
@@ -801,11 +801,11 @@
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpiresSoon" xml:space="preserve">
-    <value>Votre mandat prend fin le {0}. Vous pouvez demander son renouvellement.</value>
+    <value>Ton mandat prend fin le {0}. Tu peux demander son renouvellement.</value>
     <comment>{0} = formatted date</comment>
   </data>
   <data name="Dashboard_TermExpired" xml:space="preserve">
-    <value>Votre mandat a expiré. Soumettez une demande de renouvellement pour rétablir votre catégorie.</value>
+    <value>Ton mandat a expiré. Soumets une demande de renouvellement pour rétablir ta catégorie.</value>
   </data>
   <data name="Dashboard_RenewNow" xml:space="preserve">
     <value>Renouveler maintenant</value>
@@ -823,7 +823,7 @@
     <value>Ou se connecter par e-mail</value>
   </data>
   <data name="Login_SignInLink_Placeholder" xml:space="preserve">
-    <value>votre@email.com</value>
+    <value>ton@email.com</value>
   </data>
   <data name="Login_SignInLink_Submit" xml:space="preserve">
     <value>M'envoyer un lien de connexion</value>
@@ -851,34 +851,34 @@
     <comment>{0}=seconds remaining</comment>
   </data>
   <data name="SignInLinkSent_Title" xml:space="preserve">
-    <value>Vérifiez vos e-mails</value>
+    <value>Vérifie tes e-mails</value>
   </data>
   <data name="SignInLinkSent_Message" xml:space="preserve">
-    <value>Nous avons envoyé un lien à cette adresse e-mail depuis humans@nobodies.team. Vérifiez votre boîte de réception (et le dossier spam).</value>
+    <value>Nous avons envoyé un lien à cette adresse e-mail depuis humans@nobodies.team. Vérifie ta boîte de réception (et le dossier spam).</value>
   </data>
   <data name="SignInLinkError_RequestNew" xml:space="preserve">
     <value>Demander un nouveau lien</value>
   </data>
   <data name="SignInLinkError_Unreadable_Title" xml:space="preserve"><value>Ce lien ne fonctionne pas</value></data>
-  <data name="SignInLinkError_Unreadable_Message" xml:space="preserve"><value>Ce lien n'a pas pu être lu. Ouvrez le lien complet depuis votre e-mail.</value></data>
+  <data name="SignInLinkError_Unreadable_Message" xml:space="preserve"><value>Ce lien n'a pas pu être lu. Ouvre le lien complet depuis ton e-mail.</value></data>
   <data name="SignInLinkError_Expired_Title" xml:space="preserve"><value>Ce lien a expiré</value></data>
   <data name="SignInLinkError_Expired_Message" xml:space="preserve"><value>Les liens fonctionnent pendant 15 minutes après leur envoi.</value></data>
   <data name="SignInLinkError_Used_Title" xml:space="preserve"><value>Ce lien a déjà été utilisé</value></data>
   <data name="SignInLinkError_Used_Message" xml:space="preserve"><value>Chaque lien ne fonctionne qu'une fois.</value></data>
   <data name="SignInLinkError_AccountNotFound_Title" xml:space="preserve"><value>Compte introuvable</value></data>
   <data name="SignInLinkError_AccountNotFound_Message" xml:space="preserve"><value>Le compte pour lequel ce lien a été envoyé n'existe plus.</value></data>
-  <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>Nous n'avons pas pu créer votre compte</value></data>
-  <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>Rien n'a été enregistré. Ouvrez à nouveau le même lien pour réessayer.</value></data>
+  <data name="SignInLinkError_SignupFailed_Title" xml:space="preserve"><value>Nous n'avons pas pu créer ton compte</value></data>
+  <data name="SignInLinkError_SignupFailed_Message" xml:space="preserve"><value>Rien n'a été enregistré. Ouvre à nouveau le même lien pour réessayer.</value></data>
   <data name="SignInLinkError_Erased_Title" xml:space="preserve"><value>Adresse supprimée</value></data>
-  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>Cette adresse a été supprimée de notre système. Contactez le Conseil si vous souhaitez revenir.</value></data>
+  <data name="SignInLinkError_Erased_Message" xml:space="preserve"><value>Cette adresse a été supprimée de notre système. Contacte le Conseil si tu souhaites revenir.</value></data>
   <data name="CompleteSignup_Title" xml:space="preserve">
-    <value>Finaliser votre inscription</value>
+    <value>Finaliser ton inscription</value>
   </data>
   <data name="CompleteSignup_BurnerNameLabel" xml:space="preserve">
     <value>Nom burner</value>
   </data>
   <data name="CompleteSignup_BurnerNameHelp" xml:space="preserve">
-    <value>C'est le nom que tout le monde verra dans Humans. Utilisez celui que vous portez dans la communauté.</value>
+    <value>C'est le nom que tout le monde verra dans Humans. Utilise celui que tu portes dans la communauté.</value>
   </data>
   <data name="CompleteSignup_FirstNameLabel" xml:space="preserve">
     <value>Prénom légal</value>
@@ -887,13 +887,13 @@
     <value>Nom légal</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Nous demandons votre nom légal afin de savoir qui est qui derrière les noms burner, et pour que vous puissiez signer l'accord de bénévolat plus tard. Il n'est visible que par les administrateurs au sein de Humans, n'est jamais partagé en dehors de l'application, et partout ailleurs vous ne serez désigné que par votre nom burner.</value>
+    <value>Nom légal — Pour les registres officiels et les urgences. Non affiché publiquement.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lire notre politique de confidentialité</value>
   </data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve">
-    <value>Indiquez votre nom burner ainsi que vos prénom et nom légaux.</value>
+    <value>Indique ton nom burner ainsi que tes prénom et nom légaux.</value>
   </data>
   <data name="CompleteSignup_Submit" xml:space="preserve">
     <value>Créer un compte</value>
@@ -902,13 +902,16 @@
     <value>Retour à la connexion</value>
   </data>
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
-    <value>Votre lien expire à {0}.</value>
+    <value>Ton lien expire à {0}.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Lien de connexion</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Ne touche pas le lien de ton e-mail : il s'ouvrirait dans le navigateur, pas dans cette application. Maintiens le doigt dessus, copie-le et colle-le ici.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Ce n'est pas le lien de ton e-mail. Copie le lien complet et colle-le à nouveau.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Se connecter</value>
   </data>
   <data name="SignInLinkConfirm_Message" xml:space="preserve">
-    <value>Cliquez sur le bouton ci-dessous pour vous connecter à votre compte.</value>
+    <value>Clique sur le bouton ci-dessous pour te connecter à ton compte.</value>
   </data>
   <data name="SignInLinkConfirm_SignIn" xml:space="preserve">
     <value>Se connecter</value>
@@ -920,7 +923,7 @@
     <value>{0} en attente</value>
   </data>
   <data name="Todo_Profile_Title" xml:space="preserve">
-    <value>Compléter votre profil</value>
+    <value>Compléter ton profil</value>
   </data>
   <data name="Todo_Profile_Action" xml:space="preserve">
     <value>Modifier le profil</value>
@@ -929,16 +932,16 @@
     <value>Accepter les accords</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
-    <value>{0} document(s) sur {1} nécessitent votre consentement.</value>
+    <value>{0} document(s) sur {1} nécessitent ton consentement.</value>
   </data>
   <data name="Todo_Consents_Action" xml:space="preserve">
     <value>Examiner les accords</value>
   </data>
   <data name="Todo_ShiftInfo_Title" xml:space="preserve">
-    <value>Définir vos préférences de quart</value>
+    <value>Définir tes préférences de quart</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
-    <value>Remplissez vos informations de quart pour que les coordinateurs connaissent vos compétences et préférences.</value>
+    <value>Remplis tes informations de quart pour que les coordinateurs connaissent tes compétences et préférences.</value>
   </data>
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Remplir les infos de quart</value>
@@ -1051,14 +1054,11 @@
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Données conservées tant que votre compte est actif</value>
   </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Données conservées jusqu'à 7 ans pour conformité légale</value>
-  </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Conservés indéfiniment conformément au RGPD</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>La suppression du compte peut commencer au plus tôt {0} jours après ta demande. Un billet peut repousser cette date, même si tu le reçois plus tard.</value>
+    <value>La suppression du compte peut commencer au plus tôt {0} jours après votre demande. Un billet peut repousser cette date, même si vous le recevez plus tard.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
     <value>Vos droits</value>
@@ -1160,7 +1160,7 @@
     <value>N/D</value>
   </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
-    <value>Nous n'avons pas pu associer ce compte Google. Si ce compte, ou son adresse, appartient déjà à un autre de vos comptes, ajoutez plutôt cette adresse via « Ajouter un e-mail » et suivez le lien que nous vous envoyons pour fusionner les deux.</value>
+    <value>Nous n'avons pas pu associer ce compte Google. Si ce compte, ou son adresse, appartient déjà à un autre de tes comptes, ajoute plutôt cette adresse via « Ajouter un e-mail » et suis le lien que nous t'envoyons pour fusionner les deux.</value>
   </data>
   <data name="Profile_BuildStrip_Title" xml:space="preserve">
     <value>Disponibilité et suivi du montage</value>
@@ -1219,14 +1219,14 @@
   <data name="About_LicenseBody" xml:space="preserve"><value>Humans est un logiciel libre, publié sous la</value></data>
   <data name="About_LicenseComplianceHeading" xml:space="preserve"><value>Résumé de la conformité des licences</value></data>
   <data name="About_LicenseComplianceSummary" xml:space="preserve"><value>Toutes les dépendances de production utilisent des licences permissives, à copyleft faible ou compatibles AGPL. Aucune violation détectée.</value></data>
-  <data name="About_LicenseExplanation" xml:space="preserve"><value>Vous pouvez utiliser, étudier, modifier et redistribuer ce logiciel. Si vous exécutez une version modifiée et permettez à d'autres d'interagir avec elle sur un réseau, vous devez mettre à disposition votre code source modifié sous la même licence.</value></data>
+  <data name="About_LicenseExplanation" xml:space="preserve"><value>Tu peux utiliser, étudier, modifier et redistribuer ce logiciel. Si tu exécutes une version modifiée et permets à d'autres d'interagir avec elle sur un réseau, tu dois mettre à disposition ton code source modifié sous la même licence.</value></data>
   <data name="About_LicenseFullText" xml:space="preserve"><value>Texte complet de la licence :</value></data>
   <data name="About_LicenseHeading" xml:space="preserve"><value>Licence</value></data>
   <data name="About_LicenseSourceCode" xml:space="preserve"><value>Code source :</value></data>
   <data name="About_MadeBy" xml:space="preserve"><value>Réalisé par</value></data>
   <data name="About_MadeByTail" xml:space="preserve"><value>avec amour pour la communauté Nobodies.</value></data>
   <data name="About_MailKitDesc" xml:space="preserve"><value>E-mails transactionnels pour les notifications et l'intégration. La seule bibliothèque qui rend SMTP presque agréable.</value></data>
-  <data name="About_MeetTheStaff" xml:space="preserve"><value>Rencontrez l'équipe</value></data>
+  <data name="About_MeetTheStaff" xml:space="preserve"><value>Rencontre l'équipe</value></data>
   <data name="About_Logos_Title" xml:space="preserve"><value>La bibliothèque des logos</value></data>
   <data name="About_Logos_Empty" xml:space="preserve"><value>Aucun dessin pour l’instant.</value></data>
   <data name="About_Logos_EffortUnrecorded" xml:space="preserve"><value>effort non enregistré</value></data>
@@ -1279,6 +1279,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>En journée seulement</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>Non</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Fermée</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Ouverte</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>Non</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>En cours</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Oui</value></data>
@@ -1311,14 +1313,14 @@
   <data name="Enum_YesNoMaybe_No" xml:space="preserve"><value>Non</value></data>
   <data name="Enum_YesNoMaybe_Yes" xml:space="preserve"><value>Oui</value></data>
   <data name="MarkdownHelp_Bold" xml:space="preserve"><value>gras</value></data>
-  <data name="MarkdownHelp_ColYouGet" xml:space="preserve"><value>Vous obtenez</value></data>
-  <data name="MarkdownHelp_ColYouType" xml:space="preserve"><value>Vous tapez</value></data>
+  <data name="MarkdownHelp_ColYouGet" xml:space="preserve"><value>Tu obtiens</value></data>
+  <data name="MarkdownHelp_ColYouType" xml:space="preserve"><value>Tu tapes</value></data>
   <data name="MarkdownHelp_EmbeddedImage" xml:space="preserve"><value>image intégrée</value></data>
   <data name="MarkdownHelp_First" xml:space="preserve"><value>premier</value></data>
   <data name="MarkdownHelp_Heading1" xml:space="preserve"><value>Titre 1</value></data>
   <data name="MarkdownHelp_Heading2" xml:space="preserve"><value>Titre 2</value></data>
   <data name="MarkdownHelp_InlineCode" xml:space="preserve"><value>code en ligne</value></data>
-  <data name="MarkdownHelp_Intro" xml:space="preserve"><value>Le Markdown est une manière simple de mettre en forme du texte. Tapez la syntaxe à gauche et elle s'affiche comme indiqué à droite.</value></data>
+  <data name="MarkdownHelp_Intro" xml:space="preserve"><value>Le Markdown est une manière simple de mettre en forme du texte. Tape la syntaxe à gauche et elle s'affiche comme indiqué à droite.</value></data>
   <data name="MarkdownHelp_Italic" xml:space="preserve"><value>italique</value></data>
   <data name="MarkdownHelp_ItemOne" xml:space="preserve"><value>élément un</value></data>
   <data name="MarkdownHelp_ItemTwo" xml:space="preserve"><value>élément deux</value></data>
@@ -1342,7 +1344,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Pour la comptabilité de l'association (pour les remboursements de frais : nom légal, burner name, IBAN, détails de la dépense et justificatifs ; pour les factures de la Boutique : nom, numéro fiscal, adresse et adresse e-mail de l'acheteur)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Pour la vente et l'émission des billets (nom du titulaire, adresse e-mail et enregistrements à l'entrée)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Pour les listes de diffusion (adresse e-mail et appartenance aux listes, par exemple détenteur de billet ou bénévole inscrit à un créneau ; non transmis si vous avez refusé les e-mails marketing)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Pour l'assistant d'aide de l'application, uniquement lorsque vous l'utilisez (vos messages ainsi que votre burner name, langue, niveau d'adhésion, rôles, équipes et créneaux à venir)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Pour l'aide par IA et les vérifications automatiques</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Politique de confidentialité</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Prénom légal</value></data>
@@ -1397,20 +1399,21 @@
   <data name="EmailComposer_To" xml:space="preserve"><value>À</value></data>
   <data name="EmailComposer_RecipientCountOne" xml:space="preserve"><value>1 destinataire</value></data>
   <data name="EmailComposer_RecipientCountMany" xml:space="preserve"><value>{0} destinataires</value></data>
-  <data name="EmailComposer_LargeSendWarning" xml:space="preserve"><value>Envoi important : vérifiez avant d'envoyer.</value></data>
+  <data name="EmailComposer_LargeSendWarning" xml:space="preserve"><value>Envoi important : vérifie avant d'envoyer.</value></data>
   <data name="EmailComposer_ConfirmLargeSend" xml:space="preserve"><value>Envoyer cet e-mail à {0} destinataires ?</value></data>
   <data name="EmailComposer_SendToMe" xml:space="preserve"><value>M'envoyer</value></data>
   <data name="EmailComposer_SendToMeSent" xml:space="preserve"><value>E-mail de test mis en file pour {0}.</value></data>
-  <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Impossible d'envoyer l'e-mail de test. Réessayez.</value></data>
-  <data name="EmailComposer_SendToMeRateLimited" xml:space="preserve"><value>Trop d'e-mails de test. Attendez une minute et réessayez.</value></data>
-  <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Votre compte n'a aucune adresse e-mail où envoyer.</value></data>
+  <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Impossible d'envoyer l'e-mail de test. Réessaie.</value></data>
+  <data name="EmailComposer_SendToMeRateLimited" xml:space="preserve"><value>Trop d'e-mails de test. Attends une minute et réessaie.</value></data>
+  <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Ton compte n'a aucune adresse e-mail où envoyer.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Ce champ est obligatoire.</value></data>
-  <data name="Validation_MaxLength" xml:space="preserve"><value>Saisissez au maximum {1} caractères.</value></data>
-  <data name="Validation_Range" xml:space="preserve"><value>Saisissez une valeur comprise entre {1} et {2}.</value></data>
+  <data name="Validation_MaxLength" xml:space="preserve"><value>Saisis au maximum {1} caractères.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Saisis au moins 2 lettres.</value></data>
+  <data name="Validation_Range" xml:space="preserve"><value>Saisis une valeur comprise entre {1} et {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Ce champ contient des caractères non valides.</value></data>
-  <data name="Validation_EmailAddress" xml:space="preserve"><value>Saisissez une adresse e-mail valide.</value></data>
-  <data name="Validation_InvalidValue" xml:space="preserve"><value>Saisissez une valeur valide.</value></data>
-  <data name="Validation_Number" xml:space="preserve"><value>Saisissez un nombre.</value></data>
+  <data name="Validation_EmailAddress" xml:space="preserve"><value>Saisis une adresse e-mail valide.</value></data>
+  <data name="Validation_InvalidValue" xml:space="preserve"><value>Saisis une valeur valide.</value></data>
+  <data name="Validation_Number" xml:space="preserve"><value>Saisis un nombre.</value></data>
   <data name="Enum_SystemTeamType_Volunteers" xml:space="preserve"><value>Bénévoles</value></data>
   <data name="Enum_SystemTeamType_Coordinators" xml:space="preserve"><value>Coordinateurs</value></data>
   <data name="Enum_SystemTeamType_Board" xml:space="preserve"><value>Conseil d’administration</value></data>
@@ -1419,7 +1422,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Responsables de camp</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Version légale</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Les coordinateurs doivent-ils savoir quelque chose sur ta santé ?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facultatif. Seuls toi et les No-Info Admins pouvez le voir.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facultatif. Non affiché publiquement.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rôles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tâches</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Aller au contenu principal</value></data>
@@ -1446,11 +1449,11 @@
   <data name="A11y_Method" xml:space="preserve"><value>Humans est construit avec HTML, CSS, JavaScript et WAI-ARIA. Nous l'avons évalué nous-mêmes, en passant le vérificateur d'accessibilité axe sur chaque page et en testant au clavier.</value></data>
   <data name="A11y_Reviewed" xml:space="preserve"><value>Cette déclaration a été revue pour la dernière fois le {0}.</value></data>
   <data name="Validation_Format_Unreadable" xml:space="preserve"><value>Impossible de lire « {0} ».</value></data>
-  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Utilisez un point pour les décimales et aucun séparateur de milliers, par exemple 1234.50.</value></data>
-  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Utilisez uniquement des chiffres, par exemple 12.</value></data>
-  <data name="Validation_Format_Date" xml:space="preserve"><value>Utilisez année-mois-jour, par exemple 2026-06-05.</value></data>
-  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Utilisez année-mois-jour et l'heure sur 24 heures, par exemple 2026-06-05T14:30.</value></data>
-  <data name="Validation_Format_Time" xml:space="preserve"><value>Utilisez l'heure sur 24 heures, par exemple 14:30.</value></data>
+  <data name="Validation_Format_Decimal" xml:space="preserve"><value>Utilise un point pour les décimales et aucun séparateur de milliers, par exemple 1234.50.</value></data>
+  <data name="Validation_Format_WholeNumber" xml:space="preserve"><value>Utilise uniquement des chiffres, par exemple 12.</value></data>
+  <data name="Validation_Format_Date" xml:space="preserve"><value>Utilise année-mois-jour, par exemple 2026-06-05.</value></data>
+  <data name="Validation_Format_DateTime" xml:space="preserve"><value>Utilise année-mois-jour et l'heure sur 24 heures, par exemple 2026-06-05T14:30.</value></data>
+  <data name="Validation_Format_Time" xml:space="preserve"><value>Utilise l'heure sur 24 heures, par exemple 14:30.</value></data>
   <data name="About_Staff_Blurb_Board" xml:space="preserve"><value>Les gardiens élus du collectif. Ils orientent la stratégie, approuvent les candidatures de niveau et prennent les grandes décisions pour que le reste d'entre nous puisse se concentrer sur l'action.</value></data>
   <data name="About_Staff_Blurb_Admin" xml:space="preserve"><value>Ceux qui gardent les lumières allumées. Accès complet au système, toutes les clés, toute la responsabilité. Quand quelque chose casse à 3 h du matin, ce sont ces humans qui réparent.</value></data>
   <data name="About_Staff_Blurb_CampsAdmin" xml:space="preserve"><value>Maîtres de l'univers des barrios. Ils examinent les inscriptions, gèrent les paramètres et veillent au bon fonctionnement de l'écosystème des barrios, saison après saison.</value></data>
@@ -1468,9 +1471,9 @@
   <data name="About_Staff_Blurb_TasksAdmin" xml:space="preserve"><value>Gère les tâches de toutes les équipes et consulte la page d'administration des tâches. Les équipes gèrent leurs propres tâches sans ce rôle.</value></data>
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architectes de la collaboration. Ils organisent les groupes de travail, mettent les ressources à disposition et veillent à ce que chaque équipe ait ce qu'il lui faut pour s'épanouir.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ils font surgir les billets des API du prestataire, associent les achats aux humans et vérifient que les comptes tombent juste avant l'ouverture des portes.</value></data>
-  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Les gardiens de l'annuaire des humans. Ils gèrent les profils, les attributions de rôles et la création des comptes Workspace. Si vous existez dans ce système, ils y sont sans doute pour quelque chose.</value></data>
+  <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Les gardiens de l'annuaire des humans. Ils gèrent les profils, les attributions de rôles et la création des comptes Workspace. Si tu existes dans ce système, ils y sont sans doute pour quelque chose.</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Aucune donnée à afficher.</value></data>
-  <data name="Common_TableNoMatches" xml:space="preserve"><value>Aucun résultat correspondant. Modifiez ou effacez les filtres.</value></data>
+  <data name="Common_TableNoMatches" xml:space="preserve"><value>Aucun résultat correspondant. Modifie ou efface les filtres.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Parcourir les événements</value></data>
   <data name="Nav_MySubmissions" xml:space="preserve"><value>Mes propositions</value></data>
   <data name="Nav_MySchedule" xml:space="preserve"><value>Mon programme</value></data>

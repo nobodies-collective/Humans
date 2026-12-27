@@ -52,6 +52,16 @@ public class AgentPreloadAugmentorTests
         faq.Should().Contain("tickets@nobodies.team");
     }
 
+    /// <summary>/Legal shows the statutes; sending someone there to sign strands them.</summary>
+    [HumansFact]
+    public void RouteMap_SigningDocuments_PointsToConsent()
+    {
+        var routes = Augmentor().BuildRouteMapMarkdown().Split('\n');
+
+        routes.Should().ContainSingle(l => l.Contains("must sign", StringComparison.Ordinal))
+            .Which.Should().StartWith("- /Consent ");
+    }
+
     [HumansFact]
     public void Faq_ShiftWithdrawal_IsExplained()
     {

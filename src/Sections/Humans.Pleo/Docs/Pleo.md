@@ -65,7 +65,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 ## Triggers
 
 - **Every night** the wallet is copied again and new categories are linked as Pleo has them. A failure makes the job fail; the next night tries again.
-- If only the categories cannot be read, the rest is copied and the error is shown.
 - Nothing here belongs to a member, so there is nothing to export or erase. Linking cardholders to members would bring both duties with it.
 
 ## Architecture

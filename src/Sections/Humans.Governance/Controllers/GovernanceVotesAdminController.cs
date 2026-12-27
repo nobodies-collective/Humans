@@ -44,7 +44,7 @@ internal sealed class GovernanceVotesAdminController(
 
         ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
-        var (voteId, result) = await voteService.CreateDraftAsync(draft, CurrentUserId);
+        var (voteId, result) = await voteService.CreateDraftAsync(draft);
         if (voteId is null)
         {
             SetError(result switch
@@ -60,7 +60,7 @@ internal sealed class GovernanceVotesAdminController(
         // as unsaved, or a re-submit would create a second draft. It reports and redirects.
         if (IsTranslate(submitAction))
         {
-            await TranslateAsync(voteId.Value, CurrentUserId, "Draft created");
+            await TranslateAsync(voteId.Value, "Draft created");
             return BackToList(model);
         }
 
@@ -87,11 +87,11 @@ internal sealed class GovernanceVotesAdminController(
 
         ApplyRole(model);
         var draft = model.ToDraft(orgTimeZone.Zone);
-        var result = await voteService.UpdateDraftAsync(voteId, draft, CurrentUserId);
+        var result = await voteService.UpdateDraftAsync(voteId, draft);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
         {
             // Saved already, so a translation failure reports rather than re-rendering.
-            await TranslateAsync(voteId, CurrentUserId, "Draft updated");
+            await TranslateAsync(voteId, "Draft updated");
             return BackToList(model);
         }
 
@@ -116,7 +116,7 @@ internal sealed class GovernanceVotesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid voteId, Guid assemblyId)
     {
-        var result = await voteService.DeleteDraftAsync(voteId, CurrentUserId);
+        var result = await voteService.DeleteDraftAsync(voteId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Draft deleted.", assemblyId),
@@ -147,7 +147,7 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Stop(Guid voteId, Guid assemblyId)
     {
-        var result = await voteService.StopAsync(voteId, CurrentUserId);
+        var result = await voteService.StopAsync(voteId);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote closed.", assemblyId),
@@ -165,7 +165,7 @@ internal sealed class GovernanceVotesAdminController(
         if (string.IsNullOrWhiteSpace(model.Reason))
             return Error("A cancellation reason is required.", assemblyId);
 
-        var result = await voteService.CancelAsync(voteId, model.Reason, CurrentUserId);
+        var result = await voteService.CancelAsync(voteId, model.Reason);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote cancelled.", assemblyId),
@@ -180,7 +180,7 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Peek(Guid voteId)
     {
-        var (result, elections, recorded) = await voteService.PeekAsync(voteId, CurrentUserId);
+        var (result, elections, recorded) = await voteService.PeekAsync(voteId);
         if (result is null) return NotFound();
 
         // The vote closed before the click landed (or the admin typed the URL). Nothing was
@@ -194,7 +194,7 @@ internal sealed class GovernanceVotesAdminController(
 
         // The member read supplies the option labels; it carries no tally of its own, so it
         // discloses nothing beyond the peek.
-        var vote = await voteService.GetVoteForMemberAsync(voteId, CurrentUserId);
+        var vote = await voteService.GetVoteForMemberAsync(voteId);
 
         return View("~/Views/Governance/Votes/Admin/Peek.cshtml", new AssemblyVotePeekViewModel
         {
@@ -223,12 +223,12 @@ internal sealed class GovernanceVotesAdminController(
     /// Machine-fills the cultures the author left blank from the vote's official culture, and
     /// flashes what happened. Never throws: the draft is already saved by the time it runs.
     /// </summary>
-    private async Task TranslateAsync(Guid voteId, Guid actorId, string saved)
+    private async Task TranslateAsync(Guid voteId, string saved)
     {
         try
         {
             var filled = await voteService.PreFillTranslationsAsync(
-                voteId, CultureCatalog.SupportedCultureCodes, actorId);
+                voteId, CultureCatalog.SupportedCultureCodes);
             SetSuccess(filled > 0
                 ? $"{saved}; {filled} missing translation(s) pre-filled from the official culture — review them before opening."
                 : $"{saved} — no missing translations to fill.");
@@ -300,7 +300,7 @@ internal sealed class GovernanceVotesAdminController(
 
         model.Assemblies = [.. (await voteService.GetAssembliesAsync()).OrderByDescending(a => a.StartsAt)];
         if (model.GeneralAssemblyId is { } assemblyId
-            && await voteService.GetAgendaAsync(assemblyId, viewerIsBoardOrAdmin: true) is { } agenda)
+            && await voteService.GetAgendaAsync(assemblyId) is { } agenda)
         {
             model.OtherAgendaItems = [.. agenda.Items.Where(i => i.VoteId != model.VoteId)];
         }

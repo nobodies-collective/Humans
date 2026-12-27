@@ -30,7 +30,7 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(CurrentUserId);
+        var applications = await applicationDecisionService.GetOwnApplicationsAsync();
 
         var isApprovedColaborador = await membershipTiers.HasActiveApprovedTierAsync(
             CurrentUserId, MembershipTier.Colaborador, clock.GetCurrentInstant().InUtc().Date);
@@ -48,7 +48,7 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Create")]
     public async Task<IActionResult> Create()
     {
-        var applications = await applicationDecisionService.GetUserApplicationsAsync(CurrentUserId);
+        var applications = await applicationDecisionService.GetOwnApplicationsAsync();
         var hasPending = applications.Any(a => a.Status == ApplicationStatus.Submitted);
 
         if (hasPending)
@@ -84,7 +84,7 @@ internal sealed class GovernanceApplicationsController(
         try
         {
             var result = await applicationDecisionService.SubmitAsync(
-                CurrentUserId, model.MembershipTier, model.Motivation ?? string.Empty,
+                model.MembershipTier, model.Motivation ?? string.Empty,
                 model.AdditionalInfo, model.SignificantContribution, model.RoleUnderstanding,
                 model.AsociadoCriteria.Aggregate(AsociadoCriteria.None, (all, one) => all | one),
                 CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
@@ -138,7 +138,7 @@ internal sealed class GovernanceApplicationsController(
     [HttpGet("Details/{id:guid}")]
     public async Task<IActionResult> Details(Guid id)
     {
-        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id, CurrentUserId);
+        var application = await applicationDecisionService.GetUserApplicationDetailAsync(id);
         if (application is null)
             return NotFound();
 
@@ -169,7 +169,7 @@ internal sealed class GovernanceApplicationsController(
     {
         try
         {
-            var result = await applicationDecisionService.WithdrawAsync(id, CurrentUserId);
+            var result = await applicationDecisionService.WithdrawAsync(id);
 
             if (!result.Success)
             {
