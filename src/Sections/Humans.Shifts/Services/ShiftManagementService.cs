@@ -99,7 +99,7 @@ internal sealed class ShiftManagementService(
 
     public async Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods)
     {
-        var actorUserId = await shiftsCaller.RequireAdminAsync();
+        await shiftsCaller.RequireAdminAsync();
         var entity = await EnsureKnobsRowAsync(eventSettingsId);
         entity.IsShiftBrowsingOpen = isShiftBrowsingOpen;
         SetSubPeriods(entity, subPeriods);
@@ -109,8 +109,7 @@ internal sealed class ShiftManagementService(
             ShiftsAuditActions.ShiftSettingsUpdated, nameof(EventSettings), eventSettingsId,
             $"Shift settings saved: browsing {(isShiftBrowsingOpen ? "open" : "closed")}, "
             + $"build sub-periods start first crew {subPeriods.FirstCrew}, set-up week {subPeriods.SetupWeek}, "
-            + $"pre-event week {subPeriods.PreEventWeek}, finishing weekend {subPeriods.FinishingWeekend}.",
-            actorUserId);
+            + $"pre-event week {subPeriods.PreEventWeek}, finishing weekend {subPeriods.FinishingWeekend}.");
     }
 
     public async Task SetShiftBrowsingOpenAsync(Guid eventSettingsId, bool isOpen)
@@ -125,7 +124,7 @@ internal sealed class ShiftManagementService(
     {
         var rota = new Rota
         {
-            Id = input.Id ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             TeamId = input.TeamId,
             EventSettingsId = input.EventSettingsId,
             Name = input.Name,
@@ -169,7 +168,7 @@ internal sealed class ShiftManagementService(
     public async Task<RotaCopyResult> CopyEventRotasAsync(
         Guid sourceEventId, CancellationToken ct = default)
     {
-        var actorUserId = await shiftsCaller.RequireAdminAsync(ct);
+        await shiftsCaller.RequireAdminAsync(ct);
         var target = await calendarResolver.GetActiveAsync(ct);
         if (target is null) return RotaCopyResult.Refused("There is no active event to copy into.");
         if (target.Id == sourceEventId) return RotaCopyResult.Refused("The source event is the active event.");
@@ -232,8 +231,7 @@ internal sealed class ShiftManagementService(
                 await auditLogService.LogAsync(
                     ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", copied.TeamId,
                     $"Copied {copied.Rotas} rotas and {copied.Shifts} shifts for {copied.TeamName} "
-                    + $"from {source.EventName} to {target.EventName}",
-                    actorUserId);
+                    + $"from {source.EventName} to {target.EventName}");
             }
         }
 
@@ -313,7 +311,7 @@ internal sealed class ShiftManagementService(
         if (rota is null || rota.TeamId != input.SourceTeamId)
             return RotaMoveResult.Failure("Rota not found.");
 
-        var actorUserId = await shiftsCaller.RequireShiftAdminAsync();
+        await shiftsCaller.RequireShiftAdminAsync();
 
         var targetTeam = await TeamService.GetTeamAsync(input.TargetTeamId);
         if (targetTeam is null)
@@ -334,23 +332,17 @@ internal sealed class ShiftManagementService(
         await auditLogService.LogAsync(
             ShiftsAuditActions.RotaMovedToTeam, nameof(Rota), rota.Id,
             $"Moved rota '{rota.Name}' from '{oldTeamName}' to '{targetTeam.Name}'",
-            actorUserId,
             // A persisted audit discriminator matched by exact equality, so a literal: Base cannot name the entity.
             targetId: input.TargetTeamId, targetType: "Team");
 
         return RotaMoveResult.Success($"Rota '{rota.Name}' moved to {targetTeam.Name}.", targetTeam.Slug);
     }
 
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) => DeleteRotaCoreAsync(rotaId, actorUserId: null);
-
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) => DeleteRotaCoreAsync(rotaId, actorUserId);
-
-    // A null actor means the caller, who must manage the rota's department.
-    private async Task<ShiftDeletionResult> DeleteRotaCoreAsync(Guid rotaId, Guid? actorUserId)
+    public async Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId)
     {
         var rota = await repo.GetRotaAsync(rotaId, RotaReadShape.ShiftsWithSignups);
         if (rota is null) return RefuseDeletion(rotaId, "Shifts_Signup_RotaNotFound");
-        var actor = actorUserId ?? await shiftsCaller.RequireManagerAsync(rota.TeamId);
+        var actor = await shiftsCaller.RequireManagerAsync(rota.TeamId);
 
         var confirmedCount = rota.Shifts
             .SelectMany(s => s.ShiftSignups)
@@ -364,9 +356,9 @@ internal sealed class ShiftManagementService(
 
         await repo.DeleteRotaCascadeAsync(rotaId);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            $"Deleted rota '{rota.Name}' for team {rota.TeamId}.", actor);
+            $"Deleted rota '{rota.Name}' for team {rota.TeamId}.");
         foreach (var shift in rota.Shifts) await ResolveCoverageAsync(shift.Id, actor);
-        await AuditDeletedPendingSignupsAsync(removedSignups, actor, $"rota '{rota.Name}' was deleted");
+        await AuditDeletedPendingSignupsAsync(removedSignups, $"rota '{rota.Name}' was deleted");
         return new ShiftDeletionResult();
     }
 
@@ -493,8 +485,8 @@ internal sealed class ShiftManagementService(
         var settings = await calendarResolver.GetActiveAsync(cancellationToken);
         if (settings is null) return [];
 
-        var rotas = await repo.SearchVolunteerVisibleRotasAsync(
-            trimmed, settings.Id, cancellationToken);
+        var rotas = await repo.SearchRotasAsync(
+            trimmed, settings.Id, includeHidden: await shiftsCaller.IsShiftAdminAsync(cancellationToken), cancellationToken);
 
         return [.. rotas
             .Select(r => new RotaSearchHit(r.Id, r.Name, r.Name.NameMatchScore(trimmed)))
@@ -761,9 +753,9 @@ internal sealed class ShiftManagementService(
 
         await repo.DeleteShiftCascadeAsync(shiftId);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            $"Deleted shift on rota {shift.RotaId}, day {shift.DayOffset}.", actorUserId);
+            $"Deleted shift on rota {shift.RotaId}, day {shift.DayOffset}.");
         await ResolveCoverageAsync(shiftId, actorUserId);
-        await AuditDeletedPendingSignupsAsync(removedSignups, actorUserId,
+        await AuditDeletedPendingSignupsAsync(removedSignups,
             $"shift in '{shift.Rota.Name}' on day {shift.DayOffset} was deleted");
         return new ShiftDeletionResult();
     }
@@ -1699,12 +1691,12 @@ internal sealed class ShiftManagementService(
         };
 
     private async Task AuditDeletedPendingSignupsAsync(
-        IReadOnlyList<ShiftSignup> signups, Guid actorUserId, string reason)
+        IReadOnlyList<ShiftSignup> signups, string reason)
     {
         foreach (var signup in signups.Where(s => s.Status == SignupStatus.Pending))
         {
             await auditLogService.LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
-                $"shift {signup.ShiftId}: {reason}", actorUserId,
+                $"shift {signup.ShiftId}: {reason}",
                 targetId: signup.UserId, targetType: AuditSubjectTypes.User);
         }
     }

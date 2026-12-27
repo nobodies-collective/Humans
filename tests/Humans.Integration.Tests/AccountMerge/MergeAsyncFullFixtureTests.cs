@@ -53,6 +53,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
         await using (var actScope = Factory.Services.CreateAsyncScope())
         {
             var mergeService = actScope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(actScope.ServiceProvider, adminId);
             await mergeService.MergeAsync(targetId, sourceId, adminId);
         }
 

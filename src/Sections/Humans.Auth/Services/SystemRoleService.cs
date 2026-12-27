@@ -142,8 +142,7 @@ internal sealed class SystemRoleService(
 
         await auditLogService.LogAsync(
             AuthAuditActions.RoleAssigned, AuditSubjectTypes.User, userId,
-            $"'{roleName}'",
-            assignerId);
+            $"'{roleName}'");
 
         await NotifyRoleChangedAsync(userId, roleName, assigned: true);
 
@@ -185,8 +184,7 @@ internal sealed class SystemRoleService(
 
         await auditLogService.LogAsync(
             AuthAuditActions.RoleRevoked, AuditSubjectTypes.User, systemRole.UserId,
-            $"'{systemRole.RoleName}'",
-            revokerId);
+            $"'{systemRole.RoleName}'");
 
         await NotifyRoleChangedAsync(systemRole.UserId, systemRole.RoleName, assigned: false);
 
@@ -350,7 +348,7 @@ internal sealed class SystemRoleService(
 
     private Task LogRolePermissionAsync(AuditActionDefinition action, string description, Guid? actorUserId) =>
         actorUserId is { } userId
-            ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, userId)
+            ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description)
             : auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, caller.SystemName!);
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)

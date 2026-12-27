@@ -46,7 +46,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var user = await SeedUserAsync();
         var profile = NewProfile(user.Id);
         await _repo.AddAsync(profile, CancellationToken.None, new UserNames("Old", "First", "Last"));
-        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.UserId == profile.UserId);
 
         // A save that carries no names, such as medical conditions.
         await _repo.UpdateAsync(detached);
@@ -385,7 +385,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
 
         await _repo.EraseProfileExtrasForUserAsync(user.Id);
 
-        var erased = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        var erased = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.UserId == profile.UserId);
         erased.MedicalConditions.Should().BeNull();
     }
 
@@ -400,7 +400,7 @@ public sealed class UserRepositoryProfileTests : IDisposable
 
         await _repo.ReplaceLanguagesAsync(user.Id,
             [new ProfileLanguage { Id = Guid.NewGuid(), UserId = user.Id, LanguageCode = "es" }]);
-        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.Id == profile.Id);
+        var detached = await _dbContext.Profiles.AsNoTracking().SingleAsync(p => p.UserId == profile.UserId);
         await _repo.UpdateAsync(detached, CancellationToken.None, [new CvEntry(Guid.Empty, new LocalDate(2025, 7, 1), "Nowhere", null)]);
 
         (await _dbContext.ProfileLanguages.AsNoTracking().SingleAsync()).UserId.Should().Be(user.Id);
@@ -428,7 +428,6 @@ public sealed class UserRepositoryProfileTests : IDisposable
         var now = _clock.GetCurrentInstant();
         return new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = now,
             UpdatedAt = now,

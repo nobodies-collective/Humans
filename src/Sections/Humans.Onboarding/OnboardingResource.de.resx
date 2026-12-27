@@ -185,7 +185,7 @@
   </data>
   <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Kontolöschung beantragen? Sobald du die Löschung beantragst, enden deine Rollen und Teammitgliedschaften. Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her. Prüfe nach dem Antrag den geplanten Termin. Widerrufe vor diesem Datum.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
-    <value>Bezüglich Ihrer Anmeldung</value>
+    <value>Bezüglich deiner Anmeldung</value>
   </data>
   <data name="Onboarding_Email_SignupRejected_Body" xml:space="preserve">
     <value>&lt;h2&gt;Aktualisierung zur Anmeldung&lt;/h2&gt;
@@ -205,5 +205,5 @@
   <data name="Onboarding_Notification_ProfileRejectedWithReason" xml:space="preserve"><value>Deine Anmeldung konnte nicht genehmigt werden: {0}</value></data>
   <data name="Onboarding_Notification_ViewProfile" xml:space="preserve"><value>Profil ansehen</value></data>
   <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Dein Profil konnte nicht gespeichert werden. Versuche es erneut.</value></data>
-  <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Bitte tragen Sie Ihren amtlichen Namen ein, bevor Sie Einwilligungen unterzeichnen.</value></data>
+  <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Trag deinen amtlichen Namen ein, bevor du Einwilligungen unterzeichnest.</value></data>
 </root>

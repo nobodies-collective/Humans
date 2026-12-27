@@ -27,17 +27,11 @@
     else
     {
         var es = Model.EventSettings;
-
-        @* Jumps to the grid below, so members find it before browsing shifts by hand. *@
-        <div class="card border-primary mb-4">
-            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-calendar-check text-primary"></i>
-                    <span>@Localizer["Shifts_AvailabilityPromptText"]</span>
-                </div>
-                <a href="#availability-calendar" class="btn btn-primary">@Localizer["Shifts_SetAvailabilityCta"]</a>
-            </div>
-        </div>
+        Func<MySignupItem, object?> timeRange = r => r.Signup.Shift.IsAllDay
+            ? Localizer["Shifts_AllDay"].Value
+            : $"{r.AbsoluteStart.ToTime(tz!)}–{r.AbsoluteEnd.ToTime(tz!)}";
+        @* On a phone the time sits beside the date and its own column is hidden. *@
+        Func<MySignupItem, IHtmlContent> whenCell = @<text>@es.GateOpeningDate.PlusDays(item.Signup.Shift.DayOffset).ToWeekdayDayMonth()<span class="d-md-none">, @timeRange(item)</span></text>;
 
         @if (Model.Upcoming.Count > 0)
         {
@@ -121,7 +115,7 @@
                             }
                             else
                             {
-                                <form asp-action="Bail" method="post" class="d-inline">
+                                <form asp-action="Bail" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="signupId" value="@item.Signup.Id" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Shifts_Bail"]</button>
@@ -129,13 +123,14 @@
                             }
                         </text>;
                         var upcomingTable = TableModel.For(individualItems)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName)
-                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name)
-                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell)
-                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h")
-                            .Template("", upcomingActionCell, c => c.NoSort())
+                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Phone(PhonePriority.Primary))
+                            .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, upcomingPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Template("", upcomingActionCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Css("table-cards-compact")
                             .Build();
                         <partial name="_Table" model="upcomingTable" />
                     }
@@ -143,6 +138,17 @@
                 </div>
             </div>
         }
+
+        @* Jumps to the grid below, so members find it before browsing shifts by hand. *@
+        <div class="card border-primary mb-4">
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-calendar-check text-primary d-none d-sm-inline"></i>
+                    <span>@Localizer["Shifts_AvailabilityPromptText"]</span>
+                </div>
+                <a href="#availability-calendar" class="btn btn-primary">@Localizer["Shifts_SetAvailabilityCta"]</a>
+            </div>
+        </div>
 
         @if (Model.Pending.Count > 0)
         {
@@ -170,7 +176,7 @@
                             }
                             else
                             {
-                                <form asp-action="Bail" method="post" class="d-inline">
+                                <form asp-action="Bail" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="signupId" value="@item.Signup.Id" />
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["Shifts_WithdrawButton"]</button>
@@ -178,13 +184,14 @@
                             }
                         </text>;
                         var pendingTable = TableModel.For(Model.Pending)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName)
-                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name)
-                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell)
-                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h")
-                            .Template("", pendingActionCell, c => c.NoSort())
+                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Phone(PhonePriority.Primary))
+                            .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, pendingPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Template("", pendingActionCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Css("table-cards-compact")
                             .Build();
                     }
                     <partial name="_Table" model="pendingTable" />
@@ -211,13 +218,14 @@
                             <span class="badge bg-secondary">@Localizer.EnumDisplay(item.Signup.Status)</span>
                         </text>;
                         var pastTable = TableModel.For(Model.Past)
-                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName)
-                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name)
-                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell)
-                            .Column(Localizer["Shifts_Date"].Value, r => es.GateOpeningDate.PlusDays(r.Signup.Shift.DayOffset).ToWeekdayDayMonth(), c => c.Css("text-nowrap"))
-                            .Column(Localizer["Shifts_Time"].Value, r => r.AbsoluteStart.ToTime(tz!))
-                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h")
-                            .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell)
+                            .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Phone(PhonePriority.Primary))
+                            .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
+                            .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Template(Localizer["Shifts_Phase"].Value, pastPhaseCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                            .Template(SharedLocalizer["Common_Status"].Value, pastStatusCell, c => c.NoSort().Phone(PhonePriority.Key))
+                            .Css("table-cards-compact")
                             .Build();
                     }
                     <partial name="_Table" model="pastTable" />
@@ -274,7 +282,8 @@
                                     var isWeekend = date.DayOfWeek == IsoDayOfWeek.Saturday || date.DayOfWeek == IsoDayOfWeek.Sunday;
                                     var showMonth = d == phase.StartOffset || date.Day == 1;
                                     <div class="avail-cal-day @(isWeekend ? "avail-cal-weekend" : "") @(isChecked ? "avail-cal-selected" : "")"
-                                         data-offset="@d" role="button" tabindex="0">
+                                         data-offset="@d" role="button" tabindex="0"
+                                         aria-label="@date.ToWeekdayDayMonth()" aria-pressed="@(isChecked ? "true" : "false")">
                                         <input type="checkbox" name="dayOffsets" value="@d" class="d-none"
                                                checked="@(isChecked ? "checked" : null)" />
                                         <span class="avail-day-num">@date.Day</span>
@@ -299,7 +308,6 @@
 
 <style>
     .shifts-collapse-toggle {
-        background: var(--bs-card-cap-bg);
         border: 0;
         cursor: pointer;
     }
@@ -336,6 +344,7 @@
                 if (!cb) return;
                 cb.checked = !cb.checked;
                 day.classList.toggle('avail-cal-selected', cb.checked);
+                day.setAttribute('aria-pressed', String(cb.checked));
                 updateCount();
             });
             day.addEventListener('keydown', function(e) {

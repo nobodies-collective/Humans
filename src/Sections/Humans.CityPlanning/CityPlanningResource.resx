@@ -34,8 +34,6 @@
 
   <data name="CityPlanning_BarrioMapTitle" xml:space="preserve"><value>Barrio placement map</value></data>
   <data name="CityPlanning_PlacementPhase" xml:space="preserve"><value>Placement phase</value></data>
-  <data name="CityPlanning_StatusOpen" xml:space="preserve"><value>Open</value></data>
-  <data name="CityPlanning_StatusClosed" xml:space="preserve"><value>Closed</value></data>
   <data name="CityPlanning_StatusChangeable" xml:space="preserve"><value>Adjustments only</value></data>
   <data name="CityPlanning_HelpButton" xml:space="preserve"><value>Help</value></data>
   <data name="CityPlanning_AddMyBarrioButton" xml:space="preserve"><value>Add my barrio on the map</value></data>

@@ -127,7 +127,8 @@ public class LeftoverMergeRequestsHandoverTests(HumansTestDatabase database) : I
     {
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
-        return await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, admin, TestContext.Current.CancellationToken);
+        ActAs(scope.ServiceProvider, admin);
+        return await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private async Task<string?> ScalarAsync(string sql)

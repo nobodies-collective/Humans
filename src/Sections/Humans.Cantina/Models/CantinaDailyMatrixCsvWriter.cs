@@ -18,16 +18,18 @@ internal static class CantinaDailyMatrixCsvWriter
             csv.WriteRow(string.Format(CultureInfo.InvariantCulture, "Unanswered: {0}", dto.UnansweredCount));
             csv.WriteBlankLine();
 
-            var diet = DietaryOptions.DietaryPreferences;
             // "Other" gets its own flag and free-text columns instead.
+            var diet = DietaryOptions.DietaryPreferences.Where(d => !string.Equals(d, DietaryOptions.OtherOption, StringComparison.Ordinal)).ToList();
             var allergyChips = DietaryOptions.AllergyOptions.Where(a => !string.Equals(a, DietaryOptions.OtherOption, StringComparison.Ordinal)).ToList();
             var intoleranceChips = DietaryOptions.IntoleranceOptions.Where(i => !string.Equals(i, DietaryOptions.OtherOption, StringComparison.Ordinal)).ToList();
 
-            var cols = new List<string>(capacity: 1 + diet.Count + allergyChips.Count + 2 + intoleranceChips.Count + 2)
+            var cols = new List<string>(capacity: 1 + diet.Count + 2 + allergyChips.Count + 2 + intoleranceChips.Count + 2)
             {
                 "Burner",
             };
             cols.AddRange(diet);
+            cols.Add("Other diet");
+            cols.Add("Other diet text");
             cols.AddRange(allergyChips);
             cols.Add("Other allergy");
             cols.Add("Other allergy text");
@@ -41,6 +43,8 @@ internal static class CantinaDailyMatrixCsvWriter
                 var row = new List<string>(cols.Count) { p.BurnerName };
                 foreach (var d in diet)
                     row.Add(string.Equals(p.DietaryPreference, d, StringComparison.Ordinal) ? "x" : string.Empty);
+                row.Add(string.Equals(p.DietaryPreference, DietaryOptions.OtherOption, StringComparison.Ordinal) ? "x" : string.Empty);
+                row.Add(p.DietaryPreferenceOtherText ?? string.Empty);
                 foreach (var a in allergyChips)
                     row.Add(p.Allergies.Contains(a) ? "x" : string.Empty);
                 row.Add(p.Allergies.Contains(DietaryOptions.OtherOption) ? "x" : string.Empty);
@@ -57,10 +61,12 @@ internal static class CantinaDailyMatrixCsvWriter
                 var totals = new List<object>(cols.Count) { "TOTALS" };
                 foreach (var d in diet)
                     totals.Add(dto.CountDietaryPreference(d));
+                totals.Add(dto.CountDietaryPreference(DietaryOptions.OtherOption));
+                totals.Add("—"); // free text can't be summed
                 foreach (var a in allergyChips)
                     totals.Add(dto.CountAllergy(a));
                 totals.Add(dto.CountAllergy(DietaryOptions.OtherOption));
-                totals.Add("—"); // free text can't be summed
+                totals.Add("—");
                 foreach (var i in intoleranceChips)
                     totals.Add(dto.CountIntolerance(i));
                 totals.Add(dto.CountIntolerance(DietaryOptions.OtherOption));

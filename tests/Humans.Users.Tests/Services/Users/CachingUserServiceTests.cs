@@ -197,7 +197,6 @@ public class CachingUserServiceTests
 
     private static Profile SampleProfile(Guid userId) => new()
     {
-        Id = Guid.NewGuid(),
         UserId = userId,
         CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
         UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
@@ -281,19 +280,18 @@ public class CachingUserServiceTests
     }
 
     [HumansFact]
-    public async Task EnsureStubProfile_AsAdmin_ForwardsAuditActor()
+    public async Task EnsureStubProfile_MissingProfile_RefreshesCache()
     {
         var userId = Guid.NewGuid();
-        var actorId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId) with { Profile = null });
-        _inner.EnsureStubProfileAsync(userId, null, null, null, actorUserId: actorId).Returns(true);
+        _inner.EnsureStubProfileAsync(userId, null, null, null).Returns(true);
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(SampleUserInfo(userId)));
 
-        (await sut.EnsureStubProfileAsync(userId, actorUserId: actorId)).Should().BeTrue();
+        (await sut.EnsureStubProfileAsync(userId)).Should().BeTrue();
 
-        await _inner.Received(1).EnsureStubProfileAsync(userId, null, null, null, actorUserId: actorId);
+        await _inner.Received(1).EnsureStubProfileAsync(userId, null, null, null);
         (await sut.GetUserInfoAsync(userId))!.Profile.Should().NotBeNull();
     }
 
@@ -606,7 +604,6 @@ public class CachingUserServiceTests
         // a UserInfo populated from every contributing table, then asserts
         // the cached payload exposes each piece.
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
         var emailId = Guid.NewGuid();
         var contactFieldId = Guid.NewGuid();
         var languageId = Guid.NewGuid();
@@ -633,7 +630,6 @@ public class CachingUserServiceTests
         };
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             DateOfBirth = new LocalDate(1990, 7, 4),
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
@@ -826,7 +822,6 @@ public class CachingUserServiceTests
 
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             City = city,
             Bio = bio,
@@ -1145,7 +1140,6 @@ public class CachingUserServiceTests
     public async Task SaveProfileAsync_Saved_RefreshesProfileSlice()
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
         var pictureData = new byte[] { 1, 2, 3 };
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId, "Before"));
@@ -1159,7 +1153,6 @@ public class CachingUserServiceTests
 
         StubRefreshEntry(userId, new Profile
         {
-            Id = profileId,
             UserId = userId,
             ProfilePictureContentType = "image/png",
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
@@ -1225,7 +1218,6 @@ public class CachingUserServiceTests
     public async Task SaveProfileLanguagesAsync_RefreshesLanguageSliceForOwner()
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId));
 
@@ -1237,7 +1229,6 @@ public class CachingUserServiceTests
 
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 2, 0, 0),
@@ -1269,13 +1260,11 @@ public class CachingUserServiceTests
     public async Task SaveProfileAsync_RefreshesVolunteerHistorySlice()
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId));
 
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 2, 0, 0),
@@ -1359,14 +1348,12 @@ public class CachingUserServiceTests
 
         StubRefreshEntry(sourceUserId, new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = sourceUserId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = updatedAt,
         }, firstName: "Merged");
         StubRefreshEntry(targetUserId, new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = targetUserId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = updatedAt,

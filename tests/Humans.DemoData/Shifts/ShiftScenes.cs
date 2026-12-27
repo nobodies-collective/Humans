@@ -49,7 +49,7 @@ internal static class ShiftScenes
             Time = new LocalTime(23, 0),
         }),
 
-        .. PeopleScenes.Everybody.Where(p => p is { Standing: Standing.Active, Number: var n, Joined: < -74 } && n % 5 < 3 && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount))
+        .. PeopleScenes.Everybody.Where(p => p is { Standing: Standing.Active, Number: var n, Joined: < -74 } && n % 5 < 3 && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount or NamedPeople.Gone))
             .Select(person => new Scene(person.Joined + 1, "People say what they are good at", world => IntroduceAsync(world, person)) { Time = new LocalTime(20, 0) }),
         new(-90, "Some can come for the whole build", OfferBuildDaysAsync),
         new(-350, "Two people never came to their shift", ReportNoShowsAsync),

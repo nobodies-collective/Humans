@@ -33,10 +33,22 @@ the profile-edit flow below.
 
 ### ProfileEditorService (Scoped)
 
-No repository or cache. Serializes profile/CV submissions per user and delegates
+No repository or cache. Refuses a changed legal name when `LegalNameService` says it is locked. Serializes profile/CV submissions per user and delegates
 fields, CV history and picture bytes to `IUserManagement.SaveProfileAsync`.
 `UserService` writes picture bytes before publishing metadata, commits fields and
 CV together with the legacy identity name, and cleans superseded files after the save.
+
+### LegalNameService (Scoped)
+
+Repository: `IUserRepository`.
+
+| Table | R/W |
+|-------|-----|
+| LegalNameRequests | R/W |
+| Users | W (`FirstName`, `LastName`, when a change is approved) |
+
+Reads whether the person is cleared through `IConsentService`. Sends through `IEmailService` and
+`INotificationEmitter`, and audits through `IAuditLogService`. No cache.
 
 ### MedicalConditionsService (Scoped)
 

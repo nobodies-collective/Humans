@@ -100,7 +100,7 @@ public class CatalogAccountsTests
         await _repo.DidNotReceive().UpdateProductAsync(Arg.Is<Product>(p => p.Id == ice.Id), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, gas.Id,
-            Arg.Is<string>(s => s.Contains("income 75900008")), Arg.Any<Guid>());
+            Arg.Is<string>(s => s.Contains("income 75900008")));
     }
 
     [HumansFact]
@@ -132,7 +132,7 @@ public class CatalogAccountsTests
             Arg.Is<StoreSettings>(s => s.StripeGatewayTreasuryId == "6a22e0f6e5e9f791670d311a" && s.SimplifiedInvoiceThresholdEur == 400m),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreSettingsUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("6a22e0f6e5e9f791670d311a")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("6a22e0f6e5e9f791670d311a")));
     }
 
     private static HoldedChartAccountInfo Account(int number, string name, bool archived = false) =>

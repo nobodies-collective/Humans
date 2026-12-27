@@ -25,11 +25,8 @@ internal sealed class CityPlanningController(
     private async Task<bool> IsMapAdminAsync() =>
         (await authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)).Succeeded;
 
-    private async Task<(IActionResult? Error, Guid UserId)> RequireMapAdminAsync()
-    {
-        if (!await IsMapAdminAsync()) return (Forbid(), default);
-        return (null, CurrentUserId);
-    }
+    private async Task<IActionResult?> RequireMapAdminAsync() =>
+        await IsMapAdminAsync() ? null : Forbid();
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
@@ -74,7 +71,7 @@ internal sealed class CityPlanningController(
     [HttpGet("BarrioMap/Admin")]
     public async Task<IActionResult> Admin()
     {
-        var (error, _) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var settings = await cityPlanningService.GetSettingsAsync();
@@ -83,53 +80,16 @@ internal sealed class CityPlanningController(
         return View();
     }
 
-    [HttpPost("BarrioMap/Admin/OpenPlacement")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> OpenPlacement()
-    {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
-        await cityPlanningService.OpenPlacementAsync(userId);
-        SetSuccess("Placement forced open — the schedule is overridden until you follow it again.");
-        return Redirect("/Settings#city-planning");
-    }
-
-    [HttpPost("BarrioMap/Admin/ClosePlacement")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClosePlacement()
-    {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
-        await cityPlanningService.ClosePlacementAsync(userId);
-        SetSuccess("Placement forced closed — the schedule is overridden until you follow it again.");
-        return Redirect("/Settings#city-planning");
-    }
-
-    [HttpPost("BarrioMap/Admin/FollowPlacementSchedule")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.CityPlanningMapAdmin)]
-    public async Task<IActionResult> FollowPlacementSchedule()
-    {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
-        await cityPlanningService.ClearPlacementOverrideAsync(userId);
-        SetSuccess("Placement now follows the schedule.");
-        return Redirect("/Settings#city-planning");
-    }
-
     [HttpPost("BarrioMap/Admin/OpenContainerPlacement")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenContainerPlacement()
     {
-        var (error, userId) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
-        await cityPlanningService.OpenContainerPlacementAsync(userId);
+        await cityPlanningService.OpenContainerPlacementAsync();
         SetSuccess("Container placement phase opened.");
         return RedirectToAction(nameof(Containers), new { eventId = settings.EventSettingsId });
     }
@@ -138,12 +98,12 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CloseContainerPlacement()
     {
-        var (error, userId) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var settings = await cityPlanningService.GetSettingsAsync();
         if (settings is null) return NotFound(); // no active event
-        await cityPlanningService.CloseContainerPlacementAsync(userId);
+        await cityPlanningService.CloseContainerPlacementAsync();
         SetSuccess("Container placement phase closed.");
         return RedirectToAction(nameof(Containers), new { eventId = settings.EventSettingsId });
     }
@@ -152,13 +112,13 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(11 * 1024 * 1024)] // 10 MB GeoJSON plus multipart overhead; service enforces the file cap.
     public Task<IActionResult> UploadLimitZone(IFormFile? file) =>
-        UploadGeoJsonAsync(file, "Limit zone", (f, userId) => cityPlanningService.UpdateLimitZoneFromUploadAsync(f, userId));
+        UploadGeoJsonAsync(file, "Limit zone", f => cityPlanningService.UpdateLimitZoneFromUploadAsync(f));
 
     [HttpPost("BarrioMap/Admin/UploadOfficialZones")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(11 * 1024 * 1024)] // 10 MB GeoJSON plus multipart overhead; service enforces the file cap.
     public Task<IActionResult> UploadOfficialZones(IFormFile? file) =>
-        UploadGeoJsonAsync(file, "Official zones", (f, userId) => cityPlanningService.UpdateOfficialZonesFromUploadAsync(f, userId));
+        UploadGeoJsonAsync(file, "Official zones", f => cityPlanningService.UpdateOfficialZonesFromUploadAsync(f));
 
     [HttpGet("BarrioMap/Admin/DownloadLimitZone")]
     public Task<IActionResult> DownloadLimitZone() =>
@@ -171,20 +131,20 @@ internal sealed class CityPlanningController(
     [HttpPost("BarrioMap/Admin/DeleteLimitZone")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> DeleteLimitZone() =>
-        DeleteAdminResourceAsync("Limit zone", userId => cityPlanningService.DeleteLimitZoneAsync(userId));
+        DeleteAdminResourceAsync("Limit zone", () => cityPlanningService.DeleteLimitZoneAsync());
 
     [HttpPost("BarrioMap/Admin/DeleteOfficialZones")]
     [ValidateAntiForgeryToken]
     public Task<IActionResult> DeleteOfficialZones() =>
-        DeleteAdminResourceAsync("Official zones", userId => cityPlanningService.DeleteOfficialZonesAsync(userId));
+        DeleteAdminResourceAsync("Official zones", () => cityPlanningService.DeleteOfficialZonesAsync());
 
     [HttpPost("BarrioMap/Admin/UpdatePlacementSchedule")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.CityPlanningMapAdmin)]
     public async Task<IActionResult> UpdatePlacementSchedule(
-        int? opensOffset, int? closesOffset, int? changeableUntilOffset)
+        int? opensOffset, int? closesOffset, int? changeableUntilOffset, bool? placementOverride)
     {
-        var (error, userId) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         // A non-numeric field binds as null; refuse it rather than silently clearing that day.
@@ -195,14 +155,14 @@ internal sealed class CityPlanningController(
         }
 
         var result = await cityPlanningService.UpdatePlacementScheduleAsync(
-            opensOffset, closesOffset, changeableUntilOffset, userId);
+            opensOffset, closesOffset, changeableUntilOffset, placementOverride);
         if (!result.Success)
         {
             SetError(PlacementScheduleErrorMessage(result.ErrorKey));
             return Redirect("/Settings#city-planning");
         }
 
-        SetSuccess("Placement schedule updated.");
+        SetSuccess("Barrio placement saved.");
         return Redirect("/Settings#city-planning");
     }
 
@@ -219,12 +179,12 @@ internal sealed class CityPlanningController(
     private async Task<IActionResult> UploadGeoJsonAsync(
         IFormFile? file,
         string namePretty,
-        Func<IFormFile?, Guid, Task<CityPlanningUpdateResult>> updateFromUploadAsync)
+        Func<IFormFile?, Task<CityPlanningUpdateResult>> updateFromUploadAsync)
     {
-        var (error, userId) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        var result = await updateFromUploadAsync(file, userId);
+        var result = await updateFromUploadAsync(file);
         if (!result.Success)
         {
             SetError(UploadErrorMessage(result.ErrorKey));
@@ -246,7 +206,7 @@ internal sealed class CityPlanningController(
         Func<CityPlanningSettingsDto, string?> selector,
         string filenamePrefix)
     {
-        var (error, _) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         var settings = await cityPlanningService.GetSettingsAsync();
@@ -260,12 +220,12 @@ internal sealed class CityPlanningController(
 
     private async Task<IActionResult> DeleteAdminResourceAsync(
         string namePretty,
-        Func<Guid, Task> deleteAsync)
+        Func<Task> deleteAsync)
     {
-        var (error, userId) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
-        await deleteAsync(userId);
+        await deleteAsync();
         SetSuccess($"{namePretty} deleted.");
         return RedirectToAction(nameof(Admin));
     }
@@ -304,7 +264,7 @@ internal sealed class CityPlanningController(
     [HttpGet("BarrioMap/Admin/Containers/{eventId:guid}/Print")]
     public async Task<IActionResult> PrintContainerPlacements(Guid eventId)
     {
-        var (error, _) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();
@@ -334,7 +294,7 @@ internal sealed class CityPlanningController(
     [HttpGet("BarrioMap/Admin/Containers/{eventId:guid}")]
     public async Task<IActionResult> Containers(Guid eventId)
     {
-        var (error, _) = await RequireMapAdminAsync();
+        var error = await RequireMapAdminAsync();
         if (error is not null) return error;
 
         if (await cityPlanningService.GetSettingsAsync(eventId) is not { } settings) return NotFound();

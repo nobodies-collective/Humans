@@ -18,8 +18,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Preapprovals.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Preapprovals;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISectionPolicies

@@ -7,7 +7,7 @@
 
 # Events routes
 
-The rules are in [Events.md](Events.md); who may call what is in [authorization.md](authorization.md). All but the Settings tab answer "not found" while the guide is switched off.
+The rules are in [Events.md](Events.md); who may call what is in [authorization.md](authorization.md). All but the Settings tab answer "not found" while Events is closed.
 
 | Page | Shows |
 |---|---|
@@ -22,7 +22,7 @@ The rules are in [Events.md](Events.md); who may call what is in [authorization.
 | `/Events/Dashboard` | Numbers about the guide |
 | `/Events/Export`, `/Events/Export/PrintGuide`, `/Events/Export/Csv` | Export page, printable guide (a web page, not a PDF) and CSV |
 | `/Events/Admin/Categories`, `/Events/Admin/Venues` | Categories and shared venues |
-| `/Settings#event-guide` | Which event the guide shows, submission window, print limit; saved through `POST /Events/Admin/Settings` |
+| `/Settings#event-guide` | Which event the guide shows, submission window, print limit; saved through `POST /Events/Admin/Settings`. When Events is open: `POST /Events/Admin/Settings/Section` |
 
 API, under `/api/events`:
 

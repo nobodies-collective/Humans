@@ -61,9 +61,9 @@ public sealed class GovernanceBoardSeatsTests
         (await Seats().GetPositionsAsync()).Should().BeEquivalentTo(
             new Dictionary<Guid, BoardPosition> { [ben] = BoardPosition.President });
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ana,
-            "Board office President removed", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Board office President removed");
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ben,
-            "Board office President given (gave up Treasurer)", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Board office President given (gave up Treasurer)");
     }
 
     [HumansFact]
@@ -78,7 +78,7 @@ public sealed class GovernanceBoardSeatsTests
 
         (await _repo.GetBoardPositionsAsync()).Should().BeEmpty();
         await _audit.Received(1).LogAsync(GovernanceAuditActions.BoardPositionSet, Arg.Any<string>(), ana,
-            "Board office Secretary removed", Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Board office Secretary removed");
     }
 
     [HumansFact]

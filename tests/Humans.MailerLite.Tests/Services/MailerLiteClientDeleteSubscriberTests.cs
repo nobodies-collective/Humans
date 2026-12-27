@@ -144,11 +144,11 @@ public class MailerLiteClientDeleteSubscriberTests
         (await client.GetAccountSummaryAsync()).Should().Be(before);
     }
 
-    /// <summary>The lookup has the address in its URL. Built as the app builds it: the framework logs URLs by itself.</summary>
+    /// <summary>Production is debugged from these lines, so they carry the whole URL, address included.</summary>
     [HumansTheory]
     [InlineData(HttpStatusCode.NotFound)]
     [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task DeleteSubscriberAsync_FailedLookup_KeepsAddressOutOfLog(HttpStatusCode lookup)
+    public async Task DeleteSubscriberAsync_FailedLookup_LogsWholeUrl(HttpStatusCode lookup)
     {
         var log = new CapturingLogger<MailerLiteClient>();
         var services = new ServiceCollection();
@@ -162,8 +162,10 @@ public class MailerLiteClientDeleteSubscriberTests
 
         _ = await Record.ExceptionAsync(() => provider.GetRequiredService<IMailerLiteService>().DeleteSubscriberAsync(Erased));
 
-        log.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.Contains(((int)lookup).ToString()));
-        log.Entries.Should().NotContain(e => e.Message.Contains("erased"));
+        var url = "/api/subscribers/" + Uri.EscapeDataString(Erased);
+        log.Entries.Should().Contain(e => e.Level == LogLevel.Warning && e.Message.EndsWith($"{(int)lookup}: GET {url}"));
+        log.Entries.Should().Contain(e => e.Message.StartsWith("Sending HTTP request GET") && e.Message.Contains("erased"),
+            "the framework's own request log stays on");
     }
 
     private sealed class OneLogProvider(ILogger log) : ILoggerProvider

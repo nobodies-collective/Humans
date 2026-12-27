@@ -93,8 +93,7 @@ public sealed class GeneralAssemblyTests : IDisposable
         recipients.Should().Be(1);
         SentMessages().Should().ContainSingle().Which.UserId.Should().Be(asociado);
         await _fx.Audit.Received(1).LogAsync(
-            GovernanceAuditActions.GeneralAssemblyAnnounced, Arg.Any<string>(), assemblyId, Arg.Any<string>(), _actorId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            GovernanceAuditActions.GeneralAssemblyAnnounced, Arg.Any<string>(), assemblyId, Arg.Any<string>());
     }
 
     [HumansFact]

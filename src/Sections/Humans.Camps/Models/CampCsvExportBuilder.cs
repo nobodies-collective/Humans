@@ -9,7 +9,7 @@ internal sealed record CampCsvExport(byte[] Content, string ContentType, string 
 internal sealed class CampCsvExportBuilder(
     ICampService campService, IUserService userService, IAuditLogService audit)
 {
-    public async Task<CampCsvExport> BuildAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<CampCsvExport> BuildAsync(CancellationToken ct = default)
     {
         var settings = await campService.GetSettingsAsync(ct);
         var eventName = settings.ActiveEvent?.EventName ?? "no active event";
@@ -65,7 +65,7 @@ internal sealed class CampCsvExportBuilder(
         });
 
         await audit.LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for {eventName}: {rowCount} rows", actorUserId);
+            $"Camp contact and lead list exported for {eventName}: {rowCount} rows");
         return new CampCsvExport(bytes, "text/csv", $"barrios-{SlugHelper.GenerateSlug(eventName)}.csv");
     }
 }

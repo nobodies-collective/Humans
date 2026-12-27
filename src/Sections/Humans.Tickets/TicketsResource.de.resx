@@ -226,7 +226,7 @@
     <value>Kinder, die mit dir kommen</value>
   </data>
   <data name="Tickets_Buy_ChildrenHelp" xml:space="preserve">
-    <value>Ihr amtlicher Name wie im Ausweis. Ihre Tickets gehören zu deinem.</value>
+    <value>Amtliche Namen der Kinder wie im Ausweis. Ihre Tickets gehören zu deinem.</value>
   </data>
   <data name="Tickets_Buy_ChildName" xml:space="preserve">
     <value>Kind {0}: amtlicher Name</value>
@@ -308,7 +308,7 @@
     <value>Einladungen zurückziehen</value>
   </data>
   <data name="Tickets_Resale_InviteEmail" xml:space="preserve">
-    <value>Ihre E-Mail (mehrere mit Kommas trennen)</value>
+    <value>E-Mail-Adresse (mehrere mit Kommas trennen)</value>
   </data>
   <data name="Tickets_Resale_Invite" xml:space="preserve">
     <value>Käufer einladen</value>

@@ -109,7 +109,7 @@ public sealed class VolunteerTrackingExportServiceTests
         var model = await sut.BuildAsync(BuildRequest());
 
         await _audit.Received(1).LogAsync(ShiftsAuditActions.VolunteerTrackingExported, "EventSettings", EventId,
-            Arg.Is<string>(text => text.Contains("0 people rows", StringComparison.Ordinal)), ActorId);
+            Arg.Is<string>(text => text.Contains("0 people rows", StringComparison.Ordinal)));
         model.Groups.Should().BeEmpty();
         model.TotalsPerDay.Should().AllBeEquivalentTo(0);
         model.Days.Should().HaveCount(7);
@@ -155,7 +155,7 @@ public sealed class VolunteerTrackingExportServiceTests
         var model = await sut.BuildAsync(BuildRequest());
 
         await _audit.Received(1).LogAsync(ShiftsAuditActions.VolunteerTrackingExported, "EventSettings", EventId,
-            Arg.Is<string>(text => text.Contains("1 people rows", StringComparison.Ordinal)), ActorId);
+            Arg.Is<string>(text => text.Contains("1 people rows", StringComparison.Ordinal)));
         model.Groups.Should().HaveCount(1);
         var group = model.Groups[0];
         group.TeamName.Should().Be("TeamA");

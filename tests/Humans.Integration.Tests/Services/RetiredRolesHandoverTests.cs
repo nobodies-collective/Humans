@@ -68,7 +68,8 @@ public class RetiredRolesHandoverTests(HumansTestDatabase database) : Integratio
     {
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
-        return await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, admin, TestContext.Current.CancellationToken);
+        ActAs(scope.ServiceProvider, admin);
+        return await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private Task<string?> EndedAsync(Guid userId) => ScalarAsync(

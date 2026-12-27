@@ -122,7 +122,7 @@ public class HumanLifecycleServiceTests
         body.Should().Be("Tu acceso ha sido suspendido: " + notes);
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MemberSuspended, nameof(User), userId,
-            "Suspended: " + notes, adminId);
+            "Suspended: " + notes);
         await _userService.Received(1).SetSuspensionAsync(userId, Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
@@ -146,8 +146,7 @@ public class HumanLifecycleServiceTests
             UsersAuditActions.MemberSuspended,
             nameof(User),
             userId,
-            Arg.Is<string>(message => message.Contains(notes)),
-            adminId);
+            Arg.Is<string>(message => message.Contains(notes)));
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
             NotificationClass.Informational,
@@ -206,8 +205,7 @@ public class HumanLifecycleServiceTests
         result.ErrorKey.Should().Be("NotFound");
         await _notificationService.DidNotReceiveWithAnyArgs().SendAsync(
             default!, default, default, null!, null!, cancellationToken: Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, default, null!, Guid.Empty);
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -229,8 +227,7 @@ public class HumanLifecycleServiceTests
             UsersAuditActions.MemberUnsuspended,
             nameof(User),
             userId,
-            "Unsuspended",
-            adminId);
+            "Unsuspended");
         await _notificationInboxService.Received(1)
             .ResolveBySourceAsync(userId, UsersNotificationSources.AccessSuspended, Arg.Any<CancellationToken>());
     }
@@ -340,8 +337,7 @@ public class HumanLifecycleServiceTests
 
         result.Success.Should().BeTrue();
         await _userService.DidNotReceiveWithAnyArgs().SetSuspensionAsync(default, default, default, Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, default, null!, null!);
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
         await _notificationInboxService.DidNotReceiveWithAnyArgs()
             .ResolveBySourceAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
     }

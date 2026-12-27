@@ -277,7 +277,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
 
         result.Succeeded.Should().BeTrue();
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutRefunded, "TicketCheckoutOrder", adult.OrderId,
-            Arg.Any<string>(), AdminId);
+            Arg.Any<string>());
         await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), adult.OrderId,
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
@@ -294,7 +294,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutRefunded, "TicketCheckoutOrder", adult.OrderId,
             Arg.Any<string>(), "TicketCheckout");
         await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketCheckoutRefunded, Arg.Any<string>(), adult.OrderId,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -996,7 +996,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         ticket.State.Should().Be(TicketCheckoutTicketState.Valid);
         Repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.ResaleWithdrawn && e.Detail.Contains("resale switched off"));
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketResaleWithdrawn, Arg.Any<string>(), ticket.OrderId,
-            Arg.Is<string>(d => d.Contains("resale switched off")), BuyerId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("resale switched off")));
     }
 
     [HumansFact]
@@ -1349,7 +1349,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         (await Service.As(Caller, OtherBuyerId).SetResaleOpenAsync(Ticketing.Id, false)).Refusal.Should().BeNull();
         Ticketing.ResaleOpenedAt.Should().BeNull();
         await Audit.Received(2).LogAsync(TicketsAuditActions.TicketResaleOpenSet, Arg.Any<string>(), Ticketing.Id,
-            Arg.Any<string>(), OtherBuyerId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1382,7 +1382,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
             .Should().Be("Resale only mode always sells resale; close sales to stop it.");
         Ticketing.ResaleOpenedAt.Should().NotBeNull();
         await Audit.DidNotReceive().LogAsync(TicketsAuditActions.TicketResaleOpenSet, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1513,9 +1513,9 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         Repo.Orders.Single(o => o.Id == ticket.OrderId).Lines.Single(l => l.Kind == OrderLineKind.Ticket)
             .HolderUserId.Should().Be(newHolder);
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), AdminId, newHolder, AuditSubjectTypes.User);
+            Arg.Any<string>(), newHolder, AuditSubjectTypes.User);
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), AdminId, BuyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), BuyerId, AuditSubjectTypes.User);
         await Delivery.Received(1).TicketRenamedAsync(ticket.Id, Arg.Any<CancellationToken>());
     }
 
@@ -1581,7 +1581,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         Repo.Orders.Single(o => o.Id == ticket.OrderId).Lines.Single(l => l.Kind == OrderLineKind.Ticket)
             .HolderName.Should().Be("Ana María García");
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), AdminId, BuyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), BuyerId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1598,7 +1598,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         child.State.Should().Be(TicketCheckoutTicketState.Void);
         Repo.Offers.Single().State.Should().Be(TicketResaleOfferState.Withdrawn);
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, Arg.Any<string>(), adult.OrderId,
-            Arg.Is<string>(d => d.Contains("withdrawing its resale offer", StringComparison.Ordinal)), AdminId,
+            Arg.Is<string>(d => d.Contains("withdrawing its resale offer", StringComparison.Ordinal)),
             BuyerId, AuditSubjectTypes.User);
         (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Again", 0, Guid.NewGuid())).Succeeded.Should().BeFalse();
     }
@@ -1631,7 +1631,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await Delivery.Received(1).TicketsIssuedAsync(order.Id, Arg.Any<CancellationToken>());
         order.BuyerUserId.Should().Be(BuyerId);
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCompanionIssued, Arg.Any<string>(), order.Id,
-            Arg.Any<string>(), AdminId, BuyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), BuyerId, AuditSubjectTypes.User);
 
         (await Service.As(Caller, AdminId).IssueCompanionAsync(adult.Id, "Second Helper", null, "Again", false)).Succeeded.Should().BeFalse();
     }
@@ -1742,7 +1742,7 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         await Provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
         await Delivery.Received(1).TicketsIssuedAsync(companion.OrderId, Arg.Any<CancellationToken>());
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCompanionRequestDecided, Arg.Any<string>(), request.Id,
-            Arg.Any<string>(), AdminId, BuyerId, AuditSubjectTypes.User);
+            Arg.Any<string>(), BuyerId, AuditSubjectTypes.User);
         (await Service.RequestCompanionAsync(adult.Id, BuyerId, "helper@example.com", "A second one"))
             .Refusal.Should().Be("Tickets_Companion_NotAllowed");
         (await Service.StartCheckoutAsync(Buy(forSelf: false, others: ["helper@example.com"]), OtherBuyerId))

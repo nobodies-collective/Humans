@@ -1,27 +1,26 @@
-# Debt sweep — 2026-12-25
-
-The run started at 00:00:41 UTC from `86a3bc655`. The work deadline was 12:00:41 UTC. Weekly quota stayed at 70% with a 26.99% cutoff.
+# Debt sweep — 2026-12-27 00:00 UTC
 
 ## Ledger
 
-Open rows fell from 2 to 1. Closed BUDGET-16 and added no rows. CENTRAL-114 remains deferred until TicketTailor retires. The web project still references TicketTailor and the two ticket models still coexist.
+Open rows **2 → 2** across 47 valid files. No rows closed or added.
 
-## Fixes
+- CENTRAL-114 remains open. TicketTailor still builds, and the rename is scheduled for its retirement.
+- CONTAINERS-4 remains open. Both the camp and City Planning create/edit forms discard validation state on failure. The shared fields render stored values. Keeping selected photos requires retaining the form in the browser, and returning a full page on a failed write would require rebuilding and authorizing each page separately.
 
-- `0fdc3dd47` keeps closed budget categories read-only for department editors and Finance Admins. The member edit gate and Finance Admin controls use the stored year state. The new regression failed for both roles before the fix. All 313 Budget tests and 45 Web architecture tests passed.
-- `835b8d39d` completes Drive paths at the resolved root and drops the mutable root-completion flag. Reforge's `methodComplexity` entry for `DriveFolderPath.ResolveAsync` fell from 59 to 44 points and from CC 37 to 30. The batch lowered its parent score by 10 points, with an improved verdict and no suspicious improvements. All 802 Google tests passed.
-- `63e571dd1` preserves the month and team filter when switching between the Calendar grid and list. The navigation regression failed before the fix. All 428 Calendar tests passed.
-- `7dec01872` shares the tracked category lookup and the closed-year check used by category updates, deletes, and line creation. All 313 Budget tests passed.
-- `be611499b` shares profile stub creation between profile and medical-condition edits inside the existing lock. Each edit still saves through its own path. All 1,053 Users tests passed.
+## Completed work
 
-Discovery section: Calendar.
-Removal section: Users. The duplicate-code and unused-member searches covered all sections.
+- `2b029c448` records GitHub document sync failures once and preserves warning and error severity. All 355 Consent tests passed.
+- `686a6a029` shares the localized error response for event CSV parse failures. All 559 Events tests passed.
+- `ab081eafa` shares public wizard lookup and eligibility checks before both rendering and submitting a survey page. All 706 Surveys tests passed.
 
-## Skipped candidates
+Discovery section: Camps.
 
-- Finance transfer preparation, sweep orchestration, statement assembly and tax assembly still depend on ordered accounting steps. Shifts' management dispatch reflects the tool contract. Teams update validation precedes mutations, and MailerLite import shares deduplication and outcome state. Tickets' checkout and platform-status methods own payment transition and fulfillment sequencing. The DbContext ownership detector preserves the first diagnostic location by member shape. These candidates offered no safe change that met the Reforge acceptance criteria.
-- The display-sort baseline had no actionable rows. DisplayName and ContactFieldType.Email checks still serve retained legacy data. The flash and view localization checks surfaced operator routes, shared or dynamic text, and the deliberately English Tour. Calendar and Tickets had no actionable TODO or HACK markers.
-- Governance and Teams test-name baselines overlap open pull requests. The other test-name and dispatcher cleanup candidates were left under the production-first rule. Read-side cancellation matches reviewed have roles such as preventing an extra vendor request, permitting hosted startup, or keeping audit and job outcomes consistent.
-- The open bug and tech-debt issue search surfaced the cross-section demo inventory in nobodies-collective/Humans#1434, which needs its own feature scope. Other duplicate blocks served different rules or transaction paths, including camp season state changes, event form parsing, survey actions, and early-entry actions.
+Removal section: CityPlanning, after wrapping through the section inventory.
 
-Five substantive batches. No new public contracts or maintainer decisions. Work stopped after the actionable ledger and this run's eligible production candidates were worked. TicketTailor retirement and the test-maintenance backlogs remain open.
+## Rejected candidates
+
+Checkout platform-state extraction reduced `ApplyStatusAsync` from CC 43 to CC 37, but raised Reforge's total by 2 points. The change was reverted. Other reviewed hotspots involved accounting sequences, the published shift tool shape, team mutation rules, MailerLite consent reconciliation, or analyzer diagnostic order. The candidates offered no safe reduction.
+
+Existing PRs cover the Guide placeholders, name-card hover, Google group links, erased-account work, and related Budget changes. The remaining demo review states span work already in progress. Test name baselines were left to their own cleanup.
+
+No contract changes. The remaining ledger work needs TicketTailor retirement or a reviewed form design.

@@ -13,7 +13,10 @@ internal sealed record LegalText(string Folder, string Change, string Es, string
     });
 }
 
-/// <summary>The documents a volunteer signs. All invented, and short enough to read on a screenshot.</summary>
+/// <summary>
+/// The documents a volunteer signs, and the statutes the governance page shows. All invented, and short enough to read
+/// on a screenshot.
+/// </summary>
 internal static class LegalTexts
 {
     public static readonly LegalText Agreement = new("Volunteer/agreement", "First version",
@@ -158,11 +161,94 @@ internal static class LegalTexts
         - Notfallkontakte löschen wir einen Monat nach der Veranstaltung.
         """);
 
+    public static readonly LegalText Statutes = new("Estatutos", "As registered",
+        """
+        # Estatutos
+
+        ## Artículo 1. Nombre y fines
+
+        La asociación organiza encuentros artísticos sin ánimo de lucro, hechos por quienes participan en ellos.
+
+        ## Artículo 5. Personas asociadas
+
+        - **Voluntarios**: ayudan cuando quieren y pueden.
+        - **Colaboradores**: se comprometen durante dos años.
+        - **Asociados**: además, tienen voz y voto en la asamblea general.
+
+        ## Artículo 8. Asamblea general
+
+        La convoca la junta al menos una vez al año, con quince días de antelación. Las cuentas y el presupuesto se votan siempre.
+
+        ## Artículo 10. Mayorías
+
+        1. Los acuerdos se toman por mayoría simple.
+        2. Si hay empate, decide quien preside la junta.
+        3. Cambiar estos estatutos requiere dos tercios de los votos.
+
+        ## Artículo 12. Votación
+
+        La votación se cierra al terminar la asamblea. El voto es secreto.
+        """,
+        """
+        # Statutes
+
+        ## Article 1. Name and aims
+
+        The association organises artistic gatherings, not for profit, made by the people who take part in them.
+
+        ## Article 5. Members
+
+        - **Volunteers** help when they want to and can.
+        - **Colaboradores** commit for two years.
+        - **Asociados** also speak and vote in the general assembly.
+
+        ## Article 8. General assembly
+
+        The board calls it at least once a year, with fifteen days' notice. The accounts and the budget are always voted on.
+
+        ## Article 10. Majorities
+
+        1. Decisions need a simple majority.
+        2. In a tie, whoever chairs the board decides.
+        3. Changing these statutes needs two thirds of the votes.
+
+        ## Article 12. Voting
+
+        Voting closes when the assembly ends. The vote is secret.
+        """,
+        """
+        # Satzung
+
+        ## Artikel 1. Name und Zweck
+
+        Der Verein organisiert künstlerische Treffen ohne Gewinnabsicht, gemacht von denen, die daran teilnehmen.
+
+        ## Artikel 5. Mitglieder
+
+        - **Freiwillige** helfen, wann sie wollen und können.
+        - **Colaboradores** verpflichten sich für zwei Jahre.
+        - **Asociados** haben außerdem Rede- und Stimmrecht in der Generalversammlung.
+
+        ## Artikel 8. Generalversammlung
+
+        Der Vorstand beruft sie mindestens einmal im Jahr mit fünfzehn Tagen Frist ein. Über Abrechnung und Haushalt wird immer abgestimmt.
+
+        ## Artikel 10. Mehrheiten
+
+        1. Beschlüsse brauchen eine einfache Mehrheit.
+        2. Bei Stimmengleichheit entscheidet, wer den Vorstand leitet.
+        3. Eine Änderung dieser Satzung braucht zwei Drittel der Stimmen.
+
+        ## Artikel 12. Abstimmung
+
+        Die Abstimmung endet mit der Versammlung. Sie ist geheim.
+        """);
+
     /// <summary>A repository as it stands today, for an app that opens on a story already told.</summary>
     public static PretendLegalRepository Published()
     {
         var legal = new PretendLegalRepository();
-        foreach (var text in new[] { Agreement, NewConduct, NewPrivacy })
+        foreach (var text in new[] { Agreement, NewConduct, NewPrivacy, Statutes })
             text.Publish(legal);
         return legal;
     }

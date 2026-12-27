@@ -14,9 +14,20 @@ internal static class NamedPeople
     public const string ConsentAdmin = "consent-admin";
     public const string ShiftsAdmin = "shifts-admin";
     public const string TicketsAdmin = "tickets-admin";
+    public const string CampsAdmin = "camps-admin";
+    public const string EventsAdmin = "events-admin";
+
+    /// <summary>Feeds everybody, and also knows who drives where.</summary>
+    public const string CantinaAdmin = "cantina-admin";
+
+    /// <summary>Runs City Planning, so also the containers.</summary>
+    public const string MapMaker = "map-maker";
 
     /// <summary>Ran the tickets last year, still holds that role, and never signed the new code of conduct.</summary>
     public const string FormerOrganiser = "former-organiser";
+
+    /// <summary>Runs the store where barrios order water, power and containers.</summary>
+    public const string StoreAdmin = "store-admin";
 
     /// <summary>An ordinary volunteer with a few shifts.</summary>
     public const string Volunteer = "volunteer";
@@ -32,6 +43,9 @@ internal static class NamedPeople
     public const string Flagged = "flagged";
     public const string Leaving = "leaving";
     public const string LeavingToo = "leaving-too";
+
+    /// <summary>Asked to be forgotten half a year ago, and is.</summary>
+    public const string Gone = "gone";
 
     public static readonly IReadOnlyList<Character> All =
     [
@@ -70,6 +84,12 @@ internal static class NamedPeople
         new(Rejected, "Testy", "Testy", "McTestface", "en", "London", "GB", -167),
         new(Flagged, "Gandalf", "Gandalf", "Grey", "en", "Oxford", "GB", -118),
         new(Leaving, "Tumbleweed", "Annika", "Brandt", "de", "Köln", "DE", -565),
+        new(CampsAdmin, "Compass Rose", "Marlies", "Brouwer", "nl", "Haarlem", "NL", -742),
+        new(EventsAdmin, "Second Encore", "Baptiste", "Lemaire", "fr", "Lille", "FR", -470),
+        new(CantinaAdmin, "Two Ladles", "Assumpta", "Riera Bonet", "ca", "Vic", "ES", -610),
+        new(MapMaker, "Contour Line", "Hannes", "Eggers", "de", "Bremen", "DE", -605),
+        new(StoreAdmin, "Loose Change", "Aoife", "Brannigan", "en", "Galway", "IE", -650),
         new(LeavingToo, "Adiós", "Íñigo", "Etxeberria", "es", "Bilbao", "ES", -233),
+        new(Gone, "Papallona", "Berta", "Camprubí Oller", "ca", "Vic", "ES", -610),
     ];
 }
