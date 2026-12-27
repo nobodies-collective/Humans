@@ -44,7 +44,7 @@ public sealed class Section :
 {
     /// <summary>
     /// System-wide, and no role has it in code: Admin only. Ticking it onto a role opens everybody's private mail to
-    /// that role.
+    /// that role and to whoever can give it. An <c>Email.Manage</c> would include it.
     /// </summary>
     internal static readonly Permission ReadContentPermission = new("Email.View",
         "Email_Permission_View_Title", "Email_Permission_View_Blurb",

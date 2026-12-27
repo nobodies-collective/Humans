@@ -60,8 +60,8 @@ internal sealed class EmailOutboxService(
     }
 
     /// <summary>
-    /// Email sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
-    /// system and anonymous callers.
+    /// For pausing, retrying and discarding the Admin gate is the route's. The service still refuses system and
+    /// anonymous callers.
     /// </summary>
     private void RequireSignedInCaller() => caller.RequireUserId();
 
@@ -84,7 +84,7 @@ internal sealed class EmailOutboxService(
             sentLast24H,
             failedCount,
             isPaused,
-            [.. messages.Select(ToDto)]);
+            [.. messages.Select(m => ToDto(m) with { HtmlBody = null })]);
     }
 
     public async Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(

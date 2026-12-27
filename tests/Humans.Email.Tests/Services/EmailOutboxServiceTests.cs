@@ -150,6 +150,16 @@ public sealed class EmailOutboxServiceTests
     }
 
     [HumansFact]
+    public async Task GetOutboxStatsAsync_RecentMessages_HaveNoBody()
+    {
+        _repo.GetRecentAsync(1, Arg.Any<CancellationToken>()).Returns([BuildMessage(_now)]);
+
+        var result = await _service.GetOutboxStatsAsync(recentMessageCount: 1);
+
+        result.RecentMessages.Should().ContainSingle().Which.HtmlBody.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task GetMessagesForUserAsync_ReturnsNewestFirst()
     {
         var userId = Guid.NewGuid();
