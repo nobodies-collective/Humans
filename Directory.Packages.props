@@ -14,7 +14,7 @@
     <PackageVersion Include="HtmlSanitizer" Version="11.0.103" />
     <PackageVersion Include="Ical.Net" Version="5.2.4" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <!-- The Backdoor MCP endpoint (src/Sections/Humans.Backdoor/Docs/features/mcp.md). Apache-2.0. -->
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageVersion Include="OpenIddict.Core" Version="7.10.1" />
