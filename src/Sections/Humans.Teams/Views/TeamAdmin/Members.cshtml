@@ -242,8 +242,8 @@
             if (Model.CanProvisionEmails)
             {
                 // Without Remove, a phone row's arrow would open onto nothing.
-                Action<TableColumnOptions> onPhone = Model.CanManageRoles ? c => c.Phone(PhonePriority.Detail) : c => c.Css("d-none d-md-table-cell");
-                membersBuilder.Template("@nobodies.team", emailCell, onPhone, m => m.NobodiesTeamEmail);
+                var onPhone = Model.CanManageRoles ? PhonePriority.Detail : PhonePriority.Key;
+                membersBuilder.Template("@nobodies.team", emailCell, c => c.Phone(onPhone), m => m.NobodiesTeamEmail);
             }
             membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Css("on-title-line").Phone(PhonePriority.Key), m => m.JoinedAt);
             if (Model.CanManageRoles)
