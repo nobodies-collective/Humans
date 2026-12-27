@@ -546,8 +546,8 @@ internal sealed class CampService(
         var retainConsumedEeGrant = member.HasEarlyEntry
             && await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken);
 
-        // Withdrawing a request that was never confirmed must not cost a lead the camp.
-        var endLead = member.Status == CampMemberStatus.Active;
+        // Neither withdrawing an unconfirmed request nor tidying an old season's roster may cost a lead the camp.
+        var endLead = member.Status == CampMemberStatus.Active && !await IsInLaterSeasonAsync(member, cancellationToken);
         var now = _clock.GetCurrentInstant();
         member.Status = CampMemberStatus.Removed;
         member.RemovedAt = now;
@@ -566,6 +566,16 @@ internal sealed class CampService(
             auditAction, nameof(CampMember), member.Id,
             auditMessage, actorUserId,
             targetId: member.CampSeason.CampId, targetType: nameof(Camp));
+    }
+
+    private async Task<bool> IsInLaterSeasonAsync(CampMember member, CancellationToken ct)
+    {
+        var events = await GetEventsAsync(ct);
+        var gateOpening = EventOf(member.CampSeason, events).GateOpeningDate;
+        return (await _repo.GetAllMembershipsForUserAsync(member.UserId, ct)).Any(m =>
+            m.Status == CampMemberStatus.Active
+            && m.CampSeason.CampId == member.CampSeason.CampId
+            && EventOf(m.CampSeason, events).GateOpeningDate > gateOpening);
     }
 
     public async Task<IReadOnlyList<FreeCampingResources>> GetFreeCampingAsync(CancellationToken ct = default)

@@ -2299,6 +2299,31 @@ public sealed class CampServiceTests : CampsTestHarness
         (await _service.IsLeadAnywhereAsync(leadId)).Should().Be(!confirmed);
     }
 
+    [HumansTheory]
+    [InlineData(2026, true)]
+    [InlineData(2027, false)]
+    public async Task LeaveCampAsync_LeadInTwoSeasons_LaterEndsLead(int leaves, bool staysLead)
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        var leadId = camp.CreatedByUserId;
+        await ApproveLatestSeasonAsync(camp.Id);
+        var next = new CampSeason { Id = Guid.NewGuid(), CampId = camp.Id, EventSettingsId = Event2027.Id, Status = CampSeasonStatus.Active };
+        CampsDb.CampSeasons.Add(next);
+        CampsDb.CampMembers.Add(new CampMember
+        {
+            Id = Guid.NewGuid(), CampSeasonId = next.Id, UserId = leadId, Status = CampMemberStatus.Active,
+            RequestedAt = Clock.GetCurrentInstant(),
+        });
+        await SaveAllAsync();
+        var eventId = EventId(leaves);
+        var member = await CampsDb.CampMembers.SingleAsync(m => m.UserId == leadId && m.CampSeason.EventSettingsId == eventId);
+
+        (await _service.As(Caller, leadId).LeaveCampAsync(member.Id)).Succeeded.Should().BeTrue();
+
+        (await _service.IsLeadAnywhereAsync(leadId)).Should().Be(staysLead);
+    }
+
     private async Task AssertRemovalKeepsOtherRolesAsync(
         CampMemberStatus initialStatus, Guid? actorOverride,
         Func<Camp, CampMember, Guid, Task<CampMembershipMutationResult>> remove)
