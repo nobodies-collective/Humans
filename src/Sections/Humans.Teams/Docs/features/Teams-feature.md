@@ -63,7 +63,7 @@ Explore departments and subteams as a tree, read descriptions and counts, and fo
 
 ## Functional Contract
 
-[Teams invariants](../Teams.md#invariants) owns membership/request transitions, visibility, role-slot management, public content, slugs and early-entry rules. [Routing](../routing.md), [actors](../Teams.md#actors--roles), [negative access rules](../Teams.md#negative-access-rules) and [triggers](../Teams.md#triggers) are the canonical authorization and automation references; this spec does not maintain parallel workflows.
+The rules are in [Teams](../Teams.md#invariants), who may do what in its [actors](../Teams.md#actors--roles), and the pages under [routing](../routing.md).
 
 ## Related Features
 

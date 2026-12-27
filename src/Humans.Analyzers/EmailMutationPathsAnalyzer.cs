@@ -23,7 +23,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
         title: "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService",
         messageFormat:
             "IUserEmailService.ReconcileOAuthIdentityAsync may only be called from ExternalLoginService " +
-            "(the OAuth sign-in callback's decision service). See src/Sections/Humans.Users/Docs/Users.md#invariants.",
+            "(the OAuth sign-in callback's decision service)",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -37,8 +37,7 @@ public sealed class EmailMutationPathsAnalyzer : DiagnosticAnalyzer
         title: "IUserRepository.ApplyUserEmailReconcilePlanAsync may only be called from approved user-email storage services",
         messageFormat:
             "IUserRepository.ApplyUserEmailReconcilePlanAsync may only be called from UserService " +
-            "or UserEmailService. " +
-            "See src/Sections/Humans.Users/Docs/Users.md#invariants.",
+            "or UserEmailService",
         category: AnalyzerCategories.Architecture,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

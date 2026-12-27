@@ -36,7 +36,7 @@ TasksAdmin, Board and Admin inspect the read-only overview of teams and blocked 
 
 ## How it behaves
 
-The rules are in [Tasks invariants](../Tasks.md#invariants) and [negative access rules](../Tasks.md#negative-access-rules).
+The rules are in [Tasks invariants](../Tasks.md#invariants).
 
 ### Lists
 Rows run from most to least urgent, then by due date, then by title. A critical task with free places is marked as short of people. A filter value that does not exist is ignored, and choosing done or cancelled brings finished tasks into the list.

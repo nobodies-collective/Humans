@@ -14,6 +14,7 @@ using Humans.Email.Jobs;
 using Humans.Email.Services;
 using Humans.Email.ViewComponents;
 using Humans.Gdpr.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.RateLimiting;
@@ -37,9 +38,20 @@ public sealed class Section :
     ISectionConfiguration,
     ISectionHealthChecks,
     ISectionJobs,
+    ISectionPermissions,
     ISectionSettings,
     IUserPart
 {
+    /// <summary>
+    /// System-wide, and no role has it in code: Admin only. Ticking it onto a role opens everybody's private mail to
+    /// that role.
+    /// </summary>
+    internal static readonly Permission ReadContentPermission = new("Email.View",
+        "Email_Permission_View_Title", "Email_Permission_View_Blurb",
+        OwnerKinds: [], TopLevelOnly: false, AdminRoles: [], typeof(EmailResource));
+
+    IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } = [ReadContentPermission];
+
     IReadOnlyList<AccessMatrixData> ISectionAccessMatrix.AccessMatrices =>
     [
         new()

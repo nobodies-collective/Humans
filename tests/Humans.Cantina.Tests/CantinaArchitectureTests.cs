@@ -10,7 +10,7 @@ public class CantinaArchitectureTests
         // GDPR Article 9 boundary, and the reason this section exists in the shape it does:
         // the cantina plans around food, not medical history. MedicalConditions rides on the
         // cached UserInfo (its Profile) the service already holds for names, so nothing but
-        // this stops it being projected out (docs Cantina.md — Negative Access Rules).
+        // this stops it being projected out.
         var dtos = typeof(Section).Assembly.GetTypes()
             .Where(t => string.Equals(t.Namespace, "Humans.Cantina.Services.Dtos", StringComparison.Ordinal))
             .ToList();

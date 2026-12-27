@@ -22,18 +22,9 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 ## Invariants
 
-- **Campaigns-1.** A campaign goes from Draft to Active to Completed, never back, and cannot become Active without a code.
-- **Campaigns-2.** Codes are sent only while the campaign is Active.
-- **Campaigns-3.** A code is given to at most one human, ever, and a human holds at most one code per campaign, counting accounts merged into theirs.
-- **Campaigns-4.** A wave goes to the members of one team who have no code from this campaign yet; members whose account is unavailable or who have no email address are left out and use up no code.
+- **Campaigns-3.** A code is given to at most one human, and a human holds at most one code per campaign.
 - **Campaigns-5.** If there are not enough free codes for everyone in a wave, nothing is sent.
-- **Campaigns-6.** A failed email never takes a code away from a member and never stops the rest of the wave; the Admin is told how many failed.
-- **Campaigns-7.** Sending again to a member sends the same code, never a new one.
-- **Campaigns-8.** Code emails are always sent and have no unsubscribe link.
-- **Campaigns-9.** Discount codes can be generated only while the campaign is a Draft, as a whole percentage from 0 to 100 or a euro amount of zero or more with at most two decimals.
-- **Campaigns-10.** An import with a malformed line, or a code over 200 characters, is refused whole; a code the campaign already has is skipped.
-- **Campaigns-11.** A recorded redemption date is never changed or cleared; it disappears only with its grant.
-- **Campaigns-12.** Names and codes appear in the email exactly as they are; they can never add a link, an image or formatting.
+- **Campaigns-6.** A failed email never takes a code away from a member.
 
 ## Actors & Roles
 
@@ -45,13 +36,6 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 | Users Admin, Board, Admin | See every code a member holds, on that member's admin page |
 | Any member | See their own codes from Active and Completed campaigns on their own profile |
 
-## Negative Access Rules
-
-- Tickets Admin **cannot** create, edit, activate or complete a campaign, import codes or send anything.
-- Board **cannot** change or send anything.
-- Tickets Admin and Board **cannot** open the list of campaigns, only a campaign's own page.
-- A member **cannot** see another member's codes, on that member's profile or anywhere else.
-
 ## Concepts
 
 - **Campaign**: one set of codes with the message that goes with them.
@@ -61,11 +45,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 ## Triggers
 
-- **Sending a wave** gives each member the next free code in import order, emails it, and puts a notice in their inbox in their own language that links to their profile.
-- **Every change** is audited under the name of whoever made it, with one entry per member in a wave. Codes and message text never appear in the audit log.
-- **A data export** holds the member's codes with their dates.
-- **Erasing a member** deletes their grants. Their codes are not handed out again.
-- **Merging accounts** moves the codes to the surviving account. If both hold a code from the same campaign, the surviving account keeps its own, the other grant is deleted and its code is not handed out again.
+None.
 
 ## Architecture
 

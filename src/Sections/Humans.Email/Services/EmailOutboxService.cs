@@ -12,6 +12,7 @@ using Humans.Base.Enums;
 using Humans.Users.Contracts;
 using NodaTime;
 using Humans.Email.Contracts;
+using Humans.Permissions.Contracts;
 
 namespace Humans.Email.Services;
 
@@ -22,7 +23,8 @@ internal sealed class EmailOutboxService(
     IClock clock,
     IAuditLogService audit,
     IUserService userService,
-    ICurrentUserContext caller) : IEmailOutboxManagement, IUserDataContributor, IUserMerge
+    ICurrentUserContext caller,
+    IPermissionService permissions) : IEmailOutboxManagement, IUserDataContributor, IUserMerge
 {
     internal const string EmailOutbox = "EmailOutbox";
     internal const string EmailOutboxMergedAccounts = "EmailOutboxMergedAccounts";
@@ -86,13 +88,16 @@ internal sealed class EmailOutboxService(
     }
 
     public async Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
-        Guid userId, bool callerIsAdmin, CancellationToken cancellationToken = default)
+        Guid userId, CancellationToken cancellationToken = default)
     {
         var messages = await repo.GetForUserAsync(userId, cancellationToken);
-        var mayReadBodies = callerIsAdmin || caller.UserId == userId;
+        var canRead = await CanReadContentAsync(userId, cancellationToken);
         var readable = await BodyReadableByAsync(userId, cancellationToken);
-        return [.. messages.Select(m => mayReadBodies && readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
+        return [.. messages.Select(m => canRead && readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
     }
+
+    public async Task<bool> CanReadContentAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        caller.UserId == userId || await permissions.HasAsync(Section.ReadContentPermission.Key, cancellationToken);
 
     /// <summary>
     /// An account's history and export show a body only for mail that went to an address the account has

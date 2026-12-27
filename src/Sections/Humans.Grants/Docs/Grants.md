@@ -22,26 +22,10 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 ## Invariants
 
-### Holding a grant
-
-- **Grants-1.** A person holds at most one unrevoked grant per program, and an expired grant counts until somebody revokes it.
-- **Grants-2.** A grant ends the day after its expiry date, which is its own date or else the program's; with neither, it never ends.
-- **Grants-3.** A revoked grant is revoked whatever its dates say, and can be neither revoked again nor brought back.
-- **Grants-4.** Revoking keeps the grant on record, with who did it, when, and the reason if one was given.
-- **Grants-5.** A person sees all their active grants on their own profile, and an ended one until the end of the year it ended in.
-
-### Programs
-
-- **Grants-6.** Every program belongs to one event.
-- **Grants-7.** A program is filled either by hand by its managers or by the one section it names, never by both.
-- **Grants-8.** A section has at most one open program at a time.
-- **Grants-9.** A closed program takes no new grants; the grants it already gave stay.
-
-### Issuing
-
-- **Grants-10.** If one person in a batch no longer has an account, nobody in that batch gets a grant.
-- **Grants-11.** A failed email or notice never undoes a grant or a revocation.
-- **Grants-12.** The section that fills a program decides who qualifies and who may record it; Grants checks neither.
+- **Grants-1.** A person holds at most one unrevoked grant per program.
+- **Grants-7.** A program gets its grants either from its managers or from the one section it names, never from both.
+- **Grants-4.** A revoked grant stays on record.
+- **Grants-12.** The section that fills a program decides who qualifies; Grants only keeps the record.
 
 ## Actors & Roles
 
@@ -56,16 +40,6 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 On a program filled by another section, managers cannot issue but can still revoke a grant or send its notice again.
 
-## Negative Access Rules
-
-- A program manager **cannot** create or edit a program, or choose its managers.
-- A manager of one program **cannot** see or change the grants of another.
-- Nobody, Admin included, **can** issue by hand in a program that another section fills.
-- A section **cannot** issue in a program filled by hand, or in another section's program.
-- A grant holder **cannot** open the admin pages or see anybody else's grants.
-- The Board **cannot** create or edit programs, or issue, revoke or resend.
-- Finance Admin and Tickets Admin **cannot** manage grants through those roles.
-
 ## Concepts
 
 - **Grant program**: one kind of entitlement for one event, with a name, what it entitles the person to, an optional expiry date and its managers. The entitlement text is shown to the holder word for word; the description is not.
@@ -74,13 +48,7 @@ On a program filled by another section, managers cannot issue but can still revo
 
 ## Triggers
 
-- **Issuing** a grant sends the holder an email and an in-app notice.
-- **Resending** the notice works for an active or expired grant.
-- **Revoking** sends the holder an email with the reason, if there is one, and an in-app notice.
-- **Every change** to a program, its managers or a grant, and every resend, writes an audit entry.
-- **Merging two accounts** moves the grants and manager places to the surviving account. Where both held a live grant in one program, the newer one is revoked and the holder keeps the older.
-- **Erasing a person** deletes their grants and removes them as manager. Their id stays on the programs they created, the managers they named and the grants they issued or revoked.
-- **A data export** contains the grants a person held, the programs they created, and the grants they issued or revoked.
+None.
 
 ## Architecture
 

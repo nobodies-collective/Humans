@@ -24,7 +24,7 @@ Inspect participants for each daily Build/Strike shift, including upcoming days,
 
 ## Functional Contract
 
-Showing signups to everyone who can browse is a temporary policy, stated as Shifts-8 in [Shifts invariants](../Shifts.md#invariants). Only confirmed and pending signups are shown. Seeing them gives no access to hidden rotas or admin-only shifts. The team shift-management page keeps its own access rules.
+Everyone who can browse shifts sees the signups: Shifts-8 in [Shifts invariants](../Shifts.md#invariants). Only confirmed and pending signups are shown. Seeing them gives no access to hidden rotas or admin-only shifts. The team shift-management page keeps its own access rules.
 
 To end the policy, change every place that asks for signups: the browse page, the row refreshed after a signup, and the onboarding shift step.
 

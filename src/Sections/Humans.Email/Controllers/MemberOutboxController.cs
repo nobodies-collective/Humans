@@ -1,5 +1,4 @@
 using Humans.Base.Attributes;
-using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Email.Services;
 using Humans.Users.Contracts;
@@ -18,7 +17,7 @@ internal sealed class MemberOutboxController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> MyOutbox()
     {
-        var messages = await outbox.GetMessagesForUserAsync(CurrentUserId, callerIsAdmin: false);
+        var messages = await outbox.GetMessagesForUserAsync(CurrentUserId);
         return View("Outbox", messages);
     }
 
@@ -26,11 +25,10 @@ internal sealed class MemberOutboxController(
     [HttpGet("Email/Admin/{id:guid}/Outbox")]
     public async Task<IActionResult> AdminOutbox(Guid id)
     {
-        var isAdmin = RoleChecks.IsAdmin(User);
-        var messages = await outbox.GetMessagesForUserAsync(id, isAdmin);
+        var messages = await outbox.GetMessagesForUserAsync(id);
 
         ViewBag.HumanId = id;
-        ViewBag.RowsOpen = isAdmin;
+        ViewBag.RowsOpen = await outbox.CanReadContentAsync(id);
         return View("Outbox", messages);
     }
 }

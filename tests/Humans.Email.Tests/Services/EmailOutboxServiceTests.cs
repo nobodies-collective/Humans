@@ -14,6 +14,7 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using Humans.Email.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Email.Tests.Services;
@@ -27,6 +28,7 @@ public sealed class EmailOutboxServiceTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly FakeCurrentUserContext _caller = new();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly EmailOutboxService _service;
 
     public EmailOutboxServiceTests()
@@ -34,7 +36,7 @@ public sealed class EmailOutboxServiceTests
         _caller.AsUser(_actorId);
         _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actorId));
         _service = new EmailOutboxService(
-            _repo, _settingsStore, Options.Create(new EmailSettings()), new FakeClock(_now), _audit, _users, _caller);
+            _repo, _settingsStore, Options.Create(new EmailSettings()), new FakeClock(_now), _audit, _users, _caller, _permissions);
     }
 
     [HumansTheory]
@@ -157,7 +159,7 @@ public sealed class EmailOutboxServiceTests
         _repo.GetForUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns([newer, older]);
 
-        var result = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
+        var result = await _service.GetMessagesForUserAsync(userId);
 
         result.Select(m => m.Id).Should().Equal(newer.Id, older.Id);
     }
@@ -167,7 +169,7 @@ public sealed class EmailOutboxServiceTests
     {
         var userId = GivenConfirmedMemberWithMessage();
 
-        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
+        var history = await _service.GetMessagesForUserAsync(userId);
 
         var message = history.Should().ContainSingle().Subject;
         message.Subject.Should().Be("Subject");
@@ -180,7 +182,7 @@ public sealed class EmailOutboxServiceTests
         var userId = GivenConfirmedMemberWithMessage();
         _caller.AsUser(userId);
 
-        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
+        var history = await _service.GetMessagesForUserAsync(userId);
 
         history.Should().ContainSingle().Which.HtmlBody.Should().Be("<p>Body</p>");
     }
@@ -189,10 +191,17 @@ public sealed class EmailOutboxServiceTests
     public async Task GetMessagesForUserAsync_Admin_ShowsBody()
     {
         var userId = GivenConfirmedMemberWithMessage();
+        GivenAdminCaller();
 
-        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: true);
+        var history = await _service.GetMessagesForUserAsync(userId);
 
         history.Should().ContainSingle().Which.HtmlBody.Should().Be("<p>Body</p>");
+    }
+
+    private void GivenAdminCaller()
+    {
+        _caller.AsUser(_actorId);
+        _permissions.HasAsync("Email.View", Arg.Any<CancellationToken>()).Returns(true);
     }
 
     private Guid GivenConfirmedMemberWithMessage()
@@ -226,8 +235,9 @@ public sealed class EmailOutboxServiceTests
             [], profile: null));
 
         _caller.AsUser(userId);
-        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
-        var adminView = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: true);
+        var history = await _service.GetMessagesForUserAsync(userId);
+        GivenAdminCaller();
+        var adminView = await _service.GetMessagesForUserAsync(userId);
         var export = System.Text.Json.JsonSerializer.Serialize(
             (await _service.ContributeForUserAsync(userId, CancellationToken.None)).Single().Data);
 

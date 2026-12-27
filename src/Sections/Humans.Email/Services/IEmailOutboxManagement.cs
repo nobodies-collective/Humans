@@ -7,15 +7,14 @@ namespace Humans.Email.Services;
 internal interface IEmailOutboxManagement : IApplicationService
 {
     /// <summary>
-    /// Newest first. <see cref="EmailOutboxMessageDto.HtmlBody"/> is null when the caller is neither the member
-    /// nor an Admin, and for mail that went to an address the account has not confirmed.
+    /// Newest first. <see cref="EmailOutboxMessageDto.HtmlBody"/> is null for a caller who may not read the content
+    /// (<see cref="CanReadContentAsync"/>), and for mail that went to an address the account has not confirmed.
     /// </summary>
-    /// <param name="userId">Whose mail.</param>
-    /// <param name="callerIsAdmin">Email sits below Auth and cannot check this itself. Pass true only after checking the
-    /// signed-in person's Admin role: it opens somebody else's private mail.</param>
-    /// <param name="cancellationToken">Stops the read.</param>
     Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
-        Guid userId, bool callerIsAdmin, CancellationToken cancellationToken = default);
+        Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>The caller is the member, or holds <c>Email.View</c>.</summary>
+    Task<bool> CanReadContentAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<int> GetMessageCountForUserAsync(
         Guid userId, CancellationToken cancellationToken = default);

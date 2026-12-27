@@ -23,14 +23,9 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Invariants
 
-- **Debug-1.** Only Board and Admin can open a Debug page, and only Admin can change anything there.
-- **Debug-2.** Secret settings follow the [application-wide display rule](../../../../docs/architecture/design-rules.md#application-wide-invariants).
-- **Debug-3.** The two addresses open to everyone show only names of database changes and counts, never anything about a member.
-- **Debug-4.** A backfill shows every row it would change before an Admin applies it, and each one applied is audited.
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
-- **Debug-6.** The error list, which does hold addresses and signed-in users, is kept in memory only and never saved.
-- **Debug-7.** The community figures are counts; no names, addresses or lists of people reach the browser.
-- **Debug-8.** If a figure behind the community numbers cannot be read, the whole card says so.
+- **Debug-7.** The community figures are counts, never names.
+- **Debug-4.** An Admin sees every row a backfill would change before applying it.
 
 ## Actors & Roles
 
@@ -39,11 +34,6 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 | Board, Admin | Read every page, the community card on `/Admin`, and the logs through the agent tool `logs` |
 | Admin | Apply a backfill. Reset the database and cache statistics |
 | Anyone | Read the migration status at `/Debug/DbVersion` and the backfill counts at `/api/backfills` |
-
-## Negative Access Rules
-
-- The Board **cannot** apply a backfill or reset statistics.
-- Any other role **cannot** open a Debug page.
 
 ## Concepts
 
@@ -54,7 +44,7 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 
 ## Triggers
 
-- **Applying a backfill** writes an audit entry with its name and the number of rows. The other Debug actions write none.
+None.
 
 ## Architecture
 

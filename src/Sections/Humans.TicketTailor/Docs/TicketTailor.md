@@ -30,18 +30,12 @@ TicketTailor is the connection to Ticket Tailor, the outside ticket shop the ass
 
 ## Invariants
 
-- **TicketTailor-1.** Only production reaches the live Ticket Tailor account, whatever key is configured elsewhere.
-- **TicketTailor-2.** A code counts as made only when Ticket Tailor returns it; a missing or unreadable answer is an error.
-- **TicketTailor-3.** A failed request for codes is never repeated by itself.
+- **TicketTailor-1.** Only production talks to the real Ticket Tailor.
+- **TicketTailor-2.** A code counts as made only when Ticket Tailor returns it.
 
 ## Actors & Roles
 
 No human uses this section directly: it has no pages. Tickets asks it for codes and for the health check.
-
-## Negative Access Rules
-
-- Sections other than Tickets **cannot** use the connection; they ask Tickets.
-- A test, preview or development environment **cannot** reach the live shop.
 
 ## Concepts
 

@@ -7,7 +7,7 @@
 
 # Assembly Votes
 
-Asociados vote on the association's binding motions and elections, with a separate indicative audience when configured. The [Governance invariants](../Governance.md#invariants) own the rules on the voter list, secrecy, the embargo, closing and what decides a vote; its [Triggers](../Governance.md#triggers) own the emails and audit entries. This spec holds the drafting, ballot and counting details. Surveys' ballots remain a separate feature.
+Asociados vote on the association's binding motions and elections, with a separate indicative audience when configured. The rules on the voter list, secrecy, closing and what decides a vote are in [Governance](../Governance.md#invariants). This spec holds the drafting, ballot and counting details. Surveys' ballots remain a separate feature.
 
 ## User Stories
 

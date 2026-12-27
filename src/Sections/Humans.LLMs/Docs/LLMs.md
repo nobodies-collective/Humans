@@ -20,19 +20,14 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 ## Invariants
 
 - **LLMs-1.** Every section reaches a language model only through LLMs.
-- **LLMs-2.** Every call for an answer is recorded with the calling section, the model, the tokens used and how it ended, also when the caller stops reading halfway.
-- **LLMs-3.** The record never holds the question, the answer, an error message or anything about a member.
-- **LLMs-4.** Everything a section sends is described under *What is sent to Anthropic*.
-- **LLMs-5.** When Anthropic refuses a call for lack of credit, Humans shows it until the model answers a call again.
-- **LLMs-6.** Only a family and effort level from the model list can become the default.
-- **LLMs-7.** Call records are kept for 90 days.
+- **LLMs-3.** The record of a call holds no question, no answer and nothing about a member.
 
 ### What is sent to Anthropic
 
 | Caller | Sends |
 |---|---|
 | Agent | The Assistant's instructions, the conversation, and the member's context and lookups: see [Agent-16 to Agent-18](../../Humans.Agent/Docs/Agent.md#personal-data) |
-| Consent | New and changed legal names of active people, numbered, once a week after an Admin starts the first run. No user ids, no hold list, no reviewer notes: see [Consent-27](../../Humans.Consent/Docs/Consent.md#the-consent-admins-review) |
+| Consent | New and changed legal names of active people, numbered, once a week after an Admin starts the first run. No user ids, no hold list, no reviewer notes: see [Consent-43](../../Humans.Consent/Docs/Consent.md#invariants) |
 | Surveys | One survey draft in its default language, and its audience as counts and facts: recipients, teams, how many people read named answers and how many of those coordinate recipients, and languages. No names, no user ids, no answers |
 
 ## Actors & Roles
@@ -41,11 +36,6 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 |-------|--------------|
 | Board, Admin | See `/LLMs`: calls and tokens per caller and per day, failed calls, the credit warning and the default model |
 | Admin | Choose the default family and effort |
-
-## Negative Access Rules
-
-- The Board **cannot** change the default model.
-- Any other member **cannot** see `/LLMs`.
 
 ## Concepts
 
@@ -56,9 +46,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Triggers
 
-- **Changing the default** writes an audit entry with the old and the new choice.
-- **Running out of credit** logs an error and turns the Anthropic health check red.
-- **Every day at 03:55 UTC** old call records are deleted.
+None.
 
 ## Architecture
 
