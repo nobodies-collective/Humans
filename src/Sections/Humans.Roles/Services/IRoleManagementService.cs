@@ -17,8 +17,8 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct);
 
     /// <summary>
-    /// Admin, RolesAdmin, and holders of the coordinator role on the owner or one of its ancestors. Only Admin and
-    /// RolesAdmin touch a coordinator role.
+    /// Admin, RolesAdmin, holders of the coordinator role on the owner or one of its ancestors, and whoever the owner's
+    /// section names in <see cref="IRoleOwner.ListManagedAsync"/>. Coordinators don't touch a coordinator role.
     /// </summary>
     Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default);
 
@@ -43,49 +43,18 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// <summary>The declared permissions a role on this owner may carry.</summary>
     Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default);
 
-    Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
-
     Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default);
-
-    Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default);
-
-    /// <summary>Puts the person in the lowest open slot, after the owner's section has made them a member.</summary>
-    Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 
     Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>
-internal sealed record OwnerView(Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId)
+internal sealed record OwnerView(
+    Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId, bool IsListed = true)
 {
     /// <summary>The MCP tools name an owner by its kind plus its link key or id.</summary>
     public bool Matches(string kind, string keyOrId) =>
         string.Equals(Owner.Kind, kind, StringComparison.OrdinalIgnoreCase)
         && (string.Equals(Key, keyOrId, StringComparison.OrdinalIgnoreCase)
             || (Guid.TryParse(keyOrId, out var id) && Owner.Id == id));
-}
-
-/// <summary>
-/// What a role form sends. <paramref name="GoogleGroup"/> is the role's email group, as the full address or its local
-/// part, blank for none: only Admin and RolesAdmin change it, and an address something else already uses saves with a
-/// warning.
-/// </summary>
-internal sealed record RoleInput(
-    string Name,
-    string? CustomSlug,
-    string? Description,
-    int SlotCount,
-    IReadOnlyList<SlotPriority> Priorities,
-    int SortOrder,
-    RolePeriod Period,
-    int? EstimatedHours,
-    bool IsPublic,
-    bool IsCoordinator,
-    IReadOnlyList<string> PermissionKeys,
-    string? GoogleGroup = null);
-
-/// <summary><paramref name="Warning"/> is set on a saved change the caller should still hear about.</summary>
-internal sealed record RoleResult(RoleInfo? Role = null, string? Refusal = null, string? Warning = null)
-{
-    public bool Succeeded => Refusal is null;
 }

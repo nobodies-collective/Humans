@@ -10,7 +10,7 @@
 }
 <div class="card mb-4">
     <div class="card-header">
-        <i class="fa-solid fa-user-shield me-1"></i> @(Model.CanSeeFullCamp ? Localizer["Camps_RolesCard_Roles"] : Localizer["Camps_RolesCard_Leads"])
+        <i class="fa-solid fa-user-shield me-1"></i> @(Model.CanSeeFullCamp ? $"{Localizer["Camps_RolesCard_Roles"].Value} ({Model.CurrentSeason?.EventName})" : Localizer["Camps_RolesCard_Leads"].Value)
     </div>
     <ul class="list-group list-group-flush">
         @foreach (var role in rows)

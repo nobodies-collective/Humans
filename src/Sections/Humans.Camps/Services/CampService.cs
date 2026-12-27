@@ -4,7 +4,6 @@ using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
-using Humans.Base.Enums;
 using NodaTime;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
@@ -61,12 +60,8 @@ internal sealed class CampService(
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
         CancellationToken cancellationToken, Guid? plannedId)
     {
-        if (plannedId is { } id && await _repo.GetByIdAsync(id, cancellationToken) is { } existing)
-        {
-            await _systemTeamSync.SyncMembershipForUserAsync(
-                existing.CreatedByUserId, SystemTeamType.BarrioLeads, cancellationToken);
+        if (plannedId is { } id && await _repo.GetByIdAsync(id, cancellationToken) is not null)
             return id;
-        }
 
         var camp = await CreateCampCoreAsync(
             createdByUserId, name, contactEmail, contactPhone,
@@ -87,10 +82,9 @@ internal sealed class CampService(
         if (!result.Succeeded) throw new InvalidOperationException(result.ErrorMessage);
     }
 
-    async Task ICampSeeding.AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken) =>
-        await AddMemberWithRoleCoreAsync(campId, roleDefinitionId, userId, actorUserId, cancellationToken);
+    // The caching decorator seats leads: Roles looks the camp up through its cache.
+    Task ICampSeeding.AddLeadAsync(Guid campId, Guid userId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("ICampSeeding must resolve to CachingCampService.");
 
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default)
@@ -875,7 +869,7 @@ internal sealed class CampService(
         return CampMembershipMutationResult.Success();
     }
 
-    private async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
         if (user is null)
@@ -933,13 +927,6 @@ internal sealed class CampService(
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null)
     {
         var actorUserId = await _caller.RequireCampManagerAsync(campId, cancellationToken);
-        return await AddMemberWithRoleCoreAsync(campId, roleDefinitionId, userId, actorUserId, cancellationToken, eventSettingsId);
-    }
-
-    private async Task<AssignCampRoleOutcome> AddMemberWithRoleCoreAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken = default, Guid? eventSettingsId = null)
-    {
         var openSeason = await FindOpenSeasonAsync(campId, eventSettingsId, cancellationToken);
         if (openSeason is null)
             return AssignCampRoleOutcome.SeasonNotFound;
@@ -1348,17 +1335,12 @@ internal sealed class CampService(
             })];
         }
 
-        // Lead first: a failure then leaves a lead of no camp, which nothing shows, instead of a camp without a lead.
-        await campLeads.AddAsync(camp.Id, name, createdByUserId, createdByUserId, cancellationToken);
         await _repo.CreateCampAsync(camp, season, member, historicalNameEntities, cancellationToken);
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampCreated, nameof(Camp), camp.Id,
             $"Registered camp '{name}' for {targetEvent.EventName}",
             createdByUserId);
-
-        await _systemTeamSync.SyncMembershipForUserAsync(
-            createdByUserId, SystemTeamType.BarrioLeads, cancellationToken);
 
         return new(camp);
     }
@@ -1907,7 +1889,7 @@ internal sealed class CampService(
                 }
 
                 attempted = true;
-                await campLeads.DeleteRoleAsync(campId, actorUserId, cancellationToken);
+                await campLeads.DeleteRolesAsync(campId, cancellationToken);
                 deletedImagePaths = await _repo.DeleteCampAsync(campId, cancellationToken);
                 if (deletedImagePaths is null)
                 {

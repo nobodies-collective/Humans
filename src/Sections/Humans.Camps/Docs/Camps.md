@@ -29,7 +29,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 ### What others can see
 
 - **Camps-4.** A season that is not Active or Full is hidden from everyone except the camp's leads, Camps Admin, Board and Admin. Its camp page answers "not found" to anyone who cannot manage the camp. There are two exceptions: searching for a camp's exact id finds it whatever its status, and City Planning's map names every camp with a season for the event.
-- **Camps-5.** On a camp's page, a signed-in human sees another member, and the roles they hold, only if that member shares their [camping plan](features/free-camping.md) with them. The camp's leads, Camps Admin and Admin see everyone.
+- **Camps-5.** On a camp's page, a signed-in human sees another member, and the roles they hold, only if that member shares their [camping plan](features/free-camping.md) with them. Who leads the camp shows to every signed-in human. The camp's leads, Camps Admin and Admin see everyone.
 - **Camps-6.** In Camps, only the camp's leads, Camps Admin and Admin see which members have Early Entry.
 - **Camps-7.** The directory's lead positions are shown only to Camps Admin, Board and Admin, and only as counts, never names.
 - **Camps-8.** A message to a camp carries the sender's email address only if the sender chose to share it.
@@ -99,7 +99,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 - **Registering a camp** makes its creator an active member and Camp Lead, and leaves the season Pending.
 - **A returning camp** gets last season's details and keeps its leads, but not its members. It is Active at once if an earlier season was ever approved, otherwise Pending.
-- **Accepting or refusing a join request**, or **giving someone a role**, notifies that human. Taking a role away does not.
+- **Accepting or refusing a join request**, or **giving someone a season role**, notifies that human. Taking a role away, or making someone a lead, does not.
 - **Rejecting or withdrawing a season** tells everyone with a waiting request. The requests stay, and count again if the season is reactivated.
 - **A new join request** shows the camp's leads a waiting count, not a notification each.
 - **Writing to a camp** emails its contact address and notifies its leads. A human can write to the same camp once every ten minutes.
@@ -127,7 +127,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 What the code does on purpose, and a change could easily break:
 
-- **A camp's leads are the holders of its coordinator role in [Roles](../../Humans.Roles/Docs/Roles.md)**, run from the camp's own pages. The Camp Lead row in Camps' own catalogue carries only its slots, name and Google Group.
+- **A camp's leads are the holders of its coordinator role in [Roles](../../Humans.Roles/Docs/Roles.md)**, run on the camp's role pages there, as a team's are. They are never cached here. The Camp Lead row in Camps' own catalogue gives a new camp's number of places and the Google Group.
 - **Leads are read from two places** until the `camps.move-leads` handover is retired: Roles, and season assignments not moved yet.
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.

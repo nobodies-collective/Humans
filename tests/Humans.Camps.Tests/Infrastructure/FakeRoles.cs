@@ -1,48 +1,61 @@
 using Humans.Base.Authorization;
 using Humans.Roles.Contracts;
-using NodaTime;
 
 namespace Humans.Camps.Tests.Infrastructure;
 
 /// <summary>Coordinator roles held in memory, as Roles keeps them for the camps.</summary>
-internal sealed class FakeRoles(IClock clock) : IRoleService, IRoleWrite
+internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
 {
-    private readonly List<(Owner Owner, string Name, RoleHolder Holder)> _held = [];
+    private readonly List<RoleInfo> _roles = [];
 
     /// <summary>What the next lead write throws.</summary>
     public Exception? Failure { get; set; }
 
     public Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<RoleInfo>>(
-        [
-            .. _held.GroupBy(h => (h.Owner, h.Name)).Select(role => new RoleInfo(
-                Guid.NewGuid(), role.Key.Owner, role.Key.Name, "role", null, null, role.Count(), [], 0,
-                RolePeriod.YearRound, null, IsPublic: false, IsCoordinator: true, [], [.. role.Select(h => h.Holder)])),
-        ]);
+        Task.FromResult<IReadOnlyList<RoleInfo>>([.. _roles]);
 
-    public Task<bool> AddCoordinatorAsync(
-        Owner owner, string ownerName, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default)
     {
         if (Failure is not null) throw Failure;
-        if (_held.Exists(h => h.Owner == owner && h.Holder.UserId == userId)) return Task.FromResult(false);
-        var holder = new RoleHolder(userId, _held.Count)
-        {
-            AssignmentId = Guid.NewGuid(),
-            AssignedAt = clock.GetCurrentInstant(),
-        };
-        _held.Add((owner, roleName, holder));
-        return Task.FromResult(true);
+        var role = new RoleInfo(
+            Guid.NewGuid(), owner, input.Name, "role", null, null, input.SlotCount, [], input.SortOrder,
+            input.Period, null, input.IsPublic, input.IsCoordinator, [], []);
+        _roles.Add(role);
+        return Task.FromResult(new RoleResult(role));
+    }
+
+    public Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
+    {
+        var index = _roles.FindIndex(r => r.Id == roleId);
+        var role = _roles[index];
+        _roles[index] = role with { Holders = [.. role.Holders, new RoleHolder(userId, role.Holders.Count)] };
+        return Task.FromResult(new RoleResult(_roles[index]));
+    }
+
+    public Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default)
+    {
+        var role = _roles.Single(r => r.Id == roleId);
+        _roles.Remove(role);
+        return Task.FromResult(new RoleResult(role));
     }
 
     public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
-        _held.RemoveAll(h => h.Owner == owner && h.Holder.UserId == userId);
+        for (var i = 0; i < _roles.Count; i++)
+        {
+            if (_roles[i].Owner == owner)
+                _roles[i] = _roles[i] with { Holders = [.. _roles[i].Holders.Where(h => h.UserId != userId)] };
+        }
+
         return Task.CompletedTask;
     }
 
-    public Task DeleteAllAsync(Owner owner, Guid actorUserId, CancellationToken ct = default)
+    public async Task SeedCoordinatorsAsync(
+        Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default, string name = "Coordinator")
     {
-        _held.RemoveAll(h => h.Owner == owner);
-        return Task.CompletedTask;
+        var role = _roles.Find(r => r.Owner == owner && r.IsCoordinator)
+            ?? (await CreateAsync(owner, new RoleInput(name, null, null, userIds.Count, [], 0, RolePeriod.YearRound, null, true, true, []), ct)).Role!;
+        foreach (var userId in userIds.Where(id => role.Holders.All(h => h.UserId != id)))
+            await AssignAsync(role.Id, userId, ct);
     }
 }

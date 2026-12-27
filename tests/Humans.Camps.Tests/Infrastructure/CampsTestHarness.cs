@@ -3,6 +3,9 @@ using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
@@ -36,7 +39,8 @@ public abstract class CampsTestHarness : IDisposable
 
     private protected IAuditLogService AuditLog { get; } = Substitute.For<IAuditLogService>();
     private protected INotificationEmitter Notifier { get; } = Substitute.For<INotificationEmitter>();
-    private protected FakeRoles Roles => field ??= new(Clock);
+    private protected FakeRoles Roles { get; } = new();
+    private protected Humans.Teams.Contracts.ISystemTeamSync TeamSync { get; } = Substitute.For<Humans.Teams.Contracts.ISystemTeamSync>();
     private protected FakeCurrentUserContext Caller { get; } = new();
     private protected ISystemRoleService SystemRoles { get; } = Substitute.For<ISystemRoleService>();
     private protected ICampService CampReads { get; } = Substitute.For<ICampService>();
@@ -46,10 +50,36 @@ public abstract class CampsTestHarness : IDisposable
     /// <summary>Callers are Camps admins unless a test says otherwise. Free Camping is separately granted.</summary>
     private protected CampCaller CampCaller => new(Caller, SystemRoles, CampReads, Permissions);
 
-    private protected CampLeads LeadsOver(ICampRepository repo) => new(repo, Roles, Roles, AuditLog);
+    private protected CampLeads LeadsOver(ICampRepository repo) => new(repo, Roles, Roles, Roles, AuditLog);
+
+    /// <summary>The caching service over <paramref name="inner"/>, reaching leads as the app does.</summary>
+    private protected CachingCampService CacheOver(ICampManagement inner, Action<IServiceCollection>? register = null)
+    {
+        var services = new ServiceCollection();
+        services.AddKeyedScoped(CachingCampService.InnerServiceKey, (_, _) => inner);
+        services.AddScoped(_ => LeadsOver(new CampRepository(CampsDbFactory)));
+        services.AddScoped(_ => CampCaller);
+        services.AddScoped(_ => TeamSync);
+        register?.Invoke(services);
+        var provider = services.BuildServiceProvider();
+        _providers.Add(provider);
+        return new CachingCampService(
+            provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<CachingCampService>.Instance, new KeyLocalizer());
+    }
+
+    private readonly List<ServiceProvider> _providers = [];
+
+    private sealed class KeyLocalizer : IStringLocalizer<CampsResource>
+    {
+        public LocalizedString this[string name] => new(name, name);
+
+        public LocalizedString this[string name, params object[] arguments] => new(name, name);
+
+        public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
+    }
 
     private protected Task LeadAsync(Guid campId, Guid userId) =>
-        Roles.AddCoordinatorAsync(CampOwner.Of(campId), "Camp", CampSystemRoles.CampLeadName, userId, userId);
+        Roles.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], name: CampSystemRoles.CampLeadName);
 
     private protected async Task<IReadOnlyList<Guid>> LeadIdsAsync(Guid campId) =>
         [.. (await LeadsOver(new CampRepository(CampsDbFactory)).ListAsync()).Where(l => l.CampId == campId).Select(l => l.UserId)];
@@ -97,6 +127,7 @@ public abstract class CampsTestHarness : IDisposable
     public virtual void Dispose()
     {
         Cache.Dispose();
+        foreach (var provider in _providers) provider.Dispose();
         _dbs.Dispose();
         GC.SuppressFinalize(this);
     }

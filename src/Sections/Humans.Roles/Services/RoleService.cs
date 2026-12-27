@@ -41,13 +41,14 @@ internal sealed class RoleService(
 {
     internal const string ExportSection = "Roles";
     internal const string AuditSubjectType = "Role";
+    private static readonly HashSet<Guid> EmptyIds = [];
 
     public async Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
         [.. (await repository.GetAllAsync(ct)).Select(ToInfo)];
 
     public async Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
-        if (await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin))
+        if (await ManagesEveryRoleAsync(owner, userId, ct))
             return true;
 
         var tree = await GetTreeAsync(owner.Kind, ct);
@@ -69,13 +70,15 @@ internal sealed class RoleService(
         {
             var tree = await GetTreeAsync(section.Kind, ct);
             var coordinated = checkCoordinator ? CoordinatorOf(roles, section.Kind, manager!.Value) : [];
+            var managed = checkCoordinator ? await section.ListManagedAsync(manager!.Value, ct) : EmptyIds;
             foreach (var info in await section.ListAsync(ct))
             {
                 var node = tree.GetValueOrDefault(info.Id);
                 var active = node is { IsActive: true, IsSystem: false };
                 var owner = new Owner(section.Kind, info.Id);
-                if (manager.HasValue && (!active || checkCoordinator && !Coordinates(owner, tree, coordinated))) continue;
-                owners.Add(new OwnerView(owner, info.Key, info.Name, info.Url, info.IsHidden, active, node?.ParentId));
+                if (manager.HasValue && (!active || checkCoordinator && !managed.Contains(info.Id) && !Coordinates(owner, tree, coordinated)))
+                    continue;
+                owners.Add(new OwnerView(owner, info.Key, info.Name, info.Url, info.IsHidden, active, node?.ParentId, section.IsListed));
             }
         }
 
@@ -89,15 +92,17 @@ internal sealed class RoleService(
         var seesAll = await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin, RoleNames.Board);
         var trees = new Dictionary<string, Dictionary<Guid, OwnerNode>>(StringComparer.Ordinal);
         var coordinated = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
+        var managed = new Dictionary<string, IReadOnlySet<Guid>>(StringComparer.Ordinal);
         foreach (var kind in owners.Keys.Select(o => o.Kind).Distinct(StringComparer.Ordinal))
         {
             trees[kind] = await GetTreeAsync(kind, ct);
             coordinated[kind] = CoordinatorOf(roles, kind, userId);
+            managed[kind] = seesAll ? EmptyIds : await FindOwnerSection(kind)!.ListManagedAsync(userId, ct);
         }
 
         return [.. roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
-                        && ((r.IsPublic && !o.IsHidden) || seesAll
+                        && ((r.IsPublic && !o.IsHidden) || seesAll || managed[o.Owner.Kind].Contains(o.Owner.Id)
                             || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
             .Select(ToInfo)];
     }
@@ -264,30 +269,14 @@ internal sealed class RoleService(
         if (!await CanTouchAsync(owner, role.IsCoordinator, actorUserId, ct))
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
 
-        return await DeleteAsync(role, await OwnerNameAsync(owner, ct), actorUserId, ct)
-            ? new(ToInfo(role))
-            : Refuse(localizer["Roles_Refusal_NoRole"]);
-    }
-
-    private async Task<bool> DeleteAsync(Role role, string ownerName, Guid actorUserId, CancellationToken ct)
-    {
-        if (!await repository.DeleteAsync(role.Id, ct))
-            return false;
+        if (!await repository.DeleteAsync(roleId, ct))
+            return Refuse(localizer["Roles_Refusal_NoRole"]);
 
         await audit.LogAsync(RolesAuditActions.RoleDeleted, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' on {ownerName} deleted with {role.Assignments.Count} holder(s)",
-            actorUserId, targetId: role.OwnerId, targetType: role.OwnerKind);
-        return true;
-    }
+            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)",
+            actorUserId, targetId: owner.Id, targetType: owner.Kind);
 
-    public async Task DeleteAllAsync(Owner owner, Guid actorUserId, CancellationToken ct = default)
-    {
-        var roles = (await repository.GetAllAsync(ct)).Where(r => OwnedBy(r, owner)).ToList();
-        if (roles.Count == 0)
-            return;
-        var ownerName = await OwnerNameAsync(owner, ct);
-        foreach (var role in roles)
-            await DeleteAsync(role, ownerName, actorUserId, ct);
+        return new(ToInfo(role));
     }
 
     public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
@@ -374,38 +363,14 @@ internal sealed class RoleService(
         foreach (var roleId in removed)
         {
             await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, roleId,
-                $"Unassigned from role '{roles[roleId].Name}' on {ownerName}",
+                $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving",
                 actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
             await RequestGroupSyncAsync(roles[roleId]);
         }
     }
 
-    public async Task<bool> AddCoordinatorAsync(
-        Owner owner, string ownerName, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
-    {
-        var (role, isNew, seated) = await SeatCoordinatorsAsync(owner, roleName, isPublic: false, [userId], ct);
-        if (!seated)
-            return false;
-
-        if (isNew)
-        {
-            await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,
-                $"Role '{role.Name}' created on {ownerName}", actorUserId, targetId: owner.Id, targetType: owner.Kind);
-        }
-
-        await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectType, role.Id,
-            $"Assigned to role '{role.Name}' on {ownerName}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
-        await RequestGroupSyncAsync(role);
-        return true;
-    }
-
-    public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
-        SeatCoordinatorsAsync(owner, "Coordinator", isPublic: true, userIds, ct);
-
-    /// <summary>Seats those not already in the owner's coordinator role, making it and adding places as needed.</summary>
-    private async Task<(Role Role, bool IsNew, bool Seated)> SeatCoordinatorsAsync(
-        Owner owner, string roleName, bool isPublic, IReadOnlyList<Guid> userIds, CancellationToken ct)
+    public async Task SeedCoordinatorsAsync(
+        Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default, string name = "Coordinator")
     {
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.IsCoordinator && OwnedBy(r, owner));
         var isNew = role is null;
@@ -415,17 +380,16 @@ internal sealed class RoleService(
             Id = Guid.NewGuid(),
             OwnerKind = owner.Kind,
             OwnerId = owner.Id,
-            Name = roleName,
-            Slug = SlugHelper.GenerateSlug(roleName),
+            Name = name,
+            Slug = SlugHelper.GenerateSlug(name),
             SlotCount = 0,
-            IsPublic = isPublic,
             IsCoordinator = true,
             CreatedAt = now,
         };
 
         var missing = userIds.Distinct().Where(id => role.Assignments.All(a => a.UserId != id)).ToList();
         if (!isNew && missing.Count == 0)
-            return (role, IsNew: false, Seated: false);
+            return;
 
         var taken = role.Assignments.Select(a => a.Slot).ToHashSet();
         var free = Enumerable.Range(0, role.SlotCount + missing.Count).Where(slot => !taken.Contains(slot)).Take(missing.Count).ToList();
@@ -434,9 +398,8 @@ internal sealed class RoleService(
             .Select(i => i < role.Priorities.Count ? role.Priorities[i] : SlotPriority.None)];
         role.UpdatedAt = now;
 
-        var saved = await repository.SaveWithAssignmentsAsync(role, isNew,
+        await repository.SaveWithAssignmentsAsync(role, isNew,
             [.. missing.Select((id, i) => NewAssignment(role.Id, id, free[i], now))], ct);
-        return (role, isNew, saved);
     }
 
     private static RoleAssignment NewAssignment(Guid roleId, Guid userId, int slot, Instant assignedAt) => new()
@@ -486,8 +449,13 @@ internal sealed class RoleService(
 
     private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole
-            ? await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+            ? await ManagesEveryRoleAsync(owner, userId, ct)
             : await CanManageAsync(owner, userId, ct);
+
+    /// <summary>The coordinator role included: Admin, RolesAdmin, and whoever the owner's section names.</summary>
+    private async Task<bool> ManagesEveryRoleAsync(Owner owner, Guid userId, CancellationToken ct) =>
+        await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+        || (FindOwnerSection(owner.Kind) is { } section && (await section.ListManagedAsync(userId, ct)).Contains(owner.Id));
 
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));
@@ -681,10 +649,6 @@ internal sealed class RoleService(
         role.IsPublic,
         role.IsCoordinator,
         [.. role.PermissionKeys],
-        [.. role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot)
-        {
-            AssignmentId = a.Id,
-            AssignedAt = a.AssignedAt,
-        })],
+        [.. role.Assignments.OrderBy(a => a.Slot).Select(a => new RoleHolder(a.UserId, a.Slot))],
         role.GoogleGroupEmail);
 }

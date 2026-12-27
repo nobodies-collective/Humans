@@ -72,7 +72,7 @@ public sealed class CampServiceTests : CampsTestHarness
     private readonly ISettingsService _settingsService;
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
-    private readonly ISystemTeamSync _systemTeamSync = Substitute.For<ISystemTeamSync>();
+    private ISystemTeamSync _systemTeamSync => TeamSync;
 
     public CampServiceTests()
         : base(Instant.FromUtc(2026, 3, 13, 12, 0))
@@ -216,16 +216,12 @@ public sealed class CampServiceTests : CampsTestHarness
         await SeedSettingsAsync();
         await SeedSpecialDefinitionAsync(CampSpecialRole.Lead);
         var leadId = Guid.NewGuid();
-        var created = (await _service.As(Caller, leadId).CreateCampAsync("Returning Camp", "camp@example.com",
+        var cached = CacheOver(_service, services => services.AddScoped(_ => _settingsService));
+        Caller.AsUser(leadId);
+        var created = (await cached.CreateCampAsync("Returning Camp", "camp@example.com",
             "+34600000000", null, null, false, 1, MakeSeasonData(), null, Event2025.Id)).Value!;
-        await _service.As(Caller, TestActorId).OptInToSeasonAsync(created.Id, Event2026.Id);
-
-        var services = new ServiceCollection();
-        services.AddKeyedScoped<ICampManagement>(CachingCampService.InnerServiceKey, (_, _) => _service);
-        services.AddScoped(_ => _settingsService);
-        await using var provider = services.BuildServiceProvider();
-        var cached = new CachingCampService(provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CachingCampService>.Instance);
+        Caller.AsUser(TestActorId);
+        await cached.OptInToSeasonAsync(created.Id, Event2026.Id);
 
         var directory = await cached.GetCampsForEventAsync(EventId(2026));
         directory.Single().Seasons.Should().ContainSingle(s => s.EventSettingsId == EventId(2026));
@@ -233,11 +229,11 @@ public sealed class CampServiceTests : CampsTestHarness
         var camp = await cached.GetCampBySlugAsync(created.Slug);
         camp.Should().NotBeNull();
         camp.Seasons.Should().Contain(s => s.EventSettingsId == EventId(2025));
-        (await cached.GetCampByIdAsync(created.Id)).Should().BeSameAs(camp);
+        (await cached.GetCampByIdAsync(created.Id))!.LeadUserIds.Should().Equal(leadId);
 
         (await cached.GetOwnersAsync()).Select(o => o.Id).Should().Equal(created.Id);
-        (await cached.GetHoldingsAsync()).Should().ContainSingle(h => h.UserId == leadId && h.Owner == CampOwner.Of(created.Id)
-            && !h.IsCoordinator && h.Keys.SequenceEqual(new[] { CampsPermissions.Manage }));
+        // The role in Roles carries the right to manage the camp, so Camps adds none.
+        (await cached.GetHoldingsAsync()).Should().BeEmpty();
     }
 
     [HumansTheory]
@@ -269,7 +265,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await SeedSettingsAsync();
         var planned = Guid.NewGuid();
         var lead = Guid.NewGuid();
-        var seeding = (ICampSeeding)_service;
+        ICampSeeding seeding = CacheOver(_service);
 
         _systemTeamSync.SyncMembershipForUserAsync(lead, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException("Sync failed")), Task.CompletedTask);
@@ -336,7 +332,8 @@ public sealed class CampServiceTests : CampsTestHarness
         await SeedSettingsAsync();
         var userId = Guid.NewGuid();
 
-        var camp = (await _service.As(Caller, userId).CreateCampAsync("Camp Funhouse", "camp@fun.com", "+34612345678",
+        Caller.AsUser(userId);
+        var camp = (await CacheOver(_service).CreateCampAsync("Camp Funhouse", "camp@fun.com", "+34612345678",
             "https://instagram.com/funhouse", null,
             isSwissCamp: false, timesAtNowhere: 0,
             MakeSeasonData(), historicalNames: null, eventSettingsId: Event2026.Id)).Value!;
@@ -357,20 +354,62 @@ public sealed class CampServiceTests : CampsTestHarness
         member.Status.Should().Be(CampMemberStatus.Active);
 
         (await LeadIdsAsync(camp.Id)).Should().Equal(userId);
+        await TeamSync.Received(1).SyncMembershipForUserAsync(userId, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
-    public async Task CreateCampAsync_LeadSaveFails_CreatesNoCamp()
+    public async Task CreateCampAsync_LeadSaveFails_RegistrantMayStillLeadIt()
     {
         await SeedSettingsAsync();
         Roles.Failure = new InvalidOperationException("Role save failed");
 
-        Func<Task> create = () => _service.As(Caller, Guid.NewGuid()).CreateCampAsync("Camp Funhouse", "camp@fun.com",
+        var registrant = Guid.NewGuid();
+        Caller.AsUser(registrant);
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        var cached = CacheOver(_service);
+
+        Func<Task> create = () => cached.CreateCampAsync("Camp Funhouse", "camp@fun.com",
             "+34612345678", null, null, isSwissCamp: false, timesAtNowhere: 0,
             MakeSeasonData(), historicalNames: null, eventSettingsId: Event2026.Id);
 
         await create.Should().ThrowAsync<InvalidOperationException>().WithMessage("Role save failed");
-        (await CampsDb.Camps.AnyAsync()).Should().BeFalse();
+        var camp = await CampsDb.Camps.SingleAsync();
+        (await cached.ListManagedAsync(registrant)).Should().Equal(camp.Id);
+        (await cached.ListManagedAsync(Guid.NewGuid())).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ListManagedAsync_CampWithALead_OnlyItsLeadManages()
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        var (lead, other) = (Guid.NewGuid(), Guid.NewGuid());
+        await Roles.RemoveAsync(CampOwner.Of(camp.Id), camp.CreatedByUserId, camp.CreatedByUserId);
+        await LeadAsync(camp.Id, lead);
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        SystemRoles.HasActiveRoleAsync(other, CampsRoles.CampsAdmin, Arg.Any<CancellationToken>()).Returns(true);
+        var cached = CacheOver(_service);
+
+        (await cached.ListManagedAsync(lead)).Should().Equal(camp.Id);
+        (await cached.ListManagedAsync(other)).Should().Equal(camp.Id);
+        (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task EnsureMemberAsync_NewLead_JoinsTheLatestSeason()
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        var userId = Guid.NewGuid();
+        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
+        var cached = CacheOver(_service);
+
+        (await cached.EnsureMemberAsync(camp.Id, userId, TestActorId)).Should().BeNull();
+        (await cached.EnsureMemberAsync(camp.Id, userId, TestActorId)).Should().BeNull();
+        (await cached.EnsureMemberAsync(Guid.NewGuid(), userId, TestActorId)).Should().Be("Camps_Flash_CampNotFound");
+
+        (await CampsDb.CampMembers.AsNoTracking().Where(m => m.UserId == userId).ToListAsync())
+            .Should().ContainSingle().Which.Status.Should().Be(CampMemberStatus.Active);
     }
 
     [HumansTheory]
@@ -3714,16 +3753,17 @@ public sealed class CampServiceTests : CampsTestHarness
 
     private async Task<Camp> CreateTestCampAsync()
     {
-        // Production seeds the Camp Lead special role in every env, so creation
-        // produces a role-based lead. Mirror that here (idempotent) so the
-        // creator is an Active member + Camp Lead assignment.
+        // Production seeds the Camp Lead special role in every env, and registering
+        // makes the creator a lead. Mirror both here.
         if (!await CampsDb.CampRoleDefinitions.AnyAsync(d => d.SpecialRole == CampSpecialRole.Lead))
         {
             await SeedSpecialDefinitionAsync(CampSpecialRole.Lead);
         }
 
-        return (await _service.As(Caller, Guid.NewGuid()).CreateCampAsync("Test Camp", "test@camp.com", "+34600000000",
+        var camp = (await _service.As(Caller, Guid.NewGuid()).CreateCampAsync("Test Camp", "test@camp.com", "+34600000000",
             null, null, false, 1, MakeSeasonData(), null, Event2026.Id)).Value!;
+        await LeadAsync(camp.Id, camp.CreatedByUserId);
+        return camp;
     }
 
     private async Task ApproveLatestSeasonAsync(Guid campId)

@@ -419,27 +419,18 @@ internal sealed class DevPersonaSeeder(
 
     private async Task<bool> EnsureCampLeadAsync(CampInfo camp, Guid leadUserId)
     {
-        var leadDefId = await campRoleSeeding.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug);
-        if (leadDefId is null)
+        if (await campRoleSeeding.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug) is null)
         {
             // Fresh database: the system camp role definitions only exist after an
-            // admin runs "Seed system roles". Seed them here (idempotent) so dev
-            // personas can hold the Camp Lead role in new dev/test environments.
+            // admin runs "Seed system roles". Seed them here (idempotent).
             await campRoleSeeding.SeedSystemRolesAsync(leadUserId);
-            leadDefId = await campRoleSeeding.GetDefinitionIdBySlugAsync(CampSeedRoles.CampLeadSlug);
             logger.LogInformation("DEV: seeded system camp role definitions for {CampId}", camp.Id);
-        }
-        if (leadDefId is null)
-        {
-            logger.LogError("DEV: Camp Lead role definition still missing after seed — skipping lead seed for {CampId}.", camp.Id);
-            return false;
         }
 
         if (camp.IsLead(leadUserId))
             return false;
 
-        await campSeeding.AddMemberWithRoleAsync(
-            camp.Id, leadDefId.Value, leadUserId, leadUserId);
+        await campSeeding.AddLeadAsync(camp.Id, leadUserId);
         return true;
     }
 

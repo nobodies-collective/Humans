@@ -29,6 +29,13 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
         Guid eventSettingsId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Makes the human an active member of the season if they aren't one, and returns their membership; null when nobody
+    /// has that id. Callers check that <paramref name="actorUserId"/> may.
+    /// </summary>
+    Task<Guid?> EnsureActiveCampMemberAsync(
+        Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default);
+
     /// <summary>The live active event's id; null before one exists.</summary>
     Guid? GetActiveEventId();
 

@@ -25,15 +25,13 @@ public sealed class CachingRoleServiceTests
         var services = new ServiceCollection();
         services.AddKeyedScoped(CachingRoleService.InnerServiceKey, (_, _) => inner);
         await using var provider = services.BuildServiceProvider();
-        var listener = Substitute.For<IRoleChangeListener>();
         var cache = new CachingRoleService(
-            provider.GetRequiredService<IServiceScopeFactory>(), [listener], NullLogger<CachingRoleService>.Instance);
+            provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<CachingRoleService>.Instance);
         (await cache.GetRolesAsync()).Should().ContainSingle();
 
         var assign = () => cache.AssignAsync(Guid.NewGuid(), Guid.NewGuid());
 
         (await assign.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(injected);
         (await cache.GetRolesAsync()).Should().HaveCount(2);
-        listener.Received(1).RolesChanged();
     }
 }

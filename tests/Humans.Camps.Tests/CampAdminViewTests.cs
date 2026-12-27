@@ -8,12 +8,14 @@ using Humans.Base.Enums;
 using Humans.Camps.ViewComponents;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -246,6 +248,8 @@ public class CampAdminViewTests
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
         builder.Services.AddSingleton(urls);
+        builder.Services.AddTransient<DefaultViewComponentHelper>();
+        builder.Services.AddTransient<IViewComponentHelper, NoRolesCard>();
         await using var app = builder.Build();
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
@@ -267,5 +271,18 @@ public class CampAdminViewTests
             await crumbs();
 
         return writer.ToString();
+    }
+
+    /// <summary>Everything but the roles card, which Roles tests itself.</summary>
+    private sealed class NoRolesCard(DefaultViewComponentHelper inner) : IViewComponentHelper, IViewContextAware
+    {
+        public void Contextualize(ViewContext viewContext) => inner.Contextualize(viewContext);
+
+        public Task<IHtmlContent> InvokeAsync(string name, object? arguments) => inner.InvokeAsync(name, arguments);
+
+        public Task<IHtmlContent> InvokeAsync(Type componentType, object? arguments) =>
+            componentType == Humans.Roles.Contracts.RolesCard.Component
+                ? Task.FromResult<IHtmlContent>(HtmlString.Empty)
+                : inner.InvokeAsync(componentType, arguments);
     }
 }

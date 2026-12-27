@@ -118,6 +118,8 @@ internal sealed class CachingTeamService(
 
     string IRoleOwner.Kind => TeamOwner.Kind;
 
+    public bool IsListed => true;
+
     public long Version => Generation;
 
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
@@ -140,6 +142,10 @@ internal sealed class CachingTeamService(
             return null;
         return added.ErrorKey is { } key ? localizer[key].Value : added.Refusal;
     }
+
+    /// <summary>Only Admin and RolesAdmin set a team's coordinators.</summary>
+    public Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
 
     public async Task<IReadOnlyList<RoleOwnerInfo>> ListAsync(CancellationToken ct = default) =>
         [.. (await GetTeamSnapshotsAsync(ct)).Values.Select(s => new RoleOwnerInfo(s.Team.Id, s.Team.Slug, s.Team.Name, s.Team.IsHidden, $"/Teams/{s.Team.Slug}"))];

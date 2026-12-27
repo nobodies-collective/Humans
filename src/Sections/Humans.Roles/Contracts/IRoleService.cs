@@ -1,6 +1,5 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
-using NodaTime;
 
 namespace Humans.Roles.Contracts;
 
@@ -51,10 +50,4 @@ public sealed record RoleInfo(
 /// <summary>A person in one slot.</summary>
 /// <param name="UserId">The holder.</param>
 /// <param name="Slot">Zero-based.</param>
-public sealed record RoleHolder(Guid UserId, int Slot)
-{
-    /// <summary>This person in this role, for a page that takes them out of it.</summary>
-    public Guid AssignmentId { get; init; }
-
-    public Instant AssignedAt { get; init; }
-}
+public sealed record RoleHolder(Guid UserId, int Slot);

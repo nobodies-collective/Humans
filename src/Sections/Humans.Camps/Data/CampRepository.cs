@@ -241,7 +241,13 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
     public Task<IReadOnlyList<CampLead>> GetSeasonLeadsAsync(CancellationToken ct = default) =>
         RunAsync<IReadOnlyList<CampLead>>(async ctx => await SeasonLeads(ctx).AsNoTracking()
             .Where(a => a.CampMember.Status == CampMemberStatus.Active)
-            .Select(a => new CampLead(a.Id, a.CampSeason.CampId, a.CampMember.UserId, a.AssignedAt))
+            .Select(a => new CampLead(a.CampSeason.CampId, a.CampMember.UserId) { SeasonAssignmentId = a.Id })
+            .ToListAsync(ct), ct);
+
+    public Task<IReadOnlyList<Guid>> GetPendingRegistrationsAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync<IReadOnlyList<Guid>>(async ctx => await ctx.Camps.AsNoTracking()
+            .Where(c => c.CreatedByUserId == userId && c.Seasons.All(s => s.Status == CampSeasonStatus.Pending))
+            .Select(c => c.Id)
             .ToListAsync(ct), ct);
 
     private static IQueryable<CampRoleAssignment> SeasonLeads(CampsDbContext ctx) =>
@@ -736,6 +742,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
 
     public Task<CampRoleAssignment?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
         RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
+            .Include(a => a.Definition)
             .Include(a => a.CampMember)
             .Include(a => a.CampSeason)
             .FirstOrDefaultAsync(a => a.Id == assignmentId, ct), ct);
@@ -851,7 +858,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         [
             .. holders,
             .. seasons.SelectMany(s => byCamp[s.CampId].Select(l =>
-                new CampRoleHolder(l.Id, leadRole, s.Id, s.EventSettingsId, l.UserId, l.AssignedAt))),
+                new CampRoleHolder(l.SeasonAssignmentId, leadRole, s.Id, s.EventSettingsId, l.UserId, AssignedAt: null))),
         ];
     }
 

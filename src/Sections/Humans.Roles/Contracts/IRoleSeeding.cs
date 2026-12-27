@@ -8,8 +8,10 @@ namespace Humans.Roles.Contracts;
 public interface IRoleSeeding
 {
     /// <summary>
-    /// Seed only, no audit entries or membership checks: gives the owner a coordinator role if it has none and seats
+    /// Seed only, no audit entries or membership checks: gives the owner a coordinator role, called
+    /// <paramref name="name"/>, if it has none and seats
     /// each listed person not already in it, adding slots as needed.
     /// </summary>
-    Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default);
+    Task SeedCoordinatorsAsync(
+        Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default, string name = "Coordinator");
 }

@@ -44,9 +44,11 @@ internal static class CampLeadsHandover
         WITH created AS (
             INSERT INTO role_definitions ("Id", "OwnerKind", "OwnerId", "Name", "Slug", "SlotCount", "Priorities",
                 "SortOrder", "Period", "IsPublic", "IsCoordinator", "PermissionKeys", "CreatedAt", "UpdatedAt")
-            SELECT gen_random_uuid(), '{CampKind}', l.camp_id, '{RoleName}', 'camp-lead', 1, '{nameof(SlotPriority.None)}',
-                0, '{nameof(RolePeriod.YearRound)}', false, true, '', now(), now()
+            SELECT gen_random_uuid(), '{CampKind}', l.camp_id, '{RoleName}', 'camp-lead', GREATEST(d."SlotCount", 1),
+                '{nameof(SlotPriority.None)}' || repeat(',{nameof(SlotPriority.None)}', d."SlotCount" - 1),
+                0, '{nameof(RolePeriod.YearRound)}', true, true, '', now(), now()
             FROM (SELECT DISTINCT camp_id FROM moving_leads) l
+            JOIN camp_role_definitions d ON d."SpecialRole" = 'Lead'
             WHERE NOT EXISTS (SELECT 1 FROM role_definitions r
                 WHERE r."OwnerKind" = '{CampKind}' AND r."OwnerId" = l.camp_id AND r."IsCoordinator")
             RETURNING "Id", "OwnerId")
@@ -113,7 +115,7 @@ internal static class CampLeadsHandover
         AfterHandover = "users.tombstone-state",
         Reload = (services, _) =>
         {
-            services.GetRequiredService<CachingRoleService>().Flush();
+            services.GetRequiredService<CachingRoleService>().Clear();
             return Task.CompletedTask;
         },
     };

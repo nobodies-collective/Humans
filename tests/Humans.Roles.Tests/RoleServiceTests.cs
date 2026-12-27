@@ -509,36 +509,20 @@ public sealed class RoleServiceTests
         _repository.Saves.Should().Be(1);
     }
 
-    [HumansFact]
-    public async Task AddCoordinatorAsync_NoOpenPlace_AddsOne()
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAsync_OwnerItsSectionLetsThemManage_AllowsCoordinatorRole(bool managed)
     {
-        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        Arrange("nobody");
+        if (managed) _owner.Managed[Cantina] = _actor;
 
-        (await _service.AddCoordinatorAsync(Owner(Cantina), "Cantina", "Camp Lead", first, _actor)).Should().BeTrue();
-        (await _service.AddCoordinatorAsync(Owner(Cantina), "Cantina", "Camp Lead", second, _actor)).Should().BeTrue();
-        (await _service.AddCoordinatorAsync(Owner(Cantina), "Cantina", "Camp Lead", first, _actor)).Should().BeFalse();
+        var created = await _service.CreateAsync(Owner(Cantina), Input("Camp Lead", coordinator: true));
+        var elsewhere = await _service.CreateAsync(Owner(Art), Input("Camp Lead", coordinator: true));
 
-        var role = _repository.Roles.Single();
-        (role.Name, role.IsCoordinator, role.IsPublic, role.SlotCount).Should().Be(("Camp Lead", true, false, 2));
-        role.Assignments.Select(a => a.UserId).Should().BeEquivalentTo([first, second]);
-        foreach (var person in new[] { first, second })
-        {
-            await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, Arg.Any<string>(), role.Id,
-                Arg.Any<string>(), _actor, person, AuditSubjectTypes.User);
-        }
-    }
-
-    [HumansFact]
-    public async Task DeleteAllAsync_OtherOwners_KeepTheirRoles()
-    {
-        _repository.Seed(Role(Cantina, "Shift planner"));
-        _repository.Seed(Role(Cantina, "Coordinator", coordinator: true));
-        var art = Role(Art, "Painter");
-        _repository.Seed(art);
-
-        await _service.DeleteAllAsync(Owner(Cantina), _actor);
-
-        _repository.Roles.Should().Equal(art);
+        created.Succeeded.Should().Be(managed);
+        elsewhere.Succeeded.Should().BeFalse();
+        (await _service.CanTouchAsync(Owner(Cantina), true)).Should().Be(managed);
     }
 
     [HumansFact]
@@ -739,7 +723,15 @@ public sealed class RoleServiceTests
 
         public string? Refusal { get; set; }
 
+        /// <summary>Who may do everything on which owner, as a camp's leads may.</summary>
+        public Dictionary<Guid, Guid> Managed { get; } = [];
+
         public string Kind => Team;
+
+        public bool IsListed => true;
+
+        public Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlySet<Guid>>(Managed.Where(m => m.Value == userId).Select(m => m.Key).ToHashSet());
 
         public Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
         {

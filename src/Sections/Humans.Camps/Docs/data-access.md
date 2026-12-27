@@ -8,8 +8,10 @@ Folder: `src/Sections/Humans.Camps/Services/`, repository under `Data/`.
 `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampEventSettings`, `CampMembers`,
 `CampRoleDefinitions`, `CampRoleAssignments`, `CampingPlans`.
 
-Lead authority is the camp's coordinator role in Roles, read and written through `CampLeads`
-(`IRoleService`, `IRoleWrite`). The `SpecialRole=Lead` definition carries only the role's name, slots and Google Group. `SeedSystemRolesAsync` seeds role definitions for fresh environments.
+Lead authority is the camp's coordinator role in Roles, read through `CampLeads` (`IRoleService`) and managed on
+the Roles pages, for which `CachingCampService` implements `IRoleOwner`. `CampLeads` writes only a new camp's first
+lead, and ends leads with a membership or a camp (`IRoleWrite`). `SeedSystemRolesAsync` seeds role definitions for
+fresh environments.
 
 Camp-role persistence lives in `ICampRepository`;
 `CampRoleService` injects `ICampRepository` directly.

@@ -191,7 +191,8 @@ internal sealed class CampRoleService(
         Guid? addUserId = null)
     {
         var def = await repo.GetDefinitionByIdAsync(roleDefinitionId, ct);
-        if (def is null) return AssignCampRoleOutcome.RoleNotFound;
+        // Camp Lead is a role of the camp itself, filled on the camp's role pages.
+        if (def is null or { SpecialRole: CampSpecialRole.Lead }) return AssignCampRoleOutcome.RoleNotFound;
         if (def.DeactivatedAt is not null) return AssignCampRoleOutcome.RoleDeactivated;
 
         CampMemberLookup? memberLookup;
@@ -214,9 +215,6 @@ internal sealed class CampRoleService(
         }
 
         var now = clock.GetCurrentInstant();
-        if (def.SpecialRole == CampSpecialRole.Lead)
-            return await AssignLeadAsync(def, campSeasonId, memberLookup.UserId, addUserId is not null, actorUserId, now, ct);
-
         if (campMemberId != Guid.Empty && await repo.AssignmentExistsAsync(campSeasonId, roleDefinitionId, campMemberId, ct))
             return AssignCampRoleOutcome.AlreadyHoldsRole;
 
@@ -252,28 +250,6 @@ internal sealed class CampRoleService(
             targetId: campMemberId, targetType: nameof(CampMember));
 
         await NotifyAssignedAsync(def, memberLookup.UserId);
-        return AssignCampRoleOutcome.Assigned;
-    }
-
-    /// <summary>A lead is the camp's, in every season; the season is only where they become a member.</summary>
-    private async Task<AssignCampRoleOutcome> AssignLeadAsync(
-        CampRoleDefinition def, Guid campSeasonId, Guid userId, bool addMember, Guid actorUserId, Instant now, CancellationToken ct)
-    {
-        var season = await repo.GetSeasonByIdAsync(campSeasonId, ct);
-        if (season is null) return AssignCampRoleOutcome.MemberNotFound;
-
-        var held = (await leads.ListAsync(ct)).Where(l => l.CampId == season.CampId).ToList();
-        if (held.Exists(l => l.UserId == userId)) return AssignCampRoleOutcome.AlreadyHoldsRole;
-        if (held.Count >= def.SlotCount) return AssignCampRoleOutcome.SlotCapReached;
-
-        if (addMember)
-        {
-            var membership = await repo.AddActiveMembershipAsync(campSeasonId, userId, now, actorUserId, ct);
-            await AuditAddedMemberAsync(membership, userId, actorUserId);
-        }
-
-        if (!await leads.AddAsync(season.CampId, season.Name, userId, actorUserId, ct)) return AssignCampRoleOutcome.AlreadyHoldsRole;
-        await NotifyAssignedAsync(def, userId);
         return AssignCampRoleOutcome.Assigned;
     }
 
@@ -321,16 +297,11 @@ internal sealed class CampRoleService(
 
     public async Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default)
     {
-        if (await FindLeadAsync(assignmentId, ct) is { } lead)
-        {
-            var actorUserId = await caller.RequireCampManagerAsync(lead.CampId, ct);
-            await leads.EndAsync(lead.CampId, lead.UserId, actorUserId, ct);
-            return true;
-        }
-
         var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
         if (assignment is null) return false;
-        await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
+        var actorUserId = await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
+        if (assignment.Definition.SpecialRole == CampSpecialRole.Lead)
+            return await leads.EndOnSeasonsAsync(assignment.CampSeason.CampId, assignment.CampMember.UserId, actorUserId, ct);
 
         var deleted = await repo.DeleteAssignmentAsync(assignmentId, ct);
         if (!deleted) return false;
@@ -345,9 +316,6 @@ internal sealed class CampRoleService(
 
         return true;
     }
-
-    private async Task<CampLead?> FindLeadAsync(Guid id, CancellationToken ct) =>
-        (await leads.ListAsync(ct)).FirstOrDefault(l => l.Id == id);
 
     public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default) =>
         await SeedSystemRolesCoreAsync(await caller.RequireCampsAdminAsync(ct), ct);
@@ -480,23 +448,24 @@ internal sealed class CampRoleService(
 
         var rows = definitions.Select(def =>
         {
-            var filled = holders.Where(h => h.Definition.Id == def.Id)
-                .Select(h => new CampRolesPanelSlot(h.Id, h.UserId) { AssignedAt = h.AssignedAt }).ToList();
+            var filled = holders.Where(h => h.Definition.Id == def.Id && h.AssignmentId is not null)
+                .Select(h => new CampRolesPanelSlot(h.AssignmentId!.Value, h.UserId) { AssignedAt = h.AssignedAt }).ToList();
 
             var current = filled.Count;
-            var empty = Math.Max(0, def.SlotCount - current);
+            var empty = def.SpecialRole == CampSpecialRole.Lead ? 0 : Math.Max(0, def.SlotCount - current);
             var overCapacity = current > def.SlotCount;
 
             return new CampRolesPanelRow(def, filled, empty, overCapacity, current);
-        }).ToList();
+        })
+            // Leads are the camp's own role; only those the handover still has to move show here.
+            .Where(row => row.Definition.SpecialRole != CampSpecialRole.Lead || row.CurrentCount > 0)
+            .ToList();
 
         return new CampRolesPanelData(rows);
     }
 
     public async Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default)
     {
-        if (await FindLeadAsync(assignmentId, ct) is { } lead)
-            return new CampRoleAssignmentInfo(lead.CampId);
         var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
         return assignment is null ? null : new CampRoleAssignmentInfo(assignment.CampSeason.CampId);
     }

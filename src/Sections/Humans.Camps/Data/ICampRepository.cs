@@ -111,6 +111,9 @@ internal interface ICampRepository : IRepository
     /// <summary>Camp leads still held on a season, one per season; the <c>camps.move-leads</c> handover empties this.</summary>
     Task<IReadOnlyList<CampLead>> GetSeasonLeadsAsync(CancellationToken ct = default);
 
+    /// <summary>Camps this human registered whose every season still waits for approval.</summary>
+    Task<IReadOnlyList<Guid>> GetPendingRegistrationsAsync(Guid userId, CancellationToken ct = default);
+
     /// <summary>Takes the human's lead off every season of the camp. False when no season held it.</summary>
     Task<bool> DeleteSeasonLeadAsync(Guid campId, Guid userId, CancellationToken ct = default);
 

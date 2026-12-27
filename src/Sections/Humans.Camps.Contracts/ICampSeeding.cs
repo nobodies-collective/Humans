@@ -20,10 +20,8 @@ public interface ICampSeeding
 
     Task ApproveSeasonAsync(Guid seasonId, Guid reviewedByUserId, string? notes, CancellationToken cancellationToken = default);
 
-    /// <summary>Adds the human to the camp's active season and assigns the role. Idempotent.</summary>
-    Task AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken = default);
+    /// <summary>Adds the human to the camp's latest season and makes them a lead of the camp. Idempotent.</summary>
+    Task AddLeadAsync(Guid campId, Guid userId, CancellationToken cancellationToken = default);
 }
 
 public interface ICampRoleSeeding

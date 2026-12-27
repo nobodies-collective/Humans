@@ -487,20 +487,17 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task AssignAsync_Lead_LeadsEverySeason()
+    public async Task AssignAsync_Lead_NotASeasonRole()
     {
         var (camp, season) = await SeedCampWithSeasonAsync();
-        var otherSeason = new CampSeason { Id = Guid.NewGuid(), CampId = camp.Id, EventSettingsId = Guid.NewGuid() };
-        CampsDb.CampSeasons.Add(otherSeason);
         var def = await SeedLeadDefinitionAsync(slotCount: 1);
-        var userId = await AssignLeadAsync(season.Id, def.Id, AssignCampRoleOutcome.Assigned);
+        var member = await SeedActiveMemberAsync(season.Id);
+        await LeadAsync(camp.Id, member.UserId);
 
-        var panel = await _service.BuildPanelAsync(otherSeason.Id);
+        (await _service.As(Caller, _actorUserId).AssignAsync(season.Id, def.Id, member.Id))
+            .Should().Be(AssignCampRoleOutcome.RoleNotFound);
 
-        panel.Rows.Single().FilledSlots.Should().ContainSingle().Which.UserId.Should().Be(userId);
-        (await CampsDb.CampRoleAssignments.CountAsync()).Should().Be(0);
-        // The camp's one slot is taken in its other season too.
-        await AssignLeadAsync(otherSeason.Id, def.Id, AssignCampRoleOutcome.SlotCapReached);
+        (await _service.BuildPanelAsync(season.Id)).Rows.Should().BeEmpty();
     }
 
     [HumansFact]
@@ -517,24 +514,14 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             CampMemberId = member.Id,
         });
         await SaveAllAsync();
-        await LeadAsync(camp.Id, member.UserId);
         var slot = (await _service.BuildPanelAsync(season.Id)).Rows.Single().FilledSlots.Should().ContainSingle().Subject;
         (await _service.GetAssignmentByIdAsync(slot.AssignmentId))!.CampId.Should().Be(camp.Id);
 
         (await _service.As(Caller, _actorUserId).UnassignAsync(slot.AssignmentId)).Should().BeTrue();
 
-        (await _service.BuildPanelAsync(season.Id)).Rows.Single().FilledSlots.Should().BeEmpty();
+        (await _service.BuildPanelAsync(season.Id)).Rows.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampRoleUnassigned, nameof(Camp),
             camp.Id, Arg.Any<string>(), _actorUserId, member.UserId, AuditSubjectTypes.User);
-    }
-
-    private async Task<Guid> AssignLeadAsync(Guid seasonId, Guid definitionId, AssignCampRoleOutcome expected)
-    {
-        var member = await SeedActiveMemberAsync(seasonId);
-        _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
-            .Returns(new CampMemberLookup(seasonId, member.UserId, CampMemberStatus.Active));
-        (await _service.As(Caller, _actorUserId).AssignAsync(seasonId, definitionId, member.Id)).Should().Be(expected);
-        return member.UserId;
     }
 
     private async Task<CampRoleDefinition> SeedLeadDefinitionAsync(int slotCount)

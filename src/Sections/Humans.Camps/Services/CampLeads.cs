@@ -9,22 +9,35 @@ namespace Humans.Camps.Services;
 /// has run, leads still held on a season count too; its retirement PR deletes that half.
 /// </summary>
 internal sealed class CampLeads(
-    ICampRepository repo, IRoleService roles, IRoleWrite roleWrite, IAuditLogService auditLog) : IApplicationService
+    ICampRepository repo, IRoleService roles, IRoleWrite roleWrite, IRoleSeeding roleSeeding,
+    IAuditLogService auditLog) : IApplicationService
 {
     /// <summary>One entry per camp and human.</summary>
     public async Task<IReadOnlyList<CampLead>> ListAsync(CancellationToken ct = default)
     {
         // Seasons first: a handover landing in between then shows a lead twice, never not at all.
-        var onSeasons = await repo.GetSeasonLeadsAsync(ct);
+        var onSeasons = await ListOnSeasonsAsync(ct);
         var onCamps = (await roles.GetRolesAsync(ct))
             .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, CampOwner.Kind, StringComparison.Ordinal))
-            .SelectMany(r => r.Holders.Select(h => new CampLead(h.AssignmentId, r.Owner.Id, h.UserId, h.AssignedAt)));
-        return
-        [
-            .. onSeasons.Concat(onCamps)
-                .GroupBy(l => (l.CampId, l.UserId))
-                .Select(held => held.MinBy(l => l.AssignedAt)!),
-        ];
+            .SelectMany(r => r.Holders.Select(h => new CampLead(r.Owner.Id, h.UserId)));
+        return [.. onSeasons.Concat(onCamps).DistinctBy(l => (l.CampId, l.UserId))];
+    }
+
+    /// <summary>Those the handover still has to move, one entry per season.</summary>
+    public Task<IReadOnlyList<CampLead>> ListOnSeasonsAsync(CancellationToken ct = default) =>
+        repo.GetSeasonLeadsAsync(ct);
+
+    /// <summary>
+    /// The camps whose lead role this person may fill: those they lead, and one they registered that is still waiting
+    /// for approval and has no lead, so that registering it can make them its first.
+    /// </summary>
+    public async Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default)
+    {
+        var leads = await ListAsync(ct);
+        var led = leads.Select(l => l.CampId).ToHashSet();
+        return leads.Where(l => l.UserId == userId).Select(l => l.CampId)
+            .Concat((await repo.GetPendingRegistrationsAsync(userId, ct)).Where(id => !led.Contains(id)))
+            .ToHashSet();
     }
 
     /// <summary>Everyone holding a role in the events' seasons, each camp's leads in every one of its seasons.</summary>
@@ -32,26 +45,44 @@ internal sealed class CampLeads(
         IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
         await repo.GetRoleHoldersAsync(eventSettingsIds, await ListAsync(ct), ct);
 
-    /// <summary>False when they already lead the camp.</summary>
-    public Task<bool> AddAsync(
-        Guid campId, string campName, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
-        roleWrite.AddCoordinatorAsync(
-            CampOwner.Of(campId), campName, CampSystemRoles.CampLeadName, userId, actorUserId, ct);
+    /// <summary>Makes the signed-in person the first lead of the camp they just registered.</summary>
+    public async Task AddFirstAsync(Guid campId, Guid userId, CancellationToken ct = default)
+    {
+        var slots = (await repo.GetSpecialDefinitionAsync(CampSpecialRole.Lead, ct))?.SlotCount ?? CampSystemRoles.CampLeadSlotCount;
+        var role = Require(await roleWrite.CreateAsync(CampOwner.Of(campId), new RoleInput(
+            CampSystemRoles.CampLeadName, CustomSlug: null, Description: null, slots, Priorities: [], SortOrder: 0,
+            RolePeriod.YearRound, EstimatedHours: null, IsPublic: true, IsCoordinator: true, PermissionKeys: []), ct));
+        Require(await roleWrite.AssignAsync(role.Id, userId, ct));
+    }
 
-    /// <summary>Does nothing when they do not lead the camp.</summary>
+    /// <summary>Seed only.</summary>
+    public Task SeedAsync(Guid campId, Guid userId, CancellationToken ct = default) =>
+        roleSeeding.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], ct, CampSystemRoles.CampLeadName);
+
+    /// <summary>For someone leaving the camp: takes them out of every role it has.</summary>
     public async Task EndAsync(Guid campId, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
-        if (await repo.DeleteSeasonLeadAsync(campId, userId, ct))
-        {
-            await auditLog.LogAsync(
-                CampsAuditActions.CampRoleUnassigned, nameof(Camp), campId, "Unassigned camp role.", actorUserId,
-                targetId: userId, targetType: AuditSubjectTypes.User);
-        }
-
+        await EndOnSeasonsAsync(campId, userId, actorUserId, ct);
         await roleWrite.RemoveAsync(CampOwner.Of(campId), userId, actorUserId, ct);
     }
 
-    /// <summary>For a camp being deleted.</summary>
-    public Task DeleteRoleAsync(Guid campId, Guid actorUserId, CancellationToken ct = default) =>
-        roleWrite.DeleteAllAsync(CampOwner.Of(campId), actorUserId, ct);
+    /// <summary>False when no season of the camp holds them as a lead.</summary>
+    public async Task<bool> EndOnSeasonsAsync(Guid campId, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    {
+        if (!await repo.DeleteSeasonLeadAsync(campId, userId, ct)) return false;
+        await auditLog.LogAsync(
+            CampsAuditActions.CampRoleUnassigned, nameof(Camp), campId, "Unassigned camp role.", actorUserId,
+            targetId: userId, targetType: AuditSubjectTypes.User);
+        return true;
+    }
+
+    /// <summary>For a camp being deleted: every role it has.</summary>
+    public async Task DeleteRolesAsync(Guid campId, CancellationToken ct = default)
+    {
+        foreach (var role in (await roles.GetRolesAsync(ct)).Where(r => r.Owner == CampOwner.Of(campId)))
+            Require(await roleWrite.DeleteAsync(role.Id, ct));
+    }
+
+    private static RoleInfo Require(RoleResult result) =>
+        result.Role ?? throw new InvalidOperationException($"Roles refused: {result.Refusal}");
 }

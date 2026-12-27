@@ -116,7 +116,6 @@ public sealed class Section :
         services.AddSingleton<ICampSeeding>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<ICampRoleCampAccess>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEarlyEntryProvider>(sp => sp.GetRequiredService<CachingCampService>());
-        services.AddSingleton<IRoleChangeListener>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEventSettingsChangeListener>(sp => sp.GetRequiredService<CachingCampService>());
 
         // Merge, GDPR erasure and role writes change rows the projection serves, so the
@@ -125,6 +124,7 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingCampService>());
 
         services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CachingCampService>());
+        services.AddSingleton<IRoleOwner>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingCampService>());
 
