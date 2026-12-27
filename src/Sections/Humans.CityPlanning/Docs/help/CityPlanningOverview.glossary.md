@@ -7,7 +7,7 @@
 | **Sound Zone** | A category assigned to each barrio indicating permitted noise level (0 = quiet → 4 = loud, 5 = surprise). |
 | **Official Zones** | A GeoJSON layer of pre-defined site areas (stages, infrastructure, etc.) uploaded by Map Admins. |
 | **Limit Zone** | A GeoJSON polygon showing the boundary of the event site. |
-| **Containers** | Shipping containers assigned to barrios, shown as pentagons on the map. |
+| **Containers** | Shipping containers assigned to camps or departments, shown as pentagons on the map. |
 | **Placement Phase** | The window during which barrio leads can draw or edit their camp polygons. |
 | **Map Admin** | Effective role for city-planning administration. Granted to Admins, Camps Admins and members of the City Planning team. |
 | **Barrio Lead** | The camp lead for a barrio — can place their barrio's polygon while barrio placement is open, and their barrio's containers while container placement is open. |

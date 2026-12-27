@@ -33,25 +33,19 @@ namespace Humans.Users.Tests.ViewComponents;
 public sealed class ProfileCardViewComponentTests
 {
     [HumansTheory]
-    [Xunit.InlineData(true, true, "valid")]
-    [Xunit.InlineData(true, false, "valid")]
-    [Xunit.InlineData(false, false, "valid")]
-    [Xunit.InlineData(false, false, null)]
-    [Xunit.InlineData(false, false, "malformed")]
-    public async Task PublicCard_UsesResolvedViewerPermissionsOrHidesMissingViewer(
-        bool viewerExists, bool survivorIsBoard, string? claim)
+    [Xunit.InlineData(true, "valid")]
+    [Xunit.InlineData(false, "valid")]
+    [Xunit.InlineData(false, null)]
+    [Xunit.InlineData(false, "malformed")]
+    public async Task PublicCard_Viewer_BoardSeesLegalName(bool viewerIsBoard, string? claim)
     {
         var targetId = Guid.NewGuid();
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
+        var viewerId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(targetId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = targetId, FirstName = "Private name" }, [], [], UserFixtures.Profile()));
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(viewerExists
-            ? UserInfo.Create(new User { Id = survivorId }, [], [], null) : null);
         var roles = Substitute.For<ISystemRoleService>();
-        roles.IsUserBoardMemberAsync(survivorId, Arg.Any<CancellationToken>()).Returns(survivorIsBoard);
-        roles.IsUserBoardMemberAsync(cookieId, Arg.Any<CancellationToken>()).Returns(!survivorIsBoard);
+        roles.IsUserBoardMemberAsync(viewerId, Arg.Any<CancellationToken>()).Returns(viewerIsBoard);
         var contacts = Substitute.For<IContactFieldService>();
         contacts.GetViewerAccessLevelAsync(targetId, Arg.Any<CancellationToken>())
             .Returns(ContactFieldVisibility.CoordinatorsAndBoard);
@@ -69,7 +63,7 @@ public sealed class ProfileCardViewComponentTests
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(claim is null ? [] :
                             [new Claim(ClaimTypes.NameIdentifier,
-                                string.Equals(claim, "valid", StringComparison.Ordinal) ? cookieId.ToString() : claim)], "test")),
+                                string.Equals(claim, "valid", StringComparison.Ordinal) ? viewerId.ToString() : claim)], "test")),
                     },
                     ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
                 },
@@ -78,7 +72,7 @@ public sealed class ProfileCardViewComponentTests
 
         var result = await component.InvokeAsync(targetId, ProfileCardViewMode.Public);
 
-        if (!viewerExists)
+        if (!string.Equals(claim, "valid", StringComparison.Ordinal))
         {
             result.Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
             contacts.ReceivedCalls().Should().BeEmpty();
@@ -89,12 +83,11 @@ public sealed class ProfileCardViewComponentTests
 
         var model = result.Should().BeOfType<ViewViewComponentResult>().Which.ViewData!.Model
             .Should().BeOfType<ProfileCardViewModel>().Which;
-        model.CanViewLegalName.Should().Be(survivorIsBoard);
-        model.FirstName.Should().Be(survivorIsBoard ? "Private name" : null);
+        model.CanViewLegalName.Should().Be(viewerIsBoard);
+        model.FirstName.Should().Be(viewerIsBoard ? "Private name" : null);
         await contacts.Received(1).GetVisibleContactFieldsAsync(targetId, Arg.Any<CancellationToken>());
         await emails.Received(1).GetVisibleEmailsAsync(targetId,
             ContactFieldVisibility.CoordinatorsAndBoard, Arg.Any<CancellationToken>());
-        await roles.DidNotReceive().IsUserBoardMemberAsync(cookieId, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]

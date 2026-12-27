@@ -22,7 +22,7 @@ using Humans.Grants.Controllers;
 
 namespace Humans.Grants;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart
+public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, IUserPart, ISectionHandovers
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -70,6 +70,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             [GrantProgramStatus.Closed] = "bg-secondary",
         });
     }
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

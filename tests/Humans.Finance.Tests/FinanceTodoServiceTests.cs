@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Interfaces;
 using Humans.Budget.Contracts;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
@@ -78,7 +79,7 @@ public class FinanceTodoServiceTests
     public async Task GetAsync_StoreReads_ListsCampKinds()
     {
         _store.GetCampInvoicingAsync(2026, Arg.Any<CancellationToken>()).Returns([
-            new AccountingCampInvoicingDto(2026, Guid.NewGuid(), "Olive Odyssey", OrderState.Open, 120m, 0m, null, Now),
+            new AccountingCampInvoicingDto(Guid.NewGuid(), "Olive Odyssey", OrderState.Open, 120m, 0m, null, Now),
         ]);
 
         var vm = await Make().GetAsync(2026);
@@ -182,7 +183,7 @@ public class FinanceTodoServiceTests
     [HumansFact]
     public void Job_Schedule_RunsAfterTheOtherNightlyJobs()
     {
-        ((Humans.Base.Interfaces.ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
+        ((ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
             .Should().ContainSingle(j => j.JobType == typeof(DailyDifferenceJob))
             .Which.Cron.Should().Be("50 3 * * *");
     }

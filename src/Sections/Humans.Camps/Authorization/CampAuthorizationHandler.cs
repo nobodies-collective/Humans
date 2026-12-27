@@ -1,12 +1,11 @@
 using Humans.Permissions.Contracts;
-using Humans.Users.Contracts;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Camps.Authorization;
 
 internal sealed class CampAuthorizationHandler(
-    ICampService campService, IUserService users, IPermissionService permissions)
+    ICampService campService, IPermissionService permissions)
     : AuthorizationHandler<CampOperationRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, CampOperationRequirement requirement)
@@ -43,10 +42,6 @@ internal sealed class CampAuthorizationHandler(
 
         if (!string.Equals(requirement.OperationName, nameof(CampOperationRequirement.SubmitEvent), StringComparison.Ordinal))
             return;
-
-        var viewer = await users.GetUserInfoAsync(userId);
-        if (viewer is null) return;
-        userId = viewer.Id;
 
         var camp = resourceCamp ?? await GetActiveEventCampAsync(campId.Value);
         if (camp?.IsEventManager(userId) == true)

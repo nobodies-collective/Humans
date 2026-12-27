@@ -99,6 +99,25 @@ public class UnsubscribeFlowTests(HumansTestDatabase database) : IntegrationTest
             "session-driven updates must be attributed to Guest, distinct from MagicLink.");
     }
 
+    // A mail app's own POST: no page, no cookie, no antiforgery token.
+    [HumansFact(Timeout = 30_000)]
+    public async Task OneClick_WithoutAntiforgeryToken_Unsubscribes()
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var userId = await SeedBareUserAsync(scope, $"oneclick-{Guid.NewGuid():N}@x.test");
+        var url = scope.ServiceProvider.GetRequiredService<Humans.Email.Services.ICommunicationPreferenceManagement>()
+            .GenerateBrowserUnsubscribeUrl(userId, MessageCategory.VolunteerUpdates);
+        var token = new Uri(url).Segments[^1];
+
+        var resp = await Client.PostAsync($"/Email/Unsubscribe/OneClick?token={Uri.EscapeDataString(token)}", content: null);
+
+        resp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var pref = await scope.ServiceProvider.GetRequiredService<Email.Data.EmailDbContext>().CommunicationPreferences
+            .AsNoTracking()
+            .SingleAsync(p => p.UserId == userId && p.Category == MessageCategory.VolunteerUpdates);
+        pref.UpdateSource.Should().Be("OneClick");
+    }
+
     private static async Task<Guid> SeedBareUserAsync(IServiceScope scope, string email)
     {
         var um = scope.ServiceProvider.GetRequiredService<UserManager<User>>();

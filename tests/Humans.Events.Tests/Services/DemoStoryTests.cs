@@ -1,3 +1,5 @@
+using Humans.Base.Models;
+using Microsoft.Extensions.Configuration;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -50,12 +52,12 @@ public sealed class DemoStoryTests : IDisposable
     public DemoStoryTests()
     {
         _settings.GetEventSettingsByIdAsync(_event.Id, Arg.Any<CancellationToken>()).Returns(_event);
-        _caller = new EventsCaller(_current, _roles, _users);
+        _caller = new EventsCaller(_current, _roles);
         foreach (var id in new[] { _actor, _person, _lead })
             _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
                 UserFixtures.MakeUserInfo(id) with { IsFake = id != _actor }));
         _roles.IsUserAdminAsync(_actor, Arg.Any<CancellationToken>()).Returns(true);
-        var season = new CampSeasonInfo(Guid.NewGuid(), _campId, _event.Year, null, "Demo barrio", "", "en", [],
+        var season = new CampSeasonInfo(Guid.NewGuid(), _campId, null, "Demo barrio", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { EventSettingsId = _event.Id, LeadUserIds = [_lead] };
         var camp = new CampInfo(_campId, "demo-barrio", "demo@localhost", "", false, 0, [season]);
@@ -65,11 +67,11 @@ public sealed class DemoStoryTests : IDisposable
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
         var inner = new EventService(new EventRepository(_factory), _settings, _users, _camps,
             Substitute.For<IAuditLogService>(), _email, new EventsEmails(localizer, NullLogger<EventsEmails>.Instance),
-            _clock, _caller, NullLogger<EventService>.Instance, localizer);
+            _clock, _caller, new ConfigurationBuilder().Build(), NullLogger<EventService>.Instance, localizer);
         var services = new ServiceCollection();
         services.AddKeyedScoped<IEventManagement>(CachingEventService.InnerServiceKey, (_, _) => inner);
         _provider = services.BuildServiceProvider();
-        _cached = new CachingEventService(_provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<CachingEventService>.Instance);
+        _cached = new CachingEventService(_provider.GetRequiredService<IServiceScopeFactory>(), _clock, NullLogger<CachingEventService>.Instance);
     }
 
     [HumansFact]
@@ -129,14 +131,14 @@ public sealed class DemoStoryTests : IDisposable
         await SeedConfigurationAsync();
         await using var db = await _factory.CreateDbContextAsync();
         var config = await db.EventGuideSettings.SingleAsync();
-        config.SubmissionCloseAt = _clock.GetCurrentInstant() - Duration.FromHours(1);
+        config.SubmissionWindow = config.SubmissionWindow with { ClosesAt = _clock.GetCurrentInstant() - Duration.FromHours(1) };
         await db.SaveChangesAsync();
         var world = World(_ => false);
 
         await Story().TellAsync(world, CancellationToken.None);
 
         (await db.Events.CountAsync()).Should().Be(0);
-        (await _cached.GetGuideSettingsAsync())!.SubmissionCloseAt.Should().Be(config.SubmissionCloseAt);
+        (await _cached.GetGuideSettingsAsync())!.SubmissionWindow.Should().Be(config.SubmissionWindow);
         world.Received(1).Report(Arg.Is<string>(line => line.Contains("configuration", StringComparison.Ordinal)));
     }
 
@@ -166,8 +168,7 @@ public sealed class DemoStoryTests : IDisposable
         {
             Id = Guid.NewGuid(),
             EventSettingsId = _event.Id,
-            SubmissionOpenAt = _clock.GetCurrentInstant() - Duration.FromDays(1),
-            SubmissionCloseAt = _clock.GetCurrentInstant() + Duration.FromDays(1),
+            SubmissionWindow = new OpenWindow(_clock.GetCurrentInstant() - Duration.FromDays(1), _clock.GetCurrentInstant() + Duration.FromDays(1)),
             MaxPrintSlots = 20,
         });
         await db.SaveChangesAsync();

@@ -1,6 +1,5 @@
 using Humans.Auth.Contracts;
 using Humans.MailerLite.Services;
-using Humans.Users.Contracts;
 using NSubstitute;
 
 namespace Humans.MailerLite.Tests;
@@ -14,14 +13,14 @@ internal static class TestCaller
     {
         var roles = Substitute.For<ISystemRoleService>();
         roles.IsUserAdminAsync(AdminId, Arg.Any<CancellationToken>()).Returns(true);
-        return new MailerLiteCaller(new FakeCurrentUserContext().AsUser(AdminId), roles, Substitute.For<IUserService>());
+        return new MailerLiteCaller(new FakeCurrentUserContext().AsUser(AdminId), roles);
     }
 
     public static MailerLiteCaller System() => new(
         new FakeCurrentUserContext().AsSystem("MailerLiteAudienceSyncJob"),
-        Substitute.For<ISystemRoleService>(), Substitute.For<IUserService>());
+        Substitute.For<ISystemRoleService>());
 
     public static MailerLiteCaller Member() => new(
         new FakeCurrentUserContext().AsUser(Guid.NewGuid()),
-        Substitute.For<ISystemRoleService>(), Substitute.For<IUserService>());
+        Substitute.For<ISystemRoleService>());
 }

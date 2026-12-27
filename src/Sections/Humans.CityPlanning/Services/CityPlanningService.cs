@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
+using Humans.Base.Models;
 using Humans.CityPlanning.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
@@ -52,7 +53,7 @@ internal sealed class CityPlanningService(
         var now = clock.GetCurrentInstant();
 
         var settingsId = await repo.MutateSettingsAsync(
-            scope.Key, s => mutate(s, now), now, CancellationToken.None);
+            scope.Event.Id, s => mutate(s, now), now, CancellationToken.None);
 
         await auditLog.LogAsync(
             action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}", userId);
@@ -66,7 +67,7 @@ internal sealed class CityPlanningService(
         Guid campSeasonId, string geoJson, double areaSqm,
         string? note = null, CancellationToken cancellationToken = default)
     {
-        var userId = await caller.RequireUserIdAsync(cancellationToken);
+        var userId = caller.RequireUserId();
         if (!await caller.IsMapAdminAsync(cancellationToken) && !await CanUserEditAsync(userId, campSeasonId, cancellationToken))
             throw new AccessDeniedException("Only a map admin or the camp's lead during placement does this.");
         return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, userId, note ?? "Saved", cancellationToken);
@@ -237,10 +238,10 @@ internal sealed class CityPlanningService(
 
     /// <summary>
     /// Null clears that marker. The days must run open ≤ close ≤ changeable-until, and a changeable-until day needs a
-    /// closing day.
+    /// closing day. Only what changed is written and audited.
     /// </summary>
     public async Task<CityPlanningUpdateResult> UpdatePlacementScheduleAsync(
-        int? opensOffset, int? closesOffset, int? changeableUntilOffset,
+        int? opensOffset, int? closesOffset, int? changeableUntilOffset, bool? placementOverride,
         Guid userId, CancellationToken cancellationToken = default)
     {
         if (new[] { opensOffset, closesOffset, changeableUntilOffset }
@@ -256,18 +257,31 @@ internal sealed class CityPlanningService(
                 return new CityPlanningUpdateResult(false, "ChangeableBeforeCloses");
         }
 
-        await ChangeSettingsAsync(
-            (s, _) =>
-            {
-                s.PlacementOpensOffset = opensOffset;
-                s.PlacementClosesOffset = closesOffset;
-                s.PlacementChangeableUntilOffset = changeableUntilOffset;
-            },
-            CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
-            $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
-            $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
-            userId,
-            cancellationToken);
+        var current = await GetSettingsAsync(cancellationToken: cancellationToken);
+        var overrideChanged = current?.PlacementOverride != placementOverride;
+        var datesChanged = (current?.PlacementOpensOffset, current?.PlacementClosesOffset, current?.PlacementChangeableUntilOffset)
+            != (opensOffset, closesOffset, changeableUntilOffset);
+
+        // An override is set before the dates change and cleared after, so half-saved settings never open placement.
+        if (overrideChanged && placementOverride is { } forced)
+            await (forced ? OpenPlacementAsync(userId, cancellationToken) : ClosePlacementAsync(userId, cancellationToken));
+        if (datesChanged)
+        {
+            await ChangeSettingsAsync(
+                (s, _) =>
+                {
+                    s.PlacementOpensOffset = opensOffset;
+                    s.PlacementClosesOffset = closesOffset;
+                    s.PlacementChangeableUntilOffset = changeableUntilOffset;
+                },
+                CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
+                $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
+                $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
+                userId,
+                cancellationToken);
+        }
+        if (overrideChanged && placementOverride is null)
+            await ClearPlacementOverrideAsync(userId, cancellationToken);
         return new CityPlanningUpdateResult(true);
     }
 
@@ -383,21 +397,19 @@ internal sealed class CityPlanningService(
         LocalDate? changeableUntilOn,
         EventSettingsInfo evt)
     {
-        if (placementOverride is { } forced)
-            return forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed;
-
-        if (opensOn is not { } opens)
+        if (placementOverride is null && opensOn is null)
             return BarrioPlacementState.Closed;
 
-        var today = clock.TodayIn(evt.TimeZone);
-
-        if (today < opens)
-            return BarrioPlacementState.Closed;
-        if (closesOn is not { } closes || today <= closes)
+        var now = clock.GetCurrentInstant();
+        var window = new OpenWindow(StartOf(opensOn), StartOf(closesOn?.PlusDays(1)), placementOverride);
+        if (window.IsOpenAt(now))
             return BarrioPlacementState.Open;
-        if (changeableUntilOn is { } until && today <= until)
-            return BarrioPlacementState.Changeable;
-        return BarrioPlacementState.Closed;
+
+        return placementOverride is null && now >= window.ClosesAt && now < StartOf(changeableUntilOn?.PlusDays(1))
+            ? BarrioPlacementState.Changeable
+            : BarrioPlacementState.Closed;
+
+        Instant? StartOf(LocalDate? day) => day?.AtStartOfDayInZone(evt.TimeZone).ToInstant();
     }
 
     public async Task<List<CampPolygonHistoryEntryDto>> GetCampPolygonHistoryAsync(
@@ -473,29 +485,28 @@ internal sealed class CityPlanningService(
         if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } scope)
             return null;
 
-        var settings = await repo.GetSettingsAsync(scope.Key, cancellationToken)
-            ?? new CityPlanningSettings { Id = Guid.Empty, Year = scope.Event.Year };
+        var settings = await repo.GetSettingsAsync(scope.Event.Id, cancellationToken)
+            ?? new CityPlanningSettings { Id = Guid.Empty, EventSettingsId = scope.Event.Id };
         return ToDto(settings, scope.Event);
     }
 
     public async Task<bool> IsContainerPlacementOpenAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
-        && (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.IsContainerPlacementOpen == true;
+        && (await repo.GetSettingsAsync(scope.Event.Id, cancellationToken))?.IsContainerPlacementOpen == true;
 
     /// <summary>
-    /// <paramref name="eventSettingsId"/>, or the active event when null, with the key to its settings row. Null when
-    /// there is no such event.
+    /// <paramref name="eventSettingsId"/>, or the active event when null. Null when there is no such event.
     /// </summary>
     private async Task<EventScope?> ResolveEventAsync(Guid? eventSettingsId, CancellationToken ct)
     {
         var evt = eventSettingsId is { } id
             ? await settingsService.GetEventSettingsByIdAsync(id, ct)
             : settingsService.GetActiveEventSettings();
-        return evt is null ? null : new EventScope(evt, new CityPlanningEventKey(evt.Id, evt.Year));
+        return evt is null ? null : new EventScope(evt);
     }
 
-    private sealed record EventScope(EventSettingsInfo Event, CityPlanningEventKey Key);
+    private sealed record EventScope(EventSettingsInfo Event);
 
     /// <summary>Of <paramref name="eventSettingsId"/>, or the active event when null; null when there is no such event.</summary>
     public async Task<string?> ExportAsGeoJsonAsync(Guid? eventSettingsId, CancellationToken cancellationToken = default)

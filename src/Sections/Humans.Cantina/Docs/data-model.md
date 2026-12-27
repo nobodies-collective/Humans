@@ -17,7 +17,8 @@ The rules are in [Cantina.md](Cantina.md).
 | Property | Type | Notes |
 |----------|------|-------|
 | UserId | Guid | PK; the member (scalar only) |
-| DietaryPreference | string? | Max 200; Omnivore, Vegetarian, Vegan or Pescatarian. Set means answered |
+| DietaryPreference | string? | Max 200; Omnivore, Vegetarian, Vegan, Pescatarian or Other. One of these means answered |
+| DietaryPreferenceOtherText | string? | Max 500; only with "Other" |
 | Allergies | List&lt;string&gt; | jsonb; Peanut, Tree nut, Dairy, Egg, Shellfish, Wheat/Gluten, Soy, Sesame, Other |
 | AllergyOtherText | string? | Max 500; only with "Other" |
 | Intolerances | List&lt;string&gt; | jsonb; Lactose, Gluten, Histamine, Other |

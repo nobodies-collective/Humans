@@ -4,6 +4,9 @@
   src/Sections/Humans.CityPlanning/Controllers/CityPlanningApiController.cs
   src/Sections/Humans.CityPlanning/Views/_ViewImports.cshtml
   src/Sections/Humans.CityPlanning/Views/CityPlanning/Containers.cshtml
+  src/Sections/Humans.CityPlanning/Views/CityPlanning/ContainerMap.cshtml
+  src/Sections/Humans.CityPlanning/wwwroot/js/city-planning/container-map/**
+  src/Sections/Humans.CityPlanning/wwwroot/js/city-planning/main.js
 -->
 <!-- freshness:flag-on-change
   Container CRUD authorization (lead vs CampsAdmin vs city-planning team), placement phase gating, and image storage path — review when Container services/entities/controllers/auth handlers change.
@@ -63,7 +66,7 @@ Camps and departments store their gear in shipping containers that stay with the
 ## Concepts
 
 - **Container**: one physical box, with the same record from year to year.
-- **Department**: a top-level team. Only an active one can receive a container.
+- **Department**: a top-level team that is not a system team. Only an active one can receive a container.
 - **Registration number**: the code painted on the box, such as BB73.
 - **Placement**: where a container stands at one event, with notes and a sketch for the crew that puts it there.
 
@@ -85,13 +88,11 @@ Camps and departments store their gear in shipping containers that stay with the
 
 What the code does on purpose, and a change could easily break:
 
-- **A placement is still keyed by container and year.** A second event in the same year cannot place a container the first one placed.
 - **Changing a container and placing it are different rights.** Only placing depends on the switch in City Planning.
 - **The first photo can be an old one**, stored on the container itself and addressed by an empty id. It counts towards the five.
 - **The direction of a container is saved inside its shape**, with its centre. The map cannot rebuild it from the corners alone.
 - **The database does not delete placements with their container**; the service does it in the same save.
-- **Names cannot hold `<`, `>` or `$`**, because they are written into the map page's script.
-- **Placements without an event are never read.** A handover gives them their event at each start-up.
+- **Names cannot hold `<`, `>` or `$`**, because the map's scripts put them into text templates and HTML.
 - **The container cards live here, not in City Planning**, although both show them, because their wording belongs to this section.
 
 ## Reference

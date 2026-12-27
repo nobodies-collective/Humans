@@ -9,7 +9,6 @@ using Humans.LLMs.Domain;
 using Humans.LLMs.Models;
 using Humans.LLMs.Services.Anthropic;
 using Humans.Settings.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
 using NodaTime;
 
@@ -24,7 +23,6 @@ internal sealed class LLMsService(
     ISettingsService settings,
     IAuditLogService auditLog,
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles,
     ILogger<LLMsService> logger) : ILLMsService, ILLMsCallLogService
 {
@@ -182,11 +180,10 @@ internal sealed class LLMsService(
 
     private const string AuditSubjectType = "LLMsSettings";
 
-    /// <summary>The signed-in Admin, checked on the survivor of a merged-away cookie.</summary>
+    /// <summary>The signed-in Admin.</summary>
     private async Task<Guid> RequireAdminAsync(CancellationToken ct)
     {
         var userId = caller.RequireUserId();
-        userId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;

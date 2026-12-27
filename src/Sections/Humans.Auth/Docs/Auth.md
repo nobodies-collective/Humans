@@ -57,6 +57,7 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 - **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
 - **Auth-11.** A person holds a role at most once at a time.
 - **Auth-12.** Ended roles stay on record.
+- **Auth-19.** Roles only apply to current users, never to merged or deleted accounts.
 - **Auth-13.** A change to someone's roles or to a role's permissions counts from their next request.
 - **Auth-14.** Only an Admin ticks permissions onto a role, and no permission can give that right.
 - **Auth-15.** Admin and Board carry no ticked permissions; their rights are fixed.

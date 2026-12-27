@@ -78,7 +78,7 @@ public sealed class Section :
         ]),
     ];
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [AuditLogHandover.Handover];
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [AuditLogHandover.Handover, YearEventHandover.Handover];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

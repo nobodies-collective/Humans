@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 20
-inbox:
-  - added: 2026-12-23
-    id: GOVERNANCE-19
-    what: "Views/Governance/Votes/Details.cshtml: the else-if on vote.CanCastBallot repeats the if before it, so its inline ballot form never renders. Remove the branch, and whatever only it used. Found by the freshness sweep."
-    review: light
+inbox: []

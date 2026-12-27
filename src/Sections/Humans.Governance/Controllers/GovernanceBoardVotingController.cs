@@ -97,7 +97,7 @@ internal sealed class GovernanceBoardVotingController(
         }
 
         var result = await applicationDecisionService.CastBoardVoteAsync(
-            applicationId, CurrentUserId, vote, note);
+            applicationId, vote, note);
 
         if (!result.Success)
         {
@@ -143,11 +143,9 @@ internal sealed class GovernanceBoardVotingController(
 
         var result = model.Approved
             ? await applicationDecisionService.ApproveAsync(
-                model.ApplicationId, CurrentUserId,
-                model.DecisionNote, meetingDate.Value)
+                model.ApplicationId, model.DecisionNote, meetingDate.Value)
             : await applicationDecisionService.RejectAsync(
-                model.ApplicationId, CurrentUserId,
-                model.DecisionNote ?? string.Empty, meetingDate.Value);
+                model.ApplicationId, model.DecisionNote ?? string.Empty, meetingDate.Value);
 
         if (!result.Success)
         {

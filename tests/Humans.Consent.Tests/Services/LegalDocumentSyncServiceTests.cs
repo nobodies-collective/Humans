@@ -1,6 +1,7 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Demo;
+using Humans.Base.Interfaces;
 using Humans.Consent.Services.Demo;
 using Humans.Consent.Jobs;
 using System.Globalization;
@@ -27,6 +28,7 @@ using NSubstitute;
 using Humans.Base.Configuration;
 using Humans.Teams.Contracts;
 using Humans.Consent.Services;
+using Humans.LLMs.Contracts;
 using Humans.Consent.Domain;
 using Humans.Consent.Data;
 using Humans.Email.Contracts;
@@ -146,7 +148,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         roles.IsUserAdminAsync(ambient, Arg.Any<CancellationToken>()).Returns(true);
         _userService.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => UserFixtures.MakeUserInfo(call.Arg<Guid>()));
-        var caller = new ConsentCaller(new FakeCurrentUserContext().AsUser(ambient), _userService, roles);
+        var caller = new ConsentCaller(new FakeCurrentUserContext().AsUser(ambient), roles);
 
         await FluentActions.Awaiting(() => DemoStory(caller).TellAsync(DemoWorld(Guid.NewGuid(), interrupt: false), CancellationToken.None))
             .Should().ThrowAsync<AccessDeniedException>();
@@ -158,7 +160,12 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
 
     private ConsentDemoStory DemoStory(ConsentCaller caller) => new(new LegalDocumentSyncService(
         _repository, _gitHub, Notifier, _teamService, _userService, caller, _cache, _audit,
-        Options.Create(new GitHubSettings()), Clock, NullLogger<LegalDocumentSyncService>.Instance));
+        Options.Create(new GitHubSettings()), Clock, NullLogger<LegalDocumentSyncService>.Instance),
+        new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock),
+        new NameCheckService(new NameCheckRepository(LegalDbFactory), _userService,
+            new HoldListService(new HoldNameRepository(LegalDbFactory), caller, _audit, _userService, Clock),
+            Substitute.For<ILLMsService>(), _audit, caller, Substitute.For<ICronRunNow>(), Clock, NullLogger<NameCheckService>.Instance),
+        _userService);
 
     private IDemoWorld DemoWorld(Guid plannedId, bool interrupt)
     {

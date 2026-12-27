@@ -60,7 +60,7 @@ public class HasTicketAudienceTests
             BuyerEmail: null,
             TotalAmount: 0m,
             PaymentStatus: TicketPaymentStatus.Paid,
-            VendorEventId: "ev_test",
+            EventSettingsId: null,
             PurchasedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
             MatchedUserId: null,
             IsCurrentEvent: true,

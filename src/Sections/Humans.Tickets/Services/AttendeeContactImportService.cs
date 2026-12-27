@@ -192,13 +192,14 @@ internal sealed class AttendeeContactImportService(
 
             case AttendeeImportOutcome.DeleteUnverifiedThenCreate:
             case AttendeeImportOutcome.CreateNewUser:
+                // No display name: the ticket holds a legal name, and it would become the public burner name.
                 var replacing = decision.Outcome == AttendeeImportOutcome.DeleteUnverifiedThenCreate;
                 var provisioned = replacing
                     ? await provisioning.ReplaceUnverifiedEmailAsync(
                         decision.UnverifiedRowUserId!.Value, decision.UnverifiedEmailIdToDelete!.Value,
-                        decision.Email!, decision.AttendeeName, ContactSource.TicketTailor, ct)
+                        decision.Email!, displayName: null, ContactSource.TicketTailor, ct)
                     : await provisioning.FindOrCreateUserByEmailAsync(
-                        decision.Email!, decision.AttendeeName, ContactSource.TicketTailor, ct);
+                        decision.Email!, displayName: null, ContactSource.TicketTailor, ct);
                 if (provisioned.UserId is not { } userId)
                 {
                     state.Erased++;

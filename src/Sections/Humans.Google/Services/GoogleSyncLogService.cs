@@ -3,6 +3,7 @@ using Humans.Base.Enums;
 using Humans.Base.Extensions;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Domain;
+using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -12,7 +13,9 @@ namespace Humans.Google.Services;
 /// <summary>Write and read sides of <c>google_sync_log_entries</c>, its GDPR paths and its retention cleanup.</summary>
 internal sealed class GoogleSyncLogService(
     IGoogleSyncLogRepository repo,
+    IGoogleSyncOutboxRepository outbox,
     ITeamResourceManagement teamResourceService,
+    ITeamService teamService,
     IUserService userService,
     IServiceProvider serviceProvider,
     IClock clock,
@@ -20,6 +23,7 @@ internal sealed class GoogleSyncLogService(
     : IGoogleSyncLogService, IGoogleSyncLogViewer, IUserDataContributor, IRetentionPeriodContributor
 {
     internal const string GoogleSyncLog = "GoogleSyncLog";
+    internal const string GoogleSyncQueue = "GoogleSyncQueue";
     private const int MaxRecentRows = 500;
 
     public async Task LogAsync(
@@ -100,12 +104,13 @@ internal sealed class GoogleSyncLogService(
         return await ToViewsAsync(entries, ct);
     }
 
-    /// <summary>GDPR Article 15 slice — every sync row attributed to this human, uncapped.</summary>
+    /// <summary>GDPR Article 15 slices: every sync row and queued sync event about this human, uncapped.</summary>
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
-        var entries = await repo.GetAllByUserIdsContributorAsync(
-            await UserIdsWithMergedSourcesAsync(userId, ct), ct);
-        var views = await ToViewsAsync(entries, ct);
+        var userIds = await UserIdsWithMergedSourcesAsync(userId, ct);
+        var views = await ToViewsAsync(await repo.GetAllByUserIdsContributorAsync(userIds, ct), ct);
+        var queued = await outbox.GetByUserIdsAsync(userIds, ct);
+        var teams = await teamService.GetTeamsAsync(ct);
         return [new UserDataSlice(GoogleSyncLog, views.Select(view => new
         {
             view.Action,
@@ -117,6 +122,16 @@ internal sealed class GoogleSyncLogService(
             view.Source,
             view.Success,
             view.ErrorMessage,
+        }).ToList()),
+        new UserDataSlice(GoogleSyncQueue, queued.Select(e => new
+        {
+            Action = e.EventType,
+            OccurredAt = e.OccurredAt.ToIso8601(),
+            TeamName = teams.GetValueOrDefault(e.TeamId)?.Name,
+            ProcessedAt = e.ProcessedAt.ToIso8601(),
+            e.RetryCount,
+            e.FailedPermanently,
+            ErrorMessage = e.LastError,
         }).ToList())];
     }
 
@@ -124,13 +139,14 @@ internal sealed class GoogleSyncLogService(
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [GoogleSyncLog] = null,
+            [GoogleSyncQueue] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     /// <summary>
     /// GDPR Article 17. Suspends every verified Workspace mailbox first (the processor holds their mail), because that
-    /// needs the addresses Users is about to drop; then drops every sync-log row naming them.
+    /// needs the addresses Users is about to drop; then drops every sync-log row and queued sync event naming them.
     /// </summary>
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -166,6 +182,7 @@ internal sealed class GoogleSyncLogService(
         // This id only, unlike the export: AccountDeletionService calls every contributor once per archived id, so
         // fanning out would resolve a tombstone forward and purge the living survivor's trail.
         await repo.DeleteByUserIdsAsync([userId], ct);
+        await outbox.DeleteForUserAsync(userId, ct);
     }
 
     public string Label => "Google sync log entries";

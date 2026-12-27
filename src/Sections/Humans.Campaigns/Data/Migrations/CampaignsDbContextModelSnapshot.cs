@@ -18,12 +18,12 @@ namespace Humans.Campaigns.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Humans.Domain.Entities.Campaign", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.Campaign", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -67,7 +67,7 @@ namespace Humans.Campaigns.Data.Migrations
                     b.ToTable("campaigns", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Domain.Entities.CampaignCode", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.CampaignCode", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -87,6 +87,9 @@ namespace Humans.Campaigns.Data.Migrations
                     b.Property<Instant>("ImportedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Instant?>("SpentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CampaignId", "Code")
@@ -95,7 +98,7 @@ namespace Humans.Campaigns.Data.Migrations
                     b.ToTable("campaign_codes", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Domain.Entities.CampaignGrant", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.CampaignGrant", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -136,9 +139,9 @@ namespace Humans.Campaigns.Data.Migrations
                     b.ToTable("campaign_grants", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Domain.Entities.CampaignCode", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.CampaignCode", b =>
                 {
-                    b.HasOne("Humans.Domain.Entities.Campaign", "Campaign")
+                    b.HasOne("Humans.Campaigns.Domain.Campaign", "Campaign")
                         .WithMany("Codes")
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -147,15 +150,15 @@ namespace Humans.Campaigns.Data.Migrations
                     b.Navigation("Campaign");
                 });
 
-            modelBuilder.Entity("Humans.Domain.Entities.CampaignGrant", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.CampaignGrant", b =>
                 {
-                    b.HasOne("Humans.Domain.Entities.CampaignCode", "Code")
+                    b.HasOne("Humans.Campaigns.Domain.CampaignCode", "Code")
                         .WithOne("Grant")
-                        .HasForeignKey("Humans.Domain.Entities.CampaignGrant", "CampaignCodeId")
+                        .HasForeignKey("Humans.Campaigns.Domain.CampaignGrant", "CampaignCodeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Humans.Domain.Entities.Campaign", "Campaign")
+                    b.HasOne("Humans.Campaigns.Domain.Campaign", "Campaign")
                         .WithMany("Grants")
                         .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -166,14 +169,14 @@ namespace Humans.Campaigns.Data.Migrations
                     b.Navigation("Code");
                 });
 
-            modelBuilder.Entity("Humans.Domain.Entities.Campaign", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.Campaign", b =>
                 {
                     b.Navigation("Codes");
 
                     b.Navigation("Grants");
                 });
 
-            modelBuilder.Entity("Humans.Domain.Entities.CampaignCode", b =>
+            modelBuilder.Entity("Humans.Campaigns.Domain.CampaignCode", b =>
                 {
                     b.Navigation("Grant");
                 });

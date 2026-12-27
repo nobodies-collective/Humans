@@ -9,13 +9,7 @@ internal sealed class RideshareTrip
 
     public Guid UserId { get; set; }
 
-    /// <summary>The year of the event at creation.</summary>
-    public int Year { get; set; }
-
-    /// <summary>
-    /// The event this row belongs to. Legacy orphan rows may remain null and are excluded from event boards.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    public Guid EventSettingsId { get; set; }
 
     public RideshareDirection Direction { get; set; }
 

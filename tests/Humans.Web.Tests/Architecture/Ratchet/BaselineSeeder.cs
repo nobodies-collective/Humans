@@ -1,5 +1,3 @@
-using Humans.Web.Tests.Architecture.Rules;
-
 namespace Humans.Web.Tests.Architecture.Ratchet;
 
 /// <summary>
@@ -18,12 +16,6 @@ public class BaselineSeeder
 
         // NoDestructiveMigrationOps is not seeded: its baseline is a hand-maintained approval ledger, and a reseed would
         // wipe the Approval:/Evidence: notes. Edit that file by hand.
-
-        WriteBaseline(
-            repoRoot,
-            "tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt",
-            DisplaySortInControllersRule.Scan(repoRoot),
-            "display sort belongs in controllers (docs/architecture/design-rules.md#controllers-services-and-urls)");
 
         WriteBaseline(
             repoRoot,

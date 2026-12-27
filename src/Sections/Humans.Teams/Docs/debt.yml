@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 19
-inbox:
-  - added: 2026-12-23
-    id: TEAMS-18
-    what: "Section.cs access matrix (shown in help and to the Assistant) allows TeamsAdmin to Manage roles, but RoleService.CanManageAsync admits only Admin, RolesAdmin and the coordinators, so the cell should be Denied. Found by the freshness sweep."
-    review: light
+inbox: []

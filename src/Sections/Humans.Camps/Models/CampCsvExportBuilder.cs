@@ -12,7 +12,7 @@ internal sealed class CampCsvExportBuilder(
     public async Task<CampCsvExport> BuildAsync(Guid actorUserId, CancellationToken ct = default)
     {
         var settings = await campService.GetSettingsAsync(ct);
-        var year = settings.ActiveEvent?.Year ?? settings.PublicYear;
+        var eventName = settings.ActiveEvent?.EventName ?? "no active event";
         var camps = settings.ActiveEventSettingsId is { } activeEventId
             ? await campService.GetCampsForEventAsync(activeEventId, ct)
             : [];
@@ -65,7 +65,7 @@ internal sealed class CampCsvExportBuilder(
         });
 
         await audit.LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for {year}: {rowCount} rows", actorUserId);
-        return new CampCsvExport(bytes, "text/csv", $"barrios-{year}.csv");
+            $"Camp contact and lead list exported for {eventName}: {rowCount} rows", actorUserId);
+        return new CampCsvExport(bytes, "text/csv", $"barrios-{SlugHelper.GenerateSlug(eventName)}.csv");
     }
 }

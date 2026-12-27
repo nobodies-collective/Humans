@@ -199,7 +199,7 @@ public sealed class Section :
         ]),
     ];
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [RegistrationInfoHandover.Handover];
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [RegistrationInfoHandover.Handover, EventIdsHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

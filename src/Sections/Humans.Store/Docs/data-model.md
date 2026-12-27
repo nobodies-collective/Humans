@@ -19,8 +19,7 @@ Ids of camp seasons, teams, events and members are scalar: no foreign key, no na
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Year | int | The event's year, kept for the accounting reads |
-| EventSettingsId | Guid? | The event whose catalog this is. Null only on old rows of a year that had no event |
+| EventSettingsId | Guid | The event whose catalog this is |
 | Name | string(200) | |
 | Description | string(2000) | Markdown |
 | UnitPriceEur | numeric(12,2) | Without VAT |
@@ -33,7 +32,7 @@ Ids of camp seasons, teams, events and members are scalar: no foreign key, no na
 | IsActive | bool | |
 | CreatedAt / UpdatedAt | Instant | |
 
-**Indexes:** `(Year, IsActive)`, `(EventSettingsId, IsActive)`.
+**Indexes:** `(EventSettingsId, IsActive)`.
 
 ## Order
 
@@ -44,8 +43,7 @@ Ids of camp seasons, teams, events and members are scalar: no foreign key, no na
 | Id | Guid | PK |
 | CampSeasonId | Guid? | Set on camp orders |
 | TeamId | Guid? | Set on department orders |
-| Year | int | The event's year, for the accounting reads. `0` on legacy rows until repaired |
-| EventSettingsId | Guid? | Null only on legacy rows |
+| EventSettingsId | Guid | The event the order is for |
 | Label | string(100)? | Column without a property; nothing uses it |
 | State | OrderState (int) | The column every reader uses |
 | StateName | OrderState? (string) | String copy of `State`, written with it; null on rows not changed since it was added |

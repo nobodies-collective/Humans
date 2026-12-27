@@ -5,14 +5,13 @@ using Humans.Base.Interfaces;
 using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Models;
-using Humans.Users.Contracts;
 using NodaTime;
 
 namespace Humans.Cron.Services;
 
 internal sealed class CronService(
     ICronRepository repo, CronJobs jobs, CronRunner runner, IAuditLogService audit, IClock clock, IOrgTimeZone orgTimeZone,
-    ICurrentUserContext caller, IUserService users, ISystemRoleService roles)
+    ICurrentUserContext caller, ISystemRoleService roles)
     : ICronService
 {
     /// <summary>Peter, 2026-12-02: enough to see a pattern, short enough that the table stays small.</summary>
@@ -32,21 +31,20 @@ internal sealed class CronService(
 
     public async Task<RunNowResult> RunNowAsync(string jobId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAdminAsync(ct);
+        await RequireAdminAsync(ct);
         if (jobs.FindRunnable(jobId) is not { IsRecurring: true } job)
             return RunNowResult.NotFound;
         if (runner.TryStart(job, CronRunTrigger.RunNow) is not { } runId)
             return RunNowResult.AlreadyRunning;
 
-        await audit.LogAsync(CronAuditActions.CronJobRunByHand, "CronRun", runId, $"Ran {job.Id} by hand", actorUserId);
+        await audit.LogAsync(CronAuditActions.CronJobRunByHand, "CronRun", runId, $"Ran {job.Id} by hand");
         return RunNowResult.Started;
     }
 
-    /// <summary>The signed-in Admin, checked on the survivor of a merged-away cookie.</summary>
+    /// <summary>The signed-in Admin.</summary>
     private async Task<Guid> RequireAdminAsync(CancellationToken ct)
     {
         var userId = caller.RequireUserId();
-        userId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;

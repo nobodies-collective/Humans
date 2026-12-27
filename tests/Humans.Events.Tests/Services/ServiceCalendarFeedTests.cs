@@ -1,3 +1,5 @@
+using Humans.Base.Models;
+using Microsoft.Extensions.Configuration;
 using Humans.Base.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -35,7 +37,7 @@ public class EventServiceCalendarFeedTests
 
     public EventServiceCalendarFeedTests()
     {
-        _service = new EventService(_repo, _burnSettings, Substitute.For<IUserService>(), Substitute.For<ICampService>(), Substitute.For<IAuditLogService>(), Substitute.For<IEmailService>(), new EventsEmails(_localizer, NullLogger<EventsEmails>.Instance), new FakeClock(FixedNow), new EventsCaller(new FakeCurrentUserContext(), Substitute.For<ISystemRoleService>(), Substitute.For<IUserService>()), NullLogger<EventService>.Instance, _localizer);
+        _service = new EventService(_repo, _burnSettings, Substitute.For<IUserService>(), Substitute.For<ICampService>(), Substitute.For<IAuditLogService>(), Substitute.For<IEmailService>(), new EventsEmails(_localizer, NullLogger<EventsEmails>.Instance), new FakeClock(FixedNow), new EventsCaller(new FakeCurrentUserContext(), Substitute.For<ISystemRoleService>()), new ConfigurationBuilder().Build(), NullLogger<EventService>.Instance, _localizer);
         // Default: no guide settings → no recurrence expansion context.
         _repo.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns((EventGuideSettings?)null);
@@ -87,8 +89,7 @@ public class EventServiceCalendarFeedTests
         {
             Id = Guid.NewGuid(),
             EventSettingsId = _eventEditionId,
-            SubmissionOpenAt = FixedNow,
-            SubmissionCloseAt = FixedNow,
+            SubmissionWindow = new OpenWindow(FixedNow, FixedNow),
             GuidePublishAt = FixedNow,
             MaxPrintSlots = 3,
             CreatedAt = FixedNow,

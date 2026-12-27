@@ -57,7 +57,7 @@ Repositories: `ITicketRepository`, `ITicketTransferRepository`, `IEventParticipa
 | EventParticipations (`ticket_event_participations`) | R (merge-aware member history and all participation snapshots; uncached) |
 | TicketSyncStates | R (archived dashboard timestamp) |
 | TicketSettings | R/W (post-event hold days) |
-| TicketTransferRequests | R/W (R: approved transfers joined into the orders projection — void attendees carry recipient/decided-at; W: GDPR erasure scrubs receiver name/email + free-text reason/notes, via `ITicketTransferRepository.ErasePiiForUserAsync`. Account merge reassigns sender and receiver.) |
+| TicketTransferRequests | R/W (R: approved transfers joined into the orders projection — void attendees carry recipient/decided-at; W: GDPR erasure scrubs receiver name/email + free-text reason, via `ITicketTransferRepository.ErasePiiForUserAsync`. Account merge reassigns sender and receiver.) |
 
 The inner service holds no cache — invalidation methods are no-ops on the
 inner; `CachingTicketQueryService` intercepts. Cross-section calls via
@@ -289,3 +289,15 @@ writes, no cross-section service calls, no cache.
 `ticket_checkout_orders`, `ticket_checkout_refunds`, `ticket_checkout_order_events` (append-only), `ticket_checkout_tickets`, `ticket_resale_offers`, `ticket_companion_requests`. Updates load the
 tracked row and copy values in, because the jsonb owned lists cannot be attached detached. `TryClaimPaidAsync` is a conditional `ExecuteUpdate`, and `AddTicketsAsync` returns false on the (`OrderId`, `LineIndex`) unique violation, so concurrent fulfilment issues once. `TicketCheckoutService` is its only writer; `TicketReconService` and `TicketGateLookup` read it. Delivery and the donor list read through `ITicketCheckoutService`. Holder lookups load the
 whole orders table and filter the jsonb lines in memory.
+
+### TicketForecastService (Scoped, `Services/Forecast/`)
+
+Repository: `ITicketForecastRepository` (Singleton), which only this service uses.
+
+| Table | R/W |
+|-------|-----|
+| ticket_forecasts | R/W |
+| ticket_forecast_snapshots | R/W |
+
+Reads ticketing settings and tickets through `ITicketCheckoutService` and events through `ISettingsService`. The range
+comes from the registered `ITicketForecastModel`. No cache.

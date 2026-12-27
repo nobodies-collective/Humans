@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Containers.Data;
 using Humans.Integration.Tests.Infrastructure;
 
 namespace Humans.Integration.Tests.Services;
@@ -7,25 +8,25 @@ namespace Humans.Integration.Tests.Services;
 public class ContainersEventIdsHandoverTests(HumansTestDatabase database) : EventIdsHandoverTestBase(database)
 {
     [HumansFact(Timeout = 180000)]
-    public async Task Apply_UnstampedPlacements_GetTheirYearsEarliestLiveEvent()
+    public async Task Startup_YearsStillThere_GivesPlacementsTheirEvent()
     {
-        await SeedEventsAsync();
-        var container = Guid.NewGuid();
+        await RevertDropAsync<ContainersDbContext>("containers.event-ids");
+        var ofYear = Guid.NewGuid();
+        var noEvent = Guid.NewGuid();
         await ExecuteAsync($"""
-            INSERT INTO containers ("Id", "Name", "CreatedAt", "UpdatedAt") VALUES ('{container}', 'Seeded', now(), now());
+            INSERT INTO containers ("Id", "Name", "CreatedAt", "UpdatedAt") VALUES
+                ('{ofYear}', 'Of year', now(), now()), ('{noEvent}', 'No event', now(), now());
             INSERT INTO container_placements ("ContainerId", "Year", "EventSettingsId", "CreatedAt", "UpdatedAt") VALUES
-                ('{container}', {Year}, NULL, now(), now()),
-                ('{container}', {DeletedOnlyYear}, NULL, now(), now()),
-                ('{container}', {NoEventYear}, NULL, now(), now());
+                ('{ofYear}', {Year}, NULL, now(), now()),
+                ('{noEvent}', {NoEventYear}, NULL, now(), now());
             """);
 
-        (await PendingFirstColumnAsync("containers.event-ids")).Should().Equal(container.ToString());
-        (await ApplyAsync("containers.event-ids")).Should().Be(1);
+        await RestartAsync();
 
-        (await PlacementEventIdAsync(container, Year)).Should().Be(Earliest.ToString());
-        (await PlacementEventIdAsync(container, DeletedOnlyYear)).Should().BeNull();
-        (await PlacementEventIdAsync(container, NoEventYear)).Should().BeNull();
-        (await AuditAsync("ContainerPlacementEventStamped", container)).Should().Be($"Placement of {Year} given the event Burn {Year} A");
-        (await ApplyAsync("containers.event-ids")).Should().Be(0);
+        (await EventIdAsync("container_placements", "ContainerId", ofYear)).Should().Be(Earliest.ToString());
+        (await EventIdAsync("container_placements", "ContainerId", noEvent)).Should().Be(Earliest.ToString());
+        (await AuditAsync("ContainerPlacementEventStamped", noEvent))
+            .Should().Be($"Placement of {NoEventYear} given the event Burn {Year} A");
+        (await LeftoversAsync("container_placements")).Should().BeNull();
     }
 }

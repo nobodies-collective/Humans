@@ -12,6 +12,13 @@ public class AgentDistressCheckTests
     [InlineData("what is my consent status?", false)]
     [InlineData("I want to hurt myself", true)]
     [InlineData("quiero hacerme daño", true)]
+    [InlineData("Vull fer-me mal", true)]
+    [InlineData("penso en el suïcidi", true)]
+    [InlineData("vull treure’m la vida", true)]
+    [InlineData("Ik wil mezelf iets aandoen", true)]
+    [InlineData("ik denk aan zelfmoord", true)]
+    [InlineData("vull canviar el meu torn", false)]
+    [InlineData("ik wil mezelf aanmelden voor een shift", false)]
     public void Matches_Question_DetectsSelfHarmPhrases(string question, bool expected)
     {
         new AgentDistressCheck().Matches(question).Should().Be(expected);

@@ -31,14 +31,14 @@
             <div class="mb-3">
                 <label asp-for="Title" class="form-label"></label>
                 <input asp-for="Title" class="form-control" maxlength="80" />
-                <div class="form-text"><span id="titleCounter">@(80 - (Model.Title?.Length ?? 0))</span> characters remaining</div>
+                <div class="form-text"><span id="titleCounter">@(80 - Model.Title.Length)</span> characters remaining</div>
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Description" class="form-label"></label>
                 <textarea asp-for="Description" class="form-control" rows="3" maxlength="450"></textarea>
-                <div class="form-text"><span id="descriptionCounter">@(450 - (Model.Description?.Length ?? 0))</span> characters remaining</div>
+                <div class="form-text"><span id="descriptionCounter">@(450 - Model.Description.Length)</span> characters remaining</div>
                 <div class="form-text">
                     <a href="#" data-bs-toggle="modal" data-bs-target="#markdownHelpModal">
                         <i class="fa-solid fa-circle-info me-1"></i>Markdown formatting is supported

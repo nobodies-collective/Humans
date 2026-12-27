@@ -73,6 +73,7 @@ public sealed class Section :
         services.AddSingleton<IGovernanceService>(sp => sp.GetRequiredService<CachingGovernanceService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingGovernanceService>());
 
+        services.AddScoped<GovernanceCaller>();
         services.AddScoped<ApplicationDecisionService>();
         services.AddKeyedScoped<IGovernanceManagement>(CachingGovernanceManagement.InnerServiceKey,
             (sp, _) => sp.GetRequiredService<ApplicationDecisionService>());

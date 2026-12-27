@@ -374,6 +374,25 @@ public sealed class TicketDeliveryServiceTests
     }
 
     [HumansFact]
+    public async Task SendDueJoinInvitationsAsync_OneFails_SendsTheRest()
+    {
+        var failing = Ticket(PartnerId, "Ben Partner", "ben@example.com");
+        var next = Ticket(PartnerId, "Ben Partner", "ben@example.com");
+        Tickets(failing, next);
+        _checkout.GetJoinInvitationsDueAsync(Arg.Any<CancellationToken>()).Returns([failing, next]);
+        _email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException(new InvalidOperationException("The outbox is unavailable.")), _ => Task.CompletedTask);
+
+        await FluentActions.Awaiting(() => Create().SendDueJoinInvitationsAsync())
+            .Should().ThrowAsync<InvalidOperationException>("Cron must show the run red");
+
+        await _checkout.Received(1).SetJoinInvitationDueAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == next.Id), null, Arg.Any<CancellationToken>());
+        await _checkout.DidNotReceive().SetJoinInvitationDueAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(failing.Id)), Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
     public async Task JoinInvitation_UnavailableHolder_SkipsStoredAddress()
     {
         var ticket = Ticket(PartnerId, "Ben Partner", "snapshot@example.com");

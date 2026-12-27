@@ -75,8 +75,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var budgetYear = new BudgetYear
         {
             Id = draft.Id,
-            Year = draft.Year,
-            Name = draft.Name,
+            EventSettingsId = draft.Event.Id,
             Status = BudgetYearStatus.Draft,
             CreatedAt = draft.Now,
             UpdatedAt = draft.Now,
@@ -138,16 +137,14 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         AddDefaultTicketingCategories(ctx, ticketingGroup.Id, draft.Now);
 
         changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-            $"Created budget year '{draft.Name}' ({draft.Year})"));
+            $"Created budget year '{draft.Event.Name}'"));
 
         await ctx.SaveChangesAsync(ct);
     }
 
     public async Task<BudgetYearMutationResult> UpdateYearAsync(
         Guid yearId,
-        string year,
-        string name,
-        string? platformEventId,
+        BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -161,25 +158,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (budgetYear.Status == BudgetYearStatus.Closed)
             return new("Cannot modify a closed budget year.");
 
-        if (!string.Equals(budgetYear.Year, year, StringComparison.Ordinal))
+        if (budgetYear.EventSettingsId != yearEvent.Id)
         {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.Year), budgetYear.Year, year);
-            budgetYear.Year = year;
-        }
-
-        if (!string.Equals(budgetYear.Name, name, StringComparison.Ordinal))
-        {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.Name), budgetYear.Name, name);
-            budgetYear.Name = name;
-        }
-
-        if (!string.Equals(budgetYear.PlatformEventId, platformEventId, StringComparison.Ordinal))
-        {
-            AddFieldAudit(changes, budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
-                nameof(BudgetYear.PlatformEventId), budgetYear.PlatformEventId, platformEventId);
-            budgetYear.PlatformEventId = platformEventId;
+            changes.Add(new BudgetAuditEntry(budgetYear.Id, nameof(BudgetYear), budgetYear.Id,
+                $"Linked budget year to {yearEvent.Name}"));
+            budgetYear.EventSettingsId = yearEvent.Id;
         }
 
         budgetYear.UpdatedAt = now;
@@ -233,6 +216,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
     public async Task<BudgetYearMutationResult> ArchiveYearAsync(
         Guid yearId,
+        string name,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -252,7 +236,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         year.UpdatedAt = now;
 
         changes.Add(new BudgetAuditEntry(year.Id, nameof(BudgetYear), year.Id,
-            $"Archived budget year '{year.Name}' ({year.Year})"));
+            $"Archived budget year '{name}'"));
 
         await ctx.SaveChangesAsync(ct);
         return new();
@@ -544,14 +528,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
-        if (category is null)
+        if (await LoadWritableCategoryAsync(ctx, categoryId, ct) is not { } target)
             return false;
-
-        var budgetYearId = category.BudgetGroup!.BudgetYearId;
-        await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
+        var (category, budgetYearId) = target;
 
         if (!string.Equals(category.Name, name, StringComparison.Ordinal))
         {
@@ -591,14 +570,9 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
-        if (category is null)
+        if (await LoadWritableCategoryAsync(ctx, categoryId, ct) is not { } target)
             return false;
-
-        var budgetYearId = category.BudgetGroup!.BudgetYearId;
-        await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
+        var (category, budgetYearId) = target;
 
         changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetCategory), category.Id,
             $"Deleted budget category '{category.Name}'"));
@@ -627,13 +601,8 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        var category = await ctx.BudgetCategories
-            .Include(c => c.BudgetGroup)
-            .FirstOrDefaultAsync(c => c.Id == draft.BudgetCategoryId, ct)
+        var (_, budgetYearId) = await LoadWritableCategoryAsync(ctx, draft.BudgetCategoryId, ct)
             ?? throw new InvalidOperationException($"Budget category {draft.BudgetCategoryId} not found");
-
-        var budgetYearId = category.BudgetGroup!.BudgetYearId;
-        await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
         var maxSortOrder = await ctx.BudgetLineItems
             .Where(li => li.BudgetCategoryId == draft.BudgetCategoryId)
@@ -952,6 +921,19 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 UpdatedAt = now,
             });
         }
+    }
+
+    private static async Task<(BudgetCategory Category, Guid YearId)?> LoadWritableCategoryAsync(
+        BudgetDbContext ctx, Guid categoryId, CancellationToken ct)
+    {
+        var category = await ctx.BudgetCategories.Include(c => c.BudgetGroup)
+            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
+        if (category is null)
+            return null;
+
+        var yearId = category.BudgetGroup!.BudgetYearId;
+        await EnsureYearNotClosedAsync(ctx, yearId, ct);
+        return (category, yearId);
     }
 
     private static async Task EnsureYearNotClosedAsync(

@@ -6,7 +6,6 @@ using Humans.Expenses.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Preapprovals.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 
 namespace Humans.Expenses.Services;
 
@@ -16,34 +15,30 @@ namespace Humans.Expenses.Services;
 /// </summary>
 internal sealed class ExpenseCaller(
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles,
     IBudgetService budgetService,
     IPermissionService permissions,
     IPreapprovalService preapprovals)
 {
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public async Task<Guid?> GetUserIdAsync(CancellationToken ct = default) =>
-        caller.UserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
+    public Guid? UserId => caller.UserId;
 
-    public async Task<Guid> RequireUserIdAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
+    public Guid RequireUserId() => caller.RequireUserId();
 
     /// <summary>Admin or Finance Admin.</summary>
     public async Task<bool> IsFinanceAdminAsync(CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && await ExpenseReportService.IsFinanceAdminAsync(roles, userId, ct);
+        caller.UserId is { } userId && await ExpenseReportService.IsFinanceAdminAsync(roles, userId, ct);
 
     /// <summary>The caller, when the operation is open to them. A missing report passes, for the command to refuse.</summary>
     public async Task<Guid> RequireAsync(ExpenseReportDto? report, ExpenseReportOperation op, CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(ct);
+        var userId = caller.RequireUserId();
         if (report is not null && !await AllowsAsync(userId, report, op, ct))
             throw new AccessDeniedException($"The caller may not {op} this expense report.");
         return userId;
     }
 
     public async Task<bool> CanAsync(ExpenseReportDto report, ExpenseReportOperation op, CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && await AllowsAsync(userId, report, op, ct);
+        caller.UserId is { } userId && await AllowsAsync(userId, report, op, ct);
 
     private async Task<bool> AllowsAsync(
         Guid userId, ExpenseReportDto report, ExpenseReportOperation op, CancellationToken ct)

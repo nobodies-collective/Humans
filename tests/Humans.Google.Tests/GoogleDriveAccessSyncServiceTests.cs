@@ -6,8 +6,11 @@ using NodaTime.Testing;
 using AwesomeAssertions;
 using Humans.Users.Contracts;
 using Humans.Google.Services;
+using Humans.Base.Configuration;
 using Humans.Base.Enums;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
 using Humans.Google.Services.Workspace;
@@ -128,6 +131,31 @@ public sealed class GoogleDriveAccessSyncServiceTests
 
         result.ErrorCount.Should().Be(1);
         _rejectedFolders.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ReconcileAll_ClientWithoutKey_RemovesNobody()
+    {
+        var resource = new TeamGoogleResource
+        {
+            Id = Guid.NewGuid(),
+            GoogleId = "folder-1",
+            ResourceType = GoogleResourceType.DriveFolder,
+        };
+        _resources.GetActiveByResourceTypeAsync(GoogleResourceType.DriveFolder, Arg.Any<CancellationToken>())
+            .Returns([resource]);
+        var keyless = new GoogleDrivePermissionsClient(
+            Options.Create(new GoogleWorkspaceSettings()), NullLogger<GoogleDrivePermissionsClient>.Instance);
+        _drivePermissions.ListPermissionsAsync("folder-1", Arg.Any<CancellationToken>())
+            .Returns(_ => keyless.ListPermissionsAsync("folder-1"));
+
+        var result = await CreateService(new StaticSource("folder-1")).ReconcileAllAsync(SyncAction.Execute);
+
+        result.Diffs.Should().ContainSingle().Which.ErrorMessage.Should().Contain("GoogleWorkspace:ServiceAccountKeyJson");
+        DriveWrites().Should().OnlyContain(c =>
+            c.GetMethodInfo().Name == nameof(IGoogleDrivePermissionsClient.ListPermissionsAsync));
+        await _resources.DidNotReceiveWithAnyArgs().MarkSyncedManyAsync(default!, default, default);
+        _removalNotifications.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

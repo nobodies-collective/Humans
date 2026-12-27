@@ -3,11 +3,11 @@ using Humans.Email.Contracts;
 using Humans.Email.Models;
 using Humans.Email.Services;
 using Humans.Email.ViewComponents;
+using Humans.Settings.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using NodaTime;
-using NodaTime.Testing;
 using NSubstitute;
 using Xunit;
 
@@ -71,6 +71,10 @@ public class CommunicationPreferencesPanelViewComponentTests
         Item(model, MessageCategory.Marketing).EmailEnabled.Should().BeFalse();
     }
 
+    [HumansFact]
+    public async Task Invoke_ActiveEvent_NamesItOnTicketing() =>
+        (await InvokeWithAsync(prefs: [])).TicketingEventName.Should().Be("Nowhere 2027");
+
     private static CategoryPreferenceItem Item(CommunicationPreferencesViewModel model, MessageCategory category) =>
         model.Categories.Single(c => c.Category == category);
 
@@ -86,8 +90,10 @@ public class CommunicationPreferencesPanelViewComponentTests
             .Returns(Task.FromResult<IReadOnlyCollection<MessageCategory>>(
                 ticketingLocked ? [MessageCategory.Ticketing] : []));
 
-        var sut = new CommunicationPreferencesPanelViewComponent(
-            commPrefs, [preferenceLock], new FakeClock(Instant.FromUtc(2026, 5, 20, 0, 0)))
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetActiveEventSettings().Returns(BurnFixtures.Burn() with { EventName = "Nowhere 2027" });
+
+        var sut = new CommunicationPreferencesPanelViewComponent(commPrefs, [preferenceLock], settings)
         {
             ViewComponentContext = new ViewComponentContext
             {

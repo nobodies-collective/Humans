@@ -60,6 +60,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.MailingList.Controllers.MailingListAdminController"), null, "AdminOnly" },
         { typeof(UsersAdminAccountMergesController), null, "AdminOnly" },
         { typeof(UsersAdminErasedAddressesController), null, "AdminOnly" },
+        { typeof(UsersAdminLegalNamesController), null, "ConsentAdminBoardOrAdmin" },
         { SectionType("Humans.Email.Controllers.EmailController"), null, "AdminOnly" },
         { typeof(AdminController), "Index", "AnyAdminRole" },
         { SectionType("Humans.Audit.Controllers.AuditController"), "Index", "BoardOrAdmin" },
@@ -71,6 +72,7 @@ public class EndpointAuthorizationTests
         { SectionType("Humans.Google.Controllers.GoogleController"), "SyncResults", "AdminOnly" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "CheckGroupSettings", "AdminOnly" },
         { SectionType("Humans.Google.Controllers.GoogleController"), "GroupSettingsResults", "AdminOnly" },
+        { SectionType("Humans.Consent.Controllers.HoldListController"), null, "AdminOnly" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), null, "ReviewQueueAccess" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Clear", "ConsentAdminBoardOrAdmin" },
         { SectionType("Humans.Consent.Controllers.ConsentReviewQueueController"), "Flag", "ConsentAdminBoardOrAdmin" },
@@ -255,6 +257,7 @@ public class EndpointAuthorizationTests
             "FileStatsApiController",
             "DevLoginController",
             "UnsubscribeController",
+            "NewsletterController",
             "TourController",
             "WelcomeController",
             "LegalController",
@@ -323,6 +326,8 @@ public class EndpointAuthorizationTests
             "TicketBuyController.Index",
             "TicketBuyController.Public",
             "TicketBuyController.SendLink",
+            // The attendance forecast shared by link: the predicted range per day, never the tickets sold.
+            "TicketForecastController.Index",
             // What a browser sees at the MCP address: instructions only, no data.
             "BackdoorController.McpAddress",
         };

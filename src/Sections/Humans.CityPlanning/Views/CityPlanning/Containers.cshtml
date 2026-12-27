@@ -39,14 +39,7 @@
 <div class="d-flex align-items-center gap-3 mb-4 p-3 border rounded">
     <div>
         <span class="fw-semibold me-2">@Localizer["CityPlanning_Admin_ContainerPlacement"]:</span>
-        @if (Model.IsContainerPlacementOpen)
-        {
-            <status-badge value="@ContainerPhaseState.Open" text="@Localizer["CityPlanning_StatusOpen"]" />
-        }
-        else
-        {
-            <status-badge value="@ContainerPhaseState.Closed" text="@Localizer["CityPlanning_StatusClosed"]" />
-        }
+        <status-badge value="@(Model.IsContainerPlacementOpen ? OpenState.Open : OpenState.Closed)" />
     </div>
     @* The toggle writes the active event's settings, so other events show the state only. *@
     @if (Model.IsActiveEvent && Model.IsContainerPlacementOpen)

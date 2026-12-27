@@ -34,7 +34,7 @@ public sealed class DemoStoryTests
     private readonly IStripeService _stripe = Substitute.For<IStripeService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     private readonly FakeCurrentUserContext _current = new();
-    private readonly EventSettingsInfo _event = BurnFixtures.Burn(year: 2026);
+    private readonly EventSettingsInfo _event = StoreTestEvents.Active;
     private readonly Guid _actor = Guid.NewGuid();
     private readonly Dictionary<string, Guid> _crowd = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Guid> _madeCamps = new(StringComparer.Ordinal);
@@ -58,7 +58,7 @@ public sealed class DemoStoryTests
             _users.GetUserInfoAsync(lead, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
                 UserFixtures.MakeUserInfo(lead) with { IsFake = true }));
             var campId = Guid.NewGuid();
-            var season = new CampSeasonInfo(Guid.NewGuid(), campId, _event.Year, null, slug, "", "en", [],
+            var season = new CampSeasonInfo(Guid.NewGuid(), campId, null, slug, "", "en", [],
                 default, default, default, default, 1, null, null, null, 0, null, null)
             { EventSettingsId = _event.Id, LeadUserIds = [lead] };
             var camp = new CampInfo(campId, slug, "demo@localhost", "", false, 0, [season]);
@@ -67,7 +67,7 @@ public sealed class DemoStoryTests
             _camps.GetCampSeasonByIdAsync(season.Id, Arg.Any<CancellationToken>()).Returns(season);
         }
         var permissions = Substitute.For<IPermissionService>();
-        var caller = new StoreCaller(_current, _users, _roles, _camps, permissions, _settings, clock);
+        var caller = new StoreCaller(_current, _roles, _camps, permissions, _settings, clock);
         var repository = new Repository(_factory);
         var storeEvents = new StoreEvents(_settings, clock);
         _catalog = new CatalogService(repository, _audit, clock, _holded, storeEvents, caller, NullLogger<CatalogService>.Instance);
@@ -120,7 +120,7 @@ public sealed class DemoStoryTests
         var retainedBalance = (await _orders.GetOrderAsync(orders[1].Id))!.BalanceEur;
         _current.AsUser(Guid.NewGuid());
         var unrelatedId = Guid.NewGuid();
-        db.Orders.Add(new Order { Id = unrelatedId, CampSeasonId = Guid.NewGuid(), Year = _event.Year, EventSettingsId = _event.Id });
+        db.Orders.Add(new Order { Id = unrelatedId, CampSeasonId = Guid.NewGuid(), EventSettingsId = _event.Id });
         await db.SaveChangesAsync();
         await _story.RetireAsync(world, CancellationToken.None);
         await _story.RetireAsync(world, CancellationToken.None);

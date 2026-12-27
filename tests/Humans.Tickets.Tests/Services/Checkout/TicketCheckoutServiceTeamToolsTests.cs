@@ -20,7 +20,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 22500)).Refusal.Should().BeNull();
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 22500, Guid.NewGuid())).Refusal.Should().BeNull();
 
         adult.State.Should().Be(TicketCheckoutTicketState.Void);
         await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.AmountMinor == 22500), Arg.Any<CancellationToken>());
@@ -29,12 +29,60 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
             Arg.Is<string>(d => d.Contains("refunding 225.00", StringComparison.Ordinal)), _adminId, _buyerId, AuditSubjectTypes.User);
     }
 
+    [HumansTheory]
+    [InlineData(RefundState.Succeeded, 5000, true)]
+    [InlineData(RefundState.Failed, 5000, false)]
+    [InlineData(RefundState.Succeeded, 4000, false)]
+    public async Task Void_SameFormAfterRefund_SendsNoSecondRefund(RefundState earlier, long earlierMinor, bool voids)
+    {
+        var adult = await PaidAdultAsync();
+        var form = Guid.NewGuid();
+        await _repo.AddRefundAsync(new TicketCheckoutRefund
+        {
+            Id = form,
+            OrderId = adult.OrderId,
+            AmountMinor = earlierMinor,
+            Reason = "Stopped before the void",
+            State = earlier,
+            CreatedAt = Now,
+        });
+
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Succeeded.Should().Be(voids);
+
+        adult.State.Should().Be(voids ? TicketCheckoutTicketState.Void : TicketCheckoutTicketState.Valid);
+        await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Void_RepeatDeclinedOnResend_KeepsTicket()
+    {
+        var adult = await PaidAdultAsync();
+        var form = Guid.NewGuid();
+        await _repo.AddRefundAsync(new TicketCheckoutRefund
+        {
+            Id = form,
+            OrderId = adult.OrderId,
+            AmountMinor = 5000,
+            Reason = "Never answered",
+            State = RefundState.Pending,
+            CreatedAt = Now,
+        });
+        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+            .Returns(new RefundResult(RefundState.Failed, null, "card expired"));
+
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Double charged", 5000, form)).Refusal
+            .Should().EndWith("Nothing was voided.");
+
+        adult.State.Should().Be(TicketCheckoutTicketState.Valid);
+        await _platform.Received(1).RefundAsync(Arg.Is<RefundRequest>(r => r.RefundId == form), Arg.Any<CancellationToken>());
+    }
+
     [HumansFact]
     public async Task Void_NoRefund_SaysNoMoneyBack()
     {
         var adult = await PaidAdultAsync();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Fraud", 0)).Refusal.Should().BeNull();
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Fraud", 0, Guid.NewGuid())).Refusal.Should().BeNull();
 
         await _platform.DidNotReceive().RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>());
         _repo.Events.Should().Contain(e => e.Kind == TicketCheckoutOrderEventKind.Voided && e.Detail.Contains("no money goes back"));
@@ -47,10 +95,10 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     {
         var adult = await PaidAdultAsync();
 
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Too much", 22501)).Refusal.Should().EndWith("Nothing was voided.");
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Too much", 22501, Guid.NewGuid())).Refusal.Should().EndWith("Nothing was voided.");
         _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.Failed, null, "card expired"));
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Declined", 22500)).Refusal
+        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Declined", 22500, Guid.NewGuid())).Refusal
             .Should().Contain("card expired").And.EndWith("Nothing was voided.");
 
         adult.State.Should().Be(TicketCheckoutTicketState.Valid);
@@ -62,7 +110,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     public async Task Restore_VoidedTicket_IsAudited()
     {
         var adult = await PaidAdultAsync();
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Wrong ticket", 0);
+        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Wrong ticket", 0, Guid.NewGuid());
 
         (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Voided the wrong one")).Refusal.Should().BeNull();
 
@@ -78,7 +126,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
     public async Task Restore_HolderHasOtherTicket_IsRefused()
     {
         var adult = await PaidAdultAsync();
-        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Rebought", 0);
+        await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Rebought", 0, Guid.NewGuid());
         await BuyPaidOrderAsync(Buy(), _buyerId);
 
         (await _service.As(Caller, _adminId).RestoreTicketAsync(adult.Id, "Oops")).Refusal
@@ -349,7 +397,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         var order = await BuyPaidOrderAsync(Buy() with { Children = [new("Kid García", null)] }, _buyerId);
         var child = _repo.Tickets.Single(t => t.Kind == TicketHolderKind.Child);
         await _service.As(Caller, _adminId).CancelEventAsync(_ticketing.Id, "Storm");
-        (await _service.As(Caller, _adminId).VoidTicketAsync(child.Id, "Asked first", 5000)).Refusal.Should().BeNull();
+        (await _service.As(Caller, _adminId).VoidTicketAsync(child.Id, "Asked first", 5000, Guid.NewGuid())).Refusal.Should().BeNull();
 
         await _service.ReconcileOpenOrdersAsync();
         await _service.ReconcileOpenOrdersAsync();
@@ -390,7 +438,7 @@ public sealed class TicketCheckoutServiceTeamToolsTests : CheckoutServiceFixture
         detail.VoidRefundMinor(adult).Should().Be(27500);
         detail.VoidRefundMinor(child).Should().Be(5000);
 
-        await _service.As(Caller, _adminId).RefundAsync(order.Id, 25000, "Partly back");
+        await _service.As(Caller, _adminId).RefundAsync(order.Id, 25000, "Partly back", Guid.NewGuid());
         (await _service.GetOrderDetailAsync(order.Id))!.VoidRefundMinor(adult).Should().Be(2500);
     }
 

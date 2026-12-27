@@ -17,6 +17,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using static Humans.Finance.Services.SepaText;
 using Humans.Base.Interfaces;
+using Humans.Base.Threading;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
 using System.Text;
@@ -1747,6 +1748,10 @@ internal sealed class Service(
     /// bookings of one transfer both post the whole amount.</summary>
     private static readonly SemaphoreSlim BookingGate = new(1, 1);
 
+    /// <summary>Held from the check for an unpaid transfer until the new file is saved, so one form sent twice cannot
+    /// make two files that pay the same debt.</summary>
+    private static readonly TrackedLock PayoutLock = new("Finance.SepaPayout");
+
     /// <summary>Runs that may fail closed on the same undated pending line before the sweep skips it. Every two hours,
     /// that is about six hours before one stuck line stops blocking the whole feed.</summary>
     private const int StuckLineSkipAfterRuns = 3;
@@ -3308,6 +3313,7 @@ internal sealed class Service(
         IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, CancellationToken ct = default)
     {
         var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        using var gate = await PayoutLock.AcquireAsync(logger, ct);
         var (plan, error) = await PlanSepaPayoutAsync(selections, maxPerTransfer, ct);
         if (plan is null) return SepaPayoutResult.Failure(error!);
         var (fileId, now, transfers, _, xml) = plan;
@@ -3327,6 +3333,7 @@ internal sealed class Service(
             Checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(xml))).ToLowerInvariant(),
             Xml = xml,
         }, transfers, ct);
+        gate.Dispose();
 
         // After the save: a rolled-back write must not leave a ghost audit row.
         foreach (var t in transfers)

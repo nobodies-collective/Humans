@@ -253,6 +253,7 @@ public class GuideSegmenterTests
     {
         var guideDir = Path.Combine(LocateRepoRoot(), "docs", "guide");
         var unscoped = new List<string>();
+        var headings = 0;
 
         foreach (var file in Directory.GetFiles(guideDir, "*.md"))
         {
@@ -260,6 +261,7 @@ public class GuideSegmenterTests
 
             foreach (var heading in RoleHeadings(File.ReadAllText(file)))
             {
+                headings++;
                 var owner = document.Segments.FirstOrDefault(s => s.Markdown.Contains(heading, StringComparison.Ordinal));
                 if (owner is null || owner.Role is null)
                 {
@@ -268,6 +270,7 @@ public class GuideSegmenterTests
             }
         }
 
+        headings.Should().BePositive("the guide has role headings; finding none means their format changed");
         unscoped.Should().BeEmpty(
             "an 'As a …' heading the segmenter leaves unscoped is served to every visitor, "
             + "anonymous included — GuideFilter can only drop segments that carry a role");
@@ -444,7 +447,10 @@ public class GuideSegmenterTests
     {
         // The filter selects segments and joins them; if the join is not lossless, a reader who
         // can see everything gets a mangled page. Proven on the whole shipped corpus.
-        foreach (var file in Directory.GetFiles(Path.Combine(LocateRepoRoot(), "docs", "guide"), "*.md"))
+        var files = Directory.GetFiles(Path.Combine(LocateRepoRoot(), "docs", "guide"), "*.md");
+        files.Should().NotBeEmpty("the guide ships from docs/guide; finding no page means it moved");
+
+        foreach (var file in files)
         {
             var markdown = File.ReadAllText(file);
             var rejoined = string.Join('\n',

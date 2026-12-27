@@ -24,7 +24,7 @@ public class MedicalConditionsServiceTests
         _actorId = StubMember(null);
         _caller.AsUser(_actorId);
         _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        _sut = new MedicalConditionsService(_repo, _userService, _audit, new UsersCaller(_caller, _userService, _roles));
+        _sut = new MedicalConditionsService(_repo, _userService, _audit, new UsersCaller(_caller, _roles));
     }
 
     [HumansFact]
@@ -75,25 +75,12 @@ public class MedicalConditionsServiceTests
     }
 
     [HumansFact]
-    public async Task Reveal_MergedAwayCaller_AuditsSurvivingActor()
+    public async Task Reveal_CallerWithoutRole_IsDeniedBeforeHealthRead()
     {
         var subjectId = StubMember("Epilepsy");
-        var mergedActor = Guid.NewGuid();
-        _userService.GetUserInfoAsync(mergedActor, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User { Id = _actorId, PreferredLanguage = "en" }));
-        _caller.AsUser(mergedActor);
-
-        await _sut.RevealAsync(subjectId);
-
-        await _audit.Received(1).LogAsync(UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User,
-            subjectId, Arg.Any<string>(), _actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task Reveal_GoneCaller_IsDeniedBeforeHealthRead()
-    {
-        var subjectId = StubMember("Epilepsy");
-        _caller.AsUser(Guid.NewGuid());
+        var outsider = Guid.NewGuid();
+        _roles.IsUserBoardMemberAsync(outsider, Arg.Any<CancellationToken>()).Returns(false);
+        _caller.AsUser(outsider);
 
         var reveal = () => _sut.RevealAsync(subjectId);
 

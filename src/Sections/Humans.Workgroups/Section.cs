@@ -2,6 +2,7 @@ using Humans.Problems.Contracts;
 using Humans.Permissions.Contracts;
 using System.Globalization;
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
@@ -39,7 +40,8 @@ public sealed class Section :
     ISectionChrome,
     ISectionJobs,
     ISectionMemberDashboard,
-    ISectionThingsToDo
+    ISectionThingsToDo,
+    ISearchContributor
 {
     private static readonly AdminNavItem RegisterLink =
         AdminLink<WorkgroupsAdminController>("Workgroups", nameof(WorkgroupsAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin);
@@ -161,12 +163,9 @@ public sealed class Section :
         if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
-        var viewer = await services.GetRequiredService<IUserService>().GetUserInfoAsync(userId, ct);
-        if (viewer is null) return [];
-
         var now = services.GetRequiredService<IClock>().GetCurrentInstant();
-        var mine = await services.GetRequiredService<IWorkgroupService>().GetForMemberAsync(viewer.Id, ct);
-        var coordinated = mine.Where(w => w.CoordinatorUserIds().Contains(viewer.Id)).ToList();
+        var mine = await services.GetRequiredService<IWorkgroupService>().GetForMemberAsync(userId, ct);
+        var coordinated = mine.Where(w => w.CoordinatorUserIds().Contains(userId)).ToList();
         if (coordinated.Count == 0)
             return [];
 
@@ -198,5 +197,22 @@ public sealed class Section :
         }
 
         return entries;
+    }
+
+    IEnumerable<SearchCategory> ISearchContributor.Categories() =>
+    [
+        new("Workgroup",
+            sp => sp.GetRequiredService<IStringLocalizer<WorkgroupsResource>>()["Workgroups_Title"].Value,
+            "fa-solid fa-people-group", typeof(WorkgroupsSearchResultViewComponent), SearchRegisterAsync, Weight: 60),
+    ];
+
+    // By name only: the register shows every group's name to everyone, a sensitive one's included, but not its content.
+    private static async Task<IReadOnlyList<SearchHit>> SearchRegisterAsync(
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        _ = Guid.TryParse(query, out var id);
+        return [.. (await sp.GetRequiredService<IWorkgroupService>().GetRegisterAsync(ct))
+            .Select(g => new SearchHit(g.Id, g.Name, g.Id == id ? StringSearchExtensions.ExactNameScore : g.Name.NameMatchScore(query)))
+            .Where(h => h.Score > 0)];
     }
 }

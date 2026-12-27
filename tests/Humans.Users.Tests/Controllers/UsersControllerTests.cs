@@ -61,7 +61,7 @@ public class UsersControllerTests
     private static UserInfo Located(string name, UserState state, bool withLocation, double latitude = 40.4, double longitude = -3.7)
     {
         var id = Guid.NewGuid();
-        var profile = new Profile { Id = Guid.NewGuid(), UserId = id, City = "Madrid" };
+        var profile = new Profile { UserId = id, City = "Madrid" };
         if (withLocation)
         {
             profile.Latitude = latitude;

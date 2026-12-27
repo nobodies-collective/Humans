@@ -1,0 +1,44 @@
+# Demo data
+
+A program that starts the real app, already lived in for two years: people, teams, events, shifts, budgets and ticket
+sales. It is not part of the app and never ships.
+
+```bash
+dotnet run --project tests/Humans.DemoData                    # ten weeks before the event; keeps its data
+dotnet run --project tests/Humans.DemoData -- --at empty      # a new install with one admin
+dotnet run --project tests/Humans.DemoData -- --fresh         # wipe that case and fill it again
+dotnet run --project tests/Humans.DemoData -- --throwaway     # keep nothing after it stops
+```
+
+It needs Docker. It prints the address, and `/dev/login/users` signs you in as anyone. The first start takes minutes;
+later ones take seconds.
+
+It is cut off from the outside: its own Postgres container, no mail, no scheduled jobs, and every call to another
+service fails. It takes no connection string, so it cannot touch QA or production.
+
+## How it makes data
+
+`Telling/Story.cs` plays every `Scene` in order of day, counted from the day the gate opens. The app's clock follows the
+story, then the app starts again at the real time.
+
+- **People do things.** `world.BrowseAsync(person)` opens pages and sends forms; `world.AsAsync(person, …)` calls a
+  service as that person. Permissions, checks, audit entries and mail are the app's own.
+- **The app does the rest.** `world.RunJobAsync("teams-system-sync")` runs a real job on the story's day.
+- **Nothing goes past the services.** Repositories, DbContexts and entities are a build error here (HUM0076).
+- **A refusal stops the story.** So does a page that fails. When a change to the app breaks a scene, fix the scene or
+  the app.
+- **Others are pretended**, in `Host/`: the legal texts' repository and a ticket shop whose books sometimes disagree.
+
+## Adding to it
+
+One folder per area. The `…Plans` file says who and what; the `…Scenes` file plays it. Put new scenes in `Story.Scenes`.
+Things are found again by name: `world.Cast.Add("order:gift", id)`, then `world.Cast.Id("order:gift")`.
+
+Named people (`People/NamedPeople.cs`) are the ones a story needs, like the treasurer; the crowd is `person-001` and up.
+
+Not here: the old Ticket Tailor orders, because nothing in the app can make them any more.
+
+## Being moved in
+
+The app still has its own demo stories (`Services/Demo/` in the sections). They move here area by area and then go. Add
+nothing to a story whose area is already here.

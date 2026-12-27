@@ -1,24 +1,20 @@
 using Humans.Base.Interfaces;
 using Humans.Base.Enums;
-using Humans.Grants.Authorization;
+using Humans.Base.Extensions;
 using Humans.Grants.Services;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Grants.ViewComponents;
 
 /// <summary>
-/// Renders only on the viewer's own profile. The viewer is resolved through Users, so a cookie still carrying a
-/// merged-away id matches the surviving account the page passes in. Shows active grants and ones that ended this year
-/// or later.
+/// Renders only on the viewer's own profile. Shows active grants and ones that ended this year or later.
 /// </summary>
-internal sealed class MyGrantsViewComponent(IGrantManagement grants, IUserService users, IOrgTimeZone orgTimeZone) : ViewComponent
+internal sealed class MyGrantsViewComponent(IGrantManagement grants, IOrgTimeZone orgTimeZone) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid userId, ProfileCardViewMode viewMode)
     {
         if (viewMode != ProfileCardViewMode.Self
-            || await GrantsPolicyHandler.ViewerAsync(users, UserClaimsPrincipal) is not { } viewer
-            || !viewer.AllUserIds.Contains(userId))
+            || UserClaimsPrincipal.GetUserId() != userId)
             return Content(string.Empty);
 
         var today = grants.Today;

@@ -23,11 +23,11 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     {
         var campService = Substitute.For<ICampService>();
         campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(PublicYear: 2026, OpenSeasons: []));
+            .Returns(new CampSettingsInfo());
         var repo = new CityPlanningRepository(CityPlanningDbFactory);
         var options = new CityPlanningOptions { CityPlanningTeamSlug = "city-planning" };
         _sut = new CityPlanningService(
-            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(2026), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
+            repo, Clock, campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), ActiveEvent(), NewCaller(Substitute.For<ITeamService>(), Options.Create(options)));
     }
 
     [HumansFact]

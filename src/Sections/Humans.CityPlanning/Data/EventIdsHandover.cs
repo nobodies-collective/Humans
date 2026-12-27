@@ -4,8 +4,8 @@ using Humans.CityPlanning.Domain;
 namespace Humans.CityPlanning.Data;
 
 /// <summary>
-/// Gives each settings row written before events had ids the event of its year: the earliest by gate opening, deleted
-/// ones aside. Rows of a year with no such event stay unstamped. Start-up runs it wherever rows are left to move.
+/// Gives each settings row without an event id the live event closest to its year: with one event, that one. Start-up runs
+/// it, before the year is dropped.
 /// </summary>
 internal static class EventIdsHandover
 {
@@ -13,20 +13,20 @@ internal static class EventIdsHandover
 
     // Reads Settings' events table: the one cross-section read the copy needs.
     private const string Targets = """
-        WITH year_event AS (
-            SELECT DISTINCT ON (e."Year") e."Year", e."Id", e."EventName"
-            FROM settings_events e
-            WHERE e."Status" <> 'Deleted'
-            ORDER BY e."Year", e."GateOpeningDate", e."Id"),
-        target AS (
+        WITH target AS (
             SELECT s."Id", s."Year", y."Id" AS event_id, y."EventName"
             FROM city_settings s
-            JOIN year_event y ON y."Year" = s."Year"
+            CROSS JOIN LATERAL (
+                SELECT e."Id", e."EventName"
+                FROM settings_events e
+                WHERE e."Status" <> 'Deleted'
+                ORDER BY abs(e."Year" - s."Year"), e."GateOpeningDate", e."Id"
+                LIMIT 1) y
             WHERE s."EventSettingsId" IS NULL)
         """;
 
     internal static readonly Handover Handover = new(Key, "City Planning",
-        "Give every city planning settings row the event of its year",
+        "Give every city planning settings row its event",
         "Nothing: start-up runs it on every other deployment",
         $"""
         {Targets}
@@ -54,6 +54,7 @@ internal static class EventIdsHandover
             new MigrationStep("Settings", "20261112195820_RenameTablesToSectionPrefix"),
         ])
     {
+        Before = new MigrationStep("CityPlanning", "20261223122421_RequireCityPlanningEventDropYear"),
         Retired = true,
     };
 }

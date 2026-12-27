@@ -56,17 +56,6 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             .With(_users)
             .Build();
 
-        var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
-
-        var shiftMgmt = new ShiftManagementService(
-            shiftRepo,
-            AuditLog,
-            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
-            serviceProvider,
-            NewCalendarResolver(),
-            Clock,
-            NullLogger<ShiftManagementService>.Instance);
-
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
         const string warningKey = "Shifts_Signup_RangeEarlyEntryCapacityDays";

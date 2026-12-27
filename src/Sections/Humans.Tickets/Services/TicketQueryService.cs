@@ -50,7 +50,7 @@ internal sealed class TicketQueryService(
 
     private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
         [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
-            r.UserId, r.EventSettingsId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+            r.UserId, r.EventSettingsId, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
         [.. await GetVendorTicketOrdersAsync(ct), .. await GetCheckoutTicketOrdersAsync(ct)];
@@ -86,7 +86,31 @@ internal sealed class TicketQueryService(
             .GroupBy(t => t.OriginalTicketAttendeeId)
             .ToDictionary(g => g.Key, g => g.MaxBy(t => t.DecidedAt)!);
 
-        return [.. orders.Select(o => Project(o, transfersByAttendee))];
+        var eventIds = MatchVendorEvents(orders, await settingsService.GetAllEventSettingsAsync(ct));
+        return [.. orders.Select(o => Project(o, eventIds.GetValueOrDefault(o.VendorEventId), transfersByAttendee))];
+    }
+
+    /// <summary>
+    /// Ticket Tailor knew nothing of Settings' events, so each of its events is matched to the first one still to end
+    /// when its sales started. The first sale decides, not the last: tickets can still be issued after an event ends.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, Guid?> MatchVendorEvents(
+        IEnumerable<TicketOrder> orders, IEnumerable<EventSettingsInfo> events)
+    {
+        var live = events
+            .Where(e => e.Status != EventSettingsStatus.Deleted)
+            .OrderBy(e => e.GateOpeningDate).ThenBy(e => e.Id)
+            .ToList();
+        return orders
+            .GroupBy(o => o.VendorEventId, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var firstSale = g.Min(o => o.PurchasedAt).InUtc().Date;
+                    return live.FirstOrDefault(e => e.GateOpeningDate.PlusDays(e.EventEndOffset) >= firstSale)?.Id;
+                },
+                StringComparer.Ordinal);
     }
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
@@ -211,12 +235,13 @@ internal sealed class TicketQueryService(
 
     private static TicketOrderInfo Project(
         TicketOrder o,
+        Guid? eventSettingsId,
         IReadOnlyDictionary<Guid, TicketTransferRequest> transfersByAttendee) => new(
         Id: o.Id,
         BuyerEmail: o.BuyerEmail,
         TotalAmount: o.TotalAmount,
         PaymentStatus: o.PaymentStatus,
-        VendorEventId: o.VendorEventId,
+        EventSettingsId: eventSettingsId,
         PurchasedAt: o.PurchasedAt,
         MatchedUserId: o.MatchedUserId,
         IsCurrentEvent: false,
@@ -253,6 +278,9 @@ internal sealed class TicketQueryService(
         {
             [TicketOrders] = SalesRecordRetention,
             [TicketAttendeeMatches] = SalesRecordRetention,
+            [TicketTransfers] =
+                "Partially retained: that a ticket changed hands, when and between which tombstoned ids stays with " +
+                "the sales record it corrects. The reason and the receiver's name and email are cleared.",
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
@@ -828,10 +856,6 @@ internal sealed class TicketQueryService(
             o.Attendees.Count,
             o.TotalAmount,
             o.Currency)).ToList();
-        var openTicketOrderIds = orders
-            .Where(o => o.PaymentStatus is TicketPaymentStatus.Paid or TicketPaymentStatus.Pending)
-            .Select(o => o.Id)
-            .ToList();
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
@@ -853,7 +877,6 @@ internal sealed class TicketQueryService(
             postEventHoldDate)
         {
             OrderSummaries = orderSummaries,
-            OpenTicketOrderIds = openTicketOrderIds,
         };
     }
 
@@ -931,9 +954,24 @@ internal sealed class TicketQueryService(
             Status = a.Status.ToString(),
         }).ToList());
 
-        return [ordersSlice, attendeesSlice];
+        // Each side sees its own details only: not who the other was.
+        var transfers = await ticketTransferRepository.GetForUserAsync(userId, ct);
+        var transfersSlice = new UserDataSlice(TicketTransfers, transfers.OrderBy(t => t.RequestedAt).Select(t => new
+        {
+            Sent = t.SenderUserId == userId,
+            Received = t.ReceiverUserId == userId,
+            Status = t.Status.ToString(),
+            RequestedAt = t.RequestedAt.ToIso8601(),
+            DecidedAt = t.DecidedAt.ToIso8601(),
+            Reason = t.SenderUserId == userId ? t.SenderReason : null,
+            LegalName = t.ReceiverUserId == userId ? t.ReceiverLegalName : null,
+            Email = t.ReceiverUserId == userId ? t.ReceiverEmail : null,
+        }).ToList());
+
+        return [ordersSlice, attendeesSlice, transfersSlice];
     }
 
     internal const string TicketOrders = "TicketOrders";
     internal const string TicketAttendeeMatches = "TicketAttendeeMatches";
+    internal const string TicketTransfers = "TicketTransfers";
 }

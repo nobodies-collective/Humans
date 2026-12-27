@@ -954,20 +954,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         await SaveAllAsync();
     }
 
-    private async Task SeedOneSignupAsync(Shift shift, Guid userId, SignupStatus status)
-    {
-        ShiftsDb.ShiftSignups.Add(new ShiftSignup
-        {
-            Id = Guid.NewGuid(),
-            ShiftId = shift.Id,
-            UserId = userId,
-            Status = status,
-            CreatedAt = TestNow.Minus(Duration.FromHours(1)),
-            UpdatedAt = TestNow,
-        });
-        await SaveAllAsync();
-    }
-
     private async Task SeedCoordinatorAsync(Team team, User user)
     {
         TeamsDb.TeamMembers.Add(new TeamMember

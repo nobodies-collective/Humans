@@ -7,8 +7,8 @@ namespace Humans.Base.Http;
 
 /// <summary>
 /// The send path shared by integrations that call their vendor's HTTP API directly: credentials,
-/// transport failures as temporary, status mapping and cursor paging. Each client keeps its own exception types
-/// through <see cref="Transient"/> and <see cref="Permanent"/>.
+/// transport failures as temporary, status mapping and cursor paging. Failures are <see cref="HttpRequestException"/>
+/// unless the client has its own exception types for <see cref="Transient"/> and <see cref="Permanent"/>.
 /// </summary>
 /// <remarks>Applies <paramref name="baseUrl"/> on first HTTP use when the client has no base address.</remarks>
 public abstract class ApiClientBase(HttpClient http, string? baseUrl)
@@ -29,10 +29,12 @@ public abstract class ApiClientBase(HttpClient http, string? baseUrl)
     protected virtual int ErrorBodyLength => 0;
 
     /// <summary>Worth retrying later: a send failure, a timeout, a 5xx or a 429.</summary>
-    protected abstract Exception Transient(string message, Exception? inner = null);
+    protected virtual Exception Transient(string message, Exception? inner = null, HttpStatusCode? status = null) =>
+        new HttpRequestException(inner is null ? message : $"{message} {inner.Message}", inner, status);
 
     /// <summary>Retrying will not help.</summary>
-    protected abstract Exception Permanent(string message, HttpStatusCode? status = null, string? body = null);
+    protected virtual Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>
+        new HttpRequestException(message, null, status);
 
     /// <summary>Adds credentials. Called only for requests aimed under the base address, so a signed absolute URL
     /// never carries the key.</summary>
@@ -50,7 +52,7 @@ public abstract class ApiClientBase(HttpClient http, string? baseUrl)
     {
         var label = $"{ApiName} {caller}: {((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)} {response.ReasonPhrase}";
         if ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests)
-            return Transient(label);
+            return Transient(label, status: response.StatusCode);
         return Permanent(
             ErrorBodyLength > 0 ? $"{label}: {body.Truncate(ErrorBodyLength)}" : label, response.StatusCode, body);
     }

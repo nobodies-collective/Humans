@@ -17,10 +17,7 @@ internal sealed class ManagesPreapprovalsRequirement : IAuthorizationRequirement
 /// <summary><see cref="ManagesPreapprovalsRequirement"/>, or a person with a grant or an open program to apply to.</summary>
 internal sealed class PreapprovalsAccessRequirement : IAuthorizationRequirement;
 
-/// <summary>
-/// The role short-circuit avoids a query on the common admin path. Both policies resolve the live user id, so a
-/// merged-away id sees what the surviving account sees.
-/// </summary>
+/// <summary>The role short-circuit avoids a query on the common admin path.</summary>
 internal sealed class PreapprovalsPolicyHandler(IPreapprovalManagement preapprovals) : IAuthorizationHandler
 {
     public async Task HandleAsync(AuthorizationHandlerContext context)

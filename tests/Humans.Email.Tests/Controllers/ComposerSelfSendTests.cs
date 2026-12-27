@@ -113,7 +113,7 @@ public sealed class ComposerSelfSendTests
             .SendMarkdownToSelf("Hello", "Body");
 
         (await send.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -135,7 +135,7 @@ public sealed class ComposerSelfSendTests
 
         result.Should().BeOfType<UnauthorizedResult>();
         await _email.DidNotReceiveWithAnyArgs().SendAsync(default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

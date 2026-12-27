@@ -60,7 +60,7 @@
   <data name="Roles_Grid_Manage" xml:space="preserve"><value>Beheren</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Prioriteit per plek</value></data>
   <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Nieuwe plekken hebben eerst geen prioriteit. Sla op en stel ze dan in.</value></data>
-  <data name="Roles_Form_Public" xml:space="preserve"><value>Zichtbaar voor leden</value></data>
+  <data name="Roles_Form_Public" xml:space="preserve"><value>Zichtbaar voor alle humans</value></data>
   <data name="Roles_Form_Save" xml:space="preserve"><value>Opslaan</value></data>
   <data name="Roles_Form_SlotN" xml:space="preserve"><value>Plek {0}</value></data>
   <data name="Roles_Form_Slots" xml:space="preserve"><value>Plekken</value></data>

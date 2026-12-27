@@ -11,18 +11,14 @@ internal enum GrantState
     Revoked,
 }
 
-/// <summary>
-/// <see cref="EventSettingsId"/> is the program's stored event id. When that event is unavailable,
-/// <see cref="EventName"/> falls back to the stored year without inferring an event.
-/// </summary>
 internal sealed record ProgramInfo(
     Guid Id,
     string Name,
     string Entitles,
     string? Description,
-    int Year,
-    Guid? EventSettingsId,
+    Guid EventSettingsId,
     string EventName,
+    LocalDate EventGateOpeningDate,
     GrantIssuer IssuedBy,
     string? SourceKey,
     LocalDate? GrantsExpireOn,
@@ -40,7 +36,7 @@ internal sealed record GrantInfo(
     Guid ProgramId,
     string ProgramName,
     string Entitles,
-    int Year,
+    string EventName,
     Guid UserId,
     string? SourceRef,
     LocalDate? ExpiresOn,

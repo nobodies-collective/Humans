@@ -16,7 +16,7 @@
     var submit = changing ? Localizer["Governance_Flow_Save"].Value
         : next is null ? Localizer["Governance_Flow_RecordFinish"].Value
         : Localizer["Governance_Flow_RecordContinue"].Value;
-    var form = new AssemblyBallotFormModel(Model.Ballot, submit, Flow: true);
+    var form = new AssemblyBallotFormModel(Model.Ballot, submit);
     var where = steps.All.Count == agenda.Items.Count
         ? Localizer["Governance_Flow_ItemOf", steps.Position(vote.Id), steps.All.Count]
         : steps.All.Count == 1 ? Localizer["Governance_Flow_OpenOne"] : Localizer["Governance_Flow_OpenCount", steps.All.Count];

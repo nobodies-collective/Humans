@@ -106,7 +106,6 @@ What the code does on purpose, and a change could easily break:
 - **One lock covers asking, answering and editing.** Without it two riders could take the last seat.
 - **An interest always hangs on a ride, also when it answers a request.** So a driver's answers must be deleted before the request they answer: on their own they would look like the driver asking for a seat in their own ride.
 - **Free seats and matches are never stored**, only counted, so they cannot be wrong.
-- **Old rows without an event** never show on a board, but stay in their owner's export and erasure.
 
 ## Reference
 

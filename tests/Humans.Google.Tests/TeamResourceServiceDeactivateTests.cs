@@ -73,7 +73,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             : $"https://drive.google.com/file/d/{googleId}/view";
         _googleClient.GetDriveItemAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new DriveLookupResult(new DriveItem(googleId, "Resource", url,
-                type == GoogleResourceType.DriveFolder, "Resource"), null));
+                type == GoogleResourceType.DriveFolder, "Resource", IsOnSharedDrive: true), null));
         _googleClient.LookupGroupAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new GroupLookupResult(new ResolvedGroup(googleId, "crew@nobodies.team", "Crew", "https://groups.google.com/crew"), null));
 
@@ -341,7 +341,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     {
         const string id = "abcdefghijklmno";
         _googleClient.GetDriveItemAsync(id, folder, Arg.Any<CancellationToken>())
-            .Returns(new DriveLookupResult(new DriveItem(id, "Board", url, folder, "Shared/Board"), null));
+            .Returns(new DriveLookupResult(new DriveItem(id, "Board", url, folder, "Shared/Board", IsOnSharedDrive: true), null));
 
         var result = await _service.LookUpDriveLinkAsync(url);
 
@@ -350,10 +350,25 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
+    public async Task LinkDrive_MyDriveItem_IsRefused()
+    {
+        const string url = "https://drive.google.com/drive/folders/abcdefghijklmno";
+        _googleClient.GetDriveItemAsync("abcdefghijklmno", true, Arg.Any<CancellationToken>())
+            .Returns(new DriveLookupResult(new DriveItem("abcdefghijklmno", "Board", url, true, "Board", IsOnSharedDrive: false), null));
+
+        var linked = await _service.As(Caller, Guid.NewGuid()).LinkDriveResourceAsync(Guid.NewGuid(), url);
+
+        linked.Success.Should().BeFalse();
+        linked.ErrorMessage.Should().Contain("not on a Shared Drive");
+        (await GoogleDb.GoogleResources.AsNoTracking().AnyAsync()).Should().BeFalse();
+        (await _service.LookUpDriveLinkAsync(url)).ErrorMessage.Should().Contain("not on a Shared Drive");
+    }
+
+    [HumansFact]
     public async Task LookUpDriveLink_Folder_StoresNothing()
     {
         _googleClient.GetDriveItemAsync("abc", true, Arg.Any<CancellationToken>())
-            .Returns(new DriveLookupResult(new DriveItem("abc", "Board", "https://drive/abc", true, "Shared/Board"), null));
+            .Returns(new DriveLookupResult(new DriveItem("abc", "Board", "https://drive/abc", true, "Shared/Board", IsOnSharedDrive: true), null));
         _googleClient.GetDriveItemAsync("gone", false, Arg.Any<CancellationToken>())
             .Returns(new DriveLookupResult(null, new GoogleClientError(404, "not found")));
         _googleClient.GetServiceAccountEmailAsync(Arg.Any<CancellationToken>()).Returns("sa@example.com");

@@ -228,9 +228,9 @@ internal sealed class Service(
         if (!IsValidContainerPlacementGeoJson(geoJson))
             return new(null, "Containers_Error_InvalidPlacementGeoJson");
 
-        var (evt, key) = await ResolveEventAsync(eventSettingsId, ct);
+        var evt = await ResolveEventAsync(eventSettingsId, ct);
         var placement = await repo.SavePlacementGeometryAsync(
-            containerId, key, geoJson, clock.GetCurrentInstant(), ct);
+            containerId, eventSettingsId, geoJson, clock.GetCurrentInstant(), ct);
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerPlacementSaved, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
             $"Placed container on map for {evt.EventName}",
@@ -290,8 +290,8 @@ internal sealed class Service(
     public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default)
     {
         var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
-        var (evt, key) = await ResolveEventAsync(eventSettingsId, ct);
-        var existing = await repo.GetPlacementAsync(containerId, key, ct);
+        var evt = await ResolveEventAsync(eventSettingsId, ct);
+        var existing = await repo.GetPlacementAsync(containerId, eventSettingsId, ct);
         if (existing is null) return;
 
         var hasMetadata = !string.IsNullOrEmpty(existing.PlacementNotes)
@@ -299,11 +299,10 @@ internal sealed class Service(
 
         if (!hasMetadata)
         {
-            await repo.DeletePlacementAsync(containerId, key, ct);
+            await repo.DeletePlacementAsync(containerId, eventSettingsId, ct);
         }
         else
         {
-            existing.EventSettingsId = eventSettingsId;
             existing.LocationGeoJson = null;
             existing.UpdatedAt = clock.GetCurrentInstant();
             await repo.UpsertPlacementAsync(existing, ct);
@@ -330,27 +329,26 @@ internal sealed class Service(
 
         if (ValidateImage(image) is { } imageError) return imageError.ToResult<ContainerPlacementDto>();
 
-        var (evt, key) = await ResolveEventAsync(eventSettingsId, ct);
-        var placement = await repo.GetPlacementAsync(containerId, key, ct);
+        var evt = await ResolveEventAsync(eventSettingsId, ct);
+        var placement = await repo.GetPlacementAsync(containerId, eventSettingsId, ct);
         if (placement is null) return new(null, "Containers_Error_PlacementNotFound");
 
-        placement.EventSettingsId = eventSettingsId;
         placement.PlacementNotes = string.IsNullOrWhiteSpace(notes) ? null : notes;
 
         var previousImagePath = placement.PlacementImageStoragePath;
         string? newImagePath = null;
-        if (removeImage && previousImagePath is not null)
-        {
-            placement.PlacementImageStoragePath = null;
-            placement.PlacementImageContentType = null;
-            placement.PlacementImageFileName = null;
-        }
-        else if (image is not null)
+        if (image is not null)
         {
             newImagePath = await SaveImageAsync(containerId, image, ct);
             placement.PlacementImageStoragePath = newImagePath;
             placement.PlacementImageContentType = image.ContentType;
             placement.PlacementImageFileName = DisplayFileName(image.FileName);
+        }
+        else if (removeImage)
+        {
+            placement.PlacementImageStoragePath = null;
+            placement.PlacementImageContentType = null;
+            placement.PlacementImageFileName = null;
         }
 
         placement.UpdatedAt = clock.GetCurrentInstant();
@@ -370,7 +368,7 @@ internal sealed class Service(
             {
                 try
                 {
-                    var linked = await repo.GetPlacementAsync(containerId, key, CancellationToken.None);
+                    var linked = await repo.GetPlacementAsync(containerId, eventSettingsId, CancellationToken.None);
                     var candidates = new[] { previousImagePath, newImagePath }.OfType<string>();
                     await DeleteFilesAsync(candidates.Where(path => !string.Equals(
                         path, linked?.PlacementImageStoragePath, StringComparison.Ordinal)),
@@ -512,8 +510,8 @@ internal sealed class Service(
         await caller.RequireAsync(null, null, ContainerOperation.Manage, ct);
         var camps = new Dictionary<Guid, CampInfo>();
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        foreach (var year in events.Select(e => e.Year).Distinct().OrderDescending())
-            foreach (var camp in await campService.GetCampsForYearAsync(year, ct))
+        foreach (var eventSettings in events.OrderByDescending(e => e.GateOpeningDate))
+            foreach (var camp in await campService.GetCampsForEventAsync(eventSettings.Id, ct))
                 camps.TryAdd(camp.Id, camp);
         if (current?.CampId is { } campId && !camps.ContainsKey(campId)
             && await campService.GetCampByIdAsync(campId, ct) is { } owner)
@@ -537,8 +535,8 @@ internal sealed class Service(
     public async Task<IReadOnlyList<ContainerPlacementDto>> GetPlacementsForEventAsync(
         Guid eventSettingsId, CancellationToken ct = default)
     {
-        var (_, key) = await ResolveEventAsync(eventSettingsId, ct);
-        var placements = await repo.GetPlacementsAsync(key, ct);
+        await ResolveEventAsync(eventSettingsId, ct);
+        var placements = await repo.GetPlacementsAsync(eventSettingsId, ct);
         return [.. placements.Select(p => ToPlacementDto(p, eventSettingsId))];
     }
 
@@ -579,9 +577,9 @@ internal sealed class Service(
     public async Task<IReadOnlyList<ContainerCampGroup>> GetAdminOverviewAsync(
         Guid eventSettingsId, CancellationToken ct = default)
     {
-        var (_, key) = await ResolveEventAsync(eventSettingsId, ct);
+        await ResolveEventAsync(eventSettingsId, ct);
         var allContainers = await GetAllAsync(ct);
-        var placements = await repo.GetPlacementsAsync(key, ct);
+        var placements = await repo.GetPlacementsAsync(eventSettingsId, ct);
         var placementByContainerId = placements.ToDictionary(p => p.ContainerId, p => p);
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, ct);
 
@@ -654,13 +652,12 @@ internal sealed class Service(
     }
 
     /// <summary>Throws when the event does not exist: callers pass an event they already resolved.</summary>
-    private async Task<(EventSettingsInfo Event, PlacementEventKey Key)> ResolveEventAsync(
+    private async Task<EventSettingsInfo> ResolveEventAsync(
         Guid eventSettingsId, CancellationToken ct)
     {
         var events = await settingsService.GetAllEventSettingsAsync(ct);
-        var evt = events.FirstOrDefault(e => e.Id == eventSettingsId)
+        return events.FirstOrDefault(e => e.Id == eventSettingsId)
             ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
-        return (evt, new PlacementEventKey(evt.Id, evt.Year));
     }
 
     internal static ContainerPlacementDto ToPlacementDto(ContainerPlacement p, Guid eventSettingsId) => new(

@@ -66,6 +66,12 @@ public sealed class Section :
             [ConsentCheckStatus.Cleared] = "bg-success",
             [ConsentCheckStatus.Flagged] = "bg-danger",
 
+            [NameConcern.HoldList] = "bg-warning text-dark",
+            [NameConcern.Fictional] = "bg-warning text-dark",
+            [NameConcern.NotAName] = "bg-warning text-dark",
+            [NameConcern.Unlikely] = "bg-warning text-dark",
+            [NameConcern.AiHint] = "bg-secondary",
+
             [MemberConsentFlag.Consented] = "bg-success",
             [MemberConsentFlag.ActionRequired] = "bg-warning text-dark",
             [SigningProgress.Complete] = "bg-success",
@@ -136,12 +142,21 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ConsentReviewService>());
         services.AddScoped<IConsentReviewQueueService, ConsentReviewQueueService>();
 
+        services.AddSingleton<IHoldNameRepository, HoldNameRepository>();
+        services.AddScoped<HoldListService>();
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<HoldListService>());
+
+        services.AddSingleton<INameCheckRepository, NameCheckRepository>();
+        services.AddScoped<NameCheckService>();
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<NameCheckService>());
+
         services.AddSingleton<IConsentReminderRepository, ConsentReminderRepository>();
         services.AddScoped<ConsentReminderService>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<ConsentReminderService>());
 
         services.AddScoped<SyncLegalDocumentsJob>();
         services.AddScoped<SendReConsentReminderJob>();
+        services.AddScoped<CheckNamesJob>();
 
         services.AddScoped<ConsentEmails>();
         services.AddScoped<IEmailPreviewContributor, ConsentEmailPreviews>();
@@ -194,6 +209,7 @@ public sealed class Section :
             AdminLink<ConsentReviewQueueController>("Review queue", nameof(ConsentReviewQueueController.Index), "fa-solid fa-clipboard-check", PolicyNames.ReviewQueueAccess,
                 pillCount: ReviewQueuePillCountAsync),
             AdminLink<AdminLegalDocumentsController>("Legal documents", nameof(AdminLegalDocumentsController.LegalDocuments), "fa-solid fa-scale-balanced", PolicyNames.BoardOrAdmin),
+            AdminLink<HoldListController>("Hold list", nameof(HoldListController.Index), "fa-solid fa-user-secret", PolicyNames.AdminOnly),
         ]),
     ];
 
@@ -224,6 +240,10 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             "consent-legal-document-sync", typeof(SyncLegalDocumentsJob), "0 4 * * *",
             "Pulls the legal documents from GitHub, so a new version shows up in Humans.");
+
+        yield return new RecurringJobDescriptor(
+            NameCheckService.JobId, typeof(CheckNamesJob), "0 5 * * 1",
+            "Asks Claude Haiku which new or changed legal names look made up, and marks them for a reviewer. Contacts nobody. Does nothing until an Admin starts the first run on the Name check page.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

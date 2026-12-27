@@ -34,8 +34,8 @@ public sealed class AssemblyVotesCardViewComponentTests
     private async Task<IViewComponentResult> InvokeAsync(MembershipTier tier, params GeneralAssemblyAgenda[] agendas)
     {
         _tiers.GetMembershipTierAsync(_userId, Arg.Any<CancellationToken>()).Returns(tier);
-        _votes.GetUpcomingAgendasAsync(false, Arg.Any<CancellationToken>()).Returns(agendas);
-        _votes.GetPastAssembliesAsync(false, Arg.Any<CancellationToken>()).Returns(_past);
+        _votes.GetUpcomingAgendasAsync(Arg.Any<CancellationToken>()).Returns(agendas);
+        _votes.GetPastAssembliesAsync(Arg.Any<CancellationToken>()).Returns(_past);
         var component = new AssemblyVotesCardViewComponent(_votes, _tiers)
         {
             ViewComponentContext = new ViewComponentContext
@@ -59,7 +59,7 @@ public sealed class AssemblyVotesCardViewComponentTests
     {
         var item = new GeneralAssemblyAgendaItem(Guid.NewGuid(), 1, "Secretary", "", "en", false,
             AssemblyVoteKind.RankedChoice, default, null, AssemblyVoteStatus.Open, []);
-        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(
+        _votes.GetVotesForMemberAsync(Arg.Any<CancellationToken>()).Returns(
             [ListItem(item.VoteId) with { GeneralAssemblyId = Agenda.Id }]);
 
         var result = await InvokeAsync(MembershipTier.Volunteer, Agenda with { Items = [item] });
@@ -94,9 +94,9 @@ public sealed class AssemblyVotesCardViewComponentTests
             AssemblyVoteKind.YesNo, default, null, AssemblyVoteStatus.Closed, []);
         var closed = Agenda with { Items = [item] };
         _past = [new PastAssembly(closed.Id, closed.StartsAt, closed.StartsAt, ResultsAreNew: true)];
-        _votes.GetAssemblyResultsAsync(closed.Id, false, Arg.Any<CancellationToken>())
+        _votes.GetAssemblyResultsAsync(closed.Id, Arg.Any<CancellationToken>())
             .Returns(new AssemblyResults(closed, new Dictionary<Guid, AssemblyVoteResultsView>()));
-        _votes.GetVotesForMemberAsync(_userId, Arg.Any<CancellationToken>()).Returns(
+        _votes.GetVotesForMemberAsync(Arg.Any<CancellationToken>()).Returns(
             [ListItem(item.VoteId) with { Status = AssemblyVoteStatus.Closed, GeneralAssemblyId = closed.Id }]);
 
         var result = await InvokeAsync(MembershipTier.Volunteer);

@@ -1,8 +1,7 @@
-using System.Security.Claims;
+using Humans.Base.Extensions;
 using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.CityPlanning.Services;
-using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
@@ -15,7 +14,6 @@ namespace Humans.CityPlanning.ViewComponents;
 /// </summary>
 internal sealed class CampPlacementPhaseViewComponent(
     CityPlanningService cityPlanning,
-    IUserService users,
     IAuthorizationService authorization) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid campId)
@@ -36,12 +34,8 @@ internal sealed class CampPlacementPhaseViewComponent(
         if ((await authorization.AuthorizeAsync(UserClaimsPrincipal, PolicyNames.CityPlanningMapAdmin)).Succeeded)
             return true;
 
-        if (!Guid.TryParse(UserClaimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier), out var claimedId)
-            || await users.GetUserInfoAsync(claimedId) is not { } viewer)
-            return false;
-
-        return (await cityPlanning.GetLeadCampsAsync(viewer.Id, eventSettingsId))
-            .Any(camp => camp.Id == campId);
+        return UserClaimsPrincipal.GetUserId() is { } userId
+            && (await cityPlanning.GetLeadCampsAsync(userId, eventSettingsId)).Any(camp => camp.Id == campId);
     }
 }
 

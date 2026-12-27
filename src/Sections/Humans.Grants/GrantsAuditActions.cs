@@ -18,4 +18,7 @@ internal sealed class GrantsAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition GrantRevoked = new("GrantRevoked", AuditKept.Forever);
 
     public static readonly AuditActionDefinition GrantNoticeResent = new("GrantNoticeResent", AuditKept.Forever);
+
+    // Written by the grants.event-ids handover, one per program it files.
+    public static readonly AuditActionDefinition GrantProgramEventStamped = new("GrantProgramEventStamped", AuditKept.Forever);
 }

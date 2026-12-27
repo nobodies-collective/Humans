@@ -158,7 +158,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node) || FindOwnerSection(owner.Kind) is null)
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
@@ -197,7 +197,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var roles = await repository.GetAllAsync(ct);
         var role = roles.FirstOrDefault(r => r.Id == roleId);
         if (role is null)
@@ -255,7 +255,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -276,7 +276,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -323,7 +323,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -438,14 +438,8 @@ internal sealed class RoleService(
             actorUserId, targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
     }
 
-    /// <summary>The caller's account, the survivor for a merged-away cookie; the system and nobody are refused.</summary>
-    private async Task<Guid> RequireCallerAsync(CancellationToken ct) =>
-        caller.UserId is { } id && (await users.GetUserInfoAsync(id, ct))?.Id is { } userId
-            ? userId
-            : throw new AccessDeniedException("Only a signed-in member changes roles.");
-
     public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
-        await CanTouchAsync(owner, coordinatorRole, await RequireCallerAsync(ct), ct);
+        await CanTouchAsync(owner, coordinatorRole, caller.RequireUserId(), ct);
 
     private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole

@@ -34,7 +34,6 @@ One entry in the guide.
 | Host | string? | max 40 |
 | PriorityRank | int? | 1–100, lower goes first; null = unranked |
 | Status | EventStatus | See below; max 30 |
-| AdminNotes | string? | max 1000; not used |
 | SubmittedAt | Instant | Set again when an approved event is resubmitted |
 | LastUpdatedAt | Instant | |
 
@@ -76,11 +75,22 @@ One row: which event the guide shows, and when submissions are open.
 |----------|------|-------|
 | Id | Guid | PK |
 | EventSettingsId | Guid | The event the guide shows; Settings' event (scalar only), unique |
-| SubmissionOpenAt | Instant | |
-| SubmissionCloseAt | Instant | |
+| SubmissionWindow | OpenWindow | Columns `SubmissionOpenAt`, `SubmissionCloseAt` and `SubmissionOverride` (null = the dates decide) |
 | GuidePublishAt | Instant | Not used |
 | MaxPrintSlots | int | 0–10,000 entries in the print guide; 0 = no limit |
 | CreatedAt | Instant | |
+| UpdatedAt | Instant | |
+
+## EventSectionSettings
+
+One row, from the first save on: when the whole section is open.
+
+**Table:** `event_section_settings`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK |
+| OpenWindow | OpenWindow | Columns `OpensAt`, `ClosesAt` and `Override`, all optional |
 | UpdatedAt | Instant | |
 
 ## EventCategory

@@ -1,7 +1,6 @@
 using Humans.Base.Interfaces.Repositories;
 using Humans.CityPlanning.Domain;
 using NodaTime;
-using System.Runtime.InteropServices;
 
 namespace Humans.CityPlanning.Data;
 
@@ -48,19 +47,15 @@ internal interface ICityPlanningRepository : IRepository
     Task<int> DeleteHistoryBeforeAsync(Instant cutoff, CancellationToken ct = default);
 
     /// <summary>Detached; null when none exists. Never writes: the read path's lookup.</summary>
-    Task<CityPlanningSettings?> GetSettingsAsync(CityPlanningEventKey key, CancellationToken ct = default);
+    Task<CityPlanningSettings?> GetSettingsAsync(Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>
     /// Creates the row (no override, no schedule) when missing, applies <paramref name="mutate"/>, stamps
     /// <c>UpdatedAt</c>, and saves. Returns the row's id.
     /// </summary>
     Task<Guid> MutateSettingsAsync(
-        CityPlanningEventKey key,
+        Guid eventSettingsId,
         Action<CityPlanningSettings> mutate,
         Instant now,
         CancellationToken ct = default);
 }
-
-/// <summary>An event's settings row: the one stamped with <see cref="EventSettingsId"/>. <see cref="Year"/> is written on create.</summary>
-[StructLayout(LayoutKind.Auto)]
-internal readonly record struct CityPlanningEventKey(Guid EventSettingsId, int Year);

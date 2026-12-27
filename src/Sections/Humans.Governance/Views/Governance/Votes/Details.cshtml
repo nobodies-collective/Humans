@@ -78,11 +78,6 @@
         @(vote.OwnBallot is null ? Localizer["Governance_CastVote"] : Localizer["Governance_Flow_ChangeVote"])
     </a>
 }
-else if (vote.CanCastBallot)
-{
-    var form = new AssemblyBallotFormModel(Model, Localizer["Governance_Votes_Submit"].Value, Flow: false);
-    <partial name="~/Views/Governance/Votes/_Ballot.cshtml" model="form" />
-}
 else if (vote.IsOnRoster)
 {
     <div class="alert alert-secondary" role="status">@Localizer["Governance_Votes_CannotVoteClosed"]</div>

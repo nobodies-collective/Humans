@@ -34,10 +34,15 @@
     <!-- Vulnerable-transitive override, see Directory.Packages.props -->
     <PackageReference Include="SSH.NET" />
     <PackageReference Include="AngleSharp" />
+    <PackageReference Include="NodaTime.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="TestData\sample.heic" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Humans.Settings.Tests\BurnFixtures.cs" Link="BurnFixtures.cs" />
   </ItemGroup>
 
 </Project>

@@ -22,7 +22,7 @@ For each issue in the work order (sequentially, never parallel):
 1. Read the issue spec carefully. Identify every acceptance criterion and behavioral requirement.
 2. Explore the codebase to understand existing patterns and relevant files.
 3. Implement the feature/fix. Follow all project rules — scan `memory/INDEX.md` and read any atom whose description matches the change you're making. The architecture story is in `docs/architecture/design-rules.md`.
-   Before adding or reshaping a `.cshtml` view, read `docs/design/DESIGN.md` and follow `.claude/skills/design-page/SKILL.md` (steps 1–5): build from the shared components (`/Development/Components`) and check the `read`-tagged rules in `docs/design/screen-rules.md`.
+   Before adding or changing a `.cshtml` view, read `docs/design/DESIGN.md` and follow `.claude/skills/design-page/SKILL.md`, all of it: sketch two or three layouts, build the best-looking one (never the one with the least code), and have it looked at with `screen-review` on local demo data. A look verdict of `redesign` is a failing review: redraw it. Where no local capture is possible, say so in the report; never call an unseen screen done.
    Before adding durable surface (new file, public type, interface method, service/repository method, DTO/view model, helper, endpoint, dependency, or DI registration), read `memory/process/reuse-first-change-discipline.md` and audit the existing owner/surface.
 3.5. **Escape valve — privilege OR broader spec change.** STOP, do NOT commit, do NOT push, and report back to the orchestrator if EITHER of these fires during exploration or implementation:
 
@@ -84,7 +84,7 @@ After all issues are implemented and spec-reviewed:
    - Migration integrity (if applicable)
    - Service method parity
    - Type safety in views
-   - Screen rules on added/reshaped `.cshtml` (`docs/design/DESIGN.md`, `read`-tagged rules in `docs/design/screen-rules.md`, no QA/preview screenshots per R91)
+   - The look and the screen rules on added or changed `.cshtml` (`screen-review`: look verdict `fine` or `good`, `read`-tagged rules in `docs/design/screen-rules.md`, at most six screenshots of what changed, none from QA or a preview per R91)
    - CSP compliance
    - Dead code
 4. Review the full batch diff against `docs/architecture/reuse-review-rules.md`. Confirm no unnecessary durable surface remains.

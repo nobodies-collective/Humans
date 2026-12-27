@@ -63,7 +63,7 @@ public class CommunicationPreferenceAccessibilityTests
         var model = new CommunicationPreferencesViewModel
         {
             ReadOnly = surface == PreferenceSurface.Admin,
-            TicketingYear = 2026,
+            TicketingEventName = "Nowhere 2026",
             Categories =
             [
                 new() { Category = MessageCategory.Marketing, EmailEnabled = false, AlertEnabled = false, EmailEditable = true, AlertEditable = true },
@@ -88,7 +88,7 @@ public class CommunicationPreferenceAccessibilityTests
             .Select(input => WebUtility.HtmlDecode(Regex.Match(input.Value, "aria-label=\"(?<label>[^\"]+)\"", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["label"].Value)).ToArray();
         var expected = model.Categories.SelectMany(item =>
         {
-            var name = item.Category == MessageCategory.Ticketing ? localizer["Email_CommPrefs_TicketingYear", 2026].Value : localizer[$"Email_CommPrefs_Name_{item.Category}"].Value;
+            var name = item.Category == MessageCategory.Ticketing ? localizer["Email_CommPrefs_TicketingEvent", "Nowhere 2026"].Value : localizer[$"Email_CommPrefs_Name_{item.Category}"].Value;
             var email = $"{localizer["Email_CommPrefs_Email"].Value} — {name}";
             return guest ? new[] { email, $"{localizer["Email_CommPrefs_Alert"].Value} — {name}" } : [email];
         }).ToArray();

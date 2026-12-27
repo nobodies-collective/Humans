@@ -48,10 +48,10 @@ internal sealed class ShiftSignupService(
     internal const string ShiftTagPreferences = "ShiftTagPreferences";
 
     public async Task<SignupResult> SignUpAsync(Guid shiftId) =>
-        await SignUpAsync(await shiftsCaller.RequireUserIdAsync(), shiftId);
+        await SignUpAsync(shiftsCaller.RequireUserId(), shiftId);
 
     public async Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
-        await SignUpRangeAsync(await shiftsCaller.RequireUserIdAsync(), rotaId, startDayOffset, endDayOffset);
+        await SignUpRangeAsync(shiftsCaller.RequireUserId(), rotaId, startDayOffset, endDayOffset);
 
     public Task<SignupResult> SignUpAsync(
         Guid userId,
@@ -380,7 +380,7 @@ internal sealed class ShiftSignupService(
     }
 
     public async Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
-        await BailAsync(signupId, await shiftsCaller.RequireUserIdAsync(), reason);
+        await BailAsync(signupId, shiftsCaller.RequireUserId(), reason);
 
     public async Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason)
     {
@@ -393,7 +393,7 @@ internal sealed class ShiftSignupService(
 
     public async Task<BailRangeResult> BailRangeAsync(Guid signupBlockId, string? reason = null)
     {
-        var actorUserId = await shiftsCaller.RequireUserIdAsync();
+        var actorUserId = shiftsCaller.RequireUserId();
         var signups = await repo.GetBlockForMutationAsync(signupBlockId, ShiftSignupBlockMutationScope.PendingAndConfirmed);
         if (signups.Count == 0) return new();
         return new(await BailGroupAsync(signups, actorUserId, reason, "Shifts_BailRange_NotAuthorized"));
@@ -647,7 +647,7 @@ internal sealed class ShiftSignupService(
                 "Partially retained: the signup row (shift, status, timestamps, keyed to the user " +
                 "id the Users section tombstones) is the association's record of who covered " +
                 "which volunteer shift — Ley Orgánica 1/2002 Art. 14, GDPR Art. 17(3)(b). Every " +
-                "still-active signup is cancelled immediately, and the free-text status reason " +
+                "signup for a shift still to come is cancelled immediately, and the free-text status reason " +
                 "a coordinator wrote on any signup is cleared.",
             [VolunteerEventProfiles] = null,
             [GeneralAvailability] = null,
@@ -684,7 +684,16 @@ internal sealed class ShiftSignupService(
     {
         var confirmed = (await repo.GetForUsersAsync([userId], null, ct))
             .Where(signup => signup.Status == SignupStatus.Confirmed).ToList();
-        var cancelled = await repo.CancelActiveSignupsForUserAsync(userId, reason, ct);
+        var now = clock.GetCurrentInstant();
+        var worked = new HashSet<Guid>();
+        foreach (var signup in confirmed)
+        {
+            var calendar = await calendarResolver.GetByIdAsync(signup.Shift.Rota.EventSettingsId, ct);
+            if (calendar is not null && signup.Shift.GetAbsoluteEnd(calendar) <= now)
+                worked.Add(signup.Id);
+        }
+
+        var cancelled = await repo.CancelActiveSignupsForUserAsync(userId, reason, worked, ct);
         var cancelledIds = cancelled.Select(item => item.SignupId).ToHashSet();
         foreach (var signup in confirmed.Where(signup => cancelledIds.Contains(signup.Id)))
         {

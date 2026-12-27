@@ -1,6 +1,7 @@
 using Humans.Events.Services.Dtos;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using Humans.Events.Domain;
 using NodaTime;
 
@@ -82,11 +83,13 @@ internal sealed class AdminEventFormViewModel
 
     [Required]
     [MaxLength(80)]
-    public string Title { get; set; } = string.Empty;
+    [AllowNull]
+    public string Title { get; set => field = value ?? string.Empty; } = string.Empty;
 
     [Required]
     [MaxLength(450)]
-    public string Description { get; set; } = string.Empty;
+    [AllowNull]
+    public string Description { get; set => field = value ?? string.Empty; } = string.Empty;
 
     [Required]
     [Display(Name = "Category")]

@@ -47,7 +47,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         _settingsService.GetEventSettingsByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => events.FirstOrDefault(e => e.Id == call.Arg<Guid>()));
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []));
+            .Returns(new CampSettingsInfo());
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
         _sut = new CityPlanningService(
@@ -61,7 +61,6 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
-            Year = year,
             EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOverride,
             PlacementOpensOffset = opens,
@@ -248,14 +247,14 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var adminId = Guid.NewGuid();
 
-        var result = await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, adminId);
+        var result = await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, null, adminId);
 
         result.Success.Should().BeTrue();
         var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         row.PlacementOpensOffset.Should().Be(OpensOffset);
         row.PlacementClosesOffset.Should().Be(ClosesOffset);
         row.PlacementChangeableUntilOffset.Should().Be(ChangeableUntilOffset);
-        row.PlacementOverride.Should().BeNull("editing the schedule leaves the override alone");
+        row.PlacementOverride.Should().BeNull();
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
             nameof(CityPlanningSettings),
@@ -268,12 +267,49 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
             Arg.Any<string?>());
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdatePlacementScheduleAsync_OnlyOverrideChanged_AuditsOnlyThat(bool forced)
+    {
+        await SeedScheduleAsync();
+        _auditLog.ClearReceivedCalls();
+
+        await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, forced, Guid.NewGuid());
+
+        (await _sut.GetSettingsAsync())!.PlacementState.Should().Be(
+            forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed);
+        _auditLog.ReceivedCalls().Should().ContainSingle().Which.GetArguments()[0].Should().Be(forced
+            ? CityPlanningAuditActions.CityPlanningPlacementOpened
+            : CityPlanningAuditActions.CityPlanningPlacementClosed);
+    }
+
+    [HumansTheory]
+    [InlineData(false, null)]
+    [InlineData(null, false)]
+    public async Task UpdatePlacementScheduleAsync_ClosedThroughout_NeverOpens(bool? before, bool? after)
+    {
+        // One schedule is open today, the other is not; the override covers whichever is.
+        Clock.Reset(Instant.FromUtc(2026, 6, 12, 12, 0));
+        (int, int) open = (-60, 60), future = (60, 90);
+        var (from, to) = before is null ? (future, open) : (open, future);
+        await _sut.UpdatePlacementScheduleAsync(from.Item1, from.Item2, null, before, Guid.NewGuid());
+        var seen = new List<BarrioPlacementState>();
+        _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+            .Returns(async _ => seen.Add((await _sut.GetSettingsAsync())!.PlacementState));
+
+        await _sut.UpdatePlacementScheduleAsync(to.Item1, to.Item2, null, after, Guid.NewGuid());
+
+        seen.Should().HaveCount(2).And.OnlyContain(state => state == BarrioPlacementState.Closed);
+    }
+
     [HumansFact]
     public async Task UpdatePlacementScheduleAsync_NullsClearTheDays()
     {
         await SeedScheduleAsync();
 
-        var result = await _sut.UpdatePlacementScheduleAsync(null, null, null, Guid.NewGuid());
+        var result = await _sut.UpdatePlacementScheduleAsync(null, null, null, null, Guid.NewGuid());
 
         result.Success.Should().BeTrue();
         var settings = (await _sut.GetSettingsAsync())!;
@@ -293,7 +329,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     public async Task UpdatePlacementScheduleAsync_InconsistentDays_AreRefused(
         int? opens, int? closes, int? changeableUntil, string errorKey)
     {
-        var result = await _sut.UpdatePlacementScheduleAsync(opens, closes, changeableUntil, Guid.NewGuid());
+        var result = await _sut.UpdatePlacementScheduleAsync(opens, closes, changeableUntil, null, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be(errorKey);
@@ -329,7 +365,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     private readonly List<CampInfo> _camps = [];
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year) =>
-        new(id, campId, year, null, "Camp", string.Empty, string.Empty,
+        new(id, campId, null, "Camp", string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         { EventSettingsId = EventIdOf(year) };

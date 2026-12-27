@@ -11,7 +11,8 @@ internal sealed class RideshareSettingsConfiguration : IEntityTypeConfiguration<
         builder.ToTable("rideshare_settings");
         builder.HasKey(s => s.Id);
 
-        builder.Property(s => s.Year).IsRequired();
+        // The default the migration gave the column when it became required.
+        builder.Property(s => s.EventSettingsId).HasDefaultValue(Guid.Empty);
         builder.Property(s => s.DestinationLabel).HasMaxLength(200).IsRequired();
         builder.Property(s => s.DestinationLatitude).IsRequired();
         builder.Property(s => s.DestinationLongitude).IsRequired();
@@ -22,7 +23,6 @@ internal sealed class RideshareSettingsConfiguration : IEntityTypeConfiguration<
         builder.Property(s => s.UpdatedAt).IsRequired();
 
         // One row per event, enforced by the repository upsert (uniqueness rests on Id only).
-        builder.HasIndex(s => s.Year);
         builder.HasIndex(s => s.EventSettingsId);
     }
 }

@@ -1,0 +1,46 @@
+@using Microsoft.AspNetCore.Html
+@using Humans.Consent.Services
+@using Humans.Base.Authorization
+@model NameCheckViewModel
+@{
+    ViewData["Title"] = "Name check";
+}
+
+<page-header title="Name check">
+    @if (!Model.HasStarted)
+    {
+        <form asp-action="StartFirstRun" method="post" authorize-policy="@PolicyNames.AdminOnly">
+            <button type="submit" class="btn btn-primary" data-confirm="Send every active member's legal name to Claude Haiku?">Run the first AI check</button>
+        </form>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Consent_Queue_Title"]</a>
+</page-header>
+
+@{
+    Func<NameCheckRow, IHtmlContent> concernCell = @<text>
+        <status-badge value="@item.Mark.Concern" text="@item.Mark.Concern.Label()" />
+        <small class="text-muted">@item.Mark.Reason</small>
+    </text>;
+    Func<NameCheckRow, IHtmlContent> reviewCell = @<text>
+        @if (item.Status is { } status)
+        {
+            <status-badge value="@status" text="@status.ToString()" />
+        }
+        else
+        {
+            <text>Not reviewed</text>
+        }
+    </text>;
+    Func<NameCheckRow, IHtmlContent> openCell = @<a asp-action="Detail" asp-route-userId="@item.UserId"
+        class="btn btn-sm btn-outline-primary" aria-label="Review @item.LegalName">Review</a>;
+    var table = TableModel.For(Model.Rows)
+        .Human("Human", r => r.UserId)
+        .Column("Legal name", r => r.LegalName)
+        .Template("Why", concernCell, c => c.NoSort())
+        .Template("Status", reviewCell, c => c.NoSort())
+        .Column("Joined", r => r.JoinedAt, c => c.Date())
+        .Template("Actions", openCell, c => c.NoSort())
+        .Empty("No legal name looks suspicious.")
+        .Build();
+}
+<partial name="_Table" model="table" />

@@ -209,7 +209,7 @@
     <value>Annuleren</value>
   </data>
   <data name="Issue_Widget_ToastSuccess" xml:space="preserve">
-    <value>Bedankt! Melding geregistreerd. Bekijk deze hier: {0}</value>
+    <value>Melding geregistreerd, bedankt. Bekijk deze hier: {0}</value>
     <comment>{0} = absolute URL path of the new issue</comment>
   </data>
   <data name="Issue_ValidationFailed" xml:space="preserve">
@@ -237,7 +237,7 @@
     <value>Dit is geen e-mail — reacties verschijnen hier, in het gesprek bij de melding.</value>
   </data>
   <data name="Issue_Submitted" xml:space="preserve">
-    <value>Melding ingediend. Bedankt!</value>
+    <value>Melding ingediend, bedankt.</value>
   </data>
   <data name="Issue_Error" xml:space="preserve">
     <value>Er is iets misgegaan. Probeer het opnieuw.</value>
@@ -291,11 +291,6 @@
     <comment>{0} = display name, {1} = issue title, {2} = comment HTML, {3} = issue URL</comment>
   </data>
   <data name="Issue_ComposerRecipientsHandlers" xml:space="preserve"><value>De behandelaars van deze melding (melding in de app)</value></data>
-  <data name="Issue_Notice_CommentTitle" xml:space="preserve"><value>Nieuwe reactie op melding: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedTitle" xml:space="preserve"><value>Status van melding gewijzigd: {0}</value></data>
-  <data name="Issue_Notice_StatusChangedBody" xml:space="preserve"><value>Status: {0} → {1}</value></data>
-  <data name="Issue_Notice_SubmittedTitle" xml:space="preserve"><value>Nieuwe melding ingediend: {0}</value></data>
-  <data name="Issue_Notice_AssignedTitle" xml:space="preserve"><value>Er is een melding aan je toegewezen: {0}</value></data>
   <data name="Issue_Notice_Open" xml:space="preserve"><value>Melding bekijken</value></data>
   <data name="Issue_Section_TooLong" xml:space="preserve">
     <value>Het onderdeel mag maximaal {0} tekens bevatten.</value>

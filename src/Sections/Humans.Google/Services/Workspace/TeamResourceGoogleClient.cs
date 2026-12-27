@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Google.Apis.CloudIdentity.v1;
 using Google.Apis.Drive.v3;
 using Google.Apis.Services;
@@ -41,13 +40,24 @@ internal sealed class TeamResourceGoogleClient(
                 new DriveFileMetadata(file.Name, file.Parents as IReadOnlyList<string>, file.DriveId,
                     file.InheritedPermissionsDisabled)) ?? file.Name;
 
+            var isOnSharedDrive = !string.IsNullOrEmpty(file.DriveId);
+            if (!isOnSharedDrive && file.Parents is not { Count: > 0 })
+            {
+                // A Shared Drive's own root may come back without its drive id; only drives.get tells it from My Drive.
+                var root = await drivePermissions.GetSharedDriveAsync(fileId, ct);
+                if (root.Error is { StatusCode: not (400 or 404) } error)
+                    return new DriveLookupResult(Item: null, error);
+                isOnSharedDrive = root.Drive is not null;
+            }
+
             return new DriveLookupResult(
                 new DriveItem(
                     Id: fileId,
                     Name: file.Name,
                     WebViewLink: file.WebViewLink,
                     IsFolder: isFolder,
-                    FullPath: fullPath),
+                    FullPath: fullPath,
+                    IsOnSharedDrive: isOnSharedDrive),
                 Error: null);
         }
         catch (global::Google.GoogleApiException ex)
@@ -129,19 +139,7 @@ internal sealed class TeamResourceGoogleClient(
             return _serviceAccountEmail;
         }
 
-        var json = await GoogleCredentialLoader.GetServiceAccountJsonAsync(_settings, ct);
-
-        if (json is not null)
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("client_email", out var emailElement))
-            {
-                _serviceAccountEmail = emailElement.GetString() ?? "unknown@serviceaccount.iam.gserviceaccount.com";
-                return _serviceAccountEmail;
-            }
-        }
-
-        _serviceAccountEmail = "unknown@serviceaccount.iam.gserviceaccount.com";
+        _serviceAccountEmail = await GoogleCredentialLoader.GetServiceAccountEmailAsync(_settings, ct);
         return _serviceAccountEmail;
     }
 

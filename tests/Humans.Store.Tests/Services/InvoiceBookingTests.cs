@@ -40,7 +40,7 @@ public class InvoiceBookingTests
 
     public InvoiceBookingTests()
     {
-        _order = new Order { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), Year = 2026, State = OrderState.InvoiceIssued, CounterpartyEmail = "lead@camp.example" };
+        _order = new Order { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, State = OrderState.InvoiceIssued, CounterpartyEmail = "lead@camp.example" };
         _order.IssuedInvoiceId = Guid.NewGuid();
         _invoice = new Invoice
         {

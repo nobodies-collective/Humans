@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Humans.Agent.Models;
 using Humans.Agent.Services;
+using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Email.Contracts;
@@ -111,18 +112,20 @@ internal sealed partial record ScreenStates(
     private static async Task<(Guid Assembly, Guid Open, Guid Closed)> VoteAsync(
         IServiceProvider sp, ScreenForms admin, Guid adminId, Guid draftAssembly)
     {
-        var votes = sp.GetRequiredService<IAssemblyVoteService>();
-        var draft = (await votes.GetAssemblyDraftAsync(draftAssembly))
-            ?? throw new InvalidOperationException("The draft assembly is missing.");
+        var votes = sp.GetRequiredService<AssemblyVoteService>();
+        GeneralAssemblyDraft draft;
+        using (sp.GetRequiredService<ISystemCallerScope>().Enter(nameof(ScreenStates)))
+            draft = await votes.GetAssemblyDraftAsync(draftAssembly)
+                ?? throw new InvalidOperationException("The draft assembly is missing.");
         var notes = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Synthetic voting notes" };
-        var assembly = await votes.CreateAssemblyAsync(draft with { Location = "Screen voting hall", Intro = notes }, adminId)
+        var assembly = await votes.CreateAssemblyAsync(draft with { Location = "Screen voting hall", Intro = notes }, adminId, null, CancellationToken.None)
             ?? throw new InvalidOperationException("The voting assembly was refused.");
         async Task<Guid> MotionAsync(string title, int order)
         {
             var (id, result) = await votes.CreateDraftAsync(new AssemblyVoteDraft(
                 new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = title }, notes, "en", null,
-                AssemblyVoteKind.YesNo, RequiredMajority.Simple, IndicativeAudience.None, BallotDisclosure.BoardOnly,
-                null, draft.StartsAt + Duration.FromHours(3), [], assembly, order), adminId);
+                AssemblyVoteKind.YesNo, RequiredMajority.Simple, IndicativeAudience.None,
+                null, draft.StartsAt + Duration.FromHours(3), [], assembly, order), adminId, null, CancellationToken.None);
             return id ?? throw new InvalidOperationException($"The motion {title} was refused: {result}.");
         }
 

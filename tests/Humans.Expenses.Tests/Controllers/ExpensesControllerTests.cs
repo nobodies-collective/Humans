@@ -231,7 +231,7 @@ public sealed class ExpensesControllerTests
         var roles = Substitute.For<ISystemRoleService>();
         roles.HasActiveRoleAsync(actorId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
         var handler = new ExpenseReportAuthorizationHandler(new ExpenseCaller(
-            new FakeCurrentUserContext().AsUser(actorId), users, roles, Substitute.For<IBudgetService>(),
+            new FakeCurrentUserContext().AsUser(actorId), roles, Substitute.For<IBudgetService>(),
             Substitute.For<IPermissionService>(), Substitute.For<IPreapprovalService>()));
         var authorization = Substitute.For<IAuthorizationService>();
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), report,

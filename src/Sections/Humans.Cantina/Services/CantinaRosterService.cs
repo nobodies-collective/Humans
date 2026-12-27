@@ -117,6 +117,11 @@ internal sealed class CantinaRosterService(
         var people = BuildWeeklyPeople(uniqueUserIds, userInfoById, dietById, daysOnSiteByUserId, arrivesOnByUser, weekDays);
 
         var dietaryBreakdown = BuildDietaryBreakdown(uniqueProfiles, uniqueUserIds.Count);
+        var (_, dietaryOther) = BuildRollup(
+            uniqueProfiles,
+            p => p.DietaryPreference is { } preference ? [preference] : [],
+            p => p.DietaryPreferenceOtherText,
+            DietaryOptions.DietaryPreferences);
         var (allergyRollup, allergyOther) = BuildRollup(
             uniqueProfiles,
             p => p.Allergies,
@@ -139,6 +144,7 @@ internal sealed class CantinaRosterService(
             TotalUniqueOnSite: uniqueUserIds.Count,
             UnansweredCount: unansweredTotal,
             DietaryBreakdown: dietaryBreakdown,
+            DietaryOtherEntries: dietaryOther,
             AllergyRollup: allergyRollup,
             AllergyOtherEntries: allergyOther,
             IntoleranceRollup: intoleranceRollup,
@@ -241,7 +247,8 @@ internal sealed class CantinaRosterService(
             people.Add(new DailyPersonRowDto(
                 UserId: id,
                 BurnerName: ResolveBurnerName(info),
-                DietaryPreference: profile?.DietaryPreference,
+                DietaryPreference: profile is { HasPreference: true } ? profile.DietaryPreference : null,
+                DietaryPreferenceOtherText: profile?.DietaryPreferenceOtherText,
                 Allergies: new HashSet<string>(profile?.Allergies ?? [], StringComparer.Ordinal),
                 AllergyOtherText: profile?.AllergyOtherText,
                 Intolerances: new HashSet<string>(profile?.Intolerances ?? [], StringComparer.Ordinal),
@@ -249,7 +256,7 @@ internal sealed class CantinaRosterService(
         }
 
         // The view and CSV writer count the chip totals from People; only the unanswered headline is owed here.
-        var answeredCount = people.Count(p => !string.IsNullOrEmpty(p.DietaryPreference));
+        var answeredCount = dietById.Values.Count(p => p.HasPreference);
         var unanswered = userIds.Count - answeredCount;
 
         return new DailyMatrixDto(

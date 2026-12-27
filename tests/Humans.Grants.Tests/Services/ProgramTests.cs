@@ -251,12 +251,12 @@ public sealed class ProgramTests : GrantsTestHarness
 
         var summaries = await NewService().GetProgramSummariesAsync();
 
-        summaries.Should().ContainEquivalentOf(new { ProgramId = open.Id, SourceKey = "young-adult", EventSettingsId = (Guid?)Event2027.Id, IsOpen = true });
+        summaries.Should().ContainEquivalentOf(new { ProgramId = open.Id, SourceKey = "young-adult", EventSettingsId = Event2027.Id, IsOpen = true });
         summaries.Should().ContainEquivalentOf(new { ProgramId = closed.Id, IsOpen = false });
     }
 
     [HumansFact]
-    public async Task Create_TakesTheYearFromTheChosenEvent()
+    public async Task Create_ChosenEvent_IsStored()
     {
         ActAs(SeedUser());
         var result = await NewService().CreateProgramAsync(Save());
@@ -264,7 +264,6 @@ public sealed class ProgramTests : GrantsTestHarness
         await using var db = OpenContext();
         var program = await db.Programs.SingleAsync(p => p.Id == result.Value);
         program.EventSettingsId.Should().Be(Event2027.Id);
-        program.Year.Should().Be(2027);
     }
 
     [HumansTheory]
@@ -303,25 +302,6 @@ public sealed class ProgramTests : GrantsTestHarness
     }
 
     [HumansFact]
-    public async Task Program_NoEvent_InfersNone()
-    {
-        var autumn = BurnFixtures.Burn(eventName: "Autumn 2027", year: 2027, gateOpeningDate: new LocalDate(2027, 10, 1));
-        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([autumn, Event2027]);
-        var program = await SeedProgramAsync();
-        (await Db.Programs.SingleAsync()).EventSettingsId = null;
-        await Db.SaveChangesAsync();
-        var service = NewService();
-
-        var info = (await service.GetProgramAsync(program.Id))!;
-        info.EventSettingsId.Should().BeNull();
-        info.EventName.Should().Be("2027");
-        info.Year.Should().Be(2027);
-
-        await using var db = OpenContext();
-        (await db.Programs.SingleAsync()).EventSettingsId.Should().BeNull();
-    }
-
-    [HumansFact]
     public async Task Update_MoveBetweenSameNameEvents_IsAudited()
     {
         var twin = BurnFixtures.Burn(eventName: Event2027.EventName, year: 2027, gateOpeningDate: new LocalDate(2027, 10, 1));
@@ -337,12 +317,12 @@ public sealed class ProgramTests : GrantsTestHarness
     }
 
     [HumansFact]
-    public async Task Year_EventMoves_FollowsEvent()
+    public async Task Program_EventRenamed_ShowsNewName()
     {
         var program = await SeedProgramAsync();
-        var moved = Event2027 with { Year = 2028, GateOpeningDate = new LocalDate(2028, 1, 5) };
-        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([moved]);
+        var renamed = Event2027 with { EventName = "Renamed 2027" };
+        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([renamed]);
 
-        (await NewService().GetProgramAsync(program.Id))!.Year.Should().Be(2028);
+        (await NewService().GetProgramAsync(program.Id))!.EventName.Should().Be("Renamed 2027");
     }
 }

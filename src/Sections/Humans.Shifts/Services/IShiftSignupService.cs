@@ -18,7 +18,10 @@ internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationServic
     /// <summary>No-show entries with review timestamps, without display ordering.</summary>
     Task<IReadOnlyList<NoShowHistoryEntry>> GetNoShowHistoryAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>One atomic save; returns each cancelled signup so the caller can audit them one by one.</summary>
+    /// <summary>
+    /// Keeps confirmed signups whose shift has ended: they record who covered it. One atomic save; returns each
+    /// cancelled signup so the caller can audit them one by one.
+    /// </summary>
     Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
         Guid userId, string reason, CancellationToken ct = default);
 

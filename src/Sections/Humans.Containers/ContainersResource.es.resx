@@ -39,7 +39,7 @@
     <value>Contenedores</value>
   </data>
   <data name="Containers_DeleteConfirm" xml:space="preserve">
-    <value>¿Eliminar el contenedor {0}?</value>
+    <value>¿Eliminar el contenedor {0}? También se eliminarán sus fotos y sus ubicaciones en todos los eventos. No se puede deshacer.</value>
   </data>
   <data name="Containers_DescPlaceholder" xml:space="preserve">
     <value>Tamaño, tipo, requisitos especiales…</value>
@@ -48,7 +48,7 @@
     <value>Editar Contenedor</value>
   </data>
   <data name="Containers_Empty" xml:space="preserve">
-    <value>Aún no hay contenedores registrados para esta temporada.</value>
+    <value>Aún no hay contenedores registrados.</value>
   </data>
   <data name="Containers_FieldDescription" xml:space="preserve">
     <value>Descripción</value>

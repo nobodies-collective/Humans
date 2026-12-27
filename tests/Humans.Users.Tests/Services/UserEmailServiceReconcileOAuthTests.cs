@@ -334,6 +334,12 @@ public class UserEmailServiceReconcileOAuthTests
         };
         _repository.GetUserEmailsByUserIdAsync(signingUserId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { tagged });
+        _repository.GetUserEmailsByUserIdAsync(otherUserId, Arg.Any<CancellationToken>())
+            .Returns(new List<UserEmail>
+            {
+                blocker,
+                new() { Id = Guid.NewGuid(), UserId = otherUserId, Email = "holder-private@example.com", IsVerified = true },
+            });
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns([blocker]);
 
@@ -358,7 +364,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.OAuthRenameCollisionBlocked,
             Arg.Any<string>(), signingUserId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Is<string>(d => d.Contains(otherUserId.ToString()) && !d.Contains("holder-private@example.com")), Arg.Any<Guid>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
         await _auditLogService.DidNotReceive().LogAsync(
             UsersAuditActions.UserEmailDisplacedByOAuthRename,

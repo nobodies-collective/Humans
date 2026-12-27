@@ -32,7 +32,7 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-4.** An open team takes a member at once; a team that requires approval takes them only through an approved request, or when someone who manages the team adds them.
 - **Teams-5.** A person has at most one pending request per team.
 - **Teams-6.** Rejecting a request needs a reason.
-- **Teams-7.** Nobody can join an inactive team or ask to join it.
+- **Teams-7.** Nobody can join an inactive team, ask to join it or be added to it.
 - **Teams-8.** Someone who leaves a team, or is removed from it, holds no role on it either.
 - **Teams-9.** Ended memberships are kept, unless an Admin erases a deactivated team's members.
 
@@ -81,7 +81,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - Coordinators and Sub-team Managers **cannot** create or deactivate teams, or change a team's name, approval, parent, group address or marks.
 - A Sub-team Manager **cannot** manage the department, its other sub-teams or any Google resources.
 - Board **cannot** change anything in Teams.
-- A Teams Admin **cannot** use Deactivate or Erase members, set the sensitive mark, or open the roster with legal names.
+- A Teams Admin **cannot** use Deactivate or Erase members, set the sensitive mark, or open the roster with legal names. The Teams Admin role alone does not grant management of named roles; [Roles](../../Humans.Roles/Docs/Roles.md) owns that access.
 - An Early Entry Admin **cannot** do anything else on a team.
 - A signed-in person without a profile **cannot** see more than an anonymous visitor, except every department in the tree.
 
@@ -102,12 +102,12 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - When someone is added directly, their pending request is approved with it.
 - When someone is removed, they get an inbox notice. Google takes their Drive access away at the next daily reconciliation.
 - When a department's coordinator leaves it, the Coordinators team follows at once. A coordinator picked or dropped in Roles is followed by the next hourly sync.
-- Every hour the system teams are recomputed:
+- Every hour the system teams are recomputed. Someone waiting for deletion is in none of them:
   - Volunteers: name filled in, required documents signed, not suspended, and not rejected by the Consent Admin.
   - Coordinators: hold the coordinator role on an active department and signed what it requires.
   - Barrio Leads: lead an active camp.
 - When an Admin deactivates a team, every membership ends with an audit entry, the roles on it are emptied and its Google Group empties. A team with active sub-teams can't be deactivated.
-- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles.
+- When a Teams Admin clears Active in a team's settings, the team becomes inactive but keeps its members and roles, and an audit entry says who did it.
 - When a team gets a group address that something else in Humans already uses, it is saved with a warning, and Google stops syncing that group until one user is left. Another team's address is refused.
 - When accounts merge, memberships, requests and early-entry grants move to the surviving account. If both have a request pending for the same team, the archived account's is dropped.
 

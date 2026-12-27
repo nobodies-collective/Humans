@@ -2,6 +2,7 @@
   src/Sections/Humans.CityPlanning/**
   src/Sections/Humans.CityPlanning.Contracts/**
   src/Sections/Humans.Containers/Authorization/ContainerAuthorizationHandler.cs
+  src/Sections/Humans.Containers/Services/ContainersCaller.cs
   src/Sections/Humans.Containers/Contracts/ContainerOperationRequirement.cs
   src/Sections/Humans.Containers/Controllers/ContainerController.cs
 -->
@@ -106,7 +107,7 @@ What the code does on purpose, and a change could easily break:
 - **Shapes are stored as text, not as a queryable type.** The app only passes them to the map whole.
 - **An import is ordinary saves from the browser**, one per camp. One failure does not undo the others, and each success gets its own version.
 - **Reading settings never creates a row.** The first change by a map admin does.
-- **Rows with no event are never read.** A handover gives them their event at each start-up.
+- **No export or erasure contributor.** A placement belongs to the camp; its editor's id only says who acted ([provenance](../../../../docs/architecture/design-rules.md#personal-data-obligations)). Erasing that person renames their account in Users, so the id no longer names them.
 
 ## Reference
 

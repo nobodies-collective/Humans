@@ -101,13 +101,13 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
     }
 
     public Task<ContainerPlacement?> GetPlacementAsync(
-        Guid containerId, PlacementEventKey key, CancellationToken ct = default) =>
-        RunAsync(ctx => OfEvent(ctx.ContainerPlacements.AsNoTracking(), key)
+        Guid containerId, Guid eventSettingsId, CancellationToken ct = default) =>
+        RunAsync(ctx => OfEvent(ctx.ContainerPlacements.AsNoTracking(), eventSettingsId)
             .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct), ct);
 
     public async Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(
-        PlacementEventKey? key, CancellationToken ct = default) =>
-        await RunAsync(ctx => (key is { } k ? OfEvent(ctx.ContainerPlacements, k) : ctx.ContainerPlacements)
+        Guid? eventSettingsId, CancellationToken ct = default) =>
+        await RunAsync(ctx => (eventSettingsId is { } id ? OfEvent(ctx.ContainerPlacements, id) : ctx.ContainerPlacements)
             .AsNoTracking()
             .ToListAsync(ct), ct);
 
@@ -115,14 +115,13 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var existing = await ctx.ContainerPlacements
-            .FirstOrDefaultAsync(p => p.ContainerId == placement.ContainerId && p.Year == placement.Year, ct);
+            .FirstOrDefaultAsync(p => p.ContainerId == placement.ContainerId && p.EventSettingsId == placement.EventSettingsId, ct);
         if (existing is null)
         {
             ctx.ContainerPlacements.Add(placement);
         }
         else
         {
-            existing.EventSettingsId = placement.EventSettingsId;
             existing.LocationGeoJson = placement.LocationGeoJson;
             existing.PlacementNotes = placement.PlacementNotes;
             existing.PlacementImageStoragePath = placement.PlacementImageStoragePath;
@@ -134,7 +133,7 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
     }
 
     public async Task<ContainerPlacement> SavePlacementGeometryAsync(
-        Guid containerId, PlacementEventKey key, string geoJson, Instant now, CancellationToken ct = default)
+        Guid containerId, Guid eventSettingsId, string geoJson, Instant now, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
@@ -146,15 +145,14 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
             throw new InvalidOperationException("Container not found.");
         }
 
-        var placement = await OfEvent(ctx.ContainerPlacements, key)
+        var placement = await OfEvent(ctx.ContainerPlacements, eventSettingsId)
             .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct);
         if (placement is null)
         {
             placement = new ContainerPlacement
             {
                 ContainerId = containerId,
-                Year = key.Year,
-                EventSettingsId = key.EventSettingsId,
+                EventSettingsId = eventSettingsId,
                 LocationGeoJson = geoJson,
                 CreatedAt = now,
                 UpdatedAt = now,
@@ -170,16 +168,16 @@ internal sealed class Repository(IDbContextFactory<ContainersDbContext> factory)
         return placement;
     }
 
-    public async Task DeletePlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default)
+    public async Task DeletePlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        var placement = await OfEvent(ctx.ContainerPlacements, key)
+        var placement = await OfEvent(ctx.ContainerPlacements, eventSettingsId)
             .FirstOrDefaultAsync(p => p.ContainerId == containerId, ct);
         if (placement is null) return;
         ctx.ContainerPlacements.Remove(placement);
         await ctx.SaveChangesAsync(ct);
     }
 
-    private static IQueryable<ContainerPlacement> OfEvent(IQueryable<ContainerPlacement> placements, PlacementEventKey key) =>
-        placements.Where(p => p.EventSettingsId == key.EventSettingsId);
+    private static IQueryable<ContainerPlacement> OfEvent(IQueryable<ContainerPlacement> placements, Guid eventSettingsId) =>
+        placements.Where(p => p.EventSettingsId == eventSettingsId);
 }

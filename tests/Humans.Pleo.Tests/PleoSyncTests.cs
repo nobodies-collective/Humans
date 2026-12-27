@@ -484,31 +484,23 @@ public sealed class PleoSyncTests
         state.LastError.Should().Contain("403");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Sync_CategoryFetchFails_StillMirrorsEntries(bool unexpected)
+    [HumansFact]
+    public async Task Sync_CategoryFetchFails_LeavesMirror()
     {
-        var before = await _repo.GetCategoriesAsync();
-        Exception failure = unexpected
-            ? new InvalidOperationException("Unexpected category failure")
-            : new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden");
-        _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(
-            _ => throw failure);
         _entries = [Entry("a")];
+        await SyncAsync();
+        var categories = await _repo.GetCategoriesAsync();
+        _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(
+            _ => throw new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden"));
+        _entries = [];
 
-        (await SyncAsync()).Should().Be(PleoSyncOutcome.SyncedWithoutCategories);
+        await _service.Invoking(s => s.SyncAsync()).Should().ThrowAsync<PleoPermanentException>();
 
         (await _repo.GetEntriesAsync()).Should().ContainSingle();
-        (await _repo.GetCategoriesAsync()).Should().BeEquivalentTo(before);
+        (await _repo.GetCategoriesAsync()).Should().BeEquivalentTo(categories);
         var state = await _repo.GetSyncStateAsync();
-        state!.SyncStatus.Should().Be(Domain.PleoSyncStatus.Idle);
-        state.LastError.Should().Contain(failure.Message);
-        var entry = _logger.Entries.Should().ContainSingle(log =>
-            log.Message.StartsWith("Pleo category fetch failed", StringComparison.Ordinal)).Subject;
-        entry.Level.Should().Be(unexpected ? LogLevel.Error : LogLevel.Warning);
-        entry.Exception.Should().BeSameAs(unexpected ? failure : null);
-        if (!unexpected) entry.Message.Should().Contain(failure.Message);
+        state!.SyncStatus.Should().Be(Domain.PleoSyncStatus.Error);
+        state.LastError.Should().Contain("bookkeeping-categories");
     }
 
     [HumansTheory]

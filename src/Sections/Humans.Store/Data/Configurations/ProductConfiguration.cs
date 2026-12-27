@@ -15,7 +15,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(x => x.UnitPriceEur).HasColumnType("numeric(12,2)");
         b.Property(x => x.VatRatePercent).HasColumnType("numeric(5,2)");
         b.Property(x => x.DepositAmountEur).HasColumnType("numeric(12,2)");
-        b.HasIndex(x => new { x.Year, x.IsActive });
+        // The default the migration gave the column when it became required.
+        b.Property(x => x.EventSettingsId).HasDefaultValue(Guid.Empty);
         b.HasIndex(x => new { x.EventSettingsId, x.IsActive });
     }
 }

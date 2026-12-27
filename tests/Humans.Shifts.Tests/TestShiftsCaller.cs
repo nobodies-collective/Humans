@@ -48,7 +48,7 @@ internal static class TestShiftsCaller
             Task.FromResult(caller.UserId is not null && holdsAll());
 
         public async Task<IReadOnlyList<Owner>> GetOwnersAsync(string key, CancellationToken ct = default) =>
-            caller.UserId is { } id ? await lookup.GetOwnersOfAsync(id, key, ct) ?? [] : [];
+            caller.UserId is { } id ? await lookup.GetOwnersOfAsync(id, key, ct) : [];
 
         public async Task RequireAsync(string key, Owner owner, CancellationToken ct = default)
         {

@@ -45,8 +45,9 @@ public class DietaryProfileTests
 
     private static DietaryProfileInfo Answers(Guid id, string? preference = "Vegan",
         IReadOnlyList<string>? allergies = null, string? allergyOther = null,
-        IReadOnlyList<string>? intolerances = null, string? intoleranceOther = null) =>
-        new(id, preference, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther);
+        IReadOnlyList<string>? intolerances = null, string? intoleranceOther = null, string? preferenceOther = null) =>
+        new(id, preference, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther,
+            DietaryPreferenceOtherText: preferenceOther);
 
     [HumansTheory]
     [Xunit.InlineData(false)]
@@ -119,20 +120,25 @@ public class DietaryProfileTests
     }
 
     [HumansFact]
-    public Task Save_OverlongPreference_RefusesWithoutReplacingOptOut() => AssertOverlongRefusedAsync(
-        id => Answers(id, preference: new string('x', 201)), "Cantina_Dietary_PreferenceTooLong");
+    public Task Save_UnknownPreference_RefusesWithoutReplacingOptOut() => AssertRefusedAsync(
+        id => Answers(id, preference: "Flexitarian"), "Cantina_Dietary_SaveFailed");
 
     [HumansFact]
-    public Task Save_OverlongAllergyText_RefusesWithoutReplacingOptOut() => AssertOverlongRefusedAsync(
+    public Task Save_OverlongPreferenceText_RefusesWithoutReplacingOptOut() => AssertRefusedAsync(
+        id => Answers(id, DietaryOptions.OtherOption, preferenceOther: new string('x', 501)),
+        "Cantina_Dietary_OtherTextTooLong");
+
+    [HumansFact]
+    public Task Save_OverlongAllergyText_RefusesWithoutReplacingOptOut() => AssertRefusedAsync(
         id => Answers(id, allergies: [DietaryOptions.OtherOption], allergyOther: new string('x', 501)),
         "Cantina_Dietary_OtherTextTooLong");
 
     [HumansFact]
-    public Task Save_OverlongIntoleranceText_RefusesWithoutReplacingOptOut() => AssertOverlongRefusedAsync(
+    public Task Save_OverlongIntoleranceText_RefusesWithoutReplacingOptOut() => AssertRefusedAsync(
         id => Answers(id, intolerances: [DietaryOptions.OtherOption], intoleranceOther: new string('x', 501)),
         "Cantina_Dietary_OtherTextTooLong");
 
-    private async Task AssertOverlongRefusedAsync(Func<Guid, DietaryProfileInfo> answers, string expectedError)
+    private async Task AssertRefusedAsync(Func<Guid, DietaryProfileInfo> answers, string expectedError)
     {
         var id = Guid.NewGuid();
         SeedUser(id);
@@ -153,16 +159,16 @@ public class DietaryProfileTests
         var id = Guid.NewGuid();
         SeedUser(id);
         var character = supplementaryCharacters ? "🌱" : "x";
-        var preference = string.Concat(Enumerable.Repeat(character, 200));
         var other = string.Concat(Enumerable.Repeat(character, 500));
 
-        var error = await _sut.SaveAsync(id, Answers(id, preference,
+        var error = await _sut.SaveAsync(id, Answers(id, DietaryOptions.OtherOption,
             [DietaryOptions.OtherOption], "  " + other + "  ",
-            [DietaryOptions.OtherOption], "  " + other + "  "));
+            [DietaryOptions.OtherOption], "  " + other + "  ",
+            "  " + other + "  "));
 
         error.Should().BeNull();
         var saved = await _sut.GetDietaryProfileAsync(id);
-        saved!.DietaryPreference.Should().Be(preference);
+        saved!.DietaryPreferenceOtherText.Should().Be(other);
         saved.AllergyOtherText.Should().Be(other);
         saved.IntoleranceOtherText.Should().Be(other);
     }
@@ -174,11 +180,12 @@ public class DietaryProfileTests
         SeedUser(id);
 
         var error = await _sut.SaveAsync(id, Answers(id, preference: new string(' ', 201),
-            allergyOther: new string('x', 501), intoleranceOther: new string('x', 501)));
+            allergyOther: new string('x', 501), intoleranceOther: new string('x', 501), preferenceOther: new string('x', 501)));
 
         error.Should().BeNull();
         var saved = await _sut.GetDietaryProfileAsync(id);
         saved!.DietaryPreference.Should().BeNull();
+        saved.DietaryPreferenceOtherText.Should().BeNull();
         saved.AllergyOtherText.Should().BeNull();
         saved.IntoleranceOtherText.Should().BeNull();
     }
@@ -201,18 +208,22 @@ public class DietaryProfileTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task Save_OtherWithoutText_IsRefused(bool allergy)
+    [Xunit.InlineData("preference", "Cantina_Dietary_PreferenceOther_Required")]
+    [Xunit.InlineData("allergy", "Cantina_Dietary_AllergyOther_Required")]
+    [Xunit.InlineData("intolerance", "Cantina_Dietary_IntoleranceOther_Required")]
+    public async Task Save_OtherWithoutText_IsRefused(string field, string expected)
     {
         var id = Guid.NewGuid();
         SeedUser(id);
 
-        var error = await _sut.SaveAsync(id, allergy
-            ? Answers(id, allergies: ["Other"], allergyOther: " ")
-            : Answers(id, intolerances: ["Other"]));
+        var error = await _sut.SaveAsync(id, field switch
+        {
+            "preference" => Answers(id, "Other", preferenceOther: " "),
+            "allergy" => Answers(id, allergies: ["Other"], allergyOther: " "),
+            _ => Answers(id, intolerances: ["Other"]),
+        });
 
-        error.Should().Be(allergy ? "Cantina_Dietary_AllergyOther_Required" : "Cantina_Dietary_IntoleranceOther_Required");
+        error.Should().Be(expected);
         (await _repo.GetAsync(id)).Should().BeNull();
     }
 
@@ -295,12 +306,12 @@ public class DietaryProfileTests
         var to = Guid.NewGuid();
         SeedUser(from);
         SeedUser(to);
-        await _sut.SaveAsync(from, Answers(from, preference: "Vegetarian"));
+        await _sut.SaveAsync(from, Answers(from, "Other", preferenceOther: "Raw food"));
 
         await _sut.ReassignAsync(from, to, Guid.NewGuid(), Now, CancellationToken.None);
 
         (await _repo.GetAsync(from)).Should().BeNull();
-        (await _repo.GetAsync(to))!.DietaryPreference.Should().Be("Vegetarian");
+        (await _repo.GetAsync(to))!.DietaryPreferenceOtherText.Should().Be("Raw food");
     }
 
     [HumansTheory]
@@ -348,12 +359,12 @@ public class DietaryProfileTests
     {
         var id = Guid.NewGuid();
         SeedUser(id);
-        await _sut.SaveAsync(id, Answers(id, allergies: ["Egg"]));
+        await _sut.SaveAsync(id, Answers(id, "Other", allergies: ["Egg"], preferenceOther: "Raw food"));
 
         var slice = (await _sut.ContributeForUserAsync(id, CancellationToken.None)).Single();
         slice.SectionName.Should().Be(DietaryProfileService.DietaryProfileSlice);
         var json = System.Text.Json.JsonSerializer.Serialize(slice.Data);
-        json.Should().Contain("Vegan").And.Contain("Egg")
+        json.Should().Contain("Raw food").And.Contain("Egg")
             .And.Contain("\"DeclinedToAnswer\":false");
         _sut.ErasureDeclaration.Should().ContainKey(DietaryProfileService.DietaryProfileSlice);
 

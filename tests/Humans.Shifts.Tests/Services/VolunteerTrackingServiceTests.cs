@@ -957,7 +957,7 @@ public class VolunteerTrackingServiceTests
         };
 
     private static EventParticipationInfo Participation(Guid userId, ParticipationStatus status, Guid eventSettingsId)
-        => new(userId, eventSettingsId, 2026, status, ParticipationSource.UserDeclared, null, null);
+        => new(userId, eventSettingsId, status, ParticipationSource.UserDeclared, null, null);
 
     private static VolunteerTrackingService BuildSut(
         TestEventCalendar? activeEvent,

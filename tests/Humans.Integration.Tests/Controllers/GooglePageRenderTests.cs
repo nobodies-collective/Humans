@@ -34,6 +34,8 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
         "/Google/EmailRenames",
     ];
 
+    private const string TeamResourcesPage = "/Google/Teams/dev-test-department/Resources";
+
     [HumansFact(Timeout = 300000)]
     public async Task AdminPages_Render_BindTagHelpers()
     {
@@ -48,8 +50,6 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
             var html = await response.Content.ReadAsStringAsync();
 
             html.Should().NotContain("-view-component", $"GET {url} has a ReSharper-rewritten vc tag");
-            html.Should().NotContain("Google_Accounts_",
-                $"GET {url} rendered a raw resource key — the resx carve missed one, or a type bound the wrong localizer");
         }
     }
 
@@ -70,27 +70,27 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task AccountsPage_Renders_UsesOwnResourceSet()
+    public async Task TeamResourcesPage_Renders_UsesOwnResourceSet()
     {
         // A wrong manifest prefix degrades every string to its raw key without failing anything else, so assert the
         // resolved English value.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        await SignInWithTeamAsync();
 
-        var response = await Client.GetAsync("/Google/Accounts");
+        var response = await Client.GetAsync(TeamResourcesPage);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("Actions", "Google_Accounts_Actions must resolve out of GoogleResource");
+        html.Should().Contain("Drive folders", "Google_TeamResources_DriveFolders must resolve out of GoogleResource");
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task AccountsPage_Spanish_UsesSatelliteAssembly()
+    public async Task TeamResourcesPage_Spanish_UsesSatelliteAssembly()
     {
         // Only Spanish proves the satellites shipped. Accept-Language doesn't reach a signed-in user, so switch the way
         // the UI does.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        await SignInWithTeamAsync();
 
-        var switcherPage = await (await Client.GetAsync("/Google/Accounts")).Content.ReadAsStringAsync();
+        var switcherPage = await (await Client.GetAsync(TeamResourcesPage)).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
@@ -99,12 +99,12 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
                 new KeyValuePair<string, string>("culture", "es"),
             ]));
 
-        var response = await Client.GetAsync("/Google/Accounts");
+        var response = await Client.GetAsync(TeamResourcesPage);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
         // HtmlEncoder escapes non-ASCII, so an accented value would fail on a correct page.
-        html.Should().Contain("Acciones", "the section's .es satellite must reach the host's probing path");
+        html.Should().Contain("Carpetas de Drive", "the section's .es satellite must reach the host's probing path");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -117,6 +117,13 @@ public class GooglePageRenderTests(HumansTestDatabase database) : IntegrationTes
 
         response.StatusCode.Should().Be(HttpStatusCode.Redirect,
             "AdminOnly in Shell must still gate the section's controller");
+    }
+
+    /// <summary>The coordinator persona's sign-in creates the team; the admin may open its resources.</summary>
+    private async Task SignInWithTeamAsync()
+    {
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Coordinator);
+        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
     }
 
     private static string? ExtractAntiForgeryToken(string html)

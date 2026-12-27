@@ -334,7 +334,6 @@
   <data name="Workgroups_Error_MembershipPending" xml:space="preserve"><value>Tu solicitud ya está esperando a una persona coordinadora.</value></data>
   <data name="Workgroups_Error_NoPendingRequest" xml:space="preserve"><value>No hay ninguna solicitud pendiente de esa persona.</value></data>
   <data name="Workgroups_Error_MembersOnly" xml:space="preserve"><value>Este grupo es sensible; solo sus miembros pueden hacer eso.</value></data>
-  <data name="Workgroups_Notice_MembershipRequested" xml:space="preserve"><value>Alguien ha solicitado unirse</value></data>
   <data name="Workgroups_Notice_MembershipApproved" xml:space="preserve"><value>Tu solicitud de ingreso ha sido aprobada</value></data>
   <data name="Workgroups_Notice_MembershipDeclined" xml:space="preserve"><value>Tu solicitud de ingreso ha sido rechazada</value></data>
   <data name="Workgroups_Notice_MemberAdded" xml:space="preserve"><value>Te han añadido al grupo</value></data>

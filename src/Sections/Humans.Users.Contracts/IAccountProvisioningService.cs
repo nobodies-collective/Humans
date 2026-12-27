@@ -1,9 +1,10 @@
+using Humans.Base.Interfaces;
 using NodaTime;
 
 namespace Humans.Users.Contracts;
 
 /// <summary>Idempotent account creation for the import jobs.</summary>
-public interface IAccountProvisioningService
+public interface IAccountProvisioningService : IApplicationService
 {
     /// <summary>
     /// Matches on <c>User.Email</c> and every <c>UserEmail</c> row. A blank <paramref name="displayName"/> falls

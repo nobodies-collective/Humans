@@ -1,4 +1,5 @@
 using Humans.Base.Attributes;
+using Humans.Base.Interfaces;
 using Humans.Onboarding.Contracts;
 using NodaTime;
 
@@ -8,7 +9,7 @@ namespace Humans.Users.Contracts;
 /// Owns the cross-section write order of public deletion actions; foundational services only delete their own
 /// data, and this calls them, so the call graph flows one way.
 /// </summary>
-public interface IAccountDeletionService
+public interface IAccountDeletionService : IOrchestrator
 {
     /// <summary>
     /// Schedules deletion after <see cref="Humans.Gdpr.Contracts.DeletionGracePeriod"/> (held past the event for a ticket holder) and revokes team memberships and

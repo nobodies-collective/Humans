@@ -29,20 +29,14 @@ internal sealed class StoreEvents(ISettingsService settingsService, IClock clock
         return (Current(), settingsService.GetActiveEventSettings()?.EventName);
     }
 
-    /// <summary>
-    /// The event an order or product belongs to: its stamped one, or the current one for a legacy <c>Year = 0</c>
-    /// order. Any other row without an event id belongs to no event.
-    /// </summary>
-    public async Task<StoreEventKey> ForRowAsync(Guid? eventSettingsId, int year, CancellationToken ct = default)
-    {
-        if (eventSettingsId is not { } id)
-            return year == 0 ? Current() : new StoreEventKey(null, year);
+    /// <summary>The event an order or product belongs to.</summary>
+    public async Task<StoreEventKey> ForRowAsync(Guid eventSettingsId, CancellationToken ct = default) =>
+        (await ForEventAsync(eventSettingsId, ct))?.Key
+        ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
 
-        var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return events.FirstOrDefault(e => e.Id == id) is { } evt
-            ? KeyFor(evt)
-            : new StoreEventKey(id, year);
-    }
+    /// <summary>Every event whose gates open in the fiscal year: what the accounting reads cover.</summary>
+    public async Task<IReadOnlyList<Guid>> IdsForYearAsync(int year, CancellationToken ct = default) =>
+        [.. (await settingsService.GetAllEventSettingsAsync(ct)).Where(e => e.Year == year).Select(e => e.Id)];
 
     /// <summary>Every event an admin can file products or read a summary under, newest first.</summary>
     public async Task<IReadOnlyList<EventSettingsInfo>> ListAsync(CancellationToken ct = default) =>

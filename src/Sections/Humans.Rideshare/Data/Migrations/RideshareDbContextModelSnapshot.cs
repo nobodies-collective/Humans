@@ -18,7 +18,7 @@ namespace Humans.Rideshare.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -87,8 +87,10 @@ namespace Humans.Rideshare.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<string>("LuggageLoad")
                         .IsRequired()
@@ -124,16 +126,11 @@ namespace Humans.Rideshare.Data.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("EventSettingsId");
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("Year");
 
                     b.ToTable("rideshare_requests", (string)null);
                 });
@@ -155,8 +152,10 @@ namespace Humans.Rideshare.Data.Migrations
                     b.Property<double>("DestinationLongitude")
                         .HasColumnType("double precision");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<LocalDate>("InboundWindowEnd")
                         .HasColumnType("date");
@@ -173,14 +172,9 @@ namespace Humans.Rideshare.Data.Migrations
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("EventSettingsId");
-
-                    b.HasIndex("Year");
 
                     b.ToTable("rideshare_settings", (string)null);
                 });
@@ -215,8 +209,10 @@ namespace Humans.Rideshare.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<int>("ExpectedDurationDays")
                         .HasColumnType("integer");
@@ -276,16 +272,11 @@ namespace Humans.Rideshare.Data.Migrations
                     b.Property<bool>("WillingToDetour")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("EventSettingsId");
 
                     b.HasIndex("UserId");
-
-                    b.HasIndex("Year");
 
                     b.ToTable("rideshare_trips", (string)null);
                 });

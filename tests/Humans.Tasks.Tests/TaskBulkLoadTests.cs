@@ -41,7 +41,7 @@ public sealed class TaskBulkLoadTests
     private static string[] Fields(BulkLoadResult result) => [.. result.Problems.Select(p => p.Field)];
 
     [HumansFact]
-    public async Task Load_CreatesEveryTaskAsToDoWithNobodyOnIt()
+    public async Task Load_ValidTasks_StartUnassignedToDo()
     {
         var result = await LoadAsync(
             Item("a", title: "Dig"),
@@ -58,7 +58,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Load_AuditsEveryTaskCreatedAndEveryLink()
+    public async Task Load_EachTaskOrLink_IsAudited()
     {
         await LoadAsync(Item("a"), Item("b", dependsOn: "a"), Item("c", dependsOn: ["a", "b"]));
 
@@ -116,7 +116,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task DryRun_CreatesNothingAndAnswersWithoutIds()
+    public async Task Load_DryRun_CreatesNothing()
     {
         var result = await LoadAsync(true, Item("a"), Item("b", dependsOn: "a"));
 
@@ -151,7 +151,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dependencies_NameKeysAndLinkTheNewTasks()
+    public async Task Load_DependencyKeys_LinkTheNewTasks()
     {
         var result = await LoadAsync(
             Item("dig"),
@@ -178,7 +178,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dependencies_AnUnknownKeyIsRefusedAndNamed()
+    public async Task Load_UnknownDependencyKey_IsRefused()
     {
         var result = await LoadAsync(Item("a", dependsOn: "ghost"));
 
@@ -200,7 +200,7 @@ public sealed class TaskBulkLoadTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(5)]
-    public async Task Dependencies_ACircleIsRefusedOnceAndNamesItsTasks(int length)
+    public async Task Load_DependencyCircle_IsOneProblemNamingItsTasks(int length)
     {
         var keys = Enumerable.Range(0, length).Select(i => $"t{i}").ToArray();
         var tasks = keys.Select((k, i) => Item(k, dependsOn: keys[(i + 1) % length])).ToArray();
@@ -250,7 +250,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_ARelativeDateBecomesADayNumberFromGateOpening()
+    public async Task Load_RelativeDate_StoresDaysFromGateOpening()
     {
         await LoadAsync(Item("a", eventId: Spring, start: new(RelativeDate: SpringGate.PlusDays(-4)), due: new(RelativeDate: SpringGate)));
 
@@ -334,7 +334,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Team_MustBeActiveAndNotASystemTeam()
+    public async Task Load_TeamThatCannotHoldTasks_IsRefused()
     {
         var result = await LoadAsync(
             Item("active", team: Art),

@@ -36,9 +36,6 @@ A Store administrator finalizes an eligible camp order, issues its Holded docume
 ### US-30.7: Admin Aggregate Summary (StoreAdmin / FinanceAdmin / Admin)
 Choose an event and compare counterparty orders, product demand and the quantity cross-tab. Filter camp orders by payment status and drill into an order. Team demand remains visible without treating teams as owing payments; Board also has read access under the canonical policy.
 
-### US-30.8: Repair Legacy Rows (Store admin)
-Review zero-year orders on the admin Order years page. Confirm the proposed repair to populate their year with per-row audit records.
-
 ## Functional Contract
 
 [Store invariants](../Store.md#invariants) owns the rules on orders, pricing, deadlines, balances, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).

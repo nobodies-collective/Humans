@@ -3,6 +3,7 @@ using Humans.Teams.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Budget.Services;
+using Humans.Settings.Contracts;
 using NodaTime;
 
 namespace Humans.Budget.Models;
@@ -22,6 +23,14 @@ internal sealed class FinanceOverviewViewModel
     /// <summary>Keyed by BudgetCategoryId.</summary>
     public IReadOnlyDictionary<Guid, CategoryActualRow> HoldedActualsByCategory { get; init; } =
         new Dictionary<Guid, CategoryActualRow>();
+}
+
+/// <summary><paramref name="Events"/> holds deleted ones too, so a year still names the one it is linked to.</summary>
+internal sealed record BudgetYearsViewModel(
+    IReadOnlyList<BudgetYearSummarySnapshot> Years, IReadOnlyList<EventSettingsInfo> Events)
+{
+    public IEnumerable<EventSettingsInfo> Choices(Guid? linked) =>
+        Events.Where(e => e.Status != EventSettingsStatus.Deleted || e.Id == linked);
 }
 
 internal sealed class TicketingProjectionUpdateForm

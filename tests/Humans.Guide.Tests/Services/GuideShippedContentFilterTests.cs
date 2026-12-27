@@ -19,10 +19,13 @@ public class GuideShippedContentFilterTests
     public void Apply_Anonymous_SeesNoRestrictedHeading()
     {
         var leaks = new List<string>();
+        var restricted = 0;
 
         foreach (var file in Directory.GetFiles(GuideDir(), "*.md"))
         {
-            var document = GuideTestRoles.Segmenter.Segment(File.ReadAllText(file));
+            var markdown = File.ReadAllText(file);
+            restricted += markdown.Split('\n').Count(l => PrivilegedHeading.IsMatch(l));
+            var document = GuideTestRoles.Segmenter.Segment(markdown);
             var visible = GuideFilter.Apply(document, GuideRoleContext.Anonymous);
 
             foreach (var line in visible.Split('\n').Select(l => l.TrimEnd('\r')))
@@ -34,6 +37,7 @@ public class GuideShippedContentFilterTests
             }
         }
 
+        restricted.Should().BePositive("the guide has Coordinator and Board headings; finding none means their format changed");
         leaks.Should().BeEmpty(
             "a Coordinator or Board/Admin heading reaching an anonymous reader means its block "
             + "was served to everyone");
@@ -47,7 +51,10 @@ public class GuideShippedContentFilterTests
             IsCampLead: false,
             SystemRoles: new HashSet<string>([Base.Constants.RoleNames.Admin], StringComparer.Ordinal));
 
-        foreach (var file in Directory.GetFiles(GuideDir(), "*.md"))
+        var files = Directory.GetFiles(GuideDir(), "*.md");
+        files.Should().NotBeEmpty("the guide ships from docs/guide; finding no page means it moved");
+
+        foreach (var file in files)
         {
             var markdown = File.ReadAllText(file);
 

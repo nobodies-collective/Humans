@@ -105,11 +105,8 @@ them. That needs a read method on Events' contract, so it is a seam, not a strik
   Contracts leaf.** The `<vc:ticket-stub>` tag helper is generated from the component type,
   which lives in the section project; a leaf-only reference renders the element as inert
   literal markup with a green build.
-- **`ScannerResource` is public and in namespace `Humans.Scanner`.** The manifest name is
-  derived from the adjacent `.cs` file's namespace; the boot localization diagnostic finds
-  markers through exported types.
 - **`Section.Register` is empty and the type still matters.** Implementing `ISection` is
-  what makes the assembly a section for discovery, routing and the resource scan.
+  what makes the assembly a section for discovery and routing.
 - **`ScannerAccess` admits the gate-terminal account, but that account never reaches
   `/Scanner/*`.** A route-restriction middleware in Shell bounces it to `/Gate`. The policy
   is shared with Tickets' onsite roster and Gate's read routes, so it stays as is.

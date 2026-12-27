@@ -16,7 +16,7 @@ internal interface IGateService : IApplicationService
     Task<GateDecisionResult> RecordDecisionAsync(GateDecisionInput input, CancellationToken ct = default);
 
     /// <summary>
-    /// The current event's tickets, Ticket Tailor and Humans-issued, whose ticket name contains <paramref name="query"/>
+    /// The active event's Humans-issued tickets whose ticket name contains <paramref name="query"/>
     /// or whose holder's burner or legal name matches it; never email. Void and resold tickets are left out. Empty under
     /// two characters, at most 20 rows, unordered.
     /// </summary>
@@ -47,7 +47,6 @@ internal sealed record GateScanResult(
     string Barcode,
     string? GuestName,
     bool IsEarly,
-    Guid? TicketAttendeeId,
     Guid? GuestUserId,
     LocalDate? EarliestEntryDate = null,
     LocalDate? Today = null,

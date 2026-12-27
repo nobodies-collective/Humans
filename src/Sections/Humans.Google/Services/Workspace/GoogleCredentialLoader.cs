@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Google.Apis.Auth.OAuth2;
 using Humans.Base.Configuration;
 
@@ -25,6 +26,20 @@ internal static class GoogleCredentialLoader
             .ConfigureAwait(false))
             .ToGoogleCredential();
         return credential.CreateScoped(scopes);
+    }
+
+    internal static async Task<string> GetServiceAccountEmailAsync(
+        GoogleWorkspaceSettings settings, CancellationToken ct)
+    {
+        const string unknownEmail = "unknown@serviceaccount.iam.gserviceaccount.com";
+        var json = await GetServiceAccountJsonAsync(settings, ct);
+        if (json is null)
+            return unknownEmail;
+
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.TryGetProperty("client_email", out var email)
+            ? email.GetString() ?? unknownEmail
+            : unknownEmail;
     }
 
     internal static async Task<string?> GetServiceAccountJsonAsync(

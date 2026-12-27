@@ -99,7 +99,6 @@ internal sealed record AssemblyVoteDraft(
     AssemblyVoteKind Kind,
     RequiredMajority RequiredMajority,
     IndicativeAudience IndicativeAudience,
-    BallotDisclosure BallotDisclosure,
     LocalDate? AssemblyDate,
     Instant ClosesAt,
     IReadOnlyList<AssemblyVoteDraftOption> Options,

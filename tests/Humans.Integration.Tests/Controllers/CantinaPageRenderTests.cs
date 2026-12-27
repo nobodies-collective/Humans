@@ -14,9 +14,9 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
 {
     private static (string Url, string Copy)[] Pages =>
     [
-        ("/Cantina/Roster", "Cantina weekly roster"),   // Cantina_Roster_PageTitle
-        ("/Cantina/Roster/Day", "humans on site"),      // Cantina_Day_TotalOnSite
-        ("/Cantina/Dietary", "Dietary info"),           // Cantina_Dietary_PageTitle
+        ("/Cantina/Roster", "Cantina weekly roster"),
+        ("/Cantina/Roster/Day", "humans on site"),
+        ("/Cantina/Dietary", "Dietary info"), // Cantina_Dietary_PageTitle
     ];
 
     [HumansFact(Timeout = 120000)]
@@ -48,10 +48,10 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
 
         var html = await (await Client.GetAsync("/Cantina/Roster")).Content.ReadAsStringAsync();
 
-        html.Should().Contain("unique humans on site this week");  // Cantina_Roster_TotalOnSite
-        html.Should().Contain("Dietary breakdown");                // Cantina_Roster_DietaryBreakdown
-        html.Should().Contain("By day");                           // Cantina_Roster_PerDayTable_Heading
-        html.Should().Contain("No humans signed up for this week"); // Cantina_Roster_EmptyState
+        html.Should().Contain("unique humans on site this week");
+        html.Should().Contain("Dietary breakdown");
+        html.Should().Contain("By day");
+        html.Should().Contain("No humans signed up for this week");
         html.Should().Contain("day-table",
             because: "the per-day <partial name=\"_Table\"> must resolve across application parts");
     }
@@ -86,15 +86,15 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
     }
 
     [HumansFact(Timeout = 120000)]
-    public async Task CantinaPages_Spanish_UseSatelliteAssemblies()
+    public async Task Dietary_Spanish_UsesSatelliteAssemblies()
     {
-        // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("únicas" becomes "&#xFA;nicas"),
+        // Only Spanish proves the satellites shipped. HtmlEncoder escapes non-ASCII ("Información" becomes "Informaci&#xF3;n"),
         // so the checks stay on ASCII runs.
         await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
 
         // Accept-Language doesn't reach a signed-in user: the PreferredLanguage provider short-circuits the chain. Switch
         // the way the UI does.
-        var switcherPage = await (await Client.GetAsync("/Cantina/Roster")).Content.ReadAsStringAsync();
+        var switcherPage = await (await Client.GetAsync("/Cantina/Dietary")).Content.ReadAsStringAsync();
         var token = ExtractAntiForgeryToken(switcherPage);
         token.Should().NotBeNullOrEmpty();
         await Client.PostAsync("/Language/SetLanguage", new FormUrlEncodedContent(
@@ -103,15 +103,14 @@ public class CantinaPageRenderTests(HumansTestDatabase database) : IntegrationTe
                 new KeyValuePair<string, string>("culture", "es"),
             ]));
 
-        var response = await Client.GetAsync("/Cantina/Roster");
+        var response = await Client.GetAsync("/Cantina/Dietary");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
 
-        html.Should().Contain("Roster semanal de cantina");  // Cantina_Roster_PageTitle
-        html.Should().Contain("Desglose alimentario");       // Cantina_Roster_DietaryBreakdown
-        html.Should().Contain("No hay evento activo");       // Cantina_Roster_NoActiveEvent
-        html.Should().NotContain("Cantina weekly roster");
+        html.Should().Contain("Alergias");             // Cantina_Dietary_Allergies_Label
+        html.Should().Contain("Prefiero no responder"); // Cantina_Dietary_DeclineButton
+        html.Should().NotContain("Dietary info");
     }
 
     private static string? ExtractAntiForgeryToken(string html)

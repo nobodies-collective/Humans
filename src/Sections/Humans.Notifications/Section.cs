@@ -36,7 +36,6 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionJobs
         services.AddScoped<INotificationInboxService>(sp => sp.GetRequiredService<NotificationInboxService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<NotificationInboxService>());
 
-        services.AddScoped<NotificationsCaller>();
         services.AddScoped<NotificationMeterProvider>();
         services.AddScoped<INotificationInboxRead, NotificationInboxRead>();
 

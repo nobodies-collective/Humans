@@ -39,6 +39,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
     private readonly TestDbContextFactory<GovernanceDbContext> _factory =
         new(TestDbOptions.InMemory<GovernanceDbContext>());
 
+    public readonly TestGovernanceCaller Caller;
     public readonly GovernanceDbContext Db;
     public readonly AssemblyVoteRepository Repository;
     public readonly AssemblyVoteService Service;
@@ -58,12 +59,14 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>()));
 
+        Caller = new TestGovernanceCaller(Users, SystemRoles);
         Service = new AssemblyVoteService(
             Repository,
             Applications,
             SystemRoles,
             Teams,
             Users,
+            Caller.Caller,
             Email,
             Messages,
             Notifications,
@@ -76,6 +79,24 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
     }
 
     public void Dispose() => Db.Dispose();
+
+    public AssemblyVoteService AsMember(Guid? userId = null)
+    {
+        Caller.AsMember(userId);
+        return Service;
+    }
+
+    public AssemblyVoteService AsBoard(Guid? userId = null)
+    {
+        Caller.AsBoard(userId);
+        return Service;
+    }
+
+    public AssemblyVoteService AsAdmin(Guid? userId = null)
+    {
+        Caller.AsAdmin(userId);
+        return Service;
+    }
 
     /// <summary>Marks a set of user ids Active, the only state a roster candidate survives.</summary>
     public void StubActiveUsers(params Guid[] userIds)
@@ -116,7 +137,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                     .ToDictionary(id => id, id => map[id])));
         Users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(
-                map.TryGetValue((Guid)call[0], out var info) ? info : null));
+                map.TryGetValue((Guid)call[0], out var info) ? info : Caller.RecordOf((Guid)call[0])));
 
     }
 
@@ -138,7 +159,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
         AssemblyVoteKind kind = AssemblyVoteKind.YesNo,
         RequiredMajority requiredMajority = RequiredMajority.Simple,
         IndicativeAudience indicativeAudience = IndicativeAudience.None,
-        BallotDisclosure ballotDisclosure = BallotDisclosure.BoardOnly,
         Instant? closesAt = null,
         IReadOnlyList<(string Key, int Order)>? options = null)
     {
@@ -152,7 +172,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Kind = kind,
             RequiredMajority = requiredMajority,
             IndicativeAudience = indicativeAudience,
-            BallotDisclosure = ballotDisclosure,
             Status = status,
             ClosesAt = closesAt ?? now + Duration.FromDays(1),
             OpenedAt = status == AssemblyVoteStatus.Draft ? null : now - Duration.FromHours(1),
@@ -226,7 +245,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             kind,
             RequiredMajority.Simple,
             IndicativeAudience.None,
-            BallotDisclosure.BoardOnly,
             null,
             vote.ClosesAt,
             [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))],

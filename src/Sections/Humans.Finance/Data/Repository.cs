@@ -153,6 +153,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         await RunAsync(ctx => (from t in ctx.SepaPayoutTransfers.AsNoTracking()
                                join f in ctx.SepaPayoutFiles on t.FileId equals f.Id
                                where t.UserId == userId
+                               // arch:db-sort-ok chronological payout history in a person's data export
                                orderby f.GeneratedAt
                                select new SepaPayoutExportRow(
                                    f.GeneratedAt, f.FileName, t.SupplierAccountNum, t.HoldedContactId,

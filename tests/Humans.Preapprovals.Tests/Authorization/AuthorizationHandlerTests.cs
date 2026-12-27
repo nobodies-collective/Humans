@@ -2,7 +2,6 @@ using Humans.Base.Extensions;
 using Humans.Finance.Contracts;
 using System.Security.Claims;
 using AwesomeAssertions;
-using NSubstitute;
 using Humans.Base.Constants;
 using Humans.Preapprovals.Authorization;
 using Humans.Preapprovals.Domain;
@@ -103,19 +102,13 @@ public sealed class AuthorizationHandlerTests : PreapprovalsTestHarness
         (await PolicyAllowedAsync(user, new ManagesPreapprovalsRequirement())).Should().BeFalse();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ProgramManager_HasBoth_AlsoUnderMergedId(bool archivedCookie)
+    [HumansFact]
+    public async Task ProgramManager_OwnProgramOnly_HasBoth()
     {
-        var oldId = Guid.NewGuid();
-        var manager = SeedUser("Manager", mergedIds: [oldId]);
-        var managed = await SeedProgramAsync(acceptsApplications: false, managers: oldId);
+        var manager = SeedUser("Manager");
+        var managed = await SeedProgramAsync(acceptsApplications: false, managers: manager);
         var unrelated = await SeedProgramAsync(acceptsApplications: false);
-        var snapshot = await Users.GetUserInfoAsync(manager);
-        Users.GetUserInfoAsync(oldId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<Humans.Users.Contracts.UserInfo?>(snapshot));
-        var user = Principal(archivedCookie ? oldId : manager);
+        var user = Principal(manager);
         (await PolicyAllowedAsync(user, new ManagesPreapprovalsRequirement())).Should().BeTrue();
         (await PolicyAllowedAsync(user, new PreapprovalsAccessRequirement())).Should().BeTrue();
         var program = (await NewService().GetProgramAsync(managed.Id))!;

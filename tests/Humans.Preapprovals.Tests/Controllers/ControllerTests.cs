@@ -70,14 +70,11 @@ public sealed class ControllerTests : PreapprovalsTestHarness
 
     private readonly IStringLocalizer<PreapprovalsResource> _localizer = Substitute.For<IStringLocalizer<PreapprovalsResource>>();
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Manager_OtherProgram_IsForbidden(bool merged)
+    [HumansFact]
+    public async Task Manager_OtherProgram_IsForbidden()
     {
-        var archived = Guid.NewGuid();
-        var manager = SeedUser("Manager", mergedIds: merged ? [archived] : []);
-        var a = await SeedProgramAsync(name: "A", managers: merged ? archived : manager);
+        var manager = SeedUser("Manager");
+        var a = await SeedProgramAsync(name: "A", managers: manager);
         var b = await SeedProgramAsync(name: "B");
         var applicationOnB = await SeedGrantAsync(b, status: GrantStatus.Applied);
         var controller = BuildAdmin(manager);

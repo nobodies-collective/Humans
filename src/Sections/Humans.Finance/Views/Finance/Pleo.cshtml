@@ -1,7 +1,7 @@
 @model Humans.Finance.Models.PleoReconcileVm
 @using Humans.Finance.Services
 @using NodaTime
-@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@inject IOrgTimeZone OrgTimeZone
 @{
     ViewData["Title"] = "Pleo reconcile";
     var running = (bool)(ViewBag.PleoRunning ?? false) || Model.Run is { IsRunning: true };

@@ -10,15 +10,16 @@ public class CampSeasonTests
     private static readonly Instant Now = Instant.FromUtc(2026, 5, 28, 12, 0);
 
     [HumansFact]
-    public void CreatePendingRenewal_Season_CopiesFieldsWithYear()
+    public void CreatePendingRenewal_Season_CopiesFieldsWithEvent()
     {
         var source = CreateSeason(CampSeasonStatus.Active);
         source.Vibes = [CampVibe.LiveMusic, CampVibe.Wellness];
 
-        var renewal = source.CreatePendingRenewal(Guid.NewGuid(), 2027, Now);
+        var eventId = Guid.NewGuid();
+        var renewal = source.CreatePendingRenewal(Guid.NewGuid(), eventId, Now);
 
         renewal.CampId.Should().Be(source.CampId);
-        renewal.Year.Should().Be(2027);
+        renewal.EventSettingsId.Should().Be(eventId);
         renewal.Name.Should().Be(source.Name);
         renewal.Status.Should().Be(CampSeasonStatus.Pending);
         renewal.Vibes.Should().Equal(source.Vibes);
@@ -32,7 +33,7 @@ public class CampSeasonTests
     {
         var source = CreateSeason(CampSeasonStatus.Active);
 
-        var renewal = source.CreateApprovedRenewal(Guid.NewGuid(), 2027, Now);
+        var renewal = source.CreateApprovedRenewal(Guid.NewGuid(), Guid.NewGuid(), Now);
 
         renewal.Status.Should().Be(CampSeasonStatus.Active);
     }
@@ -185,7 +186,7 @@ public class CampSeasonTests
         {
             Id = Guid.NewGuid(),
             CampId = Guid.NewGuid(),
-            Year = 2026,
+            EventSettingsId = Guid.NewGuid(),
             Name = "Camp",
             Status = status,
             BlurbLong = "Long",

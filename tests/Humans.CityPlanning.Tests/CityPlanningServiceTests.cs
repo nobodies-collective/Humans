@@ -49,7 +49,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     private void SetupCampSettings(int publicYear = 2026)
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(publicYear, []));
+            .Returns(new CampSettingsInfo());
         SetActiveEventYear(publicYear);
     }
 
@@ -62,7 +62,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         SetupCampSettings(year);
         var settings = new CityPlanningSettings
         {
-            Year = year,
             EventSettingsId = EventIdOf(year),
             PlacementOverride = placementOpen ? true : null,
             UpdatedAt = Clock.GetCurrentInstant(),
@@ -586,7 +585,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         var repo = Substitute.For<ICityPlanningRepository>();
         repo.MutateSettingsAsync(
-                Arg.Any<CityPlanningEventKey>(), Arg.Any<Action<CityPlanningSettings>>(),
+                Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
                 Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(async _ =>
             {
@@ -626,7 +625,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
 
         var repo = Substitute.For<ICityPlanningRepository>();
         repo.MutateSettingsAsync(
-                Arg.Any<CityPlanningEventKey>(), Arg.Any<Action<CityPlanningSettings>>(),
+                Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
                 Arg.Any<Instant>(), Arg.Any<CancellationToken>())
             .Returns(ci =>
             {
@@ -640,7 +639,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await sut.OpenPlacementAsync(userId, cts.Token);
 
         await repo.Received(1).MutateSettingsAsync(
-            Arg.Any<CityPlanningEventKey>(), Arg.Any<Action<CityPlanningSettings>>(),
+            Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
             Arg.Any<Instant>(), Arg.Is<CancellationToken>(t => !t.CanBeCanceled));
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementOpened,
@@ -840,11 +839,10 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     public async Task GetSettingsAsync_NoEventGiven_UsesActiveEvent()
     {
         _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, []));
+            .Returns(new CampSettingsInfo());
         SetActiveEventYear(2027);
         CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
         {
-            Year = 2027,
             EventSettingsId = EventIdOf(2027),
             PlacementOverride = true,
             UpdatedAt = Clock.GetCurrentInstant(),
@@ -876,7 +874,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await _sut.OpenPlacementAsync(NewUserId());
 
         var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
-        row.Year.Should().Be(2027);
         row.EventSettingsId.Should().Be(EventIdOf(2027));
         row.PlacementOverride.Should().BeTrue();
     }
@@ -1161,7 +1158,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             .Returns(MakeCampSeasonInfo(seasonId, Guid.NewGuid(), year, "Camp"));
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid id, Guid campId, int year, string name, SoundZone? soundZone = null) =>
-        new(id, campId, year, null, name, string.Empty, string.Empty,
+        new(id, campId, null, name, string.Empty, string.Empty,
             [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, soundZone, null, null, 0, null, null)
         { EventSettingsId = EventIdOf(year) };

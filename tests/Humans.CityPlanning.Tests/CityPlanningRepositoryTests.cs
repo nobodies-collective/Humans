@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 
-using Humans.CityPlanning.Domain;
 using Humans.CityPlanning.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
@@ -157,18 +156,15 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         removed.Should().Be(0);
     }
 
-    private static CityPlanningEventKey KeyOf(int year) => new(EventIdOf(year), year);
-
     [HumansFact]
     public async Task MutateSettingsAsync_CreatesStampedRow_WhenMissing()
     {
         var now = Clock.GetCurrentInstant();
 
-        var id = await _repo.MutateSettingsAsync(KeyOf(2028), s => s.PlacementOverride = true, now);
+        var id = await _repo.MutateSettingsAsync(EventIdOf(2028), s => s.PlacementOverride = true, now);
 
-        var result = await _repo.GetSettingsAsync(KeyOf(2028));
+        var result = await _repo.GetSettingsAsync(EventIdOf(2028));
         result!.Id.Should().Be(id);
-        result.Year.Should().Be(2028);
         result.EventSettingsId.Should().Be(EventIdOf(2028));
         result.PlacementOverride.Should().BeTrue();
         result.UpdatedAt.Should().Be(now);
@@ -178,24 +174,10 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     public async Task MutateSettingsAsync_Twice_KeepsOneRow()
     {
         var now = Clock.GetCurrentInstant();
-        await _repo.MutateSettingsAsync(KeyOf(2027), _ => { }, now);
-        await _repo.MutateSettingsAsync(KeyOf(2027), _ => { }, now);
+        await _repo.MutateSettingsAsync(EventIdOf(2027), _ => { }, now);
+        await _repo.MutateSettingsAsync(EventIdOf(2027), _ => { }, now);
 
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(1);
-    }
-
-    [HumansFact]
-    public async Task GetSettingsAsync_UnstampedRow_IsNotRead()
-    {
-        CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
-        {
-            Year = 2026,
-            PlacementOverride = true,
-            UpdatedAt = Clock.GetCurrentInstant(),
-        });
-        await CityPlanningDb.SaveChangesAsync();
-
-        (await _repo.GetSettingsAsync(KeyOf(2026))).Should().BeNull();
     }
 
     [HumansFact]

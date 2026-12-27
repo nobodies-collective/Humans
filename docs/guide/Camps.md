@@ -25,13 +25,13 @@
 
 Camps (also called "[barrios](Glossary.md#barrio)") are self-organizing themed communities that register each year to participate in the event. Each camp has a unique URL slug, one or more leads, optional images, and a per-year **[Camp Season](Glossary.md#camp-season)** capturing that year's name, description, vibes, space needs, and placement details.
 
-Camps Admins control which events are open for new registrations or opt-ins; the public year follows the active event. The directory is public; registering or leading a camp requires an account.
+Camps Admins control which events are open for new registrations or opt-ins; the directory follows the active event. The directory is public; registering or leading a camp requires an account.
 
 ![TODO: screenshot — Camps directory page showing camp list and filters]
 
 ## Key pages at a glance
 
-- **Camps directory** (`/Camps`) — public listing of all camps for the current year.
+- **Camps directory** (`/Camps`) — public listing of all camps for the active event.
 - **Camp detail** (`/Camps/{slug}`) — public detail page for a single camp with description, images, and current season.
 - **Camp detail for a specific event** (`/Camps/{slug}/Season/{eventSettingsId}`) — public detail for a camp's season at that event, reached from the camp page's season links.
 - **Register a new camp** (`/Camps/Register`) — authenticated humans register a new camp when a season is open.
@@ -103,9 +103,9 @@ The Board can open the Barrios admin pages (registrations, roles, the compliance
 - **Open and close registration** for any event from the Barrios tab in [Settings](/Settings#barrios), not the Camps admin dashboard. Opening an event adds it to the list accepting new registrations and opt-ins; closing removes it. The same tab sets each open event's registration info, shown at the top of the Register page.
 - **Check lead coverage** on the directory: tick **Show lead positions** (Camps Admin, Board and Admin only) to add coverage pills to each card, one per camp role (e.g. `lnt lead: 1/2`), showing how many slots are filled out of the total.
 - **Manage Free Camping resources.** Holders of the **Manage Free Camping** permission set each event's Free Water Project link, map link and guide text in [Settings](/Settings#free-camping), and can see private free-camping declarations.
-- **Set name lock dates** per year, after which camp name changes are no longer allowed for that year's season.
+- **Set name lock dates** per event, after which camp name changes are no longer allowed for that event's season.
 - **Edit any camp** (all the lead-level Edit actions above, on any camp).
-- **Export camps as CSV** from the dashboard. The export covers every camp for the current public year and includes name, slug, status, contact info, leads, and placement-relevant season data. The file is named `barrios-{year}.csv`.
+- **Export camps as CSV** from the dashboard. The export covers every camp for the active event and includes name, slug, status, contact info, leads, and placement-relevant season data. The file is named `barrios-{event}.csv`.
 - **Delete a camp** (Admin only — not Camps Admin). This permanently removes the camp and all of its seasons, leads, images, and historical names. Confirmation is required.
 
 ## Key contacts (2026)

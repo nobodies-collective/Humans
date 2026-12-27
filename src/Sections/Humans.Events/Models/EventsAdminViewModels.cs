@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
+using Humans.Base.Enums;
 using Humans.Settings.Contracts;
 using NodaTime;
 
@@ -14,14 +15,18 @@ internal sealed class GuideSettingsViewModel
     public Guid EventSettingsId { get; set; }
 
     [Required]
-    [Display(Name = "Submission Opens")]
+    [Display(Name = "Opens")]
     [BindRequired]
     public LocalDateTime SubmissionOpenAt { get; set; }
 
     [Required]
-    [Display(Name = "Submission Closes")]
+    [Display(Name = "Closes")]
     [BindRequired]
     public LocalDateTime SubmissionCloseAt { get; set; }
+
+    public bool? SubmissionOverride { get; set; }
+    /// <summary>Null when creating, or when a refused save shows the form again.</summary>
+    public OpenState? SubmissionState { get; set; }
 
     [Required]
     [Display(Name = "Guide Published")]
@@ -37,6 +42,16 @@ internal sealed class GuideSettingsViewModel
     public IReadOnlyList<EventSettingsInfo> AvailableEventSettings { get; set; } = [];
     public string? TimeZoneId { get; set; }
 }
+
+internal sealed class EventsSectionViewModel
+{
+    public LocalDateTime? OpensAt { get; set; }
+    public LocalDateTime? ClosesAt { get; set; }
+    public bool? Override { get; set; }
+    public OpenState State { get; set; }
+}
+
+internal sealed record EventGuideSettingsTabViewModel(GuideSettingsViewModel Guide, EventsSectionViewModel Section);
 
 internal sealed class EventCategoryFormViewModel
 {

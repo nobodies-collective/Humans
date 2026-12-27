@@ -1,7 +1,7 @@
 # Debt review — validate the nightly Codex PR
 
-The Codex runner (`.codex/cron/run-daily-debt.sh`) opens one PR a night on
-`codex/daily-debt/<YYYY-MM-DD>`, built and tested but never reviewed.
+The [nightly tech-debt sweep](../nightly-debt.md) opens one PR per run under
+`codex/daily-debt/`, built and tested but never reviewed.
 Green is not good, and correct is not enough: this skill decides which commits are worth keeping, repairs or
 reverts the rest, deals with the bot findings, and gets the PR mergeable for Peter.
 Peter merges. Never merge, never force-push, never rewrite the branch's history.

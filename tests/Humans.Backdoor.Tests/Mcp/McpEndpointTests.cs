@@ -23,6 +23,7 @@ using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
+using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -56,6 +57,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private readonly IBackdoorApiKeyService _keys = Substitute.For<IBackdoorApiKeyService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly InMemoryOAuthRepository _oauth = new();
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _logs = new();
     private WebApplication? _app;
 
     public McpEndpointTests()
@@ -76,7 +78,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var mcp = await schemes.GetSchemeAsync(McpAuthenticationDefaults.AuthenticationScheme);
 
         mcp.Should().NotBeNull();
-        mcp!.DisplayName.Should().BeNullOrEmpty("Identity offers every named scheme as an external login");
+        mcp.DisplayName.Should().BeNullOrEmpty("Identity offers every named scheme as an external login");
     }
 
     [HumansFact]
@@ -169,10 +171,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         await using var client = await ConnectAsync(AdminKey);
 
-        var hello = await RefusalAsync(() => client.CallToolAsync("hello").AsTask());
-        var missing = await RefusalAsync(() => client.CallToolAsync("nope").AsTask());
+        var hello = await ProtocolErrorAsync(() => client.CallToolAsync("hello").AsTask());
+        var missing = await ProtocolErrorAsync(() => client.CallToolAsync("nope").AsTask());
 
-        Same(hello, "hello", missing, "nope");
+        hello.ErrorCode.Should().Be(missing.ErrorCode);
+        Same(hello.Message, "hello", missing.Message, "nope");
     }
 
     [HumansFact]
@@ -273,14 +276,13 @@ public sealed class McpEndpointTests : IAsyncDisposable
     }
 
     [HumansFact]
-    public async Task Read_ServiceDeniesAccess_AnswersProtocolError()
+    public async Task Read_ServiceDeniesAccess_AnswersItsReason()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
         var refused = await RefusalAsync(() => ReadAsync(client, "denied"));
 
-        refused.ErrorCode.Should().Be(McpErrorCode.InvalidRequest);
-        refused.Message.Should().Contain("Not yours.");
+        refused.Should().Be("Not yours.");
     }
 
     [HumansFact]
@@ -310,9 +312,9 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var call = () => CallAsync(client, "read", ("tool", "echo"), ("args", Args("hi")));
+        var refused = await RefusalAsync(() => CallAsync(client, "read", ("tool", "echo"), ("args", Args("hi"))));
 
-        (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*run it with write*");
+        refused.Should().Contain("run it with write");
     }
 
     [HumansFact]
@@ -320,32 +322,69 @@ public sealed class McpEndpointTests : IAsyncDisposable
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
-        var call = () => CallAsync(client, "write", ("tool", "whoami"));
+        var refused = await RefusalAsync(() => CallAsync(client, "write", ("tool", "whoami")));
 
-        (await call.Should().ThrowAsync<McpProtocolException>()).WithMessage("*run it with read*");
+        refused.Should().Contain("run it with read");
     }
 
     [HumansFact]
-    public async Task Read_MissingRequiredArgument_AnswersInvalidParams()
+    public async Task Read_MissingRequiredArgument_NamesIt()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
         var refused = await RefusalAsync(() => ReadAsync(client, "lookup"));
 
-        refused.ErrorCode.Should().Be(McpErrorCode.InvalidParams);
-        refused.Message.Should().Contain("id");
+        refused.Should().Be("Missing required argument 'id' for tool 'lookup'.");
     }
 
     [HumansFact]
-    public async Task Write_MissingRequiredArgument_AnswersInvalidParams()
+    public async Task Write_MissingRequiredArgument_NamesIt()
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
 
         var refused = await RefusalAsync(() => CallAsync(client, "write", ("tool", "echo"),
             ("args", new Dictionary<string, object?>(StringComparer.Ordinal) { ["other"] = "hi" })));
 
-        refused.ErrorCode.Should().Be(McpErrorCode.InvalidParams);
-        refused.Message.Should().Contain("text");
+        refused.Should().Be("Missing required argument 'text' for tool 'echo'.");
+    }
+
+    [HumansTheory]
+    [InlineData("describe_tool")]
+    [InlineData("read")]
+    [InlineData("write")]
+    public async Task Gateway_MissingToolArgument_NamesItWithoutLoggingError(string gateway)
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        var result = await CallAsync(client, gateway);
+
+        result.IsError.Should().BeTrue();
+        ResultText(result).Should().Be($"Missing required argument 'tool' for tool '{gateway}'.");
+        _logs.Where(l => l.Level >= LogLevel.Warning).Select(l => l.Level).Should().Equal(LogLevel.Warning);
+    }
+
+    [HumansTheory]
+    [InlineData("read", "refuses", "No such event.")]
+    [InlineData("read", "nope", "Unknown tool: 'nope'")]
+    [InlineData("describe_tool", "nope", "Unknown tool: 'nope'")]
+    public async Task Gateway_ToolRefuses_LogsOneWarning(string gateway, string tool, string reason)
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        (await RefusalAsync(() => CallAsync(client, gateway, ("tool", tool)))).Should().Be(reason);
+
+        _logs.Where(l => l.Level >= LogLevel.Warning).Should()
+            .Equal((LogLevel.Warning, $"MCP call to {tool} refused: {reason}"));
+    }
+
+    [HumansFact]
+    public async Task Read_ToolFails_LogsError()
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        await ReadAsync(client, "fails");
+
+        _logs.Should().Contain(l => l.Level == LogLevel.Error);
     }
 
     [HumansFact]
@@ -555,15 +594,19 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private static async Task<string> FindAsync(McpClient client, string? query = null) =>
         ResultText(await CallAsync(client, "find_tools", ("query", query)));
 
-    private static async Task<McpProtocolException> RefusalAsync(Func<Task> call) =>
+    private static async Task<McpProtocolException> ProtocolErrorAsync(Func<Task> call) =>
         (await call.Should().ThrowAsync<McpProtocolException>()).Which;
 
-    /// <summary>A refusal must not tell an existing tool from a missing one.</summary>
-    private static void Same(McpProtocolException refused, string tool, McpProtocolException unknown, string missing)
+    private static async Task<string> RefusalAsync(Func<Task<ModelContextProtocol.Protocol.CallToolResult>> call)
     {
-        refused.ErrorCode.Should().Be(unknown.ErrorCode);
-        refused.Message.Replace(tool, missing, StringComparison.Ordinal).Should().Be(unknown.Message);
+        var result = await call();
+        result.IsError.Should().BeTrue();
+        return ResultText(result);
     }
+
+    /// <summary>A refusal must not tell an existing tool from a missing one.</summary>
+    private static void Same(string refused, string tool, string unknown, string missing) =>
+        refused.Replace(tool, missing, StringComparison.Ordinal).Should().Be(unknown);
 
     private async Task<McpClient> ConnectAsync(string key, bool extraTool = false)
     {
@@ -587,6 +630,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
             options.AddPolicy(PolicyNames.AdminOnly, policy => policy.RequireRole(RoleNames.Admin));
             options.AddPolicy(PolicyNames.BoardOrAdmin, policy => policy.RequireRole(RoleNames.Admin, RoleNames.Board));
         });
+        builder.Logging.AddProvider(new LogCapture(_logs));
         builder.Services.AddSingleton(_keys).AddSingleton(_users);
         builder.Services.AddSingleton<IBackdoorOAuthRepository>(_oauth);
         builder.Services.AddSingleton<IClock>(NodaTime.SystemClock.Instance);
@@ -613,6 +657,23 @@ public sealed class McpEndpointTests : IAsyncDisposable
         Section.MapMcp(_app);
         await _app.StartAsync();
         return new Uri(_app.Urls.Single());
+    }
+
+    private sealed class LogCapture(System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> logs) : ILoggerProvider, ILogger
+    {
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            logs.Enqueue((logLevel, formatter(state, exception)));
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
@@ -744,6 +805,12 @@ public sealed class McpEndpointTests : IAsyncDisposable
         [McpServerTool(Name = "denied", ReadOnly = true), Description("Any member.")]
         public static string Denied() => throw new AccessDeniedException("Not yours.");
 
+        [McpServerTool(Name = "refuses", ReadOnly = true), Description("Any member.")]
+        public static string Refuses() => throw new McpException("No such event.");
+
+        [McpServerTool(Name = "fails", ReadOnly = true), Description("Any member.")]
+        public static string Fails() => throw new InvalidOperationException("Broken.");
+
         [McpServerTool(Name = "echo"), Description("Any member.")]
         public static IReadOnlyList<EchoRow> Echo([Description("What to echo.")] string text) => [new(text, text.Length)];
 
@@ -751,6 +818,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         public static string Lookup(string id) => id;
     }
 
+    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
     private sealed record EchoRow(string Text, int Length);
 
     [McpServerToolType]

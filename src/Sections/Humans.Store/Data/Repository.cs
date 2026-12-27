@@ -14,22 +14,22 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
     public async Task<IReadOnlyList<Product>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default) =>
         await RunAsync(ctx => ProductsOf(ctx.Products.AsNoTracking(), key).ToListAsync(ct), ct);
 
-    // The null guard matters: EF translates `== eventId` with a null parameter to IS NULL, which reads unstamped rows.
     private static IQueryable<Product> ProductsOf(IQueryable<Product> products, StoreEventKey key)
     {
         var eventId = key.EventSettingsId;
-        return products.Where(p => eventId != null && p.EventSettingsId == eventId);
+        return products.Where(p => p.EventSettingsId == eventId);
     }
 
     private static IQueryable<Order> OrdersOf(IQueryable<Order> orders, StoreEventKey key)
     {
         var eventId = key.EventSettingsId;
-        return orders.Where(o => eventId != null && o.EventSettingsId == eventId);
+        return orders.Where(o => o.EventSettingsId == eventId);
     }
 
-    public async Task<IReadOnlyList<Product>> GetAllProductsForYearAsync(int year, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<Product>> GetAllProductsForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.Products.AsNoTracking()
-            .Where(p => p.Year == year)
+            .Where(p => eventSettingsIds.Contains(p.EventSettingsId))
             .ToListAsync(ct), ct);
 
     public Task<Product?> GetProductByIdAsync(Guid productId, CancellationToken ct = default) =>
@@ -70,11 +70,6 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .Include(o => o.Payments)
             .FirstOrDefaultAsync(o => o.Id == orderId, ct), ct);
 
-    public async Task<IReadOnlyList<Order>> GetOrdersWithMissingYearAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Orders.AsNoTracking()
-            .Where(o => o.Year == 0)
-            .ToListAsync(ct), ct);
-
     public async Task<IReadOnlyList<Order>> GetOrdersForCampSeasonsAsync(
         IReadOnlyCollection<Guid> campSeasonIds,
         CancellationToken ct = default)
@@ -113,13 +108,11 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
             .ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Order>> GetOrdersForYearAsync(
-        int year,
-        IReadOnlyCollection<Guid> campSeasonIds,
+    public async Task<IReadOnlyList<Order>> GetOrdersForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds,
         CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.Orders.AsNoTracking()
-            .Where(o => o.Year == year
-                || (o.Year == 0 && o.CampSeasonId.HasValue && campSeasonIds.Contains(o.CampSeasonId.Value)))
+            .Where(o => eventSettingsIds.Contains(o.EventSettingsId))
             .Include(o => o.Lines)
             .Include(o => o.Payments)
             .ToListAsync(ct), ct);

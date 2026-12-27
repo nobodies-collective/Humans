@@ -55,7 +55,7 @@ This section also surfaces your two core GDPR rights: a copy of everything the o
 
 Consent Admins record their assessment of a human’s consents. [App access and Volunteers team membership](Onboarding.md) are evaluated separately.
 
-**Reviewing the queue.** Open `/Consent/ReviewQueue`. A pending review can appear before the human has signed every document. Check the signature count, then open the record to see the signed versions and timestamps.
+**Reviewing the queue.** Open `/Consent/ReviewQueue`. A pending review can appear before the human has signed every document. Check the signature count, then open the record to see the signed versions and timestamps. Legal names that look made up are marked and listed first; a mark is a hint and decides nothing. **Name check** lists every marked name, including humans already cleared.
 
 **Clearing, flagging, or rejecting.** From a record's detail page, three actions:
 

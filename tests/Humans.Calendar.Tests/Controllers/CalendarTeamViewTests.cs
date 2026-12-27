@@ -47,7 +47,24 @@ public sealed class CalendarTeamViewTests
         select.Elements("option").Should().HaveCount(available ? 1 : 2);
     }
 
-    private static async Task<string> RenderAsync(string page, object model, ModelStateDictionary state)
+    [HumansFact]
+    public async Task ViewPills_MonthSelected_KeepsRouteValues()
+    {
+        var teamId = Guid.NewGuid();
+        var model = new CalendarMonthViewModel(new YearMonth(2027, 8), [], teamId, "Europe/Madrid");
+        var urls = new List<UrlActionContext>();
+
+        await RenderAsync("_CalendarViewPills", model, new ModelStateDictionary(), urls);
+
+        var monthLinks = urls.Where(url => url.Action is nameof(CalendarController.Index) or nameof(CalendarController.List));
+        monthLinks.Should().HaveCount(2).And.OnlyContain(url =>
+            Equals(new RouteValueDictionary(url.Values)["year"], "2027") &&
+            Equals(new RouteValueDictionary(url.Values)["month"], "8") &&
+            Equals(new RouteValueDictionary(url.Values)["teamId"], teamId.ToString()));
+    }
+
+    private static async Task<string> RenderAsync(
+        string page, object model, ModelStateDictionary state, List<UrlActionContext>? actions = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -60,7 +77,11 @@ public sealed class CalendarTeamViewTests
             .AddApplicationPart(typeof(CalendarController).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly);
         var url = Substitute.For<IUrlHelper>();
-        url.Action(Arg.Any<UrlActionContext>()).Returns("/");
+        url.Action(Arg.Any<UrlActionContext>()).Returns(call =>
+        {
+            actions?.Add(call.Arg<UrlActionContext>());
+            return "/";
+        });
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
         builder.Services.AddSingleton(urls);

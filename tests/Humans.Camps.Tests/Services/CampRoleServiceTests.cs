@@ -25,7 +25,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     {
         _campAccess = Substitute.For<ICampRoleCampAccess>();
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, [2026]) { Events = [Event2026] });
+            .Returns(new CampSettingsInfo { Events = [Event2026] });
 
         var repo = new CampRepository(CampsDbFactory);
 
@@ -121,7 +121,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("already exists");
         (await _service.ListDefinitionsAsync(true)).Should().ContainSingle();
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -157,7 +157,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var stored = (await _service.ListDefinitionsAsync(true)).Should().ContainSingle().Subject;
         stored.Name.Should().Be(definition.Name);
         stored.Slug.Should().Be(definition.Slug);
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -192,8 +192,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             CampsAuditActions.CampRoleDefinitionUpdated,
             nameof(CampRoleDefinition),
             def.Id,
-            Arg.Any<string>(),
-            _actorUserId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -239,7 +238,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleDefinitionDeactivated,
-            nameof(CampRoleDefinition), def.Id, Arg.Any<string>(), _actorUserId);
+            nameof(CampRoleDefinition), def.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -262,7 +261,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleDefinitionReactivated,
-            nameof(CampRoleDefinition), def.Id, Arg.Any<string>(), _actorUserId);
+            nameof(CampRoleDefinition), def.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -484,7 +483,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleUnassigned, nameof(CampRoleAssignment),
-            assignment.Id, Arg.Any<string>(), _actorUserId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            assignment.Id, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -632,7 +631,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         var camps = Substitute.For<ICampService>();
         camps.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(2026, [2026]) { Events = [Event2026] });
+            .Returns(new CampSettingsInfo { Events = [Event2026] });
         var controller = new CampComplianceController(camps, _service, _userService);
         var result = await controller.Compliance(Event2026.EventSettingsId);
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CampComplianceViewModel>().Which;
@@ -716,15 +715,44 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(
-                PublicYear: 2026,
-                OpenSeasons: [2026]));
+            .Returns(new CampSettingsInfo { Events = [Event2026] });
 
         var result = await _service.GetExpectedAsync();
 
         result.Should().ContainKey("barrios-2026-consent-lead@nobodies.team");
         result["barrios-2026-consent-lead@nobodies.team"]
             .Should().Equal(member.UserId);
+    }
+
+    [HumansFact]
+    public async Task GetExpected_TwoEventsInYear_ShareTheGroup()
+    {
+        var autumn = Event2026 with { EventSettingsId = Guid.NewGuid(), EventName = "Autumn 2026" };
+        var closed = Event2026 with { EventSettingsId = Guid.NewGuid(), EventName = "Closed 2026", RegistrationOpen = false };
+        var def = await SeedDefinitionAsync(slug: "consent-lead");
+        var holders = new List<Guid>();
+        foreach (var campEvent in new[] { Event2026, autumn, closed })
+        {
+            var (_, season) = await SeedCampWithSeasonAsync(campEvent.EventSettingsId);
+            var member = await SeedActiveMemberAsync(season.Id);
+            holders.Add(member.UserId);
+            CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
+            {
+                Id = Guid.NewGuid(),
+                CampSeasonId = season.Id,
+                CampRoleDefinitionId = def.Id,
+                CampMemberId = member.Id,
+                AssignedAt = Clock.GetCurrentInstant(),
+                AssignedByUserId = _actorUserId,
+            });
+        }
+        await SaveAllAsync();
+        _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new CampSettingsInfo { Events = [Event2026, autumn, closed] });
+
+        var result = await _service.GetExpectedAsync();
+
+        result["barrios-2026-consent-lead@nobodies.team"].Should().BeEquivalentTo(holders.Take(2));
     }
 
     [HumansFact]
@@ -746,9 +774,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(
-                PublicYear: 2026,
-                OpenSeasons: [2026]));
+            .Returns(new CampSettingsInfo { Events = [Event2026] });
 
         var result = await _service.GetExpectedAsync();
 
@@ -778,9 +804,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(
-                PublicYear: 2026,
-                OpenSeasons: [2026]));
+            .Returns(new CampSettingsInfo { Events = [Event2026] });
 
         var result = await _service.GetExpectedAsync();
 
@@ -831,9 +855,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo(
-                PublicYear: 2026,
-                OpenSeasons: [2026]));
+            .Returns(new CampSettingsInfo { Events = [Event2026] });
 
         var result = await _service.GetExpectedAsync();
 
@@ -867,7 +889,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         return def;
     }
 
-    private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync()
+    private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync(Guid? eventSettingsId = null)
     {
         var camp = new Camp
         {
@@ -878,7 +900,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             CampId = camp.Id,
-            Year = 2026,
+            EventSettingsId = eventSettingsId ?? Event2026.EventSettingsId,
             Name = "Test Camp",
             Status = CampSeasonStatus.Active,
         };

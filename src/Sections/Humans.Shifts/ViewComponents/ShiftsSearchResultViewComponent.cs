@@ -20,8 +20,8 @@ public sealed class ShiftsSearchResultViewComponent(
             return Content(string.Empty);
 
         var team = await teams.GetTeamAsync(rota.TeamId);
-        return View(new ShiftsSearchResultViewModel(rota.Name, rota.TeamId, team?.Name ?? string.Empty));
+        return View(new ShiftsSearchResultViewModel(rota.Name, rota.TeamId, team?.Name ?? string.Empty, IsHidden: !rota.IsVisibleToVolunteers));
     }
 }
 
-internal sealed record ShiftsSearchResultViewModel(string Name, Guid TeamId, string TeamName);
+internal sealed record ShiftsSearchResultViewModel(string Name, Guid TeamId, string TeamName, bool IsHidden = false);
