@@ -120,6 +120,32 @@ public class StripeLedgerReconTests
     }
 
     [HumansFact]
+    public void Build_YearEndPair_IsNoMovement()
+    {
+        var account = Build(YearEnd(reopened: 150m), InDecember, 150m).Single();
+
+        account.OpeningDifference.Should().Be(0m);
+        account.Months.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public void Build_OpeningLostMoney_StaysInTheDifference()
+    {
+        var account = Build(YearEnd(reopened: 100m), InDecember, 150m).Single();
+
+        account.Months[^1].RunningDifference.Should().Be(50m).And.Be(account.Difference);
+    }
+
+    private static readonly StripeAccountActivity InDecember = new("acct_s", 0m, [Month(2025, 12, charges: 150m)], []);
+
+    private static HoldedLedgerLineInfo[] YearEnd(decimal reopened) =>
+    [
+        Ledger(1, new LocalDate(2025, 12, 5), 150m, 0m),
+        Ledger(2, new LocalDate(2025, 12, 31), 0m, 150m) with { Type = "closing" },
+        Ledger(3, new LocalDate(2026, 1, 1), reopened, 0m) with { Description = "Asiento de apertura 2026" },
+    ];
+
+    [HumansFact]
     public void Build_Payouts_FeedStateWithoutFailures()
     {
         var feed = new[] { Bank("b-old", new LocalDate(2026, 3, 1), 5m) };

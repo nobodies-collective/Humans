@@ -131,7 +131,7 @@ public class HoldedFinanceServiceTests
         new(entry, line, account, date, type, null, debit, credit);
 
     [HumansFact]
-    public async Task GetActualsForYear_SumsGrossDocTotals_ApprovedOnly()
+    public async Task GetActuals_SumsGrossDocTotals_ApprovedOnly()
     {
         var cat = Guid.NewGuid();
         MapCategory(cat);
@@ -139,10 +139,9 @@ public class HoldedFinanceServiceTests
             PDoc("d1", 121m, account: "acc-1"),
             PDoc("d2", 60.50m, tags: ["Comms"]),
             PDoc("d3", 999m, approved: false, account: "acc-1"),
-            PDoc("d4", 500m, account: "acc-1", date: new LocalDate(2025, 12, 31)),
             PDoc("d5", 77m, account: "acc-other"));
 
-        var rows = await MakeService().GetActualsForYearAsync(2026);
+        var rows = await MakeService().GetActualsAsync();
 
         var row = rows.Should().ContainSingle().Which;
         row.BudgetCategoryId.Should().Be(cat);
@@ -150,7 +149,18 @@ public class HoldedFinanceServiceTests
     }
 
     [HumansFact]
-    public async Task GetActualsForYear_Total_CarriesApprovedDocs()
+    public async Task GetActuals_DocBeforeNewYear_CountsOnItsCategory()
+    {
+        MapCategory(Guid.NewGuid());
+        StubDocs(
+            PDoc("d1", 500m, account: "acc-1", date: new LocalDate(2025, 12, 31)),
+            PDoc("d2", 121m, account: "acc-1", date: new LocalDate(2026, 1, 1)));
+
+        (await MakeService().GetActualsAsync()).Should().ContainSingle().Which.Actual.Should().Be(621m);
+    }
+
+    [HumansFact]
+    public async Task GetActuals_Total_CarriesApprovedDocs()
     {
         var cat = Guid.NewGuid();
         MapCategory(cat);
@@ -161,7 +171,7 @@ public class HoldedFinanceServiceTests
             PDoc("d3", 999m, approved: false, account: "acc-1", date: new LocalDate(2026, 6, 1), docNumber: "PUR-3",
                 contactName: "Draft Co"));
 
-        var row = (await MakeService().GetActualsForYearAsync(2026))
+        var row = (await MakeService().GetActualsAsync())
             .Should().ContainSingle().Which;
 
         // Only what the total is made of — the draft is excluded from both.
@@ -295,7 +305,7 @@ public class HoldedFinanceServiceTests
         var service = MakeService();
 
         var unmatched = await service.GetUnmatchedAsync();
-        var actuals = await service.GetActualsForYearAsync(2026);
+        var actuals = await service.GetActualsAsync();
 
         unmatched.Select(u => (u.HoldedDocId, u.Reason)).Should().BeEquivalentTo(
             [("none", "Account and tags not mapped"), ("bare", "No account, no tag")]);
@@ -1212,7 +1222,8 @@ public class HoldedFinanceServiceTests
             OpenDoc("a4", "c-ana", 5m, draft: true),      // not approved
             OpenDoc("b1", "c-ben", 5m),
             OpenDoc("x1", "c-cat", 6m),
-            OpenDoc("v1", null, 9m),                      // no contact
+            OpenDoc("v1", null, null),                    // no contact
+            OpenDoc("v2", "c-vendor", null),              // Holded gave no pending amount for somebody else
         }));
 
         var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
@@ -1223,8 +1234,32 @@ public class HoldedFinanceServiceTests
         rows.Single(r => r.SupplierAccountNum == 40000007).OpenDocumentCount.Should().BeNull("unbound");
         await _feed.DidNotReceiveWithAnyArgs().ListPurchaseDocumentsAsync();
 
-        static HoldedPurchaseDocInfo OpenDoc(string id, string? contactId, decimal pending, bool draft = false) => new(
+        static HoldedPurchaseDocInfo OpenDoc(string id, string? contactId, decimal? pending, bool draft = false) => new(
             id, id, "x", contactId, null, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, 10m, draft == false, null, [], null, "", pending);
+    }
+
+    [HumansFact]
+    public async Task ListCreditorAccounts_PendingUnknown_NoCountForThatContact()
+    {
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, decimal> { [40000004] = -40m });
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(new List<HoldedContactDto>
+        {
+            new() { Id = "c-ana", Name = "Ana", SupplierAccountNum = 40000004 },
+        }));
+        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
+        {
+            new() { UserId = Guid.NewGuid(), HoldedContactId = "c-ana", SupplierAccountNum = 40000004, Source = CreditorContactSource.Manual },
+        });
+        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.Of(new List<HoldedPurchaseDocInfo>
+        {
+            PDoc("a1") with { ContactId = "c-ana", PaymentsPending = 10m },
+            PDoc("a2") with { ContactId = "c-ana" },
+        }));
+
+        var (rows, _, _) = await MakeService().ListCreditorAccountsAsync();
+
+        rows.Should().ContainSingle().Which.OpenDocumentCount.Should().BeNull();
     }
 
     [HumansFact]
@@ -3555,6 +3590,7 @@ public class HoldedFinanceServiceTests
             new() { Id = Guid.NewGuid(), BudgetCategoryId = catId, HoldedAccountNumber = 62900100, HoldedAccountId = "cat-0", Tag = "x" },
             // Mapped to a category that is not in the active year: orphaned, labels old reports only.
             new() { Id = Guid.NewGuid(), BudgetCategoryId = Guid.NewGuid(), HoldedAccountNumber = 62900101, HoldedAccountId = "cat-1", Tag = "y" },
+            new() { Id = Guid.NewGuid(), BudgetCategoryId = Guid.NewGuid(), HoldedAccountNumber = 62900102, HoldedAccountId = "cat-2", Tag = "z" },
         });
         _repo.GetManagedAccountsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedManagedAccount>
         {
@@ -3569,13 +3605,19 @@ public class HoldedFinanceServiceTests
             ]),
         ]));
 
+        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedChartAccountInfo>
+        {
+            new(62900101, "Departments / Geeks 2025", null, false, 0m),
+        });
+
         var all = await MakeService().ListExpenseAccountsAsync(activeOnly: false);
         var active = await MakeService().ListExpenseAccountsAsync(activeOnly: true);
 
         all.Select(o => (o.AccountNum, o.Label, o.IsBudgetCategory, o.IsActive)).Should().BeEquivalentTo(
         [
             (62900100, "Departments / Geeks", true, true),
-            (62900101, "Category 62900101", true, false),
+            (62900101, "Departments / Geeks 2025", true, false),
+            (62900102, "Category 62900102", true, false),
             (62900150, "Workgroups / ALM 2027", false, true),
             (62900151, "Workgroups / ALM 2026", false, false),
         ]);

@@ -300,12 +300,8 @@ internal static class StatementLedger
     private static EntryKind Identify(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day, decimal net)
     {
         var accounts = entry.Select(l => l.AccountNum / 100000).ToArray();
-        var yearEnd = day is { Month: 12, Day: 31 };
         // A labelled close can be incomplete in the mirror. It still cannot represent cash activity.
-        if (yearEnd && accounts.All(a => a < 600) && Marks().Overlaps(["closing", "closing entry",
-            "cierre", "cierre ejercicio", "cierre del ejercicio", "asiento de cierre",
-            "asiento de cierre ejercicio", "asiento de cierre del ejercicio"]))
-            return EntryKind.Closing;
+        if (IsClosing(entry, day)) return EntryKind.Closing;
         if (net != 0m) return EntryKind.Ordinary;
         if (accounts.Contains(129) && accounts.Any(a => a is >= 600 and < 800)
             && accounts.All(a => a is 129 or >= 600 and < 800))
@@ -314,19 +310,30 @@ internal static class StatementLedger
             && accounts.All(a => a is >= 130 and <= 139 || IsDirect(a)))
             return EntryKind.Transfer;
 
-        if (yearEnd && accounts.All(a => a is >= 600 and < 800)
-            && Marks().Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
+        if (day is { Month: 12, Day: 31 } && accounts.All(a => a is >= 600 and < 800)
+            && Marks(entry, day).Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
             return EntryKind.Transfer;
-        if (day.DayOfYear == 1 && accounts.All(a => a < 600) && Marks().Overlaps(["opening", "opening entry", "opening balance",
-            "apertura", "apertura ejercicio", "apertura del ejercicio", "asiento de apertura",
-            "asiento de apertura ejercicio", "asiento de apertura del ejercicio"]))
-            return EntryKind.Opening;
-        return EntryKind.Ordinary;
+        return IsOpening(entry, day) ? EntryKind.Opening : EntryKind.Ordinary;
+    }
 
-        HashSet<string> Marks() => entry.SelectMany(l => new[] { l.Type, l.Description })
+    /// <summary>Labelled as the year-end entry that empties every balance account.</summary>
+    internal static bool IsClosing(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day) =>
+        day is { Month: 12, Day: 31 } && entry.All(l => l.AccountNum / 100000 < 600)
+        && Marks(entry, day).Overlaps(["closing", "closing entry",
+            "cierre", "cierre ejercicio", "cierre del ejercicio", "asiento de cierre",
+            "asiento de cierre ejercicio", "asiento de cierre del ejercicio"]);
+
+    /// <summary>Labelled as the 1 January entry that puts the balances back.</summary>
+    internal static bool IsOpening(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day) =>
+        day.DayOfYear == 1 && entry.All(l => l.AccountNum / 100000 < 600)
+        && Marks(entry, day).Overlaps(["opening", "opening entry", "opening balance",
+            "apertura", "apertura ejercicio", "apertura del ejercicio", "asiento de apertura",
+            "asiento de apertura ejercicio", "asiento de apertura del ejercicio"]);
+
+    private static HashSet<string> Marks(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day) =>
+        entry.SelectMany(l => new[] { l.Type, l.Description })
             .OfType<string>().Select(t => t.Trim().ToLowerInvariant())
             .Select(t => t.EndsWith($" {day.Year}", StringComparison.Ordinal) ? t[..^5] : t).ToHashSet(StringComparer.Ordinal);
-    }
 
     private static bool CheckBoundary(
         Dictionary<int, decimal> book, IReadOnlyList<HoldedLedgerLineInfo> entry, bool closingEntry, List<StatementIssue>? issues)

@@ -564,14 +564,6 @@ internal sealed class BudgetAdminController(
             ViewBag.TotalTickets = actualSold + projectedRemaining;
         }
 
-        IReadOnlyDictionary<Guid, CategoryActualRow> holdedActuals = new Dictionary<Guid, CategoryActualRow>();
-        if (int.TryParse(year.Year, System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var calendarYear))
-        {
-            var actuals = await finance.GetActualsForYearAsync(calendarYear);
-            holdedActuals = actuals.ToDictionary(r => r.BudgetCategoryId);
-        }
-
         return new FinanceOverviewViewModel
         {
             Year = year,
@@ -581,7 +573,7 @@ internal sealed class BudgetAdminController(
             NetBalance = summary.NetBalance,
             IncomeSlices = [.. summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
             ExpenseSlices = [.. summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
-            HoldedActualsByCategory = holdedActuals,
+            HoldedActualsByCategory = (await finance.GetActualsAsync()).ToDictionary(r => r.BudgetCategoryId),
         };
     }
 }

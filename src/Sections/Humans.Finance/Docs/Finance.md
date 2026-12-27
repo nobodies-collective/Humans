@@ -40,10 +40,10 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 ### Budget actuals
 
 - **Finance-4.** A purchase document goes to one budget category, by its booked Holded account first and its tags second; with neither, it waits on the Unmatched list.
-- **Finance-5.** A document booked to a managed account counts as matched, but belongs to no category and no year's actuals.
+- **Finance-5.** A document booked to a managed account counts as matched, but belongs to no category and no budget year's actuals.
 - **Finance-6.** A document counts in full toward one category, chosen by its first line's account and all its tags; it is never split.
 - **Finance-7.** Only documents approved in Holded count toward actuals, at their total including VAT, and the documents listed behind a figure are exactly the ones it sums.
-- **Finance-8.** A document counts in the calendar year of its Madrid date.
+- **Finance-8.** A document counts in the budget year of its category, whatever its date.
 
 ### Expense accounts
 

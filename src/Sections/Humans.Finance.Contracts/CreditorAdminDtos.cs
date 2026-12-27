@@ -13,7 +13,8 @@ namespace Humans.Finance.Contracts;
 /// <item><paramref name="IbanMasked"/> is masked because this row reaches a screen; the raw IBAN stays inside Finance,
 /// in the payout record and the SEPA file.</item>
 /// <item><paramref name="OpenDocumentCount"/> counts the approved, still-owing purchase documents a payout would pay
-/// against. Null on an unbound or colliding row, or when Holded's document list could not be read.</item>
+/// against. Null on an unbound or colliding row, when Holded's document list could not be read, or when it left out the
+/// pending amount of one of the contact's documents.</item>
 /// <item><paramref name="PendingPayoutFileName"/> names a SEPA file with an unbooked, unwithdrawn transfer to this
 /// account. While set the row is not payable: the balance is still open in Holded, so a second file would pay it
 /// twice.</item>

@@ -69,7 +69,7 @@ internal static class StripeLedgerRecon
         DateTimeZone zone)
     {
         var stripeByMonth = stripe.ToDictionary(m => new YearMonth(m.Year, m.Month));
-        var holdedByMonth = lines.GroupBy(l => l.Date.InZone(zone).Date.ToYearMonth())
+        var holdedByMonth = Movements(lines, zone).GroupBy(l => l.Date.InZone(zone).Date.ToYearMonth())
             .ToDictionary(g => g.Key, g => (Debit: g.Sum(l => l.Debit), Credit: g.Sum(l => l.Credit)));
 
         var running = 0m;
@@ -85,6 +85,21 @@ internal static class StripeLedgerRecon
             else if (month.Year == year) rows.Add(new StripeReconMonthVm(month, s, debit, credit, difference, running));
         }
         return (opening, rows);
+    }
+
+    /// <summary>The lines without each year-end closing and the 1 January opening that undoes it: Stripe has no
+    /// such movement. A pair that does not cancel out changed the books, so it stays.</summary>
+    private static IEnumerable<HoldedLedgerLineInfo> Movements(
+        IReadOnlyList<HoldedLedgerLineInfo> lines, DateTimeZone zone)
+    {
+        var byYearEnd = lines.ToLookup(l =>
+        {
+            var day = l.Date.InZone(zone).Date;
+            return StatementLedger.IsClosing([l], day) ? day.Year
+                : StatementLedger.IsOpening([l], day) ? day.Year - 1
+                : (int?)null;
+        });
+        return byYearEnd.Where(g => g.Key is null || g.Sum(l => l.Debit - l.Credit) != 0m).SelectMany(g => g);
     }
 
     private static StripeReconPayoutVm Payout(

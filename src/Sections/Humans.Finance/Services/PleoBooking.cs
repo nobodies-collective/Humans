@@ -475,6 +475,13 @@ internal sealed partial class PleoBooking(
             if (kind == PleoRunKind.Corrections) await holded.SyncLedgerAsync(full: false, CancellationToken.None);
             else await holded.SyncPurchaseDocumentsAsync(CancellationToken.None);
             await holded.SyncAccountLedgerAsync(PleoTreasury, CancellationToken.None);
+            // A card payment is booked on its own date, often before the nightly ledger window. The nightly balance check
+            // then fetches the expense side, but the purchase and its payment cancel out on the supplier account.
+            if (kind == PleoRunKind.Book && lines.Count > 0
+                && (await holded.GetContactsAsync(CancellationToken.None)).Contacts
+                    .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
+                    ?.SupplierAccountNum is { } supplier)
+                await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {

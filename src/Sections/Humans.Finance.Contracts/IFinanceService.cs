@@ -16,7 +16,8 @@ public interface IFinanceService : IApplicationService
     /// all-time.</summary>
     Task<ExpenseReconReport> GetExpenseReconAsync(int? year, CancellationToken ct = default);
 
-    Task<IReadOnlyList<CategoryActualRow>> GetActualsForYearAsync(int calendarYear, CancellationToken ct = default);
+    /// <summary>What was spent on every budget category that has documents, of any budget year.</summary>
+    Task<IReadOnlyList<CategoryActualRow>> GetActualsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<UnmatchedDocRow>> GetUnmatchedAsync(CancellationToken ct = default);
 
     /// <summary>The active Holded expense-account id mapped to this budget category, or null when there is none.</summary>
