@@ -28,12 +28,12 @@ public sealed class CronPageTests(HumansTestDatabase database) : IntegrationTest
         var run = await RunNowAsync("cron-runs-prune");
 
         run.Result.Should().Be(CronRunResult.Succeeded);
-        (await RunsAsync()).Where(r => r.Id != run.Id).Should().ContainSingle("run records are kept for 90 days (Cron-7)")
+        (await RunsAsync()).Where(r => r.Id != run.Id).Should().ContainSingle("run records are kept for 90 days")
             .Which.StartedAt.Should().BeGreaterThan(Now - Duration.FromDays(90));
         using var scope = Factory.Services.CreateScope();
         (await scope.ServiceProvider.GetRequiredService<AuditLogDbContext>().AuditLogEntries
                 .SingleAsync(a => a.Action == CronAuditActions.CronJobRunByHand.Name))
-            .ActorUserId.Should().Be(adminId, "Cron-5");
+            .ActorUserId.Should().Be(adminId, "a run started by hand names who started it");
     }
 
     [HumansFact(Timeout = 60000)]

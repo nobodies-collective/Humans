@@ -24,4 +24,4 @@ The Shell's claims transformation runs on the key principal as on any sign-in, a
 
 Every key-authed controller also declares `[BackdoorScope(...)]`; the filter answers 403 when the scope does not admit the key's owner, or when a controller declares none. All declare `AdminAndBoard` (Admin or Board) except `BackdoorTasksController`, which declares `Tasks` (holds `Tasks.Manage` on some team).
 
-Key eligibility (who may hold a key, and who continues to authenticate on each request) is anyone a scope other than Member admits, narrowed to accounts in `UserState.Active`; below Admin and Board, keys expire after 30 days — the rules are in [Backdoor.md](Backdoor.md#invariants).
+Key eligibility (who may hold a key, and who continues to authenticate on each request) is anyone a scope other than Member admits, narrowed to accounts in `UserState.Active`; below Admin and Board, keys expire after 30 days.

@@ -38,7 +38,7 @@ Choose an event and compare counterparty orders, product demand and the quantity
 
 ## Functional Contract
 
-[Store invariants](../Store.md#invariants) owns the rules on orders, pricing, deadlines, balances, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).
+[Store invariants](../Store.md#invariants) owns the rules on orders, pricing, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).
 
 The Stripe keys and the preview webhooks are in [Stripe's architecture](../../../Humans.Stripe/Docs/Stripe.md#architecture).
 

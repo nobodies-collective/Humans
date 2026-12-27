@@ -13,59 +13,25 @@
 
 Consent is where the association proves, to a regulator or a court, that every member agreed to the current text of every document that applies to them. It keeps the legal documents in step with the legal team's GitHub repository, shows each member what they still owe, records each signature as a permanent tamper-proof entry, and reminds members before a deadline lapses. It also stores the Consent Admin's verdict on each new member (cleared, flagged, rejected with a reason).
 
-**What good looks like.** A signature can never be altered or lost, a member is never asked to sign something they already signed (including under a merged account), and a new document version reaches the right people the night it is published.
+**What good looks like.** A signature can never be altered or lost, a member is never asked to sign something they already signed, and a new document version reaches the right people the night it is published.
 
-**Deliberate choices.** Spanish is the binding text and the only one hashed. Completing consents never gates app access and provisions nothing: the system-team sync reconciles membership. The Consent Admin's verdict is an annotation, not a gate.
+**Deliberate choices.** Spanish is the binding text and the only one hashed. A new member can use the app before signing. The Consent Admin's verdict is an annotation, not a gate.
 
 **Out of scope.** Deciding who is a member (Governance), suspending for missing consents (Users), the sign-up rejection workflow the queue's Reject triggers (Onboarding), and sending mail (Email).
 
 ## Invariants
 
-### Signatures
-
-- **Consent-1.** A consent record is never changed or deleted, and the database itself refuses both.
-- **Consent-2.** A signature needs the person's own explicit tick, and their burner and legal names filled in.
-- **Consent-3.** A signature belongs to one version of one document and records when, from which address and browser, and a fingerprint of the exact Spanish text shown.
-- **Consent-4.** A document whose Spanish text is missing or blank cannot be signed.
-- **Consent-5.** A person signs a version once; a signature under any account merged into theirs counts.
-- **Consent-6.** After a merge, old signatures stay under the account that made them, and new ones go to the surviving account.
-
-### What a person must sign
-
-- **Consent-7.** The documents of the Volunteers team apply to everyone; any other document applies to the members of its team, and the Coordinators team's documents to anyone who coordinates a team.
-- **Consent-8.** The version to sign is the latest one already in force; a future version counts from the day it takes effect.
-- **Consent-9.** A new required version makes signatures on earlier versions insufficient.
-- **Consent-10.** The deadline for a version is the day it takes effect plus the document's grace period.
-- **Consent-11.** The consent deadline, with its reminders and suspension, applies to the Volunteers team's documents and to people with an active role assignment.
-
-### Documents
-
-- **Consent-12.** Published text comes only from the configured GitHub repository and branch; nobody types it into Humans.
-- **Consent-13.** A new version appears only when the Spanish file changes, and never when that file is missing or empty.
-- **Consent-14.** A document belongs to an existing team, and archiving it keeps its versions and signatures.
-- **Consent-15.** Every change to a document and every published version is audited, under the administrator who made it or as the scheduled sync.
-
-### Messages
-
-- **Consent-16.** A person gets one email per sync, listing only documents they still have to sign.
-- **Consent-17.** A reminder lists only the person's unsigned Volunteers documents and is not repeated within the cooldown, which a merge does not restart.
-
-### The Consent Admin's review
-
-- **Consent-18.** The review queue holds every active member who is not cleared yet, whether or not they have signed everything, and everyone flagged; rejected, test and system accounts never appear.
-- **Consent-19.** Clearing or flagging changes neither app access nor team membership; rejecting is the only verdict that does.
-- **Consent-20.** A rejected signup cannot be cleared or rejected again.
-- **Consent-21.** Every verdict is audited with the reviewer's name.
-- **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason. No mark clears, flags or rejects anyone, or contacts them.
-- **Consent-26.** Only an Admin sees or changes the hold list. A reviewer learns that a name matches, never what the list says, and the audit log records a change without the name.
-- **Consent-27.** Once a week Claude Haiku is asked which new or changed legal names of active people look made up. It gets the names and nothing else, and its answer is a mark for the reviewer. Nothing is sent until an Admin starts the first run, which covers every active person.
-- **Consent-28.** The same name of a person is not asked about twice, and a mark by the model disappears when the name changes.
-
-### Personal data
-
-- **Consent-22.** Signatures survive the erasure of an account, as proof that the consent was given (GDPR Articles 7(1) and 17(3)(e)).
-- **Consent-23.** Erasing an account blanks the review's notes and rejection reason, keeps its verdict, dates and reviewer, and deletes the reminder stamp, the model's answer about the name and any hold-list entry of two or more words that matches the person's legal name.
-- **Consent-24.** A personal data export includes the person’s signatures, review and reminder dates, the model's answer about the name, and any hold-list entry, with its note, that the erasure would delete.
+- **Consent-1.** A signed consent is never changed or deleted, not even when the account is erased.
+- **Consent-2.** A signature needs the person's own explicit tick.
+- **Consent-3.** A signature is for one version of one document, and records when, from where, and a fingerprint of the exact Spanish text shown.
+- **Consent-7.** Everyone signs the Volunteers team's documents, members of another team also that team's, and whoever coordinates a team also the Coordinators team's.
+- **Consent-8.** A person must sign the newest version that has taken effect; a signature on an earlier version is not enough.
+- **Consent-11.** Only people with a system role have a deadline to sign the Volunteers documents; whoever misses it is suspended until they sign.
+- **Consent-12.** Document text comes only from the legal team's repository; nobody types it into Humans.
+- **Consent-25.** A legal name that is on the hold list or looks made up is only marked for the reviewer.
+- **Consent-26.** The hold list is private: a reviewer learns that a name matches, never what the list says.
+- **Consent-43.** The language model that checks names gets the legal names to check and nothing else.
+- **Consent-16.** When a new version is published, everyone who still has to sign it is told.
 
 ## Actors & Roles
 
@@ -79,16 +45,6 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Board, Admin | Everything above, and manages the legal documents |
 | Admin | Keeps the hold list |
 
-## Negative Access Rules
-
-- Nobody, Admin included, **can** change or delete a signature.
-- A member **cannot** see or sign another person's documents.
-- A member **cannot** manage documents or open the review queue.
-- A Consent Admin **cannot** manage documents.
-- A Consent Admin or the Board **cannot** open the hold list.
-- A Shifts Admin **cannot** open the review queue.
-- A Users Admin **cannot** open the review queue; they reject a signup from the member's admin page.
-
 ## Concepts
 
 - A **legal document** is a named document owned by a team, with its text in a folder of the legal team's repository.
@@ -101,13 +57,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 ## Triggers
 
-- **Nightly document sync (04:00):** new versions are published; members of a required document's team get a notice, and one email for what they still owe. Syncing one document by hand sends the notice but no email.
-- **Signing a version:** its notices close.
-- **Signing the last Volunteers document:** a suspension for missing consents is lifted, and the review becomes pending. The next team sync adds the person to Volunteers.
-- **Nightly reminder (04:05):** people near or past the deadline get an email.
-- **Nightly suspension (04:30, Users):** people past the deadline are suspended.
-- **Weekly name check (Monday 05:00):** does nothing until an Admin has pressed "Run the first AI check" on Name check. Then new and changed legal names go to Claude Haiku in batches of 100. Names that got no answer are asked again the next week, and the job shows as failed.
-- **Rejecting from the queue:** Onboarding closes the account's access and tells the person.
+None.
 
 ## Architecture
 

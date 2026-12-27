@@ -13,32 +13,15 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 **What good looks like.** A designer or developer finds the shared part before building a second one. A tester opens a preview and signs in as a coordinator with one click.
 
-**Deliberate choices.** The reference is open to every signed-in person, in every environment. Demo data is not in the app at all: [`Humans.DemoData`](../../../../tests/Humans.DemoData/README.md) starts the app with it.
+**Deliberate choices.** The reference is open to every active member, in every environment. Demo data is not in the app at all: [`Humans.DemoData`](../../../../tests/Humans.DemoData/README.md) starts the app with it.
 
 **Out of scope.** Demo data (`Humans.DemoData`), and looking inside a running site (Debug).
 
 ## Invariants
 
-### Production stays clean
-
-- **Development-1.** In Production nobody can sign in as somebody else, and nothing creates test people.
-- **Development-2.** Dev sign-in and seeding need two things: an environment that is known not to be Production, and `DevAuth:Enabled`. An environment that cannot be read counts as Production.
-
-### Nobody becomes Admin through a link
-
-- **Development-3.** Dev sign-in gives an Admin session only on a developer's own machine, in automated tests, and on a preview of a pull request.
-- **Development-4.** That covers both ways in: the Admin persona, and signing in as an existing person who is an Admin.
-- **Development-5.** A preview allows it only when it runs on its own copy of the database.
-
-### Personas
-
-- **Development-6.** A persona is the same account every time, except the guest: each guest sign-in makes a new one.
-- **Development-7.** Every persona except the guest is marked as a fake account, so it stays out of the Consent Admin's queue.
-- **Development-8.** Signing in as a persona repairs it first: it signs any missing document and lifts a suspension for missing consents.
-
-### Real people on a test site
-
-- **Development-14.** The contact scrub empties the contact fields and emergency contact of every real account and changes nothing else; each account it changed gets an audit entry.
+- **Development-1.** Signing in as somebody else and creating test people work only outside Production.
+- **Development-5.** A preview site works on its own copy of the database.
+- **Development-19.** Demo data is never part of the app.
 
 ## Actors & Roles
 
@@ -49,14 +32,7 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 | Camps Admin | Seeds the camp roles |
 | Admin | Seeds the camp roles and scrubs contacts at `/Development/Seed` |
 
-Seeding always needs the two conditions of Development-2.
-
-## Negative Access Rules
-
-- Someone signed out **cannot** open the reference pages.
-- A deleted or merged account **cannot** open them either; it stays on its status page.
-- A member **cannot** see or use the seed page.
-- Nobody **can** become Admin through dev sign-in on QA. It holds real Google Workspace data, so browser tests there have no Admin.
+Dev sign-in and seeding work only outside Production, with DevAuth enabled.
 
 ## Concepts
 
@@ -64,10 +40,7 @@ Seeding always needs the two conditions of Development-2.
 
 ## Triggers
 
-- **A persona is chosen on the sign-in page:** it is made or repaired, and the tester is signed in.
-- **Scrub is pressed:** contact details are emptied before the page returns.
-
-Nothing here runs on a schedule or at start-up.
+None.
 
 ## Architecture
 

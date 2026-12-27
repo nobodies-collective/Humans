@@ -20,7 +20,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
 
     private static readonly Instant StartsAt = Instant.FromUtc(2027, 3, 20, 18, 0);
 
-    /// <summary>Governance-31: until the announcement, the agenda is only for Board and Admin.</summary>
+    /// <summary>Until the announcement, the agenda is only for Board and Admin.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task Agenda_NotAnnounced_IsHiddenFromMembers()
     {
@@ -36,7 +36,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
         (await MainOfAsync(member.Client, $"/Governance/Assembly/{assemblyId}")).Should().Contain(Motion);
     }
 
-    /// <summary>Governance-30: an assembly that has agenda items stays.</summary>
+    /// <summary>An assembly that has agenda items stays.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task Delete_AgendaHasItem_KeepsAssembly()
     {
@@ -49,7 +49,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
             .Should().Be(assemblyId);
     }
 
-    /// <summary>Governance-32: once voting has opened the start time is fixed; the place is not.</summary>
+    /// <summary>Once voting has opened the start time is fixed; the place is not.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task Edit_VotingOpened_KeepsStartTime()
     {
@@ -104,7 +104,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
         (await MainOfAsync(member.Client, $"/Governance/Assembly/{assemblyId}/Results")).Should().Contain(Totals(0, 1));
     }
 
-    /// <summary>Governance-8 and 9: the results page gives totals, the same to everybody, and nobody's ballot.</summary>
+    /// <summary>Governance-8: the results page gives totals, the same to everybody, and nobody's ballot.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task Results_VoteClosed_LookSameToEveryVoter()
     {
@@ -124,7 +124,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
         forMember.Should().Be(forBoard);
     }
 
-    /// <summary>Governance-21: a ballot that is being written while an Admin stops the vote is counted if its voter is told so.</summary>
+    /// <summary>A ballot that is being written while an Admin stops the vote is counted if its voter is told so.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task Ballot_SentWhileVoteStops_IsCounted()
     {
@@ -146,7 +146,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
         (await MainOfAsync(board.Client, $"/Governance/Assembly/{assemblyId}/Results")).Should().Contain(Totals(1, 0));
     }
 
-    /// <summary>Governance-13, 18 and 20: a vote nobody looked at closes at its announced time, counted, without older ballots.</summary>
+    /// <summary>Governance-19: a vote nobody looked at closes at its announced time, counted, without older ballots.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task LapseJob_NobodyLooked_ClosesAtAnnouncedTime()
     {
@@ -190,7 +190,7 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
             .Should().Equal(member.Id);
     }
 
-    /// <summary>Governance-14 and 15: the choices go 41 days after the close, no earlier; who voted and the result stay.</summary>
+    /// <summary>Governance-14: the choices go 41 days after the close, no earlier; who voted and the result stay.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task Shred_FortyOneDaysLater_KeepsWhoVoted()
     {

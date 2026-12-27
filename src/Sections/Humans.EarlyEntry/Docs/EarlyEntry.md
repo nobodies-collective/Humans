@@ -37,13 +37,11 @@ Early Entry answers one question: may this human enter the site before the gates
 
 ## Invariants
 
-- **EarlyEntry-1.** Only a human with the early entry roster permission can see everyone's early entry; managing early entry for one team does not open it.
-- **EarlyEntry-2.** Only an Early Entry Admin or Admin can download the roster.
-- **EarlyEntry-3.** The page shows burner names and legal names; the download holds burner names only.
-- **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date, and every source is listed.
+- **EarlyEntry-13.** Early Entry keeps no list of its own; it asks the camps, shifts and teams that gave it.
+- **EarlyEntry-11.** The downloaded early entry roster holds burner names only.
+- **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date.
 - **EarlyEntry-5.** Working a build shift gives early entry from the day before the human's first confirmed build shift.
-- **EarlyEntry-8.** Anyone who can see an early entry grant can see which camp gave it.
-- **EarlyEntry-7.** Members see their own early entry on their own profile, with or without a ticket.
+- **EarlyEntry-14.** The member and the gate see the same date.
 
 ## Actors & Roles
 
@@ -55,13 +53,6 @@ Early Entry answers one question: may this human enter the site before the gates
 | Early Entry Admin | Read and download the roster; give, change and take away early entry on any team that has it enabled |
 | Admin | All of the above, and can give the roster permission to another system role |
 
-## Negative Access Rules
-
-- Coordinators and camp leads **cannot** open the roster, even when they give early entry to their own people.
-- Shifts Admin **cannot** open the roster through that role.
-- Board and Teams Admin **cannot** download it.
-- Members **cannot** see another member's early entry on that member's profile.
-
 ## Concepts
 
 - **Early entry**: permission to enter the site before the gates open, from a given day.
@@ -71,8 +62,7 @@ Early Entry answers one question: may this human enter the site before the gates
 
 ## Triggers
 
-- **Downloading the roster** writes an audit entry with the number of people and the date range.
-- **A change to a camp, shift or team grant** shows the next time any page is opened.
+None.
 
 ## Architecture
 

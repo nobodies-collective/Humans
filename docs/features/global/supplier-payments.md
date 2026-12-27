@@ -160,7 +160,7 @@ If no debit was matched within 90 days, Finance can link the actual bank line ma
 | Bank debit confirmed | €0 | €50,000 | €50,000 | €15,000 |
 | Approved September invoice matched | €50,000 | €0 | €50,000 | €15,000 |
 
-Replace the commitment when its matched invoice contributes to Actual, even while bank reconciliation is pending. Apply [Finance-4 to Finance-8](../../../src/Sections/Humans.Finance/Docs/Finance.md#budget-actuals) including tax, document year and single category. A possible overlap, split, wrong year or unmapped invoice makes affected combined figures unresolved until Finance verifies coverage. Keep the components visible. Never alter closed plans.
+Replace the commitment when its matched invoice contributes to Actual, even while bank reconciliation is pending. Apply [Finance-4](../../../src/Sections/Humans.Finance/Docs/Finance.md#invariants) including tax, document year and single category. A possible overlap, split, wrong year or unmapped invoice makes affected combined figures unresolved until Finance verifies coverage. Keep the components visible. Never alter closed plans.
 
 **Exceptions stay with Finance.** No automated split payments or refunds. If a manual transfer covers only €20,000 of an approved €60,000, show €20,000 paid and €40,000 outstanding, keeping the €60,000 commitment before invoicing. Remove the full transfer from the queue. Resolve differences manually in Holded and record evidence. A €51,200 final cost on €50,000 paid leaves €1,200 requiring separate authorization. A €48,000 final cost leaves €2,000 to recover. A bank return is new evidence, never cancellation. Only release the residual commitment when Finance confirms the final cost or cancels an unexecuted order.
 

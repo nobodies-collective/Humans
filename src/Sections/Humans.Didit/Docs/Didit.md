@@ -20,11 +20,9 @@ Didit connects Humans to [Didit](https://didit.me), an outside company that chec
 
 ## Invariants
 
-- **Didit-1.** This section stores and logs nothing about a check: no birth date, name or document.
-- **Didit-2.** The name on the document is never read, only whether Didit found that it differs from the member's legal name.
-- **Didit-3.** Whether a check passed is always asked of Didit itself, never taken from the address the member comes back with.
-- **Didit-4.** Every answer says which member the check was started for, so one member's check cannot count for another.
-- **Didit-5.** The stand-in never runs in production; there, a missing Didit key makes a check fail and never pass.
+- **Didit-1.** Humans never stores, logs or passes on what a member's ID shows.
+- **Didit-3.** The result of an identity check comes only from Didit itself, never from the member's browser.
+- **Didit-5.** The stand-in for Didit never runs in production.
 
 ## Actors & Roles
 
@@ -33,11 +31,6 @@ Didit connects Humans to [Didit](https://didit.me), an outside company that chec
 | Any signed-in member, on a test host without Didit keys | Play their own stand-in check at `/Didit/Fake/{sessionId}`: choose the birth date, whether the name matches, and the answer |
 
 Real checks are started by another section, which decides who may do so.
-
-## Negative Access Rules
-
-- A member **cannot** open or complete somebody else's stand-in check.
-- Nobody **can** reach the stand-in page where the real Didit is connected.
 
 ## Concepts
 
