@@ -35,13 +35,13 @@ internal sealed class CampaignsDemoStory(CampaignService campaigns, ISystemRoleS
                 {
                     var codes = Enumerable.Range(1, CodeCount)
                         .Select(number => string.Create(CultureInfo.InvariantCulture, $"DEMO-ONLY-{id:N}-{number:D2}"));
-                    var imported = await campaigns.ImportCodesCoreAsync(world.ActorUserId, id, codes, token);
+                    var imported = await campaigns.ImportCodesCoreAsync(id, codes, token);
                     if (!imported.Success)
                         throw new InvalidOperationException($"Could not import demo campaign codes: {imported.ErrorKey}");
                 }
                 if (detail.Campaign.Status == CampaignStatus.Draft)
                 {
-                    var activated = await campaigns.ActivateAsync(id, world.ActorUserId, token);
+                    var activated = await campaigns.ActivateCoreAsync(id, token);
                     if (!activated.Success)
                         throw new InvalidOperationException($"Could not activate demo campaign: {activated.ErrorKey}");
                 }
@@ -62,7 +62,7 @@ internal sealed class CampaignsDemoStory(CampaignService campaigns, ISystemRoleS
             var campaign = await campaigns.GetByIdAsync(id, ct);
             if (campaign is not null && campaign.Status != CampaignStatus.Completed)
             {
-                var completed = await campaigns.CompleteAsync(id, world.ActorUserId, ct);
+                var completed = await campaigns.CompleteCoreAsync(id, ct);
                 if (!completed.Success)
                 {
                     await world.MarkLeftBehindAsync(key, $"completion refused: {completed.ErrorKey}", ct);

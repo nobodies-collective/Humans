@@ -167,7 +167,6 @@ public sealed class CampaignServiceTests
         wave.Preview.CodesRemainingAfterSend.Should().Be(18);
         var audits = _audit.ReceivedCalls().Select(call => call.GetArguments()).ToList();
         audits.Should().HaveCount(3, "retrying must not duplicate creation, import or activation audits");
-        audits.Should().OnlyContain(args => Equals(args[4], _actorId));
         (await _campaignsDb.CampaignGrants.CountAsync()).Should().Be(0);
         _emailService.ReceivedCalls().Should().BeEmpty();
         _notifications.ReceivedCalls().Should().BeEmpty();
@@ -208,7 +207,7 @@ public sealed class CampaignServiceTests
     public async Task AdminMutations_Committed_AuditActor()
     {
         _audit.LogAsync(CampaignsAuditActions.CampaignCreated, "Campaign", Arg.Any<Guid>(),
-            Arg.Any<string>(), _actorId).Returns(async call =>
+            Arg.Any<string>()).Returns(async call =>
             {
                 var savedId = call.ArgAt<Guid>(2);
                 (await _campaignsDb.Campaigns.AnyAsync(campaign => campaign.Id == savedId)).Should().BeTrue();
@@ -232,8 +231,7 @@ public sealed class CampaignServiceTests
             CampaignsAuditActions.CampaignCodesImported, CampaignsAuditActions.CampaignActivated,
             CampaignsAuditActions.CampaignWaveSent, CampaignsAuditActions.CampaignGrantResent,
             CampaignsAuditActions.CampaignCompleted);
-        entries.Should().OnlyContain(args => (Guid)args[4]! == _actorId);
-        entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[5].Should().Be(user.Id);
+        entries.Single(args => (AuditActionDefinition)args[0]! == CampaignsAuditActions.CampaignWaveSent)[4].Should().Be(user.Id);
         ClearAllTrackers();
         (await _campaignsDb.Campaigns.SingleAsync()).Status.Should().Be(CampaignStatus.Completed);
         var reloadedGrant = await _campaignsDb.CampaignGrants.SingleAsync();
@@ -1128,8 +1126,7 @@ public sealed class CampaignServiceTests
         await act.Should().ThrowAsync<OperationCanceledException>();
         var grant = await _campaignsDb.CampaignGrants.SingleAsync();
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
-            Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)),
-            _actorId, user.Id, "User");
+            Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)), user.Id, "User");
     }
 
     [HumansFact]
@@ -1195,7 +1192,7 @@ public sealed class CampaignServiceTests
             Arg.Is<EmailMessage>(m => m.UserId == user.Id && m.CampaignId == campaign.Id),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grant.Id,
-            Arg.Any<string>(), _actorId, user.Id, "User");
+            Arg.Any<string>(), user.Id, "User");
     }
 
     [HumansFact]
@@ -1341,7 +1338,7 @@ public sealed class CampaignServiceTests
         (await _campaignsDb.CampaignGrants.SingleAsync()).UserId.Should().Be(user.Id);
         await _emailService.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.UserId == user.Id));
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
-            Arg.Any<string>(), _actorId, user.Id, "User");
+            Arg.Any<string>(), user.Id, "User");
         ((IReadOnlyList<Guid>)_notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments()[4]!)
             .Should().Equal(user.Id);
     }

@@ -631,7 +631,7 @@ internal sealed class EventService(
 
     public async Task<byte[]> GetApprovedEventsForExportAsync(CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         var settings = await repo.GetGuideSettingsAsync(ct);
         var events = (await repo.GetApprovedEventsAsync(null, null, null, null, [], ct))
             .Where(e => e.IsInEvent(settings?.EventSettingsId)).Select(EventInfo.FromEvent).ToList();
@@ -685,7 +685,7 @@ internal sealed class EventService(
             }
         });
         await audit.LogAsync(EventsAuditActions.EventGuideExported, "EventGuide", settings?.Id ?? Guid.Empty,
-            $"Approved event guide CSV exported: {rows.Count} rows", actorUserId);
+            $"Approved event guide CSV exported: {rows.Count} rows");
         return bytes;
     }
 

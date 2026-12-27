@@ -150,7 +150,7 @@ public sealed class CommunicationPreferenceServiceTests : IDisposable
         var audit = _audit.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         audit[0].Should().Be(EmailAuditActions.CommunicationPreferenceChanged);
         audit[2].Should().Be(userId);
-        audit[4].Should().Be(authenticated ? userId : nameof(CommunicationPreferenceService));
+        audit.ElementAtOrDefault(4).Should().Be(authenticated ? null : nameof(CommunicationPreferenceService));
     }
 
     [HumansTheory]

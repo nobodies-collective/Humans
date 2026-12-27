@@ -151,8 +151,7 @@ internal sealed class ApplicationDecisionService(
             application.Id,
             keepsHigherTier
                 ? $"{application.MembershipTier} application {decision}; Asociado tier kept until its term ends"
-                : $"{application.MembershipTier} application {decision}",
-            reviewerUserId);
+                : $"{application.MembershipTier} application {decision}");
 
         GovernanceMetricsService.ApplicationsProcessed.Add(1, new KeyValuePair<string, object?>("action", decision));
         logger.LogInformation(
@@ -294,8 +293,7 @@ internal sealed class ApplicationDecisionService(
             GovernanceAuditActions.TierApplicationWithdrawn,
             GovernanceAuditSubjectTypes.Application,
             application.Id,
-            $"{application.MembershipTier} application withdrawn",
-            userId);
+            $"{application.MembershipTier} application withdrawn");
 
         logger.LogInformation(
             "User {UserId} withdrew application {ApplicationId}",

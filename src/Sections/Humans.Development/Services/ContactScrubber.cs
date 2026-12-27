@@ -14,7 +14,7 @@ internal sealed class ContactScrubber(
     IProfileEditorService profileEditor,
     IAuditLogService auditLog)
 {
-    public async Task<string> ScrubAsync(Guid actorUserId, CancellationToken ct = default)
+    public async Task<string> ScrubAsync(CancellationToken ct = default)
     {
         var scrubbed = 0;
         var refused = 0;
@@ -43,7 +43,7 @@ internal sealed class ContactScrubber(
 
             scrubbed++;
             await auditLog.LogAsync(DevelopmentAuditActions.ContactDetailsScrubbed, AuditSubjectTypes.User, person.Id,
-                "Contact fields and emergency contact blanked on a test host", actorUserId);
+                "Contact fields and emergency contact blanked on a test host");
         }
 
         return refused == 0

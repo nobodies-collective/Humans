@@ -119,6 +119,7 @@ public class ChainFollowReadTests(HumansTestDatabase database) : IntegrationTest
     private async Task MergeRequestedPairAsync(Guid requestId, Guid adminUserId)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        ActAs(scope.ServiceProvider, adminUserId);
         // The self-service shape: the account that asked is kept and its pending address confirmed.
         var request = await scope.ServiceProvider.GetRequiredService<UsersDbContext>().AccountMergeRequests
             .AsNoTracking().SingleAsync(r => r.Id == requestId);

@@ -329,7 +329,6 @@ internal sealed class ShiftSignupService(
                 : (ShiftsAuditActions.ShiftSignupCreated, range ? $"{on} (range, {statusSuffix})" : $"shift {on} ({statusSuffix})");
             await auditLogService.LogAsync(
                 action, nameof(ShiftSignup), signup.Id, description,
-                enrollment.ActorUserId ?? userId,
                 userId, AuditSubjectTypes.User);
         }
     }
@@ -439,13 +438,12 @@ internal sealed class ShiftSignupService(
         enrollmentLock.Dispose();
 
         foreach (var signup in approved)
-            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupConfirmed, group, signup, reviewerUserId, reason: null);
+            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupConfirmed, group, signup, reason: null);
         foreach (var signup in full)
         {
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupRefused, nameof(ShiftSignup), signup.Id,
                 $"shift '{signup.Shift.Rota.Name}' day {signup.Shift.DayOffset} (auto-refused, at capacity)",
-                reviewerUserId,
                 signup.UserId, AuditSubjectTypes.User);
         }
 
@@ -476,7 +474,7 @@ internal sealed class ShiftSignupService(
         await repo.SaveChangesAsync();
 
         foreach (var signup in group)
-            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reviewerUserId, reason);
+            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reason);
 
         await NotifyVolunteerOfReviewAsync(group, reviewerUserId, "Shifts_Notification_Refused", _ => reason);
         return SignupResult.Ok(group[0].Id);
@@ -517,20 +515,19 @@ internal sealed class ShiftSignupService(
         await repo.SaveChangesAsync();
 
         foreach (var signup in group)
-            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, actorUserId, reason);
+            await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, reason);
 
         foreach (var signup in confirmed)
             await NotifyCoverageGapAsync(signup, signup.Shift);
         return null;
     }
 
-    private Task AuditGroupMemberAsync(AuditActionDefinition action, List<ShiftSignup> group, ShiftSignup signup, Guid actorUserId, string? reason) =>
+    private Task AuditGroupMemberAsync(AuditActionDefinition action, List<ShiftSignup> group, ShiftSignup signup, string? reason) =>
         auditLogService.LogAsync(
             action, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'"
                 + (group.Count > 1 ? $" day {signup.Shift.DayOffset} (range)" : "")
                 + (reason is not null ? $": {reason}" : ""),
-            actorUserId,
             signup.UserId, AuditSubjectTypes.User);
 
     public async Task<SignupResult> MarkNoShowAsync(Guid signupId)
@@ -557,7 +554,6 @@ internal sealed class ShiftSignupService(
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupNoShow, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'",
-            reviewerUserId,
             signup.UserId, AuditSubjectTypes.User);
 
         return SignupResult.Ok(signup.Id);
@@ -583,7 +579,6 @@ internal sealed class ShiftSignupService(
             ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
             $"shift '{signup.Shift.Rota.Name}'" +
             (reason is not null ? $": {reason}" : ""),
-            removedByUserId,
             signup.UserId, AuditSubjectTypes.User);
 
         await NotifyCoverageGapAsync(signup, signup.Shift);
@@ -746,7 +741,6 @@ internal sealed class ShiftSignupService(
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupReassigned, AuditSubjectTypes.User, targetUserId,
                 $"Reassigned {movedCount} shift signup(s) from merged source user {sourceUserId}",
-                actorUserId,
                 targetUserId, AuditSubjectTypes.User);
         }
     }

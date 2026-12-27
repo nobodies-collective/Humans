@@ -108,7 +108,7 @@ internal sealed class DevSeedController(
         }
 
         var scrubber = serviceProvider.GetRequiredService<ContactScrubber>();
-        SetSuccess(await scrubber.ScrubAsync(CurrentUserId));
+        SetSuccess(await scrubber.ScrubAsync());
 
         return RedirectToAction(nameof(Index));
     }

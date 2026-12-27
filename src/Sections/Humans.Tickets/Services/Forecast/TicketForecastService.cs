@@ -59,7 +59,7 @@ internal sealed class TicketForecastService(
     private async Task<CheckoutMutationResult> ChangeOverrideAsync(
         Guid settingsId, int? low, int? high, string auditText, CancellationToken ct)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         if (low < 0 || low > high)
             return new("The lowest number cannot be above the highest, or below zero.");
         if (await checkout.GetTicketingSettingsAsync(settingsId, ct) is not { } ticketing
@@ -73,7 +73,7 @@ internal sealed class TicketForecastService(
 
         await repository.SaveAsync(forecast, ct);
         await repository.SaveSnapshotAsync(today, ct);
-        await auditLog.LogAsync(TicketsAuditActions.TicketForecastOverrideSet, nameof(TicketForecast), forecast.Id, auditText, actorUserId);
+        await auditLog.LogAsync(TicketsAuditActions.TicketForecastOverrideSet, nameof(TicketForecast), forecast.Id, auditText);
         return CheckoutMutationResult.Ok;
     }
 

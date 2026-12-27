@@ -103,7 +103,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
         (stored.FirstName, stored.LastName).Should().Be(("Anna", "Lopez"));
         (await service.GetRequestAsync(_member, Ct)).Should().BeNull();
         await AuditLog.Received(1).LogAsync(UsersAuditActions.LegalNameApproved, Arg.Any<string>(), _member,
-            Arg.Is<string>(t => !t.Contains("Anna")), _reviewer);
+            Arg.Is<string>(t => !t.Contains("Anna")));
     }
 
     [HumansFact]

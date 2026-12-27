@@ -48,8 +48,7 @@ internal sealed class GovernanceDemoStory(
                 {
                     ["en"] = "The call opens at 17:45. First call at 18:00, second call at 18:30.",
                     ["es"] = "La llamada se abre a las 17:45. Primera convocatoria a las 18:00, segunda a las 18:30.",
-                }),
-                world.ActorUserId, planned, token)
+                }), planned, token)
                 ?? throw new InvalidOperationException("Could not make the demo General Assembly."),
             ct);
 
@@ -111,7 +110,7 @@ internal sealed class GovernanceDemoStory(
 
         foreach (var (key, voteId) in await world.MadeAsync(ItemKeyPrefix, ct))
         {
-            var result = await votes.DeleteDraftAsync(voteId, world.ActorUserId, ct);
+            var result = await votes.DeleteDraftCoreAsync(voteId, ct);
             if (result is AssemblyVoteActionResult.Ok or AssemblyVoteActionResult.NotFound)
                 await world.MarkRetiredAsync(key, ct);
             else
@@ -120,7 +119,7 @@ internal sealed class GovernanceDemoStory(
 
         foreach (var (key, assemblyId) in await world.MadeAsync(AssemblyKey, ct))
         {
-            var result = await votes.DeleteAssemblyAsync(assemblyId, world.ActorUserId, ct);
+            var result = await votes.DeleteAssemblyCoreAsync(assemblyId, ct);
             if (result is AssemblyVoteActionResult.Ok or AssemblyVoteActionResult.NotFound)
                 await world.MarkRetiredAsync(key, ct);
             else

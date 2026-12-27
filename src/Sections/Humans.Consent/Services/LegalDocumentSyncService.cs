@@ -168,8 +168,7 @@ internal sealed partial class LegalDocumentSyncService(
         var document = await CreateLegalDocumentAsync(request, cancellationToken, plannedId);
         await audit.LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", document.Id,
             $"Created '{document.Name}': team {document.TeamId}, required {document.IsRequired}, " +
-            $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.",
-            actorUserId);
+            $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.");
 
         if (string.IsNullOrWhiteSpace(document.GitHubFolderPath))
         {
@@ -235,8 +234,7 @@ internal sealed partial class LegalDocumentSyncService(
 
         await audit.LogAsync(ConsentAuditActions.LegalDocumentUpdated, "LegalDocument", documentId,
             $"Updated '{request.Name}': team {request.TeamId}, required {request.IsRequired}, " +
-            $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.",
-            actorUserId);
+            $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.");
         return await repository.GetByIdAsync(documentId, cancellationToken);
     }
 
@@ -245,9 +243,9 @@ internal sealed partial class LegalDocumentSyncService(
 
     internal async Task<LegalDocument?> ArchiveLegalDocumentAsync(Guid documentId, Guid? seededActorUserId, CancellationToken cancellationToken)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await consentCaller.RequireBoardOrAdminAsync(actor, cancellationToken)
-            : await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        await (seededActorUserId is { } actor
+            ? consentCaller.RequireBoardOrAdminAsync(actor, cancellationToken)
+            : consentCaller.RequireBoardOrAdminAsync(cancellationToken));
         LegalDocument? archived;
         bool? changed = null;
         try
@@ -263,7 +261,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (archived is not null)
         {
             await audit.LogAsync(ConsentAuditActions.LegalDocumentArchived, "LegalDocument", documentId,
-                $"Archived '{archived.Name}'.", actorUserId);
+                $"Archived '{archived.Name}'.");
         }
         return archived;
     }
@@ -274,7 +272,7 @@ internal sealed partial class LegalDocumentSyncService(
         string? changesSummary,
         CancellationToken cancellationToken = default)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         var summary = string.IsNullOrWhiteSpace(changesSummary) ? null : changesSummary.Trim();
         if (summary?.Length > 2000)
         {
@@ -298,7 +296,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (updated == true)
         {
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", documentId,
-                $"Updated summary of version {versionId} to '{summary}'.", actorUserId,
+                $"Updated summary of version {versionId} to '{summary}'.",
                 targetId: versionId, targetType: "DocumentVersion");
         }
 
@@ -466,7 +464,7 @@ internal sealed partial class LegalDocumentSyncService(
             $"requires re-consent {newVersion.RequiresReConsent}, languages {languages}.";
         if (actorUserId is { } actor)
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
-                description, actor, targetId: newVersion.Id, targetType: "DocumentVersion");
+                description, targetId: newVersion.Id, targetType: "DocumentVersion");
         else
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
                 description, nameof(LegalDocumentSyncService),

@@ -491,8 +491,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountSuspended,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(s => s.Contains("test@nobodies.team")), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("test@nobodies.team")));
     }
 
     [HumansFact]
@@ -512,8 +511,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountSuspended,
             "WorkspaceAccount", linkedUserId,
-            Arg.Any<string>(), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -543,8 +541,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountSuspended,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(s => !s.Contains("erased@nobodies.team")), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => !s.Contains("erased@nobodies.team")));
     }
 
     [HumansFact]
@@ -608,8 +605,7 @@ public class GoogleAdminServiceTests
         _auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountPasswordReset,
                 Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>())
             .ThrowsAsync(new InvalidOperationException("Audit DB unavailable"));
 
         var result = await _service.ResetPasswordAsync(
@@ -664,9 +660,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountPasswordReset,
             "WorkspaceAccount", linkedUserId,
-            Arg.Is<string>(s => s.Contains("bentree@gmail.com")),
-            _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("bentree@gmail.com")));
     }
 
     [HumansFact]
@@ -689,9 +683,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
             "WorkspaceAccount", Guid.Empty,
-            Arg.Is<string>(s => s.Contains("alice@nobodies.team") && s.Contains("3 code")),
-            _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("alice@nobodies.team") && s.Contains("3 code")));
     }
 
     [HumansFact]
@@ -714,8 +706,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.DidNotReceive().LogAsync(
             GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -736,8 +727,7 @@ public class GoogleAdminServiceTests
         await _auditLogService.DidNotReceive().LogAsync(
             GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -755,8 +745,7 @@ public class GoogleAdminServiceTests
         _auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
                 Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>())
             .ThrowsAsync(new InvalidOperationException("Audit DB unavailable"));
 
         var result = await _service.IssueRecoveryCredentialsAsync(
@@ -790,13 +779,11 @@ public class GoogleAdminServiceTests
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountPasswordReset,
             "WorkspaceAccount", Guid.Empty,
-            Arg.Any<string>(), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
             "WorkspaceAccount", Guid.Empty,
-            Arg.Any<string>(), _actorUserId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]

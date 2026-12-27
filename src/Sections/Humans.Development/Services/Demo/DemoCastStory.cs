@@ -140,7 +140,7 @@ internal sealed class DemoCastStory(
             throw new InvalidOperationException($"Demo human {n}'s profile was refused.");
 
         if (n % 10 != 0)
-            await userWrite.MarkFakeAsync(userId, world.ActorUserId, FakeReason, ct);
+            await userWrite.MarkFakeAsync(userId, FakeReason, ct);
 
         if (DemoCast.IsActiveVolunteer(n))
         {

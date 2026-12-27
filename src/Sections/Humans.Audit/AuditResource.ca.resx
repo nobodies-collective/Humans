@@ -247,6 +247,8 @@
   <data name="Enum_AuditAction_IssueCreated" xml:space="preserve"><value>Problema creat</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransfer" xml:space="preserve"><value>Pagament SEPA transferit</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransferBooked" xml:space="preserve"><value>Transferència de pagament SEPA comptabilitzada</value></data>
+  <data name="Enum_AuditAction_SepaBookingStarted" xml:space="preserve"><value>Comptabilització SEPA iniciada</value></data>
+  <data name="Enum_AuditAction_PleoRunStarted" xml:space="preserve"><value>Procés de Pleo iniciat</value></data>
   <data name="Enum_AuditAction_SepaBankLineSkipped" xml:space="preserve"><value>Línia bancària SEPA omesa</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementOpened" xml:space="preserve"><value>Període d’assignació urbanística obert</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementClosed" xml:space="preserve"><value>Període d’assignació urbanística tancat</value></data>

@@ -62,7 +62,7 @@ internal sealed class Service(
     public async Task<EventSettingsSaveResult> SaveTimeZoneAsync(
         string timeZoneId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = RequireSignedInCaller();
+        RequireSignedInCaller();
         if (DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId) is null)
             return new(false, "Invalid IANA timezone ID.");
 
@@ -80,7 +80,7 @@ internal sealed class Service(
         }
         await auditLog.LogAsync(
             SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventTimeZone, Guid.Empty,
-            $"Event timezone changed from {previous} to {timeZoneId}.", actorUserId);
+            $"Event timezone changed from {previous} to {timeZoneId}.");
 
         return new(true);
     }
@@ -91,7 +91,7 @@ internal sealed class Service(
     public async Task<EventSettingsSaveResult> SaveRetentionDaysAsync(
         int days, CancellationToken cancellationToken = default)
     {
-        var actorUserId = RequireSignedInCaller();
+        RequireSignedInCaller();
         if (days < 1)
             return new(false, "The retention period must be at least 1 day.");
 
@@ -99,7 +99,7 @@ internal sealed class Service(
         await SetValueAsync(RetentionPeriod.Key, days.ToString(CultureInfo.InvariantCulture), cancellationToken);
         await auditLog.LogAsync(
             SettingsAuditActions.RetentionPeriodChanged, SettingsAuditSubjectTypes.RetentionPeriod, Guid.Empty,
-            $"Retention period changed from {previous} to {days} days.", actorUserId);
+            $"Retention period changed from {previous} to {days} days.");
 
         return new(true);
     }
@@ -107,7 +107,7 @@ internal sealed class Service(
     public async Task<EventSettingsSaveResult> SaveEventSettingsAsync(
         EventSettingsInfo settings, CancellationToken cancellationToken = default)
     {
-        var actorUserId = RequireSignedInCaller();
+        RequireSignedInCaller();
         if (ValidateEventDates(settings) is { } dateError)
             return new(false, dateError);
 
@@ -155,7 +155,7 @@ internal sealed class Service(
             + $"build starts day {settings.BuildStartOffset}, event ends day {settings.EventEndOffset}, "
             + $"strike ends day {settings.StrikeEndOffset}, status {settings.Status}.";
         await auditLog.LogAsync(
-            SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, settings.Id, description, actorUserId);
+            SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, settings.Id, description);
 
         return new(true);
     }
@@ -170,7 +170,7 @@ internal sealed class Service(
     public async Task<EventSettingsSaveResult> ActivateEventSettingsAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = RequireSignedInCaller();
+        RequireSignedInCaller();
         var target = await repository.GetEventSettingsByIdAsync(eventSettingsId, cancellationToken);
         if (target is null || target.Status == EventSettingsStatus.Deleted)
         {
@@ -200,7 +200,7 @@ internal sealed class Service(
             ? $"Event '{target.EventName}' made active; no event was active before."
             : $"Event '{target.EventName}' made active; {string.Join(", ", previous)} set inactive.";
         await auditLog.LogAsync(
-            SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, target.Id, description, actorUserId);
+            SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, target.Id, description);
 
         return new(true);
     }

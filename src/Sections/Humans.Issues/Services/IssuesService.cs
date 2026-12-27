@@ -259,13 +259,13 @@ internal sealed class IssuesService(
         if (statusChangedToOpen)
         {
             await LogAuditAsync(
-                IssuesAuditActions.IssueStatusChanged, issueId, senderUserId,
+                IssuesAuditActions.IssueStatusChanged, issueId,
                 "reopened (reporter comment on terminal)");
         }
 
         if (resolveWithComment)
         {
-            await LogAuditAsync(IssuesAuditActions.IssueStatusChanged, issueId, senderUserId,
+            await LogAuditAsync(IssuesAuditActions.IssueStatusChanged, issueId,
                 $"status: {statusBeforeResolution} → {IssueStatus.Resolved}");
         }
 
@@ -316,7 +316,7 @@ internal sealed class IssuesService(
         // In-app the reporter is their own actor, so creation goes unaudited. Here the two can differ, and the audit
         // entry is the only place the filer is written down.
         await LogAuditAsync(
-            IssuesAuditActions.IssueCreated, issue.Id, actorUserId,
+            IssuesAuditActions.IssueCreated, issue.Id,
             actorUserId == reporterUserId
                 ? "Issue filed"
                 : $"Issue filed on behalf of {reporterUserId}");
@@ -369,7 +369,7 @@ internal sealed class IssuesService(
             // The mutation is committed; finish its notices independently of the request.
             ct = CancellationToken.None;
             await LogAuditAsync(
-                IssuesAuditActions.IssueStatusChanged, issueId, actorUserId,
+                IssuesAuditActions.IssueStatusChanged, issueId,
                 $"status: {oldStatus} → {newStatus}");
             await DispatchStatusChangedNotificationAsync(issue, newStatus, actorUserId, ct);
 
@@ -422,7 +422,7 @@ internal sealed class IssuesService(
             ct = CancellationToken.None;
 
             await LogAuditAsync(
-                IssuesAuditActions.IssueAssigneeChanged, issueId, actorUserId,
+                IssuesAuditActions.IssueAssigneeChanged, issueId,
                 $"assignee: {oldName} → {newName}");
 
             await ResolveSubmittedNotificationsAsync(issue, actorUserId, ct);
@@ -473,7 +473,7 @@ internal sealed class IssuesService(
 
             await ResolveSubmittedNotificationsAsync(issue, actorUserId, CancellationToken.None);
             await LogAuditAsync(
-                IssuesAuditActions.IssueSectionChanged, issueId, actorUserId,
+                IssuesAuditActions.IssueSectionChanged, issueId,
                 $"section: {oldSection} → {nextSection}");
             return IssueMutationResult.Success();
         }, ct);
@@ -483,7 +483,6 @@ internal sealed class IssuesService(
         Guid issueId, int? githubIssueNumber, CancellationToken ct = default)
     {
         var viewer = await caller.RequireAsync(ct);
-        var actorUserId = viewer.UserId;
         return await MutateAsync(issueId, viewer, "SetGitHubIssueNumber", "Failed to link GitHub issue.", async issue =>
         {
             if (githubIssueNumber is <= 0)
@@ -499,7 +498,7 @@ internal sealed class IssuesService(
             await repo.SaveTrackedIssueAsync(issue, ct);
 
             await LogAuditAsync(
-                IssuesAuditActions.IssueGitHubLinked, issueId, actorUserId,
+                IssuesAuditActions.IssueGitHubLinked, issueId,
                 $"GitHub link: {(githubIssueNumber.HasValue ? githubIssueNumber.Value.ToString(CultureInfo.InvariantCulture) : "(cleared)")}");
 
             return IssueMutationResult.Success();
@@ -530,8 +529,8 @@ internal sealed class IssuesService(
     }
 
     private Task LogAuditAsync(
-        AuditActionDefinition action, Guid issueId, Guid actorUserId, string description) =>
-        audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId);
+        AuditActionDefinition action, Guid issueId, string description) =>
+        audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description);
 
     internal const string Issues = "Issues";
     internal const string IssueComments = "IssueComments";

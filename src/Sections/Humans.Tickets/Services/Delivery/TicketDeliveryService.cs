@@ -104,7 +104,7 @@ internal sealed class TicketDeliveryService(
             return new("Only a paid order with a live ticket can be resent.");
 
         await auditLog.LogAsync(TicketsAuditActions.TicketDeliveryResent, TicketCheckoutService.AuditSubjectType, orderId,
-            sent.Describe(), actorUserId);
+            sent.Describe());
         await RecordOnTimelineAsync(orderId, TicketCheckoutOrderEventKind.TicketsResent, sent, actorUserId, ct);
         return CheckoutMutationResult.Ok;
     }

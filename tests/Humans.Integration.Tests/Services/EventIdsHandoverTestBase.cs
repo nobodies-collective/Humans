@@ -70,7 +70,8 @@ public abstract class EventIdsHandoverTestBase(HumansTestDatabase database) : In
         var ct = TestContext.Current.CancellationToken;
         var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
         using var scope = Factory.Services.CreateScope();
-        return await HandoverOf(scope.ServiceProvider, key).AsBackfill().Apply(scope.ServiceProvider, admin, ct);
+        ActAs(scope.ServiceProvider, admin);
+        return await HandoverOf(scope.ServiceProvider, key).AsBackfill().Apply(scope.ServiceProvider, ct);
     }
 
     protected async Task<IReadOnlyList<string>> PendingFirstColumnAsync(string key)

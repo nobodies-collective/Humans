@@ -100,13 +100,13 @@ internal sealed class GrantService(
     internal static string? Trimmed(string? text) =>
         string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    internal Task AuditGrantAsync(AuditActionDefinition action, Grant grant, string description, Guid actorUserId) =>
-        auditLog.LogAsync(action, GrantsAuditSubjectTypes.Grant, grant.Id, description, actorUserId,
+    internal Task AuditGrantAsync(AuditActionDefinition action, Grant grant, string description) =>
+        auditLog.LogAsync(action, GrantsAuditSubjectTypes.Grant, grant.Id, description,
             targetId: grant.UserId, targetType: AuditSubjectTypes.User);
 
     internal Task AuditProgramAsync(
-        AuditActionDefinition action, GrantProgram program, string description, Guid actorUserId, Guid? relatedUserId = null) =>
-        auditLog.LogAsync(action, GrantsAuditSubjectTypes.Program, program.Id, description, actorUserId,
+        AuditActionDefinition action, GrantProgram program, string description, Guid? relatedUserId = null) =>
+        auditLog.LogAsync(action, GrantsAuditSubjectTypes.Program, program.Id, description,
             targetId: relatedUserId,
             targetType: relatedUserId is null ? null : AuditSubjectTypes.User);
 
@@ -246,11 +246,10 @@ internal sealed class GrantService(
         await AuditProgramAsync(GrantsAuditActions.GrantProgramCreated, program,
             $"Program \"{program.Name}\" ({evt.EventName}) created: entitles \"{program.Entitles}\", " +
             $"issued by {IssuerText(program.IssuedBy, program.SourceKey)}, " +
-            $"expires {program.GrantsExpireOn?.ToInvariantDate() ?? "never"}, {program.Status}.",
-            actorUserId);
+            $"expires {program.GrantsExpireOn?.ToInvariantDate() ?? "never"}, {program.Status}.");
         foreach (var manager in program.Managers)
             await AuditProgramAsync(GrantsAuditActions.GrantProgramManagerAdded, program,
-                $"Manager added to \"{program.Name}\".", actorUserId, relatedUserId: manager.UserId);
+                $"Manager added to \"{program.Name}\".", relatedUserId: manager.UserId);
 
         return new(program.Id);
     }
@@ -301,13 +300,13 @@ internal sealed class GrantService(
 
         if (changes.Count > 0)
             await AuditProgramAsync(GrantsAuditActions.GrantProgramEdited, program,
-                $"Program \"{program.Name}\" edited: {string.Join("; ", changes)}.", actorUserId);
+                $"Program \"{program.Name}\" edited: {string.Join("; ", changes)}.");
         foreach (var id in added)
             await AuditProgramAsync(GrantsAuditActions.GrantProgramManagerAdded, program,
-                $"Manager added to \"{program.Name}\".", actorUserId, relatedUserId: id);
+                $"Manager added to \"{program.Name}\".", relatedUserId: id);
         foreach (var id in removed)
             await AuditProgramAsync(GrantsAuditActions.GrantProgramManagerRemoved, program,
-                $"Manager removed from \"{program.Name}\".", actorUserId, relatedUserId: id);
+                $"Manager removed from \"{program.Name}\".", relatedUserId: id);
 
         return GrantMutationResult.Ok;
     }
@@ -421,7 +420,7 @@ internal sealed class GrantService(
             .ToList();
         if (grants.Count == 0) return new(Value: []);
 
-        await PersistIssuedGrantsAsync(program, grants, actorUserId,
+        await PersistIssuedGrantsAsync(program, grants,
             (grant, eventName) => $"Issued under \"{program.Name}\" ({eventName}){ExpirySuffix(grant, program)}" +
                 $"{(grants.Count > 1 ? $" (batch of {grants.Count})" : "")}.", ct);
         return new([.. grants.Select(g => g.Id)]);
@@ -450,7 +449,7 @@ internal sealed class GrantService(
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null || grant.ProgramId != programId) return new("Grant not found.", NotFound: true);
-        var actorUserId = await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
+        await caller.RequireManagerAsync(ManagerIds(grant.Program), ct);
         if (grant.RevokedAt is not null) return new("A revoked grant has no notice to resend.");
 
         UserInfo? person = null;
@@ -467,7 +466,7 @@ internal sealed class GrantService(
         grant.NotifiedAt = clock.GetCurrentInstant();
         await repository.UpdateGrantAsync(grant, ct);
         await AuditGrantAsync(GrantsAuditActions.GrantNoticeResent, grant,
-            $"Notice for \"{grant.Program.Name}\" ({eventName}) sent again.", actorUserId);
+            $"Notice for \"{grant.Program.Name}\" ({eventName}) sent again.");
         await AnnounceAsync(grant, grant.Program, GrantNoticeKind.Issued, GrantsNotificationSources.GrantReceived,
             CancellationToken.None, person, recipientLookupAttempted: true);
         return GrantMutationResult.Ok;
@@ -488,14 +487,14 @@ internal sealed class GrantService(
         if (live is not null) return new(live.Id);
 
         var grant = NewGrant(program, personIds[0], sourceRef, expiresOn: null, actorUserId, clock.GetCurrentInstant());
-        await PersistIssuedGrantsAsync(program, [grant], actorUserId,
+        await PersistIssuedGrantsAsync(program, [grant],
             (issued, eventName) => $"Issued under \"{program.Name}\" ({eventName}) by source {program.SourceKey}" +
                 $"{(sourceRef is null ? "" : $", ref {sourceRef}")}{ExpirySuffix(issued, program)}.", ct);
         return new(grant.Id);
     }
 
     private async Task PersistIssuedGrantsAsync(
-        GrantProgram program, IReadOnlyList<Grant> grants, Guid actorUserId,
+        GrantProgram program, IReadOnlyList<Grant> grants,
         Func<Grant, string, string> describe, CancellationToken ct)
     {
         var eventName = await EventNameOfAsync(program, ct);
@@ -503,7 +502,7 @@ internal sealed class GrantService(
         // The grants committed; finish their audit and notices after the browser disconnects.
         foreach (var grant in grants)
         {
-            await AuditGrantAsync(GrantsAuditActions.GrantIssued, grant, describe(grant, eventName), actorUserId);
+            await AuditGrantAsync(GrantsAuditActions.GrantIssued, grant, describe(grant, eventName));
             await AnnounceIssuedAsync(grant, program, CancellationToken.None);
         }
     }
@@ -540,8 +539,7 @@ internal sealed class GrantService(
         ct = CancellationToken.None;
 
         await AuditGrantAsync(GrantsAuditActions.GrantRevoked, grant,
-            $"Revoked under \"{grant.Program.Name}\" ({eventName}){(reason is null ? "" : $": {reason}")}.",
-            actorUserId);
+            $"Revoked under \"{grant.Program.Name}\" ({eventName}){(reason is null ? "" : $": {reason}")}.");
         await AnnounceRevokedAsync(grant, grant.Program, ct);
     }
 
@@ -628,7 +626,6 @@ internal sealed class GrantService(
         var revoked = await repository.ReassignToUserAsync(mergedFromUserId, mergedToUserId, actorUserId, now, ct);
         foreach (var grantId in revoked)
             await auditLog.LogAsync(GrantsAuditActions.GrantRevoked, GrantsAuditSubjectTypes.Grant, grantId,
-                $"Duplicate grant revoked on merge of {mergedFromUserId} into {mergedToUserId}.",
-                actorUserId, targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
+                $"Duplicate grant revoked on merge of {mergedFromUserId} into {mergedToUserId}.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
     }
 }

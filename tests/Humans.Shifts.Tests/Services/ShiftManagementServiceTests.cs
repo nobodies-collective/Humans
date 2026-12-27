@@ -1052,8 +1052,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         saved.SubPeriodFinishingWeekendStart.Should().Be(-3);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSettingsUpdated, nameof(EventSettings), eventId,
-            Arg.Is<string>(d => d.Contains("first crew -28") && d.Contains("finishing weekend -3")),
-            ActorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("first crew -28") && d.Contains("finishing weekend -3")));
     }
 
     [HumansFact]
@@ -1151,8 +1150,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), removed.Id,
                 Arg.Is<string>(text => text.Contains(rota.Name, StringComparison.Ordinal)
-                    && text.Contains("deleted", StringComparison.Ordinal)),
-                actorUserId, removed.UserId, "User");
+                    && text.Contains("deleted", StringComparison.Ordinal)), removed.UserId, "User");
         }
     }
 
@@ -1190,7 +1188,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             nameof(Rota),
             rota.Id,
             Arg.Any<string>(),
-            actorUserId,
             targetTeamId,
             nameof(Team));
     }

@@ -126,7 +126,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         _gitHub.ReceivedCalls().Should().BeEmpty();
         Notifier.ReceivedCalls().Should().BeEmpty();
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", id,
-            Arg.Any<string>(), _actorUserId);
+            Arg.Any<string>());
 
         await _service.UpdateLegalDocumentAsync(id,
             new AdminLegalDocumentUpsertRequest("Tester title", _team.Id, false, true, 7, null));
@@ -136,7 +136,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         (await _repository.GetByIdAsync(id))!.IsActive.Should().BeFalse();
         (await _repository.GetByIdAsync(unrelated.Id))!.IsActive.Should().BeTrue();
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentArchived, "LegalDocument", id,
-            Arg.Any<string>(), _actorUserId);
+            Arg.Any<string>());
         (await _repository.GetDocumentsAsync(null)).Should().HaveCount(2);
     }
 
@@ -767,9 +767,9 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
             request);
 
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", result!.Document.Id,
-            Arg.Is<string>(text => text.Contains("grace period 7 days", StringComparison.Ordinal)), _actorUserId);
+            Arg.Is<string>(text => text.Contains("grace period 7 days", StringComparison.Ordinal)));
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", result.Document.Id,
-            Arg.Is<string>(text => text.Contains("sha-1", StringComparison.Ordinal)), _actorUserId,
+            Arg.Is<string>(text => text.Contains("sha-1", StringComparison.Ordinal)),
             Arg.Is<Guid?>(id => id.HasValue && id.Value != Guid.Empty), "DocumentVersion");
         result.InitialSyncStatus.Should().Be(AdminLegalDocumentInitialSyncStatus.Synced);
         result.SyncMessage.Should().Contain("v1.0");
@@ -805,7 +805,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         (await _repository.GetByIdAsync(result.Document.Id))
             .Should().NotBeNull();
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", result.Document.Id,
-            Arg.Any<string>(), _actorUserId);
+            Arg.Any<string>());
         _audit.ReceivedCalls().Should().ContainSingle();
     }
 
@@ -823,7 +823,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         updated.Should().NotBeNull();
         updated.Name.Should().Be("Code of Conduct v2");
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentUpdated, "LegalDocument", document.Id,
-            Arg.Is<string>(text => text.Contains("grace period 14 days", StringComparison.Ordinal)), _actorUserId);
+            Arg.Is<string>(text => text.Contains("grace period 14 days", StringComparison.Ordinal)));
         _cache.BulkInvalidations.Should().Be(1);
     }
 
@@ -851,7 +851,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         archived.Should().NotBeNull();
         archived.IsActive.Should().BeFalse();
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentArchived, "LegalDocument", document.Id,
-            Arg.Any<string>(), _actorUserId);
+            Arg.Any<string>());
         _cache.BulkInvalidations.Should().Be(1);
     }
 
@@ -889,8 +889,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         version.ChangesSummary.Should().Be(string.IsNullOrWhiteSpace(summary) ? null : summary.Trim());
         var expectedAudit = $"Updated summary of version {versionId} to '{summary?.Trim()}'.";
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", document.Id,
-            Arg.Is<string>(text => string.Equals(text, expectedAudit, StringComparison.Ordinal)),
-            _actorUserId, versionId, "DocumentVersion");
+            Arg.Is<string>(text => string.Equals(text, expectedAudit, StringComparison.Ordinal)), versionId, "DocumentVersion");
         _cache.BulkInvalidations.Should().Be(1);
     }
 
@@ -959,7 +958,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
             document.Id);
 
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
-            Arg.Is<string>(text => text.Contains("new-sha", StringComparison.Ordinal)), _actorUserId,
+            Arg.Is<string>(text => text.Contains("new-sha", StringComparison.Ordinal)),
             Arg.Any<Guid?>(), "DocumentVersion");
         result.Should().Contain("v1.0");
         _cache.BulkInvalidations.Should().Be(1);
@@ -1119,7 +1118,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         version.Content["es"].Should().Be("es-content");
         version.ChangesSummary.Should().Be("Initial commit");
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
-            Arg.Any<string>(), _actorUserId, version.Id, "DocumentVersion");
+            Arg.Any<string>(), version.Id, "DocumentVersion");
         await _gitHub.Received(1).GetFileContentAsync("privacy/doc.md", Arg.Any<CancellationToken>());
 
         await AssertFanoutAsync(ConsentNotificationSources.LegalDocumentPublished, received: true);

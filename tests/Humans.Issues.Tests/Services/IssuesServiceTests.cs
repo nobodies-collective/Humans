@@ -253,7 +253,7 @@ public sealed class IssuesServiceTests
             .Should().BeEquivalentTo([unrelated.issueId, .. made.Values]);
         var audits = _auditLog.ReceivedCalls().Select(call => call.GetArguments()).ToList();
         audits.Should().HaveCount(2, "retrying a recorded creation must not duplicate its audit");
-        audits.Should().OnlyContain(args => made.Values.Contains((Guid)args[2]!) && Equals(args[4], Admin.UserId));
+        audits.Should().OnlyContain(args => made.Values.Contains((Guid)args[2]!));
         _emailService.ReceivedCalls().Should().BeEmpty();
         _notificationService.ReceivedCalls().Should().BeEmpty();
         (await _service.GetIssueListAsync(new IssueListFilter())).Should().BeEmpty();
@@ -404,10 +404,7 @@ public sealed class IssuesServiceTests
             IssuesAuditActions.IssueCreated,
             nameof(Issue),
             issueId,
-            Arg.Is<string>(d => d.Contains(reporterId.ToString(), StringComparison.Ordinal)),
-            filerId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains(reporterId.ToString(), StringComparison.Ordinal)));
 
         ActAs(Admin);
         await _service.GetThreadAsync(issueId);
@@ -707,10 +704,7 @@ public sealed class IssuesServiceTests
             IssuesAuditActions.IssueStatusChanged,
             nameof(Issue),
             issueId,
-            Arg.Any<string>(),
-            reporterId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -990,10 +984,7 @@ public sealed class IssuesServiceTests
         ActAs(Admin, actorId);
         await _service.UpdateStatusAsync(issueId, IssueStatus.Open);
 
-        await _auditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -1373,10 +1364,7 @@ public sealed class IssuesServiceTests
             nameof(Issue),
             issueId,
             Arg.Is<string>(s => s.Contains("Old Person", StringComparison.Ordinal)
-                                && s.Contains("New Person", StringComparison.Ordinal)),
-            actorId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+                                && s.Contains("New Person", StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -1479,10 +1467,7 @@ public sealed class IssuesServiceTests
             nameof(Issue),
             issueId,
             Arg.Is<string>(s => s.Contains("Tickets", StringComparison.Ordinal)
-                                && s.Contains("Teams", StringComparison.Ordinal)),
-            actorId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+                                && s.Contains("Teams", StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -1664,8 +1649,7 @@ public sealed class IssuesServiceTests
 
         await _auditLog.Received(1).LogAsync(
             IssuesAuditActions.IssueGitHubLinked, nameof(Issue), issueId,
-            Arg.Is<string>(s => s.Contains("1234", StringComparison.Ordinal)), actorId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("1234", StringComparison.Ordinal)));
     }
 
     [HumansFact]

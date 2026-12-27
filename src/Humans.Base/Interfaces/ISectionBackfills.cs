@@ -33,7 +33,7 @@ public sealed record Backfill(
     string Title,
     string Retires,
     Func<IServiceProvider, CancellationToken, Task<BackfillStatus>> Status,
-    Func<IServiceProvider, Guid, CancellationToken, Task<int>> Apply);
+    Func<IServiceProvider, CancellationToken, Task<int>> Apply);
 
 /// <summary>
 /// What a backfill has left to do: every pending row, with the values the copy will write,

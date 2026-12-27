@@ -62,10 +62,10 @@ internal sealed class UsersDemoStory(
         if (!profile.Succeeded)
             throw new InvalidOperationException($"Could not save {name}'s profile: {profile.ErrorKey}");
 
-        await users.MarkFakeAsync(id, world.ActorUserId, "Demo account state", ct);
+        await users.MarkFakeAsync(id, "Demo account state", ct);
         if (string.Equals(state, "suspended", StringComparison.Ordinal) && user?.IsSuspended != true)
         {
-            var result = await lifecycle.SuspendAsync(id, "Demo account suspension", world.ActorUserId, ct);
+            var result = await lifecycle.SuspendCoreAsync(id, "Demo account suspension", ct);
             if (!result.Success)
                 throw new InvalidOperationException($"Could not suspend {name}: {result.ErrorKey}");
         }

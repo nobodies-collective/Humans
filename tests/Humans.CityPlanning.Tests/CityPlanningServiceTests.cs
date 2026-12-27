@@ -288,7 +288,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await SeedMapSettingsAsync();
         var file = CreateUpload("""{"type":"FeatureCollection","features":[]}""");
 
-        var result = await _sut.UpdateLimitZoneFromUploadAsync(file, NewUserId());
+        var result = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(file);
 
         result.Success.Should().BeTrue();
         var settings = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
@@ -300,7 +300,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     {
         var file = CreateUpload("{not-json");
 
-        var result = await _sut.UpdateLimitZoneFromUploadAsync(file, NewUserId());
+        var result = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(file);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("InvalidGeoJson");
@@ -334,8 +334,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         foreach (var official in new[] { false, true })
         {
             var result = official
-                ? await _sut.UpdateOfficialZonesFromUploadAsync(CreateUpload(json), NewUserId())
-                : await _sut.UpdateLimitZoneFromUploadAsync(CreateUpload(json), NewUserId());
+                ? await AsAdmin(_sut).UpdateOfficialZonesFromUploadAsync(CreateUpload(json))
+                : await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(CreateUpload(json));
             result.Success.Should().BeFalse();
             result.ErrorKey.Should().Be("InvalidGeoJson");
         }
@@ -361,8 +361,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     public async Task OverlayUploads_SupportedGeometry_IsKeptUnchanged(string json)
     {
         await SeedMapSettingsAsync();
-        var boundary = await _sut.UpdateLimitZoneFromUploadAsync(CreateUpload(json), NewUserId());
-        var official = await _sut.UpdateOfficialZonesFromUploadAsync(CreateUpload(json), NewUserId());
+        var boundary = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(CreateUpload(json));
+        var official = await AsAdmin(_sut).UpdateOfficialZonesFromUploadAsync(CreateUpload(json));
 
         boundary.Success.Should().BeTrue();
         official.Success.Should().BeTrue();
@@ -374,7 +374,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansFact]
     public async Task UpdateLimitZoneFromUploadAsync_NoFile_ReturnsMissingFile()
     {
-        var result = await _sut.UpdateLimitZoneFromUploadAsync(null, NewUserId());
+        var result = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(null);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("MissingFile");
@@ -383,8 +383,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansFact]
     public async Task UpdateLimitZoneFromUploadAsync_EmptyFile_ReturnsMissingFile()
     {
-        var result = await _sut.UpdateLimitZoneFromUploadAsync(
-            CreateUpload(""), NewUserId());
+        var result = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(
+            CreateUpload(""));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("MissingFile");
@@ -393,8 +393,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansFact]
     public async Task UpdateLimitZoneFromUploadAsync_TooLargeFile_IsRefused()
     {
-        var result = await _sut.UpdateLimitZoneFromUploadAsync(
-            CreateOversizedUpload(), NewUserId());
+        var result = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(
+            CreateOversizedUpload());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("FileTooLarge");
@@ -403,8 +403,8 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     [HumansFact]
     public async Task UpdateOfficialZonesFromUploadAsync_TooLargeFile_IsRefused()
     {
-        var result = await _sut.UpdateOfficialZonesFromUploadAsync(
-            CreateOversizedUpload(), NewUserId());
+        var result = await AsAdmin(_sut).UpdateOfficialZonesFromUploadAsync(
+            CreateOversizedUpload());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("FileTooLarge");
@@ -416,7 +416,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await SeedMapSettingsAsync();
         var file = CreateUpload("""{"type":"FeatureCollection","features":[]}""");
 
-        var result = await _sut.UpdateOfficialZonesFromUploadAsync(file, NewUserId());
+        var result = await AsAdmin(_sut).UpdateOfficialZonesFromUploadAsync(file);
 
         result.Success.Should().BeTrue();
         var settings = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
@@ -488,74 +488,74 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     // organisers acting on the members' behalf, so the actor lives in the audit log.
 
     [HumansFact]
-    public async Task OpenPlacementAsync_WritesAuditEntry_NamingTheActor()
+    public async Task OpenPlacementAsync_WritesAuditEntry()
     {
         var settings = await SeedMapSettingsAsync();
-        var userId = NewUserId();
 
-        await _sut.OpenPlacementAsync(userId);
+        await AsAdmin(_sut).OpenPlacementAsync();
 
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementOpened,
             nameof(CityPlanningSettings),
             settings.Id,
-            Arg.Any<string>(),
-            userId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Any<string>());
+    }
+
+    [HumansFact]
+    public async Task OpenPlacementAsync_NonAdmin_IsRefused()
+    {
+        await SeedMapSettingsAsync();
+        ActAs(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => _sut.OpenPlacementAsync()).Should().ThrowAsync<AccessDeniedException>();
+
+        (await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync()).PlacementOverride.Should().BeNull();
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
     public async Task ClosePlacementAsync_WritesAuditEntry()
     {
         await SeedMapSettingsAsync(placementOpen: true);
-        var userId = NewUserId();
 
-        await _sut.ClosePlacementAsync(userId);
+        await AsAdmin(_sut).ClosePlacementAsync();
 
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementClosed,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     [HumansFact]
     public async Task ContainerPlacementToggles_WriteTheirOwnAuditActions()
     {
         await SeedMapSettingsAsync();
-        var userId = NewUserId();
 
-        await _sut.OpenContainerPlacementAsync(userId);
-        await _sut.CloseContainerPlacementAsync(userId);
+        await AsAdmin(_sut).OpenContainerPlacementAsync();
+        await AsAdmin(_sut).CloseContainerPlacementAsync();
 
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningContainerPlacementOpened,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningContainerPlacementClosed,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     [HumansFact]
     public async Task ZoneUploadAndDelete_WriteTheirOwnAuditActions()
     {
         await SeedMapSettingsAsync();
-        var userId = NewUserId();
         var file = CreateUpload("""{"type":"FeatureCollection","features":[]}""");
 
-        await _sut.UpdateOfficialZonesFromUploadAsync(file, userId);
-        await _sut.DeleteLimitZoneAsync(userId);
+        await AsAdmin(_sut).UpdateOfficialZonesFromUploadAsync(file);
+        await AsAdmin(_sut).DeleteLimitZoneAsync();
 
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningOfficialZonesUpdated,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningLimitZoneDeleted,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     // A rejected upload never reaches the settings row, so it must not leave an audit entry.
@@ -564,14 +564,13 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     {
         await SeedMapSettingsAsync();
 
-        var result = await _sut.UpdateLimitZoneFromUploadAsync(
-            CreateUpload("{not-json"), NewUserId());
+        var result = await AsAdmin(_sut).UpdateLimitZoneFromUploadAsync(
+            CreateUpload("{not-json"));
 
         result.Success.Should().BeFalse();
         await _auditLog.DidNotReceive().LogAsync(
             CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     // IAuditLogService takes no cancellation token, so a request cancelled during the save still gets its audit.
@@ -580,7 +579,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     {
         SetupCampSettings();
         var settingsId = Guid.NewGuid();
-        var userId = NewUserId();
         using var cts = new CancellationTokenSource();
 
         var repo = Substitute.For<ICityPlanningRepository>();
@@ -596,16 +594,13 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var sut = new CityPlanningService(
             repo, Clock, _campService, _userService, _auditLog, _settingsService, NewCaller(_teamService, Options.Create(_options)));
 
-        await sut.OpenPlacementAsync(userId, cts.Token);
+        await AsAdmin(sut).OpenPlacementAsync(cts.Token);
 
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementOpened,
             nameof(CityPlanningSettings),
             settingsId,
-            Arg.Any<string>(),
-            userId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     // The repository passes its token into SaveChangesAsync, so a request aborted while that
@@ -618,7 +613,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     {
         SetupCampSettings();
         var settingsId = Guid.NewGuid();
-        var userId = NewUserId();
         using var cts = new CancellationTokenSource();
 
         await cts.CancelAsync();
@@ -636,7 +630,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         var sut = new CityPlanningService(
             repo, Clock, _campService, _userService, _auditLog, _settingsService, NewCaller(_teamService, Options.Create(_options)));
 
-        await sut.OpenPlacementAsync(userId, cts.Token);
+        await AsAdmin(sut).OpenPlacementAsync(cts.Token);
 
         await repo.Received(1).MutateSettingsAsync(
             Arg.Any<Guid>(), Arg.Any<Action<CityPlanningSettings>>(),
@@ -645,10 +639,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
             CityPlanningAuditActions.CityPlanningPlacementOpened,
             nameof(CityPlanningSettings),
             settingsId,
-            Arg.Any<string>(),
-            userId,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     // The slug is normalized on both sides: a stored slug carrying uppercase must still match,
@@ -871,7 +862,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         SetupCampSettings(publicYear: 2026);
         SetActiveEventYear(2027);
 
-        await _sut.OpenPlacementAsync(NewUserId());
+        await AsAdmin(_sut).OpenPlacementAsync();
 
         var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         row.EventSettingsId.Should().Be(EventIdOf(2027));
@@ -883,7 +874,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     {
         SetActiveEventYear(null);
 
-        var act = () => _sut.OpenPlacementAsync(NewUserId());
+        var act = () => AsAdmin(_sut).OpenPlacementAsync();
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*No active event*");
 
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(0);
@@ -920,7 +911,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await SeedMapSettingsAsync(placementOpen: false);
         var adminId = NewUserId();
 
-        await _sut.OpenPlacementAsync(adminId);
+        await AsAdmin(_sut).OpenPlacementAsync();
 
         var settings = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         settings.PlacementOverride.Should().BeTrue();
@@ -933,7 +924,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await SeedMapSettingsAsync(placementOpen: true);
         var adminId = NewUserId();
 
-        await _sut.ClosePlacementAsync(adminId);
+        await AsAdmin(_sut).ClosePlacementAsync();
 
         var settings = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         settings.PlacementOverride.Should().BeFalse();
@@ -1146,7 +1137,7 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
         await CityPlanningDb.SaveChangesAsync();
         CityPlanningDb.Entry(seeded).State = EntityState.Detached;
 
-        await _sut.DeleteOfficialZonesAsync(Guid.NewGuid());
+        await AsAdmin(_sut).DeleteOfficialZonesAsync();
 
         var updated = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         updated.OfficialZonesGeoJson.Should().BeNull();

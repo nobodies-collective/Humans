@@ -161,7 +161,7 @@ internal sealed record ScreenScenarios(
         var starts = now + Duration.FromDays(20);
         var notes = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Synthetic meeting notes" };
         var assembly = await votes.CreateAssemblyAsync(
-            new GeneralAssemblyDraft(starts, "Test hall", notes), fixture.People["admin"], null, CancellationToken.None)
+            new GeneralAssemblyDraft(starts, "Test hall", notes), null, CancellationToken.None)
             ?? throw new InvalidOperationException("The assembly draft was refused.");
         var title = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Screen motion" };
         var motion = await votes.CreateDraftAsync(new AssemblyVoteDraft(

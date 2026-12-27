@@ -30,7 +30,7 @@ internal sealed class SurveysDemoStory(SurveyService surveys, SurveysCaller call
                     if (string.Equals(state, "open", StringComparison.Ordinal)
                         && (await surveys.GetForEditAsync(surveyId, token))?.Status == SurveyStatus.Draft)
                     {
-                        var opened = await surveys.OpenAsync(surveyId, world.ActorUserId, token);
+                        var opened = await surveys.OpenCoreAsync(surveyId, token);
                         if (!opened.Succeeded)
                             throw new InvalidOperationException($"Could not open demo survey: {opened.Refusal}");
                     }
@@ -52,7 +52,7 @@ internal sealed class SurveysDemoStory(SurveyService surveys, SurveysCaller call
             var survey = await surveys.GetForEditAsync(id, ct);
             if (survey is not null && survey.Status != SurveyStatus.Closed)
             {
-                var closed = await surveys.CloseAsync(id, world.ActorUserId, ct);
+                var closed = await surveys.CloseCoreAsync(id, ct);
                 if (!closed.Succeeded)
                 {
                     await world.MarkLeftBehindAsync(key, $"closing refused: {closed.Refusal}", ct);

@@ -62,7 +62,7 @@ internal sealed class LegalNameService(
             LastName = lastName.Trim(),
             CreatedAt = clock.GetCurrentInstant(),
         }, ct);
-        await AuditAsync(UsersAuditActions.LegalNameChangeRequested, userId, "Asked for a legal name change", userId);
+        await AuditAsync(UsersAuditActions.LegalNameChangeRequested, userId, "Asked for a legal name change");
     }
 
     /// <summary>Whether the caller may review legal names.</summary>
@@ -71,11 +71,11 @@ internal sealed class LegalNameService(
     /// <summary>Tells the person to change their legal name. False when they have none.</summary>
     public async Task<bool> AskForFixAsync(Guid userId, CancellationToken ct = default)
     {
-        var reviewerId = await usersCaller.RequireNameReviewerAsync(ct);
+        await usersCaller.RequireNameReviewerAsync(ct);
         if (await users.GetUserInfoAsync(userId, ct) is not { IsTombstone: false, HasRequiredNameFields: true } person)
             return false;
 
-        await AuditAsync(UsersAuditActions.LegalNameFixAsked, person.Id, "Asked to fix their legal name", reviewerId);
+        await AuditAsync(UsersAuditActions.LegalNameFixAsked, person.Id, "Asked to fix their legal name");
 
         var culture = CultureOf(person);
         if (person.Email is { } address)
@@ -99,13 +99,13 @@ internal sealed class LegalNameService(
     /// <inheritdoc cref="DeclineAsync"/>
     public async Task<bool> ApproveAsync(Guid requestId, CancellationToken ct = default)
     {
-        var reviewerId = await usersCaller.RequireNameReviewerAsync(ct);
+        await usersCaller.RequireNameReviewerAsync(ct);
         if (await repo.GetLegalNameRequestByIdAsync(requestId, ct) is not { } request
             || await users.GetUserInfoAsync(request.UserId, ct) is not { } person
             || !await repo.CloseLegalNameRequestAsync(requestId, applyName: true, ct))
             return false;
 
-        await AuditAsync(UsersAuditActions.LegalNameApproved, person.Id, "Legal name change approved", reviewerId);
+        await AuditAsync(UsersAuditActions.LegalNameApproved, person.Id, "Legal name change approved");
         await NotifyAsync(UsersNotificationSources.LegalNameChangeDecided, person,
             "Users_LegalName_ApprovedTitle", "Users_LegalName_ApprovedBody", "/Profile/Me", "Users_Notification_ViewProfile");
         return true;
@@ -114,13 +114,13 @@ internal sealed class LegalNameService(
     /// <summary>False when the request is gone or was replaced.</summary>
     public async Task<bool> DeclineAsync(Guid requestId, CancellationToken ct = default)
     {
-        var reviewerId = await usersCaller.RequireNameReviewerAsync(ct);
+        await usersCaller.RequireNameReviewerAsync(ct);
         if (await repo.GetLegalNameRequestByIdAsync(requestId, ct) is not { } request
             || await users.GetUserInfoAsync(request.UserId, ct) is not { } person
             || !await repo.CloseLegalNameRequestAsync(requestId, applyName: false, ct))
             return false;
 
-        await AuditAsync(UsersAuditActions.LegalNameChangeDeclined, person.Id, "Legal name change declined", reviewerId);
+        await AuditAsync(UsersAuditActions.LegalNameChangeDeclined, person.Id, "Legal name change declined");
         await NotifyAsync(UsersNotificationSources.LegalNameChangeDecided, person,
             "Users_LegalName_DeclinedTitle", "Users_LegalName_DeclinedBody", "/Profile/Me/LegalName", "Users_LegalName_Title");
         return true;
@@ -144,8 +144,8 @@ internal sealed class LegalNameService(
         string.Equals(stored?.Trim(), name?.Trim(), StringComparison.Ordinal);
 
     // Never quotes a name: audit rows outlive an erasure.
-    private Task AuditAsync(AuditActionDefinition action, Guid userId, string text, Guid actorId) =>
-        auditLog.LogAsync(action, AuditSubjectTypes.User, userId, text, actorId);
+    private Task AuditAsync(AuditActionDefinition action, Guid userId, string text) =>
+        auditLog.LogAsync(action, AuditSubjectTypes.User, userId, text);
 
     private static CultureInfo CultureOf(UserInfo person) => CultureInfo.GetCultureInfo(
         person.PreferredLanguage.IsSupportedCultureCode() ? person.PreferredLanguage : "en");

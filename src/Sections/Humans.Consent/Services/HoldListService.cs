@@ -51,7 +51,7 @@ internal sealed class HoldListService(
         }, ct);
 
         // The Board reads the audit log and may not see the list, so the name stays out of the entry.
-        await auditLog.LogAsync(ConsentAuditActions.HoldNameAdded, SubjectType, id, "Name added to the hold list", actorUserId);
+        await auditLog.LogAsync(ConsentAuditActions.HoldNameAdded, SubjectType, id, "Name added to the hold list");
     }
 
     public async Task<bool> RemoveAsync(Guid id, CancellationToken ct = default) =>
@@ -62,7 +62,7 @@ internal sealed class HoldListService(
         await caller.RequireAdminAsync(actorUserId, ct);
         if (!await repo.DeleteAsync(id, ct))
             return false;
-        await auditLog.LogAsync(ConsentAuditActions.HoldNameRemoved, SubjectType, id, "Name removed from the hold list", actorUserId);
+        await auditLog.LogAsync(ConsentAuditActions.HoldNameRemoved, SubjectType, id, "Name removed from the hold list");
         return true;
     }
 

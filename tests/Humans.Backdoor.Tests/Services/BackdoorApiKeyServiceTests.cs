@@ -109,10 +109,10 @@ public class BackdoorApiKeyServiceTests
         rows.Single(r => r.Id == made["backdoor:key:expired"]).IsExpired.Should().BeTrue();
         rows.Single(r => r.Id == made["backdoor:key:revoked"]).IsRevoked.Should().BeTrue();
         await _audit.Received(3).LogAsync(BackdoorAuditActions.BackdoorApiKeyCreated,
-            BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(), Arg.Any<string>(), _actor,
+            BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(), Arg.Any<string>(),
             targetId: _actor, targetType: AuditSubjectTypes.User);
         await _audit.Received(1).LogAsync(BackdoorAuditActions.BackdoorApiKeyRevoked,
-            BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(), Arg.Any<string>(), _actor,
+            BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(), Arg.Any<string>(),
             targetId: _actor, targetType: AuditSubjectTypes.User);
 
         await story.RetireAsync(world, CancellationToken.None);
@@ -410,7 +410,6 @@ public class BackdoorApiKeyServiceTests
             BackdoorAuditSubjectTypes.BackdoorApiKey,
             Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("triage agent")),
-            _actor,
             targetId: _owner,
             targetType: AuditSubjectTypes.User);
     }
@@ -437,7 +436,7 @@ public class BackdoorApiKeyServiceTests
 
         await _audit.Received(1).LogAsync(
             BackdoorAuditActions.BackdoorApiKeyRevoked, BackdoorAuditSubjectTypes.BackdoorApiKey, key.Id,
-            Arg.Any<string>(), _actor, key.UserId, AuditSubjectTypes.User);
+            Arg.Any<string>(), key.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -493,10 +492,10 @@ public class BackdoorApiKeyServiceTests
         {
             _ = _audit.LogAsync(
                 BackdoorAuditActions.BackdoorApiKeyRevoked, BackdoorAuditSubjectTypes.BackdoorApiKey, key.Id,
-                Arg.Any<string>(), _actor, key.UserId, AuditSubjectTypes.User);
+                Arg.Any<string>(), key.UserId, AuditSubjectTypes.User);
             _ = _audit.LogAsync(
                 BackdoorAuditActions.BackdoorApiKeyCreated, BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(),
-                Arg.Any<string>(), _actor, key.UserId, AuditSubjectTypes.User);
+                Arg.Any<string>(), key.UserId, AuditSubjectTypes.User);
         });
     }
 

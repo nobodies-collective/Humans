@@ -25,6 +25,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Tests.Infrastructure;
+using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -304,12 +305,10 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyBallotChanged,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -341,8 +340,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         await _fx.Audit.Received().LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => !d.Contains("Yes", StringComparison.Ordinal)),
-            userId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => !d.Contains("Yes", StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -359,8 +357,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // permanent join from an erased person to the row holding their choice.
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
-            "AssemblyVote", vote.Id, Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            "AssemblyVote", vote.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -584,7 +581,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-            Arg.Any<string>(), adminId);
+            Arg.Any<string>(), AssemblyVoteService.LapseJobName, adminId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1269,7 +1266,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             "AssemblyVote",
             vote.Id,
             Arg.Is<string>(d => d.Contains(source.ToString(), StringComparison.Ordinal)),
-            actor,
             vote.Id,
             "AssemblyVote");
     }
@@ -1453,8 +1449,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteCancelled, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => string.Equals(d, expectedDescription, StringComparison.Ordinal)), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => string.Equals(d, expectedDescription, StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -1845,7 +1840,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         (await _fx.AsMember(survivor).CastBallotAsync(vote.Id, AssemblyBallotChoice.No, null)).Should().Be(BallotSubmissionOutcome.Recorded);
         await _fx.Audit.Received(1).LogAsync(GovernanceAuditActions.AssemblyBallotChanged,
-            Arg.Any<string>(), vote.Id, Arg.Any<string>(), survivor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), vote.Id, Arg.Any<string>());
         await _fx.NotificationResolve.Received(1).ResolveBySourceAsync(survivor,
             GovernanceNotificationSources.AssemblyVoteOpened, CancellationToken.None, vote.Id.ToString());
 

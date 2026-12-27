@@ -118,7 +118,7 @@ internal sealed partial record ScreenStates(
             draft = await votes.GetAssemblyDraftAsync(draftAssembly)
                 ?? throw new InvalidOperationException("The draft assembly is missing.");
         var notes = new Dictionary<string, string>(StringComparer.Ordinal) { ["en"] = "Synthetic voting notes" };
-        var assembly = await votes.CreateAssemblyAsync(draft with { Location = "Screen voting hall", Intro = notes }, adminId, null, CancellationToken.None)
+        var assembly = await votes.CreateAssemblyAsync(draft with { Location = "Screen voting hall", Intro = notes }, null, CancellationToken.None)
             ?? throw new InvalidOperationException("The voting assembly was refused.");
         async Task<Guid> MotionAsync(string title, int order)
         {
