@@ -93,6 +93,8 @@ public sealed class Section :
         services.AddSingleton<CachingEventService>();
         services.AddSingleton<IEventManagement>(sp => sp.GetRequiredService<CachingEventService>());
 
+        services.AddSingleton<IEventsSwitch>(sp => sp.GetRequiredService<CachingEventService>());
+
         services.AddSingleton<IEventService>(sp => sp.GetRequiredService<CachingEventService>());
 
         // The guide settings projection carries Settings' TimeZoneId, so a Settings-side save must refresh it.
@@ -114,7 +116,7 @@ public sealed class Section :
     }
 
     private static bool GuideEnabled(IServiceProvider services) =>
-        services.GetRequiredService<IConfiguration>().GetValue<bool>("Features:Events");
+        services.GetRequiredService<IEventsSwitch>().IsOpen();
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [

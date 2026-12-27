@@ -26,6 +26,8 @@ public static class EnumBadgeMap
         [EmailOutboxStatus.Queued] = "bg-warning text-dark",
         [EmailOutboxStatus.Sent] = "bg-success",
         [EmailOutboxStatus.Failed] = "bg-danger",
+        [OpenState.Open] = "bg-success",
+        [OpenState.Closed] = "bg-secondary",
         [VolunteerSearchFlag.ScheduleConflict] = "bg-warning text-dark",
     };
 

@@ -8,7 +8,7 @@ Folder: `src/Sections/Humans.Events/Services/` (namespace
 `EventRepository` (`src/Sections/Humans.Events/Data/Repository.cs`)
 injects `IDbContextFactory<EventGuideDbContext>`
 directly. Owns `Events`,
-`EventGuideSettings`, `EventCategories`, `EventVenues`,
+`EventGuideSettings`, `EventSectionSettings`, `EventCategories`, `EventVenues`,
 `EventModerationActions`, `EventPreferences`, `EventFavourites`. The
 edition settings row is Settings' `settings_events` table (on
 `SettingsDbContext`, read only through `ISettingsService`; Shifts' similarly-named
@@ -24,9 +24,10 @@ different DbContext than `EventRepository`'s `EventGuideDbContext`, so a
 direct EF read across the two is not possible without a second context
 injection. The inner
 `IEventManagement` is wrapped by `Humans.Events.Services.CachingEventService`
-(Singleton decorator). It owns four split projections — a per-event
+(Singleton decorator). It owns five split projections — a per-event
 `TrackedCache<Guid, ApprovedEventView>` (`Event.ApprovedEventView`) plus
-flat snapshots for categories, venues, and the guide-settings singleton.
+flat snapshots for categories, venues, the guide-settings singleton and the
+section window, which it answers as `IEventsSwitch`.
 Writes delegate to the inner service then invalidate the affected slice
 inline (no `SaveChangesInterceptor` — all `event_*` writes flow through
 `IEventManagement` by design, enforced by the universal `HUM0025` analyzer —
@@ -40,6 +41,7 @@ Repository: `IEventRepository`. Implements `IEventManagement` and `ICalendarFeed
 |-------|-----|
 | Events | R/W |
 | EventGuideSettings | R/W |
+| EventSectionSettings | R/W |
 | EventCategories | R/W |
 | EventVenues | R/W |
 | EventModerationActions | R/W |
@@ -48,7 +50,7 @@ Repository: `IEventRepository`. Implements `IEventManagement` and `ICalendarFeed
 
 Cross-section calls via `ISettingsService` (active event settings),
 `IUserService`, `ICampService` (barrio names for the guide export),
-`IAuditLogService` (guide-export audit) and `IEmailService`, plus `IClock`, with the
+`IAuditLogService` (guide-export and window audits) and `IEmailService`, plus `IClock`, with the
 section's own `EventsEmails` builder supplying the message. The inner service has no
 `IMemoryCache`. CSV bulk import runs through `EventService`.
 
@@ -60,12 +62,13 @@ section's own `EventsEmails` builder supplying the message. The inner service ha
 | Flat `EventCategoryView` list | Static | yes | yes | yes |
 | Flat `EventVenueView` list | Static | yes | yes | yes |
 | `EventGuideSettingsView` singleton | Static | yes | yes | yes |
+| Section `OpenWindow` | Static | yes | yes | yes |
 
 Implements `IEventManagement` (which extends the public contract
 `IEventService`), `IEventSettingsChangeListener`, `IUserDataContributor` and
 `IUserMerge` (each delegates to the inner service, then refreshes the approved
 events — erasure edits a cached row's Host name, the merge fold its submitter),
-`IHostedService` (`StartAsync` warms all four projections).
+`IHostedService` (`StartAsync` warms all five projections).
 `IEventService` (approved events / guide settings / favourite ids) is
 registered as a forward to this singleton so cross-section consumers (the
 camp detail and profile pages' events card, `EventsCardViewComponent`) read from the

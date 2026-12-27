@@ -11,6 +11,8 @@ internal sealed class DietaryProfile
     /// <summary>A null preference is unanswered, even when allergy or intolerance answers are saved.</summary>
     public string? DietaryPreference { get; set; }
 
+    public string? DietaryPreferenceOtherText { get; set; }
+
     public List<string> Allergies { get; set; } = [];
 
     public string? AllergyOtherText { get; set; }

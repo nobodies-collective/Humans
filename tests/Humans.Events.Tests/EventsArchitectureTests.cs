@@ -21,6 +21,7 @@ public class EventsArchitectureTests
         services.Should().ContainSingle(d => d.ServiceType == typeof(IUserMerge));
 
         services.AddLogging();
+        services.AddSingleton(Substitute.For<IClock>());
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
 

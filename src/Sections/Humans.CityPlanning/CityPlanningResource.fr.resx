@@ -38,12 +38,6 @@
   <data name="CityPlanning_PlacementPhase" xml:space="preserve">
     <value>Phase de placement</value>
   </data>
-  <data name="CityPlanning_StatusOpen" xml:space="preserve">
-    <value>Ouverte</value>
-  </data>
-  <data name="CityPlanning_StatusClosed" xml:space="preserve">
-    <value>Fermée</value>
-  </data>
   <data name="CityPlanning_StatusChangeable" xml:space="preserve">
     <value>Ajustements seulement</value>
   </data>

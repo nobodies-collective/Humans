@@ -175,9 +175,7 @@ Every table is owned by exactly one repository; there are no HUM0025
    `IEventService` (consumed by `EventsCardViewComponent`
    for the camp detail page's events card),
    `ICityPlanningService` (exposes `IsContainerPlacementOpenAsync` /
-   `IsCityPlanningTeamMemberAsync` — current
-   consumers are Web-layer controllers/handlers, no Application-layer
-   service consumer yet), and
+   `IsCityPlanningTeamMemberAsync` — used by `ContainersCaller` for the placement phase and organiser access), and
    Governance's `IGovernanceService`
    (no foreign writes).
    Several of these are the Singleton caching decorators re-cast

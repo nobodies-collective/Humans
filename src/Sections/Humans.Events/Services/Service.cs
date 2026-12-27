@@ -1,7 +1,9 @@
 using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Humans.Events.Services.Dtos;
+using Humans.Base.Models;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
@@ -30,6 +32,7 @@ internal sealed class EventService(
     EventsEmails emailMessages,
     IClock clock,
     EventsCaller caller,
+    IConfiguration configuration,
     ILogger<EventService> logger,
     IStringLocalizer<EventsResource> localizer)
     : IEventManagement, ICalendarFeedContributor
@@ -321,12 +324,10 @@ internal sealed class EventService(
         var now = clock.GetCurrentInstant();
         if (settings is null)
             logger.LogWarning("Event submission refused: the guide settings have no submission window");
-        else if (now < settings.SubmissionOpenAt)
-            logger.LogWarning("Event submission refused: the submission window opens at {OpensAt}", settings.SubmissionOpenAt);
-        else if (now > settings.SubmissionCloseAt)
-            logger.LogWarning("Event submission refused: the submission window closed at {ClosedAt}", settings.SubmissionCloseAt);
-        else
+        else if (settings.SubmissionWindow.IsOpenAt(now))
             return settings;
+        else
+            logger.LogWarning("Event submission refused: closed by {SubmissionWindow}", settings.SubmissionWindow);
         return null;
     }
 
@@ -434,8 +435,7 @@ internal sealed class EventService(
         return new EventGuideSettingsView(
             Id: settings.Id,
             EventSettingsId: settings.EventSettingsId,
-            SubmissionOpenAt: settings.SubmissionOpenAt,
-            SubmissionCloseAt: settings.SubmissionCloseAt,
+            SubmissionWindow: settings.SubmissionWindow,
             GuidePublishAt: settings.GuidePublishAt,
             MaxPrintSlots: settings.MaxPrintSlots,
             TimeZoneId: burn?.TimeZoneId);
@@ -443,7 +443,8 @@ internal sealed class EventService(
 
     public async Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
-        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
+        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, bool? submissionOverride,
+        LocalDateTime guidePublishAt,
         int maxPrintSlots, CancellationToken ct = default)
     {
         var burn = await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct);
@@ -460,16 +461,45 @@ internal sealed class EventService(
         {
             Id = existingId ?? Guid.NewGuid(),
             EventSettingsId = eventSettingsId,
-            SubmissionOpenAt = ToInstant(submissionOpenAt, tz),
-            SubmissionCloseAt = ToInstant(submissionCloseAt, tz),
+            SubmissionWindow = new OpenWindow(
+                ToInstant(submissionOpenAt, tz), ToInstant(submissionCloseAt, tz), submissionOverride),
             GuidePublishAt = ToInstant(guidePublishAt, tz),
             MaxPrintSlots = maxPrintSlots,
             CreatedAt = now,
             UpdatedAt = now,
         };
 
+        var previous = await repo.GetGuideSettingsAsync(ct);
         await repo.UpsertGuideSettingsAsync(settings, ct);
+        if (previous?.SubmissionWindow != settings.SubmissionWindow)
+            await audit.LogAsync(EventsAuditActions.EventsWindowChanged, nameof(EventGuideSettings), previous?.Id ?? settings.Id,
+                $"Event submissions: {Describe(submissionOpenAt, submissionCloseAt, submissionOverride)}");
         return true;
+    }
+
+    public async Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default) =>
+        await repo.GetSectionWindowAsync(ct)
+        // An older install that switched Events off in its config stays off until someone saves the setting.
+        ?? new OpenWindow(Override: configuration.GetValue<bool?>("Features:Events") is false ? false : null);
+
+    public async Task SaveSectionWindowAsync(
+        LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced, CancellationToken ct = default)
+    {
+        await caller.RequireManagerAsync(ct);
+        var tz = DateTimeZoneProviders.Tzdb[await settingsService.GetTimeZoneIdAsync(ct)];
+        var window = new OpenWindow(
+            opensAt is { } opens ? ToInstant(opens, tz) : null,
+            closesAt is { } closes ? ToInstant(closes, tz) : null,
+            forced);
+        var id = await repo.UpsertSectionWindowAsync(window, clock.GetCurrentInstant(), ct);
+        await audit.LogAsync(EventsAuditActions.EventsWindowChanged, nameof(EventSectionSettings), id,
+            $"Events section: {Describe(opensAt, closesAt, forced)}");
+    }
+
+    private static string Describe(LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced)
+    {
+        var mode = forced switch { true => "forced open", false => "forced closed", null => "follows its dates" };
+        return $"{mode} (opens {opensAt?.ToDateTime() ?? "unset"}, closes {closesAt?.ToDateTime() ?? "unset"})";
     }
 
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)

@@ -246,7 +246,7 @@ Every section ships in every build. If you do not set an optional one up, it sim
 
 **Money.** Budget (budgets per fiscal year), Finance (actuals, reconciliation, SEPA payouts), Expenses (reimbursement reports with endorse and approve steps), Preapprovals, Stripe, Store (ordering from a catalog per camp), plus mirrors of Holded (a Spanish accounting system) and Pleo (a card wallet). To be honest about it: this group is heavily tied to the Spanish accounting tools Nobodies uses. If you use different tools, expect the most adaptation work here.
 
-**Events guide and Calendar.** Events lets people submit happenings for the event guide and lets moderators review them (behind the `Features:Events` flag in `appsettings.json`). Calendar is a community calendar with iCal feeds.
+**Events guide and Calendar.** Events lets people submit happenings for the event guide and lets moderators review them (opened and closed on the Event guide tab of `/Settings`). Calendar is a community calendar with iCal feeds.
 
 **Cantina and Rideshare.** Cantina is a weekly on-site meal roster that takes dietary needs into account. Rideshare is a map of ride offers and requests. Give it an `ORS_API_KEY` (OpenRouteService) to draw routes. Compose does not forward that one, so add it under `environment:` yourself. Without the key the board still works, just without routes.
 

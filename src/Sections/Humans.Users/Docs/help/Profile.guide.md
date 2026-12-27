@@ -16,7 +16,7 @@ Each contact field has a visibility level that controls who can see it:
 - **All active humans** — visible to every active member
 - **My teams** — visible only to humans on the same teams as you
 - **Coordinators & Board** — visible only to team coordinators and the Board
-- **Board only** — visible only to Board members
+- **Board and admins** — visible to the Board and admins
 
 ### What Happens Automatically
 

@@ -83,43 +83,6 @@ internal sealed class CityPlanningController(
         return View();
     }
 
-    [HttpPost("BarrioMap/Admin/OpenPlacement")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> OpenPlacement()
-    {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
-        await cityPlanningService.OpenPlacementAsync(userId);
-        SetSuccess("Placement forced open — the schedule is overridden until you follow it again.");
-        return Redirect("/Settings#city-planning");
-    }
-
-    [HttpPost("BarrioMap/Admin/ClosePlacement")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ClosePlacement()
-    {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
-        await cityPlanningService.ClosePlacementAsync(userId);
-        SetSuccess("Placement forced closed — the schedule is overridden until you follow it again.");
-        return Redirect("/Settings#city-planning");
-    }
-
-    [HttpPost("BarrioMap/Admin/FollowPlacementSchedule")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = PolicyNames.CityPlanningMapAdmin)]
-    public async Task<IActionResult> FollowPlacementSchedule()
-    {
-        var (error, userId) = await RequireMapAdminAsync();
-        if (error is not null) return error;
-
-        await cityPlanningService.ClearPlacementOverrideAsync(userId);
-        SetSuccess("Placement now follows the schedule.");
-        return Redirect("/Settings#city-planning");
-    }
-
     [HttpPost("BarrioMap/Admin/OpenContainerPlacement")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OpenContainerPlacement()
@@ -182,7 +145,7 @@ internal sealed class CityPlanningController(
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.CityPlanningMapAdmin)]
     public async Task<IActionResult> UpdatePlacementSchedule(
-        int? opensOffset, int? closesOffset, int? changeableUntilOffset)
+        int? opensOffset, int? closesOffset, int? changeableUntilOffset, bool? placementOverride)
     {
         var (error, userId) = await RequireMapAdminAsync();
         if (error is not null) return error;
@@ -195,14 +158,14 @@ internal sealed class CityPlanningController(
         }
 
         var result = await cityPlanningService.UpdatePlacementScheduleAsync(
-            opensOffset, closesOffset, changeableUntilOffset, userId);
+            opensOffset, closesOffset, changeableUntilOffset, placementOverride, userId);
         if (!result.Success)
         {
             SetError(PlacementScheduleErrorMessage(result.ErrorKey));
             return Redirect("/Settings#city-planning");
         }
 
-        SetSuccess("Placement schedule updated.");
+        SetSuccess("Barrio placement saved.");
         return Redirect("/Settings#city-planning");
     }
 

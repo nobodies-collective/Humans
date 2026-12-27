@@ -32,7 +32,7 @@ internal static class MapScenes
         {
             Accepted(await map.UpdateLimitZoneFromUploadAsync(File("boundary-with-sound.geojson", Site.Boundary(withSound: true)), me), "take the sound zones");
             Accepted(await map.UpdateOfficialZonesFromUploadAsync(File("places-v2.geojson", Site.SharedPlaces()), me), "take the shared places");
-            Accepted(await map.UpdatePlacementScheduleAsync(-84, -45, -30, me), "take the dates");
+            Accepted(await map.UpdatePlacementScheduleAsync(-84, -45, -30, placementOverride: null, me), "take the dates");
         })),
         .. MapPlans.Plots.Select(plot => new Scene(plot.Day, "Barrios draw themselves on the map", world => DrawAsync(world, plot)) { Time = new LocalTime(19, 0) }),
         new(-72, "The map admin puts a barrio back", PutBackAsync),

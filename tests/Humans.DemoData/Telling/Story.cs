@@ -7,13 +7,13 @@ using Humans.DemoData.Barrios;
 using Humans.DemoData.Budget;
 using Humans.DemoData.Calendar;
 using Humans.DemoData.Campaigns;
+using Humans.DemoData.Cantina;
 using Humans.DemoData.Cron;
 using Humans.DemoData.EarlyEntry;
 using Humans.DemoData.Email;
 using Humans.DemoData.Events;
 using Humans.DemoData.Expenses;
 using Humans.DemoData.Finance;
-using Humans.DemoData.Food;
 using Humans.DemoData.Governance;
 using Humans.DemoData.Grants;
 using Humans.DemoData.Host;
@@ -54,6 +54,7 @@ internal static class Story
         .. TeamScenes.All,
         .. GoogleScenes.All,
         .. ShiftScenes.All,
+        .. CantinaScenes.All,
         .. TicketScenes.All,
         .. BudgetScenes.All,
         .. BarrioScenes.All,
@@ -61,7 +62,6 @@ internal static class Story
         .. RideScenes.All,
         .. CalendarScenes.All,
         .. EarlyEntryScenes.All,
-        .. FoodScenes.All,
         .. ProgrammeScenes.All,
         .. StoreScenes.All,
         .. FinanceScenes.All,
