@@ -60,7 +60,7 @@
   <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Nur {0}% der „kritischen“ Schichten sind besetzt. Hilf uns, die Veranstaltung möglich zu machen, indem du ein paar übernimmst, wo du kannst.</value></data>
   <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Wenn du früh zum Aufbau kommen oder zum Abbau bleiben kannst, sind das die am schwersten zu besetzenden Schichten — priorisiere sie bei der Auswahl deiner Schichten.</value></data>
   <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Aufbau-Anmeldungen sind geschlossen — wir sind bereits vor Ort. Konzentriere dich auf Schichten während der Veranstaltung und beim Abbau.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Wir brauchen dich!</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Wir brauchen dich.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>Es sind außerdem {0} „wichtige“ Schichten offen.</value></data>
   <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Es sind {0} „wichtige“ Schichten offen. Wenn du früh zum Aufbau kommen oder zum Abbau bleiben kannst, priorisiere diese.</value></data>
   <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Es sind {0} „wichtige“ Schichten offen — konzentriere dich auf Schichten während der Veranstaltung und beim Abbau.</value></data>
@@ -74,17 +74,8 @@
   <data name="Onboarding_WelcomeTitle" xml:space="preserve">
     <value>Willkommen</value>
   </data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve">
-    <value>Du bist dabei.</value>
-  </data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
-    <value>Dein Ticket für Elsewhere 2026 ist bestätigt.</value>
-  </data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve">
     <value>Jetzt machen wir das gemeinsam möglich.</value>
-  </data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve">
-    <value>Elsewhere ist kein Festival, zu dem du einfach kommst — es ist eines, das du mitaufbaust. Jeder human wählt Schichten: Aufbau vorher, Betrieb währenddessen und Abbau danach.</value>
   </data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve">
     <value>Um Schichten zu sehen und dich anzumelden, brauchst du ein Humans-Konto. Das dauert nur ein paar Minuten.</value>

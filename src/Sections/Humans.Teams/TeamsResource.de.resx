@@ -445,7 +445,7 @@
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Willkommen bei {1}!&lt;/h2&gt;
+    <value>&lt;h2&gt;Willkommen bei {1}&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 &lt;p&gt;Du wurdest zum Team &lt;strong&gt;{1}&lt;/strong&gt; hinzugefügt.&lt;/p&gt;
 {2}
@@ -473,7 +473,7 @@
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Frühen Einlass aktivieren</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Wenn aktiviert, können die Koordinatoren dieses Teams und die Administratoren für frühen Einlass den Projekten dieses Teams frühen Einlass gewähren.</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Deine Anfrage, {0} beizutreten, wurde genehmigt</value></data>
-  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Willkommen bei {0}!</value></data>
+  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Willkommen bei {0}.</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Team ansehen</value></data>
   <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>Deine Anfrage, {0} beizutreten, wurde nicht genehmigt</value></data>
   <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Du wurdest aus {0} entfernt</value></data>
@@ -508,11 +508,8 @@
   </data>
   <data name="Teams_SendMessage_OptedOut" xml:space="preserve"><value>Diese Person hat den Empfang von Nachrichten abgelehnt.</value></data>
   <data name="Teams_Notification_JoinRequestSubmitted" xml:space="preserve"><value>Neue Beitrittsanfrage für {0}</value></data>
-  <data name="Teams_Notification_MemberJoined" xml:space="preserve"><value>{0} ist dem Team {1} beigetreten</value></data>
   <data name="Teams_Notification_JoinRequestSubmittedBody" xml:space="preserve"><value>{0} möchte {1} beitreten.</value></data>
-  <data name="Teams_Notification_MemberJoinedBody" xml:space="preserve"><value>{0} ist dem Team {1} beigetreten.</value></data>
   <data name="Teams_Notification_ReviewRequest" xml:space="preserve"><value>Anfrage prüfen</value></data>
-  <data name="Teams_Notification_ViewMembers" xml:space="preserve"><value>Mitglieder anzeigen</value></data>
   <data name="Teams_Notification_Someone" xml:space="preserve"><value>Jemand</value></data>
   <data name="Teams_Meter_JoinRequestsPending" xml:space="preserve"><value>Ausstehende Teamanfragen</value></data>
   <data name="Teams_Meter_AudienceAdmin" xml:space="preserve"><value>Admins</value></data>
