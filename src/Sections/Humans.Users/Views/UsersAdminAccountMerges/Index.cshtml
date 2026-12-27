@@ -77,8 +77,8 @@ else
                     var groupId = $"{row.AccountA.UserId}-{row.AccountB.UserId}";
                     <form asp-action="Merge" method="post">
                         @Html.AntiForgeryToken()
-                        <div class="mb-2">
-                            <strong>Keep which account?</strong>
+                        <fieldset class="mb-2">
+                            <legend class="form-label">Keep which account?</legend>
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="survivorUserId"
                                        id="keep-a-@groupId" value="@row.AccountA.UserId" checked />
@@ -93,7 +93,7 @@ else
                                     Keep <strong><vc:human user-id="@row.AccountB.UserId" link="Admin" raw="true" /></strong> (Account B), archive Account A
                                 </label>
                             </div>
-                        </div>
+                        </fieldset>
                         <input type="hidden" name="archivedUserId" value="@row.AccountB.UserId" id="archived-@groupId" />
                         <div class="mb-2">
                             <label for="notes-@groupId" class="form-label">Notes (optional)</label>

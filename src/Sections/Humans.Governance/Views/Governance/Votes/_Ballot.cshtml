@@ -29,7 +29,8 @@
 
                     <p class="alert alert-primary fw-semibold" role="status">@Localizer["Governance_Votes_SingleCandidate", vote.Options[0].Label]</p>
                 }
-                <div class="d-grid gap-2 mb-3">
+                <fieldset class="d-grid gap-2 mb-3">
+                    <legend class="visually-hidden">@Localizer["Governance_Flow_YourVote"]</legend>
                     @foreach (var choice in new[] { AssemblyBallotChoice.Yes, AssemblyBallotChoice.No, AssemblyBallotChoice.Abstain })
                     {
                         var inputId = "choice-" + choice;
@@ -43,7 +44,7 @@
                                @(currentChoice == choice ? "checked" : "") />
                         <label class="btn btn-lg @btnClass py-3" for="@inputId">@Localizer["Governance_Votes_Choice_" + choice]</label>
                     }
-                </div>
+                </fieldset>
             }
             else
             {
@@ -52,12 +53,13 @@
                 <p class="alert alert-primary fw-semibold" role="status">
                     @(seats == 1 ? Localizer["Governance_Votes_ElectsOne"] : Localizer["Governance_Votes_ElectsMany", seats])
                 </p>
-                <div class="d-flex gap-2 mb-3">
+                <fieldset class="d-flex gap-2 mb-3">
+                    <legend class="visually-hidden">@Localizer["Governance_Flow_YourVote"]</legend>
                     <input type="radio" class="btn-check" name="Choice" id="choice-Ranked" value="Ranked" @(isAbstain ? "" : "checked") />
                     <label class="btn btn-outline-primary py-2 flex-fill" for="choice-Ranked">@Localizer["Governance_Votes_RankOptions"]</label>
                     <input type="radio" class="btn-check" name="Choice" id="choice-Abstain" value="Abstain" @(isAbstain ? "checked" : "") />
                     <label class="btn btn-outline-secondary py-2 flex-fill" for="choice-Abstain">@Localizer["Governance_Votes_AbstainOption"]</label>
-                </div>
+                </fieldset>
 
                 @* Built by the script from the selects below, which stay the posted fields and the no-script fallback. *@
                 <div id="rank-ui" class="mb-3" hidden
