@@ -233,6 +233,7 @@ graph LR
     MailerLite --> MailingList
     MailerLite -.-> Users
     MailingList --> Email
+    MailingList --> Settings
     MailingList --> Shifts
     MailingList -.-> Tickets
     Monitor --> Google
