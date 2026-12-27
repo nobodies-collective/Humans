@@ -22,7 +22,8 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-3.** The voter list is frozen when voting opens.
 - **Governance-6.** Asociados in term and Board members cast the official ballots, and only official ballots decide the result.
 - **Governance-8.** An assembly vote is secret: other people only ever see totals.
-- **Governance-10.** While a vote is open nobody sees its counts, except in an Admin's Peek, which shows totals only and is recorded first.
+- **Governance-10.** While a vote is open everyone can see how many people have voted, but not who is winning, because that would sway the people still to vote.
+- **Governance-11.** Only an Admin can peek at the running totals, in an emergency, and each peek is recorded first.
 - **Governance-14.** Ballots are shredded only after the 40-day period for challenging the assembly (LO 1/2002, Art. 40.3).
 - **Governance-16.** A person casts or changes their own ballot, signed in, only while the vote is open.
 - **Governance-17.** Once a vote opens, its question, options, rules and closing time cannot change.

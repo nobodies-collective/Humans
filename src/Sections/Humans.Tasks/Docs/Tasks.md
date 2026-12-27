@@ -26,7 +26,6 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 ## Invariants
 
 - **Tasks-33.** Every task belongs to a team, and whoever runs that team decides about it.
-- **Tasks-12.** A task is tied to an event.
 - **Tasks-28.** A task may have more people than places.
 - **Tasks-18.** Being on a task never makes anyone a member of its team.
 
