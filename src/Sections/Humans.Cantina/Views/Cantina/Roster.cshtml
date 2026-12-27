@@ -35,7 +35,7 @@
 
     // Named free-text entries are health data: they show only on the page load after the audited reveal POST.
     var healthRevealed = ViewData[CantinaController.HealthRevealedKey] is true;
-    var hasHealthEntries = Model.AllergyOtherEntries.Count > 0 || Model.IntoleranceOtherEntries.Count > 0;
+    var hasHealthEntries = Model.DietaryOtherEntries.Count > 0 || Model.AllergyOtherEntries.Count > 0 || Model.IntoleranceOtherEntries.Count > 0;
 }
 
 @section Styles {
@@ -76,7 +76,7 @@
                 <form asp-action="RevealHealth" asp-route-weekStartOffset="@Model.WeekStartOffset" method="post" class="d-inline">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Showing them is recorded in the audit log.">
-                        <i class="fa-solid fa-eye me-1"></i>Show allergies and intolerances
+                        <i class="fa-solid fa-eye me-1"></i>Show hidden answers
                     </button>
                 </form>
             }
@@ -125,23 +125,29 @@
 
     @if (hasHealthEntries && !healthRevealed)
     {
-        <p class="text-muted small"><i class="fa-solid fa-lock me-1"></i>Allergy and intolerance details are hidden. Showing them is recorded in the audit log.</p>
+        <p class="text-muted small"><i class="fa-solid fa-lock me-1"></i>Answers under "Other" are hidden. Showing them is recorded in the audit log.</p>
     }
     @if (hasHealthEntries && healthRevealed)
     {
         <div class="row g-3 mb-4">
+            @if (Model.DietaryOtherEntries.Count > 0)
+            {
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted text-uppercase small">Other diets</h6>
+                            <div>@FormatRollup(Model.DietaryOtherEntries)</div>
+                        </div>
+                    </div>
+                </div>
+            }
             @if (Model.AllergyOtherEntries.Count > 0)
             {
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Other allergies (free-text)</h6>
-                            <ol class="mb-0 small">
-                                @foreach (var entry in Model.AllergyOtherEntries)
-                                {
-                                    <li>@entry</li>
-                                }
-                            </ol>
+                            <h6 class="card-title text-muted text-uppercase small">Other allergies</h6>
+                            <div>@FormatRollup(Model.AllergyOtherEntries)</div>
                         </div>
                     </div>
                 </div>
@@ -151,13 +157,8 @@
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Other intolerances (free-text)</h6>
-                            <ol class="mb-0 small">
-                                @foreach (var entry in Model.IntoleranceOtherEntries)
-                                {
-                                    <li>@entry</li>
-                                }
-                            </ol>
+                            <h6 class="card-title text-muted text-uppercase small">Other intolerances</h6>
+                            <div>@FormatRollup(Model.IntoleranceOtherEntries)</div>
                         </div>
                     </div>
                 </div>

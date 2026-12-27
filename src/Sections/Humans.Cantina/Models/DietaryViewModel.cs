@@ -9,6 +9,9 @@ internal sealed class DietaryViewModel
     [Required(ErrorMessage = "Validation_Required")]
     public string DietaryPreference { get; set; } = string.Empty;
 
+    [StringLength(500, ErrorMessage = "Validation_MaxLength")]
+    public string? DietaryPreferenceOtherText { get; set; }
+
     public List<string> Allergies { get; set; } = [];
 
     [StringLength(500, ErrorMessage = "Validation_MaxLength")]
@@ -31,6 +34,7 @@ internal sealed class DietaryViewModel
     {
         DeclinedToAnswer = profile.DeclinedToAnswer,
         DietaryPreference = profile.DietaryPreference ?? string.Empty,
+        DietaryPreferenceOtherText = profile.DietaryPreferenceOtherText,
         Allergies = [.. profile.Allergies],
         AllergyOtherText = profile.AllergyOtherText,
         Intolerances = [.. profile.Intolerances],
@@ -39,7 +43,14 @@ internal sealed class DietaryViewModel
 
     /// <summary>As given; the service normalizes them.</summary>
     public DietaryProfileInfo ToAnswers(Guid userId) => new(
-        userId, DietaryPreference, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText);
+        userId, DietaryPreference, Allergies, AllergyOtherText, Intolerances, IntoleranceOtherText,
+        DietaryPreferenceOtherText: DietaryPreferenceOtherText);
+
+    public bool PreferenceIsOther =>
+        string.Equals(DietaryPreference, DietaryOptions.OtherOption, StringComparison.Ordinal);
+
+    public bool OtherPreferenceWithoutText =>
+        PreferenceIsOther && string.IsNullOrWhiteSpace(DietaryPreferenceOtherText);
 
     public bool OtherAllergyWithoutText =>
         Allergies.Contains(DietaryOptions.OtherOption) && string.IsNullOrWhiteSpace(AllergyOtherText);

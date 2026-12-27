@@ -111,7 +111,7 @@
   <data name="Budget_CategoryEditable" xml:space="preserve"><value>Bearbeitbar</value></data>
   <data name="Budget_CategoryReadOnly" xml:space="preserve"><value>Schreibgeschützt</value></data>
   <data name="Budget_VatGuidanceIntro" xml:space="preserve"><value>Alle Beträge auf dieser Seite enthalten Mehrwertsteuer.</value></data>
-  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Gib den Bruttobetrag ein, den du tatsächlich zahlst oder erhältst, einschließlich Mehrwertsteuer.</value></data>
+  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Gib den vollen Betrag ein, den du zahlst oder erhältst, Ausgaben mit Minus (-500).</value></data>
   <data name="Budget_VatGuidanceWarning" xml:space="preserve"><value>Ziehe die Mehrwertsteuer nicht ab.</value></data>
   <data name="Budget_VatGuidanceRate" xml:space="preserve"><value>Das Feld „MwSt. %“ erfasst nur den Satz, damit der Steueranteil in den Projektionen ausgewiesen werden kann; es fügt dem eingegebenen Betrag keine Steuer hinzu.</value></data>
   <data name="Budget_IncludingVat" xml:space="preserve"><value>(inkl. MwSt.)</value></data>

@@ -132,8 +132,6 @@ What the code does on purpose, and a change could easily break:
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.
 - **Removing a member removes their roles in the same save**, so nobody keeps a role, or the lead, in a camp they left. Withdrawing a request that was never accepted leaves the lead alone.
-- **Every season has an event.** Start-up files an older install's seasons under the closest one before it drops their year.
-- **Camps reads City Planning's settings table once, in a handover**, to take over the Register page text. Nothing else may.
 
 ## Reference
 

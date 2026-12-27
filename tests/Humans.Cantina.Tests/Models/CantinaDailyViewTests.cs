@@ -34,6 +34,7 @@ public sealed class CantinaDailyViewTests
         using var culture = new CultureScope("en");
         var userId = Guid.NewGuid();
         const string name = "Current <script>&";
+        const string diet = "Private diet note";
         const string allergy = "Private allergy note";
         const string intolerance = "Private intolerance note";
         var users = Substitute.For<IUserService>();
@@ -42,9 +43,9 @@ public sealed class CantinaDailyViewTests
                 UserFixtures.Profile()));
         var matrix = new DailyMatrixDto(0, new LocalDate(2026, 7, 7), new LocalDate(2026, 7, 7), "Event", 0, 2, 1,
         [
-            new(userId, "Stored known name", "Vegan", new HashSet<string>(StringComparer.Ordinal) { DietaryOptions.OtherOption }, allergy,
+            new(userId, "Stored known name", DietaryOptions.OtherOption, diet, new HashSet<string>(StringComparer.Ordinal) { DietaryOptions.OtherOption }, allergy,
                 new HashSet<string>(StringComparer.Ordinal) { DietaryOptions.OtherOption }, intolerance),
-            new(Guid.NewGuid(), "Stored missing name", null, new HashSet<string>(StringComparer.Ordinal), null, new HashSet<string>(StringComparer.Ordinal), null),
+            new(Guid.NewGuid(), "Stored missing name", null, null, new HashSet<string>(StringComparer.Ordinal), null, new HashSet<string>(StringComparer.Ordinal), null),
         ]);
 
         var html = await RenderAsync(matrix, users, revealed);
@@ -53,6 +54,7 @@ public sealed class CantinaDailyViewTests
             .And.NotContain("Stored known name").And.NotContain("Stored missing name");
         html.Should().Contain(HtmlEncoder.Default.Encode(new ResourceManager(typeof(SharedResource))
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)!));
+        html.Contains(diet, StringComparison.Ordinal).Should().Be(revealed);
         html.Contains(allergy, StringComparison.Ordinal).Should().Be(revealed);
         html.Contains(intolerance, StringComparison.Ordinal).Should().Be(revealed);
     }
