@@ -23,7 +23,6 @@ One period in which a person holds a system role.
 | RoleName | string(256) | A name from the role catalog |
 | ValidFrom | Instant | |
 | ValidTo | Instant? | Null while the role has no end; always after `ValidFrom` |
-| Notes | string(2000)? | Not used |
 | CreatedAt | Instant | |
 | CreatedByUserId | Guid | |
 
