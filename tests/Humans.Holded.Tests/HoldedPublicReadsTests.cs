@@ -173,7 +173,20 @@ public sealed class HoldedPublicReadsTests
 
         statement!.Lines.Select(l => (l.Amount, l.Counterparty!.AccountNum, l.Counterparty.TotalOpposingLines))
             .Should().BeEquivalentTo([(50m, 40000010, 1), (90m, 40000020, 1)]);
-        (await _service.GetEntryViewAsync(0)).Should().BeNull("0 names no entry");
+    }
+
+    [HumansFact]
+    public async Task EntryView_NumberZero_ListsEveryUnnumberedLeg()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(7, 1, 57200001, "entry", debit: 10m, entryId: "c"));
+
+        var entry = await _service.GetEntryViewAsync(0);
+
+        entry!.Lines.Select(l => l.Amount).Should().BeEquivalentTo([50m, 90m]);
+        entry.EntryId.Should().BeNull("the legs belong to different entries");
     }
 
     [HumansFact]

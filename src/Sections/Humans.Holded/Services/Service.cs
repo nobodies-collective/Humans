@@ -268,8 +268,6 @@ internal sealed class Service(
 
     public async Task<HoldedEntry?> GetEntryViewAsync(int entryNumber, CancellationToken ct = default)
     {
-        // 0 is every entry Holded has not numbered yet, not one entry.
-        if (entryNumber == 0) return null;
         var lines = await repo.GetLedgerLinesByEntryNumberAsync(entryNumber, ct);
         if (lines.Count == 0)
             return null;
@@ -277,7 +275,7 @@ internal sealed class Service(
         var accountsByNumber = (await repo.GetAccountsAsync(ct)).ToDictionary(a => a.Number);
         return new HoldedEntry(
             entryNumber,
-            lines.Where(l => !string.IsNullOrEmpty(l.EntryId)).MinBy(l => l.Line)?.EntryId,
+            entryNumber == 0 ? null : lines.Where(l => !string.IsNullOrEmpty(l.EntryId)).MinBy(l => l.Line)?.EntryId,
             [.. lines.Select(l =>
             {
                 accountsByNumber.TryGetValue(l.AccountNum, out var account);
