@@ -42,11 +42,11 @@ internal interface IShiftManagementRepository : IRepository
     Task DeleteRotaCascadeAsync(Guid rotaId, CancellationToken ct = default);
 
     /// <summary>
-    /// Volunteer-visible rotas in the active event whose name contains <paramref name="query"/>, case-insensitive.
+    /// Rotas in the event whose name contains <paramref name="query"/>, case-insensitive.
     /// The caller scores the candidates before applying its limit.
     /// </summary>
-    Task<IReadOnlyList<Rota>> SearchVolunteerVisibleRotasAsync(
-        string query, Guid eventSettingsId, CancellationToken ct = default);
+    Task<IReadOnlyList<Rota>> SearchRotasAsync(
+        string query, Guid eventSettingsId, bool includeHidden, CancellationToken ct = default);
 
     Task UpdateShiftAsync(Shift shift, CancellationToken ct = default);
 

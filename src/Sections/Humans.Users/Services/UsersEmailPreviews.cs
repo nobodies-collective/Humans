@@ -26,6 +26,9 @@ internal sealed class UsersEmailPreviews(UsersEmails emails, IOptions<EmailSetti
             new EmailPreviewSample("access-suspended", "Access Suspended",
                 emails.AccessSuspended(Guid.Empty, email, name, SampleSuspensionReason, culture)),
 
+            new EmailPreviewSample("legal-name-fix", "Legal Name Needs Fixing",
+                emails.LegalNameFix(Guid.Empty, email, name, culture)),
+
             // Both arms of the verification mail: the plain one and the merge variant a
             // second account with the same address gets.
             new EmailPreviewSample("email-verification", "Email Verification",

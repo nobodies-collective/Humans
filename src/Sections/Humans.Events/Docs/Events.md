@@ -37,7 +37,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ### Review
 
-- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
+- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide. In the search, Events Admin and Admin also find the events that were sent in but not approved, marked with their status.
 - **Events-8.** Only a pending event can be approved, rejected or sent back, and rejecting or sending back needs a reason.
 - **Events-9.** A submitter can change an event that is pending, rejected or sent back, not an approved one. The one exception: a camp's CSV upload can change an approved event, which then leaves the guide until it is approved again.
 - **Events-10.** A moderator can correct any event without changing its status, its camp or its submitter.

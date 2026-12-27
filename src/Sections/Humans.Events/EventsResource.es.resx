@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Elige un espacio activo. El espacio seleccionado ya no está disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Eventos</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Una fila de resultados de búsqueda de eventos ({0}), identificada por el ID del evento. Events crea el enlace {1} porque no hay una página por evento. Quienes llaman al componente, incluidos esta galería y {2}, comprueban {3}; el componente no lo comprueba por sí mismo. No muestra nada si el ID no corresponde a un evento aprobado.</value>
+    <value>Una fila de resultados de búsqueda de eventos ({0}), identificada por el ID del evento. Events crea el enlace {1} porque no hay una página por evento. Quienes llaman al componente, incluidos esta galería y {2}, comprueban {3}; el componente no lo comprueba por sí mismo. Events Admin y Admin también ven los eventos sin aprobar, con su estado.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>El evento aprobado encontrado.</value>
