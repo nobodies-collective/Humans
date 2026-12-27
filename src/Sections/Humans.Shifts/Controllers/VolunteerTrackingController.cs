@@ -136,7 +136,6 @@ internal sealed class VolunteerTrackingController(
             StartDate: rangeStart,
             EndDate: rangeEnd,
             Period: period,
-            ActorUserId: actorInfo.Id,
             ActorPlayaName: actor,
             GeneratedAtUtc: SystemClock.Instance.GetCurrentInstant());
 

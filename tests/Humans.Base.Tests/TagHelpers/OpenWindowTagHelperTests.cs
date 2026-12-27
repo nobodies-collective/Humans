@@ -48,7 +48,7 @@ public sealed class OpenWindowTagHelperTests : IDisposable
     private async Task<string> RenderAsync(bool? value, OpenState? state, string? stateText = null)
     {
         var output = new TagHelperOutput("open-window", [],
-            (_, _) => Task.FromResult<TagHelperContent>(new DefaultTagHelperContent().SetHtmlContent("DATES")));
+            (_, _) => Task.FromResult(new DefaultTagHelperContent().SetHtmlContent("DATES")));
         await new OpenWindowTagHelper(_services.GetRequiredService<IStringLocalizer<SharedResource>>())
         {
             Label = "<b>Guide",

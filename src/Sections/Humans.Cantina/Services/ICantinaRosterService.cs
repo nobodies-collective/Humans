@@ -20,14 +20,14 @@ internal interface ICantinaRosterService : IApplicationService
 }
 
 /// <summary>
-/// Who is taking personal rows off the page and how: a CSV download (<see cref="CantinaAuditActions.CantinaRosterExported"/>)
+/// How the caller takes personal rows off the page: a CSV download (<see cref="CantinaAuditActions.CantinaRosterExported"/>)
 /// or the allergy and intolerance reveal (<see cref="CantinaAuditActions.CantinaHealthDetailsRevealed"/>). Plain page reads
 /// pass none and are not audited.
 /// </summary>
-internal sealed record RosterDisclosure(Guid ActorUserId, AuditActionDefinition Action)
+internal sealed record RosterDisclosure(AuditActionDefinition Action)
 {
-    public static RosterDisclosure Export(Guid actorUserId) => new(actorUserId, CantinaAuditActions.CantinaRosterExported);
-    public static RosterDisclosure HealthReveal(Guid actorUserId) => new(actorUserId, CantinaAuditActions.CantinaHealthDetailsRevealed);
+    public static RosterDisclosure Export() => new(CantinaAuditActions.CantinaRosterExported);
+    public static RosterDisclosure HealthReveal() => new(CantinaAuditActions.CantinaHealthDetailsRevealed);
 
     internal string Verb => Action == CantinaAuditActions.CantinaRosterExported ? "exported" : "allergy and intolerance details revealed";
 }

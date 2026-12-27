@@ -34,7 +34,6 @@ public sealed class VolunteerTrackingExportServiceTests
             StartDate: start ?? Day1,
             EndDate: end ?? Day7,
             Period: null,
-            ActorUserId: ActorId,
             ActorPlayaName: "TestActor",
             GeneratedAtUtc: TestNow);
 

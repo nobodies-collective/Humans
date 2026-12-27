@@ -5,7 +5,7 @@
 @using Microsoft.AspNetCore.Html
 @{
     // Only the three total cards carry the euro sign; the columns below are all euros.
-    string Amount(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture);
+    string Amount(decimal value) => value.ToString("N2", CultureInfo.CurrentUICulture);
     ViewData["Title"] = $"Budget - {Model.Year.Name}";
     var year = Model.Year;
     var canEdit = !year.IsArchived && year.Status != BudgetYearStatus.Closed;

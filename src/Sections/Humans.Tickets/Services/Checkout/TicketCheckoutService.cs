@@ -986,7 +986,7 @@ internal sealed partial class TicketCheckoutService(
 
         var description = $"Refund of {FormatMinor(amountMinor)} {order.Currency} through {order.PlatformKey}: {result.State}" +
             (result.FailureReason is { } why ? $" ({why})" : string.Empty) + $". Reason: {refund.Reason}";
-        if (actorUserId is { } actor)
+        if (actorUserId is not null)
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description);
         else
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description, JobName);
@@ -1506,7 +1506,7 @@ internal sealed partial class TicketCheckoutService(
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.ResaleWithdrawn,
             $"Ticket {ticket.Barcode} taken back out of the resale queue: resale switched off for this event", actorUserId, ct);
         const string detail = "withdrawn from resale: resale switched off for this event";
-        if (actorUserId is { } actor)
+        if (actorUserId is not null)
             await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawn, AuditSubjectType, ticket.OrderId,
                 $"Ticket {ticket.Barcode} {detail}");
         else

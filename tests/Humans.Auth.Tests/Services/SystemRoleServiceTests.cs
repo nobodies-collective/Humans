@@ -564,7 +564,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     [HumansFact]
     public async Task SetRolePermissions_Admin_GrantsHoldersTheKey()
     {
-        var adminId = await SignInAdminAsync();
+        await SignInAdminAsync();
         var holderId = Guid.NewGuid();
         await AddAssignmentAsync(holderId, TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
 
@@ -584,7 +584,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     [HumansFact]
     public async Task SetRolePermissions_Unticked_HoldsNothing()
     {
-        var adminId = await SignInAdminAsync();
+        await SignInAdminAsync();
         await AddAssignmentAsync(Guid.NewGuid(), TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
         await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"]);
 

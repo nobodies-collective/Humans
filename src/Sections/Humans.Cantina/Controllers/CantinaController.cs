@@ -41,7 +41,7 @@ internal sealed class CantinaController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealHealth(int? weekStartOffset = null)
     {
-        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.HealthReveal(CurrentUserId)).ConfigureAwait(false);
+        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.HealthReveal()).ConfigureAwait(false);
         TempData[HealthRevealedKey] = RevealToken("week", roster.WeekStartOffset);
         return RedirectToAction(nameof(Roster), new { weekStartOffset = roster.WeekStartOffset });
     }
@@ -50,7 +50,7 @@ internal sealed class CantinaController(
     [Authorize(Policy = CantinaPolicies.Manage)]
     public async Task<IActionResult> Csv(int? weekStartOffset = null)
     {
-        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export(CurrentUserId)).ConfigureAwait(false);
+        var roster = await _roster.GetWeeklyRosterAsync(weekStartOffset, RosterDisclosure.Export()).ConfigureAwait(false);
         roster = roster with { People = CantinaRosterAssembler.SortForDisplay(roster.People) };
 
         var bytes = CantinaRosterCsvWriter.Write(roster);
@@ -75,7 +75,7 @@ internal sealed class CantinaController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RevealDayHealth(int? dayOffset = null)
     {
-        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.HealthReveal(CurrentUserId)).ConfigureAwait(false);
+        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.HealthReveal()).ConfigureAwait(false);
         TempData[HealthRevealedKey] = RevealToken("day", matrix.DayOffset);
         return RedirectToAction(nameof(Day), new { dayOffset = matrix.DayOffset });
     }
@@ -84,7 +84,7 @@ internal sealed class CantinaController(
     [Authorize(Policy = CantinaPolicies.Manage)]
     public async Task<IActionResult> DayCsv(int? dayOffset = null)
     {
-        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.Export(CurrentUserId)).ConfigureAwait(false);
+        var matrix = await _roster.GetDailyRosterAsync(dayOffset, RosterDisclosure.Export()).ConfigureAwait(false);
         matrix = CantinaRosterAssembler.WithSortedPeople(matrix);
 
         var bytes = CantinaDailyMatrixCsvWriter.Write(matrix);

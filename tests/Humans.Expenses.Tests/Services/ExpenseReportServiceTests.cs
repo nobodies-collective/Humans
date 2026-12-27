@@ -4188,8 +4188,8 @@ public sealed class ExpenseReportServiceTests
         var completed = new List<bool>();
         void Collect(NSubstitute.Core.CallInfo call)
         {
-            if (System.Transactions.Transaction.Current is not { } current) return;
-            var transaction = current.Clone();
+            var transaction = System.Transactions.Transaction.Current?.Clone();
+            if (transaction is null) return;
             call.Arg<Action<Func<CancellationToken, Task>>>()(token =>
             {
                 using (transaction)
