@@ -32,6 +32,14 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
             .ToList();
 
         var existing = candidates.Where(l => l.EntryId is not null).ToDictionary(l => (l.EntryId, l.Line));
+        // All its legs at once, or an entry read again on one account only would be half with an id and half without.
+        var numbered = rows.Where(r => r.EntryNumber != 0).ToList();
+        var ids = numbered.ToLookup(r => r.EntryNumber, r => r.EntryId);
+        foreach (var l in candidates.Where(l => l.EntryId is null && ids.Contains(l.EntryNumber)))
+        {
+            var id = ids[l.EntryNumber].First();
+            if (existing.TryAdd((id, l.Line), l)) l.EntryId = id;
+        }
         foreach (var r in rows)
         {
             if (existing.TryGetValue((r.EntryId, r.Line), out var cur))
@@ -56,15 +64,13 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         }
 
         // Number the entry's other legs too: one on a settled account, dated before the nightly window, is not read again.
-        var numbered = rows.Where(r => r.EntryNumber != 0).ToList();
         var numbers = numbered.ToLookup(r => r.EntryId, r => r.EntryNumber, StringComparer.Ordinal);
         foreach (var l in existing.Values.Where(l => numbers.Contains(l.EntryId)))
             l.EntryNumber = numbers[l.EntryId].Last();
 
         var fetched = rows.Select(r => (r.EntryId, r.Line)).ToHashSet();
-        var fetchedNumbers = numbered.Select(r => (r.EntryNumber, r.Line)).ToHashSet();
-        ctx.HoldedLedgerLines.RemoveRange(inWindow.Where(l => !fetched.Contains((l.EntryId, l.Line)))
-            .Union(candidates.Where(l => l.EntryId is null && fetchedNumbers.Contains((l.EntryNumber, l.Line)))));
+        ctx.HoldedLedgerLines.RemoveRange(
+            inWindow.Where(l => !fetched.Contains((l.EntryId, l.Line))));
 
         await ctx.SaveChangesAsync(ct);
     }

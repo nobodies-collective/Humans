@@ -320,6 +320,18 @@ public class InvoiceBookingTests
         _invoice.BookingNote.Should().Contain("collection EUR 10.00");
     }
 
+    [HumansFact]
+    public async Task Book_ManyPayments_NoteFitsColumn()
+    {
+        for (var i = 0; i < 40; i++) Charge($"pi_{i}", 2.5m, FirstCharge + Duration.FromMinutes(i));
+        CampAccountReads(12.5m);
+
+        await BookAsync();
+
+        _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview);
+        _invoice.BookingNote!.Length.Should().BeLessThanOrEqualTo(2000);
+    }
+
     /// <summary>One charge posted and reconciled, then an end check that read the camp's account wrong.</summary>
     private async Task HandOrderOverAsync()
     {

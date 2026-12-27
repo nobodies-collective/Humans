@@ -501,7 +501,7 @@ internal sealed class InvoiceService(
         {
             // Whatever failed, what was already posted is recorded and audited.
             logger.LogWarning(ex, "Store invoice booking for order {OrderId} stopped", orderId);
-            // Holded's error text is unbounded, and a note too long for its column would lose what was posted.
+            // Holded's error text is unbounded; cut here, it leaves the note room for what was posted.
             return await FinishAsync(order, invoice, InvoiceBookingState.Stopped,
                 $"{(reviewNote is null ? "A booking step" : "The check")} failed: {ex.Message.Truncate(500, "…")}", posted, reviewNote);
         }
@@ -770,6 +770,9 @@ internal sealed class InvoiceService(
             if (reviewNote.IndexOf(AlreadyPosted, StringComparison.Ordinal) is >= 0 and var at)
                 note += reviewNote[at..];
         }
+        // An overlong note would fail the save, and an order that posted would read as never booked. The audit entry
+        // of the run that posted has the whole list.
+        note = note?.Truncate(2000, "…");
         var changed = invoice.BookingState != state || !string.Equals(invoice.BookingNote, note, StringComparison.Ordinal) || posted.Count > 0;
         invoice.BookingState = state;
         invoice.BookingNote = note;

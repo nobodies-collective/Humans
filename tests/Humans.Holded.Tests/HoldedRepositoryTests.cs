@@ -205,7 +205,7 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task ReplaceLedgerWindow_RowWithoutId_IsSuperseded()
+    public async Task ReplaceLedgerWindow_RowsWithoutId_AdoptEntryId()
     {
         var before = Instant.FromUtc(2026, 1, 9, 0, 0);
         var old = Line(1, 1, 40000004, before, credit: 100m);
@@ -216,8 +216,9 @@ public sealed class HoldedRepositoryTests
         await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 40000004,
             [Line(1, 1, 40000004, WindowFrom, credit: 100m, entryId: "a")], Now);
 
+        // The bank leg was not read again, yet reports must still see one entry.
         (await AllLinesAsync()).Select(l => (l.AccountNum, l.EntryId))
-            .Should().BeEquivalentTo([(40000004, "a"), (57200001, null)]);
+            .Should().BeEquivalentTo([(40000004, "a"), (57200001, "a")]);
     }
 
     [HumansFact]
