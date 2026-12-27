@@ -36,7 +36,7 @@ internal sealed class GovernanceBoardSeats(
         if (await users.GetUserInfoAsync(userId, ct) is not { IsActive: true } member)
             return new SystemRoleResult(false, InactiveAccount);
 
-        var result = await roleWrite.AssignRoleAsync(member.Id, RoleNames.Board, actorUserId, notes: null, ct);
+        var result = await roleWrite.AssignRoleAsync(member.Id, RoleNames.Board, actorUserId, ct);
         if (string.Equals(result.ErrorKey, "UserUnavailable", StringComparison.Ordinal))
             return new SystemRoleResult(false, InactiveAccount);
         if (result.Success)
@@ -54,12 +54,12 @@ internal sealed class GovernanceBoardSeats(
         if (seat is null)
             return new SystemRoleResult(false, "RoleNotActive");
 
-        var result = await roleWrite.RevokeRoleAsync(seat.Id, actorUserId, notes: null, ct);
+        var result = await roleWrite.RevokeRoleAsync(seat.Id, actorUserId, ct);
         if (result.Success
             && (await repository.GetBoardPositionsAsync(ct)).FirstOrDefault(p => p.UserId == userId) is { } held)
         {
             await repository.ClearBoardPositionForUserAsync(userId, ct);
-            await LogPositionAsync(userId, $"Board office {held.Position} dropped as the Board seat ended", actorUserId);
+            await LogPositionAsync(userId, $"Board office {held.Position} dropped as the Board seat ended");
         }
 
         if (result.Success)
@@ -83,7 +83,7 @@ internal sealed class GovernanceBoardSeats(
     public async Task<SystemRoleResult> SetPositionAsync(
         BoardPosition position, Guid? userId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireSeatManagerAsync(ct);
+        await caller.RequireSeatManagerAsync(ct);
         if (userId is { } holder && !await roles.IsUserBoardMemberAsync(holder, ct))
             return new SystemRoleResult(false, NotOnBoard);
 
@@ -93,11 +93,11 @@ internal sealed class GovernanceBoardSeats(
         await repository.SetBoardPositionAsync(position, userId, clock.GetCurrentInstant(), ct);
 
         if (previousHolder is { } previous && previous != userId)
-            await LogPositionAsync(previous, $"Board office {position} removed", actorUserId);
+            await LogPositionAsync(previous, $"Board office {position} removed");
         if (userId is { } given && holderOldOffice != position)
         {
             var was = holderOldOffice is { } old ? $" (gave up {old})" : string.Empty;
-            await LogPositionAsync(given, $"Board office {position} given{was}", actorUserId);
+            await LogPositionAsync(given, $"Board office {position} given{was}");
         }
 
         return new SystemRoleResult(true);
@@ -113,8 +113,8 @@ internal sealed class GovernanceBoardSeats(
             : await SetPositionAsync(held.Position, null, ct);
     }
 
-    private Task LogPositionAsync(Guid userId, string description, Guid actorUserId) =>
-        audit.LogAsync(GovernanceAuditActions.BoardPositionSet, AuditSubjectTypes.User, userId, description, actorUserId);
+    private Task LogPositionAsync(Guid userId, string description) =>
+        audit.LogAsync(GovernanceAuditActions.BoardPositionSet, AuditSubjectTypes.User, userId, description);
 
     public Task ReassignAsync(
         Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now, CancellationToken ct) =>

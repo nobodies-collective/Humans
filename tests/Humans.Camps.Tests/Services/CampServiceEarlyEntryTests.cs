@@ -94,7 +94,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampSeasonEeSlotCountChanged,
             nameof(CampSeason), season.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             camp.Id, nameof(Camp));
     }
 
@@ -227,7 +227,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampEarlyEntryGranted,
             nameof(CampMember), member.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             camp.Id, nameof(Camp));
     }
 
@@ -248,7 +248,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampEarlyEntryRevoked,
             nameof(CampMember), member.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             camp.Id, nameof(Camp));
     }
 
@@ -271,7 +271,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampEarlyEntryGranted,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -313,7 +313,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampEarlyEntryGranted,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -392,7 +392,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampEarlyEntryRevoked,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 

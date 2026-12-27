@@ -97,7 +97,7 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role. 
 | `IRoleWrite` | Ending roles with a membership (Teams, Camps); making, filling and deleting a role as the signed-in person (Camps, for a new camp's first lead and a deleted camp) |
 | `IRoleOwner` | A section whose things have roles implements it (Teams, Camps). It makes the person a member first, or refuses, and says who may set its coordinators and whether the board lists its kind |
 | `RolesCard` | The roles card on the team and camp pages |
-| `IRoleSeeding` | Demo and test data |
+| `IRoleSeeding` | Dev personas and tests |
 | `RolesPolicies`, `RolesSystemRoles` | The policy of `/Roles/Admin` and the Roles Admin role |
 
 What the code does on purpose, and a change could easily break:

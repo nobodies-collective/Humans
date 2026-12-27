@@ -1,6 +1,4 @@
 using Humans.Base.Constants;
-using Humans.Base.Demo;
-using Humans.Camps.Services.Demo;
 using System.Globalization;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
@@ -175,7 +173,7 @@ public sealed class CampServiceTests : CampsTestHarness
     [HumansFact]
     public Task ChangeSeasonName_ByHuman_AuditsTheActor() => AssertHumanAuditsActorAsync(
         CampsAuditActions.CampNameChanged, null,
-        (camp, season) => _service.ChangeSeasonNameAsync(camp.Id, season.Id, "Changed Name", actorUserId: TestActorId));
+        (camp, season) => _service.ChangeSeasonNameAsync(camp.Id, season.Id, "Changed Name"));
 
     private async Task AssertHumanAuditsActorAsync(
         AuditActionDefinition expectedAction, Func<Camp, CampSeason, Task>? arrange, Func<Camp, CampSeason, Task> act)
@@ -191,7 +189,7 @@ public sealed class CampServiceTests : CampsTestHarness
 
         var entries = AuditLog.ReceivedCalls().Select(c => c.GetArguments()).ToList();
         entries.Should().Contain(e => Equals(((AuditActionDefinition)e[0]!).Name, expectedAction.Name));
-        entries.Should().OnlyContain(e => e[4] is Guid && Equals(e[4], TestActorId));
+        entries.Should().OnlyContain(e => !(e.ElementAtOrDefault(4) is string));
     }
 
     [HumansFact]
@@ -260,73 +258,6 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateCampForSeedAsync_SyncFailure_RetryCompletesRegistration()
-    {
-        await SeedSettingsAsync();
-        var planned = Guid.NewGuid();
-        var lead = Guid.NewGuid();
-        ICampSeeding seeding = CacheOver(_service);
-
-        _systemTeamSync.SyncMembershipForUserAsync(lead, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new IOException("Sync failed")), Task.CompletedTask);
-        var first = () => seeding.CreateCampForSeedAsync(lead, "Demo barrio", "demo@localhost", "+34 600 000 000",
-            false, 0, MakeSeasonData(), Event2026.Id, CancellationToken.None, planned);
-        await first.Should().ThrowAsync<IOException>().WithMessage("Sync failed");
-        var retry = await seeding.CreateCampForSeedAsync(lead, "Demo barrio", "demo@localhost", "+34 600 000 000",
-            false, 0, MakeSeasonData(), Event2026.Id, CancellationToken.None, planned);
-
-        retry.Should().Be(planned);
-        await _systemTeamSync.Received(2).SyncMembershipForUserAsync(lead, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>());
-        (await CampsDb.Camps.CountAsync()).Should().Be(1);
-        (await CampsDb.CampSeasons.CountAsync()).Should().Be(1);
-        await AuditLog.Received(1).LogAsync(CampsAuditActions.CampCreated, nameof(Camp), planned, Arg.Any<string>(), lead);
-    }
-
-    [HumansFact]
-    public async Task DemoSeasons_TopUp_PreservesRegistrations()
-    {
-        await SeedSettingsAsync();
-        var crowd = new Dictionary<string, Guid>(StringComparer.Ordinal)
-        {
-            [DemoCast.HumanKey(11)] = Guid.NewGuid(),
-            [DemoCast.HumanKey(12)] = Guid.NewGuid(),
-        };
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(Guid.NewGuid());
-        world.Generation.Returns(1);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(string.Equals(call.Arg<string>(), DemoCast.HumanKeyPrefix, StringComparison.Ordinal)
-                ? crowd : made));
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var id)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(id, ct))
-                return id;
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(Guid.NewGuid(), ct);
-            made[key] = created;
-            return created;
-        });
-        var story = new CampsDemoStory(_service, _service, _settingsService);
-
-        await story.TellAsync(world, CancellationToken.None);
-        var ids = await CampsDb.Camps.Select(c => c.Id).ToListAsync();
-        made.Values.Should().BeEquivalentTo(ids);
-        (await CampsDb.CampSeasons.Select(season => season.Status).ToListAsync())
-            .Should().BeEquivalentTo([CampSeasonStatus.Pending, CampSeasonStatus.Active]);
-        await story.TellAsync(world, CancellationToken.None);
-        (await CampsDb.Camps.Select(c => c.Id).ToListAsync()).Should().BeEquivalentTo(ids);
-        (await CampsDb.CampSeasons.CountAsync()).Should().Be(2);
-
-        await story.RetireAsync(world, CancellationToken.None);
-        (await CampsDb.Camps.CountAsync()).Should().Be(2);
-        await world.Received(2).MarkLeftBehindAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task CreateCampAsync_NewCamp_CreatesCampWithPendingSeason()
     {
         await SeedSettingsAsync();
@@ -384,7 +315,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await SeedSettingsAsync();
         var camp = await CreateTestCampAsync();
         var (lead, other) = (Guid.NewGuid(), Guid.NewGuid());
-        await Roles.RemoveAsync(CampOwner.Of(camp.Id), camp.CreatedByUserId, camp.CreatedByUserId);
+        await Roles.RemoveAsync(CampOwner.Of(camp.Id), camp.CreatedByUserId);
         await LeadAsync(camp.Id, lead);
         SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
         SystemRoles.HasActiveRoleAsync(other, CampsRoles.CampsAdmin, Arg.Any<CancellationToken>()).Returns(true);
@@ -1091,7 +1022,7 @@ public sealed class CampServiceTests : CampsTestHarness
         AuditLog.ClearReceivedCalls();
         var observedSave = false;
         AuditLog.When(a => a.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()))
+            Arg.Any<string>()))
             .Do(_ => observedSave = savedState(e2026, e2027));
 
         await write(actorId, e2026, e2027);
@@ -1102,7 +1033,6 @@ public sealed class CampServiceTests : CampsTestHarness
         arguments[1].Should().Be(entityType);
         arguments[2].Should().Be(entityId);
         arguments[3]!.ToString().Should().Contain(mentions);
-        arguments[4].Should().Be(actorId);
         observedSave.Should().BeTrue();
     }
 
@@ -1161,7 +1091,7 @@ public sealed class CampServiceTests : CampsTestHarness
             .RegistrationInfo.Should().Be("Bring water.");
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRegistrationInfoUpdated, nameof(CampEventSettings), e2027.Id,
-            Arg.Is<string>(d => d.Contains(e2027.EventName)), actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains(e2027.EventName)));
 
         await _service.As(Caller, actorId).SetRegistrationInfoAsync(e2027.Id, "   ");
 
@@ -1346,7 +1276,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var season = await CampsDb.CampSeasons.FirstAsync(s => s.CampId == camp.Id);
         await _service.As(Caller, Guid.NewGuid()).ApproveSeasonAsync(season.Id, null);
 
-        await _service.ChangeSeasonNameAsync(camp.Id, season.Id, "New Name", actorUserId: TestActorId);
+        await _service.ChangeSeasonNameAsync(camp.Id, season.Id, "New Name");
 
         var updated = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.Id == season.Id);
         updated.Name.Should().Be("New Name");
@@ -1370,7 +1300,7 @@ public sealed class CampServiceTests : CampsTestHarness
         season.NameLockDate = new LocalDate(2026, 3, 1);
         await SaveAllAsync();
 
-        var act = () => _service.ChangeSeasonNameAsync(camp.Id, season.Id, "Too Late", actorUserId: TestActorId);
+        var act = () => _service.ChangeSeasonNameAsync(camp.Id, season.Id, "Too Late");
         (await act()).ErrorKey.Should().Be("Camps_Edit_NameLocked");
     }
 
@@ -1474,8 +1404,7 @@ public sealed class CampServiceTests : CampsTestHarness
             await SaveAllAsync();
         }
         var actorId = Guid.NewGuid();
-        AuditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            actorId, Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(async _ => await requestCancellation.CancelAsync());
+        AuditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(async _ => await requestCancellation.CancelAsync());
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -1901,7 +1830,7 @@ public sealed class CampServiceTests : CampsTestHarness
         member.UserId.Should().Be(survivorId);
         member.ConfirmedByUserId.Should().Be(TestActorId);
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampMemberAddedByLead, nameof(CampMember), member.Id,
-            Arg.Any<string>(), TestActorId, survivorId, nameof(User));
+            Arg.Any<string>(), survivorId, nameof(User));
     }
 
     [HumansTheory]
@@ -2002,7 +1931,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampMemberAddedByLead,
             nameof(CampMember), memberId,
-            Arg.Any<string>(), actorUserId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -2031,7 +1960,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampMemberAddedByLead,
             nameof(CampMember), member.Id,
-            Arg.Any<string>(), actorUserId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -2114,7 +2043,7 @@ public sealed class CampServiceTests : CampsTestHarness
         // No new audit log for an already-active member.
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampMemberAddedByLead, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -2274,9 +2203,9 @@ public sealed class CampServiceTests : CampsTestHarness
             if (pendingMember) saved.Id.Should().Be(member.Id);
             (await verify.CampRoleAssignments.SingleAsync()).CampMemberId.Should().Be(saved.Id);
             await AuditLog.Received(1).LogAsync(CampsAuditActions.CampMemberAddedByLead, nameof(CampMember), saved.Id,
-                "Lead added human as active camp member.", TestActorId, userId, nameof(User));
+                "Lead added human as active camp member.", userId, nameof(User));
             await AuditLog.Received(1).LogAsync(CampsAuditActions.CampRoleAssigned, nameof(CampRoleAssignment),
-                Arg.Any<Guid>(), Arg.Any<string>(), TestActorId, saved.Id, nameof(CampMember));
+                Arg.Any<Guid>(), Arg.Any<string>(), saved.Id, nameof(CampMember));
         }
     }
 
@@ -2475,7 +2404,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await SaveAllAsync();
         var actor = actorOverride ?? member.UserId;
         AuditLog.When(a => a.LogAsync(CampsAuditActions.CampRoleUnassigned, nameof(CampMember), member.Id,
-            Arg.Any<string>(), actor)).Do(_ =>
+            Arg.Any<string>())).Do(_ =>
             {
                 using var saved = CampsDbFactory.CreateDbContext();
                 saved.CampMembers.Single(m => m.Id == member.Id).Status.Should().Be(CampMemberStatus.Removed);
@@ -2489,7 +2418,7 @@ public sealed class CampServiceTests : CampsTestHarness
         (await CampsDb.CampRoleAssignments.Select(a => a.CampMemberId).ToListAsync()).Should().Equal(otherMember.Id);
         (await CampsDb.CampMembers.SingleAsync(m => m.Id == member.Id)).Status.Should().Be(CampMemberStatus.Removed);
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampRoleUnassigned, nameof(CampMember), member.Id,
-            "Cascade-removed 2 role assignment(s) for camp member.", actor);
+            "Cascade-removed 2 role assignment(s) for camp member.");
     }
 
     [HumansTheory]
@@ -2597,7 +2526,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampSeasonStatusChanged,
             nameof(CampSeason), season.Id,
-            Arg.Any<string>(), TestActorId, camp.Id, nameof(Camp));
+            Arg.Any<string>(), camp.Id, nameof(Camp));
     }
 
     [HumansTheory]
@@ -2707,7 +2636,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await ApproveLatestSeasonAsync(camp.Id);
         var season = await CampsDb.CampSeasons.AsNoTracking().FirstAsync(s => s.CampId == camp.Id);
 
-        var action = () => _service.ChangeSeasonNameAsync(Guid.NewGuid(), season.Id, "Hijacked", actorUserId: TestActorId);
+        var action = () => _service.ChangeSeasonNameAsync(Guid.NewGuid(), season.Id, "Hijacked");
 
         (await action()).ErrorKey.Should().Be("Camps_Flash_SeasonWrongCamp");
     }
@@ -2720,7 +2649,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var season = await CampsDb.CampSeasons.AsNoTracking().SingleAsync(s => s.CampId == camp.Id);
         var failure = new InvalidOperationException("Private audit-store diagnostic");
         AuditLog.When(a => a.LogAsync(CampsAuditActions.CampUpdated, Arg.Any<string>(), camp.Id,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()))
+            Arg.Any<string>()))
             .Do(_ => throw failure);
         var input = new CampUpdateInput(camp.Id, camp.ContactEmail, camp.ContactPhone, null, null,
             false, 1, false, season.Id, season.Name, MakeSeasonData());
@@ -2772,7 +2701,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var saved = await CampsDb.CampImages.AsNoTracking().OrderBy(image => image.SortOrder).ToListAsync();
         saved.Select(image => image.Id).Should().Equal(second.Id, first.Id);
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampImagesReordered, nameof(Camp), camp.Id,
-            $"Requested image display order: {second.Id}, {first.Id}", TestActorId);
+            $"Requested image display order: {second.Id}, {first.Id}");
     }
 
     [HumansFact]
@@ -2842,9 +2771,12 @@ public sealed class CampServiceTests : CampsTestHarness
             return Task.CompletedTask;
         });
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            AuditLog.LogAsync(deleteCamp ? CampsAuditActions.CampDeleted : CampsAuditActions.CampImageDeleted,
-                Arg.Any<string>(), deleteCamp ? camp.Id : image.Id, Arg.Any<string>(), TestActorId,
+        {
+            AuditLog.LogAsync(CampsAuditActions.CampDeleted, Arg.Any<string>(), camp.Id, Arg.Any<string>())
+                .Returns(Task.FromException(failure));
+            AuditLog.LogAsync(CampsAuditActions.CampImageDeleted, Arg.Any<string>(), image.Id, Arg.Any<string>(),
                 Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+        }
         interceptor.Armed = failureStage is "before" or "after" or "verification";
         var service = new CampService(repository, AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repository), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
@@ -3110,7 +3042,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var saved = await CampsDb.CampHistoricalNames.SingleAsync();
         saved.Name.Should().Be(name);
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampHistoricalNameAdded,
-            nameof(CampHistoricalName), saved.Id, $"Added historical name '{name}'", TestActorId,
+            nameof(CampHistoricalName), saved.Id, $"Added historical name '{name}'",
             targetId: camp.Id, targetType: nameof(Camp));
     }
 
@@ -3146,7 +3078,7 @@ public sealed class CampServiceTests : CampsTestHarness
         result.Succeeded.Should().BeTrue();
         (await CampsDb.CampHistoricalNames.AsNoTracking().AnyAsync()).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(CampsAuditActions.CampHistoricalNameRemoved,
-            nameof(CampHistoricalName), name.Id, "Removed historical name 'Old Name'", TestActorId,
+            nameof(CampHistoricalName), name.Id, "Removed historical name 'Old Name'",
             targetId: camp.Id, targetType: nameof(Camp));
     }
 

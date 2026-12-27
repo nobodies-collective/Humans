@@ -63,11 +63,9 @@ public class BackfillsTests
         var rows = await Service.ApplyAsync(Key, _actorId);
 
         rows.Should().Be(2);
-        _backfills.LastActor.Should().Be(_actorId);
         await _audit.Received(1).LogAsync(
             DebugAuditActions.BackfillApplied, "DataMigration", Guid.Empty,
-            Arg.Is<string>(s => s.Contains(Key) && s.Contains("2 row(s)")),
-            _actorId);
+            Arg.Is<string>(s => s.Contains(Key) && s.Contains("2 row(s)")));
     }
 
     [HumansFact]
@@ -191,7 +189,6 @@ public class BackfillsTests
     private sealed class FakeBackfills(List<string> pending) : ISectionBackfills
     {
         public int ApplyCalls { get; private set; }
-        public Guid? LastActor { get; private set; }
         public IReadOnlyList<Backfill> Additional { get; set; } = [];
 
         public IEnumerable<Backfill> Backfills() =>
@@ -199,10 +196,9 @@ public class BackfillsTests
             new(Key, "Fake", "Copy the fake rows", "Nothing",
                 (_, _) => Task.FromResult(new BackfillStatus(
                     ["Email"], [.. pending.Select(p => (IReadOnlyList<string>)[p])])),
-                (_, actor, _) =>
+                (_, _) =>
                 {
                     ApplyCalls++;
-                    LastActor = actor;
                     var written = pending.Count;
                     pending.Clear();
                     return Task.FromResult(written);

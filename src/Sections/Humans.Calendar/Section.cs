@@ -1,6 +1,4 @@
 using Humans.Calendar.Mcp;
-using Humans.Base.Demo;
-using Humans.Calendar.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
@@ -28,7 +26,6 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionNav, IUserPar
         services.AddSingleton<IAuditActionContributor, CalendarAuditActions>();
         services.AddSectionDbContext<CalendarDbContext>(sentinelTable: "calendar_events");
 
-        services.AddDemoStory<CalendarDemoStory>(configuration);
         services.AddSingleton<ICalendarRepository, CalendarRepository>();
         services.AddKeyedScoped<ICalendarService, CalendarService>(
             CachingCalendarService.InnerServiceKey);

@@ -10,10 +10,10 @@ namespace Humans.Roles.Contracts;
 public interface IRoleWrite : IApplicationService
 {
     /// <summary>
-    /// Takes the person out of every role on the owner, audited as <paramref name="actorUserId"/>. Owner sections call
-    /// it before ending a membership. Does nothing when they hold none.
+    /// Takes the person out of every role on the owner. Owner sections call it, having checked the caller,
+    /// before ending a membership. Does nothing when they hold none.
     /// </summary>
-    Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default);
+    Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default);
 
     Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
 

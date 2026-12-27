@@ -181,8 +181,7 @@ public sealed class ServicePlacementTests
         (await act()).ErrorKey.Should().Be("Containers_Error_InvalidPlacementGeoJson");
         (await GetPlacementAsync(container.Id)).Should().BeEquivalentTo(before);
         await _auditLog.DidNotReceive().LogAsync(
-            ContainersAuditActions.ContainerPlacementSaved, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            ContainersAuditActions.ContainerPlacementSaved, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -197,7 +196,6 @@ public sealed class ServicePlacementTests
             ContainersAuditSubjectTypes.ContainerPlacement,
             container.Id,
             Arg.Any<string>(),
-            ActorUserId,
             container.Id,
             ContainersAuditSubjectTypes.Container);
     }
@@ -236,7 +234,7 @@ public sealed class ServicePlacementTests
         (await act()).ErrorKey.Should().Be("Containers_Error_PlacementNotFound");
         await _auditLog.DidNotReceive().LogAsync(
             ContainersAuditActions.ContainerPlacementNotesUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -299,7 +297,7 @@ public sealed class ServicePlacementTests
         await _fileStorage.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _auditLog.DidNotReceive().LogAsync(
             ContainersAuditActions.ContainerPlacementNotesUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -324,7 +322,7 @@ public sealed class ServicePlacementTests
         (await GetPlacementAsync(container.Id)).Should().BeEquivalentTo(result);
         await _auditLog.Received(1).LogAsync(
             ContainersAuditActions.ContainerPlacementNotesUpdated, Arg.Any<string>(), container.Id,
-            Arg.Any<string>(), ActorUserId, container.Id, Arg.Any<string?>());
+            Arg.Any<string>(), container.Id, Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -400,7 +398,7 @@ public sealed class ServicePlacementTests
         }
         await _auditLog.DidNotReceive().LogAsync(
             ContainersAuditActions.ContainerPlacementNotesUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -449,7 +447,7 @@ public sealed class ServicePlacementTests
 
         await _auditLog.Received(1).LogAsync(
             ContainersAuditActions.ContainerPlacementCleared, ContainersAuditSubjectTypes.ContainerPlacement, container.Id,
-            Arg.Any<string>(), ActorUserId, container.Id, ContainersAuditSubjectTypes.Container);
+            Arg.Any<string>(), container.Id, ContainersAuditSubjectTypes.Container);
     }
 
     [HumansFact]

@@ -1,3 +1,4 @@
+using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Identity;
@@ -13,6 +14,7 @@ internal sealed class ExternalLoginService(
     IUserManagement userService,
     IUserEmailService userEmailService,
     ErasedAddressService erasedAddresses,
+    IAuditLogService auditLogService,
     IClock clock,
     ILogger<ExternalLoginService> logger) : IExternalLoginService
 {
@@ -55,7 +57,7 @@ internal sealed class ExternalLoginService(
         if (existingUser is not null)
         {
             await userService.RecordSignInAsync(existingUser.Id, ct);
-            await TryEnsureStubProfileAsync(existingUser.Id, actorUserId: existingUser.Id, ct);
+            await TryEnsureStubProfileAsync(existingUser.Id, isRepair: true, ct);
             await TryReconcileAsync(existingUser.Id, attempt, ct);
         }
 
@@ -156,7 +158,7 @@ internal sealed class ExternalLoginService(
     private async Task FinishCurrentUserLinkAsync(Guid userId, ExternalLoginAttempt attempt, CancellationToken ct)
     {
         await userService.RecordSignInAsync(userId, ct);
-        await TryEnsureStubProfileAsync(userId, actorUserId: userId, ct);
+        await TryEnsureStubProfileAsync(userId, isRepair: true, ct);
         await TryReconcileAsync(userId, attempt, ct);
     }
 
@@ -212,7 +214,7 @@ internal sealed class ExternalLoginService(
             }
 
             await userService.RecordSignInAsync(activeTarget.Id, ct);
-            await TryEnsureStubProfileAsync(activeTarget.Id, actorUserId: activeTarget.Id, ct);
+            await TryEnsureStubProfileAsync(activeTarget.Id, isRepair: true, ct);
             await TryReconcileAsync(activeTarget.Id, attempt, ct);
 
             logger.LogInformation(
@@ -257,7 +259,7 @@ internal sealed class ExternalLoginService(
             if (linkResult.Succeeded)
             {
                 await userService.RecordSignInAsync(existingByEmail.Id, ct);
-                await TryEnsureStubProfileAsync(existingByEmail.Id, actorUserId: existingByEmail.Id, ct);
+                await TryEnsureStubProfileAsync(existingByEmail.Id, isRepair: true, ct);
                 await TryReconcileAsync(existingByEmail.Id, attempt, ct);
 
                 logger.LogInformation(
@@ -318,7 +320,7 @@ internal sealed class ExternalLoginService(
         if (reconcileFailure is not null)
             return reconcileFailure;
 
-        await TryEnsureStubProfileAsync(user.Id, actorUserId: null, ct);
+        await TryEnsureStubProfileAsync(user.Id, isRepair: false, ct);
 
         logger.LogInformation("User created an account using {Provider}", attempt.Login.LoginProvider);
         return new ExternalLoginCompletionResult(ExternalLoginOutcome.SignedIn, user.Id);
@@ -390,12 +392,14 @@ internal sealed class ExternalLoginService(
         return userEmail is null ? null : await userManager.FindByIdAsync(userEmail.UserId.ToString());
     }
 
-    // A null actor marks account creation, which is not a repair and records no StubProfileBackfilled.
-    private async Task TryEnsureStubProfileAsync(Guid userId, Guid? actorUserId, CancellationToken ct)
+    // Account creation is not a repair and records no StubProfileBackfilled.
+    private async Task TryEnsureStubProfileAsync(Guid userId, bool isRepair, CancellationToken ct)
     {
         try
         {
-            await userService.EnsureStubProfileAsync(userId, ct: ct, actorUserId: actorUserId);
+            if (await userService.EnsureStubProfileAsync(userId, ct: ct) && isRepair)
+                await auditLogService.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, userId,
+                    "Created missing profile.", nameof(ExternalLoginService));
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

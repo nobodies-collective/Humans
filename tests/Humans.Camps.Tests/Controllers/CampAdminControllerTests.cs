@@ -122,7 +122,7 @@ public class CampAdminControllerTests
             csv.Should().Contain("contact@example.org").And.Contain("Lead <lead@example.org>");
         file.FileDownloadName.Should().Be("barrios-summer-burn.csv");
         await audit.Received(1).LogAsync(CampsAuditActions.CampsExported, "Camps", Guid.Empty,
-            $"Camp contact and lead list exported for Summer Burn: {(hasSeason ? 1 : 0)} rows", actorId);
+            $"Camp contact and lead list exported for Summer Burn: {(hasSeason ? 1 : 0)} rows");
     }
 
     [HumansFact]

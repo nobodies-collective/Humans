@@ -60,18 +60,18 @@ internal sealed class CampLeads(
         roleSeeding.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], ct, CampSystemRoles.CampLeadName);
 
     /// <summary>For someone leaving the camp: takes them out of every role it has.</summary>
-    public async Task EndAsync(Guid campId, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task EndAsync(Guid campId, Guid userId, CancellationToken ct = default)
     {
-        await EndOnSeasonsAsync(campId, userId, actorUserId, ct);
-        await roleWrite.RemoveAsync(CampOwner.Of(campId), userId, actorUserId, ct);
+        await EndOnSeasonsAsync(campId, userId, ct);
+        await roleWrite.RemoveAsync(CampOwner.Of(campId), userId, ct);
     }
 
     /// <summary>False when no season of the camp holds them as a lead.</summary>
-    public async Task<bool> EndOnSeasonsAsync(Guid campId, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task<bool> EndOnSeasonsAsync(Guid campId, Guid userId, CancellationToken ct = default)
     {
         if (!await repo.DeleteSeasonLeadAsync(campId, userId, ct)) return false;
         await auditLog.LogAsync(
-            CampsAuditActions.CampRoleUnassigned, nameof(Camp), campId, "Unassigned camp role.", actorUserId,
+            CampsAuditActions.CampRoleUnassigned, nameof(Camp), campId, "Unassigned camp role.",
             targetId: userId, targetType: AuditSubjectTypes.User);
         return true;
     }

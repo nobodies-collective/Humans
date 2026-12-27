@@ -303,13 +303,9 @@ internal sealed class EventService(
         await repo.SaveEventAsync(guideEvent, ct);
     }
 
-    public Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default) =>
-        ModeratorWithdrawAsync(eventId, null, ct);
-
-    internal async Task<bool> ModeratorWithdrawAsync(Guid eventId, Guid? seededActorUserId, CancellationToken ct)
+    public async Task<bool> ModeratorWithdrawAsync(Guid eventId, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireManagerAsync(actor, ct) : await caller.RequireManagerAsync(ct);
+        var actorUserId = await caller.RequireManagerAsync(ct);
         var guideEvent = await LoadEventAsync(eventId, ct);
         // A moderator may withdraw whatever the submitter could.
         if (!guideEvent.CanBeWithdrawnBySubmitter)
@@ -412,17 +408,11 @@ internal sealed class EventService(
             campId, submitterUserId, settings.EventSettingsId, rows, gateOpeningDate, eventEndOffset, timeZone, ct);
     }
 
-    public Task<ModerationOutcome> ApplyModerationAsync(
+    public async Task<ModerationOutcome> ApplyModerationAsync(
         Guid eventId, EventModerationActionType actionType, string? reason,
-        string? submitterEditUrl = null, CancellationToken ct = default) =>
-        ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, null, ct);
-
-    internal async Task<ModerationOutcome> ApplyModerationAsync(
-        Guid eventId, EventModerationActionType actionType, string? reason,
-        string? submitterEditUrl, Guid? seededActorUserId, CancellationToken ct)
+        string? submitterEditUrl = null, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await caller.RequireManagerAsync(actor, ct) : await caller.RequireManagerAsync(ct);
+        var actorUserId = await caller.RequireManagerAsync(ct);
         if (actionType is EventModerationActionType.Rejected or EventModerationActionType.ResubmitRequested
             && string.IsNullOrWhiteSpace(reason))
             return ModerationOutcome.ReasonRequired;
@@ -631,7 +621,7 @@ internal sealed class EventService(
 
     public async Task<byte[]> GetApprovedEventsForExportAsync(CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         var settings = await repo.GetGuideSettingsAsync(ct);
         var events = (await repo.GetApprovedEventsAsync(null, null, null, null, [], ct))
             .Where(e => e.IsInEvent(settings?.EventSettingsId)).Select(EventInfo.FromEvent).ToList();
@@ -685,7 +675,7 @@ internal sealed class EventService(
             }
         });
         await audit.LogAsync(EventsAuditActions.EventGuideExported, "EventGuide", settings?.Id ?? Guid.Empty,
-            $"Approved event guide CSV exported: {rows.Count} rows", actorUserId);
+            $"Approved event guide CSV exported: {rows.Count} rows");
         return bytes;
     }
 

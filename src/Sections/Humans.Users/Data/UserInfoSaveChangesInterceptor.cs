@@ -72,7 +72,7 @@ internal sealed class UserInfoSaveChangesInterceptor(
     {
         foreach (var userId in affected.DeletedUserIds)
         {
-            await RunAsync("Remove", userId, () => refresher.RemoveAsync(userId, ct));
+            await RunAsync("Remove", userId, () => refresher.RemoveAsync(userId));
         }
 
         foreach (var user in affected.Users.Values.Where(u => !affected.DeletedUserIds.Contains(u.Id)))

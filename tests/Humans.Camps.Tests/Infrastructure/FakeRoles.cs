@@ -39,7 +39,7 @@ internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
         return Task.FromResult(new RoleResult(role));
     }
 
-    public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
         for (var i = 0; i < _roles.Count; i++)
         {

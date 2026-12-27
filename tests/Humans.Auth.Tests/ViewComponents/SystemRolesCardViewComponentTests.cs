@@ -77,7 +77,7 @@ public sealed class SystemRolesCardViewComponentTests
 
     private SystemRoleSummarySnapshot Summary(string role, Instant? validTo) => new(
         Guid.NewGuid(), _userId, "m@example.org", role,
-        Now - Duration.FromDays(30), validTo, null, Guid.NewGuid());
+        Now - Duration.FromDays(30), validTo, Guid.NewGuid());
 
     private SystemRolesCardViewComponent Build(bool authorized)
     {

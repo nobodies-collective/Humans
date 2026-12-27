@@ -21,14 +21,7 @@ internal sealed class HumanLifecycleService(
     public async Task<OnboardingResult> SuspendAsync(
         Guid userId, string? notes, CancellationToken ct = default)
     {
-        var adminId = await usersCaller.RequireUsersAdminAsync(ct);
-        return await SuspendAsync(userId, notes, adminId, ct);
-    }
-
-    // The non-production demo runner supplies its authenticated admin actor.
-    internal async Task<OnboardingResult> SuspendAsync(
-        Guid userId, string? notes, Guid adminId, CancellationToken ct)
-    {
+        await usersCaller.RequireUsersAdminAsync(ct);
         var result = await userService.SetSuspensionAsync(userId, suspended: true, adminSuspension: true, ct);
         if (!result.Success)
             return result;
@@ -37,8 +30,7 @@ internal sealed class HumanLifecycleService(
             UsersAuditActions.MemberSuspended,
             AuditSubjectTypes.User,
             userId,
-            $"Suspended{(string.IsNullOrWhiteSpace(notes) ? "" : $": {notes}")}",
-            adminId);
+            $"Suspended{(string.IsNullOrWhiteSpace(notes) ? "" : $": {notes}")}");
 
         // The state write committed; finish its inbox changes independently of the caller.
         try
@@ -73,7 +65,7 @@ internal sealed class HumanLifecycleService(
     public async Task<OnboardingResult> UnsuspendAsync(
         Guid userId, CancellationToken ct = default)
     {
-        var adminId = await usersCaller.RequireUsersAdminAsync(ct);
+        await usersCaller.RequireUsersAdminAsync(ct);
         var result = await userService.SetSuspensionAsync(userId, suspended: false, ct: ct);
         if (!result.Success)
             return result;
@@ -82,8 +74,7 @@ internal sealed class HumanLifecycleService(
             UsersAuditActions.MemberUnsuspended,
             AuditSubjectTypes.User,
             userId,
-            "Unsuspended",
-            adminId);
+            "Unsuspended");
 
         await ResolveSuspensionNoticeAsync(userId);
 

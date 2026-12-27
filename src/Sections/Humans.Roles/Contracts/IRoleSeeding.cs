@@ -3,7 +3,7 @@ using Humans.Base.Authorization;
 namespace Humans.Roles.Contracts;
 
 /// <summary>
-/// The dev/demo fixture seeders' role surface, kept off <see cref="IRoleWrite"/> because no production path calls it.
+/// The dev personas' role surface, kept off <see cref="IRoleWrite"/> because no production path calls it.
 /// </summary>
 public interface IRoleSeeding
 {

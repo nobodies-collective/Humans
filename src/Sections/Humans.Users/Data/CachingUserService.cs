@@ -457,10 +457,10 @@ internal sealed class CachingUserService(
         }
     }
 
-    public Task MarkFakeAsync(Guid userId, Guid actorUserId, string reason, CancellationToken ct = default) =>
+    public Task MarkFakeAsync(Guid userId, string reason, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
-            await WithInnerAsync(inner => inner.MarkFakeAsync(userId, actorUserId, reason, ct));
+            await WithInnerAsync(inner => inner.MarkFakeAsync(userId, reason, ct));
             await RefreshEntryAsync(userId);
         });
 
@@ -488,12 +488,11 @@ internal sealed class CachingUserService(
         string? burnerName = null,
         string? firstName = null,
         string? lastName = null,
-        CancellationToken ct = default,
-        Guid? actorUserId = null) =>
+        CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var created = await WithInnerAsync(inner =>
-                inner.EnsureStubProfileAsync(userId, burnerName, firstName, lastName, ct, actorUserId));
+                inner.EnsureStubProfileAsync(userId, burnerName, firstName, lastName, ct));
             if (created) await RefreshEntryAsync(userId);
             return created;
         });

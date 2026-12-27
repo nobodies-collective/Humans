@@ -276,6 +276,7 @@ public class UsersPageRenderTests(HumansTestDatabase database) : IntegrationTest
             await Factory.SeedActiveEventAsync();
 
         var eventSettingsId = (await camps.GetSettingsAsync(ct)).ActiveEventSettingsId!.Value;
+        ActAs(scope.ServiceProvider, userId);
 
         var campId = await seeding.CreateCampForSeedAsync(
             userId,

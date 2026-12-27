@@ -175,11 +175,10 @@ public sealed class HandoverTests(HumansTestDatabase database)
     }
 
     [HumansFact]
-    public async Task AsBackfill_Apply_MovesRowsAsTheAdmin()
+    public async Task AsBackfill_Apply_MovesRowsAsCaller()
     {
         var connectionString = await CreateDatabaseWithEmptyNoteAsync("copy_page_apply");
         await using var services = BuildServices(connectionString);
-        var admin = Guid.NewGuid();
         var reloaded = false;
         var handover = FillNotes with
         {
@@ -190,11 +189,11 @@ public sealed class HandoverTests(HumansTestDatabase database)
             },
         };
 
-        var rows = await handover.AsBackfill().Apply(services, admin, TestContext.Current.CancellationToken);
+        var rows = await handover.AsBackfill().Apply(services, TestContext.Current.CancellationToken);
 
         rows.Should().Be(1);
         (await ScalarAsync(connectionString, """SELECT "Note" FROM early_new""")).Should().Be("filled");
-        await _audit.Received(1).LogAsync(Moved, "Thing", Arg.Any<Guid>(), "Filled", admin);
+        await _audit.Received(1).LogAsync(Moved, "Thing", Arg.Any<Guid>(), "Filled", null, null);
         reloaded.Should().BeTrue();
     }
 

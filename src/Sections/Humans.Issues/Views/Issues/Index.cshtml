@@ -96,7 +96,7 @@
 
     <div class="row">
         <!-- Left column: list -->
-        <div class="col-md-5 col-lg-4 border-end overflow-auto mh-60vh">
+        <div class="col-md-5 col-lg-4 overflow-auto mh-60vh" id="issues-list">
             @{
                 Func<IssueListSnapshot, IHtmlContent> statusCell = @<text>
                     <status-badge value="@item.Status" localizer="@Localizer" />
@@ -122,6 +122,14 @@
                         {
                             <span> · @Localizer["Issue_AssignedTo"] <span class="position-relative z-1"><vc:human user-id="@item.AssigneeUserId.Value" /></span></span>
                         }
+                        @* A phone has no room for the last column, so its date and comment count sit here. *@
+                        <span class="d-md-none">
+                            · @item.UpdatedAt.ToWeekdayDayMonth()
+                            @if (item.CommentCount > 0)
+                            {
+                                <text>· <i class="fa-solid fa-comment fa-xs"></i> @item.CommentCount</text>
+                            }
+                        </span>
                     </div>
                 </text>;
                 Func<IssueListSnapshot, IHtmlContent> updatedCell = @<text>
@@ -135,7 +143,7 @@
                 var issuesTable = TableModel.For(Model.Issues)
                     .Template(Localizer["Issue_ColStatus"].Value, statusCell)
                     .Template(Localizer["Issue_ColTitle"].Value, titleCell)
-                    .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end"))
+                    .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end d-none d-md-table-cell"))
                     .NoHeader()
                     .Css("align-middle issues-table")
                     .RowCss(i => i.Id == Model.SelectedIssueId ? "issues-list-item position-relative table-active" : "issues-list-item position-relative")
@@ -147,8 +155,8 @@
         </div>
 
         <!-- Right column: detail -->
-        <div class="col-md-7 col-lg-8" id="detail-panel">
-            <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+        <div class="col-md-7 col-lg-8 ps-md-4" id="detail-panel" tabindex="-1">
+            <div class="d-none d-md-flex align-items-center justify-content-center h-100 text-muted">
                 <p>@Localizer["Issue_SelectOne"]</p>
             </div>
         </div>
@@ -172,7 +180,7 @@
             const selected = document.querySelector(`[data-issue-id="${issueId}"]`);
             if (selected) selected.classList.add('table-active');
 
-            fetch(`/Issues/${issueId}?partial=true`, {
+            const loaded = fetch(`/Issues/${issueId}?partial=true`, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(r => r.ok
@@ -185,10 +193,22 @@
                 // Same reason: the injected _EmailComposer's own <script> never ran.
                 window.HumansMarkdownEditor && window.HumansMarkdownEditor.init(panel);
                 window.HumansEmailComposer && window.HumansEmailComposer.wire(panel);
+                return true;
             })
             .catch(err => console.error('Failed to load detail:', err));
 
             history.replaceState(null, '', `/Issues?selected=${issueId}`);
+            return loaded;
+        }
+
+        // On a phone the issue opens below the list, out of sight, so go to it.
+        function showIssue(issueId) {
+            loadIssueDetail(issueId).then(shown => {
+                if (!shown || !window.matchMedia('(max-width: 767.98px)').matches) return;
+                const panel = document.getElementById('detail-panel');
+                panel.scrollIntoView();
+                panel.focus({ preventScroll: true });
+            });
         }
 
         document.querySelectorAll('[data-issue-id]').forEach(el => {
@@ -196,7 +216,7 @@
                 // Reporter and assignee links navigate; a modified click opens the title link as usual.
                 if (e.target.closest('a:not(.stretched-link)') || e.ctrlKey || e.metaKey || e.shiftKey) return;
                 e.preventDefault();
-                loadIssueDetail(el.dataset.issueId);
+                showIssue(el.dataset.issueId);
             });
         });
 
@@ -204,7 +224,8 @@
         {
             <text>
             document.addEventListener('DOMContentLoaded', function() {
-                loadIssueDetail('@Model.SelectedIssueId');
+                // A message about what was just done sits at the top, so stay there with it.
+                document.querySelector('[data-temp-data-alert]') ? loadIssueDetail('@Model.SelectedIssueId') : showIssue('@Model.SelectedIssueId');
             });
             </text>
         }

@@ -23,10 +23,13 @@ internal sealed class CampRoleService(
 {
     private static readonly ResourceManager NoticeResources = new(typeof(CampsResource));
 
-    public async Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, CancellationToken ct = default) =>
-        await CreateDefinitionCoreAsync(input, await caller.RequireCampsAdminAsync(ct), ct);
+    public async Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, CancellationToken ct = default)
+    {
+        await caller.RequireCampsAdminAsync(ct);
+        return await CreateDefinitionCoreAsync(input, ct);
+    }
 
-    private async Task<CampAdminMutationResult> CreateDefinitionCoreAsync(CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct)
+    private async Task<CampAdminMutationResult> CreateDefinitionCoreAsync(CampRoleDefinitionInput input, CancellationToken ct)
     {
         if (ValidateDefinitionInput(input.SlotCount, input.MinimumRequired, input.Slug) is { } error)
             return new(false, error);
@@ -53,8 +56,7 @@ internal sealed class CampRoleService(
             CampsAuditActions.CampRoleDefinitionCreated,
             nameof(CampRoleDefinition),
             def.Id,
-            $"Created camp role definition '{def.Name}'.",
-            actorUserId);
+            $"Created camp role definition '{def.Name}'.");
 
         return new(true);
     }
@@ -240,25 +242,24 @@ internal sealed class CampRoleService(
         }
 
         campMemberId = membership?.MemberId ?? campMemberId;
-        await AuditAddedMemberAsync(membership, memberLookup.UserId, actorUserId);
+        await AuditAddedMemberAsync(membership, memberLookup.UserId);
         await auditLog.LogAsync(
             CampsAuditActions.CampRoleAssigned,
             nameof(CampRoleAssignment),
             assignment.Id,
             $"Assigned role '{def.Name}' to member.",
-            actorUserId,
             targetId: campMemberId, targetType: nameof(CampMember));
 
         await NotifyAssignedAsync(def, memberLookup.UserId);
         return AssignCampRoleOutcome.Assigned;
     }
 
-    private async Task AuditAddedMemberAsync(CampMemberInsertResult? membership, Guid userId, Guid actorUserId)
+    private async Task AuditAddedMemberAsync(CampMemberInsertResult? membership, Guid userId)
     {
         if (membership is not { Outcome: CampMemberInsertOutcome.Created }) return;
         await auditLog.LogAsync(
             CampsAuditActions.CampMemberAddedByLead, nameof(CampMember), membership.MemberId,
-            "Lead added human as active camp member.", actorUserId,
+            "Lead added human as active camp member.",
             targetId: userId, targetType: AuditSubjectTypes.User);
     }
 
@@ -299,9 +300,9 @@ internal sealed class CampRoleService(
     {
         var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
         if (assignment is null) return false;
-        var actorUserId = await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
+        await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
         if (assignment.Definition.SpecialRole == CampSpecialRole.Lead)
-            return await leads.EndOnSeasonsAsync(assignment.CampSeason.CampId, assignment.CampMember.UserId, actorUserId, ct);
+            return await leads.EndOnSeasonsAsync(assignment.CampSeason.CampId, assignment.CampMember.UserId, ct);
 
         var deleted = await repo.DeleteAssignmentAsync(assignmentId, ct);
         if (!deleted) return false;
@@ -317,10 +318,13 @@ internal sealed class CampRoleService(
         return true;
     }
 
-    public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default) =>
-        await SeedSystemRolesCoreAsync(await caller.RequireCampsAdminAsync(ct), ct);
+    public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default)
+    {
+        await caller.RequireCampsAdminAsync(ct);
+        return await SeedSystemRolesCoreAsync(ct);
+    }
 
-    private async Task<int> SeedSystemRolesCoreAsync(Guid actorUserId, CancellationToken ct)
+    private async Task<int> SeedSystemRolesCoreAsync(CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();
 
@@ -370,8 +374,7 @@ internal sealed class CampRoleService(
                     CampsAuditActions.CampRoleDefinitionCreated,
                     nameof(CampRoleDefinition),
                     definition.Id,
-                    $"Seeded system camp role '{name}'.",
-                    actorUserId);
+                    $"Seeded system camp role '{name}'.");
                 definitionsCreated++;
             }
         }
@@ -395,14 +398,13 @@ internal sealed class CampRoleService(
         int sortOrder, Guid actorUserId, CancellationToken cancellationToken)
     {
         var result = await CreateDefinitionCoreAsync(
-            new CampRoleDefinitionInput(name, slug, description, slotCount, minimumRequired, sortOrder),
-            actorUserId, cancellationToken);
+            new CampRoleDefinitionInput(name, slug, description, slotCount, minimumRequired, sortOrder), cancellationToken);
         if (!result.Succeeded) throw new InvalidOperationException(result.ErrorMessage);
     }
 
     /// <inheritdoc />
     Task<int> ICampRoleSeeding.SeedSystemRolesAsync(Guid actorUserId, CancellationToken cancellationToken) =>
-        SeedSystemRolesCoreAsync(actorUserId, cancellationToken);
+        SeedSystemRolesCoreAsync(cancellationToken);
 
     /// <inheritdoc />
     async Task<Guid?> ICampRoleSeeding.GetDefinitionIdBySlugAsync(string slug, CancellationToken cancellationToken) =>

@@ -81,9 +81,7 @@ public class CampContactServiceTests : IDisposable
             Arg.Any<AuditActionDefinition>(),
             Arg.Any<string>(),
             _campId,
-            Arg.Any<string>(),
-            _senderId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -242,7 +240,7 @@ public class CampContactServiceTests : IDisposable
     {
         var failure = new InvalidOperationException("Audit unavailable");
         _auditLogService.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
+            Arg.Any<string>()).ThrowsAsync(failure);
         var leadId = Guid.NewGuid();
         var send = () => _service.SendFacilitatedMessageAsync(
             _campId, "camp@example.com", "Camp", _senderId,

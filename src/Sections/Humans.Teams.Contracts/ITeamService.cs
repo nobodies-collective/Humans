@@ -100,7 +100,7 @@ public interface ITeamService : IApplicationService
 }
 
 /// <summary>
-/// The dev/demo fixture seeders' provisioning surface, kept off <see cref="ITeamService"/> because no production path
+/// The dev personas' provisioning surface, kept off <see cref="ITeamService"/> because no production path
 /// calls it.
 /// </summary>
 public interface ITeamSeeding
@@ -112,25 +112,7 @@ public interface ITeamSeeding
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default,
-        Guid? plannedId = null);
-
-    Task UpdateTeamAsync(
-        Guid teamId,
-        string name,
-        string? description,
-        bool requiresApproval,
-        bool isActive,
-        Guid? parentTeamId = null,
-        string? googleGroupPrefix = null,
-        string? customSlug = null,
-        bool? hasBudget = null,
-        bool? isHidden = null,
-        bool? isSensitive = null,
-        bool? isPromotedToDirectory = null,
-        bool? earlyEntryEnabled = null,
-        CancellationToken cancellationToken = default,
-        Guid? actorUserId = null);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Seed only: no audit entries, outbox events or email. Throws if the user is already an active member.

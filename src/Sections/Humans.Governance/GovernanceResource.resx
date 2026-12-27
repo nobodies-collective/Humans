@@ -112,7 +112,6 @@
   <data name="Governance_BoardVoting_Tier" xml:space="preserve"><value>Tier</value></data>
   <data name="Governance_BoardVoting_Details" xml:space="preserve"><value>Details</value></data>
   <data name="Governance_BoardVoting_Vote" xml:space="preserve"><value>Vote</value></data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve"><value>Note</value></data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve"><value>Date</value></data>
   <data name="Governance_BoardVoting_CastVote" xml:space="preserve"><value>Cast Your Vote</value></data>
   <data name="Governance_BoardVoting_YourVote" xml:space="preserve"><value>Your Vote</value></data>
@@ -273,7 +272,6 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Your {0} term expires {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Submit a renewal application to maintain your membership tier.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Renew →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>The note must be 4,000 characters or fewer. Your vote was not changed.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>The decision note must be 4,000 characters or fewer. The application was not finalized.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>A decision note is required to reject an application. The application was not finalized.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Board members</value></data>
@@ -443,7 +441,6 @@
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve"><value>Profile Summary</value></data>
   <data name="Governance_BoardVoting_LegalName" xml:space="preserve"><value>Legal Name</value></data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve"><value>Application Motivation</value></data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve"><value>Optional notes...</value></data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Voting is open</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vote now</value></data>
   <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Review your votes</value></data>
