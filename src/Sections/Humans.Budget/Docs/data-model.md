@@ -55,7 +55,7 @@ A year holds groups, a group holds categories, a category holds lines. Deleting 
 | Id | Guid | PK |
 | BudgetGroupId | Guid | FK |
 | Name | string(256) | |
-| AllocatedAmount | decimal(18,2) | Positive: income target. Negative: planned spending |
+| AllocatedAmount | decimal(18,2) | The category's budget. Positive: income target. Negative: spending |
 | ExpenditureType | ExpenditureType (string) | |
 | TeamId | Guid? | The team it belongs to |
 | SortOrder | int | |

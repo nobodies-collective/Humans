@@ -24,9 +24,9 @@ public class EarlyEntryServiceTests
         var sut = new EarlyEntryService(
         [
             ProviderReturning(
-                new EarlyEntryGrant(alice, new LocalDate(2026, 7, 7), "Camp: Flags"),
-                new EarlyEntryGrant(bob, new LocalDate(2026, 7, 3), "Camp: Flags")),
-            ProviderReturning(new EarlyEntryGrant(alice, new LocalDate(2026, 7, 1), "Shift: Power")),
+                new EarlyEntryGrant(alice, new LocalDate(2026, 7, 7), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags"),
+                new EarlyEntryGrant(bob, new LocalDate(2026, 7, 3), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags")),
+            ProviderReturning(new EarlyEntryGrant(alice, new LocalDate(2026, 7, 1), "Shift: Power", EarlyEntrySourceKind.Shift, "Power")),
         ]);
 
         var roster = await sut.GetRosterAsync();
@@ -36,6 +36,8 @@ public class EarlyEntryServiceTests
         aliceRow.EarliestEntryDate.Should().Be(new LocalDate(2026, 7, 1));
         aliceRow.Sources.Should().Equal("Camp: Flags", "Shift: Power");
         aliceRow.HasMultiple.Should().BeTrue();
+        aliceRow.Grants.Select(g => (g.Kind, g.GroupName)).Should()
+            .Equal((EarlyEntrySourceKind.Camp, "Flags"), (EarlyEntrySourceKind.Shift, "Power"));
         var bobRow = roster.Single(r => r.UserId == bob);
         bobRow.EarliestEntryDate.Should().Be(new LocalDate(2026, 7, 3));
         bobRow.Sources.Should().Equal("Camp: Flags");
@@ -48,8 +50,8 @@ public class EarlyEntryServiceTests
         var userId = Guid.NewGuid();
         var sut = new EarlyEntryService(
         [
-            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags")),
-            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 5), "Camp: Flags")),
+            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags")),
+            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 5), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags")),
         ]);
 
         var roster = await sut.GetRosterAsync();
@@ -71,8 +73,8 @@ public class EarlyEntryServiceTests
         var userId = Guid.NewGuid();
         var sut = new EarlyEntryService(
         [
-            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags")),
-            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "camp: flags")),
+            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags")),
+            ProviderReturning(new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "camp: flags", EarlyEntrySourceKind.Camp, "flags")),
         ]);
 
         var roster = await sut.GetRosterAsync();
@@ -85,8 +87,8 @@ public class EarlyEntryServiceTests
     public async Task GetForUserAsync_KnownUser_ReturnsEarliestWithSources()
     {
         var userId = Guid.NewGuid();
-        var campGrant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags");
-        var shiftGrant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 1), "Shift: Power");
+        var campGrant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 7), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags");
+        var shiftGrant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 1), "Shift: Power", EarlyEntrySourceKind.Shift, "Power");
 
         var sut = new EarlyEntryService(
         [
@@ -112,7 +114,7 @@ public class EarlyEntryServiceTests
         // next request without the writing section telling this one; within one request
         // the providers are read once.
         var userId = Guid.NewGuid();
-        var grant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 1), "Camp: Flags");
+        var grant = new EarlyEntryGrant(userId, new LocalDate(2026, 7, 1), "Camp: Flags", EarlyEntrySourceKind.Camp, "Flags");
         var provider = Substitute.For<IEarlyEntryProvider>();
         provider.GetEarlyEntriesAsync(Arg.Any<CancellationToken>()).Returns(
             Task.FromResult<IReadOnlyList<EarlyEntryGrant>>([]),

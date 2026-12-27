@@ -78,7 +78,7 @@ public class LogsToolTests
         rows.Select(r => r.Message).Should().BeEquivalentTo("Sync failed for \"Kitchen\"", "Sync failed for \"Gate\"");
     }
 
-    /// <summary>Backdoor-29, through the enricher the app logs with.</summary>
+    /// <summary>Through the enricher the app logs with.</summary>
     [HumansFact]
     public void List_AddressInMessage_IsWhole()
     {

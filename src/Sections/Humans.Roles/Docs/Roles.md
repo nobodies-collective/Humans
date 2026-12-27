@@ -22,31 +22,12 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role. 
 
 ## Invariants
 
-**Who holds a role**
-
-- **Roles-1.** A person takes at most one place in a role, and a place has one holder.
-- **Roles-2.** Someone who holds a role on a team is a member of that team. A camp's leads are members of the camp.
+- **Roles-2.** Whoever holds a role on a team or camp is a member of it, and leaving it ends the role.
+- **Roles-10.** A role's email address reaches all holders of the role and nobody else.
 - **Roles-3.** A team or camp has at most one coordinator role.
-- **Roles-4.** Only an Admin or a Roles Admin makes, changes, fills, empties or deletes a team's coordinator role. A camp's leads and Camps Admin do so for their camp's.
-- **Roles-5.** Everyone else who manages roles does so by holding the coordinator role on that team or its department; no other role gives that right.
-- **Roles-6.** A role gives a permission only where that permission can apply to its team.
-- **Roles-7.** An edit never removes a place somebody holds.
-- **Roles-8.** Nobody makes, edits or fills a role on an inactive team or a system team.
-- **Roles-13.** Roles only apply to current users, never to merged or deleted accounts.
-
-**Who sees a role**
-
-- **Roles-9.** A private role, and any role on a hidden team or on a camp with no approved season, is seen only by those who manage that owner's roles, Admin, Roles Admin and Board.
-- **Roles-14.** `/Roles` and `/Roles/Admin` list no camp roles, and `/Roles` only roles with an empty place.
-
-**Email address**
-
-- **Roles-10.** A role's email address reaches exactly its holders, and only an Admin or a Roles Admin sets it.
-
-**Records and personal data**
-
-- **Roles-11.** Every role made, changed or deleted, and every person who is given or loses one by hand, is audited with who did it.
-- **Roles-12.** The personal-data export lists a person's roles with the team and the date; erasing the person empties their places.
+- **Roles-4.** Only an Admin or a Roles Admin decides who gets a team's coordinator role. For a camp's, its leads and Camps Admin can too.
+- **Roles-14.** `/Roles` lists only team roles with an empty place, never a camp's.
+- **Roles-16.** The permissions of a role come and go with holding it.
 
 ## Actors & Roles
 
@@ -59,14 +40,6 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role. 
 | Board | See every role, private ones too, and the overview at `/Roles/Admin`; change nothing |
 | Roles Admin, Admin | Everything, for every role, coordinator roles and email addresses included |
 
-## Negative Access Rules
-
-- A team's coordinator **cannot** change who holds a coordinator role, not even their own.
-- A coordinator **cannot** manage roles on a parent or neighbouring team, or open `/Roles/Admin`.
-- A Teams Admin **cannot** manage roles through that role alone.
-- A Roles Admin **does not** hold any permission through being Roles Admin.
-- Nobody **can** see the roles of an inactive team on the board or a role page.
-
 ## Concepts
 
 - **Owner**: what a role belongs to: a team or a camp.
@@ -77,13 +50,7 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role. 
 
 ## Triggers
 
-- When someone is given a role on a team or camp they are not in, its section adds them to it; a camp to its latest season.
-- When someone leaves a team or camp or is removed, when the team is deactivated, or when their account is deleted, their roles there end.
-- When a coordinator role changes hands, the rights move at once. The Coordinators team follows.
-- When a role with an email address changes hands, its Google Group is synced.
-- When a role gets an address that something else in Humans uses, it is saved with a warning, and Google stops syncing that group until one lets go. Another role's address is refused.
-- When an address is cleared or the role is deleted, the Google Group stays as it was.
-- When accounts merge, the surviving account takes over the places. A role both held is kept once.
+None.
 
 ## Architecture
 

@@ -323,11 +323,11 @@
 &lt;p&gt;Dear {0},&lt;/p&gt;
 &lt;p&gt;Your access has been temporarily suspended.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Reason:&lt;/strong&gt; {1}&lt;/p&gt;
-&lt;p&gt;To restore your access, please take the required action:&lt;/p&gt;
+&lt;p&gt;To restore your access, take the required action:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Review pending consent requirements&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;If you believe this is an error or have questions, please contact us at &lt;a href="mailto:{3}"&gt;{3}&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;If you believe this is an error or have questions, contact us at &lt;a href="mailto:{3}"&gt;{3}&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = reason, {2} = base URL, {3} = admin email</comment></data>
   <data name="Users_Email_VerifyEmail_Subject" xml:space="preserve"><value>Verify Your Email Address</value></data>
   <data name="Users_Email_EmailVerification_Body" xml:space="preserve"><value>&lt;h2&gt;Confirm this email address&lt;/h2&gt;
@@ -421,8 +421,6 @@
   <data name="Users_Profile_InvalidLocation" xml:space="preserve"><value>Select a valid location.</value></data>
   <data name="Users_ProfileEdit_ShiftPreferences" xml:space="preserve"><value>Edit preferences</value></data>
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve"><value>Select tags that match the kind of work you enjoy. Matching shifts will be highlighted with a star.</value></data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Pending account deletions</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>Admins</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Add {0} to your account?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirm this address</value></data>

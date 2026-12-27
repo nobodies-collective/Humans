@@ -654,7 +654,7 @@
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 &lt;p&gt;Dein Zugang wurde vorübergehend gesperrt.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Grund:&lt;/strong&gt; {1}&lt;/p&gt;
-&lt;p&gt;Um deinen Zugang wiederherzustellen, führe bitte die erforderliche Aktion durch:&lt;/p&gt;
+&lt;p&gt;Um deinen Zugang wiederherzustellen, führe die erforderliche Aktion durch:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Ausstehende Zustimmungsanforderungen prüfen&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Wähle Tags aus, die zur Art von Arbeit passen, die du magst. Passende Schichten werden mit einem Stern markiert.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Ausstehende Kontolöschungen</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>Admins</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>{0} zu deinem Konto hinzufügen?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Diese Adresse bestätigen</value></data>

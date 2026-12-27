@@ -93,6 +93,6 @@ Members find a person, team, camp, rota, event, task, workgroup, survey or ride 
 
 ## Functional contract
 
-The rules are in the [Search invariants](../../../src/Sections/Humans.Search/Docs/Search.md#invariants). [Person search](../../../src/Sections/Humans.Users/Docs/Users.md#invariants) owns the shared human-search convention; inline person pickers are a different surface from `/Search`.
+What can be found by whom is in [Search](../../../src/Sections/Humans.Search/Docs/Search.md#purpose); inline person pickers are a different surface from `/Search`.
 
 Search does not traverse relationships to pull in related entities, and the navigation does not provide cross-section as-you-type autocomplete. Finding hidden teams by text remains a separate proposal ([nobodies-collective/Humans#693](https://github.com/nobodies-collective/Humans/issues/693)).

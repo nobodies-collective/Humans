@@ -352,7 +352,7 @@
     <value>Profil</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Un profil de membre sur Humans.</value>
+    <value>Un profil sur Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Covoiturage</value>
@@ -364,7 +364,7 @@
     <value>Recherche</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Trouver des membres, des équipes et plus.</value>
+    <value>Trouver des humans, des équipes et plus.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Paramètres</value>
@@ -613,9 +613,6 @@
   </data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>On n'en voit pas lié à ton compte.</value>
-  </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Prends ton billet</value>
   </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>Acheté avec un autre email ?</value>
@@ -1156,9 +1153,6 @@
     <value>Si vous n'êtes pas satisfait de notre réponse, vous avez le droit de déposer une plainte auprès de l'Agence Espagnole de Protection des Données (AEPD) à {0}.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>N/D</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>Nous n'avons pas pu associer ce compte Google. Si ce compte, ou son adresse, appartient déjà à un autre de tes comptes, ajoute plutôt cette adresse via « Ajouter un e-mail » et suis le lien que nous t'envoyons pour fusionner les deux.</value>
   </data>
@@ -1441,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limites connues</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Nous vérifions les pages avec un outil automatique et au clavier, mais nous ne les avons pas encore testées avec des lecteurs d'écran comme NVDA ou VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>Les cartes d'urbanisme sont visuelles et ne peuvent pas être entièrement utilisées au clavier ou avec un lecteur d'écran. Écris-nous et nous t'aiderons pour tout ce dont tu as besoin.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Les contenus ajoutés par les membres, comme les images et les descriptions d'événements, n'ont pas toujours d'alternative textuelle.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Les contenus ajoutés par les humans, comme les images et les descriptions d'événements, n'ont pas toujours d'alternative textuelle.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Certaines étapes se passent sur d'autres services que nous ne contrôlons pas, comme la connexion Google, les paiements et les billetteries.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Nous contacter</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Si quelque chose sur Humans te bloque, dis-le-nous :</value></data>

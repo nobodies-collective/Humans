@@ -218,11 +218,11 @@
   <data name="LinkPreview_Notifications_Title" xml:space="preserve"><value>Notifications</value></data>
   <data name="LinkPreview_Notifications_Description" xml:space="preserve"><value>Your Humans notifications.</value></data>
   <data name="LinkPreview_Profile_Title" xml:space="preserve"><value>Profile</value></data>
-  <data name="LinkPreview_Profile_Description" xml:space="preserve"><value>A member profile on Humans.</value></data>
+  <data name="LinkPreview_Profile_Description" xml:space="preserve"><value>A profile on Humans.</value></data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve"><value>Rideshare</value></data>
   <data name="LinkPreview_Rideshare_Description" xml:space="preserve"><value>Share a ride to and from the event.</value></data>
   <data name="LinkPreview_Search_Title" xml:space="preserve"><value>Search</value></data>
-  <data name="LinkPreview_Search_Description" xml:space="preserve"><value>Find members, teams and more.</value></data>
+  <data name="LinkPreview_Search_Description" xml:space="preserve"><value>Find humans, teams and more.</value></data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve"><value>Settings</value></data>
   <data name="LinkPreview_Settings_Description" xml:space="preserve"><value>Your Humans settings.</value></data>
   <data name="LinkPreview_Shifts_Title" xml:space="preserve"><value>Shifts</value></data>
@@ -284,7 +284,7 @@
   <data name="Home_TicketsTitle" xml:space="preserve"><value>Ticketing &amp; Events</value></data>
   <data name="Home_TicketsDescription" xml:space="preserve"><value>Ticket sales integration, attendee matching, and discount campaigns — all linked to your profile.</value></data>
   <data name="Home_BudgetTitle" xml:space="preserve"><value>Budget Transparency</value></data>
-  <data name="Home_BudgetDescription" xml:space="preserve"><value>See how funds are allocated across departments. Open budget planning with public summaries everyone can review.</value></data>
+  <data name="Home_BudgetDescription" xml:space="preserve"><value>See how the budget is split across departments. Open budget planning with public summaries everyone can review.</value></data>
   <data name="Home_ProfilesTitle" xml:space="preserve"><value>Profiles &amp; Directory</value></data>
   <data name="Home_ProfilesDescription" xml:space="preserve"><value>Rich profiles with burner names, locations, and emergency contacts. A birthday calendar and human directory for the community.</value></data>
   <data name="Home_GettingStartedTitle" xml:space="preserve"><value>Quick onboarding</value></data>
@@ -320,7 +320,6 @@
   <data name="Dashboard_UndoNotAttending" xml:space="preserve"><value>Actually, I might come</value></data>
   <data name="Dashboard_TicketMissing" xml:space="preserve"><value>No ticket yet</value></data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve"><value>We don't see one linked to your account.</value></data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve"><value>Get your ticket</value></data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve"><value>Bought on a different email?</value></data>
   <data name="Dashboard_DeclareNotAttending" xml:space="preserve"><value>Not coming this year</value></data>
 
@@ -679,7 +678,6 @@
   <data name="Privacy_ContactTitle" xml:space="preserve"><value>Contact &amp; Complaints</value></data>
   <data name="Privacy_ContactBody" xml:space="preserve"><value>For questions or concerns about this policy, contact our Data Protection Officer at {0}.</value><comment>{0} = DPO email</comment></data>
   <data name="Privacy_ComplaintBody" xml:space="preserve"><value>If you are not satisfied with our response, you have the right to lodge a complaint with the Spanish Data Protection Agency (AEPD) at {0}.</value><comment>{0} = AEPD URL</comment></data>
-  <data name="Common_NotAvailable" xml:space="preserve"><value>N/A</value></data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve"><value>We couldn't link this Google account. If it, or its address, already belongs to another account of yours, add that address under "Add email" instead and follow the link we send to merge the two.</value></data>
 
   <!-- Issues section -->
@@ -938,7 +936,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Known limitations</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We check pages with an automated tool and with a keyboard, but we have not yet tested them with screen readers such as NVDA or VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>The city planning maps are visual and cannot be fully used with a keyboard or a screen reader. Contact us and we will help with anything you need from them.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Content that members add, such as images and event descriptions, may not always have text alternatives.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Content that humans add, such as images and event descriptions, may not always have text alternatives.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Some steps happen on other services that we do not control, such as Google sign-in, payments and ticket shops.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>If something on Humans gets in your way, tell us:</value></data>

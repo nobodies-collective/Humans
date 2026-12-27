@@ -22,14 +22,11 @@ Settings keeps the values that belong to the whole app rather than to any one se
 
 ## Invariants
 
-- **Settings-1.** At most one event is active. There may be none.
-- **Settings-2.** The dates of two events never overlap, counted from the start of the build to the end of strike.
-- **Settings-3.** Gate opening belongs to the event, and strike never ends before the event does.
-- **Settings-4.** Early entry starts within the build, before the gate opens.
-- **Settings-5.** One timezone holds for every event and for every date the association works with.
-- **Settings-6.** Only an Admin changes an event, the timezone or the retention period.
-- **Settings-7.** Every such change is audited with the Admin's name.
-- **Settings-8.** Temporary data older than the retention period is deleted every day, and each deletion is audited with its count.
+- **Settings-1.** There is at most one active event.
+- **Settings-2.** Two events never overlap, each counted from the start of its build through the end of its strike.
+- **Settings-8.** Temporary audit entries, old versions of camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
+- **Settings-11.** When an event's dates move, every date that follows from them moves along.
+- **Settings-12.** Each section brings its own settings tab; Settings knows nothing about what is in it.
 
 ## Actors & Roles
 
@@ -39,12 +36,6 @@ Settings keeps the values that belong to the whole app rather than to any one se
 | Admin | Make and change events, choose the active one, set the timezone and the retention period |
 
 Who may see or change another tab is decided by the section that owns it.
-
-## Negative Access Rules
-
-- A member **cannot** see events other than the active one, or change any of its values.
-- An Admin **cannot** make a second event active through the event form. "Make active" switches from one to the other in one step.
-- Another section **cannot** change an event.
 
 ## Concepts
 
@@ -57,10 +48,7 @@ Who may see or change another tab is decided by the section that owns it.
 
 ## Triggers
 
-- When an event or the timezone changes, Camps, Events and Rideshare are told at once.
-- When a change is refused, nothing is saved and the form says why.
-- Every day at 03:45 the retention run asks Audit, City Planning, Gate, Google and Holded to delete what is too old. If one fails, the others still run and the job shows as failed.
-- When someone starts "Create next event", the form is filled with last year's shape one year on. Nothing exists until they save, and it starts inactive.
+None.
 
 ## Architecture
 

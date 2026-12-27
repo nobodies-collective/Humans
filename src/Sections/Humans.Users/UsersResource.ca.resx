@@ -654,7 +654,7 @@
 &lt;p&gt;Hola {0},&lt;/p&gt;
 &lt;p&gt;El teu accés ha estat suspès temporalment.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Motiu:&lt;/strong&gt; {1}&lt;/p&gt;
-&lt;p&gt;Per restaurar el teu accés, si us plau fes l’acció requerida:&lt;/p&gt;
+&lt;p&gt;Per restaurar el teu accés, fes l’acció requerida:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisa els requisits de consentiment pendents&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetes que coincideixin amb el treball que t'agrada. Els torns coincidents es ressaltaran amb una estrella.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminacions de comptes pendents</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>administradors</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Vols afegir {0} al teu compte?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirma aquesta adreça</value></data>

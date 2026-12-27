@@ -439,7 +439,7 @@
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve">
-    <value>&lt;h2&gt;¡Bienvenido/a a {1}!&lt;/h2&gt;
+    <value>&lt;h2&gt;Bienvenido/a a {1}&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
 &lt;p&gt;Has sido añadido/a al equipo &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
 {2}
@@ -467,7 +467,7 @@
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Activar acceso anticipado</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Al activarlo, los coordinadores de este equipo y los administradores de acceso anticipado pueden conceder acceso anticipado a los proyectos de este equipo.</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Se ha aprobado tu solicitud para unirte a {0}</value></data>
-  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>¡Te damos la bienvenida a {0}!</value></data>
+  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Te damos la bienvenida a {0}.</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Ver equipo</value></data>
   <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>No se ha aprobado tu solicitud para unirte a {0}</value></data>
   <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Se te ha eliminado de {0}</value></data>
@@ -502,11 +502,8 @@
   </data>
   <data name="Teams_SendMessage_OptedOut" xml:space="preserve"><value>Esta persona ha decidido no recibir mensajes.</value></data>
   <data name="Teams_Notification_JoinRequestSubmitted" xml:space="preserve"><value>Nueva solicitud para unirse a {0}</value></data>
-  <data name="Teams_Notification_MemberJoined" xml:space="preserve"><value>{0} se ha unido a {1}</value></data>
   <data name="Teams_Notification_JoinRequestSubmittedBody" xml:space="preserve"><value>{0} ha solicitado unirse a {1}.</value></data>
-  <data name="Teams_Notification_MemberJoinedBody" xml:space="preserve"><value>{0} se ha unido a {1}.</value></data>
   <data name="Teams_Notification_ReviewRequest" xml:space="preserve"><value>Revisar solicitud</value></data>
-  <data name="Teams_Notification_ViewMembers" xml:space="preserve"><value>Ver miembros</value></data>
   <data name="Teams_Notification_Someone" xml:space="preserve"><value>Alguien</value></data>
   <data name="Teams_Meter_JoinRequestsPending" xml:space="preserve"><value>Solicitudes de ingreso a equipos pendientes</value></data>
   <data name="Teams_Meter_AudienceAdmin" xml:space="preserve"><value>administradores</value></data>

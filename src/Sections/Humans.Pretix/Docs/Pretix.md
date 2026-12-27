@@ -23,17 +23,8 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 ## Invariants
 
-- **Pretix-1.** pretix charges exactly the lines, tax and currency Humans asked for; when it cannot, the order is refused and nobody can pay it.
-- **Pretix-2.** Creating the same order twice gives the same pretix order, never a second one.
-- **Pretix-3.** The money decides whether an order is paid: a payment that lands after the order expired or was cancelled still reaches Humans as paid.
-- **Pretix-4.** The same refund asked for twice sends the money once, and a refund never exceeds what the payment has left.
-- **Pretix-5.** A refund without a clear answer stays pending until pretix says how it ended.
 - **Pretix-6.** A buyer is never asked to pay again for money that was refunded.
-- **Pretix-7.** An order that is paid, or whose payment is on its way, cannot be cancelled.
 - **Pretix-8.** Humans sends pretix the buyer's email and no names.
-- **Pretix-9.** Erasing a buyer clears their email, phone and any names on the pretix order; amounts stay.
-- **Pretix-10.** After the post-event hold, everything personal pretix still keeps about the event is destroyed, and its shop goes offline.
-- **Pretix-11.** Buyers get their mail from Humans, never from pretix.
 
 ## Actors & Roles
 
@@ -43,13 +34,6 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 | Tickets Admin, Board, Admin | See the platform's status page, orders and unsettled refunds, under Tickets |
 | Tickets Admin, Admin | Additionally: test the connection |
 | pretix | Says that an order changed |
-
-## Negative Access Rules
-
-- A caller without the secret in the webhook address **cannot** make Humans look at an order.
-- A webhook **cannot** change an order: Tickets asks pretix for the truth.
-- An Admin **cannot** read the token or the secret in Humans; they are only shown as set or missing.
-- pretix's token **cannot** be limited to creating orders: it can also refund, so it covers only the events Humans sells on.
 
 ## Concepts
 
@@ -61,7 +45,7 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 
 ## Triggers
 
-- A message from pretix makes Tickets read that order again.
+None.
 
 ## Architecture
 

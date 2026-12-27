@@ -13,15 +13,14 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 **What good looks like.** The person gets the right price, hears about it at once, and the Board can see who gave the grant.
 
-**Deliberate choices.** The page is a stand-in until the association has a real process for asking and deciding. Only an Admin may use it, because it says something private about a person and is worth money. It records no reason for giving the grant; a reason for removing it is optional, and the person sees it.
+**Deliberate choices.** The page is a stand-in until the association has a real process for asking and deciding. Only an Admin may change anything on it, because it says something private about a person and is worth money. It records no reason for giving the grant; a reason for removing it is optional, and the person sees it.
 
 **Out of scope.** Keeping the grant, its audit entry and the notice to the person (Grants). What the price is (Tickets). Collecting proof of income.
 
 ## Invariants
 
-- **LowIncome-1.** Only an Admin gives or removes a Low Income grant.
-- **LowIncome-2.** A grant can be given or removed only while the Low Income program is open.
-- **LowIncome-3.** When the page says a grant was given or removed, the person really holds it, or no longer does.
+- **LowIncome-1.** A person gets the Low Income price only when an Admin has given them the grant.
+- **LowIncome-4.** Humans never records why somebody got the grant.
 
 ## Actors & Roles
 
@@ -30,17 +29,13 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 | Admin | Gives or removes a person's Low Income grant |
 | Grants Admin, Admin | Open and close the Low Income program, in Grants |
 
-## Negative Access Rules
-
-- Board, Users Admin, Grants Admin and program managers **cannot** open the page or give a grant from it.
-
 ## Concepts
 
 - **Low Income grant**: a grant of the one open Grants program with source key `low-income`.
 
 ## Triggers
 
-- Giving or removing a grant is audited by Grants, with the Admin's name, and the person is told.
+None.
 
 ## Architecture
 

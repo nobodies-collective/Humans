@@ -8,7 +8,7 @@
 
 # SEPA payout of creditor balances
 
-Treasurers pay member creditor balances through Banco Sabadell, then account for the money in Holded. Generating a bank file does not itself settle a balance. [Finance.md](../Finance.md#invariants) owns who can be paid, what may be booked, authorization and retention. File format, matching and posting details are under [Rules](#rules). The [expense reimbursement process](../expense-reimbursement-process.md) describes the wider journey from an expense claim to settled books.
+Treasurers pay member creditor balances through Banco Sabadell, then account for the money in Holded. Generating a bank file does not itself settle a balance. The rules on payouts are in [Finance.md](../Finance.md#invariants). File format, matching and posting details are under [Rules](#rules). The [expense reimbursement process](../expense-reimbursement-process.md) describes the wider journey from an expense claim to settled books.
 
 ## Use Cases
 

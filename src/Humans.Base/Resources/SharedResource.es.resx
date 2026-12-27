@@ -352,7 +352,7 @@
     <value>Perfil</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Un perfil de miembro en Humans.</value>
+    <value>Un perfil en Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Compartir coche</value>
@@ -364,7 +364,7 @@
     <value>Buscar</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Encuentra miembros, equipos y más.</value>
+    <value>Encuentra humans, equipos y más.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Ajustes</value>
@@ -516,7 +516,7 @@
     <value>Transparencia presupuestaria</value>
   </data>
   <data name="Home_BudgetDescription" xml:space="preserve">
-    <value>Consulta cómo se asignan los fondos por departamento. Planificación presupuestaria abierta con resúmenes públicos.</value>
+    <value>Consulta cómo se reparte el presupuesto entre departamentos. Planificación presupuestaria abierta con resúmenes públicos.</value>
   </data>
   <data name="Home_ProfilesTitle" xml:space="preserve">
     <value>Perfiles y directorio</value>
@@ -613,9 +613,6 @@
   </data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>No vemos ninguna vinculada a tu cuenta.</value>
-  </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Consigue tu entrada</value>
   </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>¿Compraste con otro email?</value>
@@ -1156,9 +1153,6 @@
     <value>Si no estás satisfecho con nuestra respuesta, tienes derecho a presentar una reclamación ante la Agencia Española de Protección de Datos (AEPD) en {0}.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>N/D</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>No hemos podido vincular esta cuenta de Google. Si la cuenta, o su dirección, ya pertenece a otra cuenta tuya, añade esa dirección en "Añadir correo" y sigue el enlace que te enviamos para unir las dos.</value>
   </data>
@@ -1441,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limitaciones conocidas</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Revisamos las páginas con una herramienta automática y con teclado, pero todavía no las hemos probado con lectores de pantalla como NVDA o VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>Los mapas de planificación de la ciudad son visuales y no se pueden usar del todo con teclado ni con lector de pantalla. Escríbenos y te ayudaremos con lo que necesites de ellos.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>El contenido que añaden los miembros, como imágenes y descripciones de eventos, puede no tener siempre alternativas de texto.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>El contenido que añaden los humans, como imágenes y descripciones de eventos, puede no tener siempre alternativas de texto.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Algunos pasos ocurren en otros servicios que no controlamos, como el inicio de sesión con Google, los pagos y las tiendas de entradas.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Comentarios</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Si algo en Humans te pone obstáculos, cuéntanoslo:</value></data>

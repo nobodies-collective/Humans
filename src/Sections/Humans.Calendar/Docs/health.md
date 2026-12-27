@@ -81,24 +81,7 @@ each is enforced; a change that removes the enforcement breaks the rule.
 
 | Rule | Enforced by |
 |---|---|
-| Calendar-1 | `CalendarFeedTokenConfiguration.cs#Configure` (the member is the key) |
-| Calendar-2 | `CalendarRepository.GetOrAddFeedTokenAsync` never replaces; `CalendarFeedTokenService.RotateAsync` does |
 | Calendar-3 | `CalendarFeedTokenService.ContributeForUserAsync` exports a flag; `EnsureAsync` and `RotateAsync` audit fixed text |
-| Calendar-4 | `CalendarFeedTokenService.EraseForUserAsync`, `CalendarFeedTokenService.ReassignAsync` |
-| Calendar-5 | `CalendarFeedTokenService.ContributeForIdentityChainAsync` over `CalendarRepository.GetCreatedByAsync`, which looks past the delete filter |
-| Calendar-6 | `CalendarFeedTokenService.ErasureDeclaration` |
-| Calendar-7 | `CalendarService.CanOwnEvents`, asked by `RejectOwningTeamAsync` on create and update |
-| Calendar-8 | `[BindRequired]` on `CalendarEventFormViewModel`; `CalendarEventForm.Resolve` |
-| Calendar-9 | `CalendarEvent.Validate`; `CalendarRecurrenceRules.GetOverrideRefusal` |
-| Calendar-10 | `CalendarOccurrenceExpander.ToInfo` hands out dates, never instants, for an all-day entry |
-| Calendar-11 | `CalendarOccurrenceExpander.ExpandTimedOccurrences` expands in the series' own zone |
-| Calendar-12 | `CalendarRecurrenceRules.IsDateOnlyRecurrence` |
-| Calendar-13 | `CalendarRecurrenceRules.RecurrenceRuleRefusal` |
-| Calendar-14 | the query filters in `CalendarEventConfiguration.cs#Configure` and `CalendarEventExceptionConfiguration.cs#Configure` |
-| Calendar-15 | `CalendarService.IsOccurrenceIdentity` |
-| Calendar-16 | `CalendarOccurrenceExpander.ApplyOverride` |
-| Calendar-17, Calendar-18 | `CalendarService.UpdateEventWithResultAsync` |
-| Calendar-19 | `CalendarOccurrenceExpander.ApplyExceptions` |
 
 Rules a member would not see, but a change could break:
 
@@ -129,7 +112,7 @@ Rules a member would not see, but a change could break:
 ## 6. Deliberately not done
 
 - **A page that lists cancelled occurrences to restore.** A one-off entry covers a date cancelled by
-  mistake. Saving a cancelled occurrence's edit form blank does restore it (Calendar-16), but no page
+  mistake. Saving a cancelled occurrence's edit form blank does restore it, but no page
   links there.
 - **Resource-based authorization on calendar entries.** Open by design; the audit log is the
   control. Not an unfinished gate.
