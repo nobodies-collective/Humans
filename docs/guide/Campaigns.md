@@ -39,7 +39,7 @@ A campaign bundles three things: the **codes** (imported in bulk or generated th
 
 Open your profile at `/Profile/Me` and look for the My Codes section. It lists every campaign grant on your account, with the campaign and the code value. Codes stay visible here even after you have used the one in the email, so if you lose the message, this is where to look.
 
-![TODO: screenshot — My Codes section on `/Profile/Me` showing a campaign grant with its title and code value]
+![The My Codes card on your profile, showing the campaign, your code and when it was assigned](img/campaigns-my-codes.png)
 
 ### Receive a campaign email
 

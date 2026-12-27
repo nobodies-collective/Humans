@@ -137,8 +137,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             .Select(r => r.RoleName).Should().Equal(RoleNames.Board);
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RoleAssigned, nameof(User), userId,
-            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)),
-            assignerId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -160,8 +159,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             .Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RoleRevoked, nameof(User), userId,
-            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)),
-            revokerId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains(RoleNames.Board, StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -611,7 +609,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         AuthDb.SystemRolePermissions.AsNoTracking().Select(p => p.PermissionKey).Should().Equal("EarlyEntry.View");
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionAdded, "SystemRole", Guid.Empty,
-            "'EarlyEntry.View' added to system role 'TeamsAdmin'", adminId);
+            "'EarlyEntry.View' added to system role 'TeamsAdmin'");
         var holding = (await _rowCache.GetHoldingsAsync()).Should().ContainSingle().Subject;
         holding.UserId.Should().Be(holderId);
         holding.Owner.Should().BeNull();
@@ -630,7 +628,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         AuthDb.SystemRolePermissions.AsNoTracking().Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(
             AuthAuditActions.RolePermissionRemoved, "SystemRole", Guid.Empty,
-            "'EarlyEntry.View' removed from system role 'TeamsAdmin'", adminId);
+            "'EarlyEntry.View' removed from system role 'TeamsAdmin'");
         (await _rowCache.GetHoldingsAsync()).Should().BeEmpty();
     }
 

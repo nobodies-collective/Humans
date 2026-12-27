@@ -160,7 +160,7 @@ public sealed class ProgramViewTests
     [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
-    public async Task ProgramGrants_ActionForms_OnlyInManagersPopup(bool canManage)
+    public async Task ProgramPage_ActionForms_OnlyInManagersDialogs(bool canManage)
     {
         using var culture = new CultureScope("en");
         var now = Instant.FromUtc(2027, 3, 1, 12, 0);
@@ -184,8 +184,9 @@ public sealed class ProgramViewTests
         var rows = Regex.Matches(html, "<tr\\b[^>]*data-href=\"#(?<id>[^\"]+)\"[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.NonBacktracking);
         rows.Select(r => r.Groups["id"].Value).Should().Equal($"grant-{application.Id}", $"grant-{open.Id}", $"grant-{consumed.Id}");
         rows.Should().NotContain(r => r.Value.Contains("<form", StringComparison.Ordinal));
-        html.Split("class=\"modal fade\"")[1..].Select(popup => Regex.Count(popup, "<form\\b", RegexOptions.NonBacktracking))
-            .Should().Equal(canManage ? [2, 2, 0] : [0, 0, 0]);
+        Regex.Count(html, "class=\"modal-footer", RegexOptions.NonBacktracking).Should().Be(canManage ? 5 : 0);
+        html.Split("class=\"modal fade record-dialog\"").Select(part => Regex.Count(part, "<form\\b", RegexOptions.NonBacktracking))
+            .Should().Equal(canManage ? [0, 1, 2, 2, 0] : [0, 0, 0, 0]);
     }
 
     private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin")

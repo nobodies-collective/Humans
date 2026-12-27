@@ -47,7 +47,7 @@ public sealed class WorkgroupGoogleGroupTests : WorkgroupsTestHarness
         await using var db = OpenContext();
         (await db.Workgroups.SingleAsync()).GoogleGroupPrefix.Should().Be("wg-finance");
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupGoogleGroupSet, Arg.Any<string>(),
-            group.Id, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            group.Id, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         await GoogleGroupSync.Received(1).RequestSyncAsync("wg-finance@nobodies.team", Arg.Any<CancellationToken>(),
             Arg.Any<GoogleSyncSource>());
     }

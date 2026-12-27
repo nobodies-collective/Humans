@@ -82,7 +82,7 @@ The layout matches.
 - **Weekly aggregates count unique humans**, never a sum of days: the cohort is a dictionary keyed
   by user id before any total is taken
   (`src/Sections/Humans.Cantina/Services/CantinaRosterService.cs:105`).
-- **A member counts as answered only with a non-empty preference** (`DietaryProfileInfo.HasPreference`,
+- **A member counts as answered only with one of the offered preferences** (`DietaryProfileInfo.HasPreference`,
   `src/Sections/Humans.Cantina/Contracts/ICantinaService.cs:27`). A member who declined counts as
   unanswered on the roster.
 - **`MedicalConditions` is never read, never mapped, never rendered** by any viewer role. The
@@ -93,7 +93,7 @@ The layout matches.
   (`src/Sections/Humans.Cantina/Services/CantinaRosterService.cs:51`).
 - **A dietary write is the member's own.** The form takes the user from the principal
   (`src/Sections/Humans.Cantina/Controllers/CantinaProfileController.cs:70`), unknown chips are
-  dropped and "Other" without its text is refused
+  dropped, an unknown preference is refused and "Other" without its text is refused
   (`src/Sections/Humans.Cantina/Services/DietaryProfileService.cs:51`). A save clears the decline;
   a decline clears every food field.
 - **A saved row always beats the legacy fallback**, even an emptied one: a cleared answer never
@@ -108,13 +108,6 @@ The layout matches.
 
 ## 5. Seams
 
-- **Unknown dietary values have no defined home.** The breakdown buckets the four canonical
-  preferences and an "Unanswered" pseudo-bucket; a stored value outside that set is counted as
-  answered but lands in no bucket, so the breakdown sums to less than the on-site total whenever
-  one exists. `DietaryPreference` is free text on write (kept so legacy values stay readable),
-  so the fix is a value-model change, not a count fix. Decided on
-  nobodies-collective/Humans#1113 together with an "Other" preference and write validation; not
-  built.
 - **The `VolunteerEventProfile` dietary columns in Shifts are kept only until a prod-verified
   drop.** When they go, every doc that still names them (and this section's freshness
   triggers) is re-checked in the same pass.

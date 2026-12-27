@@ -691,9 +691,9 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         }
         else
         {
-            _innerTeamService.SetMemberRoleAsync(team.Id, user.Id, TeamMemberRole.Coordinator, user.Id)
+            _innerTeamService.SetMemberRoleAsync(team.Id, user.Id, TeamMemberRole.Coordinator)
                 .Returns(_ => PersistThenFailAsync());
-            write = () => _service.SetMemberRoleAsync(team.Id, user.Id, TeamMemberRole.Coordinator, user.Id);
+            write = () => _service.SetMemberRoleAsync(team.Id, user.Id, TeamMemberRole.Coordinator);
         }
 
         (await write.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);

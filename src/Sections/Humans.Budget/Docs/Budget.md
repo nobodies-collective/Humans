@@ -98,7 +98,6 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 | Public interface | For |
 |---|---|
 | `IBudgetService` | Reading years and categories (Expenses, Finance, Store, Backdoor) |
-| `IBudgetDemoSeeder` | Sample budget on test hosts (Development) |
 
 What the code does on purpose, and a change could easily break:
 

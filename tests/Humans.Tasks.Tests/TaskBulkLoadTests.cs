@@ -63,10 +63,10 @@ public sealed class TaskBulkLoadTests
         await LoadAsync(Item("a"), Item("b", dependsOn: "a"), Item("c", dependsOn: ["a", "b"]));
 
         await _kit.Audit.Received(3).LogAsync(
-            TasksAuditActions.TaskCreated, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(), _kit.Actor,
+            TasksAuditActions.TaskCreated, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
         await _kit.Audit.Received(3).LogAsync(
-            TasksAuditActions.TaskDependencyAdded, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(), _kit.Actor,
+            TasksAuditActions.TaskDependencyAdded, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -79,8 +79,7 @@ public sealed class TaskBulkLoadTests
         result.Created.Should().BeFalse();
         result.Tasks.Should().BeEmpty();
         (await StoredAsync()).Should().BeEmpty();
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -125,8 +124,7 @@ public sealed class TaskBulkLoadTests
         result.Created.Should().BeFalse();
         result.Tasks.Should().HaveCount(2).And.OnlyContain(t => t.Id == null);
         (await StoredAsync()).Should().BeEmpty();
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

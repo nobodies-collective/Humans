@@ -96,7 +96,7 @@ The most common defect here is a change that works on the path you tested and is
 - **Migrations.** Schema changes get an EF-generated migration in that section's own context ([`no-hand-edited-migrations`](memory/architecture/no-hand-edited-migrations.md)).
 - **Navigation.** A feature nobody can find is a dead end: the page needs a link that reaches it and a way back out.
 - **The look.** Any new or changed screen gets asked "is this ugly, and how could it look better?" twice: before building, over two or three sketched layouts (`design-page` skill), and on its screenshots, by a reviewer who did not build it (`screen-review` skill, desktop and phone; desktop only for the admin shell). Ugly means redraw, not patch. A good-looking screen outranks a few saved lines; the fix for an ugly shared piece is to improve it or add one, built once, never a pasted block ([`DESIGN.md`](docs/design/DESIGN.md#the-look)). Then the page passes [`screen-rules.md`](docs/design/screen-rules.md). A PR carries at most six screenshots, each of something it changed.
-- **Demo data.** New data or a new state the UI shows goes into [`tests/Humans.DemoData`](tests/Humans.DemoData/README.md), or the section's demo story while its area hasn't moved there ([`every-data-section-has-a-demo-story`](memory/architecture/every-data-section-has-a-demo-story.md)).
+- **Demo data.** New data or a new state the UI shows goes into [`tests/Humans.DemoData`](tests/Humans.DemoData/README.md), never into the app ([`demo-data-in-its-own-project`](memory/architecture/demo-data-in-its-own-project.md)).
 - **Tests.** Under the section's own test project (`tests/Humans.<Section>.Tests`), covering the invariant you changed — not a screenshot of the happy path.
 
 ## Designing

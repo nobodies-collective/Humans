@@ -73,7 +73,7 @@ public class CalendarServiceAuditTests
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarEventCreated, CalendarAuditSubjectTypes.CalendarEvent, result.Event!.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             teamId, CalendarAuditSubjectTypes.Team);
     }
 
@@ -108,7 +108,7 @@ public class CalendarServiceAuditTests
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarEventUpdated, CalendarAuditSubjectTypes.CalendarEvent, id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             newTeamId, CalendarAuditSubjectTypes.Team);
     }
 
@@ -126,7 +126,7 @@ public class CalendarServiceAuditTests
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarEventDeleted, CalendarAuditSubjectTypes.CalendarEvent, id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             teamId, CalendarAuditSubjectTypes.Team);
     }
 
@@ -139,9 +139,7 @@ public class CalendarServiceAuditTests
         await CreateSut().DeleteEventAsync(
             Guid.NewGuid());
 
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -163,7 +161,7 @@ public class CalendarServiceAuditTests
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceCancelled, CalendarAuditSubjectTypes.CalendarEvent, eventId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>(), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
     }
 
     [HumansFact]
@@ -188,7 +186,7 @@ public class CalendarServiceAuditTests
 
         await _audit.Received(1).LogAsync(
             CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>(), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
     }
 
     [HumansTheory]
@@ -217,6 +215,6 @@ public class CalendarServiceAuditTests
         saved.Should().BeTrue();
         await _audit.Received(entries).LogAsync(
             CalendarAuditActions.CalendarOccurrenceOverridden, CalendarAuditSubjectTypes.CalendarEvent, eventId,
-            Arg.Is<string>(d => d.StartsWith("Restored to the series", StringComparison.Ordinal)), actor);
+            Arg.Is<string>(d => d.StartsWith("Restored to the series", StringComparison.Ordinal)), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
     }
 }

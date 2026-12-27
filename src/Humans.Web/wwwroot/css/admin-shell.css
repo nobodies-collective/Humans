@@ -249,6 +249,11 @@ body.admin-shell .admin-page input.form-control[type="number"] {
     width: 9rem;
 }
 
+/* A <record-dialog> has a width of its own, so a text field fills it. */
+body.admin-shell .admin-page .record-dialog input.form-control[type="text"] {
+    width: 100%;
+}
+
 /* A lone percent column (col-lg-8 around a form) would take its share of the content's own width
    and squeeze it, so it fills the row instead. */
 body.admin-shell .admin-page .row > [class*="col-"]:only-child:not([class*="-auto"]) {

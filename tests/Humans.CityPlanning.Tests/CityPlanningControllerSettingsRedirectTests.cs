@@ -57,33 +57,9 @@ public sealed class CityPlanningControllerSettingsRedirectTests : CityPlanningTe
     }
 
     [HumansFact]
-    public async Task OpenPlacement_RedirectsToTheSettingsPageCityPlanningTab()
-    {
-        var result = await _controller.OpenPlacement();
-
-        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
-    }
-
-    [HumansFact]
-    public async Task ClosePlacement_RedirectsToTheSettingsPageCityPlanningTab()
-    {
-        var result = await _controller.ClosePlacement();
-
-        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
-    }
-
-    [HumansFact]
-    public async Task FollowPlacementSchedule_Done_RedirectsToSettingsTab()
-    {
-        var result = await _controller.FollowPlacementSchedule();
-
-        result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
-    }
-
-    [HumansFact]
     public async Task UpdatePlacementSchedule_Done_RedirectsToSettingsTab()
     {
-        var result = await _controller.UpdatePlacementSchedule(-30, -10, -5);
+        var result = await _controller.UpdatePlacementSchedule(-30, -10, -5, null);
 
         result.Should().BeOfType<RedirectResult>().Which.Url.Should().Be("/Settings#city-planning");
     }

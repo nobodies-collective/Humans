@@ -111,7 +111,7 @@
   <data name="Budget_CategoryEditable" xml:space="preserve"><value>Editable</value></data>
   <data name="Budget_CategoryReadOnly" xml:space="preserve"><value>Només lectura</value></data>
   <data name="Budget_VatGuidanceIntro" xml:space="preserve"><value>Tots els imports d'aquesta pàgina inclouen IVA.</value></data>
-  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Introdueix l'import brut que realment pagaràs o rebràs, IVA inclòs.</value></data>
+  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Introdueix l'import total que pagaràs o rebràs, amb un menys per a les despeses (-500).</value></data>
   <data name="Budget_VatGuidanceWarning" xml:space="preserve"><value>No restis l'IVA.</value></data>
   <data name="Budget_VatGuidanceRate" xml:space="preserve"><value>El camp «IVA %» només registra el tipus per desglossar la part d'IVA a les projeccions; no afegeix IVA a l'import introduït.</value></data>
   <data name="Budget_IncludingVat" xml:space="preserve"><value>(incl. IVA)</value></data>

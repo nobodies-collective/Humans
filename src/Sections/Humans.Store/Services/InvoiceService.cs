@@ -34,7 +34,7 @@ internal sealed class InvoiceService(
     {
         var actorUserId = storeCaller.RequireUserId();
         var result = await IssueInvoiceCoreAsync(orderId, actorUserId, ct);
-        if (result.Succeeded) await BookCoreAsync(orderId, actorUserId, CancellationToken.None);
+        if (result.Succeeded) await BookCoreAsync(orderId, CancellationToken.None);
         return result;
     }
 
@@ -64,11 +64,11 @@ internal sealed class InvoiceService(
     [ExternalWrite]
     public async Task<AdminMutationResult> ResendInvoiceAsync(Guid orderId)
     {
-        var actorUserId = await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, CancellationToken.None);
+        await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, CancellationToken.None);
         var order = await repo.GetOrderByIdAsync(orderId, CancellationToken.None);
         var invoice = await GetInvoiceAsync(orderId, CancellationToken.None);
         if (order is null || invoice is null) return AdminMutationResult.Refused("This order has no invoice yet.");
-        return await SendAsync(order, invoice, actorUserId, CancellationToken.None);
+        return await SendAsync(order, invoice, CancellationToken.None);
     }
 
     /// <summary>The invoice's PDF, rendered by Holded on request; Humans keeps no copy.</summary>
@@ -348,7 +348,7 @@ internal sealed class InvoiceService(
 
         await audit.LogAsync(
             StoreAuditActions.StoreInvoiceIssued, StoreAuditSubjectTypes.Invoice, invoice.Id,
-            auditDetail, actorUserId,
+            auditDetail,
             order.Id, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
@@ -473,11 +473,11 @@ internal sealed class InvoiceService(
     [ExternalWrite]
     public async Task<InvoiceBookingState> BookAsync(Guid orderId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, ct);
-        return await BookCoreAsync(orderId, actorUserId, ct);
+        await RequireAsync(orderId, OrderOperationRequirement.RecordFinancePayment, ct);
+        return await BookCoreAsync(orderId, ct);
     }
 
-    private async Task<InvoiceBookingState> BookCoreAsync(Guid orderId, Guid actorUserId, CancellationToken ct)
+    private async Task<InvoiceBookingState> BookCoreAsync(Guid orderId, CancellationToken ct)
     {
         var order = await repo.GetOrderWithLinesAsync(orderId, ct);
         var invoice = order?.IssuedInvoiceId is null ? null
@@ -493,14 +493,14 @@ internal sealed class InvoiceService(
         try
         {
             var (state, note) = await RunAsync(order, invoice, posted, ct);
-            return await FinishAsync(order, invoice, state, note, posted, actorUserId);
+            return await FinishAsync(order, invoice, state, note, posted);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || posted.Count > 0)
         {
             // Whatever failed, what was already posted is recorded and audited.
             logger.LogWarning(ex, "Store invoice booking for order {OrderId} stopped", orderId);
             return await FinishAsync(order, invoice, InvoiceBookingState.Stopped,
-                $"A booking step failed: {ex.Message}", posted, actorUserId);
+                $"A booking step failed: {ex.Message}", posted);
         }
     }
 
@@ -737,8 +737,7 @@ internal sealed class InvoiceService(
         paymentRef.StartsWith("unconfirmed:", StringComparison.Ordinal);
 
     private async Task<InvoiceBookingState> FinishAsync(
-        Order order, Invoice invoice, InvoiceBookingState state, string? note, IReadOnlyList<string> posted,
-        Guid actorUserId)
+        Order order, Invoice invoice, InvoiceBookingState state, string? note, IReadOnlyList<string> posted)
     {
         if (state == InvoiceBookingState.Stopped && posted.Count > 0)
         {
@@ -754,17 +753,16 @@ internal sealed class InvoiceService(
                 StoreAuditActions.StoreInvoiceBooked, StoreAuditSubjectTypes.Invoice, invoice.Id,
                 $"Booking of invoice {invoice.HoldedDocNumber}: {state}"
                     + (note is null ? string.Empty : $" — {note}")
-                    + (posted.Count == 0 ? " (nothing posted)" : $". Posted: {string.Join("; ", posted)}"),
-                actorUserId, order.Id, StoreAuditSubjectTypes.Order);
+                    + (posted.Count == 0 ? " (nothing posted)" : $". Posted: {string.Join("; ", posted)}"), order.Id, StoreAuditSubjectTypes.Order);
 
         if (state == InvoiceBookingState.Booked && invoice.SentAt is null)
-            await SendAsync(order, invoice, actorUserId, CancellationToken.None);
+            await SendAsync(order, invoice, CancellationToken.None);
         return state;
     }
 
     /// <summary>Holded emails the invoice to the order's counterparty email, else to its contact's addresses. A receipt
     /// with neither can't be sent.</summary>
-    public async Task<AdminMutationResult> SendAsync(Order order, Invoice invoice, Guid actorUserId, CancellationToken ct)
+    public async Task<AdminMutationResult> SendAsync(Order order, Invoice invoice, CancellationToken ct)
     {
         var kind = DocumentKind(invoice);
         var email = string.IsNullOrWhiteSpace(order.CounterpartyEmail) ? null : order.CounterpartyEmail.Trim();
@@ -785,8 +783,7 @@ internal sealed class InvoiceService(
         await repo.SaveInvoiceBookingAsync(invoice, CancellationToken.None);
         await audit.LogAsync(
             StoreAuditActions.StoreInvoiceSent, StoreAuditSubjectTypes.Invoice, invoice.Id,
-            $"Sent invoice {invoice.HoldedDocNumber} to {email ?? "the invoice contact's email"}",
-            actorUserId, order.Id, StoreAuditSubjectTypes.Order);
+            $"Sent invoice {invoice.HoldedDocNumber} to {email ?? "the invoice contact's email"}", order.Id, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
 

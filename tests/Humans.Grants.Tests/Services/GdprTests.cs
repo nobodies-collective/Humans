@@ -215,6 +215,6 @@ public sealed class GdprTests : GrantsTestHarness
         revoked.RevokedAt.Should().NotBeNull();
         revoked.RevokedByUserId.Should().Be(actor);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantRevoked, GrantsAuditSubjectTypes.Grant, duplicate.Id,
-            Arg.Any<string>(), actor, to, AuditSubjectTypes.User);
+            Arg.Any<string>(), to, AuditSubjectTypes.User);
     }
 }

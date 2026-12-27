@@ -32,8 +32,9 @@ mechanical:
       that are referenced only from anything under tests/).
 
       Open src/Humans.Web/Views/About/Index.cshtml. Find the package list
-      section ("The Ingredients" and any package cards below it). Update
-      version numbers in place. Add new packages following the existing
+      section ("The Ingredients" and any package cards below it). Versions
+      are read from Directory.Packages.props, so never write one. Add new
+      packages following the existing
       card structure with a one-line description (carry over any existing
       description for packages already in the file). Remove cards for
       packages no longer referenced.

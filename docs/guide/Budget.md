@@ -25,7 +25,7 @@ Allocations live on the category; line items are the free-text breakdown. Positi
 
 Only one Budget Year can be **Active** at a time. Years progress **Draft -> Active -> Closed**. Archived years are hidden from non-admin views.
 
-![TODO: screenshot — the budget index accordion: year selector, groups, categories with budget vs actual, and inline line items]
+![The budget page for the year: totals at the top, then each group with its categories, showing what is allocated, planned and still available](img/budget-year.png)
 
 ## Key pages at a glance
 

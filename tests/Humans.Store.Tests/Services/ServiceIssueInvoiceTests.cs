@@ -259,7 +259,7 @@ public class ServiceIssueInvoiceTests
         savedInvoice.Should().NotBeNull();
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreInvoiceIssued, StoreAuditSubjectTypes.Invoice, savedInvoice!.Id,
-            Arg.Any<string>(), _actor,
+            Arg.Any<string>(),
             order.Id, StoreAuditSubjectTypes.Order);
     }
 
@@ -991,8 +991,7 @@ public class ServiceIssueInvoiceTests
         await _holded.DidNotReceiveWithAnyArgs().ApproveSalesDocumentAsync(default, default!);
         await _repo.DidNotReceive().SaveIssuedInvoiceAsync(Arg.Any<Invoice>(), Arg.Any<Order>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(
-            StoreAuditActions.StoreInvoiceIssued, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+            StoreAuditActions.StoreInvoiceIssued, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]

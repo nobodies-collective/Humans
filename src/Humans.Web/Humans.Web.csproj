@@ -7,6 +7,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\Directory.Packages.props" LogicalName="Directory.Packages.props" Link="Directory.Packages.props" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Sections\Humans.Budget\Humans.Budget.csproj" />
     <ProjectReference Include="..\Sections\Humans.CityPlanning.Contracts\Humans.CityPlanning.Contracts.csproj" />

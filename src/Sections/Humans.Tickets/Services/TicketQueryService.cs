@@ -176,25 +176,25 @@ internal sealed class TicketQueryService(
 
     public async Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var rows = await ticketRepository.GetAttendeeExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketAttendeesExported, "Tickets", Guid.Empty,
-            $"Attendee list exported: {rows.Count} rows", actorUserId);
+            $"Attendee list exported: {rows.Count} rows");
         return [.. rows];
     }
 
     public async Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var rows = await ticketRepository.GetOrderExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOrdersExported, "Tickets", Guid.Empty,
-            $"Order list exported: {rows.Count} rows", actorUserId);
+            $"Order list exported: {rows.Count} rows");
         return [.. rows];
     }
 
     public async Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
+        await ticketsCaller.RequireAdminAsync(ct);
         var orders = (await ticketRepository.GetOrderExportDataAsync(ct))
             .Where(o => string.Equals(o.PaymentStatus, nameof(TicketPaymentStatus.Paid), StringComparison.Ordinal));
 
@@ -227,8 +227,7 @@ internal sealed class TicketQueryService(
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
             "Tickets", Guid.Empty,
-            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"),
-            actorUserId: actorUserId);
+            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"));
 
         return rows;
     }
@@ -280,7 +279,7 @@ internal sealed class TicketQueryService(
             [TicketAttendeeMatches] = SalesRecordRetention,
             [TicketTransfers] =
                 "Partially retained: that a ticket changed hands, when and between which tombstoned ids stays with " +
-                "the sales record it corrects. The reason, the receiver's name and email and the admin's notes are cleared.",
+                "the sales record it corrects. The reason and the receiver's name and email are cleared.",
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
@@ -577,10 +576,10 @@ internal sealed class TicketQueryService(
 
     public async Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         await ticketRepository.SetPostEventHoldDaysAsync(days, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
-            $"Set the post-event hold to {days} day(s).", actorUserId);
+            $"Set the post-event hold to {days} day(s).");
     }
 
     public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now,
@@ -954,7 +953,7 @@ internal sealed class TicketQueryService(
             Status = a.Status.ToString(),
         }).ToList());
 
-        // Each side sees its own details only: not who the other was, and not the admin's notes on both.
+        // Each side sees its own details only: not who the other was.
         var transfers = await ticketTransferRepository.GetForUserAsync(userId, ct);
         var transfersSlice = new UserDataSlice(TicketTransfers, transfers.OrderBy(t => t.RequestedAt).Select(t => new
         {

@@ -44,7 +44,7 @@ internal sealed class ComposerSelfSendService(
         {
             await audit.LogAsync(
                 EmailAuditActions.EmailComposerSelfTestSent, AuditSubjectTypes.User, userId,
-                "Sent an email composer test message to themselves", userId);
+                "Sent an email composer test message to themselves");
         }
         catch (Exception ex)
         {

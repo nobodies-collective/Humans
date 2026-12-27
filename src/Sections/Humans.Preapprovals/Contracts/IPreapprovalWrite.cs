@@ -23,7 +23,7 @@ public interface IPreapprovalWrite : IApplicationService
     Task<PreapprovalWriteResult> ReleaseAsync(Guid grantId, Guid expenseReportId, Guid actorUserId, CancellationToken ct, Action<Func<CancellationToken, Task>> afterCommit);
 
     /// <summary>Claimed → Consumed when the holding report is approved. Terminal; the amount and report id are kept.</summary>
-    Task<PreapprovalWriteResult> ConsumeAsync(Guid grantId, Guid expenseReportId, Guid actorUserId, CancellationToken ct, Action<Func<CancellationToken, Task>> afterCommit);
+    Task<PreapprovalWriteResult> ConsumeAsync(Guid grantId, Guid expenseReportId, CancellationToken ct, Action<Func<CancellationToken, Task>> afterCommit);
 }
 
 /// <summary>A refusal leaves the grant unchanged. A successful claim carries the grant as booked: its cap, account and

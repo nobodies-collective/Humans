@@ -16,6 +16,7 @@ internal sealed class DietaryProfileConfiguration : IEntityTypeConfiguration<Die
 
         // Same column shapes as the profiles columns this replaces, so the copy is lossless.
         b.Property(x => x.DietaryPreference).HasMaxLength(200);
+        b.Property(x => x.DietaryPreferenceOtherText).HasMaxLength(500);
         b.Property(x => x.AllergyOtherText).HasMaxLength(500);
         b.Property(x => x.IntoleranceOtherText).HasMaxLength(500);
         b.Property(x => x.UpdatedAt).IsRequired();

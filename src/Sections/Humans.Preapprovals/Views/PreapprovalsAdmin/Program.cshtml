@@ -4,12 +4,13 @@
     ViewData["Title"] = p.Name;
     var fixedKind = p.Kind == ProgramKind.FixedPerPerson;
     var canCommit = p.Status == ProgramStatus.Open && !p.DeadlinePassed(Model.Today);
+    var canIssue = canCommit && Model.CanManage;
 
     @* Shrunk to the name, so a click beside it opens the grant like the rest of the row. *@
     Func<GrantInfo, IHtmlContent> whoCell =
         @<div class="d-inline-flex"><vc:human user-id="@item.BeneficiaryUserId" layout="AvatarName" size="28" /></div>;
     Func<GrantInfo, IHtmlContent> forCell =
-        @<a href="#grant-@item.Id" class="d-inline-block align-middle text-truncate mw-540">@(item.Label ?? item.ApplicationNote ?? p.Name)</a>;
+        @<a href="#grant-@item.Id" class="d-inline-block align-middle text-truncate mw-540">@(item.Label ?? item.ApplicationNote ?? p.Name)<span class="visually-hidden">: <vc:human user-id="@item.BeneficiaryUserId" link="InsideControl" /></span></a>;
     Func<GrantInfo, IHtmlContent> statusCell = @<text>
         <status-badge value="@item.Status" />
         @if (item.DeadlinePassed(Model.Today))
@@ -45,6 +46,10 @@
     @if (Model.CanAdminister)
     {
         <a asp-action="Edit" asp-route-programId="@p.Id" class="btn btn-outline-secondary"><i class="fa-solid fa-pen me-1"></i>Edit program</a>
+    }
+    @if (canIssue)
+    {
+        <a href="#issue" class="btn btn-primary">Issue a pre-approval</a>
     }
 </page-header>
 
@@ -92,63 +97,7 @@
     <p>@p.Description</p>
 }
 
-@if (canCommit && Model.CanManage)
-{
-    <div class="row g-3 mb-4">
-        <div class="col-lg-6">
-            <div class="card h-100 mb-0">
-                <div class="card-body">
-                    <h2 class="h5 card-title">Issue a pre-approval</h2>
-                    <form method="post" asp-action="Issue" asp-route-programId="@p.Id" class="d-flex flex-wrap align-items-end gap-3">
-                        <div>
-                            <label for="human-search-issue" class="form-label">Person</label>
-                            <vc:human-search field-name="userId" scope="Name" placeholder="Search by name" instance-key="issue" />
-                        </div>
-                        @if (!fixedKind)
-                        {
-                            <div>
-                                <label for="issue-amount" class="form-label">Amount</label>
-                                <input type="hidden" name="__Invariant" value="amount" />
-                                <div class="input-group">
-                                    <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control" required />
-                                    <span class="input-group-text">€</span>
-                                </div>
-                            </div>
-                        }
-                        <div>
-                            <label for="issue-label" class="form-label">Label (optional)</label>
-                            <input type="text" id="issue-label" name="label" class="form-control" maxlength="200" placeholder="e.g. the project" />
-                        </div>
-                        <button type="submit" class="btn btn-primary">Issue @(fixedKind ? p.PerPersonAmount!.Value.ToEuro() : "")</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-        @if (fixedKind)
-        {
-            <div class="col-lg-6">
-                <div class="card h-100 mb-0">
-                    <div class="card-body">
-                        <h2 class="h5 card-title">Issue to many</h2>
-                        <p class="small text-muted">Add people one at a time, then issue @p.PerPersonAmount!.Value.ToEuro() to each. All or nothing.</p>
-                        <div class="d-flex align-items-end gap-2 mb-3">
-                            <div>
-                                <label for="human-search-many" class="form-label">Person</label>
-                                <vc:human-search field-name="pendingUserId" scope="Name" placeholder="Search by name" instance-key="many" />
-                            </div>
-                            <button type="button" class="btn btn-outline-primary" id="pre-add-many">@SharedLocalizer["Common_Add"]</button>
-                        </div>
-                        <form method="post" asp-action="IssueMany" asp-route-programId="@p.Id" id="pre-many-form">
-                            <ul class="list-group mb-2" id="pre-many-list"></ul>
-                            <button type="submit" class="btn btn-primary" id="pre-many-submit" disabled>Issue to <span id="pre-many-count">0</span> people</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-}
-else if (!canCommit)
+@if (!canCommit)
 {
     <div class="alert alert-secondary" role="status">Closed or past its claim deadline: nothing more can be issued or approved. Existing grants stay as they are.</div>
 }
@@ -180,6 +129,53 @@ else
     <partial name="_Table" model="grantsTable" />
 }
 
+@if (canIssue)
+{
+    <record-dialog id="issue" title="Issue a pre-approval">
+        @if (fixedKind)
+        {
+            <record-dialog-subtitle><span class="text-muted">@p.PerPersonAmount!.Value.ToEuro() each</span></record-dialog-subtitle>
+        }
+        <form method="post" asp-action="@(fixedKind ? "IssueMany" : "Issue")" asp-route-programId="@p.Id">
+            @if (fixedKind)
+            {
+                <label for="human-search-many" class="form-label">People</label>
+                <div class="d-flex gap-2 mb-2">
+                    <vc:human-search field-name="pendingUserId" scope="Name" placeholder="Search by name" instance-key="many" />
+                    <button type="button" class="btn btn-outline-primary" id="pre-add-many">@SharedLocalizer["Common_Add"]</button>
+                </div>
+                <ul class="list-group mb-3" id="pre-many-list"></ul>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label for="human-search-issue" class="form-label">Person</label>
+                    <vc:human-search field-name="userId" scope="Name" placeholder="Search by name" instance-key="issue" />
+                </div>
+                <div class="mb-3">
+                    <label for="issue-amount" class="form-label">Amount</label>
+                    <input type="hidden" name="__Invariant" value="amount" />
+                    <div class="input-group mw-240">
+                        <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control" required />
+                        <span class="input-group-text">€</span>
+                    </div>
+                </div>
+            }
+            <label for="issue-label" class="form-label">Label (optional)</label>
+            <input type="text" id="issue-label" name="label" class="form-control" maxlength="200" placeholder="e.g. the project" />
+            <record-dialog-footer>
+                @if (fixedKind)
+                {
+                    <button type="submit" class="btn btn-primary" id="pre-many-submit" disabled><span>Issue <span id="pre-many-count">0</span> × @p.PerPersonAmount!.Value.ToEuro()</span></button>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn-primary">Issue</button>
+                }
+            </record-dialog-footer>
+        </form>
+    </record-dialog>
+}
 @foreach (var grant in p.Grants)
 {
     <partial name="_Grant" model="(Model, grant)" />
@@ -197,23 +193,6 @@ else
             });
         });
     }
-
-    // A grant's rows link to its popup's id, so its address opens it too.
-    function openGrant() {
-        var popup = location.hash.startsWith('#grant-') && document.getElementById(location.hash.slice(1));
-        if (popup) bootstrap.Modal.getOrCreateInstance(popup).show();
-    }
-    window.addEventListener('hashchange', openGrant);
-    openGrant();
-    document.addEventListener('hidden.bs.modal', function (event) {
-        if ('#' + event.target.id !== location.hash) return;
-        history.replaceState(null, '', location.pathname + location.search);
-        event.target.querySelector('.show [data-grant-back]')?.click();
-    });
-    // The button that switches the popup's form is hidden with the old one, and Escape needs focus inside.
-    document.addEventListener('shown.bs.collapse', function (event) {
-        event.target.closest('.modal.show')?.querySelector('form.show').querySelector('textarea, input:not([type=hidden]), [type=submit]').focus();
-    });
 })();
 </script>
 <script>

@@ -1,6 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Governance.Services.Demo;
-using Microsoft.Extensions.Options;
 using Humans.Base.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
@@ -25,6 +22,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.Tests.Infrastructure;
+using Humans.Audit.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -65,46 +63,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     private readonly AssemblyVoteServiceFixture _fx = new();
 
     public void Dispose() => _fx.Dispose();
-
-    [HumansTheory]
-    [InlineData("Secretary", 1)]
-    [InlineData("Vocal", 2)]
-    public async Task DemoElection_EditForm_SelectsCanonicalRole(string role, int seats)
-    {
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(Guid.NewGuid());
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-            Task.FromResult<IReadOnlyDictionary<string, Guid>>(made.Where(p => p.Key.StartsWith(call.Arg<string>(), StringComparison.Ordinal))
-                .ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal)));
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct)) return existing;
-            return made[key] = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(Guid.NewGuid(), ct);
-        });
-        var story = new GovernanceDemoStory(_fx.Service, null!, FixedOrgTimeZone.Madrid, _fx.Clock);
-        _fx.Caller.Context.AsSystem("demo");
-        await story.TellAsync(world, CancellationToken.None);
-        _fx.AsBoard();
-        var localizer = new StringLocalizer<GovernanceResource>(new ResourceManagerStringLocalizerFactory(
-            Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
-        var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
-            localizer, NullLogger<GovernanceVotesAdminController>.Instance);
-        var id = made["governance:item:" + (seats == 1 ? "secretary" : "vocales")];
-
-        var view = (ViewResult)await controller.Edit(id);
-        var model = (AssemblyVoteDraftFormViewModel)view.Model!;
-
-        model.Role.Should().Be(role);
-        model.Seats.Should().Be(seats);
-        model.Title.Keys.Should().BeEquivalentTo(CultureCatalog.SupportedCultureCodes);
-        _fx.Email.ReceivedCalls().Should().BeEmpty();
-        _fx.Notifications.ReceivedCalls().Should().BeEmpty();
-    }
 
     [HumansFact]
     public async Task VoteList_AppliesItsDisplayOrder()
@@ -304,12 +262,10 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyBallotChanged,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -341,8 +297,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         await _fx.Audit.Received().LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => !d.Contains("Yes", StringComparison.Ordinal)),
-            userId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => !d.Contains("Yes", StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -359,8 +314,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         // permanent join from an erased person to the row holding their choice.
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyBallotCast,
-            "AssemblyVote", vote.Id, Arg.Any<string>(), userId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            "AssemblyVote", vote.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -584,7 +538,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-            Arg.Any<string>(), adminId);
+            Arg.Any<string>(), AssemblyVoteService.LapseJobName, adminId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1269,7 +1223,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             "AssemblyVote",
             vote.Id,
             Arg.Is<string>(d => d.Contains(source.ToString(), StringComparison.Ordinal)),
-            actor,
             vote.Id,
             "AssemblyVote");
     }
@@ -1453,8 +1406,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVoteCancelled, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => string.Equals(d, expectedDescription, StringComparison.Ordinal)), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => string.Equals(d, expectedDescription, StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -1845,7 +1797,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         (await _fx.AsMember(survivor).CastBallotAsync(vote.Id, AssemblyBallotChoice.No, null)).Should().Be(BallotSubmissionOutcome.Recorded);
         await _fx.Audit.Received(1).LogAsync(GovernanceAuditActions.AssemblyBallotChanged,
-            Arg.Any<string>(), vote.Id, Arg.Any<string>(), survivor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), vote.Id, Arg.Any<string>());
         await _fx.NotificationResolve.Received(1).ResolveBySourceAsync(survivor,
             GovernanceNotificationSources.AssemblyVoteOpened, CancellationToken.None, vote.Id.ToString());
 

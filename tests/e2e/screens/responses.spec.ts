@@ -1,72 +1,65 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Browser } from '@playwright/test';
 import fs from 'node:fs';
-import { actor, manifest, sizes, visit } from './demo';
+import { actor, idOf, manifest, pageOf, sizes, visit, wordsOf } from './demo';
 
 // Supplemental response checks. These are never counted as localized HTML pages.
-const pathFor = (action: string) => manifest.routes.find(r => r.action === action)!.url;
-const { people, team, teamId, camp, shiftId } = manifest.fixture;
-const department = '/Teams/' + team;
-const assembly = pathFor('Governance/Assembly');
-const preview = pathFor('GovernanceAssemblyAdmin/Edit').replace(/Edit$/, '');
-const motion = pathFor('GovernanceVotesAdmin/Edit').split('/').at(-2)!;
+const pathFor = (action: string) => pageOf(action).url;
+const { things } = manifest;
+const listed = (action: string) => {
+  const { action: name, actor: slug, url: path } = pageOf(action);
+  return { action: name, slug, path };
+};
+// An assembly that is still a draft, and an item on its agenda.
+const assembly = '/Governance/Assembly/' + things['assembly:later'];
+const motion = things['assembly:later:2'];
 const vote = '/Governance/Votes/' + motion;
-const survey = pathFor('SurveyAdmin/Results');
-const surveyId = survey.split('/').pop()!;
+const title = wordsOf(pageOf('GovernanceVotesAdmin/Edit'))!;
+const surveyId = pathFor('SurveyAdmin/Results').split('/').pop()!;
+const question = wordsOf(pageOf('Survey/PublicPage'), 'es')!;
 type Check = {
   slug: string;
   action: string;
   path: string;
   kind: 'lookup' | 'preview' | 'export' | 'redirect' | 'draft' | 'wrong owner';
-  target?: string;
-  hidden?: string; // fixture text a refused request must not carry
+  target?: string | RegExp;
+  hidden?: string; // words of the story a refused request must not carry
   verify?: (body: string) => void;
 };
 
-function matchesVolunteer(body: string) {
-  expect(JSON.parse(body)).toEqual(expect.arrayContaining([
-    expect.objectContaining({ userId: people.volunteer }),
-  ]));
-}
+const finds = (person: string) => (body: string) =>
+  expect(JSON.parse(body)).toContainEqual(expect.objectContaining({ userId: idOf(person) }));
 
 const checks: Check[] = [
-  { slug: 'coordinator', action: 'TeamAdmin/SearchUsers', kind: 'lookup',
-    path: department + '/Members/Search?q=Volunteer', verify: matchesVolunteer },
-  { slug: 'coordinator', action: 'TeamAdmin/LookupTicket', kind: 'lookup',
-    path: department + '/EarlyEntry/LookupTicket',
-    verify: body => expect(JSON.parse(body)).toContainEqual(expect.objectContaining({ userId: people['shifts-admin'] })) },
-  { slug: 'teams-admin', action: 'Team/GetTeamGoogleResources', kind: 'lookup',
-    path: '/Teams/' + teamId + '/GoogleResources',
+  { ...listed('TeamAdmin/SearchUsers'), kind: 'lookup', verify: finds('long-name') },
+  { ...listed('TeamAdmin/LookupTicket'), kind: 'lookup', verify: finds(pageOf('TicketBuy/Order').actor) },
+  { ...listed('Team/GetTeamGoogleResources'), kind: 'lookup',
     verify: body => expect(JSON.parse(body)).toContainEqual(expect.objectContaining({ type: 'Google Group' })) },
-  { slug: 'shifts-admin', action: 'ShiftAdmin/SearchVolunteers', kind: 'lookup',
-    path: department + '/Shifts/SearchVolunteers?shiftId=' + shiftId + '&query=Volunteer', verify: matchesVolunteer },
-  { slug: 'shifts-admin', action: 'ShiftAdmin/SearchTags', kind: 'lookup',
-    path: department + '/Shifts/Tags/Search?q=screen-no-tags', verify: body => expect(JSON.parse(body)).toEqual([]) },
+  { ...listed('ShiftAdmin/SearchVolunteers'), kind: 'lookup', verify: finds('volunteer') },
+  { ...listed('ShiftAdmin/SearchTags'), kind: 'lookup',
+    path: pathFor('ShiftAdmin/SearchTags') + '?q=no-such-tag', verify: body => expect(JSON.parse(body)).toEqual([]) },
   ...['AnnouncePreview', 'VotingOpenedPreview'].map(name => ({
-    slug: 'admin', action: 'GovernanceAssemblyAdmin/' + name, path: preview + name, kind: 'preview' as const,
+    ...listed('GovernanceAssemblyAdmin/' + name), kind: 'preview' as const,
     // These GETs render to a local JSON response without a delivery step.
     verify: (body: string) => {
       const row = JSON.parse(body);
       expect(row.subject).toMatch(/\S/);
-      expect(row.html).toContain('Screen motion');
+      expect(row.html).toContain(wordsOf(pageOf('GovernanceAssemblyAdmin/' + name)));
     },
   })),
-  { slug: 'admin', action: 'SurveyAdmin/ExportCsv', kind: 'export', path: survey + '/Export.csv',
-    verify: body => { expect(body).toContain('response_id'); expect(body).toContain('Screen question'); } },
-  { slug: 'admin', action: 'SurveyAdmin/ExportJson', kind: 'export', path: survey + '/Export.json',
+  { ...listed('SurveyAdmin/ExportCsv'), kind: 'export',
+    verify: body => { expect(body).toContain('response_id'); expect(body).toContain(question); } },
+  { ...listed('SurveyAdmin/ExportJson'), kind: 'export',
     verify: body => {
       const data = JSON.parse(body);
       expect(data.SurveyId).toBe(surveyId);
-      expect(data.Questions).toHaveLength(1);
-      expect(data.Rows).toEqual([]);
+      expect(JSON.stringify(data.Questions)).toContain(question);
+      expect(data.Rows.length).toBeGreaterThan(0);
     } },
-  { slug: 'admin', action: 'SurveyAdmin/Official', kind: 'redirect',
-    path: '/Survey/Admin/Official/' + surveyId, target: pathFor('Survey/Public') },
-  { slug: 'board', action: 'GovernanceVotes/Start', kind: 'redirect',
-    path: assembly + '/Vote', target: assembly },
-  // The second motion of the assembly whose voting has opened.
-  { slug: 'volunteer', action: 'GovernanceVotes/Results', kind: 'redirect',
-    path: pathFor('GovernanceVotes/ResultsCsv').replace(/\.csv$/, ''),
-    target: pathFor('GovernanceVotes/Summary').replace(/Vote\/Summary$/, 'Results#item-2') },
+  // Everybody was invited, so whoever tries it gets their own answer sheet.
+  { ...listed('SurveyAdmin/Official'), kind: 'redirect', target: /^\/Survey\/Answer\?t=[\w-]+$/ },
+  { slug: 'board', action: 'GovernanceVotes/Start', kind: 'redirect', path: assembly + '/Vote', target: assembly },
+  // An item of the assembly whose voting is over.
+  { ...listed('GovernanceVotes/Results'), kind: 'redirect', target: pathFor('Governance/Results') + '#item-2' },
   // A draft is never published. Check that the voting flow cannot expose it as a live ballot.
   { slug: 'board', action: 'GovernanceVotes/Item', kind: 'draft', path: assembly + '/Vote/' + motion, target: assembly },
   { slug: 'board', action: 'GovernanceVotes/Summary', kind: 'draft', path: assembly + '/Vote/Summary', target: assembly },
@@ -76,34 +69,34 @@ const checks: Check[] = [
     path: '/Governance/Votes/Admin/' + motion + '/Peek' },
   { slug: 'coordinator', action: 'DiditFake/Index', kind: 'wrong owner', path: pathFor('DiditFake/Index') },
   { slug: 'coordinator', action: 'Agent/Conversation', kind: 'wrong owner', path: pathFor('Agent/Conversation'),
-    hidden: 'Synthetic agent answer' },
-  { slug: 'barrio-1-lead', action: 'Events/BulkUploadTemplate', kind: 'export',
-    path: '/Events/Barrio/' + camp + '/BulkUpload/Template',
-    verify: body => { expect(body).toContain('Screen events'); expect(body).toContain('DurationMinutes'); } },
+    hidden: wordsOf(pageOf('Agent/Conversation'))! },
+  { ...listed('Events/BulkUploadTemplate'), kind: 'export',
+    verify: body => { expect(body).toContain(wordsOf(pageOf('EventsAdmin/EditCategory'))); expect(body).toContain('DurationMinutes'); } },
 ];
 
-test('Lookups, previews, exports, redirects and private records return the expected response', async ({ browser }, info) => {
-  // The active event uses checkout, so its barcode supersedes those of the imported orders.
-  const buyer = await actor(browser, 'shifts-admin', sizes.desktop);
-  let barcode: string;
+/** The code on a ticket of last year's sale. */
+async function lastYearsCode(browser: Browser) {
+  const page = await actor(browser, 'tickets-admin', sizes.desktop);
   try {
-    await visit(buyer, pathFor('TicketBuy/Order'), 'TicketBuy/Order');
-    barcode = await buyer.locator('main .list-group-item code').innerText();
-    expect(barcode).toMatch(/\S+/);
+    await page.goto('/Tickets/Admin/Sales/' + manifest.things['sale:last-year'] + '/Orders');
+    await page.goto((await page.locator('main a[href*="/Tickets/Admin/Sales/Order/"]').first().getAttribute('href'))!);
+    return (await page.locator('main code').filter({ hasText: /^[A-Z0-9]{17}$/ }).first().innerText()).trim();
   } finally {
-    await buyer.context().close();
+    await page.context().close();
   }
+}
+
+test('Lookups, previews, exports, redirects and private records return the expected response', async ({ browser }, info) => {
   const evidence: unknown[] = [];
   for (const slug of new Set(checks.map(c => c.slug))) {
     const page = await actor(browser, slug, sizes.desktop);
     try {
       for (const row of checks.filter(c => c.slug === slug)) {
         await test.step(row.action, async () => {
-          let path = row.path;
+          const path = row.path;
           if (row.action === 'TeamAdmin/LookupTicket') {
-            const previous = await page.evaluate(async url => (await fetch(url)).json(), path + '?q=screen-volunteer');
-            expect(previous).toEqual([]);
-            path += '?q=' + encodeURIComponent(barcode);
+            const previous = path.replace(/q=.*/, 'q=' + await lastYearsCode(browser));
+            expect(await page.evaluate(async url => (await fetch(url)).json(), previous)).toEqual([]);
           }
           const [response, body] = await Promise.all([
             page.waitForResponse(r => r.url() === manifest.url + path && r.request().method() === 'GET', { timeout: 5000 }),
@@ -114,13 +107,14 @@ test('Lookups, previews, exports, redirects and private records return the expec
           const missing = negative && !row.target;
           // ASP.NET re-executes the error action for a bare NotFound result.
           expect(headers['x-screen-action']).toBe(missing ? 'Home/Error' : row.action);
-          expect(headers['x-screen-actor']).toBe(people[slug]);
+          expect(headers['x-screen-actor']).toBe(idOf(slug));
           if (row.target) {
             expect(response.status()).toBe(302);
-            expect(headers.location).toBe(row.target);
+            if (typeof row.target === 'string') expect(headers.location).toBe(row.target);
+            else expect(headers.location).toMatch(row.target);
           } else if (missing) {
             expect(response.status()).toBe(404);
-            expect(body).not.toContain(row.hidden ?? (row.kind === 'draft' ? 'Screen motion' : 'Fake ID check'));
+            expect(body).not.toContain(row.hidden ?? (row.kind === 'draft' ? title : 'Fake ID check'));
           } else {
             expect(response.status()).toBe(200);
             expect(headers['content-type']).toContain(row.path.endsWith('.csv') || row.action === 'Events/BulkUploadTemplate'
@@ -144,12 +138,14 @@ test('Lookups, previews, exports, redirects and private records return the expec
   fs.writeFileSync(info.outputPath('responses.json'), JSON.stringify(evidence, null, 2));
 });
 
-// File and image fixtures, apart from the translated pages: the allowed request gets the file, anyone else nothing.
+// Files and images, apart from the translated pages: the allowed request gets the file, anyone else nothing.
 const signatures: Record<string, number[]> = {
   'image/png': [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  'image/jpeg': [0xff, 0xd8, 0xff],
   'application/pdf': [0x25, 0x50, 0x44, 0x46, 0x2d],
 };
-const files = manifest.routes.filter(r => r.file);
+// The exports are checked above.
+const files = manifest.pages.filter(p => p.kind === 'File' && !checks.some(c => c.action === p.action));
 const fileFor = (action: string) => files.find(r => r.action === action)!.url;
 type Refusal = { slug: string; action: string; path: string; answer: 'missing' | 'denied' };
 const refusals: Refusal[] = [
@@ -157,7 +153,7 @@ const refusals: Refusal[] = [
   { slug: 'coordinator', action: 'Expenses/AttachmentView', path: fileFor('Expenses/AttachmentView'), answer: 'missing' },
   { slug: 'coordinator', action: 'Issues/Screenshot', path: fileFor('Issues/Screenshot'), answer: 'missing' },
   { slug: 'volunteer', action: 'Pleo/Receipt', path: fileFor('Pleo/Receipt'), answer: 'denied' },
-  { slug: 'finance-admin', action: 'Pleo/Receipt', path: fileFor('Pleo/Receipt').replace(/[^/]+$/, 'screen-unknown'),
+  { slug: 'finance-admin', action: 'Pleo/Receipt', path: fileFor('Pleo/Receipt').replace(/[^/]+$/, 'no-such-receipt'),
     answer: 'missing' },
   { slug: 'volunteer', action: 'Store/InvoicePdf', path: fileFor('Store/InvoicePdf'), answer: 'denied' },
   { slug: 'anonymous', action: 'TicketCode/Code', path: '/Tickets/Code/not-a-minted-token', answer: 'missing' },
@@ -188,7 +184,7 @@ test('Files and images reach the allowed request only', async ({ browser }, info
           expect(headers['x-screen-result']).toMatch(/^File/);
           if (type === 'text/csv') {
             const header = body.toString('utf8').replace(/^\uFEFF/, '').split('\n')[0].trim();
-            expect(header).toBe('Vote,Screen closed motion');
+            expect(header).toBe('Vote,' + wordsOf(pageOf('Governance/Results')));
           } else {
             expect(Object.keys(signatures)).toContain(type);
             expect(startsWith(body, signatures[type]), route.url).toBe(true);

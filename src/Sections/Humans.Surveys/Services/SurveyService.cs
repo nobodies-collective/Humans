@@ -138,12 +138,7 @@ internal sealed class SurveyService(
 
     public async Task<SurveyReviewResult> OpenAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
-        return await OpenAsync(surveyId, actorUserId, ct);
-    }
-
-    internal async Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct)
-    {
+        await caller.RequireManagerAsync(ct);
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new(Refusal: "Survey not found.");
@@ -160,18 +155,13 @@ internal sealed class SurveyService(
         // The end date is what closes a survey, so a reopened survey loses one that has passed.
         var closesAt = survey.ClosesAt is { } until && now > until ? null : survey.ClosesAt;
         await repo.SetStatusAsync(surveyId, SurveyStatus.Open, closesAt, now, ct);
-        await auditLog.LogAsync(SurveysAuditActions.SurveyOpened, SurveysAuditSubjectTypes.Survey, surveyId, "Opened survey", actorUserId);
+        await auditLog.LogAsync(SurveysAuditActions.SurveyOpened, SurveysAuditSubjectTypes.Survey, surveyId, "Opened survey");
         return new();
     }
 
     public async Task<SurveyReviewResult> CloseAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
-        return await CloseAsync(surveyId, actorUserId, ct);
-    }
-
-    internal async Task<SurveyReviewResult> CloseAsync(Guid surveyId, Guid actorUserId, CancellationToken ct)
-    {
+        await caller.RequireManagerAsync(ct);
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new(Refusal: "Survey not found.");
@@ -187,13 +177,13 @@ internal sealed class SurveyService(
         var now = clock.GetCurrentInstant();
         var closesAt = survey.ClosesAt is { } until && now > until ? until : now;
         await repo.SetStatusAsync(surveyId, SurveyStatus.Closed, closesAt, now, ct);
-        await auditLog.LogAsync(SurveysAuditActions.SurveyClosed, SurveysAuditSubjectTypes.Survey, surveyId, "Closed survey", actorUserId);
+        await auditLog.LogAsync(SurveysAuditActions.SurveyClosed, SurveysAuditSubjectTypes.Survey, surveyId, "Closed survey");
         return new();
     }
 
     public async Task<SurveySubmitResult> SubmitForApprovalAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = caller.RequireUserId();
+        caller.RequireUserId();
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SurveySubmitResult(false, "Surveys_PreviewNotFound");
@@ -205,13 +195,13 @@ internal sealed class SurveyService(
         var now = clock.GetCurrentInstant();
         await repo.SubmitForApprovalAsync(surveyId, now, ct);
         await auditLog.LogAsync(SurveysAuditActions.SurveySubmittedForApproval, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Submitted survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}' for approval", actorUserId);
+            $"Submitted survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}' for approval");
         return new SurveySubmitResult(true);
     }
 
     public async Task<SurveyReviewResult> ApproveAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new(Refusal: "Survey not found.");
@@ -237,8 +227,7 @@ internal sealed class SurveyService(
         var now = clock.GetCurrentInstant();
         await repo.ApproveAsync(surveyId, now, ct);
         await auditLog.LogAsync(SurveysAuditActions.SurveyApproved, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Approved survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}'; sending invitations",
-            actorUserId, targetId: survey.CreatedByUserId, targetType: AuditSubjectTypes.User);
+            $"Approved survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}'; sending invitations", targetId: survey.CreatedByUserId, targetType: AuditSubjectTypes.User);
 
         // CancellationToken.None, not ct: approval is persisted, and a request-scoped token firing mid-send would
         // leave the survey Open with a partial invitation set.
@@ -248,7 +237,7 @@ internal sealed class SurveyService(
 
     public async Task<SurveyReviewResult> RejectAsync(Guid surveyId, string note, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         if (string.IsNullOrWhiteSpace(note))
             return new(Refusal: "A rejection note is required.");
         var survey = await repo.GetByIdAsync(surveyId, ct);
@@ -263,8 +252,7 @@ internal sealed class SurveyService(
             return new(Refusal: "A rejection note must be 4000 characters or fewer.");
         await repo.RejectAsync(surveyId, trimmedNote, now, ct);
         await auditLog.LogAsync(SurveysAuditActions.SurveyRejected, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Rejected survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}': {trimmedNote}",
-            actorUserId, targetId: survey.CreatedByUserId, targetType: AuditSubjectTypes.User);
+            $"Rejected survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}': {trimmedNote}", targetId: survey.CreatedByUserId, targetType: AuditSubjectTypes.User);
         return new();
     }
 
@@ -518,15 +506,6 @@ internal sealed class SurveyService(
     public async Task<SurveySaveResult> CreateAsync(SurveyEditInput input, CancellationToken ct = default)
     {
         var actorUserId = caller.RequireUserId();
-        return await CreateAsync(input, actorUserId, null, ct);
-    }
-
-    // The non-production demo runner supplies its authenticated admin actor and planned row ID.
-    internal async Task<SurveySaveResult> CreateAsync(
-        SurveyEditInput input, Guid actorUserId, Guid? plannedId, CancellationToken ct)
-    {
-        if (plannedId is { } id && await repo.GetByIdAsync(id, ct) is not null)
-            return new(id);
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
             input.AudienceType, input.AudienceTeamId, input.AudienceLoggedInSince, requireAudience: false);
         if (error is not null) return new(Error: error);
@@ -537,7 +516,7 @@ internal sealed class SurveyService(
         if (input.MadeForId is { } groupId && !await caller.RunsAsync(actorUserId, groupId, ct))
             return new(Error: MadeForNotMember);
         var now = clock.GetCurrentInstant();
-        var surveyId = plannedId ?? Guid.NewGuid();
+        var surveyId = Guid.NewGuid();
         var (publicSlug, slugError) = SurveyDefinitionValidation.PreparePublicSlugForWrite(input.PublicSlug);
         if (slugError is not null) return new(Error: slugError);
         var (questions, newStoragePaths, questionError) = await PrepareQuestionsAsync(
@@ -564,7 +543,7 @@ internal sealed class SurveyService(
         }
         logger.LogInformation("Survey {SurveyId} created by {UserId}", surveyId, actorUserId);
         await auditLog.LogAsync(SurveysAuditActions.SurveyCreated, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Created survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}'", actorUserId);
+            $"Created survey '{survey.Title.Resolve(survey.DefaultCulture, survey.DefaultCulture)}'");
         return new(surveyId);
     }
 
@@ -579,7 +558,7 @@ internal sealed class SurveyService(
         CancellationToken ct,
         string? changeSource = null)
     {
-        var actorUserId = caller.RequireUserId();
+        caller.RequireUserId();
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
             input.AudienceType, input.AudienceTeamId, input.AudienceLoggedInSince, requireAudience: false);
         if (error is not null) return new(Error: error);
@@ -647,7 +626,7 @@ internal sealed class SurveyService(
             await CleanupFailedInformationImageUploadAsync(surveyId, newStoragePaths);
             throw;
         }
-        await auditLog.LogAsync(SurveysAuditActions.SurveyUpdated, SurveysAuditSubjectTypes.Survey, surveyId, changeSummary, actorUserId);
+        await auditLog.LogAsync(SurveysAuditActions.SurveyUpdated, SurveysAuditSubjectTypes.Survey, surveyId, changeSummary);
         return new(surveyId);
     }
 

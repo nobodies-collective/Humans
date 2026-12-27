@@ -5,6 +5,7 @@ using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Humans.Base.Extensions;
+using Humans.Users.Tests.Infrastructure;
 using Humans.Users.Controllers;
 using Humans.Users.Services;
 using Humans.Users.Data.Repositories;
@@ -44,7 +45,6 @@ public class ProfileControllerEditTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly ProfileController _controller;
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly Guid _profileId = Guid.NewGuid();
 
     public ProfileControllerEditTests()
     {
@@ -77,6 +77,7 @@ public class ProfileControllerEditTests
             localizer,
             sharedLocalizer,
             _consentService,
+            TestLegalNames.Create(_userRepository, _userService),
             new MedicalConditionsService(_userRepository, _userService, Substitute.For<IAuditLogService>(), TestUsersCaller.Create(new FakeCurrentUserContext())));
 
         var identity = new ClaimsIdentity([
@@ -229,7 +230,7 @@ public class ProfileControllerEditTests
             Visibility = ContactFieldVisibility.BoardOnly,
         };
         var info = UserInfoFactory.Create(new User { Id = _userId, PreferredLanguage = "en" }, [], [],
-            new Profile { Id = _profileId, UserId = _userId }, [legacy], [], []);
+            new Profile { UserId = _userId }, [legacy], [], []);
         _userService.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(info));
         var model = MakeValidModel();
         model.ContactFields = [new() { Id = Guid.NewGuid(), Value = "untrusted@example.org" }];

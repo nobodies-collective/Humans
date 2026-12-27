@@ -67,11 +67,11 @@
     <value>Consulter et consentir</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} document(s) nécessitent votre consentement. Consultez-les et donnez votre consentement pour maintenir votre adhésion active.</value>
+    <value>{0} document(s) nécessitent ton consentement. Consulte-les et donne ton consentement pour maintenir ton adhésion active.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
-    <value>Vous avez consenti à tous les documents requis.</value>
+    <value>Tu as consenti à tous les documents requis.</value>
   </data>
   <data name="Consent_ActionRequired" xml:space="preserve">
     <value>Action requise</value>
@@ -89,7 +89,7 @@
     <value>À propos du consentement</value>
   </data>
   <data name="Consent_AboutDescription" xml:space="preserve">
-    <value>En consentant à ces documents, vous acceptez d'être lié par leurs conditions. La version espagnole est le texte juridiquement contraignant. Les traductions sont fournies à titre indicatif uniquement.</value>
+    <value>En consentant à ces documents, tu acceptes d'être lié par leurs conditions. La version espagnole est le texte juridiquement contraignant. Les traductions sont fournies à titre indicatif uniquement.</value>
   </data>
   <data name="Consent_Review_AlreadyConsented" xml:space="preserve">
     <value>Consentement déjà donné</value>
@@ -113,23 +113,23 @@
     <value>Donner mon consentement</value>
   </data>
   <data name="Consent_Review_CheckboxRequired" xml:space="preserve">
-    <value>Cochez cette case pour confirmer que vous avez lu et acceptez les conditions.</value>
+    <value>Coche cette case pour confirmer que tu as lu et acceptes les conditions.</value>
   </data>
   <data name="Consent_MustCheck" xml:space="preserve">
-    <value>Vous devez cocher la case de consentement pour continuer.</value>
+    <value>Tu dois cocher la case de consentement pour continuer.</value>
   </data>
   <data name="Consent_AlreadyConsented" xml:space="preserve">
-    <value>Vous avez déjà consenti à ce document.</value>
+    <value>Tu as déjà consenti à ce document.</value>
   </data>
   <data name="Consent_ThankYou" xml:space="preserve">
     <value>Merci d'avoir consenti à {0}.</value>
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Une erreur s’est produite lors de l’enregistrement de votre consentement. Réessayez.</value>
+    <value>Une erreur s’est produite lors de l’enregistrement de ton consentement. Réessaie.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
-    <value>Ajoutez votre nom légal avant de signer les consentements.</value>
+    <value>Ajoute ton nom légal avant de signer les consentements.</value>
   </data>
   <data name="Consent_AgreedToBy" xml:space="preserve">
     <value>Accepté par &lt;strong&gt;{0}&lt;/strong&gt; le {1} à {2} UTC</value>
@@ -148,9 +148,9 @@
 &lt;ul&gt;
     {1}
 &lt;/ul&gt;
-&lt;p&gt;En tant que human, vous devez consulter et accepter ces documents mis à jour pour maintenir votre statut actif.&lt;/p&gt;
+&lt;p&gt;En tant que human, tu dois consulter et accepter ces documents mis à jour pour maintenir ton statut actif.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{2}/Consent"&gt;Consulter et accepter&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Si vous avez des questions sur les modifications, contactez-nous.&lt;/p&gt;
+&lt;p&gt;Si tu as des questions sur les modifications, contacte-nous.&lt;/p&gt;
 &lt;p&gt;Merci,&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = document list items HTML, {2} = base URL</comment>
   </data>
@@ -161,27 +161,27 @@
   <data name="Consent_Email_ReConsentReminder_Body" xml:space="preserve">
     <value>&lt;h2&gt;Rappel de consentement&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Ceci est un rappel : il vous reste &lt;strong&gt;{1} jours&lt;/strong&gt; pour consulter et accepter les documents mis à jour suivants :&lt;/p&gt;
+&lt;p&gt;Ceci est un rappel : il te reste &lt;strong&gt;{1} jours&lt;/strong&gt; pour consulter et accepter les documents mis à jour suivants :&lt;/p&gt;
 &lt;ul&gt;
     {2}
 &lt;/ul&gt;
-&lt;p&gt;Si vous n'acceptez pas ces documents avant la date limite, votre accès pourra être temporairement suspendu.&lt;/p&gt;
+&lt;p&gt;Si tu n'acceptes pas ces documents avant la date limite, ton accès pourra être temporairement suspendu.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Consent"&gt;Consulter les documents maintenant&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Merci,&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = days remaining, {2} = document list items HTML, {3} = base URL</comment>
   </data>
   <data name="Consent_Notification_Published" xml:space="preserve"><value>Nouveau document juridique publié : {0}</value></data>
-  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>Un nouveau document juridique obligatoire a été publié. Consultez-le et signez-le.</value></data>
+  <data name="Consent_Notification_PublishedBody" xml:space="preserve"><value>Un nouveau document juridique obligatoire a été publié. Consulte-le et signe-le.</value></data>
   <data name="Consent_Notification_ReConsentRequired" xml:space="preserve"><value>{0} a été mis à jour — un nouveau consentement est requis</value></data>
-  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>Un document juridique obligatoire a été mis à jour. Consultez et signez la nouvelle version.</value></data>
+  <data name="Consent_Notification_ReConsentRequiredBody" xml:space="preserve"><value>Un document juridique obligatoire a été mis à jour. Consulte et signe la nouvelle version.</value></data>
   <data name="Consent_MyData_Title" xml:space="preserve">
     <value>Mes données</value>
   </data>
   <data name="Consent_MyData_Lead" xml:space="preserve">
-    <value>Gérez vos données personnelles et vos paramètres de confidentialité.</value>
+    <value>Gère tes données personnelles et tes paramètres de confidentialité.</value>
   </data>
   <data name="Consent_MyData_ExportTitle" xml:space="preserve">
-    <value>Exporter vos données</value>
+    <value>Exporter tes données</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
     <value>Télécharge les données de ton compte. Certains champs sont partiellement masqués. Le fichier JSON contient notamment les éléments suivants.</value>
@@ -211,10 +211,10 @@
     <value>Télécharger mes données</value>
   </data>
   <data name="Consent_MyData_DeleteTitle" xml:space="preserve">
-    <value>Supprimer votre compte</value>
+    <value>Supprimer ton compte</value>
   </data>
   <data name="Consent_MyData_DeleteDescription" xml:space="preserve">
-    <value>Demandez la suppression de votre compte et de vos données personnelles.</value>
+    <value>Demande la suppression de ton compte et de tes données personnelles.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
     <value>Dès ta demande de suppression, tu perds tes rôles et tu quittes tes équipes. L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes.</value>
@@ -235,7 +235,7 @@
     <value>Suppression en attente</value>
   </data>
   <data name="Consent_MyData_DeletionScheduledFor" xml:space="preserve">
-    <value>Votre compte est programmé pour être supprimé le {0}.</value>
+    <value>Ton compte est programmé pour être supprimé le {0}.</value>
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
@@ -245,7 +245,7 @@
     <value>Annuler la demande de suppression</value>
   </data>
   <data name="Consent_MyData_DPOContact" xml:space="preserve">
-    <value>Pour toute question concernant vos données ou vos droits en matière de confidentialité, contactez notre Délégué à la protection des données :</value>
+    <value>Pour toute question concernant tes données ou tes droits en matière de confidentialité, contacte notre Délégué à la protection des données :</value>
   </data>
   <data name="Consent_MyData_Email" xml:space="preserve">
     <value>E-mail :</value>
@@ -257,13 +257,13 @@
     <value>Confirmer la suppression du compte</value>
   </data>
   <data name="Consent_MyData_ConfirmDeletionQuestion" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir demander la suppression de votre compte ?</value>
+    <value>Veux-tu vraiment demander la suppression de ton compte ?</value>
   </data>
   <data name="Consent_MyData_YesDeleteMyAccount" xml:space="preserve">
     <value>Oui, supprimer mon compte</value>
   </data>
   <data name="Consent_MyData_DeletionAccessRevoked" xml:space="preserve">
-    <value>Vos appartenances aux équipes et attributions de rôles ont été révoquées.</value>
+    <value>Tes appartenances aux équipes et attributions de rôles ont été révoquées.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
     <value>L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes.</value>
@@ -348,7 +348,7 @@
     <value>Motif du refus...</value>
   </data>
   <data name="Consent_Queue_RejectConfirm" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir refuser l'inscription de ce human ? Cette action est irréversible.</value>
+    <value>Veux-tu vraiment refuser l'inscription de ce human ? Cette action est irréversible.</value>
   </data>
   <data name="Consent_Queue_RejectHelp" xml:space="preserve">
     <value>Le refus refusera définitivement l'inscription de ce human et enverra un email de notification.</value>

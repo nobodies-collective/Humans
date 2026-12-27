@@ -169,8 +169,7 @@ public sealed class TaskServiceTests
         result.Task.TeamName.Should().Be("Art");
         await _kit.Audit.Received().LogAsync(
             TasksAuditActions.TaskUpdated, "TaskItem", task.Id,
-            Arg.Is<string>(d => d.Contains("moved from Production to Art", StringComparison.Ordinal)),
-            _kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("moved from Production to Art", StringComparison.Ordinal)), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -361,7 +360,7 @@ public sealed class TaskServiceTests
         {
             result.Succeeded.Should().BeTrue();
             await _kit.Audit.Received(1).LogAsync(TasksAuditActions.TaskAssigned, TaskService.AuditSubjectType, task.Id,
-                Arg.Any<string>(), _kit.Actor, survivorId, AuditSubjectTypes.User);
+                Arg.Any<string>(), survivorId, AuditSubjectTypes.User);
         }
         (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle().Which.UserId.Should().Be(survivorId);
     }
@@ -399,7 +398,7 @@ public sealed class TaskServiceTests
                  })
         {
             await _kit.Audit.Received().LogAsync(
-                action, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), _kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+                action, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         }
     }
 
@@ -409,8 +408,7 @@ public sealed class TaskServiceTests
         await _kit.Service.CreateAsync(Input(title: ""), _kit.Actor);
         await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor);
 
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

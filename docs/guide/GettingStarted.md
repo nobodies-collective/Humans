@@ -17,7 +17,7 @@ Open `/Profile/Me/Edit` (the Home dashboard's "Things to do" list also nudges yo
 
 - Your burner name and legal first and last name, pronouns, city, country, bio, and birthday (month and day).
 - A profile picture, if you want one.
-- Any contact fields you want to share — Phone, Signal, Telegram, WhatsApp, Discord, or a custom "Other" handle. Each field has its own **visibility** setting: Board only, Coordinators + Board, My teams (plus coordinators and Board), or All active humans. You pick one per field when you add it.
+- Any contact fields you want to share — Phone, Signal, Telegram, WhatsApp, Discord, or a custom "Other" handle. Each field has its own **visibility** setting: Board and admins, Coordinators + Board, My teams (plus coordinators and Board), or All active humans. You pick one per field when you add it.
 - An emergency contact (optional, recommended).
 - Your skills and shift preferences (you'll be nudged through `/Shifts/ShiftInfo` separately). **Fill these in honestly and fully** — coordinators search by skill to find the right person for a role, so a thin profile is harder to place.
 
@@ -37,7 +37,7 @@ After you complete the names on your profile and sign the required documents, th
 
 If an Admin has provisioned a `@nobodies.team` Google Workspace account for you, you also get a credentials email at your personal address with a temporary password and a 2FA setup prompt. That address then becomes your Google service email for every team you join. Teams with linked Google Groups or [Shared Drive](Glossary.md#shared-drive) folders grant you access on the next sync. See [Your `@nobodies.team` email](EmailAccount.md) for how the mailbox works and how to use your team's group address, and [Two-step verification (2FA)](TwoStepVerification.md) for that required sign-in step. [Email](Email.md) and [Google](Google.md) cover the fuller reference and the sync mechanics underneath.
 
-![TODO: screenshot — profile page right after auto-approval to Volunteer, with the Volunteers system team visible on the profile card and the Home dashboard checklist fully ticked]
+![Your own profile page, with your details on the left and quick actions on the right](img/gettingstarted-profile.png)
 
 ## Where to go next
 

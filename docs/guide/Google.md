@@ -50,7 +50,7 @@ For how to use the mailbox itself, set up two-factor auth, and send "as" your te
 
 Go to **Profile → Emails** and verify the address you want Google to know about. Changing it resets your sync status to `Unknown` and re-queues access for every team. If Google permanently rejects an address, your status is set to `Rejected` and the app stops trying — fix it on the Emails page to reset.
 
-![TODO: screenshot — Profile Emails page showing the verified Google service email with notification-target toggle]
+![Your email addresses, with the @nobodies.team address marked as the Google one](img/google-emails.png)
 
 ### What access you get automatically
 

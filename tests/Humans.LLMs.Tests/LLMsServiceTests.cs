@@ -186,13 +186,13 @@ public sealed class LLMsServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(null, null, "sonnet", "high", null)]
+    [Xunit.InlineData(null, null, "sonnet", "medium", null)]
     [Xunit.InlineData("opus", "max", "opus", "max", null)]
     [Xunit.InlineData("claude-sonnet-4-6", "xhigh", "sonnet", "xhigh", null)]
     [Xunit.InlineData("claude-opus-4-8", "low", "opus", "low", null)]
-    [Xunit.InlineData("claude-retired", "high", "sonnet", "high", "claude-retired at high effort")]
-    [Xunit.InlineData("claude-retired", null, "sonnet", "high", "claude-retired")]
-    [Xunit.InlineData("opus", "extreme", "sonnet", "high", "opus at extreme effort")]
+    [Xunit.InlineData("claude-retired", "high", "sonnet", "medium", "claude-retired at high effort")]
+    [Xunit.InlineData("claude-retired", null, "sonnet", "medium", "claude-retired")]
+    [Xunit.InlineData("opus", "extreme", "sonnet", "medium", "opus at extreme effort")]
     public async Task GetDefault_StoredChoice_ResolvesToFamilyCurrentModel(
         string? stored, string? effort, string expectedFamily, string expectedEffort, string? expectedUnusable)
     {
@@ -293,8 +293,7 @@ public sealed class LLMsServiceTests
         await CreateService().SetDefaultAsync("opus", "xhigh", Xunit.TestContext.Current.CancellationToken);
 
         await _audit.Received().LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, Arg.Any<string>(), Guid.Empty,
-            "Default model changed from sonnet at high effort to opus at xhigh effort", _adminId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Default model changed from sonnet at high effort to opus at xhigh effort");
     }
 
     [HumansTheory]
@@ -308,7 +307,7 @@ public sealed class LLMsServiceTests
 
         saved.Should().BeFalse();
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, "", Guid.Empty, "", Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

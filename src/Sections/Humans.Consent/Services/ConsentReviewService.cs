@@ -65,7 +65,7 @@ internal sealed class ConsentReviewService(
         var action = cleared ? ConsentAuditActions.ConsentCheckCleared : ConsentAuditActions.ConsentCheckFlagged;
         var description = cleared ? "Consent check cleared" : $"Consent check flagged: {notes}";
         if (reviewerId is { } reviewer)
-            await auditLog.LogAsync(action, ProfileSubjectType, userId, description, reviewer);
+            await auditLog.LogAsync(action, ProfileSubjectType, userId, description);
         else
             await auditLog.LogAsync(action, ProfileSubjectType, userId, description, nameof(ConsentReviewService));
         return result;

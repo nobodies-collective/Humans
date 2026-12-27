@@ -34,8 +34,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Tickets.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("The vendor archive contains only historical orders.")]
-
 namespace Humans.Tickets;
 
 public sealed class Section :
@@ -177,7 +175,6 @@ public sealed class Section :
             [ReconBalanceState.OutOfBalance] = "bg-danger",
             [ResaleHoldState.Stuck] = "bg-danger",
         });
-
 
         // The checkout lane: each ticketing platform is its own adapter section registering an ITicketingPlatform.
         services.AddSingleton<ITicketCheckoutRepository, TicketCheckoutRepository>();

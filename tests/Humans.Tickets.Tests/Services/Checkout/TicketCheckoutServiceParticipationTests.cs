@@ -57,7 +57,7 @@ public sealed class TicketCheckoutServiceParticipationTests : CheckoutServiceFix
     [HumansFact]
     public async Task Void_AdminBackfillRow_KeepsRow()
     {
-        await _participations.BackfillParticipationsAsync(_event.Id, [(_buyerId, ParticipationStatus.Ticketed)], _adminId);
+        await _participations.BackfillParticipationsAsync(_event.Id, [(_buyerId, ParticipationStatus.Ticketed)]);
         var adult = await PaidAdultAsync();
 
         await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid());

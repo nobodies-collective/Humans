@@ -14,6 +14,14 @@ Read live Codex quota before starting work and after each validated batch. Use a
 
 Apply `quota_stop_reason` in [run-goal.py](../../.codex/cron/run-goal.py) to the live result and current Unix time. Keep its policy state across checks. The cutoff is fixed at the first successful read and recalculated when the weekly reset changes. Post the reported weekly percentage remaining and cutoff after the first check and whenever either changes. When the check reports a stop reason, quota is unavailable, or the work deadline is reached, stop starting new batches and finish validation and publication of eligible completed work.
 
+## Ledger validation
+
+Validate each ledger file independently. In an otherwise valid file, a present `inbox:` with a null value is an empty inbox. A missing `inbox:`, an invalid file or inbox shape, or an unsupported version makes that file unavailable for this run. Preserve it and continue with the other files. Within a valid inbox list, skip individual rows with invalid fields or unknown review tiers. Keep those rows intact and continue with the valid rows in that file. This recovery policy takes precedence over the standing skill's ledger abort rule for the native nightly job.
+
+Report each skipped file or row with its path, ID if available, and reason. If counts exclude an unreadable file, call them partial. After the valid rows, run the usual discovery passes. A skipped item need not be retried on the same input. If a batch cannot pass its checks after diagnosing and addressing the failure, set it aside and keep working on other eligible batches. Run final validation and publish the completed work under the usual gates. Report remaining blockers explicitly. Use `Stop: ledger drained` only if no files or rows were skipped for validation problems.
+
+If final validation fails, diagnose the failure and retry a transient failure once. For a failure introduced by the sweep, repair or revert the offending batch on the sweep branch, then validate the remaining commits and publish them if they pass. If validation still cannot pass, retain the work and report the failing check and branch. Keep all required checks enabled.
+
 ## Work and publish
 
 1. Work actionable ledger rows first. Follow the ladder for Reforge and further discovery, using its limits and acceptance criteria. Baseline the base commit and measure the final head with Reforge. Use the defaults and reporting commands in [score-target.py](../../.codex/cron/score-target.py) and the [score configuration](../../.codex/cron/README.md#surface-score-target). Apply the ladder's per-batch measurements before committing score-motivated changes.
