@@ -41,7 +41,7 @@ public class ExpenseDetailViewModelTests
             Report = report,
             BookingLabel = "Ops / Fuel",
             IsSubmitter = isSubmitter,
-            CanBindCreditor = isFinanceAdmin,
+            ShowHoldedAccount = isFinanceAdmin,
         };
 
     [HumansFact]

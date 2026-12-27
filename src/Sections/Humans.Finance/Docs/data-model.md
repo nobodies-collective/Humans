@@ -48,9 +48,9 @@ Ids of members, categories and files are scalar: no table has a navigation prope
 |----------|------|-------|
 | Id | Guid | PK |
 | UserId | Guid | The linked member. Unique |
-| HoldedContactId | string(64) | Holded's contact id, the key for every push and ledger lookup |
-| SupplierAccountNum | int? | The creditor account; null until Holded assigns one. Indexed, not unique, so a clash in Holded cannot break a push |
-| Source | CreditorContactSource | `Auto` (created by the first expense push) or `Manual` (bound by an admin). String-converted, max 16. |
+| HoldedContactId | string(64) | Holded's id for the contact when the link was made. Names it only until there is a number |
+| SupplierAccountNum | int? | The member's account, e.g. 40000004: the link. Saved once and never changed. Null until Holded numbers a new contact. Indexed, not unique |
+| Source | CreditorContactSource | `Auto` (linked by the first expense push) or `Manual` (linked by a finance admin). String-converted, max 16. |
 | CreatedAt | Instant | |
 | UpdatedAt | Instant | |
 
