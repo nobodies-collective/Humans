@@ -1514,8 +1514,8 @@ body.page-wide .main-content {
         order: 0;
     }
 
-    /* A value hidden on a phone must not leave an empty second line. */
-    .table-cards-compact > tbody > tr > td[data-phone="key"]:has(> .d-none:only-child) {
+    /* A value hidden on a phone must not leave an empty line. */
+    .table-cards-compact > tbody > tr > td[data-phone]:has(> .d-none:only-child) {
         display: none;
     }
 

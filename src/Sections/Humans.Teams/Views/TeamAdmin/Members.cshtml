@@ -211,12 +211,12 @@
                 }
                 else
                 {
-                    <form asp-controller="TeamAdmin" asp-action="ProvisionEmail" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.LiveUserId" method="post" class="d-inline">
+                    <form asp-controller="TeamAdmin" asp-action="ProvisionEmail" asp-route-slug="@Model.TeamSlug" asp-route-userId="@item.LiveUserId" method="post" class="d-none d-md-inline">
                         @Html.AntiForgeryToken()
-                        <div class="input-group input-group-sm flex-nowrap w-auto d-inline-flex">
+                        <div class="input-group input-group-sm flex-nowrap">
                             <input type="text" name="emailPrefix" class="form-control form-control-sm w-auto flex-grow-0"
-                                   size="6" placeholder="username" aria-label="@@nobodies.team" required />
-                            <span class="input-group-text d-none d-md-flex">@@nobodies.team</span>
+                                   size="6" placeholder="username" required />
+                            <span class="input-group-text">@@nobodies.team</span>
                             <button type="submit" class="btn btn-sm btn-outline-primary"
                                     aria-label="@Localizer["Teams_TeamAdmin_ProvisionEmail"]"
                                     data-confirm="Provision a new @@nobodies.team account?">
@@ -241,7 +241,9 @@
                 .Template(SharedLocalizer["MyTeams_Role"], roleCell, c => c.Phone(PhonePriority.Key), m => m.IsCoordinator ? 0 : 1);
             if (Model.CanProvisionEmails)
             {
-                membersBuilder.Template("@nobodies.team", emailCell, c => c.Phone(PhonePriority.Detail), m => m.NobodiesTeamEmail);
+                // Without Remove, a phone row's arrow would open onto nothing.
+                Action<TableColumnOptions> onPhone = Model.CanManageRoles ? c => c.Phone(PhonePriority.Detail) : c => c.Css("d-none d-md-table-cell");
+                membersBuilder.Template("@nobodies.team", emailCell, onPhone, m => m.NobodiesTeamEmail);
             }
             membersBuilder.Template(Localizer["Teams_MyTeams_Joined"], joinedCell, c => c.Css("on-title-line").Phone(PhonePriority.Key), m => m.JoinedAt);
             if (Model.CanManageRoles)
