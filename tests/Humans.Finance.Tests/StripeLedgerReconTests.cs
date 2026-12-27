@@ -4,6 +4,7 @@ using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Stripe.Contracts;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -136,12 +137,16 @@ public class StripeLedgerReconTests
         account.Months[^1].RunningDifference.Should().Be(50m).And.Be(account.Difference);
     }
 
-    [HumansFact]
-    public void Build_ClosingEntry_IsNoPayoutCredit()
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)] // the account ended the year in credit, so the opening is the credit
+    public void Build_YearEndEntry_IsNoPayoutCredit(bool endsInCredit)
     {
         var activity = InDecember with { Payouts = [Payout("po_1", 150m, new LocalDate(2026, 1, 2))] };
+        var lines = YearEnd(reopened: 150m)[1..]
+            .Select(l => endsInCredit ? l with { Debit = l.Credit, Credit = l.Debit } : l).ToList();
 
-        var account = Build(YearEnd(reopened: 150m), activity, 0m).Single();
+        var account = Build(lines, activity, 0m).Single();
 
         account.Payouts.Single().LedgerEntryNumber.Should().BeNull("nobody booked it");
     }

@@ -92,14 +92,17 @@ internal static class StripeLedgerRecon
     private static IEnumerable<HoldedLedgerLineInfo> Movements(
         IReadOnlyList<HoldedLedgerLineInfo> lines, DateTimeZone zone)
     {
-        var byYearEnd = lines.ToLookup(l =>
-        {
-            var day = l.Date.InZone(zone).Date;
-            return StatementLedger.IsClosing([l], day) ? day.Year
-                : StatementLedger.IsOpening([l], day) ? day.Year - 1
-                : (int?)null;
-        });
-        return byYearEnd.Where(g => g.Key is null || g.Sum(l => l.Debit - l.Credit) != 0m).SelectMany(g => g);
+        return lines.ToLookup(l => YearEnd(l, zone))
+            .Where(g => g.Key is null || g.Sum(l => l.Debit - l.Credit) != 0m).SelectMany(g => g);
+    }
+
+    /// <summary>The year a closing or opening line belongs to the end of; null for any other line.</summary>
+    private static int? YearEnd(HoldedLedgerLineInfo line, DateTimeZone zone)
+    {
+        var day = line.Date.InZone(zone).Date;
+        return StatementLedger.IsClosing([line], day) ? day.Year
+            : StatementLedger.IsOpening([line], day) ? day.Year - 1
+            : null;
     }
 
     private static StripeReconPayoutVm Payout(
@@ -112,7 +115,7 @@ internal static class StripeLedgerRecon
         // Nearest first; ties to the earlier entry or line, so a reload pairs the same way.
         var credit = lines
             .Where(l => l.Credit == p.AmountEur && l.Debit == 0m && !claimedCredits.Contains(l)
-                        && !StatementLedger.IsClosing([l], l.Date.InZone(zone).Date)
+                        && YearEnd(l, zone) is null
                         && Gap(l.Date.InZone(zone).Date) <= PayoutMatchDays)
             .OrderBy(l => Gap(l.Date.InZone(zone).Date)).ThenBy(l => l.EntryNumber).ThenBy(l => l.Line)
             .FirstOrDefault();
