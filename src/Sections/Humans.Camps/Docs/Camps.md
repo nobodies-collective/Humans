@@ -25,7 +25,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Camps-5.** Other members see that someone belongs to a camp, and their roles there, only if that person shares their camping plan with them.
 - **Camps-27.** The camp directory never publicly names the people who hold a camp role.
 - **Camps-14.** A full camp still takes join requests: Full is only a label.
-- **Camps-20.** Leaving a camp takes away the Early Entry that the camp gave, and frees the slot.
+- **Camps-20.** Leaving a camp takes away the Early Entry that the camp gave, and frees the slot if it was not used yet.
 - **Camps-9.** A camp has at most one season per event.
 - **Camps-19.** A camp never gives more Early Entry than it has slots for.
 

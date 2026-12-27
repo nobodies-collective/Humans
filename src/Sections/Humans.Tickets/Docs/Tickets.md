@@ -33,7 +33,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-10.** A buyer accepts the event's ticket rules before they can buy.
 - **Tickets-11.** The part of a VIP ticket above the ticket price is a donation, without VAT.
 - **Tickets-12.** A paid order stays paid, each of its tickets is issued exactly once, and asking a payment platform twice never moves money twice.
-- **Tickets-15.** The refunds of an order never add up to more than its tickets cost; donations are not refunded.
+- **Tickets-15.** An order's refunds never add up to more than its tickets cost, less what the buyer's bank took back; donations are not refunded.
 - **Tickets-17.** A refund or a chargeback never voids a ticket by itself.
 - **Tickets-21.** The resale queue sells the oldest offer first, at the current public price less the buyer's discounts.
 - **Tickets-22.** A holder can never rename a ticket; in a resale the buyer gets a new ticket and the old one stops working.

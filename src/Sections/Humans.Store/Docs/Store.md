@@ -48,9 +48,9 @@ The detailed payment, invoice, booking and transfer rules are in [`Store-feature
 - **Store-22.** An invoice is issued only when the order's balance is exactly zero.
 - **Store-23.** The invoice total is the goods plus kept deposits, less any write-off, to the cent.
 - **Store-24.** An order gets one invoice.
-- **Store-26.** A full invoice needs the buyer's name, address and tax id or passport number; without them only a simplified one, up to the legal limit.
+- **Store-26.** A full invoice needs the buyer's name, address and tax id or passport number; without them only a simplified one, up to the limit in the Store settings.
 - **Store-28.** An invoice's payments are booked in Holded only once each is found in the bank or Stripe feed.
-- **Store-5.** An order can change only until the product's order deadline; after that only a Store admin changes it.
+- **Store-5.** An open order can change until the product's order deadline; after that only a Store admin changes it.
 
 ## Actors & Roles
 

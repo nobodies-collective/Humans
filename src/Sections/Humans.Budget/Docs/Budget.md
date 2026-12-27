@@ -23,7 +23,7 @@ Budget is where the association plans its money for a year: what it expects to e
 - **Budget-4.** At most one budget year is Active.
 - **Budget-14.** The ticket sales sync and the projection never change or remove a line somebody entered by hand.
 - **Budget-20.** The budget summary counts the amounts of restricted and ticketing groups.
-- **Budget-2.** Departments see each other's budgets; only a group marked as restricted hides its detail.
+- **Budget-2.** Departments see each other's budgets, except the detail of restricted and ticketing groups.
 - **Budget-5.** Nothing in a closed year changes.
 - **Budget-13.** Ticket income in the plan comes from the real paid orders.
 - **Budget-11.** Cashflow-only lines never count toward income or spending.
