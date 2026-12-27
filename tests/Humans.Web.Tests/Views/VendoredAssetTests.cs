@@ -16,7 +16,7 @@ public partial class VendoredAssetTests
         ["aspnet-client-validation/0.11.1"] = "005226a407752305",
         ["bootstrap/5.3.9"] = "db2a9ea8718c6c78",
         ["chart.js/4.6.3"] = "137c0f576e4023f5",
-        ["dompurify/3.5.1"] = "795e5db1ce5436a9",
+        ["dompurify/3.5.2"] = "d51cf1473e14673c",
         ["easymde/2.21.0"] = "4bfb02e44feb1341",
         ["flag-icons/7.8.0"] = "775d23aa8862ce6c",
         ["flatpickr/4.6.13"] = "69f16a5016de4232",
