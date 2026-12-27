@@ -1,7 +1,6 @@
 // Camera barcode decode: the native BarcodeDetector API where shipped (Chrome/Edge/most
 // Android), else @zxing/browser (iOS Safari). Nothing leaves the browser.
 
-const ZXING_URL = '/lib/zxing-browser/zxing-browser.js';
 const DEDUPE_WINDOW_MS = 1500;
 
 export function initBarcodeScanner(refs) {
@@ -15,6 +14,7 @@ export function initBarcodeScanner(refs) {
         error,
         labels,
         onHit,
+        zxingUrl,
     } = refs;
 
     let currentSession = 0;
@@ -204,7 +204,7 @@ export function initBarcodeScanner(refs) {
     async function startZxing(session) {
         const stream = mediaStream;
         const startup = (async () => {
-            const mod = await import(ZXING_URL);
+            const mod = await import(zxingUrl);
             if (session !== currentSession) return;
             const BrowserMultiFormatReader = mod.BrowserMultiFormatReader ?? mod.default?.BrowserMultiFormatReader;
             const barcodeFormats = mod.BarcodeFormat ?? mod.default?.BarcodeFormat;

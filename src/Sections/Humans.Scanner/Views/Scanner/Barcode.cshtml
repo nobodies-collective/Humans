@@ -45,6 +45,8 @@
             resultsEmpty: document.getElementById('scanner-results-empty'),
             status: document.getElementById('scanner-status'),
             error: document.getElementById('scanner-error'),
+            // Not left to the import map: iOS Safari before 16.4 has none, and it needs this fallback.
+            zxingUrl: '@Url.Content(FrontEndLibraries.Url("~/lib/zxing-browser/zxing-browser.js"))',
             labels: {
                 starting: "Starting camera…",
                 running: "Scanning",
