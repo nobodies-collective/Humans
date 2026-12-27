@@ -11,8 +11,6 @@ internal static class LeftoverMergeRequestsHandover
 {
     internal const string Key = "users.leftover-merge-requests";
 
-    private const string DismissedNote = "Dismissed: merges are self-service now.";
-
     // No operator acts at start-up, so a dismissed request names no resolver.
     internal static readonly Handover Handover = new(Key, "Users",
         "Dismiss merge requests left from before merges were self-service: removes each pending email, the accounts are untouched",
@@ -34,7 +32,7 @@ internal static class LeftoverMergeRequestsHandover
             rejected AS (
                 UPDATE user_account_merge_requests r
                 SET "Status" = '{nameof(AccountMergeRequestStatus.Rejected)}', "ResolvedAt" = now(),
-                    "ResolvedByUserId" = NULL, "AdminNotes" = '{DismissedNote}'
+                    "ResolvedByUserId" = NULL
                 FROM pending p
                 WHERE r."Id" = p."Id"
                 RETURNING r."Id", r."Email", r."TargetUserId", r."SourceUserId")

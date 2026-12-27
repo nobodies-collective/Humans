@@ -27,7 +27,7 @@ public sealed partial class BackdoorLogsTests(HumansTestDatabase database) : Int
 
         await roles.RevokeAllActiveAsync(adminId);
         using var refused = await app.GetAsync("/api/backdoor/logs");
-        await roles.AssignRoleAsync(adminId, RoleNames.Admin, adminId, notes: null);
+        await roles.AssignRoleAsync(adminId, RoleNames.Admin, adminId);
         using var restored = await app.GetAsync("/api/backdoor/logs");
 
         refused.IsSuccessStatusCode.Should().BeFalse("a key works only while its owner may have one (Backdoor-3)");

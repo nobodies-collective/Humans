@@ -110,8 +110,7 @@ internal sealed class GateService(
     {
         var scannedByUserId = await caller.RequireAdmitterAsync(ct);
         if (!FitsStorage(GateBarcode.Normalize(input.Barcode), GateScanEvent.BarcodeMaxLength)
-            || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength)
-            || !FitsStorage(input.Note, GateScanEvent.NoteMaxLength))
+            || !FitsStorage(input.LaneId, GateScanEvent.LaneIdMaxLength))
         {
             logger.LogWarning("Rejected gate decision exceeding storage limits from scanner {ScannerId}", scannedByUserId);
             return new GateDecisionResult(GateVerdict.Unresolved, null, false, InputTooLong: true);
@@ -463,7 +462,6 @@ internal sealed class GateService(
             Verdict = verdict,
             LaneId = input.LaneId,
             ClientScanAt = input.ClientScanAt,
-            Note = input.Note,
             OverrideByUserId = admit && overrideAuthorized ? scannedByUserId : null,
             AdmitDedupeKey = admit ? eval.Barcode : null,
         };

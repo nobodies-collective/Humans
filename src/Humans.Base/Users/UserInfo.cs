@@ -56,7 +56,6 @@ public sealed record ProfileInfo(
     string? ProfilePictureFileKey,
     Instant CreatedAt,
     Instant UpdatedAt,
-    string? AdminNotes,
     string? ContributionInterests,
     string? BoardNotes,
     bool NoPriorBurnExperience,
