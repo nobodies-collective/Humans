@@ -14,20 +14,20 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
 
     private async Task<TicketCheckoutOrder> ChargedBackOrderAsync(long chargedBackMinor = 22500)
     {
-        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
+        var order = await BuyPaidOrderAsync(Buy(), BuyerId);
         await ReportChargebackAsync(order, chargedBackMinor);
         return order;
     }
 
     private async Task ReportChargebackAsync(TicketCheckoutOrder order, long chargedBackMinor)
     {
-        _platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
+        Platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
             .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now, ChargedBackMinor: chargedBackMinor));
-        await _service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
+        await Service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
     }
 
     private List<EmailMessage> Mails(string template) =>
-        [.. _email.ReceivedCalls()
+        [.. Email.ReceivedCalls()
             .Select(c => c.GetArguments().FirstOrDefault())
             .OfType<EmailMessage>()
             .Where(m => string.Equals(m.TemplateName, template, StringComparison.Ordinal))];
@@ -42,9 +42,9 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
         mail.Subject.Should().Contain(order.Reference);
         mail.HtmlBody.Should().Contain($"/Tickets/Admin/Sales/Order/{order.Id}")
             .And.Contain("225.00 EUR")
-            .And.Contain(_event.EventName)
-            .And.Contain(_repo.Tickets.Single(t => t.OrderId == order.Id).Barcode);
-        _repo.Tickets.Should().OnlyContain(t => t.State == TicketCheckoutTicketState.Valid, "a chargeback never voids by itself");
+            .And.Contain(Event.EventName)
+            .And.Contain(Repo.Tickets.Single(t => t.OrderId == order.Id).Barcode);
+        Repo.Tickets.Should().OnlyContain(t => t.State == TicketCheckoutTicketState.Valid, "a chargeback never voids by itself");
     }
 
     [HumansFact]
@@ -52,9 +52,9 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
     {
         var order = await ChargedBackOrderAsync();
 
-        await _service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
-        await _service.RefreshOrderAsync(order.Id);
-        await _service.ReconcileOpenOrdersAsync();
+        await Service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
+        await Service.RefreshOrderAsync(order.Id);
+        await Service.ReconcileOpenOrdersAsync();
 
         Mails(Alert).Should().ContainSingle();
     }
@@ -84,7 +84,7 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
     {
         var order = await ChargedBackOrderAsync();
 
-        (await _service.RemindOpenChargebacksAsync()).Should().Be(1);
+        (await Service.RemindOpenChargebacksAsync()).Should().Be(1);
 
         Mails(Reminder).Should().ContainSingle().Which.HtmlBody.Should().Contain($"Order {order.Reference}");
     }
@@ -93,10 +93,10 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
     public async Task Reminder_WonSinceLastRead_SendsNothing()
     {
         var order = await ChargedBackOrderAsync();
-        _platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
+        Platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
             .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Now));
 
-        (await _service.RemindOpenChargebacksAsync()).Should().Be(0);
+        (await Service.RemindOpenChargebacksAsync()).Should().Be(0);
 
         order.ChargedBackMinor.Should().Be(0);
         Mails(Reminder).Should().BeEmpty();
@@ -106,10 +106,10 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
     public async Task Reminder_TicketsVoided_SendsNothing()
     {
         var order = await ChargedBackOrderAsync();
-        var adult = _repo.Tickets.Single(t => t.OrderId == order.Id);
-        (await _service.As(Caller, _adminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid())).Refusal.Should().BeNull();
+        var adult = Repo.Tickets.Single(t => t.OrderId == order.Id);
+        (await Service.As(Caller, AdminId).VoidTicketAsync(adult.Id, "Stolen card", 0, Guid.NewGuid())).Refusal.Should().BeNull();
 
-        (await _service.RemindOpenChargebacksAsync()).Should().Be(0);
+        (await Service.RemindOpenChargebacksAsync()).Should().Be(0);
 
         Mails(Reminder).Should().BeEmpty();
     }
@@ -119,7 +119,7 @@ public sealed class TicketCheckoutServiceChargebackTests : CheckoutServiceFixtur
     {
         await PaidAdultAsync();
 
-        (await _service.RemindOpenChargebacksAsync()).Should().Be(0);
+        (await Service.RemindOpenChargebacksAsync()).Should().Be(0);
 
         Mails(Reminder).Should().BeEmpty();
     }

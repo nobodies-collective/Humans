@@ -203,7 +203,8 @@ up this table as checks get built.
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
-  its own, so its header does not repeat it. `look`
+  its own, so its header does not repeat it. Nothing follows the figure: a word behind it ("over", "left") pushes
+  the digits out of line. `look`
 - R55. The first column names the thing and is the link that opens it. A person's name there links to the person;
   the rest of the row, and a link in another column, open the record. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
@@ -233,7 +234,8 @@ up this table as checks get built.
   or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured, except
   a count that asks for action: it may be amber (pending, gaps, unmatched, overdue), as
   `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`, or red when it reports a failure or something
-  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`. `lint` `look`
+  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`.
+  What is available may be red below zero: the minus sign says it too. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 
@@ -299,8 +301,9 @@ up this table as checks get built.
   A map's own zoom, compass and attribution controls, drawn by the map library, are exempt.
   `measured` `look`
 - R81. No information or control that shows only on hover. A tooltip repeats, never replaces. `use`
-- R82. An image has `alt`, a decorative icon is `aria-hidden`, and a button that is only an icon has an accessible
-  name. `lint` `measured`
+- R82. An image has `alt`, a decorative icon is `aria-hidden` (`IconTagHelper` adds it in a view; a script or C# string
+  writes it), an icon that alone carries a meaning has `role="img"` and an `aria-label`, and a button that is only an
+  icon has an accessible name. `lint` `measured`
 - R83. Text zooms to 200% without loss: no fixed height on a container of text. `use`
 - R96. Link text repeated on a page for different targets ("How to make it", "Edit") names its target in the
   link's accessible name, as a visually hidden suffix, so a list of the page's links tells them apart. `read`

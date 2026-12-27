@@ -17,20 +17,20 @@
         @Html.AntiForgeryToken()
         <input type="hidden" name="token" value="@Model.Token" />
 
-        <div class="row g-3 mb-3">
+        <fieldset class="row g-3 mb-3">
+            @if (Model.MustChoose)
+            {
+                <legend class="form-label mb-0 @(Model.ChoiceMissing ? "text-danger fw-semibold" : null)">@Localizer["Users_MergeAccounts_Choose"]</legend>
+            }
             <div class="col-lg-6">
                 <partial name="_MergeAccountCard" model="Model.Mine" />
             </div>
             <div class="col-lg-6">
                 <partial name="_MergeAccountCard" model="Model.Other" />
             </div>
-        </div>
+        </fieldset>
 
-        @if (Model.MustChoose)
-        {
-            <p class="@(Model.ChoiceMissing ? "text-danger fw-semibold" : null)">@Localizer["Users_MergeAccounts_Choose"]</p>
-        }
-        else
+        @if (!Model.MustChoose)
         {
             <p>@Localizer["Users_MergeAccounts_OtherEmpty"]</p>
         }

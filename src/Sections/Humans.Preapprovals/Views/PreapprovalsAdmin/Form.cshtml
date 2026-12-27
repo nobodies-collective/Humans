@@ -25,7 +25,7 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
-                    <label asp-for="Kind" class="form-label">Kind</label>
+                    <label asp-for="Kind" for="pre-kind" class="form-label">Kind</label>
                     <select asp-for="Kind" class="form-select" id="pre-kind" disabled="@Model.KindLocked">
                         <option value="@ProgramKind.FixedPerPerson">Fixed amount per person</option>
                         <option value="@ProgramKind.PerGrantAmount">Amount set per grant</option>

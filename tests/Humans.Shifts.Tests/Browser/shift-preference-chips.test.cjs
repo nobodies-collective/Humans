@@ -6,7 +6,8 @@ const vm = require('node:vm');
 
 const view = fs.readFileSync(path.resolve(__dirname,
     '../../../src/Sections/Humans.Shifts/Views/ShiftProfile/ShiftInfo.cshtml'), 'utf8');
-const script = view.slice(view.indexOf('    // Chip toggle'), view.indexOf('    // Radio card toggle'));
+const start = view.indexOf('    // Chip toggle');
+const script = view.slice(start, view.indexOf('})();', start));
 
 function chip(value, text) {
     const handlers = {};

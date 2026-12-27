@@ -372,13 +372,22 @@ comes first:
   passes the ceiling in one night: plan each batch to fit, and defer one that would not.
 - **Six batches.** No more than six rung-14 commits a night, so the PR stays reviewable.
 
-Skip the rung when Tonight's score target says it is off or the score was not measured, and leave it the
-moment a measurement fails or times out.
+Skip the rung when the score target is off or a usable baseline cannot be measured. If a candidate measurement
+fails, set the candidate aside and check the clean parent. Retry a transient scoring failure once. Leave the
+rung only if clean scoring is still unavailable, and continue the other discovery passes.
 
-**Finds:** the start baseline the wrapper names holds `groups[].topEntries[]` (rule, points, symbol, file,
-line, detail) for every section, uncapped. Take the sources above, largest points first;
-`reforge surface-score --explain` describes each rule. After ten candidates that turn out not to be workable,
-stop: the rung is drained for tonight.
+**Finds:** generate the queue from the uncapped start baseline with `score-target.py candidates START_JSON UTC_DATE`
+using the same score settings as the brief. The queue visits one candidate per section per pass, rotates its
+starting section by UTC date, and puts smell rules ahead of complexity and class-size hotspots within a section.
+Keep the queue and an initially empty outcomes file in run scratch across rounds. For each processed candidate,
+append a JSONL outcome with its `ordinal`, `status` (`accepted`, `rejected`, or `skipped`), and `evidence`.
+Evidence names the code checked and the result, such as a score delta, failing test, or a specific rule that
+rules out the fix. Record related candidates together when one batch addresses them. Use
+`score-target.py remaining QUEUE_JSONL OUTCOMES_JSONL` to get the next candidate and verify progress.
+
+A rejected batch moves the search to the next candidate in the queue. Skip work already fixed by another
+batch only after checking the current code. Keep looking across sections while the target, work limits, quota,
+and deadline permit. Report the number examined, rejected, accepted and still pending with the stop reason.
 
 **The bar** — what makes a lower score a fix and not "moving code around" (`daily-debt.md`, **What is worth
 a commit**). All five, every commit:
@@ -387,8 +396,8 @@ a commit**). All five, every commit:
 2. **Measured against its own parent.** Score the finished batch with `--baseline` set to a score of the
    exact commit it sits on (the command is in Tonight's score target). The start baseline is that file only
    while nothing has been committed tonight; after any commit, score the parent first, and reuse a file only
-   when it was measured at that sha. The total fell by at least 10 points (less is noise: batch it with its
-   siblings or leave it), the verdict is `improved`, never `traded` or `regressed`, and
+   when it was measured at that sha. The total fell by at least 10 points. Batch smaller fixes with their
+   siblings or leave them. The verdict is `improved`, never `traded` or `regressed`, and
    `suspiciousImprovements` is empty. A batch that fails is reverted, not committed, and listed in the report.
 3. **The drop is the named smell's.** The entries for the symbols you changed fell or disappeared under the
    named rule (for a god method, its own `CC` in the entry's detail), and you can say which branching,
@@ -421,9 +430,9 @@ a commit**). All five, every commit:
 - widening visibility, or deleting something that is used, to move a number;
 - anything else that lowers the score without removing a real smell.
 
-**Drained when:** ten candidates were not workable tonight; or Tonight's score target says the smell rules
-are below their floor and no `classSize` or CC 20+ hotspot is workable, which is the target switching itself
-off. Either way it is not a failure: carry on down the ladder as on any night.
+**Drained when:** `score-target.py remaining` reports zero remaining candidates. Reaching the target, hitting
+a work or quota limit, or losing access to clean scoring has its own stop reason. Carry on down the ladder
+when time and quota permit.
 
 **Done-check:** the touched sections' tests, after the reforge measurement in the bar.
 
