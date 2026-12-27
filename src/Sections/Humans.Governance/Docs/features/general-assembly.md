@@ -7,7 +7,7 @@
 
 # General Assembly agenda
 
-The Board prepares an assembly agenda, the Admin announces it, and humans read the meeting details and published items. The [Governance invariants](../Governance.md#invariants) own who sees an agenda, what is fixed once voting opens, and the reminder; its [Triggers](../Governance.md#triggers) own the emails sent. [Assembly Votes](assembly-votes.md) describes the ballot journey.
+The Board prepares an assembly agenda, the Admin announces it, and humans read the meeting details and published items. The rules are in [Governance](../Governance.md#invariants). [Assembly Votes](assembly-votes.md) describes the ballot journey.
 
 ## Use Cases
 

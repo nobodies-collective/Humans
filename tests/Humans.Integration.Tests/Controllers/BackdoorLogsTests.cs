@@ -25,14 +25,15 @@ public sealed partial class BackdoorLogsTests(HumansTestDatabase database) : Int
         using var scope = Factory.Services.CreateScope();
         var roles = scope.ServiceProvider.GetRequiredService<ISystemRoleWrite>();
 
+        ActAs(scope.ServiceProvider, adminId);
         await roles.RevokeAllActiveAsync(adminId);
         using var refused = await app.GetAsync("/api/backdoor/logs");
         await roles.AssignRoleAsync(adminId, RoleNames.Admin, adminId);
         using var restored = await app.GetAsync("/api/backdoor/logs");
 
-        refused.IsSuccessStatusCode.Should().BeFalse("a key works only while its owner may have one (Backdoor-3)");
+        refused.IsSuccessStatusCode.Should().BeFalse("a key works only while its owner may have one (Backdoor-1)");
         (await refused.Content.ReadAsStringAsync()).Should().NotContain("out of fuel");
-        restored.StatusCode.Should().Be(HttpStatusCode.OK, "the same key works again when the role is back (Backdoor-3)");
+        restored.StatusCode.Should().Be(HttpStatusCode.OK, "the same key works again when the role is back (Backdoor-1)");
     }
 
     [GeneratedRegex("user-select-all[^>]*>(?<key>[^<]+)<", RegexOptions.ExplicitCapture, 2000)]

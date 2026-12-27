@@ -60,7 +60,7 @@
   <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Només està cobert el {0}% dels torns "crítics". Ajuda'ns a fer possible l'esdeveniment cobrint-ne alguns quan puguis.</value></data>
   <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Si pots venir abans per al muntatge o quedar-te al desmuntatge, aquests són els torns més difícils de cobrir — prioritza'ls a l'hora de triar els teus torns.</value></data>
   <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Les inscripcions de muntatge estan tancades — ja som al lloc. Centra't en els torns de l'esdeveniment i de desmuntatge.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Et necessitem!</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Et necessitem.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>També hi ha {0} torns "importants" oberts.</value></data>
   <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Hi ha {0} torns "importants" oberts. Si pots venir abans per al muntatge o quedar-te al desmuntatge, prioritza'ls.</value></data>
   <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Hi ha {0} torns "importants" oberts — centra't en els torns de l'esdeveniment i de desmuntatge.</value></data>
@@ -74,17 +74,8 @@
   <data name="Onboarding_WelcomeTitle" xml:space="preserve">
     <value>Benvinguda</value>
   </data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve">
-    <value>Ja hi ets.</value>
-  </data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
-    <value>La teva entrada per a Elsewhere 2026 està confirmada.</value>
-  </data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve">
     <value>Ara fem que això passi entre tots.</value>
-  </data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve">
-    <value>Elsewhere no és un festival on véns — és un que ajudes a construir. Cada human tria torns: muntatge abans, operació durant i desmuntatge després.</value>
   </data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve">
     <value>Per veure els torns i apuntar-t'hi, necessites un compte a Humans. Només porta un parell de minuts.</value>

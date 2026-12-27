@@ -2133,13 +2133,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
             }
             var args = coordinatorNotices.Single().GetArguments();
             ((IReadOnlyList<Guid>)args[4]!).Should().BeEquivalentTo([coordinator.Id, secondCoordinator.Id]);
-            args[3].Should().Be(requiresApproval
-                ? Notice(language, "Teams_Notification_JoinRequestSubmitted", "Alpha")
-                : Notice(language, "Teams_Notification_MemberJoined", "Requester", "Alpha"));
-            args[5].Should().Be(requiresApproval
-                ? Notice(language, "Teams_Notification_JoinRequestSubmittedBody", "Requester", "Alpha")
-                : Notice(language, "Teams_Notification_MemberJoinedBody", "Requester", "Alpha"));
-            args[7].Should().Be(Notice(language, requiresApproval ? "Teams_Notification_ReviewRequest" : "Teams_Notification_ViewMembers"));
+            args[3].Should().Be(Notice(language, "Teams_Notification_JoinRequestSubmitted", "Alpha"));
+            args[5].Should().Be(Notice(language, "Teams_Notification_JoinRequestSubmittedBody", "Requester", "Alpha"));
+            args[7].Should().Be(Notice(language, "Teams_Notification_ReviewRequest"));
             args[6].Should().Be($"/Teams/{team.Slug}/Members");
         }
     }
@@ -2180,12 +2176,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
         }
         calls.Should().HaveCount(2);
         var english = calls.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(failing.Id));
-        english[5].Should().Be(requiresApproval
-            ? "Someone has requested to join Alpha." : "Someone has joined Alpha.");
+        english[5].Should().Be("Someone has requested to join Alpha.");
         var spanish = calls.Single(args => ((IReadOnlyList<Guid>)args[4]!).Contains(firstSpanish.Id));
         ((IReadOnlyList<Guid>)spanish[4]!).Should().BeEquivalentTo([firstSpanish.Id, secondSpanish.Id]);
-        spanish[5].Should().Be(Notice("es",
-            requiresApproval ? "Teams_Notification_JoinRequestSubmittedBody" : "Teams_Notification_MemberJoinedBody",
+        spanish[5].Should().Be(Notice("es", "Teams_Notification_JoinRequestSubmittedBody",
             Notice("es", "Teams_Notification_Someone"), "Alpha"));
     }
 
@@ -2194,7 +2188,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         requiresApproval: true, memberExists: false, requestExists: true,
         (team, coordinator, _, request) => _service.As(_caller, coordinator.Id).ApproveJoinRequestAsync(request.Id, null),
         name => [($"You've been added to {name}", null),
-            ($"Your request to join {name} has been approved", $"Welcome to {name}!")]);
+            ($"Your request to join {name} has been approved", $"Welcome to {name}.")]);
 
     [HumansFact]
     public Task RejectJoinRequest_LongName_NoticesKeepFullName() => AssertLongNameNoticesAsync(
@@ -2251,7 +2245,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         args =>
         {
             args[3].Should().Be("Se ha aprobado tu solicitud para unirte a Alpha");
-            args[5].Should().Be("¡Te damos la bienvenida a Alpha!");
+            args[5].Should().Be("Te damos la bienvenida a Alpha.");
             args[7].Should().Be("Ver equipo");
         });
 

@@ -65,8 +65,7 @@ the branch; a draft never merges.
 
 <!--
 Required. The domain rules a reviewer checks a PR against. Every bullet clears
-the bar in "The invariant bar" below: one plain sentence, true even if the code
-were rewritten, broken only by a bug a member would feel, and not a repo-wide rule.
+the bar in "The invariant bar" below: broken means P1 or worse.
 Every bullet has an ID: see "Invariant IDs" below.
 Algorithms and workflows go in `Docs/features/`.
 -->
@@ -84,17 +83,6 @@ Required. One row per distinct capability bucket. Combine roles on the same
 row when they share capabilities ("UsersAdmin, Board, Admin"). Do NOT restate
 capabilities for a more-privileged row — use "All <lower role> capabilities.
 Additionally ..." so the inheritance is visible.
--->
-
-## Negative Access Rules
-
-- <actor> **cannot** <action> ...
-- ...
-
-<!--
-Required. A short, explicit "cannot" list, kept apart from Actors & Roles and
-Invariants: an affirmative list omits privileges silently, this one makes each
-refusal explicit and greppable. One refusal per bullet. Always bold **cannot**.
 -->
 
 ## Concepts
@@ -188,13 +176,16 @@ The section doc is read whole, so it holds only what everyone needs. Look-up mat
 
 ## The invariant bar
 
-A bullet under `## Invariants` passes all of these, or it does not go in:
+**Rules are the guideposts for whoever fixes or builds something here later.** They are the business rules of the section, plus the few technical choices made on purpose. The test: **if this is broken, is it a P1 or worse?** If not, or if it is common sense, leave it out. Every rule is one more thing to maintain, but a section without any gives no direction: two or three is normal for a small one. A bullet under `## Invariants` or `## Triggers` passes all of these:
 
-1. **One sentence, in plain language.** No run-ons, no multi-paragraph essays.
-2. **Still true if the code were rewritten.** No C# methods, cache mechanics, cancellation or other plumbing; those go under Architecture, if anywhere.
-3. **Breaking it is a bug a member would feel**: wrong access, wrong money, lost or leaked data, a broken promise.
-4. **Not already a repo-wide rule.** Localization, cancellation tokens and repository access hold everywhere; don't repeat them per section.
-5. **Says what is true, not what a PR did.** "Remains unchanged", "retains existing behaviour" and "now also" are changelog, not invariants.
+1. **One plain sentence that says the intention**, in words any member understands. Not every way around it: "Photo ID is required for entry", not a list of who may skip it.
+2. **Still true if the code were rewritten.** "Search asks every section for its own results and depends on none of them" is a rule. C# methods, cache mechanics, cancellation and other plumbing go under Architecture, if anywhere.
+3. **Not who may open or press what.** The rules are not the permission system; [`authorization.md`](#files-beside-the-section-doc) lists that. The Board and Admins see everything, which Auth says once.
+4. **No "cannot" rules.** Say what is true. What people can't do is endless.
+5. **Not what goes without saying.** A closed vote takes no ballots, a page that needs a sign-in needs a sign-in, a date is a date, a deadline is an instant. No time zones or clock times.
+6. **Nothing for a case that doesn't happen**, and no exceptions for a rare one.
+7. **Said once, by the section that owns it.** What holds for every job, audit entry, merge, erasure or data export is in Cron, Audit, Users or Gdpr. One statement is one rule, not five around it.
+8. **Says what is true, not what a PR did.** "Remains unchanged" and "now also" are changelog.
 
 Good: "**Camps-1.** A camp lead belongs to the camp, not to one season."
 Bad: "`CampService.SetLeadAsync` retains existing lead semantics and invalidates the season cache with `CancellationToken.None`."

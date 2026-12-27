@@ -59,16 +59,9 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 
 ## Invariants
 
-- **Search-1.** Searching by text never finds a hidden team or task, whoever searches. A camp that is not public, a rota hidden from volunteers and an event that is not approved are found only by that section's own admin and Admin, and marked with their state.
-- **Search-2.** Members find people by name and public profile text only; Users Admin, Board and Admin also find them by email address, legal name and private contact details.
-- **Search-3.** Searching by id may find a camp or rota the searcher cannot open, without saying that it is hidden; a hidden team is found by its id only by Teams Admin, Board and Admin, and a hidden task only by those who may see it.
-- **Search-4.** Every match is listed; no list is cut off.
-- **Search-5.** Less than two characters searches nothing and shows a hint.
-- **Search-6.** Search follows the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
-- **Search-7.** The agent tool returns only the kind, name and id of each match, never which private detail matched.
-- **Search-8.** A survey is found by the people it waits for, by its maker or work group, and by every member once it is closed with shared results; an admin role finds no more than that.
-- **Search-9.** A workgroup is found by its name only, a sensitive one included, and never by what is inside it.
-- **Search-10.** A ride is found by its place, only while it has free seats, and a request for one only while it is open; the result names nobody.
+- **Search-1.** Search shows a person only what they are allowed to see.
+- **Search-17.** Search asks every section for its own results and depends on none of them.
+- **Search-4.** Every match is shown; the list is never cut off.
 
 ## Actors & Roles
 
@@ -80,14 +73,6 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 | Shifts Admin, Admin | Also find rotas hidden from volunteers |
 | Events Admin, Admin | Also find events that were sent in but not approved |
 | Agent tool `search` | The same search with its owner's rights |
-
-## Negative Access Rules
-
-- Someone who is not signed in **cannot** search.
-- An admin role other than Users Admin, Board or Admin **cannot** find people by private details.
-- Nobody but Events Admin and Admin **can** find an event that is not approved, not even by its id. A draft is found by nobody.
-- Nobody **can** find a person whose profile was rejected.
-- Nobody **can** find a full or cancelled ride, a cancelled request, or a finished task by its title.
 
 ## Concepts
 
@@ -109,7 +94,7 @@ Search has no public interface. A section joins by implementing `ISearchContribu
 
 What the code does on purpose, and a change could easily break:
 
-- **Do not add a visibility check to the search by id.** Search-3 is a decision, not an oversight.
+- **Do not add a visibility check to finding a camp or rota by its id.** That is a decision, not an oversight. Teams and tasks do check who is asking.
 - **Do not add one privileged mode for all categories.** Each section widens its own, because one admin role must not open every kind.
 - **A hit's `SortKey` is shown by the agent tool as its name**, so it must be the public name.
 - **A shift hit opens the department's shifts**, not the rota, so a rota from a past event leads to a list without it. A ride opens the board on its day.

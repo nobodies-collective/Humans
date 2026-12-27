@@ -309,7 +309,7 @@ Who can do what in this layer:
 
 Nothing is stored for permissions. The answer is always worked out from who currently holds which role, so removing someone from a role removes what it gave them.
 
-One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, including who must not see a thing, its `Docs/<Section>.md` has "Actors & Roles" and "Negative Access Rules" parts.
+One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, its `Docs/<Section>.md` has them, with an "Actors & Roles" part.
 
 ## Things that will bite you
 

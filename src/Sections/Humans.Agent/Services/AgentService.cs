@@ -67,7 +67,7 @@ internal sealed class AgentService(
             yield break;
         }
 
-        // Ownership first (Agent.md invariant 7): a foreign id is rejected before any outcome or
+        // Ownership first: a foreign id is rejected before any outcome or
         // turn is written, and before the controller commits the stream.
         var existing = request.ConversationId == Guid.Empty
             ? null
@@ -91,7 +91,7 @@ internal sealed class AgentService(
         var usage = _rateLimit.Get(request.UserId, today, hour);
         if (usage.IsAtLimit(settings))
         {
-            // Invariant 6 (Agent.md): every unanswered turn writes an AgentMessage with its Outcome.
+            // Every unanswered turn writes an AgentMessage with its Outcome.
             await PersistOutcomeAsync(request, existing, AgentTurnOutcome.LimitReached, cancellationToken);
             yield return Finalizer(stopReason: AgentTurnOutcome.LimitReached);
             yield break;
@@ -556,7 +556,7 @@ internal sealed class AgentService(
     private async Task PersistOutcomeAsync(
         AgentTurnRequest req, AgentConversation? existing, string reason, CancellationToken ct)
     {
-        // Every unanswered turn is persisted (Agent.md invariant 6).
+        // Every unanswered turn is persisted.
         var conv = existing ?? await _repo.CreateConversationAsync(req.UserId, req.Locale, ct);
 
         // usage: null — this turn stopped before any provider call, so it cost nothing.
@@ -605,7 +605,7 @@ internal sealed class AgentService(
         Guid userId, Guid conversationId, CancellationToken ct = default)
     {
         var conv = await _repo.GetConversationByIdAsync(conversationId, ct);
-        // Ownership mismatch returns null like "not found" (Agent.md invariant 7) — no existence leak.
+        // Ownership mismatch returns null like "not found" — no existence leak.
         if (conv is null || conv.UserId != userId) return null;
 
         // Tail regenerated from current snapshot; may differ from historical turn view (Agent.md open question).

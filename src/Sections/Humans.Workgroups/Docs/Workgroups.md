@@ -38,50 +38,14 @@ Workgroups is the register of the association's working groups, which a Board re
 
 "Member" here means a member of the group. The Secretary is a Board member, and everything the Secretary does, any Board member or Admin may do.
 
-### The register
-
-- **Workgroups-1.** Only the Board and Admins register, refer, refuse, withdraw, close or reactivate a group; it never happens by itself.
-- **Workgroups-2.** Refusing, withdrawing or closing a group needs written reasons, and every member of the association can read them in the register.
-- **Workgroups-3.** Members may end their own group only as delivered or abandoned, and not while one of its documents still takes comments.
-- **Workgroups-4.** A group takes work from its members only while it is Active; before and after that, only the Board's decisions change it.
-- **Workgroups-5.** An ended group stays readable, and reactivating it gives its members their work and files back.
-
-### Members and coordinators
-
-- **Workgroups-6.** Asking to join does not make anybody a member; a coordinator, the Board or an Admin lets people in.
-- **Workgroups-7.** Whoever chooses the coordinators names one or two people, always members of the group.
-- **Workgroups-8.** The last coordinator cannot leave without naming another member to take over.
-- **Workgroups-9.** When a group ends or is withdrawn, its open requests to join are closed.
-
-### Sensitive groups and drafts
-
-- **Workgroups-10.** Only its members, the Board and Admins see a sensitive group's roster, documents, meetings and history.
-- **Workgroups-11.** A sensitive group still shows its name, status, purpose, what it will deliver and its coordinators, so that people know whom to ask.
-- **Workgroups-12.** A sensitive group's meetings never appear on the community calendar.
-- **Workgroups-13.** Only members, the Board and Admins see a draft document.
-
-### Documents and comments
-
-- **Workgroups-14.** Comments are taken only on a published document, under one of its categories, and only while its comment period runs.
-- **Workgroups-15.** Any active human may comment, in the group or not, except that a sensitive group takes comments from its members only.
-- **Workgroups-16.** A document cannot be delivered while its comment period still runs, and cannot be edited after delivery.
-- **Workgroups-17.** One answer to a whole category reaches only the comments still waiting; a comment already answered keeps its own answer.
-- **Workgroups-18.** Hiding a comment needs a reason. Others then read "hidden by the group"; the group's members, the Board and Admins still see the text.
-- **Workgroups-19.** The Board's answer to a document always comes with a note, and only a delivered document gets one; after "Deferred", the document still waits for a final answer.
-
-### History
-
-- **Workgroups-20.** Entries the system writes in a group's history are never changed; any member may edit or delete the entries people wrote.
-
-### Budget, email group and files
-
-- **Workgroups-21.** Only the Board and Admins see or set a group's budget, and the group's own coordinators do not see it either.
-- **Workgroups-22.** A budget is a whole number of cents, zero or more, and cannot be changed on a refused or withdrawn group.
-- **Workgroups-23.** If the group's Holded account cannot be made or found, neither the budget nor the registration is saved.
-- **Workgroups-24.** Removing the budget keeps the group's Holded account linked, and linking another account changes nothing in the old one.
-- **Workgroups-25.** Only the Board and Admins give a group its email address, and two groups cannot share one.
-- **Workgroups-26.** Members can edit the group's Drive folder while it is Active and only read it once the group has ended; in any other status nobody gets in through the group.
-- **Workgroups-27.** No group is registered until it has its Drive folder.
+- **Workgroups-1.** Only people change a group's status; nothing does it by itself.
+- **Workgroups-2.** Refusing, withdrawing or closing a group needs written reasons, which every member of the association can read in the register.
+- **Workgroups-5.** An ended group stays readable.
+- **Workgroups-10.** A sensitive group's roster, documents, meetings and history are for its members; its name, purpose and coordinators stay visible to all.
+- **Workgroups-31.** A delivered document stays as it was when it was delivered.
+- **Workgroups-20.** Entries the system writes in a group's history are never changed.
+- **Workgroups-26.** Members can edit their group's Drive folder while the group is Active, and only read it once the group has ended.
+- **Workgroups-15.** Any member may comment on a group's document while its comment period runs.
 
 ## Actors & Roles
 
@@ -95,17 +59,6 @@ Workgroups is the register of the association's working groups, which a Board re
 Board members can read every group's Drive folder through the main one. An ended group keeps its email group and members.
 
 Members may see their group's surveys. The survey rights are in [Surveys](../../Humans.Surveys/Docs/Surveys.md).
-
-## Negative Access Rules
-
-- Somebody who is not signed in, or whose account is not active, **cannot** open any workgroup page.
-- Somebody outside the group **cannot** read its drafts, write in its history, or change its entry, meetings or documents.
-- Somebody outside a sensitive group **cannot** comment on its documents, Board and Admins included.
-- Somebody who asked to join **cannot** do the group's work, see a sensitive group, get into its files or be named coordinator.
-- A plain member **cannot** let people in or turn them down.
-- A coordinator **cannot** register, refer, refuse, withdraw, close or reactivate a group, answer a delivered document for the Board, or ask for a status update.
-- Members of an ended group **cannot** change anything in it, not even answer a comment.
-- The Board and Admins **cannot** let people into a group that is not Active.
 
 ## Concepts
 
@@ -123,23 +76,9 @@ Members may see their group's surveys. The survey rights are in [Surveys](../../
 
 ## Triggers
 
-- **Applying** makes the applicant the first coordinator and emails the Board.
-- **Referring** an application emails the Board.
-- **Registering, refusing, withdrawing, closing, ending or reactivating** a group notifies and emails its coordinators.
-- **A request to join** shows up in the coordinators' to-do list; nobody gets a message about it.
-- **Letting somebody in or turning them down** tells that person.
-- **Changing coordinators** notifies and emails the people concerned.
-- **Delivering a document** emails the Board.
-- **The Board's answer** to it notifies the members and emails the coordinators.
-- **Thirty days of silence** in an Active group reminds its coordinators, and again every thirty days. An update, meeting notes or a meeting ends the silence; a repeating meeting counts only once, at its first date.
-- **An application undecided after 14 days** is marked urgent for the Board, and that is recorded in the audit log.
-- **A delivered document unanswered after 60 days** is marked overdue.
-- **An Active group without a coordinator** appears in the Admin Problems panel until somebody appoints one or ends the group.
-- **Ending or withdrawing** a group closes its Holded account to new bookings, and reactivating opens it again. If that fails, the group's status still changes.
-- **Decisions by the Board, choices about members, hidden comments, and edited or deleted history and meetings** write an audit entry.
-- **Merging two accounts** moves everything to the surviving one. Two memberships of one group become one, a coordinator if either was.
-- **Erasing a person** deletes their memberships and unlinks them from what they wrote or did. What they wrote stays, as the association's record (GDPR art. 17(3)(b)).
-- **A data export** contains the person's applications, memberships, history entries, meetings, documents and comments.
+- **After thirty days of silence** in an Active group, its coordinators get a reminder.
+- **Ending or withdrawing a group** closes its Holded account to new bookings.
+- **Erasing a person** keeps what they wrote in a group as the association's record (GDPR art. 17(3)(b)), without their name.
 
 ## Architecture
 
