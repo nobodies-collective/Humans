@@ -554,13 +554,13 @@ internal sealed class ShiftRepository(
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task UpdateSignupsAsync(IReadOnlyCollection<ShiftSignup> signups, CancellationToken ct = default)
+    public async Task UpdateSignupStatusesAsync(IReadOnlyCollection<ShiftSignup> signups, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var ids = signups.Select(s => s.Id).ToList();
         var tracked = await ctx.ShiftSignups.Where(s => ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
         foreach (var signup in signups)
-            ctx.Entry(tracked[signup.Id]).CurrentValues.SetValues(signup);
+            tracked[signup.Id].CopyStatusFrom(signup);
         await ctx.SaveChangesAsync(ct);
     }
 

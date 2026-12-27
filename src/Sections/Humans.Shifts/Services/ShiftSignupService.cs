@@ -420,7 +420,7 @@ internal sealed class ShiftSignupService(
         if (full.Count > 0)
             warnings.Add($"Day(s) {string.Join(", ", full.Select(s => s.Shift.DayOffset))} refused (at capacity).");
 
-        await repo.UpdateSignupsAsync(group);
+        await repo.UpdateSignupStatusesAsync(group);
         enrollmentLock.Dispose();
 
         foreach (var signup in approved)
@@ -457,7 +457,7 @@ internal sealed class ShiftSignupService(
         foreach (var signup in group)
             signup.Refuse(reviewerUserId, clock, reason);
 
-        await repo.UpdateSignupsAsync(group);
+        await repo.UpdateSignupStatusesAsync(group);
 
         foreach (var signup in group)
             await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reason);
@@ -498,7 +498,7 @@ internal sealed class ShiftSignupService(
         foreach (var signup in group)
             signup.Bail(actorUserId, clock, reason);
 
-        await repo.UpdateSignupsAsync(group);
+        await repo.UpdateSignupStatusesAsync(group);
 
         foreach (var signup in group)
             await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, reason);
@@ -535,7 +535,7 @@ internal sealed class ShiftSignupService(
 
         signup.MarkNoShow(reviewerUserId, clock);
 
-        await repo.UpdateSignupsAsync([signup]);
+        await repo.UpdateSignupStatusesAsync([signup]);
 
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupNoShow, nameof(ShiftSignup), signup.Id,
@@ -559,7 +559,7 @@ internal sealed class ShiftSignupService(
 
         signup.Remove(removedByUserId, clock, reason);
 
-        await repo.UpdateSignupsAsync([signup]);
+        await repo.UpdateSignupStatusesAsync([signup]);
 
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,

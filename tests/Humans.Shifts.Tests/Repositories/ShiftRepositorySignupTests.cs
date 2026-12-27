@@ -85,6 +85,25 @@ public class ShiftRepositorySignupTests : IDisposable
     }
 
     [HumansFact]
+    public async Task UpdateSignupStatuses_MergedSinceRead_KeepsNewHolder()
+    {
+        var source = Guid.NewGuid();
+        var target = Guid.NewGuid();
+        _shiftsDbContext.ShiftSignups.Add(MakeSignup(source, SeedShiftWithRota(Guid.NewGuid(), dayOffset: 1), SignupStatus.Confirmed));
+        await _shiftsDbContext.SaveChangesAsync();
+        var read = await _shiftsDbContext.ShiftSignups.AsNoTracking().SingleAsync();
+        await _repo.ReassignToUserAsync(source, target, TestNow);
+
+        read.Bail(source, new FakeClock(TestNow), "Ill");
+        await _repo.UpdateSignupStatusesAsync([read]);
+
+        var stored = await _shiftsDbContext.ShiftSignups.AsNoTracking().SingleAsync();
+        stored.UserId.Should().Be(target);
+        stored.Status.Should().Be(SignupStatus.Bailed);
+        stored.StatusReason.Should().Be("Ill");
+    }
+
+    [HumansFact]
     public async Task GetUserIdsForDayAsync_Signups_FilteredByDayStatus()
     {
         var esId = Guid.NewGuid();
