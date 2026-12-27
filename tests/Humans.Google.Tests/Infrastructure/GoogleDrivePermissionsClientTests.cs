@@ -18,6 +18,75 @@ namespace Humans.Google.Tests.Infrastructure;
 public sealed class GoogleDrivePermissionsClientTests
 {
     [HumansFact]
+    public async Task ListDrivesAsync_MultiplePages_ListsVisibleDrives()
+    {
+        var page = 0;
+        using var handler = new RecordingHandler("", responseForPath: _ => (++page == 1
+            ? """{"nextPageToken":"more","drives":[{"id":"d","name":"Board","restrictions":{"domainUsersOnly":true}}]}"""
+            : """{"drives":[{"id":"D","name":"Teams","restrictions":{"driveMembersOnly":true}}]}""", HttpStatusCode.OK));
+        using var drive = CreateDrive(handler);
+
+        var drives = await CreateClient(drive).ListDrivesAsync(default);
+
+        drives.Should().Equal(new InventoryDrive("d", "Board", true, false), new InventoryDrive("D", "Teams", false, true));
+        handler.Requests.Last().Url.Should().Contain("pageToken=more");
+        handler.Requests.Should().OnlyContain(r => r.Method == HttpMethod.Get);
+    }
+
+    [HumansFact]
+    public async Task ListItemsAsync_MultiplePages_ReadsWholeDrive()
+    {
+        var page = 0;
+        using var handler = new RecordingHandler("", responseForPath: _ => (++page == 1
+            ? """{"nextPageToken":"next","files":[{"id":"f","parents":["p"],"name":"Plan","hasAugmentedPermissions":true}]}"""
+            : """
+              {"files":[{"id":"p","name":"Art","mimeType":"application/vnd.google-apps.folder","parents":["d"],
+               "hasAugmentedPermissions":false,"capabilities":{"canListChildren":false}},{"id":"other","name":"Notes"}]}
+              """, HttpStatusCode.OK));
+        using var drive = CreateDrive(handler);
+
+        var items = await CreateClient(drive).ListItemsAsync("d", default);
+
+        items.Should().Equal(new InventoryItem("f", "Plan", "p", false, true),
+            new InventoryItem("p", "Art", "d", true, false, false), new InventoryItem("other", "Notes", null, false, true));
+        var request = Uri.UnescapeDataString(handler.Requests.Last().Url);
+        request.Should().Contain("driveId=d").And.Contain("corpora=drive").And.Contain("pageToken=next")
+            .And.Contain("trashed = false").And.Contain("includeItemsFromAllDrives=true")
+            .And.Contain("supportsAllDrives=true").And.Contain("hasAugmentedPermissions");
+    }
+
+    [HumansFact]
+    public async Task ListItemsAsync_IncompleteSearch_RejectsPartialListing()
+    {
+        using var handler = new RecordingHandler("""{"incompleteSearch":true,"files":[{"id":"f","name":"Plan"}]}""");
+        using var drive = CreateDrive(handler);
+        var client = CreateClient(drive);
+        var error = await Xunit.Assert.ThrowsAsync<InvalidOperationException>(() => client.ListItemsAsync("d", default));
+        error.Message.Should().Contain("incomplete file search");
+    }
+
+    [HumansFact]
+    public async Task ListPermissionsAsync_Domain_KeepsSharingDetails()
+    {
+        using var handler = new RecordingHandler("""
+            {"permissions":[{"id":"tenant","type":"domain","role":"writer","domain":"example.org",
+            "deleted":true,"allowFileDiscovery":true,"expirationTime":"2026-12-01T00:00:00Z",
+            "permissionDetails":[{"inherited":true,"role":"writer"},{"inherited":false,"role":"reader"}]}]}
+            """);
+        using var drive = CreateDrive(handler);
+        var result = await CreateClient(drive).ListPermissionsAsync("file");
+
+        var grant = result.Permissions!.Single();
+        grant.DirectRole.Should().Be("reader");
+        grant.Domain.Should().Be("example.org");
+        grant.Discoverable.Should().BeTrue();
+        grant.Deleted.Should().BeTrue();
+        grant.ExpiresAt.Should().Be(NodaTime.Instant.FromUtc(2026, 12, 1, 0, 0));
+        handler.Requests.Single().Url.Should().Contain("domain").And.Contain("allowFileDiscovery")
+            .And.Contain("expirationTime").And.Contain("deleted");
+    }
+
+    [HumansFact]
     public async Task ListPermissionsAsync_Mixed_KeepsDirectInheritedRoles()
     {
         using var handler = new RecordingHandler("""

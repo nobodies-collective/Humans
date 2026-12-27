@@ -36,6 +36,7 @@ All Drive resources are on **Shared Drives only** (no personal My Drive), and th
 - **Workspace accounts** (`/Google/Accounts`) — every `@nobodies.team` account, with link-to-human search.
 - **Sync audit** — per-human (`/Google/Human/{id}`) and per-resource (`/Google/Resource/{id}`).
 - **Team resources** (`/Google/Teams/{slug}/Resources`) — where coordinators link, unlink, and sync a team's Drive folders, files, and Groups.
+- **External sharing** (`/Google/ExternalSharing`) — a searchable tree of shared files, folders and recipients.
 - **Drive activity** — anomalous changes land in `/Audit` under the "Anomalous Permissions" filter.
 
 ## As a [Volunteer](Glossary.md#volunteer)
@@ -92,6 +93,14 @@ At `/Google/Accounts`, list every workspace account, search humans by name, and 
 ### Check group settings and email renames
 
 From `/Google`, **Check Group Settings** lists every group whose settings (who-can-post, membership visibility, external members, archive) have drifted from expected values; the nightly reconciliation job also remediates drift automatically when Groups sync is not `None`. **Check Email Renames** surfaces humans whose stored Google service email no longer matches Google Directory's record (`/Google/EmailRenames`). Separately, **Email flag violations** (`/Google/EmailFlagViolations`) lists users whose email rows break the one-verified-Google-email / one-primary-email rules — open the user's email grid to fix.
+
+### Find external shares
+
+Open **Google → External sharing** and select **Scan drives**. The scan reads all Shared Drives visible to the service account, including files outside team folders. Check any **Partial scan** warnings before relying on the results.
+
+Expand a folder to see where each grant starts. Select a recipient to find their other shares, or **open to anyone** to find public and link access. A folder grant may also give access to its contents. Internal groups appear because their membership is unverified.
+
+The timestamp shows when the scan finished. **Scan again** refreshes the results. Restarting Humans clears them. Scanning leaves permissions unchanged.
 
 ### Monitor Drive activity
 

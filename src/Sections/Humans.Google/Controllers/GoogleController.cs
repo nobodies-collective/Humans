@@ -108,6 +108,21 @@ internal sealed class GoogleController(
         return View(report);
     }
 
+    [HttpGet("ExternalSharing")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ExternalSharing([FromServices] DriveInventoryService inventory) =>
+        View(await inventory.GetReportAsync());
+
+    [HttpPost("ExternalSharing/Scan")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ScanExternalSharing([FromServices] DriveInventoryService inventory)
+    {
+        await inventory.StartAsync();
+        return RedirectToAction(nameof(ExternalSharing));
+    }
+
     [HttpGet("ActivityLog")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> ActivityLog(

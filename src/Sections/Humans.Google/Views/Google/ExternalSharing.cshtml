@@ -1,0 +1,330 @@
+@using Humans.Base.Interfaces
+@inject IOrgTimeZone OrgTimeZone
+@model DriveInventoryReport
+@{
+    ViewData["Title"] = "External sharing";
+    ViewData["BodyClass"] = "page-wide";
+    var zone = OrgTimeZone.Zone;
+    var snapshot = Model.Inventory;
+    var scanned = Model.Finished?.ToDateTime(zone);
+
+    static string Audience(ShareAudience value) => value switch
+    {
+        ShareAudience.Link => "Link",
+        ShareAudience.Public => "Public",
+        ShareAudience.Domain => "Domain",
+        ShareAudience.ExternalGroup => "External group",
+        ShareAudience.InternalGroup => "Internal group",
+        ShareAudience.Expected => "Expected",
+        ShareAudience.Member => "Known member",
+        ShareAudience.ExternalUser => "External user",
+        _ => "Unidentified",
+    };
+
+    static string Access(string role, bool folder) => role switch
+    {
+        "reader" => "Viewer",
+        "commenter" => "Commenter",
+        "writer" => folder ? "Contributor" : "Editor",
+        "fileOrganizer" => "Content manager",
+        "organizer" => "Manager",
+        _ => "Unknown role",
+    };
+
+    void Indent(int depth)
+    {
+        for (var i = 0; i < Math.Min(depth, 10); i++)
+        {
+            <span class="ps-4" aria-hidden="true"></span>
+        }
+    }
+
+    async Task RenderItem(SharedItem node, int depth)
+    {
+        var root = depth == 0;
+        var item = node.Item;
+        var href = $"https://drive.google.com/open?id={Uri.EscapeDataString(item.Id)}";
+        var icon = root ? "fa-hard-drive" : item.IsFolder ? "fa-folder" : "fa-file-lines";
+        <li data-branch data-name="@item.Name" data-teams="@node.Teams">
+            @if (node.Children.Count > 0)
+            {
+                <details open="@(root || snapshot!.SharedItems <= 30)">
+                    <summary class="py-2 d-flex align-items-center">
+                        @{ Indent(depth); }
+                        <i class="fa-solid fa-chevron-right me-1 text-muted" data-chevron></i>
+                        <i class="fa-solid @icon me-2 text-muted"></i>
+                        <strong class="text-break">@item.Name</strong>
+                        @if (node.Teams.Length > 0)
+                        {
+                            <span class="small text-muted ms-2">@node.Teams</span>
+                        }
+                        @if (node.Restriction is { } restriction)
+                        {
+                            <span class="small ms-2">@restriction</span>
+                        }
+                        <a href="@href" target="_blank" rel="noopener noreferrer" class="ms-2 small" aria-label="Open @item.Name in Drive">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                        <span class="ms-auto small text-muted text-nowrap" data-count></span>
+                    </summary>
+                    <div>
+                        @if (node.Shares.Count > 0)
+                        {
+                            <div data-direct>
+                                <div class="row g-2 py-2 border-bottom">
+                                    <div class="col-5">@{ Indent(depth + 1); }@(root ? "Drive access" : "Folder access")</div>
+                                    <div class="col-7">@{ await RenderShares(node); }</div>
+                                </div>
+                            </div>
+                        }
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var child in node.Children.OrderByDescending(c => c.Item.IsFolder).ThenBy(c => c.Item.Name, StringComparer.CurrentCultureIgnoreCase))
+                            {
+                                await RenderItem(child, depth + 1);
+                            }
+                        </ul>
+                    </div>
+                </details>
+            }
+            else
+            {
+                <div class="row g-2 py-2 border-bottom">
+                    <div class="col-5 d-flex align-items-baseline text-break">
+                        @{ Indent(depth + 1); }
+                        <i class="fa-solid @icon me-2 text-muted"></i>
+                        <a href="@href" target="_blank" rel="noopener noreferrer">@item.Name</a>
+                        @if (node.Teams.Length > 0)
+                        {
+                            <span class="small text-muted ms-2">@node.Teams</span>
+                        }
+                        @if (node.Restriction is { } restriction)
+                        {
+                            <span class="small ms-2">@restriction</span>
+                        }
+                    </div>
+                    <div class="col-7">@{ await RenderShares(node); }</div>
+                </div>
+            }
+        </li>
+    }
+
+    async Task RenderShares(SharedItem node)
+    {
+        foreach (var grant in node.Shares.OrderBy(g => g.Audience).ThenBy(g => g.Recipient, StringComparer.OrdinalIgnoreCase))
+        {
+            <div data-grant="@grant.Audience" data-recipient="@grant.Recipient">
+                <div class="row gx-2 align-items-baseline">
+                    <div class="col-6">
+                        @if (grant.Audience == ShareAudience.Unknown)
+                        {
+                            @grant.Recipient
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-link btn-sm p-0 text-start text-break" data-filter-recipient
+                                    aria-label="Show all shares for @grant.Recipient">@grant.Recipient</button>
+                        }
+                        @if (grant.ExpiresAt is { } until)
+                        {
+                            <small class="d-block text-muted">Until @until.ToDateTime(zone)</small>
+                        }
+                    </div>
+                    <div class="col-3">@Access(grant.Access, node.Item.IsFolder)</div>
+                    <div class="col-3"><status-badge value="@grant.Audience" text="@(grant.DomainLink ? "Domain link" : Audience(grant.Audience))" /></div>
+                </div>
+            </div>
+        }
+    }
+}
+
+<page-header title="External sharing" subtitle="@(snapshot is null ? "Shared drives visible to the Humans service account" : $"Last scan {scanned} · Shared drives visible to the Humans service account")">
+    @if (!Model.Running && Model.Started.HasValue)
+    {
+        <form asp-action="ScanExternalSharing" method="post">
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-arrows-rotate me-1"></i>Scan again
+            </button>
+        </form>
+    }
+</page-header>
+
+@if (Model.Error is { } error)
+{
+    <div role="alert" class="alert alert-danger">@error</div>
+}
+else if (Model.Running)
+{
+    <div role="status" class="alert alert-info">
+        <i class="fa-solid fa-spinner fa-spin me-1"></i>Scanning @(Model.Progress ?? "shared drives")…
+        This page refreshes automatically. You can leave while the scan runs.
+    </div>
+    <script>setTimeout(() => location.reload(), 4000);</script>
+}
+else if (snapshot is null)
+{
+    <div class="card">
+        <div class="card-body d-flex flex-column align-items-center py-4">
+            <empty-state>Find files and folders shared outside the organization, including public links.
+                See who has access and which permissions they have.</empty-state>
+            <form asp-action="ScanExternalSharing" method="post">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Scan drives</button>
+            </form>
+            <small class="text-muted mt-2">Read only. Results clear when you scan again or Humans restarts.</small>
+        </div>
+    </div>
+}
+else
+{
+    @if (snapshot.Gaps.Count > 0)
+    {
+        <div class="alert alert-warning" role="status">
+            <details>
+                <summary><strong>Partial scan</strong> · Show coverage gaps (@snapshot.Gaps.Count)</summary>
+                <ul class="my-2">
+                    @foreach (var gap in snapshot.Gaps)
+                    {
+                        <li>@gap</li>
+                    }
+                </ul>
+                Check access for the service account and scan again.
+            </details>
+        </div>
+    }
+    <div class="d-flex gap-3 flex-wrap align-items-baseline mb-2">
+        <strong>@snapshot.SharedItems @(snapshot.SharedItems == 1 ? "shared item" : "shared items")</strong>
+        <span>@snapshot.Grants @(snapshot.Grants == 1 ? "share" : "shares")</span>
+        @if (snapshot.PublicGrants > 0)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="sharing-public">
+                <i class="fa-solid fa-globe me-1"></i>@snapshot.PublicGrants open to anyone
+            </button>
+        }
+        <span class="text-muted">@snapshot.ItemsChecked @(snapshot.ItemsChecked == 1 ? "item" : "items") checked</span>
+    </div>
+    <details class="small text-muted mb-3">
+        <summary>Scan coverage and access labels · Group membership is unverified</summary>
+        <p class="mt-2">Drives listed: @(snapshot.Drives.Count == 0 ? "None" : string.Join(", ", snapshot.Drives)).
+            The scan excludes My Drive, trash and items the service account cannot see. Results clear when you scan again or Humans restarts.</p>
+        <p>Each share appears where it starts. Folders can give access to their contents. Drive restrictions can block a listed share.
+            Internal groups may include external recipients.</p>
+        <p>Expected means the account and role fit a Humans roster for this exact item. Known members have a verified email in Humans.
+            Outside the roster hides expected shares and internal groups. Select a recipient to see their shares across drives.</p>
+    </details>
+    @if (snapshot.Roots.Count == 0)
+    {
+        <empty-state>No external or unverified shares found on the items checked. Scan again to refresh.</empty-state>
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-header d-flex align-items-end flex-wrap gap-3">
+                <div>
+                    <label class="form-label mb-1" for="sharing-search">Search files, teams or recipients</label>
+                    <input type="search" class="form-control" id="sharing-search" />
+                </div>
+                <div>
+                    <label class="form-label mb-1" for="sharing-audience">Audience</label>
+                    <select class="form-select" id="sharing-audience">
+                        <option value="">All recipients</option>
+                        <option value="outside">Outside the roster</option>
+                        <option value="anyone">Open to anyone</option>
+                        @foreach (var audience in Enum.GetValues<ShareAudience>())
+                        {
+                            <option value="@audience">@Audience(audience)</option>
+                        }
+                    </select>
+                </div>
+                <button type="button" class="btn btn-outline-secondary ms-auto" id="sharing-expand">Expand all</button>
+                <button type="button" class="btn btn-outline-secondary" id="sharing-collapse">Collapse all</button>
+            </div>
+            <div class="card-body">
+                <ul id="sharing-tree" class="list-unstyled mb-0">
+                    @foreach (var root in snapshot.Roots.OrderBy(n => n.Item.Name, StringComparer.CurrentCultureIgnoreCase))
+                    {
+                        await RenderItem(root, 0);
+                    }
+                </ul>
+                <div id="sharing-empty" hidden><empty-state>No matching shares. Change the search or audience.</empty-state></div>
+            </div>
+        </div>
+    }
+
+
+}
+
+@section Scripts {
+<script>
+(() => {
+    const tree = document.getElementById('sharing-tree');
+    if (!tree) return;
+    const search = document.getElementById('sharing-search');
+    const audience = document.getElementById('sharing-audience');
+    const empty = document.getElementById('sharing-empty');
+    const folders = tree.querySelectorAll('details');
+
+    for (const folder of folders) {
+        const icon = folder.querySelector(':scope > summary [data-chevron]');
+        function point() {
+            icon.classList.toggle('fa-chevron-down', folder.open);
+            icon.classList.toggle('fa-chevron-right', !folder.open);
+        }
+        folder.addEventListener('toggle', point);
+        point();
+    }
+
+    function filter(exact = false) {
+        const query = search.value.trim().toLowerCase();
+        function visit(node, parentMatch) {
+            const folder = node.querySelector(':scope > details');
+            const nameMatch = !exact && (parentMatch || node.dataset.name.toLowerCase().includes(query)
+                || node.dataset.teams.toLowerCase().includes(query));
+            let count = 0;
+            const body = folder?.querySelector(':scope > div');
+            const direct = folder ? body.querySelector(':scope > [data-direct]') : node.firstElementChild;
+            for (const grant of direct?.querySelectorAll('[data-grant]') ?? []) {
+                const recipient = grant.dataset.recipient.toLowerCase();
+                const match = nameMatch || (exact ? recipient === query : recipient.includes(query));
+                const type = grant.dataset.grant;
+                const show = match && (!audience.value || type === audience.value
+                    || (audience.value === 'outside' && type !== 'Expected' && type !== 'InternalGroup')
+                    || (audience.value === 'anyone' && (type === 'Public' || type === 'Link')));
+                grant.hidden = !show;
+                if (show) count++;
+            }
+            if (folder) {
+                if (direct) direct.hidden = count === 0;
+                for (const child of body.querySelector(':scope > ul').children)
+                    count += visit(child, nameMatch);
+                folder.querySelector(':scope > summary [data-count]').textContent = count === 1 ? '1 share' : count + ' shares';
+                if (count && (query || audience.value)) folder.open = true;
+            }
+            node.hidden = count === 0;
+            return count;
+        }
+        let count = 0;
+        for (const root of tree.children) count += visit(root, false);
+        empty.hidden = count > 0;
+    }
+
+    tree.addEventListener('click', event => {
+        const button = event.target.closest('[data-filter-recipient]');
+        if (!button) return;
+        search.value = button.closest('[data-grant]').dataset.recipient;
+        audience.value = '';
+        filter(true);
+        search.focus();
+        search.select();
+    });
+    document.getElementById('sharing-public')?.addEventListener('click', () => {
+        search.value = '';
+        audience.value = 'anyone';
+        filter();
+    });
+    search.addEventListener('input', () => filter());
+    audience.addEventListener('change', () => filter());
+    document.getElementById('sharing-expand').addEventListener('click', () => folders.forEach(f => f.open = true));
+    document.getElementById('sharing-collapse').addEventListener('click', () => folders.forEach(f => f.open = false));
+    filter();
+})();
+</script>
+}
