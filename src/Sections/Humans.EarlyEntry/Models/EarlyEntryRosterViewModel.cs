@@ -1,3 +1,4 @@
+using Humans.EarlyEntry.Contracts;
 using NodaTime;
 
 namespace Humans.EarlyEntry.Models;
@@ -15,12 +16,19 @@ internal enum EarlyEntryFlag
     MultipleSources,
 }
 
-/// <summary>The roster page and its download: the date range asked for, and what falls inside it.</summary>
+/// <summary>The roster page and its download: the filters asked for, and what matches them.</summary>
 internal sealed record EarlyEntryRosterPageVm(
     LocalDate? From,
     LocalDate? To,
+    EarlyEntrySourceKind? Kind,
+    string? Group,
+    IReadOnlyList<string> GroupNames,
     IReadOnlyList<EarlyEntryArrivalDay> Days,
     IReadOnlyList<EarlyEntryRosterRowVm> Rows)
 {
-    public bool IsFiltered => From is not null || To is not null;
+    public bool HasDateRange => From is not null || To is not null;
+
+    public bool HasSourceFilter => Kind is not null || Group is not null;
+
+    public bool IsFiltered => HasDateRange || HasSourceFilter;
 }
