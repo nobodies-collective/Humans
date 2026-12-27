@@ -439,7 +439,7 @@
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Welkom bij {1}!&lt;/h2&gt;
+    <value>&lt;h2&gt;Welkom bij {1}&lt;/h2&gt;
 &lt;p&gt;Beste {0},&lt;/p&gt;
 &lt;p&gt;Je bent toegevoegd aan het team &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
 {2}
@@ -467,7 +467,7 @@
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Vroege toegang inschakelen</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Als dit is ingeschakeld, kunnen coördinatoren van dit team (en teambeheerders voor vroege toegang) vroege toegang verlenen voor de projecten van dit team.</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Je verzoek om lid te worden van {0} is goedgekeurd</value></data>
-  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Welkom bij {0}!</value></data>
+  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Welkom bij {0}.</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Team bekijken</value></data>
   <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>Je verzoek om lid te worden van {0} is niet goedgekeurd</value></data>
   <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Je bent verwijderd uit {0}</value></data>
@@ -502,11 +502,8 @@
   </data>
   <data name="Teams_SendMessage_OptedOut" xml:space="preserve"><value>Deze Human heeft aangegeven geen berichten te willen ontvangen.</value></data>
   <data name="Teams_Notification_JoinRequestSubmitted" xml:space="preserve"><value>Nieuw verzoek om lid te worden van {0}</value></data>
-  <data name="Teams_Notification_MemberJoined" xml:space="preserve"><value>{0} is lid geworden van {1}</value></data>
   <data name="Teams_Notification_JoinRequestSubmittedBody" xml:space="preserve"><value>{0} heeft gevraagd om lid te worden van {1}.</value></data>
-  <data name="Teams_Notification_MemberJoinedBody" xml:space="preserve"><value>{0} is lid geworden van {1}.</value></data>
   <data name="Teams_Notification_ReviewRequest" xml:space="preserve"><value>Verzoek beoordelen</value></data>
-  <data name="Teams_Notification_ViewMembers" xml:space="preserve"><value>Leden bekijken</value></data>
   <data name="Teams_Notification_Someone" xml:space="preserve"><value>Iemand</value></data>
   <data name="Teams_Meter_JoinRequestsPending" xml:space="preserve"><value>Verzoeken om teamlid te worden in afwachting</value></data>
   <data name="Teams_Meter_AudienceAdmin" xml:space="preserve"><value>Beheerders</value></data>

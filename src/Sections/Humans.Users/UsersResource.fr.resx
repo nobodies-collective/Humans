@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Sélectionne les tags correspondant au type de travail que tu aimes. Les quarts correspondants seront mis en valeur avec une étoile.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Suppressions de comptes en attente</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>administrateurs</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Ajouter {0} à ton compte ?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirmer cette adresse</value></data>

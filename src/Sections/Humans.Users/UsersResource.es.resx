@@ -654,7 +654,7 @@
 &lt;p&gt;Hola {0},&lt;/p&gt;
 &lt;p&gt;Tu acceso ha sido suspendido temporalmente.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Motivo:&lt;/strong&gt; {1}&lt;/p&gt;
-&lt;p&gt;Para restaurar tu acceso, por favor realiza la acción requerida:&lt;/p&gt;
+&lt;p&gt;Para restaurar tu acceso, realiza la acción requerida:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisar requisitos de consentimiento pendientes&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetas que coincidan con el trabajo que te gusta. Los turnos coincidentes se resaltarán con una estrella.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminaciones de cuentas pendientes</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>administradores</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>¿Añadir {0} a tu cuenta?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirmar esta dirección</value></data>

@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Seleziona i tag che corrispondono al tipo di lavoro che ti piace. I turni corrispondenti saranno evidenziati con una stella.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminazioni di account in sospeso</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>amministratori</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Aggiungere {0} al tuo account?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Conferma questo indirizzo</value></data>
