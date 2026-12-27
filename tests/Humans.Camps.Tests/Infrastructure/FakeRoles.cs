@@ -18,7 +18,7 @@ internal sealed class FakeRoles(IClock clock) : IRoleService, IRoleWrite
         ]);
 
     public Task<bool> AddCoordinatorAsync(
-        Owner owner, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
+        Owner owner, string ownerName, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
         if (_held.Exists(h => h.Owner == owner && h.Holder.UserId == userId)) return Task.FromResult(false);
         var holder = new RoleHolder(userId, _held.Count)

@@ -272,7 +272,7 @@ internal sealed class CampRoleService(
             await AuditAddedMemberAsync(membership, userId, actorUserId);
         }
 
-        if (!await leads.AddAsync(season.CampId, userId, actorUserId, ct)) return AssignCampRoleOutcome.AlreadyHoldsRole;
+        if (!await leads.AddAsync(season.CampId, season.Name, userId, actorUserId, ct)) return AssignCampRoleOutcome.AlreadyHoldsRole;
         await NotifyAssignedAsync(def, userId);
         return AssignCampRoleOutcome.Assigned;
     }

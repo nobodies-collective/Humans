@@ -105,7 +105,7 @@ internal static class CampLeadsHandover
             // Until then role_assignments is Auth's table.
             new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix"),
             new MigrationStep("Roles", "20261217123908_AddRoleGoogleGroup"),
-            new MigrationStep("Camps", "20260809142402_BaselineCamps"),
+            new MigrationStep("Camps", "20261223125756_RequireCampSeasonEventDropYear"),
             new MigrationStep("Users", "20261206153347_DropUserProfilePictureUrl"),
         ])
     {

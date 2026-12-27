@@ -3,6 +3,7 @@ using Humans.Base.Authorization;
 using Humans.Camps.Contracts;
 using Humans.Camps.Data;
 using Humans.Camps.Domain;
+using Humans.Camps.Services;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
@@ -53,7 +54,7 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : EventIdsHando
         using (var scope = Factory.Services.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<IRoleWrite>()
-                .AddCoordinatorAsync(new Owner("Camp", started), "Camp Lead", Joined, Joined, ct);
+                .AddCoordinatorAsync(new Owner("Camp", started), "started-camp", "Camp Lead", Joined, Joined, ct);
         }
         (await LeadsAsync(camp, ct)).Should().BeEquivalentTo([Returning, Newer, Erased]);
         (await LeadsAsync(started, ct)).Should().BeEquivalentTo([Joined, Newer]);
@@ -132,11 +133,11 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : EventIdsHando
     private Task<CampsDbContext> ContextAsync(CancellationToken ct) =>
         Factory.Services.GetRequiredService<IDbContextFactory<CampsDbContext>>().CreateDbContextAsync(ct);
 
-    /// <summary>As the rest of the app sees them, caches included.</summary>
+    /// <summary>As Camps reads them, through the roles cache.</summary>
     private async Task<IReadOnlyList<Guid>> LeadsAsync(Guid campId, CancellationToken ct)
     {
         using var scope = Factory.Services.CreateScope();
-        return (await scope.ServiceProvider.GetRequiredService<ICampService>().GetCampByIdAsync(campId, ct))!.LeadUserIds;
+        return [.. (await scope.ServiceProvider.GetRequiredService<CampLeads>().ListAsync(ct)).Where(l => l.CampId == campId).Select(l => l.UserId)];
     }
 
     private Task<string?> RoleAsync(Guid campId) => ScalarAsync($"""

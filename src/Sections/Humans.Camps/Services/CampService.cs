@@ -1339,7 +1339,7 @@ internal sealed class CampService(
         }
 
         await _repo.CreateCampAsync(camp, season, member, historicalNameEntities, cancellationToken);
-        await campLeads.AddAsync(camp.Id, createdByUserId, createdByUserId, CancellationToken.None);
+        await campLeads.AddAsync(camp.Id, name, createdByUserId, createdByUserId, CancellationToken.None);
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampCreated, nameof(Camp), camp.Id,

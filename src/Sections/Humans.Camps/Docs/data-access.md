@@ -6,10 +6,10 @@ Folder: `src/Sections/Humans.Camps/Services/`, repository under `Data/`.
 **DbContext:** `CampsDbContext`. `CampRepository` injects
 `IDbContextFactory<CampsDbContext>` directly. Owns `Camps`, `CampSeasons`,
 `CampHistoricalNames`, `CampImages`, `CampSettings`, `CampEventSettings`, `CampMembers`,
-`CampRoleDefinitions`, `CampRoleAssignments`, `CampLeads`, `CampingPlans`.
+`CampRoleDefinitions`, `CampRoleAssignments`, `CampingPlans`.
 
-Lead authority is `CampLead`. The `SpecialRole=Lead` definition carries only the
-role's name, slots and Google Group. `SeedSystemRolesAsync` seeds role definitions for fresh environments.
+Lead authority is the camp's coordinator role in Roles, read and written through `CampLeads`
+(`IRoleService`, `IRoleWrite`). The `SpecialRole=Lead` definition carries only the role's name, slots and Google Group. `SeedSystemRolesAsync` seeds role definitions for fresh environments.
 
 Camp-role persistence lives in `ICampRepository`;
 `CampRoleService` injects `ICampRepository` directly.

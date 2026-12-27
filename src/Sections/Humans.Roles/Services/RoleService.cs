@@ -381,14 +381,12 @@ internal sealed class RoleService(
     }
 
     public async Task<bool> AddCoordinatorAsync(
-        Owner owner, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
+        Owner owner, string ownerName, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
         var (role, isNew, seated) = await SeatCoordinatorsAsync(owner, roleName, isPublic: false, [userId], ct);
         if (!seated)
             return false;
-        ct = CancellationToken.None; // stored: its audit and sync request must follow
 
-        var ownerName = await OwnerNameAsync(owner, ct);
         if (isNew)
         {
             await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,

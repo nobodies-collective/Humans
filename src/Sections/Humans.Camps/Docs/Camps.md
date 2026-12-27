@@ -106,13 +106,13 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Changes** to camps, seasons, members, roles, Early Entry and registration, and every download of the export, write an audit entry.
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
 - **A role with a short name** keeps a Google Group for its holders in each year; events of one year share it. A camp with nobody in the role is represented by its leads.
-- **Merging accounts** moves memberships, roles and camp leads to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
-- **A data export** includes every membership, role, camp led and camping plan. **Erasure** deletes them all.
+- **Merging accounts** moves memberships and roles to the surviving account. Its own camping plan wins, and a plan that moves becomes private.
+- **A data export** includes every membership, role and camping plan. **Erasure** deletes them all.
 
 ## Architecture
 
 **Owning services:** `CampService` (camps, seasons, members, Early Entry, camping plans), `CampRoleService` (role catalogue and assignments), `CampContactService` (messages to camps; owns no table)
-**Owned tables:** `camps`, `camp_seasons`, `camp_members`, `camp_images`, `camp_historical_names`, `camp_settings`, `camp_event_settings`, `camping_plans`, `camp_role_definitions`, `camp_role_assignments`, `camp_leads`
+**Owned tables:** `camps`, `camp_seasons`, `camp_members`, `camp_images`, `camp_historical_names`, `camp_settings`, `camp_event_settings`, `camping_plans`, `camp_role_definitions`, `camp_role_assignments`
 **Caching:** `CachingCampService` keeps every camp with its seasons and members in memory. Who may see a camping plan is worked out per viewer and never cached.
 
 | Public interface | For |
@@ -127,7 +127,8 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 What the code does on purpose, and a change could easily break:
 
-- **Leads are read from two places** until the `camps.leads` handover is retired: `camp_leads`, and season assignments not moved yet.
+- **A camp's leads are the holders of its coordinator role in [Roles](../../Humans.Roles/Docs/Roles.md)**, run from the camp's own pages. The Camp Lead row in Camps' own catalogue carries only its slots, name and Google Group.
+- **Leads are read from two places** until the `camps.move-leads` handover is retired: Roles, and season assignments not moved yet.
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.

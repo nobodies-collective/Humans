@@ -514,9 +514,9 @@ public sealed class RoleServiceTests
     {
         var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
 
-        (await _service.AddCoordinatorAsync(Owner(Cantina), "Camp Lead", first, _actor)).Should().BeTrue();
-        (await _service.AddCoordinatorAsync(Owner(Cantina), "Camp Lead", second, _actor)).Should().BeTrue();
-        (await _service.AddCoordinatorAsync(Owner(Cantina), "Camp Lead", first, _actor)).Should().BeFalse();
+        (await _service.AddCoordinatorAsync(Owner(Cantina), "Cantina", "Camp Lead", first, _actor)).Should().BeTrue();
+        (await _service.AddCoordinatorAsync(Owner(Cantina), "Cantina", "Camp Lead", second, _actor)).Should().BeTrue();
+        (await _service.AddCoordinatorAsync(Owner(Cantina), "Cantina", "Camp Lead", first, _actor)).Should().BeFalse();
 
         var role = _repository.Roles.Single();
         (role.Name, role.IsCoordinator, role.IsPublic, role.SlotCount).Should().Be(("Camp Lead", true, false, 2));

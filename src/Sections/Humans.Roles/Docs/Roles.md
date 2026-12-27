@@ -16,6 +16,8 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Deliberate choices.** Roles carry over from event to event. The coordinator role holds everything its team can do, and only an Admin or Roles Admin decides who gets it. A role can have an email address, which reaches its holders and nobody else.
 
+Camp leads are the one kind of role that Roles stores and does not show: each camp runs its own on its pages.
+
 **Out of scope.** System roles such as Admin are Auth's. Who belongs to a team is Teams'. Shifts and their signups are Shifts'. What a permission allows is decided in Permissions.
 
 ## Invariants
@@ -23,9 +25,9 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 **Who holds a role**
 
 - **Roles-1.** A person takes at most one place in a role, and a place has one holder.
-- **Roles-2.** Someone who holds a role on a team is a member of that team.
-- **Roles-3.** A team has at most one coordinator role.
-- **Roles-4.** Only an Admin or a Roles Admin makes, changes, fills, empties or deletes a coordinator role.
+- **Roles-2.** Someone who holds a role on a team is a member of that team. A camp's leads are members of the camp.
+- **Roles-3.** A team or camp has at most one coordinator role.
+- **Roles-4.** Only an Admin or a Roles Admin makes, changes, fills, empties or deletes a team's coordinator role. A camp's is run by its leads and Camps Admin, in Camps.
 - **Roles-5.** Everyone else who manages roles does so by holding the coordinator role on that team or its department; no other role gives that right.
 - **Roles-6.** A role gives a permission only where that permission can apply to its team.
 - **Roles-7.** An edit never removes a place somebody holds.
@@ -35,6 +37,8 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 **Who sees a role**
 
 - **Roles-9.** A private role, and any role on a hidden team, is seen only by those who manage that team's roles, Admin, Roles Admin and Board.
+
+- **Roles-14.** Camp leads never appear on the Roles pages or in the Roles agent tools.
 
 **Email address**
 
@@ -65,9 +69,9 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 ## Concepts
 
-- **Owner**: what a role belongs to. Only teams have roles so far.
+- **Owner**: what a role belongs to. A team, or a camp for its leads.
 - **Role**: a standing responsibility with a description, a period, an estimate of hours and a number of places (slots).
-- **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager.
+- **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager; on a camp, the Camp Lead.
 - **Priority**: how badly each place needs filling: Critical, Important, Nice to have, or none.
 - **Who to talk to**: the holders of the nearest coordinator role, looking upwards from the owner.
 
@@ -89,8 +93,9 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 | Public interface | For |
 |---|---|
-| `IRoleService` | Reading roles (Teams, Shifts) |
-| `IRoleWrite` | Teams, to take someone out of all roles when their membership ends |
+| `IRoleService` | Reading roles (Teams, Shifts, Camps) |
+| `IRoleWrite` | Teams and Camps, to end roles with a membership; Camps, to give and end camp leads |
+| `IRoleChangeListener` | A section that caches who holds a role hears of every write (Camps) |
 | `IRoleOwner` | A section whose things have roles implements it (Teams). It makes the person a member first, or refuses |
 | `RolesCard` | The roles card on the team page |
 | `IRoleSeeding` | Demo and test data |
@@ -101,8 +106,9 @@ What the code does on purpose, and a change could easily break:
 - **The coordinator role lists no permissions.** It holds all of them, including ones added later. A key ticked on it would mean nothing.
 - **Whether a role is the coordinator role changes only while it is empty.** Otherwise an edit would hand out every right on the team.
 - **The email address field is for Admin and Roles Admin only, because saving it changes who gets the mail.**
+- **Camps registers no `IRoleOwner`.** That is what keeps camp leads off the Roles pages.
 - **An unassigned place is deleted.** The audit log is the only history of who held a role.
-- **`IRoleWrite.RemoveAsync` checks nothing and takes the actor from the caller.** Every other write reads the signed-in person itself.
+- **`IRoleWrite` checks nothing and takes the actor from the caller.** Every other write reads the signed-in person itself.
 - **A stored permission key nobody declares any more disappears at the role's next edit.**
 - **Name and address of a role are unique per owner by a check in the service**, not in the database.
 

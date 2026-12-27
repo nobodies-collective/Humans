@@ -33,8 +33,10 @@ internal sealed class CampLeads(
         await repo.GetRoleHoldersAsync(eventSettingsIds, await ListAsync(ct), ct);
 
     /// <summary>False when they already lead the camp.</summary>
-    public Task<bool> AddAsync(Guid campId, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
-        roleWrite.AddCoordinatorAsync(CampOwner.Of(campId), CampSystemRoles.CampLeadName, userId, actorUserId, ct);
+    public Task<bool> AddAsync(
+        Guid campId, string campName, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
+        roleWrite.AddCoordinatorAsync(
+            CampOwner.Of(campId), campName, CampSystemRoles.CampLeadName, userId, actorUserId, ct);
 
     /// <summary>Does nothing when they do not lead the camp.</summary>
     public async Task EndAsync(Guid campId, Guid userId, Guid actorUserId, CancellationToken ct = default)

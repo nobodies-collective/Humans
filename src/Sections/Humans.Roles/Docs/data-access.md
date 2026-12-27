@@ -36,7 +36,7 @@ No repository. `TrackedCache<Guid, RoleInfo>` (`Roles.Role`, warmed on startup a
 service) over the keyed inner `RoleService`, resolved in a fresh scope per call. Serves
 `GetRolesAsync` and `GetHoldingsAsync` from the cache; every other read passes through. Every
 write, erasure and merge runs through the inner service and then `Clear()`s the whole cache, even
-when the write fails after committing. Registered as `IRoleManagementService`, `IRoleService`,
+when the write fails after committing, and then calls every `IRoleChangeListener`. Registered as `IRoleManagementService`, `IRoleService`,
 `IRoleWrite`, `IRoleSeeding`, `IPermissionSource`, `IUserDataContributor`, `IUserMerge` and `ICacheStats`.
 
 ### RoleGoogleGroupSource (Scoped, `IGoogleGroupMembershipSource`)
