@@ -1490,7 +1490,7 @@ body.page-wide .main-content {
 
     .table-cards-compact > tbody > tr:not([data-table-empty])::before {
         content: "";
-        order: 1;
+        order: 2;
         flex: 0 0 100%;
     }
 
@@ -1512,6 +1512,11 @@ body.page-wide .main-content {
 
     .table-cards-compact > tbody > tr > td[data-phone="key"].on-title-line {
         order: 0;
+    }
+
+    /* A value hidden on a phone must not leave an empty line. */
+    .table-cards-compact > tbody > tr > td[data-phone]:has(> .d-none:only-child) {
+        display: none;
     }
 
     .table-cards-compact > tbody > tr > td[data-phone="key"][data-label]::before {
@@ -1538,7 +1543,7 @@ body.page-wide .main-content {
 
     /* The toggle is a bare chevron; its button keeps the name "Details" for a screen reader. */
     .table-cards-compact > tbody > tr > .table-detail-toggle {
-        order: 0;
+        order: 1;
         margin-block: -0.5rem;
     }
 

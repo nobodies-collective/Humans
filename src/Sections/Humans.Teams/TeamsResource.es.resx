@@ -412,12 +412,6 @@
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve">
     <value>Agregar miembro</value>
   </data>
-  <data name="Teams_TeamAdmin_SearchHumans" xml:space="preserve">
-    <value>Buscar humans</value>
-  </data>
-  <data name="Teams_TeamAdmin_SearchPlaceholder" xml:space="preserve">
-    <value>Escribe un nombre o email...</value>
-  </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
     <value>Miembro agregado.</value>
   </data>

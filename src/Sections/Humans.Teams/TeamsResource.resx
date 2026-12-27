@@ -160,8 +160,6 @@
   <data name="Teams_NoPublicTeams" xml:space="preserve"><value>No public team pages available yet.</value></data>
   <data name="Teams_EditTeamPage_Saved" xml:space="preserve"><value>Team page updated.</value></data>
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve"><value>Add member</value></data>
-  <data name="Teams_TeamAdmin_SearchHumans" xml:space="preserve"><value>Search humans</value></data>
-  <data name="Teams_TeamAdmin_SearchPlaceholder" xml:space="preserve"><value>Type a name or email...</value></data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve"><value>Member added.</value></data>
   <data name="Teams_TeamAdmin_Add" xml:space="preserve"><value>Add</value></data>
   <data name="Teams_TeamAdmin_TicketLabel" xml:space="preserve"><value>Ticket #{0}</value><comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment></data>

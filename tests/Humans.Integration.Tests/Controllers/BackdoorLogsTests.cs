@@ -25,6 +25,7 @@ public sealed partial class BackdoorLogsTests(HumansTestDatabase database) : Int
         using var scope = Factory.Services.CreateScope();
         var roles = scope.ServiceProvider.GetRequiredService<ISystemRoleWrite>();
 
+        ActAs(scope.ServiceProvider, adminId);
         await roles.RevokeAllActiveAsync(adminId);
         using var refused = await app.GetAsync("/api/backdoor/logs");
         await roles.AssignRoleAsync(adminId, RoleNames.Admin, adminId);
