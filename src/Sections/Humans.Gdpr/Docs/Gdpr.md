@@ -28,6 +28,7 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 - **Gdpr-10.** A deletion runs 21 days after it is asked for, unless the member cancels it.
 - **Gdpr-11.** Holding a ticket delays the erasure until that event's post-event hold ends.
 - **Gdpr-12.** Asking for deletion ends the person's teams and roles at once, and cancelling does not bring them back.
+- **Gdpr-23.** Each section exports and erases its own data; Gdpr asks them all and joins the answers.
 
 ## Actors & Roles
 

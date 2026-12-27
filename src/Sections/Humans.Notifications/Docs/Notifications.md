@@ -21,6 +21,7 @@ How work and alerts are divided is in [Notification board](features/notification
 
 ## Invariants
 
+- **Notifications-1.** The bell counts only the person's own unread alerts, not the work waiting for them.
 - **Notifications-4.** Reading an alert never finishes the work behind it.
 - **Notifications-6.** A request to act is shown only while its section still lists the work for that person.
 - **Notifications-9.** A person can turn off news per category, but a request to act is always shown.

@@ -29,6 +29,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 ## Invariants
 
+- **Users-59.** Members are shown by burner name; only the roles that need a legal name see it.
 - **Users-5.** A confirmed address belongs to one account only.
 - **Users-13.** An erased person's address cannot be used again until an Admin takes it off the erased list.
 - **Users-15.** An account is only ever emptied, never deleted, so that old records still point at something.
@@ -42,6 +43,8 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-28.** Only admins can search people by legal name or private contact details.
 - **Users-32.** Humans keeps only the day and month of a birthday.
 - **Users-34.** Once we've checked a member's legal name, changing it needs our OK.
+- **Users-21.** Contact details are shared with nobody until their owner chooses who sees them.
+- **Users-27.** Finding a person works the same everywhere: one search, one picker.
 
 ## Actors & Roles
 

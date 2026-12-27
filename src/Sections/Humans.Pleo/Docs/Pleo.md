@@ -20,8 +20,11 @@ Pleo is the company behind the association's payment cards. This section keeps a
 
 ## Invariants
 
+- **Pleo-11.** Humans only reads from Pleo and never changes anything there.
 - **Pleo-1.** Every Pleo amount is the euro amount that Pleo reports, also for a purchase in another currency.
 - **Pleo-12.** Cardholders are kept by name and code only, and are not linked to members.
+- **Pleo-6.** An entry without a known category is shown as such, never guessed.
+- **Pleo-7.** A category that a person chose stands over what Pleo says.
 
 ## Actors & Roles
 

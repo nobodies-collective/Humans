@@ -25,6 +25,8 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 - **MailerLite-4.** When Humans and MailerLite disagree about Marketing, the answer that sends less wins, unless the member chose for themselves later.
 - **MailerLite-12.** Somebody whom MailerLite lists as unsubscribed, bounced or junk is in no audience group.
 - **MailerLite-15.** Erasing a member also has MailerLite forget their addresses for good.
+- **MailerLite-6.** An address that could belong to more than one person is skipped.
+- **MailerLite-11.** Humans changes only the MailerLite groups it made itself.
 
 ## Actors & Roles
 

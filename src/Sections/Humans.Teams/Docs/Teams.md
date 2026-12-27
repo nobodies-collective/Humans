@@ -25,6 +25,8 @@ Teams is how the collective organises people around shared work. It holds who be
 - **Teams-2.** On the team page and for Google access, the members of a sub-team count as members of its department.
 - **Teams-3.** The members of a system team are computed, never changed by hand.
 - **Teams-15.** An early-entry grant counts only for the active event, on an active team with early entry switched on.
+- **Teams-4.** An open team takes a member at once; a team that asks for approval waits until someone who runs it says yes.
+- **Teams-16.** Only a team's own coordinators send mail as that team.
 
 ## Actors & Roles
 

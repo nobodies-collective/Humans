@@ -20,9 +20,11 @@ Mailing List decides who belongs on which mailing list. It works out groups of h
 
 ## Invariants
 
+- **MailingList-3.** The marketing lists hold only people who opted in.
 - **MailingList-1.** Someone who opted out of marketing messages, or asked for deletion, is on no list, whatever the list is for.
 - **MailingList-7.** The ticket and shift lists are only for messages about the current event, never for promotion.
 - **MailingList-4.** A ticket list holds the people the tickets are for, not the buyers.
+- **MailingList-10.** Nobody is put on a list by hand: what people did and chose decides it.
 
 ## Actors & Roles
 

@@ -19,6 +19,9 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 ## Invariants
 
+- **LLMs-1.** Every section reaches a language model only through LLMs.
+- **LLMs-3.** The record of a call holds no question, no answer and nothing about a member.
+
 ### What is sent to Anthropic
 
 | Caller | Sends |

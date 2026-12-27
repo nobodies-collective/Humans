@@ -23,6 +23,7 @@ Public marketing page: what Humans is, in plain language, for visitors evaluatin
 
 ## Invariants
 
+- **Tour-3.** The page names only what Humans can do today.
 - **Tour-5.** The event is called Elsewhere on this page, never "Nowhere": we have no legal right to that name.
 
 ## Actors & Roles

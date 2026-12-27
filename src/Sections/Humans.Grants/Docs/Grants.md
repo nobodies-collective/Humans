@@ -24,6 +24,8 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 - **Grants-1.** A person holds at most one unrevoked grant per program.
 - **Grants-7.** A program gets its grants either from its managers or from the one section it names, never from both.
+- **Grants-4.** A revoked grant stays on record.
+- **Grants-12.** The section that fills a program decides who qualifies; Grants only keeps the record.
 
 ## Actors & Roles
 

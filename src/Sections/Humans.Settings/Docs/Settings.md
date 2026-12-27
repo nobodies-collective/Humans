@@ -25,6 +25,8 @@ Settings keeps the values that belong to the whole app rather than to any one se
 - **Settings-1.** There is at most one active event.
 - **Settings-2.** Two events never overlap, each counted from the start of its build through the end of its strike.
 - **Settings-8.** Temporary audit entries, old versions of camp placements, gate scans, the Google sync log and records of Holded calls are deleted once they are older than the retention period.
+- **Settings-11.** When an event's dates move, every date that follows from them moves along.
+- **Settings-12.** Each section brings its own settings tab; Settings knows nothing about what is in it.
 
 ## Actors & Roles
 

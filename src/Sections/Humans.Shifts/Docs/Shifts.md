@@ -23,11 +23,14 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 
 ## Invariants
 
+- **Shifts-1.** The team that needs the help runs its own rotas.
 - **Shifts-8.** Everyone who can browse shifts sees who is signed up for a shift.
 - **Shifts-11.** Only the rota's policy decides whether a signup waits for approval; missing consents never hold it back.
 - **Shifts-14.** A signup or assignment that overlaps the human's confirmed shifts is refused.
 - **Shifts-20.** Once early entry closes, volunteers can no longer change their signups for shifts before the gate opens.
 - **Shifts-29.** Copying an earlier event makes hidden rotas, copies no signups, and skips every team that already has a rota.
+- **Shifts-10.** A shift never takes more people than its maximum.
+- **Shifts-35.** Coverage counts per shift, so a crowded shift never hides an empty one.
 
 ## Actors & Roles
 

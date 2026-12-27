@@ -32,6 +32,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Invariants
 
+- **Rideshare-31.** People choose each other; Humans never matches them.
 - **Rideshare-3.** Who was accepted into a ride is never shown on the ride board.
 - **Rideshare-6.** Rides and requests ask for a city, never a home address.
 - **Rideshare-14.** The driver decides who gets a seat in their ride, and the rider decides whether to accept an offered ride.

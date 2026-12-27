@@ -27,6 +27,9 @@ Camps and departments store their gear in shipping containers that stay with the
 ## Invariants
 
 - **Containers-1.** A container belongs to one camp or one department, not to an event; only its place, notes and sketch are per event.
+- **Containers-3.** No two containers have the same number.
+- **Containers-5.** A container stays in the inventory when its camp skips an event.
+- **Containers-7.** Camp leads place their containers only while container placement is open.
 
 ## Actors & Roles
 

@@ -30,7 +30,8 @@ TicketTailor is the connection to Ticket Tailor, the outside ticket shop the ass
 
 ## Invariants
 
-None.
+- **TicketTailor-1.** Only production talks to the real Ticket Tailor.
+- **TicketTailor-2.** A code counts as made only when Ticket Tailor returns it.
 
 ## Actors & Roles
 

@@ -57,6 +57,7 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 **Personal data**
 
 - **Auth-18.** Erasing a person keeps the record of their roles, because the association must be able to show who held office (LO 1/2002).
+- **Auth-10.** Board seats are given and ended only in Governance.
 
 ## Actors & Roles
 

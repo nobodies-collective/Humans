@@ -24,6 +24,7 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 
 - **Campaigns-3.** A code is given to at most one human, and a human holds at most one code per campaign.
 - **Campaigns-5.** If there are not enough free codes for everyone in a wave, nothing is sent.
+- **Campaigns-6.** A failed email never takes a code away from a member.
 
 ## Actors & Roles
 

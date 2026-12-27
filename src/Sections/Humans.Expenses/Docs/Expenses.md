@@ -32,6 +32,10 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-33.** A pre-approved report pays at most its pre-approval's amount; a reviewer can lower that, never raise it.
 - **Expenses-34.** A report can claim only an open pre-approval of the member it was filed for.
 - **Expenses-35.** A pre-approved report is booked to the program's account, outside the budget.
+- **Expenses-20.** Every line has its receipt, or says why there is none.
+- **Expenses-23.** A single line can be declined, always with a reason, without sending the report back.
+- **Expenses-21.** A coordinator's endorsement is expected but never holds up Finance.
+- **Expenses-18.** An approved report is final.
 
 ## Actors & Roles
 

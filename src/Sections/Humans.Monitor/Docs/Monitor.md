@@ -24,7 +24,9 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Invariants
 
-None.
+- **Monitor-1.** Every change made outside Humans to who can open a managed Drive folder is recorded in the audit log.
+- **Monitor-6.** Monitor only reports; a person decides what to do about it.
+- **Monitor-5.** A check that could not read the folders counts as failed, never as "nothing found".
 
 ## Actors & Roles
 

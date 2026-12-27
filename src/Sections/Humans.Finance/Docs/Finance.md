@@ -29,6 +29,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ## Invariants
 
+- **Finance-71.** Holded is the accounting record; Humans keeps no books of its own.
 - **Finance-2.** An IBAN is masked except where a payment needs it, and every reveal is audited.
 - **Finance-4.** A purchase counts in full toward at most one budget category, chosen by its Holded account or else its tags.
 - **Finance-70.** An amount with a fraction of a cent is refused, never rounded.
@@ -42,6 +43,8 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-31.** A Holded document is deleted as a duplicate only when it matches an expense line that already has its own document.
 - **Finance-33.** Nothing from Pleo is booked in Holded until a finance admin starts it, and each entry is booked once.
 - **Finance-34.** Only settled money from Pleo is booked, never top-ups or out-of-pocket claims.
+- **Finance-7.** Only documents approved in Holded count as spent.
+- **Finance-14.** A member is linked to one creditor account, and Humans never changes that link by itself.
 
 ## Actors & Roles
 

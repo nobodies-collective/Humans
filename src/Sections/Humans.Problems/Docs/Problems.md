@@ -22,7 +22,9 @@ The behaviour was agreed in the [notification board design](../../Humans.Notific
 
 ## Invariants
 
+- **Problems-1.** Each section finds its own problems, and a problem shows until that section no longer finds it.
 - **Problems-5.** A problem's text never names a person who left or says why they left.
+- **Problems-2.** A check that fails is shown as well, so an empty panel means that all is well.
 
 ## Actors & Roles
 

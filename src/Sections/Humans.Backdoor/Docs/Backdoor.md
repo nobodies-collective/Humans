@@ -35,10 +35,13 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 ## Invariants
 
+- **Backdoor-45.** Every answer comes from the section that owns the data, by that section's rules.
 - **Backdoor-1.** A key or a connected app acts as the person it belongs to, with that person's rights.
 - **Backdoor-9.** A person is asked every time an app wants to connect, even for an app they approved before.
 - **Backdoor-10.** The approval page names the app by its web address, never by the name it claims for itself.
 - **Backdoor-21.** A profile read through a key or MCP shows only what all active members can see, also for an Admin.
+- **Backdoor-6.** A key is shown once, when it is made; Humans can never show it again.
+- **Backdoor-23.** A full IBAN never leaves through a key or an app.
 
 ## Actors & Roles
 

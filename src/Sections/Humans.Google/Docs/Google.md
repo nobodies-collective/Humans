@@ -24,11 +24,13 @@ Google keeps the association's Google Workspace in step with who is in which tea
 
 ## Invariants
 
+- **Google-3.** Only this section changes access in Google; the other sections say who should have it.
 - **Google-1.** Humans acts in Google as its own service account and never as a person.
 - **Google-2.** Managed Drive resources live on Shared Drives, never in someone's My Drive.
 - **Google-4.** The rosters in Humans decide: sync gives the access they claim and takes away the rest, as far as the sync mode allows.
 - **Google-20.** The credentials of a new @nobodies.team account go to the member's personal address.
 - **Google-23.** Erasing a person suspends every @nobodies.team mailbox on their account.
+- **Google-14.** A member's Google account is always one of their own verified addresses.
 
 ## Actors & Roles
 

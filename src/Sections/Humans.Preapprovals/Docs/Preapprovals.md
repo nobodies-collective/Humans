@@ -23,11 +23,13 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ## Invariants
 
+- **Preapprovals-29.** A grant is a promise, not a payment: money moves only through an approved expense report.
 - **Preapprovals-1.** A program never promises more than its ceiling.
 - **Preapprovals-8.** A grant is used once, for one expense report.
 - **Preapprovals-9.** A grant can be claimed up to the claim deadline.
 - **Preapprovals-10.** An unused grant still counts toward the amount promised after the claim deadline.
 - **Preapprovals-28.** Erasing a person keeps every decided grant, as an accounting record.
+- **Preapprovals-15.** An application promises nothing until a manager approves it.
 
 ## Actors & Roles
 

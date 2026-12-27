@@ -20,7 +20,9 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 
 ## Invariants
 
-None.
+- **Cron-11.** Sections bring their own jobs; Cron only runs them.
+- **Cron-1.** A job never runs twice at the same time.
+- **Cron-4.** A failed job waits for its next scheduled time, unless an Admin runs it by hand.
 
 ## Actors & Roles
 

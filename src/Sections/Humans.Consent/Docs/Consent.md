@@ -31,6 +31,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-25.** A legal name that is on the hold list or looks made up is only marked for the reviewer.
 - **Consent-26.** The hold list is private: a reviewer learns that a name matches, never what the list says.
 - **Consent-43.** The language model that checks names gets the legal names to check and nothing else.
+- **Consent-16.** When a new version is published, everyone who still has to sign it is told.
 
 ## Actors & Roles
 

@@ -19,7 +19,8 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 
 ## Invariants
 
-None.
+- **LowIncome-1.** A person gets the Low Income price only when an Admin has given them the grant.
+- **LowIncome-4.** Humans never records why somebody got the grant.
 
 ## Actors & Roles
 

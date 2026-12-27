@@ -41,6 +41,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ### Deciding entry
 
+- **Gate-4.** Humans decides at the moment of entry; what the tablet showed never admits anyone.
 - **Gate-5.** The gate admits only a valid ticket issued by Humans.
 - **Gate-6.** Nobody is admitted until a general entry time is set.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
@@ -52,6 +53,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 ### Records
 
 - **Gate-33.** Who made or undid a scan stays on record after their account is erased: scans are the venue's access record.
+- **Gate-17.** An entry made by mistake can be undone, and the original record stays.
 
 ## Actors & Roles
 

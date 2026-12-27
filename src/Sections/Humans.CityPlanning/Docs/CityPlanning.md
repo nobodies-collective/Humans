@@ -26,9 +26,11 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ### Placements and their history
 
+- **CityPlanning-2.** Camp leads place their camp only while placement is open; organisers can at any time.
 - **CityPlanning-11.** Every change to a camp's placement is kept as a version, with who and when.
 - **CityPlanning-12.** A camp's current placement is never deleted, however old it is.
 - **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone only warn.
+- **CityPlanning-5.** Placement opens and closes by the event's schedule, unless an organiser forces it.
 
 ## Actors & Roles
 

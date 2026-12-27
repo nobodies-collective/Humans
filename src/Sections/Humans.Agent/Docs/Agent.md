@@ -24,6 +24,7 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ## Invariants
 
+- **Agent-4.** The Assistant answers only from our own documentation and what the member may already see about themselves.
 - **Agent-8.** The Assistant can draft an issue, but the member decides whether to file it.
 - **Agent-9.** A conversation is deleted for good once its last message is older than the retention period.
 - **Agent-15.** A question with a known phrase about self-harm gets a fixed reply and never reaches the language model.

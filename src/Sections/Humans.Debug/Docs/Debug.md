@@ -24,6 +24,8 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 ## Invariants
 
 - **Debug-5.** Visitor statistics hold no user, address or other way to recognise a visitor.
+- **Debug-7.** The community figures are counts, never names.
+- **Debug-4.** An Admin sees every row a backfill would change before applying it.
 
 ## Actors & Roles
 

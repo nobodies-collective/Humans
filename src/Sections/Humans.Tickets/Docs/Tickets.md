@@ -25,6 +25,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 
 ## Invariants
 
+- **Tickets-4.** The payment platform charges exactly what Humans says, or nothing is sold.
 - **Tickets-1.** A buyer pays the best price they qualify for; a ticket for another adult costs the public price.
 - **Tickets-6.** A person holds at most one adult or companion ticket per event.
 - **Tickets-51.** A buyer can buy for another adult only if that person already has an account, with a legal name and a verified address.
@@ -42,6 +43,9 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-36.** Erasing a member voids their tickets and removes their data at the payment platform and their children's names; amounts and dates stay.
 - **Tickets-37.** After the post-event hold, the platform is asked to erase what it still keeps about the event's buyers.
 - **Tickets-42.** Money taken on a payment platform is compared with Humans' orders every day, and a difference is mailed to the ticketing team until it is settled.
+- **Tickets-9.** No order starts that would put the event over capacity.
+- **Tickets-33.** Only the person named on a ticket counts as having one, not whoever paid.
+- **Tickets-94.** Buyers get their mail from Humans, never from the payment platform.
 
 ## Actors & Roles
 

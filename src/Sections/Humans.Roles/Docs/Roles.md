@@ -22,6 +22,9 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 - **Roles-2.** Whoever holds a role on a team is a member of that team, and leaving the team ends the role.
 - **Roles-10.** A role's email address reaches all holders of the role and nobody else.
+- **Roles-3.** A team has at most one coordinator role.
+- **Roles-4.** Only an Admin or a Roles Admin decides who gets a coordinator role.
+- **Roles-16.** The permissions of a role come and go with holding it.
 
 ## Actors & Roles
 

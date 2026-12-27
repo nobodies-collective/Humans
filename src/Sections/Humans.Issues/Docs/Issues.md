@@ -27,6 +27,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 - **Issues-1.** An issue is private to its reporter and the people who handle it.
 - **Issues-11.** A comment by the reporter on a closed issue opens it again.
 - **Issues-12.** A closed issue is deleted 180 days after it was closed, with its comments and screenshot.
+- **Issues-2.** Each section says who handles its issues; one that nobody claims goes to Admin.
 
 ## Actors & Roles
 

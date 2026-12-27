@@ -19,6 +19,7 @@
 
 ## Invariants
 
+- **Email-1.** An email in a category that the member turned off is never sent.
 - **Email-2.** System mail, campaign codes, and mail about your shift or your ticket for an active event can't be turned off.
 - **Email-3.** A member who has not chosen gets every category except Marketing, which stays off until they opt in.
 - **Email-4.** Every email in a category that the member can turn off has a link to unsubscribe.
@@ -29,6 +30,8 @@
 - **Email-15.** A message between members goes through Humans: neither sees the other's address unless the sender chooses to show their own.
 - **Email-22.** The email confirming that an account was erased leaves no record of the address.
 - **Email-25.** Sent mail is deleted after 120 days.
+- **Email-8.** Humans sends each message once.
+- **Email-48.** Sections hand Email a finished message and its category; Email does everything after that.
 
 ## Actors & Roles
 

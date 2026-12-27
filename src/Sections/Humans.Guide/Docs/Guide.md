@@ -25,7 +25,9 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 
 ## Invariants
 
-None.
+- **Guide-1.** Everyone can read the general part of the handbook, signed in or not.
+- **Guide-2.** Instructions for a role are shown only to the people they are for.
+- **Guide-10.** The handbook is written and reviewed on GitHub, never in the app.
 
 ## Actors & Roles
 

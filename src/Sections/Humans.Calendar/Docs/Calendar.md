@@ -23,7 +23,11 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Invariants
 
+- **Calendar-7.** Every event in the shared calendar belongs to a team.
 - **Calendar-3.** The feed's secret never appears in the audit log or in a data export.
+- **Calendar-26.** Any member may add, change or delete any team's event; the audit log is the safeguard.
+- **Calendar-27.** The personal feed holds only the member's own commitments, not team events.
+- **Calendar-28.** Other sections bring their own dates; Calendar only shows them.
 
 ## Actors & Roles
 

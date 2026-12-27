@@ -16,9 +16,12 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 
 ## Invariants
 
+- **Holded-6.** Only this section talks to Holded, and every call is counted.
 - **Holded-3.** An account whose copied lines do not add up to Holded's own total is shown as a mismatch.
 - **Holded-9.** A payment or journal entry that Holded accepted is never reported as failed, so nobody sends it twice.
 - **Holded-10.** Nothing already booked in Holded is edited: a mistake gets a new entry, or a corrective invoice.
+- **Holded-13.** Pages show our own copy of Holded's data and never wait for Holded.
+- **Holded-1.** A copy that could not be read completely never replaces the last good one.
 
 ## Actors & Roles
 

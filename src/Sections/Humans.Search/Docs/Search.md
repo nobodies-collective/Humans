@@ -59,7 +59,9 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 
 ## Invariants
 
-None.
+- **Search-1.** Search shows a person only what they are allowed to see.
+- **Search-17.** Search asks every section for its own results and depends on none of them.
+- **Search-4.** Every match is shown; the list is never cut off.
 
 ## Actors & Roles
 

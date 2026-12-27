@@ -20,6 +20,8 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 ## Invariants
 
 - **Development-1.** Signing in as somebody else and creating test people work only outside Production.
+- **Development-5.** A preview site works on its own copy of the database.
+- **Development-19.** Demo data is never part of the app.
 
 ## Actors & Roles
 

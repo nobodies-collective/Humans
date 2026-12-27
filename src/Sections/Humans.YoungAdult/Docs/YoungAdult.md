@@ -22,6 +22,7 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 
 - **YoungAdult-1.** A member qualifies when they are at least 18 on the day the gates open and under 26 on the day of the check.
 - **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
+- **YoungAdult-7.** A problem with the check never stops anybody from buying a ticket.
 
 ## Actors & Roles
 

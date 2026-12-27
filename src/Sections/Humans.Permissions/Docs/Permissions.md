@@ -20,6 +20,7 @@ Permissions answers one question for the whole app: may this person do this, on 
 
 ## Invariants
 
+- **Permissions-12.** Permissions stores nothing; the sections that hand out roles say who holds what.
 - **Permissions-2.** Admin holds every permission everywhere.
 - **Permissions-3.** Whoever holds an owner's coordinator role holds every permission that can apply to that owner.
 - **Permissions-4.** A permission held on an owner also counts on everything below it, and never on what is above or beside it.

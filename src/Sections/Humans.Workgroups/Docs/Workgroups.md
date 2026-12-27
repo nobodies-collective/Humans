@@ -37,6 +37,7 @@ Workgroups is the register of the association's working groups, which a Board re
 ## Invariants
 
 "Member" here means a member of the group. The Secretary is a Board member, and everything the Secretary does, any Board member or Admin may do.
+
 - **Workgroups-1.** Only people change a group's status; nothing does it by itself.
 - **Workgroups-2.** Refusing, withdrawing or closing a group needs written reasons, which every member of the association can read in the register.
 - **Workgroups-5.** An ended group stays readable.
@@ -44,6 +45,7 @@ Workgroups is the register of the association's working groups, which a Board re
 - **Workgroups-31.** A delivered document stays as it was when it was delivered.
 - **Workgroups-20.** Entries the system writes in a group's history are never changed.
 - **Workgroups-26.** Members can edit their group's Drive folder while the group is Active, and only read it once the group has ended.
+- **Workgroups-15.** Any member may comment on a group's document while its comment period runs.
 
 ## Actors & Roles
 

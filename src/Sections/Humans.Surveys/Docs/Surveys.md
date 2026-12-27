@@ -19,6 +19,7 @@ Surveys asks members and the public questions, and gives the association answers
 
 ## Invariants
 
+- **Surveys-29.** A survey goes out only after a Surveys Admin has approved it.
 - **Surveys-1.** Only an Identified answer is linked to the person who gave it.
 
   | Tier | Answer names the person | Records that they answered | Can be resumed | Personal data (GDPR export, drill-down, API) |

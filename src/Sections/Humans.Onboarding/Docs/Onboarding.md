@@ -42,6 +42,8 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
 - **Onboarding-13.** The Volunteers team holds everyone whose names are filled in and who signed every document it requires.
 - **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds back joining the Volunteers team.
+- **Onboarding-7.** The steps are names, shifts and consents, and only the shifts step can be skipped.
+- **Onboarding-16.** A rejected person loses access and leaves the Volunteers team at once, and is told.
 
 ## Actors & Roles
 

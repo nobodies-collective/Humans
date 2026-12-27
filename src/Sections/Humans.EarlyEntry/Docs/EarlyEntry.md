@@ -37,9 +37,11 @@ Early Entry answers one question: may this human enter the site before the gates
 
 ## Invariants
 
+- **EarlyEntry-13.** Early Entry keeps no list of its own; it asks the camps, shifts and teams that gave it.
 - **EarlyEntry-11.** The downloaded early entry roster holds burner names only.
 - **EarlyEntry-4.** A human with early entry from several sources may enter from the earliest date.
 - **EarlyEntry-5.** Working a build shift gives early entry from the day before the human's first confirmed build shift.
+- **EarlyEntry-14.** The member and the gate see the same date.
 
 ## Actors & Roles
 
