@@ -74,7 +74,7 @@ internal static class LegacyIdentityEmailsHandover
             """,
         ],
         [UsersAuditActions.LegacyIdentityEmailBackfilled],
-        [new MigrationStep("Users", "20261225170116_DropUsersGoogleEmail")])
+        [new MigrationStep("Users", "20261227121213_DropUsersGoogleEmail")])
     {
         // Until it has run, an erased or merged account can still look like a live one here.
         AfterHandover = TombstoneStateHandover.Key,

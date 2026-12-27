@@ -976,7 +976,7 @@ src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureU
 # still hold an address. Down() re-adds it empty.
 # Approval: Peter, 2026-12-25, T3 thread, told that old accounts may still have an address in it:
 # "yes, the Google email column should be gone."
-src/Sections/Humans.Users/Data/Migrations/20261225170116_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
+src/Sections/Humans.Users/Data/Migrations/20261227121213_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
 
 # Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
 # Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
