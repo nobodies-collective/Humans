@@ -1,6 +1,11 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Humans.Base.Extensions;
+using Humans.Base.Helpers;
+using Humans.DemoData.Host;
+using Humans.DemoData.Legal;
+using Humans.DemoData.Surveys;
 using NodaTime;
 using Npgsql;
 
@@ -43,7 +48,7 @@ internal sealed partial class SweepAllowList
     {
         "(AGPL-3.0).", "Alice", "Bob", "FREQ=WEEKLY;BYDAY=TU", "GNU Affero General Public License v3.0",
         "Anthropic (Claude)", "Asociado", "Colaborador", "Gmail (Google Workspace)", "Google Maps", "Google OAuth",
-        "Google Workspace", "Holded", "MailerLite", "Nobodies Collective", "Stripe", "Ticket Tailor",
+        "Google Workspace", "Holded", "Instagram", "MailerLite", "Nobodies Collective", "Stripe", "Ticket Tailor",
     };
 
     private static readonly string[] LanguageCodes = ["en", "es", "de", "fr", "it", "pt", "ca", "nl"];
@@ -61,81 +66,115 @@ internal sealed partial class SweepAllowList
     {
         _values = storedValues;
         _values.UnionWith(Names);
-        // Fixture text stored as JSON or rendered as a composite. Match whole values only.
-        _values.UnionWith([
-            "Screen introduction", "Screen poll", "Screen poll-draft", "Screen question", "❓ Screen question",
-            "Screen thanks", "Synthetic wording result", "Screen calendar — Dev Test Department",
-            "Screen circle: Screen meeting", "62900177 · Screen supplies",
-            "Synthetic voting notes", "1. Screen open motion", "2. Screen closed motion",
-        ]);
         _values.UnionWith(DateTimeZoneProviders.Tzdb.Ids);
         _values.UnionWith(LanguageCodes.Select(c => c.ToDisplayLanguageName()));
         _values.UnionWith(LanguageCodes.Select(c => c.ToUpperInvariant()));
+        // Translated, but not by the localizer that marks its words.
+        _values.UnionWith(LanguageCatalog.Languages.Keys.Select(c => $"{LanguageCatalog.GetDisplayName(c)} ({c})"));
     }
 
-    /// <summary>Everything stored as text counts as data: names, bios, team and category names.</summary>
-    public static async Task<SweepAllowList> LoadAsync(string connectionString, CancellationToken ct)
+    /// <summary>
+    /// Everything stored as text counts as data: names, and what the story's people wrote in seven languages, whole and as
+    /// the pieces a page breaks it into. So does what the demo's vendors have in their books. Not the audit trail: the app
+    /// writes that itself, in English.
+    /// </summary>
+    public static async Task<SweepAllowList> LoadAsync(string connectionString, DemoFiles files, CancellationToken ct)
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(ct);
 
-        var columns = new List<(string Schema, string Table, string Column)>();
+        var columns = new List<(string Schema, string Table, string Column, bool IsText)>();
         await using (var command = new NpgsqlCommand(
-            "SELECT table_schema, table_name, column_name FROM information_schema.columns "
-            + "WHERE data_type IN ('text', 'character varying') "
-            + "AND table_schema NOT IN ('pg_catalog', 'information_schema')",
+            "SELECT table_schema, table_name, column_name, data_type IN ('text', 'character varying') FROM information_schema.columns "
+            + "WHERE data_type IN ('text', 'character varying', 'jsonb', 'ARRAY') "
+            + "AND table_schema NOT IN ('pg_catalog', 'information_schema') AND table_name NOT LIKE 'audit_log%'",
             connection))
         await using (var reader = await command.ExecuteReaderAsync(ct))
         {
             while (await reader.ReadAsync(ct))
-                columns.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+                columns.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3)));
         }
 
-        var values = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (schema, table, column) in columns)
+        // The assistant's opinion is asked for again every time, and never stored; the statutes stay where they are published.
+        var written = new HashSet<string>(JsonTexts(SurveyPlans.Opinion), StringComparer.Ordinal)
+        {
+            LegalTexts.Statutes.Es, LegalTexts.Statutes.En, LegalTexts.Statutes.De,
+        };
+        foreach (var books in Directory.EnumerateFiles(files.ContentRootPath, "*.json"))
+            written.UnionWith(JsonTexts(await File.ReadAllTextAsync(books, ct)));
+        foreach (var (schema, table, column, isText) in columns)
         {
             // Identifiers come from information_schema, quoted.
+            var value = isText ? $"\"{column}\"" : $"to_jsonb(\"{column}\")::text";
             await using var command = new NpgsqlCommand(
-                $"SELECT DISTINCT \"{column}\" FROM \"{schema}\".\"{table}\" WHERE \"{column}\" IS NOT NULL",
+                $"SELECT DISTINCT {value} FROM \"{schema}\".\"{table}\" WHERE \"{column}\" IS NOT NULL",
                 connection);
             await using var reader = await command.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
-                values.Add(reader.GetString(0).Trim());
+                written.UnionWith(isText ? [reader.GetString(0)] : JsonTexts(reader.GetString(0)));
         }
 
-        return new SweepAllowList(values);
+        return new SweepAllowList([.. written.SelectMany(text => RenderedTextScanner.ExtractTextRuns(SanitizedMarkdownRenderer.Render(text))
+            .Append(RenderedTextScanner.CollapseWhitespace(text)))]);
     }
+
+    private static IEnumerable<string> JsonTexts(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return [.. TextsIn(document.RootElement)];
+    }
+
+    private static IEnumerable<string> TextsIn(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.String => [element.GetString()!],
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(TextsIn),
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(p => TextsIn(p.Value)),
+        _ => [],
+    };
 
     public static bool IsEnglishOnly(string url) => EnglishOnlyUrls.Contains(url);
 
     public static string SkippedElementsFor(string url) =>
         SkippedElements.TryGetValue(url, out var page) ? $"{HelpDialogContent}, {page}" : HelpDialogContent;
 
-    public bool Allows(string run)
-    {
-        var text = run.Trim().TrimEnd(':');
-        return text.Count(char.IsLetter) == 1 // avatar initial
-            || EmailOrUrl().IsMatch(text)
-            || IsDate(text)
-            || IsData(text);
-    }
+    public bool Allows(string run) => IsDataTogether(run.Trim().TrimEnd(':'));
+
+    /// <summary>A page puts data together: "1. Motion", "· Hall 3", "Kitchen — December 2026", "(someone@example.org)".</summary>
+    private bool IsDataTogether(string text) => text.Length == 0
+        || IsData(text)
+        || Joints().Matches(text).Any(joint => (joint.Index == 0 || IsData(text[..joint.Index].TrimEnd()))
+            && IsDataTogether(text[(joint.Index + joint.Length)..].TrimStart()));
 
     private bool IsData(string text)
     {
-        if (_values.Contains(text))
+        if (text.Count(char.IsLetter) <= 1 // a number, or an avatar initial
+            || Address().IsMatch(text)
+            || IsDate(text)
+            || _values.Contains(text)
+            || IsCutShort(text))
             return true;
 
-        // "City, CC", and a first name followed by a last name.
-        var parts = text.Contains(", ", StringComparison.Ordinal) ? text.Split(", ") : text.Split(' ');
+        // A first name followed by a last name.
+        var parts = text.Split(' ');
         return parts.Length == 2 && parts.All(_values.Contains);
+    }
+
+    private bool IsCutShort(string text)
+    {
+        var start = text.TrimEnd('.', '…');
+        return start.Length < text.Length && start.Length >= 20 && _values.Any(v => v.StartsWith(start, StringComparison.Ordinal));
     }
 
     private static bool IsDate(string text)
     {
-        var words = text.Split([' ', ',', '.'], StringSplitOptions.RemoveEmptyEntries);
+        var words = text.Split([' ', ',', '.', ':'], StringSplitOptions.RemoveEmptyEntries);
         return words.Any(DateWords.Contains) && words.All(w => DateWords.Contains(w) || w.All(char.IsDigit));
     }
 
-    [GeneratedRegex(@"^(\S+@\S+\.\S+|@\S+|https?://\S+|[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?)$", RegexOptions.ExplicitCapture, 1000)]
-    private static partial Regex EmailOrUrl();
+    // Between two pieces, or before the first: a list's comma, a symbol, a number, a bracket.
+    [GeneratedRegex(@"[,:]\s|\s[·—–›/@-](\s|$)|[()–]|^([^\p{L}\p{N}\s]+|\d+\.)\s", RegexOptions.ExplicitCapture, 1000)]
+    private static partial Regex Joints();
+
+    [GeneratedRegex(@"^(\S+@\S+\.\S+|@\S+|https?://\S*|[a-z0-9-]+(\.[a-z0-9-]+)+(/\S*)?|[0-9a-f]{8}…)$", RegexOptions.ExplicitCapture, 1000)]
+    private static partial Regex Address();
 }

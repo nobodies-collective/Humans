@@ -37,7 +37,7 @@ internal static class CantinaRosterCsvWriter
 
             csv.WriteBlankLine();
 
-            csv.WriteRow("Name", "ArrivesOn", "NoShift", "Dietary", "Allergies", "AllergyOther", "Intolerances", "IntoleranceOther");
+            csv.WriteRow("Name", "ArrivesOn", "NoShift", "Dietary", "DietaryOther", "Allergies", "AllergyOther", "Intolerances", "IntoleranceOther");
             foreach (var p in roster.People)
             {
                 csv.WriteRow(
@@ -45,6 +45,7 @@ internal static class CantinaRosterCsvWriter
                     p.ArrivesOn.ToInvariantDate(),
                     string.Join(", ", p.NoShift.Select(d => d.ToInvariantDate())),
                     p.DietaryPreference ?? string.Empty,
+                    p.DietaryPreferenceOtherText ?? string.Empty,
                     string.Join(", ", p.Allergies),
                     p.AllergyOtherText ?? string.Empty,
                     string.Join(", ", p.Intolerances),

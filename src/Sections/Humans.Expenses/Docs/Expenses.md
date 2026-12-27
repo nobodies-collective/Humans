@@ -138,7 +138,7 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 
 What the code does on purpose, and a change could easily break:
 
-- **Holded has no test company.** Demo data must never reach it, so the demo story makes nothing where a Holded key is set and never approves a report.
+- **Holded has no test company.** A test host must never carry its key.
 - **Without a Holded key nothing is sent.** Every call would fail for good and write off the whole queue.
 - **A push that has started ignores cancellation.** Losing a document's id would book it twice on retry.
 - **Finance matches documents by their exact text**: `ER: ` plus the line's description. Changing it breaks the duplicate check.

@@ -26,4 +26,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Humans.Settings.Tests\BurnFixtures.cs" Link="BurnFixtures.cs" />
+    <Compile Include="..\Humans.Shifts.Tests\Infrastructure\ShiftFixtures.cs" Link="ShiftFixtures.cs" />
+    <Compile Include="..\Humans.Shifts.Tests\Infrastructure\UrgentShiftFixtures.cs" Link="UrgentShiftFixtures.cs" />
+  </ItemGroup>
+
 </Project>

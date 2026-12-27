@@ -79,7 +79,7 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 
 ## NewsletterSignup
 
-**Table:** `email_newsletter_signups`. One row per confirmed signup: what was asked for, and the evidence of consent. Until then the request exists only inside the emailed link.
+**Table:** `email_newsletter_signups`. One row per confirmed signup; an unconfirmed one exists only inside the emailed link.
 
 | Property | Type | Purpose |
 |----------|------|---------|

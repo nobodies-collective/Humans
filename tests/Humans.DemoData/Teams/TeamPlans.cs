@@ -1,3 +1,4 @@
+using Humans.DemoData.People;
 using Humans.Roles.Contracts;
 
 namespace Humans.DemoData.Teams;
@@ -42,6 +43,7 @@ internal static class TeamPlans
     public const string Ohana = "team:ohana";
     public const string IceBaby = "team:ice-baby";
     public const string Icemakers = "team:icemakers";
+    public const string CityPlanning = "team:city-planning";
 
     /// <summary>Departments first, then the teams inside them.</summary>
     public static readonly IReadOnlyList<TeamPlan> All =
@@ -84,6 +86,8 @@ internal static class TeamPlans
             HasBudget = true,
             Jobs = [new("Generator mechanic", "Can take a generator apart, and put it back together.", RolePeriod.Event, SlotPriority.Critical, Seats: 1, Filled: 0, Hours: 40)],
         },
+        // The app's settings name this team by its slug: whoever is in it may change the map.
+        new(CityPlanning, "City Planning", null, "We decide where everything goes, and then where it goes instead.", [NamedPeople.MapMaker], 4) { RequiresApproval = true },
 
         new(Consent, "Consent", Wellness, "We listen. Nobody outside this team sees who is in it without asking.", ["consent-lead"], 6)
         {

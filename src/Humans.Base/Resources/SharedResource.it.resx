@@ -904,6 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Il tuo link scade alle {0}.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Link di accesso</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Non toccare il link nella tua email: si apre nel browser, non in questa app. Tienilo premuto, copialo e incollalo qui.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Questo non è il link della tua email. Copia il link completo e incollalo di nuovo.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Accedi</value>
   </data>
@@ -1050,9 +1053,6 @@
   </data>
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Dati conservati finché il tuo account è attivo</value>
-  </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Dati conservati fino a 7 anni per conformità legale</value>
   </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Conservati indefinitamente come richiesto dal GDPR</value>
@@ -1279,6 +1279,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Solo di giorno</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Sì</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Chiusa</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Aperta</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Ci stiamo lavorando</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Sì</value></data>
@@ -1420,7 +1422,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Responsabili dei camp</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Versione legale</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>C’è qualcosa sulla tua salute che i coordinatori dovrebbero sapere?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facoltativo. Lo vedete solo tu e i No-Info Admin.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Facoltativo. Non visibile pubblicamente.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Ruoli</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Attività</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Vai al contenuto principale</value></data>

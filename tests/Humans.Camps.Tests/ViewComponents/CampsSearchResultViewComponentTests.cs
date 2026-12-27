@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Camps.Tests.ViewComponents;
 
@@ -29,6 +30,24 @@ public class CampsSearchResultViewComponentTests
             .Subject.ViewData!.Model.Should().BeOfType<CampsSearchResultViewModel>().Subject;
         model.Name.Should().Be("Garden of Joy");
         model.Slug.Should().Be("garden");
+    }
+
+    [HumansTheory]
+    [InlineData(CampSeasonStatus.Pending, CampSeasonStatus.Pending)]
+    [InlineData(CampSeasonStatus.Active, null)]
+    [InlineData(CampSeasonStatus.Full, null)]
+    public async Task InvokeAsync_HiddenSeason_CarriesItsStatus(CampSeasonStatus status, CampSeasonStatus? shown)
+    {
+        StubSettings(publicYear: 2026);
+        var camp = Camp("garden", (2026, "Garden"));
+        camp = camp with { Seasons = [camp.Seasons[0] with { Status = status }] };
+        _camps.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
+
+        var result = await CreateComponent().InvokeAsync(camp.Id);
+
+        result.Should().BeOfType<ViewViewComponentResult>()
+            .Subject.ViewData!.Model.Should().BeOfType<CampsSearchResultViewModel>()
+            .Subject.HiddenStatus.Should().Be(shown);
     }
 
     [HumansFact]

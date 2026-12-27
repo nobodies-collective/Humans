@@ -135,7 +135,7 @@ internal static class TicketPlans
 
     private static IEnumerable<string> Organisers() => NamedPeople.All
         .Where(p => p.Joined < Opened && p.Role is not (NamedPeople.Suspended or NamedPeople.Rejected or NamedPeople.SecondAccount
-            or NamedPeople.FormerOrganiser or NamedPeople.Leaving or NamedPeople.LeavingToo))
+            or NamedPeople.FormerOrganiser or NamedPeople.Leaving or NamedPeople.LeavingToo or NamedPeople.Gone))
         .Select(p => p.Role);
 
     private static TicketPlan Buy(string key, int on, Payment how = Payment.Card) => new($"order:{key}", Buyer: "", on, how);

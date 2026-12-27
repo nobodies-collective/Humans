@@ -39,7 +39,7 @@ Members share phone and messaging details with audiences they choose. Email addr
 **Acceptance Criteria:**
 - Each field has independent visibility setting
 - Visibility levels from most to least restrictive:
-  - Board only
+  - Board and admins
   - Coordinators + Board (coordinators and board)
   - My teams (members sharing a team with me)
   - All active members
@@ -78,7 +78,7 @@ The same levels apply to email addresses. The first line that fits the viewer de
 
 | Viewer | Sees fields shared with |
 |---|---|
-| The owner, Board, Admin, Teams Admin, Consent Admin | Everyone's level, Board only included |
+| The owner, Board, Admin, Teams Admin, Consent Admin | Every level, Board and admins included |
 | A coordinator of any team | Coordinators and Board, my teams, all active members |
 | A member who shares a team with the owner | My teams, all active members |
 | Any other active member | All active members |

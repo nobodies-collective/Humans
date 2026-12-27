@@ -24,7 +24,7 @@ move, and do we run out?", including the VAT the association will settle each qu
 | Feed ticket actuals in / re-project | `/Budget/Admin/TicketingBudget/{yearId}/Sync`, `/Budget/Admin/TicketingProjection/{groupId}/Update`, `/Budget/Admin/Years/{id}/EnsureTicketingGroup`, nightly `budget-ticketing-sync` job |
 | When does money move? | `/Finance/CashFlow` — served by Finance ([`Finance.md`](../../Humans.Finance/Docs/Finance.md)) |
 | Who changed what? | `/Budget/Audit/{yearId?}` |
-| Cross-section reads (Expenses, Finance, Tickets, Backdoor; Development's demo seed) | `IBudgetService`, `IBudgetDemoSeeder` (`Contracts/` folder) |
+| Cross-section reads (Expenses, Finance, Tickets, Backdoor) | `IBudgetService` (`Contracts/` folder) |
 
 ## Structure
 

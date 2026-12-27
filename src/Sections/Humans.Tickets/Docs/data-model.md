@@ -246,7 +246,7 @@ Ids of members, events and grant programs are scalar: no table has a navigation 
 | OriginalTicketAttendeeId | Guid | FK to `ticket_attendees` |
 | SenderUserId, ReceiverUserId, DecidedByUserId | Guid | |
 | ReceiverLegalName, ReceiverEmail | string | As they were at the time. Removed on erasure |
-| SenderReason, AdminNotes | string | |
+| SenderReason | string | |
 | Status | TicketTransferStatus | `Pending`, `Approved`, `Rejected`, `Cancelled` |
 | VendorResult, VendorMessage, NewVendorTicketId, VendorHoldId, VendorStepsJson | | Unused |
 | RequestedAt, DecidedAt | Instant | |

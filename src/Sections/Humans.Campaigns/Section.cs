@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Campaigns.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -35,7 +33,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
         services.AddScoped<IEmailPreviewContributor, CampaignsEmailPreviews>();
 
         services.AddScoped<CampaignsCaller>();
-        services.AddDemoStory<CampaignsDemoStory>(configuration);
         services.AddScoped<CampaignService>();
         services.AddScoped<ICampaignManagement>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<ICampaignService>(sp => sp.GetRequiredService<CampaignService>());

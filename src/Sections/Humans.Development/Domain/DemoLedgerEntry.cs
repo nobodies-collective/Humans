@@ -13,7 +13,7 @@ internal enum DemoLedgerState
     Retiring,
 }
 
-/// <summary>One row the demo made in another section, by id only: the ledger holds no personal data.</summary>
+/// <summary>What the removed in-app demo recorded about each row it made. Ids only, no personal data.</summary>
 internal sealed class DemoLedgerEntry
 {
     /// <summary>Derived from <see cref="Key"/> and <see cref="Generation"/>, so identity is an id, never the key.</summary>

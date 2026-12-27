@@ -15,7 +15,7 @@
 
 **Vision.** A reliable, resilient, low-effort module that just works: mail goes out when and where it's needed, only to people who want or must get it, without tripping spam or "promotional" classification.
 
-**Out of scope: bounces.** `Sent` means only that our mail server accepted the message. Humans does not read the mailbox where rejected mail comes back (Peter, 2026-12-23, nobodies-collective/Humans#110).
+**Out of scope: bounces.** `Sent` means only that our mail server accepted the message. Humans does not read the mailbox where rejected mail comes back.
 
 ## Invariants
 

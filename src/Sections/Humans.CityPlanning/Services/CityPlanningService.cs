@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
+using Humans.Base.Models;
 using Humans.CityPlanning.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
@@ -84,22 +85,9 @@ internal sealed class CityPlanningService(
         return await SavePolygonAsync(campSeasonId, entry.GeoJson, entry.AreaSqm, userId, note, cancellationToken);
     }
 
-    internal async Task<bool> ContainsPolygonAsync(Guid id, Guid campSeasonId, CancellationToken ct) =>
-        (await repo.GetPolygonsByCampSeasonIdsAsync([campSeasonId], ct)).Any(p => p.Id == id);
-
-    internal async Task<CampPolygonSaveResult> CreateForDemoAsync(
-        Guid plannedId, Guid campSeasonId, string geoJson, double areaSqm, Guid actorUserId, CancellationToken ct)
-    {
-        var actor = await caller.RequireMapAdminAsync(actorUserId, ct);
-        var existing = (await repo.GetPolygonsByCampSeasonIdsAsync([campSeasonId], ct)).FirstOrDefault();
-        if (existing is not null)
-            return new(existing.GeoJson, existing.AreaSqm, existing.Id == plannedId ? null : "A placement already exists for this season.");
-        return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, actor, "Demo placement", ct, plannedId);
-    }
-
     private async Task<CampPolygonSaveResult> SavePolygonAsync(
         Guid campSeasonId, string geoJson, double areaSqm, Guid modifiedByUserId, string note,
-        CancellationToken cancellationToken, Guid? plannedId = null)
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(geoJson) || !CityPlanningGeoJsonValidation.IsValidCampGeometry(geoJson))
             return new(string.Empty, 0, Refusal: "Invalid GeoJSON.");
@@ -111,7 +99,7 @@ internal sealed class CityPlanningService(
 
         var now = clock.GetCurrentInstant();
         var polygon = await repo.SavePolygonAsync(
-            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, cancellationToken, plannedId);
+            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, cancellationToken);
         return new CampPolygonSaveResult(polygon.GeoJson, polygon.AreaSqm);
     }
 
@@ -237,10 +225,10 @@ internal sealed class CityPlanningService(
 
     /// <summary>
     /// Null clears that marker. The days must run open ≤ close ≤ changeable-until, and a changeable-until day needs a
-    /// closing day.
+    /// closing day. Only what changed is written and audited.
     /// </summary>
     public async Task<CityPlanningUpdateResult> UpdatePlacementScheduleAsync(
-        int? opensOffset, int? closesOffset, int? changeableUntilOffset,
+        int? opensOffset, int? closesOffset, int? changeableUntilOffset, bool? placementOverride,
         Guid userId, CancellationToken cancellationToken = default)
     {
         if (new[] { opensOffset, closesOffset, changeableUntilOffset }
@@ -256,18 +244,31 @@ internal sealed class CityPlanningService(
                 return new CityPlanningUpdateResult(false, "ChangeableBeforeCloses");
         }
 
-        await ChangeSettingsAsync(
-            (s, _) =>
-            {
-                s.PlacementOpensOffset = opensOffset;
-                s.PlacementClosesOffset = closesOffset;
-                s.PlacementChangeableUntilOffset = changeableUntilOffset;
-            },
-            CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
-            $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
-            $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
-            userId,
-            cancellationToken);
+        var current = await GetSettingsAsync(cancellationToken: cancellationToken);
+        var overrideChanged = current?.PlacementOverride != placementOverride;
+        var datesChanged = (current?.PlacementOpensOffset, current?.PlacementClosesOffset, current?.PlacementChangeableUntilOffset)
+            != (opensOffset, closesOffset, changeableUntilOffset);
+
+        // An override is set before the dates change and cleared after, so half-saved settings never open placement.
+        if (overrideChanged && placementOverride is { } forced)
+            await (forced ? OpenPlacementAsync(userId, cancellationToken) : ClosePlacementAsync(userId, cancellationToken));
+        if (datesChanged)
+        {
+            await ChangeSettingsAsync(
+                (s, _) =>
+                {
+                    s.PlacementOpensOffset = opensOffset;
+                    s.PlacementClosesOffset = closesOffset;
+                    s.PlacementChangeableUntilOffset = changeableUntilOffset;
+                },
+                CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
+                $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
+                $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
+                userId,
+                cancellationToken);
+        }
+        if (overrideChanged && placementOverride is null)
+            await ClearPlacementOverrideAsync(userId, cancellationToken);
         return new CityPlanningUpdateResult(true);
     }
 
@@ -383,21 +384,19 @@ internal sealed class CityPlanningService(
         LocalDate? changeableUntilOn,
         EventSettingsInfo evt)
     {
-        if (placementOverride is { } forced)
-            return forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed;
-
-        if (opensOn is not { } opens)
+        if (placementOverride is null && opensOn is null)
             return BarrioPlacementState.Closed;
 
-        var today = clock.TodayIn(evt.TimeZone);
-
-        if (today < opens)
-            return BarrioPlacementState.Closed;
-        if (closesOn is not { } closes || today <= closes)
+        var now = clock.GetCurrentInstant();
+        var window = new OpenWindow(StartOf(opensOn), StartOf(closesOn?.PlusDays(1)), placementOverride);
+        if (window.IsOpenAt(now))
             return BarrioPlacementState.Open;
-        if (changeableUntilOn is { } until && today <= until)
-            return BarrioPlacementState.Changeable;
-        return BarrioPlacementState.Closed;
+
+        return placementOverride is null && now >= window.ClosesAt && now < StartOf(changeableUntilOn?.PlusDays(1))
+            ? BarrioPlacementState.Changeable
+            : BarrioPlacementState.Closed;
+
+        Instant? StartOf(LocalDate? day) => day?.AtStartOfDayInZone(evt.TimeZone).ToInstant();
     }
 
     public async Task<List<CampPolygonHistoryEntryDto>> GetCampPolygonHistoryAsync(

@@ -108,8 +108,8 @@
 
   <!-- Rule errors (WorkgroupErrorKeys) -->
   <data name="Workgroups_Error_NotFound" xml:space="preserve"><value>Introuvable.</value></data>
-  <data name="Workgroups_Error_NotAMember" xml:space="preserve"><value>Vous n'êtes pas membre de ce groupe.</value></data>
-  <data name="Workgroups_Error_AlreadyAMember" xml:space="preserve"><value>Vous êtes déjà membre de ce groupe.</value></data>
+  <data name="Workgroups_Error_NotAMember" xml:space="preserve"><value>Tu n'es pas membre de ce groupe.</value></data>
+  <data name="Workgroups_Error_AlreadyAMember" xml:space="preserve"><value>Tu es déjà membre de ce groupe.</value></data>
   <data name="Workgroups_Error_Frozen" xml:space="preserve"><value>Ce groupe est inactif ; les actions des membres sont gelées.</value></data>
   <data name="Workgroups_Error_NameRequired" xml:space="preserve"><value>Un nom est requis.</value></data>
   <data name="Workgroups_Error_PurposeRequired" xml:space="preserve"><value>Un objectif est requis.</value></data>
@@ -118,10 +118,10 @@
   <data name="Workgroups_Error_NameTaken" xml:space="preserve"><value>Ce nom est déjà pris.</value></data>
   <data name="Workgroups_Error_CoordinatorCount" xml:space="preserve"><value>Un groupe a besoin d'un ou deux coordinateurs.</value></data>
   <data name="Workgroups_Error_CoordinatorsMustBeMembers" xml:space="preserve"><value>Les coordinateurs doivent déjà être membres.</value></data>
-  <data name="Workgroups_Error_LastCoordinatorNeedsReplacement" xml:space="preserve"><value>Vous êtes le dernier coordinateur ; désignez un remplaçant avant de partir.</value></data>
+  <data name="Workgroups_Error_LastCoordinatorNeedsReplacement" xml:space="preserve"><value>Tu es le dernier coordinateur ; désigne un remplaçant avant de partir.</value></data>
   <data name="Workgroups_Error_RootFolderNotConfigured" xml:space="preserve"><value>Le dossier Drive racine des groupes de travail n'est pas encore configuré.</value></data>
   <data name="Workgroups_Error_RootFolderUnreachable" xml:space="preserve"><value>Le compte de service ne peut pas accéder à ce dossier Drive. Vérifie l'identifiant et que le dossier est partagé avec lui.</value></data>
-  <data name="Workgroups_Error_DriveFolderCreationFailed" xml:space="preserve"><value>La création du dossier Drive du groupe a échoué ; réessayez.</value></data>
+  <data name="Workgroups_Error_DriveFolderCreationFailed" xml:space="preserve"><value>La création du dossier Drive du groupe a échoué ; réessaie.</value></data>
   <data name="Workgroups_Error_WrongStatus" xml:space="preserve"><value>Ce n'est pas possible dans le statut actuel du groupe ou du document.</value></data>
   <data name="Workgroups_Error_SystemLogEntry" xml:space="preserve"><value>Les entrées système de l'historique ne peuvent être ni modifiées ni supprimées.</value></data>
   <data name="Workgroups_Error_BodyRequired" xml:space="preserve"><value>Un contenu est requis.</value></data>
@@ -132,7 +132,7 @@
   <data name="Workgroups_Error_WindowInvalid" xml:space="preserve"><value>La période de commentaires est invalide.</value></data>
   <data name="Workgroups_Error_RecurrenceInvalid" xml:space="preserve"><value>La règle de répétition est invalide.</value></data>
   <data name="Workgroups_Error_CommentsClosed" xml:space="preserve"><value>La période de commentaires n'est pas ouverte.</value></data>
-  <data name="Workgroups_Error_CommentsStillOpen" xml:space="preserve"><value>Fermez la période de commentaires avant de livrer ce document.</value></data>
+  <data name="Workgroups_Error_CommentsStillOpen" xml:space="preserve"><value>Ferme la période de commentaires avant de livrer ce document.</value></data>
   <data name="Workgroups_Error_UnknownCategory" xml:space="preserve"><value>Ce n'est pas l'une des catégories de commentaires de ce document.</value></data>
   <data name="Workgroups_Error_NotDelivered" xml:space="preserve"><value>Ce document n'a pas encore été livré.</value></data>
   <data name="Workgroups_Error_HideReasonRequired" xml:space="preserve"><value>Une raison est requise pour masquer un commentaire.</value></data>
@@ -146,8 +146,8 @@
 
   <!-- Controller success messages -->
   <data name="Workgroups_Applied" xml:space="preserve"><value>Demande soumise. Le/la Secrétaire l'examinera.</value></data>
-  <data name="Workgroups_Joined" xml:space="preserve"><value>Votre demande a été envoyée aux coordinateurs.</value></data>
-  <data name="Workgroups_Left" xml:space="preserve"><value>Vous avez quitté le groupe.</value></data>
+  <data name="Workgroups_Joined" xml:space="preserve"><value>Ta demande a été envoyée aux coordinateurs.</value></data>
+  <data name="Workgroups_Left" xml:space="preserve"><value>Tu as quitté le groupe.</value></data>
   <data name="Workgroups_StatusRequested" xml:space="preserve"><value>Mise à jour de statut demandée.</value></data>
   <data name="Workgroups_Saved" xml:space="preserve"><value>Enregistré.</value></data>
   <data name="Workgroups_CoordinatorsSaved" xml:space="preserve"><value>Coordinateurs enregistrés.</value></data>
@@ -189,7 +189,7 @@
   <!-- Apply / Edit -->
   <data name="Workgroups_Apply" xml:space="preserve"><value>Demander à former un groupe</value></data>
   <data name="Workgroups_ApplyTitle" xml:space="preserve"><value>Demander à former un groupe de travail</value></data>
-  <data name="Workgroups_ApplyIntro" xml:space="preserve"><value>Indiquez le nom, l'objectif, le(s) coordinateur(s), le calendrier prévu et le résultat attendu. Le/la Secrétaire examine les demandes sous quatorze jours.</value></data>
+  <data name="Workgroups_ApplyIntro" xml:space="preserve"><value>Indique le nom, l'objectif, le(s) coordinateur(s), le calendrier prévu et le résultat attendu. Le/la Secrétaire examine les demandes sous quatorze jours.</value></data>
   <data name="Workgroups_EditTitle" xml:space="preserve"><value>Modifier {0}</value></data>
   <data name="Workgroups_ScopeChangeNote" xml:space="preserve"><value>Modifier le livrable, le type, la date cible ou le public est enregistré comme un changement de périmètre dans l'historique du groupe.</value></data>
   <data name="Workgroups_Field_Name" xml:space="preserve"><value>Nom</value></data>
@@ -216,7 +216,7 @@
   <data name="Workgroups_NextMeeting" xml:space="preserve"><value>Prochaine réunion</value></data>
   <data name="Workgroups_PublicMeeting" xml:space="preserve"><value>Calendrier communautaire</value></data>
   <data name="Workgroups_Roster" xml:space="preserve"><value>Membres</value></data>
-  <data name="Workgroups_Field_ReplacementCoordinator" xml:space="preserve"><value>Coordinateur remplaçant (vous êtes le dernier)</value></data>
+  <data name="Workgroups_Field_ReplacementCoordinator" xml:space="preserve"><value>Coordinateur remplaçant (tu es le dernier)</value></data>
   <data name="Workgroups_SaveCoordinators" xml:space="preserve"><value>Enregistrer les coordinateurs</value></data>
   <data name="Workgroups_RequestStatus" xml:space="preserve"><value>Demander une mise à jour de statut</value></data>
   <data name="Workgroups_RequestStatusPlaceholder" xml:space="preserve"><value>Une question en une ligne (facultatif)</value></data>
@@ -256,7 +256,7 @@
   <data name="Workgroups_Field_DocumentTitle" xml:space="preserve"><value>Titre</value></data>
   <data name="Workgroups_Field_DocumentKind" xml:space="preserve"><value>Type</value></data>
   <data name="Workgroups_Field_DocumentBody" xml:space="preserve"><value>Contenu</value></data>
-  <data name="Workgroups_Field_DocumentBodyHelp" xml:space="preserve"><value>Markdown. Rédigez le brouillon dans votre dossier Drive et collez ici le texte publiable.</value></data>
+  <data name="Workgroups_Field_DocumentBodyHelp" xml:space="preserve"><value>Markdown. Rédige le brouillon dans ton dossier Drive et colle ici le texte publiable.</value></data>
   <data name="Workgroups_LastEditedBy" xml:space="preserve"><value>Dernière modification par {0} le {1}.</value></data>
   <data name="Workgroups_Publish" xml:space="preserve"><value>Publier</value></data>
   <data name="Workgroups_OpenComments" xml:space="preserve"><value>Ouvrir les commentaires</value></data>
@@ -288,8 +288,8 @@
   <data name="Workgroups_GovernanceCardTitle" xml:space="preserve"><value>Groupes de travail</value></data>
   <data name="Workgroups_ViewRegister" xml:space="preserve"><value>Voir le registre</value></data>
   <data name="Workgroups_MyWorkgroups" xml:space="preserve"><value>Mes groupes de travail</value></data>
-  <data name="Workgroups_MyWorkgroupsEmpty" xml:space="preserve"><value>Vous n'avez encore rejoint aucun groupe de travail.</value></data>
-  <data name="Workgroups_Error_TextTooLong" xml:space="preserve"><value>Utilisez au maximum {0} caractères.</value></data>
+  <data name="Workgroups_MyWorkgroupsEmpty" xml:space="preserve"><value>Tu n'as encore rejoint aucun groupe de travail.</value></data>
+  <data name="Workgroups_Error_TextTooLong" xml:space="preserve"><value>Utilise au maximum {0} caractères.</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Named" xml:space="preserve"><value>&lt;p&gt;Bonjour {0},&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Greeting_Generic" xml:space="preserve"><value>&lt;p&gt;Bonjour,&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Applied_Subject" xml:space="preserve"><value>Nouvelle demande de groupe de travail : {0}</value></data>
@@ -309,7 +309,7 @@
   <data name="Workgroups_Email_WorkgroupNotice_CoordinatorsChanged_Subject" xml:space="preserve"><value>Coordinateurs modifiés : {0}</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_CoordinatorsChanged_Body" xml:space="preserve"><value>&lt;h2&gt;Coordinateurs modifiés&lt;/h2&gt;{0}&lt;p&gt;Les coordinateurs de &lt;strong&gt;{1}&lt;/strong&gt; ont changé.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Voir le groupe de travail&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_DormancyInquiry_Subject" xml:space="preserve"><value>Groupe de travail inactif : {0}</value></data>
-  <data name="Workgroups_Email_WorkgroupNotice_DormancyInquiry_Body" xml:space="preserve"><value>&lt;h2&gt;Groupe de travail inactif&lt;/h2&gt;{0}&lt;p&gt;Le groupe de travail &lt;strong&gt;{1}&lt;/strong&gt; n'a eu aucune activité depuis {2} jours. Publiez une mise à jour, sinon il pourrait être marqué comme inactif.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Voir le groupe de travail&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Workgroups_Email_WorkgroupNotice_DormancyInquiry_Body" xml:space="preserve"><value>&lt;h2&gt;Groupe de travail inactif&lt;/h2&gt;{0}&lt;p&gt;Le groupe de travail &lt;strong&gt;{1}&lt;/strong&gt; n'a eu aucune activité depuis {2} jours. Publie une mise à jour, sinon il pourrait être marqué comme inactif.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Voir le groupe de travail&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Delivered_Subject" xml:space="preserve"><value>Groupe de travail livré : {0}</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_Delivered_Body" xml:space="preserve"><value>&lt;h2&gt;Groupe de travail livré&lt;/h2&gt;{0}&lt;p&gt;Le groupe de travail &lt;strong&gt;{1}&lt;/strong&gt; a livré son résultat : &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Voir le groupe de travail&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Workgroups_Email_WorkgroupNotice_DispositionRecorded_Subject" xml:space="preserve"><value>Décision du Conseil enregistrée : {0}</value></data>
@@ -318,7 +318,7 @@
     <value>&lt;p&gt;&lt;strong&gt;Motif :&lt;/strong&gt; {0}&lt;/p&gt;</value>
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
-  <data name="Workgroups_RequestPending" xml:space="preserve"><value>Votre demande attend un coordinateur.</value></data>
+  <data name="Workgroups_RequestPending" xml:space="preserve"><value>Ta demande attend un coordinateur.</value></data>
   <data name="Workgroups_WithdrawRequest" xml:space="preserve"><value>Retirer la demande</value></data>
   <data name="Workgroups_PendingRequests" xml:space="preserve"><value>Demandes d'adhésion</value></data>
   <data name="Workgroups_Approve" xml:space="preserve"><value>Approuver</value></data>
@@ -331,17 +331,17 @@
   <data name="Workgroups_SensitiveMembersOnly" xml:space="preserve"><value>Ce groupe est sensible : ses membres, documents et historique ne sont visibles que par ses membres.</value></data>
   <data name="Workgroups_Field_IsSensitive" xml:space="preserve"><value>Groupe sensible</value></data>
   <data name="Workgroups_Field_IsSensitiveHelp" xml:space="preserve"><value>Seuls les membres et le Conseil voient la liste des membres, les documents et l'historique. Le nom et l'objet restent au registre.</value></data>
-  <data name="Workgroups_Error_MembershipPending" xml:space="preserve"><value>Votre demande attend déjà un coordinateur.</value></data>
+  <data name="Workgroups_Error_MembershipPending" xml:space="preserve"><value>Ta demande attend déjà un coordinateur.</value></data>
   <data name="Workgroups_Error_NoPendingRequest" xml:space="preserve"><value>Aucune demande en attente de cette personne.</value></data>
   <data name="Workgroups_Error_MembersOnly" xml:space="preserve"><value>Ce groupe est sensible ; seuls ses membres peuvent faire cela.</value></data>
-  <data name="Workgroups_Notice_MembershipApproved" xml:space="preserve"><value>Votre demande d'adhésion a été approuvée</value></data>
-  <data name="Workgroups_Notice_MembershipDeclined" xml:space="preserve"><value>Votre demande d'adhésion a été refusée</value></data>
-  <data name="Workgroups_Notice_MemberAdded" xml:space="preserve"><value>Vous avez été ajouté au groupe</value></data>
+  <data name="Workgroups_Notice_MembershipApproved" xml:space="preserve"><value>Ta demande d'adhésion a été approuvée</value></data>
+  <data name="Workgroups_Notice_MembershipDeclined" xml:space="preserve"><value>Ta demande d'adhésion a été refusée</value></data>
+  <data name="Workgroups_Notice_MemberAdded" xml:space="preserve"><value>Tu as été ajouté au groupe</value></data>
   <data name="Workgroups_Todo_MembershipRequests_Title" xml:space="preserve"><value>Demandes d'adhésion en attente</value></data>
   <data name="Workgroups_Todo_MembershipRequests_Description" xml:space="preserve"><value>{0} a {1} demande(s) d'adhésion.</value></data>
   <data name="Workgroups_Todo_MembershipRequests_Action" xml:space="preserve"><value>Examiner les demandes</value></data>
-  <data name="Workgroups_Error_DiscordUrlInvalid" xml:space="preserve"><value>Saisissez une URL absolue HTTP ou HTTPS pour le lien Discord.</value></data>
-  <data name="Workgroups_Error_LocationUrlInvalid" xml:space="preserve"><value>Saisissez une URL HTTP ou HTTPS absolue pour le lien de la réunion.</value></data>
+  <data name="Workgroups_Error_DiscordUrlInvalid" xml:space="preserve"><value>Saisis une URL absolue HTTP ou HTTPS pour le lien Discord.</value></data>
+  <data name="Workgroups_Error_LocationUrlInvalid" xml:space="preserve"><value>Saisis une URL HTTP ou HTTPS absolue pour le lien de la réunion.</value></data>
   <data name="Enum_MembershipTier_Volunteer" xml:space="preserve"><value>Bénévole</value></data>
   <data name="Enum_MembershipTier_Colaborador" xml:space="preserve"><value>Colaborador</value></data>
   <data name="Enum_MembershipTier_Asociado" xml:space="preserve"><value>Asociado</value></data>

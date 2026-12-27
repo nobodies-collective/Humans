@@ -67,11 +67,11 @@
     <value>Prüfen &amp; Zustimmen</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} Dokument(e) erfordern Ihre Einwilligung. Prüfen Sie sie und stimmen Sie zu, um Ihre aktive Mitgliedschaft aufrechtzuerhalten.</value>
+    <value>{0} Dokument(e) erfordern deine Einwilligung. Prüfe sie und stimme zu, um deine aktive Mitgliedschaft aufrechtzuerhalten.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
-    <value>Sie haben allen erforderlichen Dokumenten zugestimmt.</value>
+    <value>Du hast allen erforderlichen Dokumenten zugestimmt.</value>
   </data>
   <data name="Consent_ActionRequired" xml:space="preserve">
     <value>Handlung erforderlich</value>
@@ -89,7 +89,7 @@
     <value>Über Einwilligungen</value>
   </data>
   <data name="Consent_AboutDescription" xml:space="preserve">
-    <value>Mit Ihrer Zustimmung zu diesen Dokumenten erklären Sie sich mit deren Bedingungen einverstanden. Die spanische Fassung ist der rechtsverbindliche Text. Übersetzungen dienen ausschließlich der Verständlichkeit.</value>
+    <value>Mit deiner Zustimmung zu diesen Dokumenten erklärst du dich mit deren Bedingungen einverstanden. Die spanische Fassung ist der rechtsverbindliche Text. Übersetzungen dienen ausschließlich der Verständlichkeit.</value>
   </data>
   <data name="Consent_Review_AlreadyConsented" xml:space="preserve">
     <value>Bereits zugestimmt</value>
@@ -113,23 +113,23 @@
     <value>Einwilligung erteilen</value>
   </data>
   <data name="Consent_Review_CheckboxRequired" xml:space="preserve">
-    <value>Aktivieren Sie dieses Kontrollkästchen, um zu bestätigen, dass Sie die Bedingungen gelesen haben und ihnen zustimmen.</value>
+    <value>Aktiviere dieses Kontrollkästchen, um zu bestätigen, dass du die Bedingungen gelesen hast und ihnen zustimmst.</value>
   </data>
   <data name="Consent_MustCheck" xml:space="preserve">
-    <value>Sie müssen das Einwilligungsfeld ankreuzen, um fortzufahren.</value>
+    <value>Du musst das Einwilligungsfeld ankreuzen, um fortzufahren.</value>
   </data>
   <data name="Consent_AlreadyConsented" xml:space="preserve">
-    <value>Sie haben diesem Dokument bereits zugestimmt.</value>
+    <value>Du hast diesem Dokument bereits zugestimmt.</value>
   </data>
   <data name="Consent_ThankYou" xml:space="preserve">
-    <value>Vielen Dank für Ihre Einwilligung zu {0}.</value>
+    <value>Vielen Dank für deine Einwilligung zu {0}.</value>
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Beim Speichern Ihrer Einwilligung ist ein Fehler aufgetreten. Versuchen Sie es erneut.</value>
+    <value>Beim Speichern deiner Einwilligung ist ein Fehler aufgetreten. Versuche es erneut.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
-    <value>Bitte tragen Sie Ihren amtlichen Namen ein, bevor Sie Einwilligungen unterzeichnen.</value>
+    <value>Trag deinen amtlichen Namen ein, bevor du Einwilligungen unterzeichnest.</value>
   </data>
   <data name="Consent_AgreedToBy" xml:space="preserve">
     <value>Zugestimmt von &lt;strong&gt;{0}&lt;/strong&gt; am {1} um {2} UTC</value>
@@ -178,10 +178,10 @@
     <value>Meine Daten</value>
   </data>
   <data name="Consent_MyData_Lead" xml:space="preserve">
-    <value>Verwalten Sie Ihre persönlichen Daten und Datenschutzeinstellungen.</value>
+    <value>Verwalte deine persönlichen Daten und Datenschutzeinstellungen.</value>
   </data>
   <data name="Consent_MyData_ExportTitle" xml:space="preserve">
-    <value>Ihre Daten exportieren</value>
+    <value>Deine Daten exportieren</value>
   </data>
   <data name="Consent_MyData_ExportDescription" xml:space="preserve">
     <value>Lade deine Kontodaten herunter. Einige Felder sind teilweise verdeckt. Die JSON-Datei enthält unter anderem folgende Angaben.</value>
@@ -211,10 +211,10 @@
     <value>Meine Daten herunterladen</value>
   </data>
   <data name="Consent_MyData_DeleteTitle" xml:space="preserve">
-    <value>Ihr Konto löschen</value>
+    <value>Dein Konto löschen</value>
   </data>
   <data name="Consent_MyData_DeleteDescription" xml:space="preserve">
-    <value>Beantragen Sie die Löschung Ihres Kontos und Ihrer persönlichen Daten.</value>
+    <value>Beantrage die Löschung deines Kontos und deiner persönlichen Daten.</value>
   </data>
   <data name="Consent_MyData_DeleteImmediateRevocation" xml:space="preserve">
     <value>Sobald du die Löschung beantragst, enden deine Rollen und Teammitgliedschaften. Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her.</value>
@@ -235,7 +235,7 @@
     <value>Löschung ausstehend</value>
   </data>
   <data name="Consent_MyData_DeletionScheduledFor" xml:space="preserve">
-    <value>Ihr Konto ist zur Löschung am {0} vorgemerkt.</value>
+    <value>Dein Konto ist zur Löschung am {0} vorgemerkt.</value>
     <comment>{0} = deletion date</comment>
   </data>
   <data name="Consent_MyData_DeletionCancelInfo" xml:space="preserve">
@@ -245,7 +245,7 @@
     <value>Löschantrag zurückziehen</value>
   </data>
   <data name="Consent_MyData_DPOContact" xml:space="preserve">
-    <value>Bei Fragen zu Ihren Daten oder Datenschutzrechten wenden Sie sich an unseren Datenschutzbeauftragten:</value>
+    <value>Bei Fragen zu deinen Daten oder Datenschutzrechten wende dich an unseren Datenschutzbeauftragten:</value>
   </data>
   <data name="Consent_MyData_Email" xml:space="preserve">
     <value>E-Mail:</value>
@@ -257,13 +257,13 @@
     <value>Kontolöschung bestätigen</value>
   </data>
   <data name="Consent_MyData_ConfirmDeletionQuestion" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie die Löschung Ihres Kontos beantragen möchten?</value>
+    <value>Bist du sicher, dass du die Löschung deines Kontos beantragen möchtest?</value>
   </data>
   <data name="Consent_MyData_YesDeleteMyAccount" xml:space="preserve">
     <value>Ja, mein Konto löschen</value>
   </data>
   <data name="Consent_MyData_DeletionAccessRevoked" xml:space="preserve">
-    <value>Ihre Teammitgliedschaften und Rollenzuweisungen wurden widerrufen.</value>
+    <value>Deine Teammitgliedschaften und Rollenzuweisungen wurden widerrufen.</value>
   </data>
   <data name="Consent_MyData_CancelNoRestore" xml:space="preserve">
     <value>Ein Widerruf stellt deine Rollen und Teammitgliedschaften nicht automatisch wieder her.</value>
@@ -348,7 +348,7 @@
     <value>Ablehnungsgrund...</value>
   </data>
   <data name="Consent_Queue_RejectConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie die Anmeldung dieses Humans ablehnen möchten? Dies kann nicht rückgängig gemacht werden.</value>
+    <value>Bist du sicher, dass du die Anmeldung dieses Humans ablehnen möchtest? Dies kann nicht rückgängig gemacht werden.</value>
   </data>
   <data name="Consent_Queue_RejectHelp" xml:space="preserve">
     <value>Die Ablehnung verweigert die Anmeldung dieses Humans dauerhaft und sendet eine Benachrichtigungs-E-Mail.</value>

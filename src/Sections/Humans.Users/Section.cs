@@ -1,8 +1,6 @@
 using DnsClient;
 using System.Globalization;
 using Humans.Base;
-using Humans.Base.Demo;
-using Humans.Users.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Constants;
@@ -129,7 +127,6 @@ public sealed class Section :
         services.AddSingleton<UsersMetricsService>();
         services.AddHostedService(sp => sp.GetRequiredService<UsersMetricsService>());
 
-
         services.AddScoped<ContactFieldService>();
         services.AddScoped<IContactFieldService>(sp => sp.GetRequiredService<ContactFieldService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<ContactFieldService>());
@@ -150,6 +147,7 @@ public sealed class Section :
         }));
         services.AddScoped<IProfileEditorService, ProfileEditorService>();
         services.AddScoped<ErasedAddressService>();
+        services.AddScoped<LegalNameService>();
         services.AddScoped<IAccountProvisioningService, AccountProvisioningService>();
 
         services.AddScoped<IAuthorizationHandler, UserEmailAuthorizationHandler>();
@@ -160,9 +158,7 @@ public sealed class Section :
         services.AddScoped<MergeAccountCardBuilder>();
         services.AddScoped<IProfilePictureService>(sp => sp.GetRequiredService<ProfileService>());
 
-        services.AddScoped<HumanLifecycleService>();
-        services.AddScoped<IHumanLifecycleService>(sp => sp.GetRequiredService<HumanLifecycleService>());
-        services.AddDemoStory<UsersDemoStory>(configuration);
+        services.AddScoped<IHumanLifecycleService, HumanLifecycleService>();
         services.AddScoped<INonCompliantMemberSuspension, NonCompliantMemberSuspension>();
 
         services.AddScoped<AccountDeletionService>();
@@ -220,11 +216,16 @@ public sealed class Section :
     [
         AdminGroup([
             HumansLink,
+            AdminLink<UsersAdminLegalNamesController>("Legal names", nameof(UsersAdminLegalNamesController.Index), "fa-solid fa-id-card", PolicyNames.ConsentAdminBoardOrAdmin, weight: 10,
+                pillCount: LegalNamesPillCountAsync),
             AdminLink<UsersAdminAccountMergesController>("Account merges", nameof(UsersAdminAccountMergesController.Index), "fa-solid fa-code-merge", PolicyNames.AdminOnly, weight: 30),
             AdminLink<ProfileAdminController>("Email problems", nameof(ProfileAdminController.EmailProblems), "fa-solid fa-envelope-circle-check", PolicyNames.AdminOnly, weight: 40),
             AdminLink<UsersAdminErasedAddressesController>("Erased addresses", nameof(UsersAdminErasedAddressesController.Index), "fa-solid fa-user-slash", PolicyNames.AdminOnly, weight: 45),
         ]),
     ];
+
+    private static async ValueTask<int?> LegalNamesPillCountAsync(IServiceProvider sp) =>
+        (await sp.GetRequiredService<LegalNameService>().GetRequestsAsync()).Count;
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
@@ -401,6 +402,7 @@ public sealed class Section :
     IEnumerable<UserPart> IUserPart.Parts() =>
     [
         new(UserPartSlots.BoardVoteApplicant, typeof(ProfileCardViewComponent)),
+        new(UserPartSlots.ConsentReviewApplicant, typeof(LegalNameFixViewComponent), Weight: -10),
         new(UserPartSlots.ConsentReviewApplicant, typeof(ProfileCardViewComponent)),
     ];
 
