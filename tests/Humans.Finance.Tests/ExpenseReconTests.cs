@@ -251,67 +251,31 @@ public class ExpenseReconTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, Substitute.For<IHoldedWrite>(), _expenses, new FakeClock(SyncedAt),
-        Substitute.For<IAuditLogService>(), Substitute.For<IAuditViewerService>(), _users,
+        Substitute.For<IAuditLogService>(), _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(new()), NullLogger<Service>.Instance);
 
     [HumansFact]
-    public async Task GetExpenseRecon_BoundContact_UsesItsLiveAccount()
+    public async Task GetExpenseRecon_LinkedMember_UsesTheirAccount()
     {
-        const int stored = 41000066;
-        const int contacts = 41000065;
+        const int account = 41000065;
         _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(SyncedAt);
         _expenses.GetHoldedReconLinesAsync(Arg.Any<CancellationToken>()).Returns([Line()]);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            [new HoldedCreditorContact { UserId = Alice, HoldedContactId = "c-alice", SupplierAccountNum = stored }]);
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
-            [new HoldedContactDto { Id = "c-alice", SupplierAccountNum = contacts }]));
+            [new HoldedCreditorContact { UserId = Alice, SupplierAccountNum = account }]);
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(new List<SepaPayoutTransferRow>());
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<int, decimal> { [contacts] = -100m, [stored] = 0m });
-        _holded.GetLedgerLinesAsync(contacts, Arg.Any<CancellationToken>()).Returns([Purchase(account: contacts)]);
-        _holded.GetLedgerLinesAsync(stored, Arg.Any<CancellationToken>()).Returns([]);
+            .Returns(new Dictionary<int, decimal> { [account] = -100m });
+        _holded.GetLedgerLinesAsync(account, Arg.Any<CancellationToken>()).Returns([Purchase(account: account)]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>()));
 
         var report = await MakeService().GetExpenseReconAsync(null);
 
-        report.Members.Single().SupplierAccountNum.Should().Be(contacts);
+        report.Members.Single().SupplierAccountNum.Should().Be(account);
         report.Totals.Problems.Should().Be(0);
-    }
-
-    [HumansFact]
-    public async Task GetExpenseRecon_ContactListUnreadable_IsUnavailable()
-    {
-        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(SyncedAt);
-        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<int, decimal> { [AliceAccount] = -100m });
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(null, []));
-
-        var report = await MakeService().GetExpenseReconAsync(null);
-
-        report.IsAvailable.Should().BeFalse();
-        await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task GetExpenseRecon_BoundContactMissingFromList_IsUnavailable()
-    {
-        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(SyncedAt);
-        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-        [
-            new HoldedCreditorContact { UserId = Alice, HoldedContactId = "c-alice", SupplierAccountNum = AliceAccount },
-            new HoldedCreditorContact { UserId = Guid.NewGuid(), HoldedContactId = "c-unparsed", SupplierAccountNum = 41000099 },
-        ]);
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced(
-            [new HoldedContactDto { Id = "c-alice", SupplierAccountNum = AliceAccount }]));
-
-        var report = await MakeService().GetExpenseReconAsync(null);
-
-        report.IsAvailable.Should().BeFalse();
-        await _holded.DidNotReceive().GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

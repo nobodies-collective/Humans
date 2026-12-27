@@ -25,8 +25,8 @@ internal sealed record ApplicationPlan(string Who, MembershipTier Tier, int Day,
     /// <summary>Stays a volunteer when the term ends, instead of asking for another one.</summary>
     public bool Lapses { get; init; }
 
-    /// <summary>What board members say while it waits, in the order of <see cref="ApplicationPlans.Board"/>. Null hasn't voted.</summary>
-    public (VoteChoice Vote, string? Note)?[] Votes { get; init; } = [];
+    /// <summary>What board members vote while it waits, in the order of <see cref="ApplicationPlans.Board"/>. Null hasn't voted.</summary>
+    public VoteChoice?[] Votes { get; init; } = [];
 }
 
 /// <summary>
@@ -153,8 +153,8 @@ internal static class ApplicationPlans
         {
             Votes =
             [
-                (VoteChoice.Yay, "Two solid years. Easy yes."), (VoteChoice.Yay, null), (VoteChoice.Yay, "The only budget that came back under."),
-                (VoteChoice.Yay, null), (VoteChoice.Yay, "Kind to tired people, too."), (VoteChoice.Abstain, "We share a flat, so I sit this one out."),
+                VoteChoice.Yay, VoteChoice.Yay, VoteChoice.Yay,
+                VoteChoice.Yay, VoteChoice.Yay, VoteChoice.Abstain,
             ],
         },
         Asociado("production-second", -78,
@@ -163,13 +163,13 @@ internal static class ApplicationPlans
         {
             Votes =
             [
-                (VoteChoice.Maybe, "Good work, but it is only one year. Shall we ask Big Truck?"), null, (VoteChoice.Yay, "Every receipt, on time."),
-                (VoteChoice.No, "Not yet. I would rather say yes next year than explain an exception now."),
+                VoteChoice.Maybe, null, VoteChoice.Yay,
+                VoteChoice.No,
             ],
         },
         Colaborador("person-061", -77, "Sono elettricista e abito a due ore dal sito. Posso venire nei fine settimana, anche in inverno, per la manutenzione.") with
         {
-            Votes = [null, null, null, null, null, (VoteChoice.Yay, "Finalmente un altro elettricista.")],
+            Votes = [null, null, null, null, null, VoteChoice.Yay],
         },
         Asociado(NamedPeople.LongName, -75,
             """
@@ -185,7 +185,7 @@ internal static class ApplicationPlans
             AsociadoCriteria.VolunteerAndBurnContributor | AsociadoCriteria.RepeatAttendeeAndBurnLead | AsociadoCriteria.SustainedRole) with
         {
             More = "Im Januar bin ich drei Wochen nicht erreichbar. Fragen bitte vorher, oder an Patchwork.",
-            Votes = [(VoteChoice.Yay, null), (VoteChoice.Maybe, "¿Alguien le ha preguntado por las facturas de la luz?")],
+            Votes = [VoteChoice.Yay, VoteChoice.Maybe],
         },
         Colaborador("person-047", -73, "Ik ben net verhuisd en zoek een club mensen die dingen maakt. Bouwen, schilderen of koken: zeg maar waar jullie me nodig hebben."),
         Asociado(NamedPeople.TicketsAdmin, -72,
