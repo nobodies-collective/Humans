@@ -307,6 +307,18 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
     <value>Abierto con un enlace, con un segundo paso destructivo</value>
   </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Edita cuándo está abierto algo: su estado, los campos de fecha de la página y la excepción manual. El formulario y su botón de guardar siguen siendo de la página.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>lo que se abre, su estado actual y el texto de la etiqueta para un enum sin nombre compartido</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>el campo enviado y su valor; vacío significa que deciden las fechas</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Abierto, según sus fechas</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Página de mensaje con un código, un tono, texto y un botón</value>
   </data>

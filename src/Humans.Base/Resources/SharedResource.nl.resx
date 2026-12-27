@@ -1276,6 +1276,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Alleen overdag</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>Nee</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Gesloten</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>Nee</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Wordt aan gewerkt</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Ja</value></data>

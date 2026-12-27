@@ -250,6 +250,7 @@ public class HumansWebApplicationFactory(string connectionString)
             .SaveGuideSettingsAsync(
                 existingId: null, eventId,
                 submissionOpenAt: now.PlusDays(-1), submissionCloseAt: now.PlusDays(30), guidePublishAt: now.PlusDays(60),
+                submissionOverride: null,
                 maxPrintSlots: 10);
         if (!saved)
             throw new InvalidOperationException("The guide settings were not saved for the seeded event.");

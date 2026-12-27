@@ -10,7 +10,6 @@ using Humans.Camps.Contracts;
 using Humans.CityPlanning.Authorization;
 using Humans.CityPlanning.Contracts;
 using Humans.CityPlanning.Data;
-using Humans.CityPlanning.Models;
 using Humans.CityPlanning.Services;
 using Humans.CityPlanning.ViewComponents;
 using Humans.Issues.Contracts;
@@ -54,8 +53,6 @@ public sealed class Section :
             [BarrioPlacementState.Closed] = "bg-secondary",
             [BarrioPlacementState.Open] = "bg-success",
             [BarrioPlacementState.Changeable] = "bg-warning text-dark",
-            [ContainerPhaseState.Open] = "bg-success",
-            [ContainerPhaseState.Closed] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, CityPlanningAuditActions>();

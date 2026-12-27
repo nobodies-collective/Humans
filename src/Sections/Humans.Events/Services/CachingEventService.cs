@@ -3,6 +3,7 @@ using Humans.Events.Services.Dtos;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces.Caching;
+using Humans.Base.Models;
 using Humans.Settings.Contracts;
 using Humans.Base.Threading;
 using Humans.Events.Domain;
@@ -21,8 +22,9 @@ namespace Humans.Events.Services;
 /// </summary>
 internal sealed class CachingEventService(
     IServiceScopeFactory scopeFactory,
+    IClock clock,
     ILogger<CachingEventService> logger)
-    : IEventManagement, IUserDataContributor, IUserMerge, IEventSettingsChangeListener, IHostedService
+    : IEventManagement, IEventsSwitch, IUserDataContributor, IUserMerge, IEventSettingsChangeListener, IHostedService
 {
     public const string InnerServiceKey = "event-inner";
 
@@ -34,6 +36,9 @@ internal sealed class CachingEventService(
     private volatile IReadOnlyList<EventCategoryView> _categories = [];
     private volatile IReadOnlyList<EventVenueView> _venues = [];
     private volatile EventGuideSettingsView? _settings;
+
+    // Read without awaiting, so it starts as "always open" should the warm-up fail.
+    private volatile OpenWindow _sectionWindow = new();
 
     // A flag rather than nulling _settings, because null is also the legitimate "no guide settings row" answer.
     private volatile bool _settingsStale;
@@ -53,12 +58,13 @@ internal sealed class CachingEventService(
 
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
-        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
+        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, bool? submissionOverride,
+        LocalDateTime guidePublishAt,
         int maxPrintSlots, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var saved = await WithInnerAsync(inner => inner.SaveGuideSettingsAsync(
-                existingId, eventSettingsId, submissionOpenAt, submissionCloseAt, guidePublishAt,
+                existingId, eventSettingsId, submissionOpenAt, submissionCloseAt, submissionOverride, guidePublishAt,
                 maxPrintSlots, ct));
             if (saved)
             {
@@ -67,6 +73,22 @@ internal sealed class CachingEventService(
                 await RefreshAllEventsAsync(ct);
             }
             return saved;
+        }, ct);
+
+    public bool IsOpen() => _sectionWindow.IsOpenAt(clock.GetCurrentInstant());
+
+    public async Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default)
+    {
+        using var gate = await AcquireLoadedAsync(ct);
+        return _sectionWindow;
+    }
+
+    public Task SaveSectionWindowAsync(
+        LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced, CancellationToken ct = default) =>
+        MutateAsync(async () =>
+        {
+            await WithInnerAsync(inner => inner.SaveSectionWindowAsync(opensAt, closesAt, forced, ct));
+            _sectionWindow = await WithInnerAsync(inner => inner.GetSectionWindowAsync(ct));
         }, ct);
 
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)
@@ -456,6 +478,7 @@ internal sealed class CachingEventService(
 
         _categories = categories;
         _venues = venues;
+        _sectionWindow = await WithInnerAsync(inner => inner.GetSectionWindowAsync(ct));
         await RefreshSettingsAsync(ct);
 
         _eventCache.Clear();

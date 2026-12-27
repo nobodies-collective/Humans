@@ -38,12 +38,6 @@
   <data name="CityPlanning_PlacementPhase" xml:space="preserve">
     <value>Fase de col·locació</value>
   </data>
-  <data name="CityPlanning_StatusOpen" xml:space="preserve">
-    <value>Oberta</value>
-  </data>
-  <data name="CityPlanning_StatusClosed" xml:space="preserve">
-    <value>Tancada</value>
-  </data>
   <data name="CityPlanning_StatusChangeable" xml:space="preserve">
     <value>Només ajustos</value>
   </data>

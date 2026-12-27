@@ -25,7 +25,7 @@ internal sealed class EventsDemoStory(
         var context = guide is null ? null : await settings.GetEventSettingsByIdAsync(guide.EventSettingsId, ct);
         var category = (await events.GetActiveCategoriesAsync(ct)).FirstOrDefault();
         var venue = (await events.GetActiveVenuesAsync(ct)).FirstOrDefault();
-        if (guide is null || !guide.IsSubmissionOpenAt(clock.GetCurrentInstant()) || context is null
+        if (guide is null || !guide.SubmissionWindow.IsOpenAt(clock.GetCurrentInstant()) || context is null
             || category is null || venue is null)
         {
             world.Report("events: an open guide window, event, category and venue are required; configuration was left unchanged.");

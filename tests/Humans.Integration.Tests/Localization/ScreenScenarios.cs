@@ -82,7 +82,7 @@ internal sealed record ScreenScenarios(
 
         var guide = sp.GetRequiredService<IEventManagement>();
         var local = now.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).LocalDateTime;
-        if (!await guide.SaveGuideSettingsAsync(null, fixture.EventId, local.PlusDays(-1), local.PlusDays(30), local.PlusDays(60), 5))
+        if (!await guide.SaveGuideSettingsAsync(null, fixture.EventId, local.PlusDays(-1), local.PlusDays(30), null, local.PlusDays(60), 5))
             throw new InvalidOperationException("The guide submission window did not open.");
         var category = new EventCategory { Id = Guid.NewGuid(), Name = "Screen events", Slug = "screen-events" };
         var venue = new EventVenue { Id = Guid.NewGuid(), Name = "Screen tent" };

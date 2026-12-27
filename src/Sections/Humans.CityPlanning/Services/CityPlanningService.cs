@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
+using Humans.Base.Models;
 using Humans.CityPlanning.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
@@ -237,10 +238,10 @@ internal sealed class CityPlanningService(
 
     /// <summary>
     /// Null clears that marker. The days must run open ≤ close ≤ changeable-until, and a changeable-until day needs a
-    /// closing day.
+    /// closing day. Only what changed is written and audited.
     /// </summary>
     public async Task<CityPlanningUpdateResult> UpdatePlacementScheduleAsync(
-        int? opensOffset, int? closesOffset, int? changeableUntilOffset,
+        int? opensOffset, int? closesOffset, int? changeableUntilOffset, bool? placementOverride,
         Guid userId, CancellationToken cancellationToken = default)
     {
         if (new[] { opensOffset, closesOffset, changeableUntilOffset }
@@ -255,6 +256,21 @@ internal sealed class CityPlanningService(
             if (until < closesDay)
                 return new CityPlanningUpdateResult(false, "ChangeableBeforeCloses");
         }
+
+        var current = await GetSettingsAsync(cancellationToken: cancellationToken);
+        if (current?.PlacementOverride != placementOverride)
+        {
+            await (placementOverride switch
+            {
+                true => OpenPlacementAsync(userId, cancellationToken),
+                false => ClosePlacementAsync(userId, cancellationToken),
+                null => ClearPlacementOverrideAsync(userId, cancellationToken),
+            });
+        }
+
+        if ((current?.PlacementOpensOffset, current?.PlacementClosesOffset, current?.PlacementChangeableUntilOffset)
+            == (opensOffset, closesOffset, changeableUntilOffset))
+            return new CityPlanningUpdateResult(true);
 
         await ChangeSettingsAsync(
             (s, _) =>
@@ -383,21 +399,19 @@ internal sealed class CityPlanningService(
         LocalDate? changeableUntilOn,
         EventSettingsInfo evt)
     {
-        if (placementOverride is { } forced)
-            return forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed;
-
-        if (opensOn is not { } opens)
+        if (placementOverride is null && opensOn is null)
             return BarrioPlacementState.Closed;
 
-        var today = clock.TodayIn(evt.TimeZone);
-
-        if (today < opens)
-            return BarrioPlacementState.Closed;
-        if (closesOn is not { } closes || today <= closes)
+        var now = clock.GetCurrentInstant();
+        var window = new OpenWindow(StartOf(opensOn), StartOf(closesOn?.PlusDays(1)), placementOverride);
+        if (window.IsOpenAt(now))
             return BarrioPlacementState.Open;
-        if (changeableUntilOn is { } until && today <= until)
-            return BarrioPlacementState.Changeable;
-        return BarrioPlacementState.Closed;
+
+        return placementOverride is null && now >= window.ClosesAt && now < StartOf(changeableUntilOn?.PlusDays(1))
+            ? BarrioPlacementState.Changeable
+            : BarrioPlacementState.Closed;
+
+        Instant? StartOf(LocalDate? day) => day?.AtStartOfDayInZone(evt.TimeZone).ToInstant();
     }
 
     public async Task<List<CampPolygonHistoryEntryDto>> GetCampPolygonHistoryAsync(

@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Humans.Base.Enums
 @using Humans.Base.Interfaces
 @using Microsoft.AspNetCore.Html
 @model Humans.Events.Models.MySubmissionsViewModel
@@ -22,7 +23,7 @@
 @if (!Model.IsSubmissionOpen)
 {
     <div class="alert alert-info" role="status">
-        <i class="fa-solid fa-clock me-1"></i>
+        <status-badge value="@OpenState.Closed" class="me-1" />
         @if (Model.SubmissionOpenAt.HasValue && Model.SubmissionCloseAt.HasValue)
         {
             <text>@Localizer["Events_SubmissionWindow"] @Model.SubmissionOpenAt.Value.ToDateTime() — @Model.SubmissionCloseAt.Value.ToDateTime()</text>

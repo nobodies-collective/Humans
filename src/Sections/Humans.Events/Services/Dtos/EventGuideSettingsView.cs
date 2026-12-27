@@ -1,3 +1,4 @@
+using Humans.Base.Models;
 using NodaTime;
 
 namespace Humans.Events.Services.Dtos;
@@ -9,13 +10,7 @@ namespace Humans.Events.Services.Dtos;
 internal sealed record EventGuideSettingsView(
     Guid Id,
     Guid EventSettingsId,
-    Instant SubmissionOpenAt,
-    Instant SubmissionCloseAt,
+    OpenWindow SubmissionWindow,
     Instant GuidePublishAt,
     int MaxPrintSlots,
-    string? TimeZoneId)
-{
-    /// <summary>Mirrors <c>EventGuideSettings.IsSubmissionOpenAt</c>.</summary>
-    public bool IsSubmissionOpenAt(Instant now) =>
-        now >= SubmissionOpenAt && now <= SubmissionCloseAt;
-}
+    string? TimeZoneId);

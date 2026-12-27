@@ -66,17 +66,13 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="fw-semibold">@Localizer["CityPlanning_PlacementPhase"]</span>
-                    @if (isPlacementOpen)
-                    {
-                        <status-badge value="@BarrioPlacementState.Open" text="@Localizer["CityPlanning_StatusOpen"]" />
-                    }
-                    else if (isPlacementChangeable)
+                    @if (isPlacementChangeable)
                     {
                         <status-badge value="@BarrioPlacementState.Changeable" text="@Localizer["CityPlanning_StatusChangeable"]" />
                     }
                     else
                     {
-                        <status-badge value="@BarrioPlacementState.Closed" text="@Localizer["CityPlanning_StatusClosed"]" />
+                        <status-badge value="@(isPlacementOpen ? OpenState.Open : OpenState.Closed)" />
                     }
                 </div>
                 <button class="btn btn-primary btn-sm small" data-bs-toggle="modal" data-bs-target="#placement-help-modal">

@@ -2,7 +2,6 @@ using Humans.Events.Services;
 using Humans.Base.Extensions;
 using Humans.Events.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using NodaTime;
 using static Humans.Events.Helpers.EventsTimeHelpers;
 
@@ -10,20 +9,20 @@ namespace Humans.Events.ViewComponents;
 
 /// <summary>
 /// Scoped to one camp (its detail page) or one user's personal, non-camp submissions (their profile). Invoked with
-/// ids only, so no Event types cross into the host's views. Renders nothing when the feature is off or nothing is in
+/// ids only, so no Event types cross into the host's views. Renders nothing while the section is closed or nothing is in
 /// scope, so the card hides itself.
 /// </summary>
 internal sealed class EventsCardViewComponent(
     IEventManagement events,
-    IConfiguration configuration,
+    IEventsSwitch eventsSwitch,
     ILogger<EventsCardViewComponent> logger) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Guid? campId = null, Guid? userId = null)
     {
         try
         {
-            // The Events routes 404 when the guide is off, so the card and its favourite API target must vanish too.
-            if (!configuration.GetValue<bool>("Features:Events"))
+            // The Events routes 404 while the section is closed, so the card and its favourite API target must vanish too.
+            if (!eventsSwitch.IsOpen())
                 return Content(string.Empty);
 
             if (campId is null == userId is null)

@@ -247,14 +247,14 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     {
         var adminId = Guid.NewGuid();
 
-        var result = await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, adminId);
+        var result = await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, null, adminId);
 
         result.Success.Should().BeTrue();
         var row = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
         row.PlacementOpensOffset.Should().Be(OpensOffset);
         row.PlacementClosesOffset.Should().Be(ClosesOffset);
         row.PlacementChangeableUntilOffset.Should().Be(ChangeableUntilOffset);
-        row.PlacementOverride.Should().BeNull("editing the schedule leaves the override alone");
+        row.PlacementOverride.Should().BeNull();
         await _auditLog.Received(1).LogAsync(
             CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
             nameof(CityPlanningSettings),
@@ -267,12 +267,29 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
             Arg.Any<string?>());
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdatePlacementScheduleAsync_OnlyOverrideChanged_AuditsOnlyThat(bool forced)
+    {
+        await SeedScheduleAsync();
+        _auditLog.ClearReceivedCalls();
+
+        await _sut.UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, forced, Guid.NewGuid());
+
+        (await _sut.GetSettingsAsync())!.PlacementState.Should().Be(
+            forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed);
+        _auditLog.ReceivedCalls().Should().ContainSingle().Which.GetArguments()[0].Should().Be(forced
+            ? CityPlanningAuditActions.CityPlanningPlacementOpened
+            : CityPlanningAuditActions.CityPlanningPlacementClosed);
+    }
+
     [HumansFact]
     public async Task UpdatePlacementScheduleAsync_NullsClearTheDays()
     {
         await SeedScheduleAsync();
 
-        var result = await _sut.UpdatePlacementScheduleAsync(null, null, null, Guid.NewGuid());
+        var result = await _sut.UpdatePlacementScheduleAsync(null, null, null, null, Guid.NewGuid());
 
         result.Success.Should().BeTrue();
         var settings = (await _sut.GetSettingsAsync())!;
@@ -292,7 +309,7 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     public async Task UpdatePlacementScheduleAsync_InconsistentDays_AreRefused(
         int? opens, int? closes, int? changeableUntil, string errorKey)
     {
-        var result = await _sut.UpdatePlacementScheduleAsync(opens, closes, changeableUntil, Guid.NewGuid());
+        var result = await _sut.UpdatePlacementScheduleAsync(opens, closes, changeableUntil, null, Guid.NewGuid());
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be(errorKey);

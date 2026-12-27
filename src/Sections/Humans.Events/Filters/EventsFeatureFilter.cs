@@ -1,19 +1,21 @@
+using Humans.Events.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.Configuration;
 
 namespace Humans.Events.Filters;
 
-/// <summary>404 while the <c>Features:Events</c> flag is off.</summary>
-internal sealed class EventsFeatureFilter(IConfiguration configuration) : IActionFilter
+/// <summary>404 while the section is closed.</summary>
+internal sealed class EventsFeatureFilter(IEventsSwitch events) : IActionFilter
 {
-    private readonly bool _enabled = configuration.GetValue<bool>("Features:Events");
-
     public void OnActionExecuting(ActionExecutingContext context)
     {
-        if (!_enabled)
+        if (!events.IsOpen() && !context.Filters.OfType<AllowedWhileEventsClosedAttribute>().Any())
             context.Result = new NotFoundResult();
     }
 
     public void OnActionExecuted(ActionExecutedContext context) { }
 }
+
+/// <summary>For the settings saves: an admin must be able to open Events again.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class AllowedWhileEventsClosedAttribute : Attribute, IFilterMetadata;
