@@ -18,7 +18,7 @@ public partial class VendoredAssetTests
         ["chart.js/4.6.3"] = "137c0f576e4023f5",
         ["dompurify/3.5.2"] = "d51cf1473e14673c",
         ["easymde/2.21.0"] = "4bfb02e44feb1341",
-        ["flag-icons/7.8.0"] = "775d23aa8862ce6c",
+        ["flag-icons/7.9.0"] = "788012e3682c70e2",
         ["flatpickr/4.6.13"] = "69f16a5016de4232",
         ["font-awesome/7.3.1"] = "02dba2078a0c374a",
         ["google-fonts/2026-12-11"] = "1f32d83520f6c6a6",
