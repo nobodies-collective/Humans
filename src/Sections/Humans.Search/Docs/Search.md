@@ -92,7 +92,7 @@ Search has no public interface. A section joins by implementing `ISearchContribu
 
 What the code does on purpose, and a change could easily break:
 
-- **Do not add a visibility check to the search by id.** Finding anything by its exact id is a decision, not an oversight.
+- **Do not add a visibility check to finding a camp or rota by its id.** That is a decision, not an oversight. Teams and tasks do check who is asking.
 - **Do not add one privileged mode for all categories.** Each section widens its own, because one admin role must not open every kind.
 - **A hit's `SortKey` is shown by the agent tool as its name**, so it must be the public name.
 - **A shift hit opens the department's shifts**, not the rota, so a rota from a past event leads to a list without it. A ride opens the board on its day.

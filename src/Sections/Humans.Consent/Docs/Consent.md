@@ -24,7 +24,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-1.** A signed consent is never changed or deleted, not even when the account is erased.
 - **Consent-2.** A signature needs the person's own explicit tick.
 - **Consent-3.** A signature is for one version of one document, and records when, from where, and a fingerprint of the exact Spanish text shown.
-- **Consent-7.** Everyone signs the Volunteers team's documents; members of another team also sign that team's.
+- **Consent-7.** Everyone signs the Volunteers team's documents, members of another team also that team's, and whoever coordinates a team also the Coordinators team's.
 - **Consent-8.** A person must sign the newest version that has taken effect; a signature on an earlier version is not enough.
 - **Consent-11.** Only people with a system role have a deadline to sign the Volunteers documents; whoever misses it is suspended until they sign.
 - **Consent-12.** Document text comes only from the legal team's repository; nobody types it into Humans.
