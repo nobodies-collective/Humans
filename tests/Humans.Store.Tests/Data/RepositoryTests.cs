@@ -53,11 +53,11 @@ public sealed class RepositoryTests
         foreach (var (method, reference) in new (PaymentMethod, string)[]
                  {
                      (PaymentMethod.Refund, "re_1"), (PaymentMethod.Refund, "pyr_1"), (PaymentMethod.Refund, "pi_typed"),
-                     (PaymentMethod.Refund, "66f0c1d2e3"), (PaymentMethod.BankTransfer, "re_not_a_refund"),
+                     (PaymentMethod.Refund, "du_1"), (PaymentMethod.Refund, "66f0c1d2e3"), (PaymentMethod.BankTransfer, "re_not_a_refund"),
                  })
             await _repo.AddPaymentAsync(new Payment { Id = Guid.NewGuid(), OrderId = order.Id, AmountEur = -1m, MethodName = method, ExternalRef = reference });
 
-        (await _repo.GetRecordedStripeRefundsAsync()).Select(r => r.Reference).Should().BeEquivalentTo("re_1", "pyr_1", "pi_typed");
+        (await _repo.GetRecordedStripeRefundsAsync()).Select(r => r.Reference).Should().BeEquivalentTo("re_1", "pyr_1", "pi_typed", "du_1");
     }
 
     [HumansFact]

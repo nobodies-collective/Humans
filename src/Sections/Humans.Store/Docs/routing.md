@@ -18,7 +18,7 @@ Who may use them: [authorization](authorization.md).
 | `/Store/Admin/Catalog/Edit/{id?}` | Add or edit a product, with its price history |
 | `/Store/Admin/Catalog/Accounts?eventSettingsId=` | The Holded accounts of every product of an event |
 | `/Store/Admin/Summary?eventSettingsId=` | Totals by camp and department, by product, and both crossed |
-| `/Store/Admin/Payments` | Stripe payments and refunds against the recorded ones |
+| `/Store/Admin/Payments` | Every transaction on the Store's Stripe account against the recorded ones |
 | `/Store/Admin/Transfers?year=` | Department orders still to book in Holded |
 
 | Action (POST) | Does |

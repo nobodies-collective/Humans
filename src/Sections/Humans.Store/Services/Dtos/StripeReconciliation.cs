@@ -3,90 +3,89 @@ using NodaTime;
 
 namespace Humans.Store.Services.Dtos;
 
-/// <summary>What Stripe says beside what Humans holds, for a checkout payment or a refund.</summary>
+/// <summary>What Stripe says beside what Humans holds, for one payment, refund or other movement.</summary>
 internal enum StripeReconciliationStatus
 {
-    /// <summary>Recorded as Paid locally.</summary>
+    /// <summary>Both sides have it, settled.</summary>
     Recorded,
-    /// <summary>
-    /// Recorded but still Pending locally. For a payment Stripe confirmed the money and the settlement webhook hasn't
-    /// landed: not counted toward the balance, so don't read it as accounted for. For a refund Stripe is still sending it,
-    /// also when it was entered by hand as Paid.
-    /// </summary>
-    RecordedPending,
+    /// <summary>Stripe has not finished with it: a bank debit not yet collected, or a refund still being sent.</summary>
+    Pending,
     /// <summary>Stripe has it on a known order, but it is not recorded here.</summary>
     Missing,
     /// <summary>
-    /// No resolvable billable order (missing metadata, deleted order, or Team order), or a refund of a payment that is
-    /// not paid here.
+    /// Stripe has it, but no order can hold it: no billable order, a refund of a payment that is not paid here, or a kind
+    /// of movement Humans does not know.
     /// </summary>
     Unmatched,
-    /// <summary>A checkout nobody paid (open, expired or async-pending); informational.</summary>
+    /// <summary>A checkout nobody paid (open or expired); informational.</summary>
     Unpaid,
-    /// <summary>Failed locally while Stripe says it went through: a conflicting terminal outcome needing review.</summary>
+    /// <summary>Failed here while Stripe says it went through.</summary>
     RecordedFailed,
-    /// <summary>Recorded here, unknown to Stripe: reported for review, never auto-deleted.</summary>
+    /// <summary>Recorded here, but Stripe moved no such money: reported for review, never auto-deleted.</summary>
     NotInStripe,
-    /// <summary>A refund Stripe has completed that is still Pending locally: nothing re-checks it until someone does.</summary>
+    /// <summary>Stripe has finished with it, but it is still Pending here.</summary>
     SettledInStripe,
-    /// <summary>A refund that failed or was canceled in Stripe but still counts locally.</summary>
+    /// <summary>It failed or was canceled in Stripe but still counts here.</summary>
     FailedInStripe,
-    /// <summary>A refund recorded with another amount, or on another order, than Stripe has it.</summary>
+    /// <summary>Recorded with another amount, or on another order, than Stripe has it.</summary>
     Mismatch,
-    /// <summary>A refund that failed on both sides; no money moved.</summary>
+    /// <summary>A second record of a refund Stripe sent once.</summary>
+    Duplicate,
+    /// <summary>It failed in Stripe and does not count here: no money moved.</summary>
     Failed,
+    /// <summary>A payout, a fee or another movement between Stripe and the association, which no order holds.</summary>
+    StripeOnly,
 }
 
+internal enum StripeRowKind { Payment, Refund, Chargeback, Other }
+
 /// <summary>
-/// <paramref name="Reference"/> is the PaymentIntent id of a payment or the refund id of a refund.
-/// <paramref name="AmountEur"/> is signed: a refund is negative.
+/// <paramref name="Reference"/> is the PaymentIntent id of a payment, otherwise the id of the refund, dispute or payout.
+/// <paramref name="AmountEur"/> is signed and is what Humans recorded, or Stripe's amount when nothing is; null when
+/// Stripe has it in another currency.
+/// <paramref name="StripeAmountEur"/> is what Stripe moved for it: zero when it failed, was never paid or is not there.
 /// </summary>
 internal sealed record StripeReconciliationRow(
-    bool IsRefund,
+    StripeRowKind Kind,
     string? Reference,
     decimal? AmountEur,
+    decimal StripeAmountEur,
     Instant? CreatedAt,
     Guid? OrderId,
-    string? OrderLabel,
     StripeReconciliationStatus Status)
 {
-    /// <summary>A pending refund is normal while Stripe is still sending it; a pending payment Stripe calls paid is not.</summary>
-    public bool RequiresReview => Status switch
-    {
-        StripeReconciliationStatus.Recorded or StripeReconciliationStatus.Unpaid or StripeReconciliationStatus.Failed => false,
-        StripeReconciliationStatus.RecordedPending => !IsRefund,
-        _ => true,
-    };
+    public string? OrderLabel { get; init; }
+
+    /// <summary>Stripe's words for a payment; always there on kind <see cref="StripeRowKind.Other"/>.</summary>
+    public string? Description { get; init; }
+
+    public bool RequiresReview => Status is not (StripeReconciliationStatus.Recorded or StripeReconciliationStatus.Pending
+        or StripeReconciliationStatus.Unpaid or StripeReconciliationStatus.Failed or StripeReconciliationStatus.StripeOnly);
 
     /// <summary>Checking the order's refunds against Stripe would change this row.</summary>
-    public bool NeedsRefundCheck => IsRefund && Status is StripeReconciliationStatus.Missing
-        or StripeReconciliationStatus.SettledInStripe or StripeReconciliationStatus.FailedInStripe;
-
-    /// <summary>Stripe took or sent this money.</summary>
-    public bool MovedInStripe => Status is not (StripeReconciliationStatus.Unpaid or StripeReconciliationStatus.NotInStripe
-        or StripeReconciliationStatus.FailedInStripe or StripeReconciliationStatus.Failed);
+    public bool NeedsRefundCheck => Kind == StripeRowKind.Refund
+        && Status is StripeReconciliationStatus.Missing or StripeReconciliationStatus.SettledInStripe or StripeReconciliationStatus.FailedInStripe;
 }
 
 /// <summary>
-/// <paramref name="StripeQueried"/> is false when Stripe's checkouts couldn't be read (key unset or missing read scope),
-/// and then no payment is listed. <paramref name="RefundsQueried"/> is false when its refunds couldn't be: the recorded
-/// ones are then listed as Humans holds them, unchecked.
+/// <paramref name="StripeQueried"/> is false when Stripe's transactions couldn't be read: what Humans recorded is then
+/// listed unchecked. <paramref name="CheckoutsQueried"/> is false when its checkouts couldn't be: unpaid ones are then
+/// not listed, and an unrecorded payment can't be tied to its order.
 /// </summary>
 internal sealed record StripeReconciliationReport(
     bool WebhookConfigured,
-    bool CheckoutConfigured,
+    bool CheckoutsQueried,
     bool StripeQueried,
-    bool RefundsQueried,
     IReadOnlyList<StripeReconciliationRow> Rows)
 {
-    public bool IsReconciled => StripeQueried && RefundsQueried && Rows.All(r => !r.RequiresReview);
+    public bool IsReconciled => StripeQueried && CheckoutsQueried && Rows.All(r => !r.RequiresReview);
 
     public int MissingCount => MissingPayments.Count();
 
     public decimal MissingTotalEur => MissingPayments.Sum(r => r.AmountEur ?? 0m);
 
     private IEnumerable<StripeReconciliationRow> MissingPayments =>
-        Rows.Where(r => !r.IsRefund && r.Status == StripeReconciliationStatus.Missing);
+        Rows.Where(r => r.Kind == StripeRowKind.Payment && r.Status == StripeReconciliationStatus.Missing);
 }
 
 internal sealed record StripeReconciliationResult(int RecordedCount, decimal TotalEur);

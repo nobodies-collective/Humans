@@ -32,6 +32,9 @@ public class ServiceStripeReconciliationTests
     private readonly IHoldedService _holded = Substitute.For<IHoldedService>();
     private readonly Service _service;
 
+    /// <summary>What is on the Store's Stripe account. Null: it can't be read.</summary>
+    private List<StoreTransactionData>? _transactions = [];
+
     public ServiceStripeReconciliationTests()
     {
         var storeBurn = StoreTestEvents.Active;
@@ -43,7 +46,7 @@ public class ServiceStripeReconciliationTests
         _repo.GetProductsByIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
         _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _stripe.ListStoreRefundsAsync(null, Arg.Any<CancellationToken>()).Returns([]);
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>()).Returns(_ => _transactions);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripe,
             new CatalogService(_repo, _audit, _clock, _holded, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller), NullLogger<CatalogService>.Instance),
@@ -76,8 +79,14 @@ public class ServiceStripeReconciliationTests
         string sessionId, Guid? orderId, string? pi, decimal? amount, string status) =>
         new(sessionId, orderId, pi, amount, status, Instant.FromUtc(2026, 6, 1, 9, 0));
 
+    private static StoreTransactionData Transaction(
+        string category, decimal amount, string source, string? pi = null, string? refundStatus = null) =>
+        new($"txn_{source}_{category}", Instant.FromUtc(2026, 6, 1, 9, 0), category, amount, "EUR", null, source, refundStatus, pi);
+
+    private static StoreTransactionData Charged(string pi, decimal amount) => Transaction("charge", amount, $"ch_{pi}", pi);
+
     [HumansFact]
-    public async Task GetStripeReconciliationAsync_Sessions_EachClassified()
+    public async Task GetStripeReconciliationAsync_Charges_EachClassified()
     {
         var recordedOrder = Guid.NewGuid();
         var missingOrder = Guid.NewGuid();
@@ -91,6 +100,7 @@ public class ServiceStripeReconciliationTests
             Session("cs_nometa", null, "pi_nometa", 75m, "paid"),
             Session("cs_unpaid", missingOrder, null, 200m, "unpaid"),
         });
+        _transactions = [Charged("pi_recorded", 100m), Charged("pi_missing", 1800m), Charged("pi_team", 50m), Charged("pi_nometa", 75m), Charged("pi_no_checkout", 5m)];
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>
         {
             new("pi_recorded", recordedOrder, 100m, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Paid),
@@ -105,13 +115,14 @@ public class ServiceStripeReconciliationTests
         report.Rows.Should().Contain(r => r.Reference == "pi_missing" && r.Status == StripeReconciliationStatus.Missing);
         report.Rows.Should().Contain(r => r.Reference == "pi_team" && r.Status == StripeReconciliationStatus.Unmatched);
         report.Rows.Should().Contain(r => r.Reference == "pi_nometa" && r.Status == StripeReconciliationStatus.Unmatched);
+        report.Rows.Should().Contain(r => r.Reference == "pi_no_checkout" && r.Status == StripeReconciliationStatus.Unmatched);
         report.Rows.Should().Contain(r => r.Reference == null && r.OrderId == missingOrder && r.AmountEur == 200m && r.Status == StripeReconciliationStatus.Unpaid);
         report.MissingCount.Should().Be(1);
         report.MissingTotalEur.Should().Be(1800m);
     }
 
     [HumansFact]
-    public async Task GetStripeReconciliationAsync_PendingLocalRow_IsRecordedPending()
+    public async Task GetStripeReconciliationAsync_PaidButPendingHere_NeedsReview()
     {
         var order = Guid.NewGuid();
         // Stripe shows the session as paid, but the local row is still Pending (the
@@ -120,6 +131,7 @@ public class ServiceStripeReconciliationTests
         {
             Session("cs_pending", order, "pi_pending", 100m, "paid"),
         });
+        _transactions = [Charged("pi_pending", 100m)];
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>
         {
             new("pi_pending", order, 100m, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Pending),
@@ -129,7 +141,7 @@ public class ServiceStripeReconciliationTests
         var report = await _service.GetStripeReconciliationAsync();
 
         report.Rows.Should().ContainSingle()
-            .Which.Status.Should().Be(StripeReconciliationStatus.RecordedPending);
+            .Which.Status.Should().Be(StripeReconciliationStatus.SettledInStripe);
         report.IsReconciled.Should().BeFalse();
         report.MissingCount.Should().Be(0);
     }
@@ -142,6 +154,7 @@ public class ServiceStripeReconciliationTests
         {
             Session("cs_failed", order, "pi_failed", 100m, "paid"),
         });
+        _transactions = [Charged("pi_failed", 100m)];
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>
         {
             new("pi_failed", order, 100m, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Failed),
@@ -178,7 +191,6 @@ public class ServiceStripeReconciliationTests
     public async Task GetStripeReconciliationAsync_Health_FlagsSurfaced()
     {
         _stripe.IsStoreWebhookConfigured.Returns(false);
-        _stripe.IsStoreCheckoutConfigured.Returns(true);
         _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns(new List<StoreCheckoutSessionData>());
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>());
 
@@ -186,15 +198,16 @@ public class ServiceStripeReconciliationTests
 
         report.IsReconciled.Should().BeTrue();
         report.WebhookConfigured.Should().BeFalse();
-        report.CheckoutConfigured.Should().BeTrue();
+        report.CheckoutsQueried.Should().BeTrue();
         report.StripeQueried.Should().BeTrue();
     }
 
     [HumansFact]
-    public async Task GetStripeReconciliationAsync_StripeUnavailable_ListsNoPayments()
+    public async Task GetStripeReconciliationAsync_StripeUnavailable_ListsRecordedUnchecked()
     {
         var order = Guid.NewGuid();
         // Stripe could not be queried (key unset or missing read scope) → null, not empty list.
+        _transactions = null;
         _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>())
             .Returns((IReadOnlyList<StoreCheckoutSessionData>?)null);
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>
@@ -206,7 +219,7 @@ public class ServiceStripeReconciliationTests
 
         report.StripeQueried.Should().BeFalse();
         report.IsReconciled.Should().BeFalse();
-        report.Rows.Should().BeEmpty(); // the recorded payment is not falsely called absent from Stripe
+        report.Rows.Should().ContainSingle().Which.Status.Should().Be(StripeReconciliationStatus.Recorded, "nothing says it is absent from Stripe");
     }
 
     private const string Charge = "pi_paid";
@@ -228,7 +241,9 @@ public class ServiceStripeReconciliationTests
             }),
         ];
         _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns([Session("cs", id, Charge, 500m, "paid")]);
-        _stripe.ListStoreRefundsAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(inStripe);
+        _stripe.ListStoreRefundsAsync(Charge, Arg.Any<CancellationToken>()).Returns(inStripe);
+        _transactions = inStripe is null ? null
+            : [Charged(Charge, 500m), .. inStripe.Select(r => Transaction("refund", -r.AmountEur, r.RefundId, r.PaymentIntentId, r.Status))];
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>())
             .Returns([new RecordedStripePayment(Charge, id, 500m, paidAt, PaymentStatus.Paid)]);
         _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>())
@@ -242,8 +257,8 @@ public class ServiceStripeReconciliationTests
 
     [HumansTheory]
     [Xunit.InlineData((int)PaymentStatus.Paid, "succeeded", (int)StripeReconciliationStatus.Recorded, false)]
-    [Xunit.InlineData((int)PaymentStatus.Pending, "pending", (int)StripeReconciliationStatus.RecordedPending, false)]
-    [Xunit.InlineData((int)PaymentStatus.Paid, "pending", (int)StripeReconciliationStatus.RecordedPending, false)]
+    [Xunit.InlineData((int)PaymentStatus.Pending, "pending", (int)StripeReconciliationStatus.Pending, false)]
+    [Xunit.InlineData((int)PaymentStatus.Paid, "pending", (int)StripeReconciliationStatus.Pending, false)]
     [Xunit.InlineData((int)PaymentStatus.Pending, "succeeded", (int)StripeReconciliationStatus.SettledInStripe, true)]
     [Xunit.InlineData((int)PaymentStatus.Paid, "failed", (int)StripeReconciliationStatus.FailedInStripe, true)]
     [Xunit.InlineData((int)PaymentStatus.Failed, "canceled", (int)StripeReconciliationStatus.Failed, false)]
@@ -257,7 +272,7 @@ public class ServiceStripeReconciliationTests
 
         var report = await _service.GetStripeReconciliationAsync();
 
-        var row = report.Rows.Should().ContainSingle(r => r.IsRefund).Which;
+        var row = report.Rows.Should().ContainSingle(r => r.Kind == StripeRowKind.Refund).Which;
         row.Should().Match<StripeReconciliationRow>(r => r.Reference == "pyr_1" && r.AmountEur == -40m && r.OrderId == order);
         row.Status.Should().Be((StripeReconciliationStatus)expected);
         row.RequiresReview.Should().Be(needsReview);
@@ -265,7 +280,7 @@ public class ServiceStripeReconciliationTests
     }
 
     [HumansFact]
-    public async Task GetStripeReconciliationAsync_UnrecordedRefund_IsMissingUnlessItFailed()
+    public async Task GetStripeReconciliationAsync_UnrecordedRefund_IsMissing()
     {
         var order = OrderWithRefunds([],
         [
@@ -276,10 +291,11 @@ public class ServiceStripeReconciliationTests
 
         var report = await _service.GetStripeReconciliationAsync();
 
-        report.Rows.Where(r => r.IsRefund).Select(r => (r.Reference, r.AmountEur, r.OrderId, r.Status)).Should().BeEquivalentTo(
+        report.Rows.Where(r => r.Kind == StripeRowKind.Refund).Select(r => (r.Reference, r.AmountEur, r.OrderId, r.Status)).Should().BeEquivalentTo(
         [
             ("re_missing", (decimal?)-40m, (Guid?)order, StripeReconciliationStatus.Missing),
             ("re_unknown", -5m, null, StripeReconciliationStatus.Unmatched),
+            ("re_failed", -10m, order, StripeReconciliationStatus.Failed),
         ]);
         report.MissingCount.Should().Be(0, "that count is for the button that records payments");
     }
@@ -296,7 +312,7 @@ public class ServiceStripeReconciliationTests
 
         var report = await _service.GetStripeReconciliationAsync();
 
-        report.Rows.Should().ContainSingle(r => r.IsRefund).Which.Status.Should().Be(StripeReconciliationStatus.Mismatch);
+        report.Rows.Should().ContainSingle(r => r.Kind == StripeRowKind.Refund).Which.Status.Should().Be(StripeReconciliationStatus.Mismatch);
         report.IsReconciled.Should().BeFalse();
     }
 
@@ -305,10 +321,102 @@ public class ServiceStripeReconciliationTests
     {
         OrderWithRefunds([("re_1", -4m, PaymentStatus.Paid)], [StripeRefund("re_1", 40m, "failed")]);
 
-        var row = (await _service.GetStripeReconciliationAsync()).Rows.Single(r => r.IsRefund);
+        var row = (await _service.GetStripeReconciliationAsync()).Rows.Single(r => r.Kind == StripeRowKind.Refund);
 
         row.Status.Should().Be(StripeReconciliationStatus.FailedInStripe);
-        row.MovedInStripe.Should().BeFalse();
+        row.StripeAmountEur.Should().Be(0m);
+    }
+
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_RefundRecordedTwice_IsFlaggedOnce()
+    {
+        var order = OrderWithRefunds([("re_1", -40m, PaymentStatus.Paid)], [StripeRefund("re_1", 40m, "succeeded")]);
+        var paidAt = Instant.FromUtc(2026, 5, 1, 0, 0);
+        _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new RecordedStripeRefund("re_1", Guid.NewGuid(), -40m, paidAt, PaymentStatus.Paid),
+            new RecordedStripeRefund("re_1", order, -40m, paidAt + Duration.FromDays(1), PaymentStatus.Paid),
+        ]);
+
+        var report = await _service.GetStripeReconciliationAsync();
+
+        report.Rows.Where(r => r.Kind == StripeRowKind.Refund).Select(r => (r.OrderId == order, r.Status, r.StripeAmountEur)).Should().Equal(
+            (true, StripeReconciliationStatus.Recorded, -40m), (false, StripeReconciliationStatus.Duplicate, 0m));
+        report.IsReconciled.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_FailedOnWrongOrder_IsMismatch()
+    {
+        OrderWithRefunds([("re_1", -40m, PaymentStatus.Paid)], [StripeRefund("re_1", 40m, "failed")]);
+        _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new RecordedStripeRefund("re_1", Guid.NewGuid(), -40m, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Paid)]);
+
+        var row = (await _service.GetStripeReconciliationAsync()).Rows.Single(r => r.Kind == StripeRowKind.Refund);
+
+        row.Status.Should().Be(StripeReconciliationStatus.Mismatch);
+        row.NeedsRefundCheck.Should().BeFalse("the check on that order never sees another order's refund");
+    }
+
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_OtherMovements_NoneDropped()
+    {
+        var order = OrderWithRefunds([("du_known", -30m, PaymentStatus.Paid)], []);
+        _transactions!.AddRange(
+        [
+            Transaction("dispute", -30m, "du_known", Charge),
+            Transaction("dispute", -50m, "du_new", Charge),
+            Transaction("dispute", -20m, "du_won", Charge),
+            Transaction("dispute_reversal", 20m, "du_won", Charge),
+            Transaction("payout", -300m, "po_1"),
+            Transaction("fee", -2m, "fee_1"),
+            Transaction("something_new", -9m, "x_1"),
+        ]);
+
+        var report = await _service.GetStripeReconciliationAsync();
+
+        report.Rows.Where(r => r.Kind != StripeRowKind.Payment).Select(r => (r.Reference, r.Kind, r.Status, r.StripeAmountEur)).Should().BeEquivalentTo(
+        [
+            ("du_known", StripeRowKind.Chargeback, StripeReconciliationStatus.Recorded, -30m),
+            ("du_new", StripeRowKind.Chargeback, StripeReconciliationStatus.Missing, -50m),
+            ("du_won", StripeRowKind.Chargeback, StripeReconciliationStatus.Failed, 0m),
+            ("po_1", StripeRowKind.Other, StripeReconciliationStatus.StripeOnly, -300m),
+            ("fee_1", StripeRowKind.Other, StripeReconciliationStatus.StripeOnly, -2m),
+            ("x_1", StripeRowKind.Other, StripeReconciliationStatus.Unmatched, -9m),
+        ]);
+        report.Rows.Sum(r => r.StripeAmountEur).Should().Be(_transactions.Sum(t => t.Amount), "every transaction is placed exactly once");
+        report.Rows.Should().ContainSingle(r => r.Status == StripeReconciliationStatus.Missing).Which.OrderId.Should().Be(order);
+        new PaymentsViewModel(report, PaymentsView.StripeOnly).Rows.Select(r => r.Reference).Should().BeEquivalentTo("po_1", "fee_1");
+        new PaymentsViewModel(report, PaymentsView.All).Rows.Select(r => r.Reference).Should().NotContain(["po_1", "fee_1"]).And.Contain("x_1");
+    }
+
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_ForeignCurrency_NeedsReviewOnly()
+    {
+        OrderWithRefunds([], []);
+        _transactions!.Add(Charged("pi_pounds", 420m) with { Currency = "GBP", Description = "A donation" });
+
+        var report = await _service.GetStripeReconciliationAsync();
+
+        report.Rows.Should().ContainSingle(r => r.RequiresReview).Which.Should().Match<StripeReconciliationRow>(r =>
+            r.AmountEur == null && r.StripeAmountEur == 0m && r.Description == "420.00 GBP, A donation");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData((int)PaymentStatus.Pending, false, (int)StripeReconciliationStatus.Pending)]
+    [Xunit.InlineData((int)PaymentStatus.Failed, true, (int)StripeReconciliationStatus.Failed)]
+    [Xunit.InlineData((int)PaymentStatus.Paid, true, (int)StripeReconciliationStatus.FailedInStripe)]
+    public async Task GetStripeReconciliationAsync_BankDebit_FollowsStripe(int here, bool bounced, int expected)
+    {
+        var order = OrderWithRefunds([], []);
+        _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns([Session("cs", order, Charge, 500m, "unpaid")]);
+        _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(
+            [new RecordedStripePayment(Charge, order, 500m, Instant.FromUtc(2026, 5, 1, 0, 0), (PaymentStatus)here)]);
+        if (bounced) _transactions!.Add(Transaction("charge_failure", -500m, "pyr_bounced", Charge));
+
+        var report = await _service.GetStripeReconciliationAsync();
+
+        report.Rows.Should().ContainSingle("the checkout is not listed again as unpaid").Which.Status.Should().Be((StripeReconciliationStatus)expected);
     }
 
     [HumansFact]
@@ -350,9 +458,9 @@ public class ServiceStripeReconciliationTests
 
         var report = await _service.GetStripeReconciliationAsync();
 
-        report.Rows.Where(r => r.IsRefund).Select(r => r.Status).Should()
-            .Equal(StripeReconciliationStatus.Recorded, StripeReconciliationStatus.RecordedPending);
-        report.RefundsQueried.Should().BeFalse();
+        report.Rows.Where(r => r.Kind == StripeRowKind.Refund).Select(r => r.Status).Should()
+            .Equal(StripeReconciliationStatus.Recorded, StripeReconciliationStatus.Pending);
+        report.StripeQueried.Should().BeFalse();
         report.IsReconciled.Should().BeFalse();
     }
 
@@ -370,7 +478,7 @@ public class ServiceStripeReconciliationTests
         Amounts(PaymentsView.Payments).Should().Equal(500m);
         Amounts(PaymentsView.Refunds).Should().Equal(-40m);
         Amounts(PaymentsView.Unpaid).Should().Equal(70m);
-        new PaymentsViewModel(report, PaymentsView.All).Paid.Sum(r => r.AmountEur).Should().Be(500m);
+        new PaymentsViewModel(report, PaymentsView.All).PaidIn.Sum(r => r.StripeAmountEur).Should().Be(500m);
     }
 
     [HumansFact]

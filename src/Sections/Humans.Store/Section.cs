@@ -51,7 +51,7 @@ public sealed class Section :
             [InvoiceBookingState.Stopped] = "bg-danger",
             [InvoiceBookingState.NeedsReview] = "bg-danger",
             [StripeReconciliationStatus.Recorded] = "bg-success",
-            [StripeReconciliationStatus.RecordedPending] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Pending] = "bg-warning text-dark",
             [StripeReconciliationStatus.Missing] = "bg-danger",
             [StripeReconciliationStatus.Unmatched] = "bg-warning text-dark",
             [StripeReconciliationStatus.Unpaid] = "bg-secondary",
@@ -60,7 +60,9 @@ public sealed class Section :
             [StripeReconciliationStatus.SettledInStripe] = "bg-warning text-dark",
             [StripeReconciliationStatus.FailedInStripe] = "bg-danger",
             [StripeReconciliationStatus.Mismatch] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Duplicate] = "bg-danger",
             [StripeReconciliationStatus.Failed] = "bg-danger",
+            [StripeReconciliationStatus.StripeOnly] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();

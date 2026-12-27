@@ -281,7 +281,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null);
+            _order.Id, PaymentMethod.Refund, "10", "bank-movement", null, null, null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(

@@ -7,24 +7,31 @@
     ViewData["Title"] = "Stripe payments";
     var report = Model.Report;
     var needsRefundCheck = Model.NeedsReview.Any(r => r.NeedsRefundCheck);
-    var pendingRefunds = Model.Refunded.Count(r => r.Status == StripeReconciliationStatus.RecordedPending);
-    var missingRefunds = Model.Refunded.Count(r => r.Status is StripeReconciliationStatus.Missing or StripeReconciliationStatus.Unmatched);
     StatTileViewModel[] tiles =
     [
-        new("Paid in", report.StripeQueried ? Model.Paid.Sum(r => r.AmountEur ?? 0m).ToEuro() : "—",
-            Subline: report.StripeQueried ? Count(Model.Paid.Count, "payment") + (report.MissingCount > 0 ? $", {report.MissingCount} not recorded" : "") : "Stripe could not be read"),
-        new("Refunded", Model.Refunded.Sum(r => r.AmountEur ?? 0m).ToEuro(),
-            Subline: Count(Model.Refunded.Count, "refund") + (pendingRefunds > 0 ? $", {pendingRefunds} pending" : "")
-                + (missingRefunds > 0 ? $", {missingRefunds} not recorded" : "")),
+        MoneyTile("Paid in", "payment", Model.PaidIn),
+        MoneyTile("Refunded", "refund", Model.SentBack),
         new("Needs review", Model.NeedsReview.Count.ToString(System.Globalization.CultureInfo.CurrentUICulture),
             Subline: report.IsReconciled ? "Stripe and Humans agree" : Model.NeedsReview.Count > 0 ? "listed below" : "not fully checked",
             Severity: Model.NeedsReview.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal),
     ];
+    StatTileViewModel MoneyTile(string label, string noun, IReadOnlyList<StripeReconciliationRow> rows)
+    {
+        if (!report.StripeQueried)
+        {
+            return new(label, "—", Subline: "Stripe could not be read");
+        }
+        var pending = rows.Count(r => r.Status == StripeReconciliationStatus.Pending);
+        var unrecorded = rows.Count(r => r.Status is StripeReconciliationStatus.Missing or StripeReconciliationStatus.Unmatched);
+        return new(label, rows.Sum(r => r.StripeAmountEur).ToEuro(), Subline: Count(rows.Count, noun)
+            + (pending > 0 ? $", {pending} pending" : "") + (unrecorded > 0 ? $", {unrecorded} not recorded" : ""));
+    }
     (PaymentsView View, string Label)[] views =
     [
         (PaymentsView.All, "Payments and refunds"),
         (PaymentsView.Payments, "Payments"),
         (PaymentsView.Refunds, "Refunds"),
+        (PaymentsView.StripeOnly, "Payouts and fees"),
         (PaymentsView.Unpaid, "Unpaid checkouts"),
     ];
 
@@ -45,39 +52,48 @@
 @functions {
     private static string Count(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 
+    private static string TypeText(StripeReconciliationRow row) => row.Kind == StripeRowKind.Other ? row.Description! : row.Kind.ToString();
+
     private static string StatusText(StripeReconciliationRow row) => row.Status switch
     {
-        StripeReconciliationStatus.Recorded => row.IsRefund ? "Refunded" : "Paid",
-        StripeReconciliationStatus.RecordedPending => "Pending",
+        StripeReconciliationStatus.Recorded => row.Kind == StripeRowKind.Payment ? "Paid" : "Refunded",
+        StripeReconciliationStatus.Pending => "Pending",
         StripeReconciliationStatus.SettledInStripe => "Out of date",
         StripeReconciliationStatus.Missing => "Not recorded",
-        StripeReconciliationStatus.Unmatched => row.IsRefund ? "Not recorded" : "No order",
+        StripeReconciliationStatus.Unmatched => row.Kind == StripeRowKind.Payment ? "No order" : "Not recorded",
         StripeReconciliationStatus.Mismatch => "Mismatch",
+        StripeReconciliationStatus.Duplicate => "Recorded twice",
         StripeReconciliationStatus.NotInStripe => "Not in Stripe",
         StripeReconciliationStatus.Unpaid => "Unpaid",
         StripeReconciliationStatus.FailedInStripe => "Failed in Stripe",
+        StripeReconciliationStatus.Failed when row.Kind == StripeRowKind.Chargeback => "Reversed",
         _ => "Failed",
     };
 
-    private static string Problem(StripeReconciliationRow row) => row.Status switch
+    private static string Problem(StripeReconciliationRow row) => (row.Kind, row.Status) switch
     {
-        StripeReconciliationStatus.RecordedPending => "Paid in Stripe, still pending in Humans",
-        StripeReconciliationStatus.Missing => row.IsRefund ? "Refunded in Stripe, not recorded in Humans" : "Paid in Stripe, not recorded in Humans",
-        StripeReconciliationStatus.Unmatched => row.IsRefund
-            ? "Refunded in Stripe, but the payment it returns is not paid in Humans"
-            : "Paid in Stripe, but it belongs to no camp order in Humans",
-        StripeReconciliationStatus.RecordedFailed => row.IsRefund ? "Refunded in Stripe, failed in Humans" : "Paid in Stripe, failed in Humans",
-        StripeReconciliationStatus.NotInStripe => row.IsRefund
-            ? "Refund recorded in Humans, but Stripe has no refund with this reference"
-            : "Payment recorded in Humans, but Stripe has no checkout for it",
-        StripeReconciliationStatus.SettledInStripe => "Refund completed in Stripe, still pending in Humans",
-        StripeReconciliationStatus.Mismatch => "Refund recorded in Humans with another amount, or on another order, than in Stripe",
-        StripeReconciliationStatus.FailedInStripe => "Refund failed in Stripe, still counted in Humans",
+        (StripeRowKind.Other, _) => $"Money in Stripe that Humans has no place for: {row.Description}",
+        (_, StripeReconciliationStatus.Duplicate) => "Recorded more than once in Humans, but Stripe sent it once",
+        (_, StripeReconciliationStatus.Mismatch) => "Recorded in Humans with another amount, or on another order, than in Stripe",
+        (_, StripeReconciliationStatus.NotInStripe) => "Recorded in Humans, but Stripe has no transaction for it",
+        (StripeRowKind.Payment, StripeReconciliationStatus.Missing) => "Paid in Stripe, not recorded in Humans",
+        (StripeRowKind.Payment, StripeReconciliationStatus.Unmatched) => "Paid in Stripe, but it belongs to no camp order in Humans"
+            + (row.Description is null ? "" : $": {row.Description}"),
+        (StripeRowKind.Payment, StripeReconciliationStatus.SettledInStripe) => "Paid in Stripe, still pending in Humans",
+        (StripeRowKind.Payment, StripeReconciliationStatus.RecordedFailed) => "Paid in Stripe, failed in Humans",
+        (StripeRowKind.Payment, StripeReconciliationStatus.FailedInStripe) => "Payment failed in Stripe, still counted in Humans",
+        (StripeRowKind.Refund, StripeReconciliationStatus.Missing) => "Refunded in Stripe, not recorded in Humans",
+        (StripeRowKind.Refund, StripeReconciliationStatus.Unmatched) => "Refunded in Stripe, but the payment it returns is not paid in Humans",
+        (StripeRowKind.Refund, StripeReconciliationStatus.SettledInStripe) => "Refund completed in Stripe, still pending in Humans",
+        (StripeRowKind.Refund, StripeReconciliationStatus.RecordedFailed) => "Refunded in Stripe, failed in Humans",
+        (StripeRowKind.Refund, StripeReconciliationStatus.FailedInStripe) => "Refund failed in Stripe, still counted in Humans",
+        (StripeRowKind.Chargeback, StripeReconciliationStatus.FailedInStripe) => "Stripe gave this chargeback back, but it still counts in Humans",
+        (StripeRowKind.Chargeback, _) => "The payer's bank took this back. Record it on the order as a refund, with this reference",
         _ => "",
     };
 }
 
-<page-header title="Stripe payments" subtitle="Store checkouts and refunds, as Stripe and Humans have them">
+<page-header title="Stripe payments" subtitle="Every transaction on the Store's Stripe account, beside what the orders hold">
     <a asp-controller="Store" asp-action="Index" class="btn btn-outline-secondary">Back to Store</a>
 </page-header>
 
@@ -89,28 +105,21 @@
         until <code>STRIPE_STORE_WEBHOOK_SECRET</code> is set. Until then, reconcile here after each payment.
     </div>
 }
-@if (!report.CheckoutConfigured)
+@if (!report.StripeQueried)
 {
     <div class="alert alert-warning" role="status">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
-        The Store Stripe key (<code>STRIPE_STORE_KEY</code>) is not configured, so payments cannot be read.
-        None are listed until it is set.
-    </div>
-}
-else if (!report.StripeQueried)
-{
-    <div class="alert alert-warning" role="status">
-        <i class="fa-solid fa-triangle-exclamation me-1"></i>
-        The Store Stripe key is set but the payments could not be read (missing
-        <code>checkout_session:read</code> scope). None are listed or checked until it is fixed.
-    </div>
-}
-@if (!report.RefundsQueried)
-{
-    <div class="alert alert-warning" role="status">
-        <i class="fa-solid fa-triangle-exclamation me-1"></i>
-        Stripe's refunds could not be read, so the ones below are what Humans recorded, not checked against Stripe.
+        Stripe's transactions could not be read, so the list below is what Humans recorded, not checked against Stripe.
         The Stripe warning in the log says why.
+    </div>
+}
+@if (!report.CheckoutsQueried)
+{
+    <div class="alert alert-warning" role="status">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+        Stripe's checkouts could not be read: <code>STRIPE_STORE_KEY</code> is not set, or is missing the
+        <code>checkout_session:read</code> scope. Unpaid checkouts are not listed, and a payment that is not recorded
+        cannot be tied to its order.
     </div>
 }
 
@@ -124,7 +133,7 @@ else if (!report.StripeQueried)
 @if (Model.NeedsReview.Count > 0)
 {
     var reviewTable = TableModel.For(Model.NeedsReview)
-        .Template("Camp or team", campCell, sortBy: r => r.OrderLabel)
+        .Template("Camp or team", campCell, c => c.HeaderCss("text-nowrap"), sortBy: r => r.OrderLabel)
         .Column("Date", r => r.CreatedAt, c => c.Date())
         .Column("Amount (€)", r => r.AmountEur, c => c.Currency().End().HeaderCss("text-nowrap"))
         .Column("What is wrong", Problem)
@@ -164,30 +173,34 @@ else if (!report.StripeQueried)
 </nav>
 
 @{
-    var columns = TableModel.For(Model.Rows)
-        .Template("Camp or team", campCell, sortBy: r => r.OrderLabel)
-        .Column("Date", r => r.CreatedAt, c => c.Date().Sort("date", descendingFirst: true));
-    if (Model.Show == PaymentsView.All)
+    var columns = TableModel.For(Model.Rows);
+    if (Model.Show != PaymentsView.StripeOnly)
     {
-        columns.Column("Type", r => r.IsRefund ? "Refund" : "Payment");
+        columns.Template("Camp or team", campCell, c => c.HeaderCss("text-nowrap"), sortBy: r => r.OrderLabel);
+    }
+    columns.Column("Date", r => r.CreatedAt, c => c.Date().Sort("date", descendingFirst: true));
+    if (Model.Show is PaymentsView.All or PaymentsView.Refunds or PaymentsView.StripeOnly)
+    {
+        columns.Column("Type", TypeText);
     }
     columns.Column("Amount (€)", r => r.AmountEur, c => c.Currency().End().HeaderCss("text-nowrap"));
-    if (Model.Show != PaymentsView.Unpaid)
+    if (Model.Show is not (PaymentsView.Unpaid or PaymentsView.StripeOnly))
     {
         columns.Template("Status", statusCell, sortBy: StatusText);
     }
     var table = columns
         .Column("Stripe reference", r => r.Reference, c => c.Code().Css("small").NoSort())
         .Id("payments-table")
-        .Empty(!report.StripeQueried && Model.Show is not PaymentsView.Refunds
-            ? "Stripe's payments could not be read."
-            : Model.Show switch
-            {
-                PaymentsView.Refunds when !report.RefundsQueried => "Stripe's refunds could not be read, and Humans has none recorded.",
-                PaymentsView.Refunds => "No Stripe refunds yet. They are sent from the Stripe dashboard.",
-                PaymentsView.Unpaid => "No unpaid checkouts.",
-                _ => "No Stripe payments yet. Camps pay from their Store order.",
-            })
+        .Empty(Model.Show switch
+        {
+            PaymentsView.Unpaid when !report.CheckoutsQueried => "Stripe's checkouts could not be read.",
+            PaymentsView.Unpaid => "No unpaid checkouts.",
+            PaymentsView.StripeOnly when !report.StripeQueried => "Stripe's transactions could not be read.",
+            PaymentsView.StripeOnly => "No payouts or fees yet.",
+            _ when !report.StripeQueried => "Stripe's transactions could not be read, and Humans has none recorded.",
+            PaymentsView.Refunds => "No Stripe refunds yet. They are sent from the Stripe dashboard.",
+            _ => "No Stripe payments yet. Camps pay from their Store order.",
+        })
         .Build("date", sortDesc: true);
 }
 <div class="card">

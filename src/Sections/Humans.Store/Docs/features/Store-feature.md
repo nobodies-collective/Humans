@@ -66,14 +66,17 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 - An expired checkout removes a leftover Pending payment, never a Paid or Failed one.
 - Paying the same amount again reopens the same Stripe checkout. A changed amount, or changed billing details, expires the old checkout first. If the old one was already completed, no new one opens and the camp is told a payment is pending.
 - The open checkout is cleared when it completes, expires, or its missing payment is recorded.
-- Reconciliation calls a payment Recorded only when the row here is Paid; Pending and Failed rows are listed as differences and never recorded again. A payment or refund recorded here that Stripe does not know is flagged, never removed. It reports success only if Stripe was read, payments and refunds, and the two agree.
+- Reconciliation starts from every transaction on the Store's Stripe account, not from the kinds of money Humans expects. Each one is placed once: on an order, as a payout or fee, or under review. A kind Humans does not know is always under review.
+- A chargeback under review is settled by recording it on the order as a refund, with Stripe's dispute id as reference.
+- What is recorded here and unknown to Stripe is flagged, never removed. A payment or refund still on its way in Stripe is not a difference.
+- Reconciliation reports success only if Stripe's transactions and checkouts were read and nothing is under review.
 
 ### Refunds and hand-entered payments
 
 - The refund check reads every refund of the order's paid Stripe payments. A succeeded refund is booked as Paid, one still in progress as Pending, and a failed or cancelled one is not booked.
 - A booked refund moves forward with Stripe on later checks: Pending to Paid, or Pending or Paid to Failed. It never moves back. If any payment's refunds cannot be read, nothing is booked.
-- Nothing runs that check by itself. The payments page compares every Stripe refund with the recorded ones each time it opens, flags the differences, and runs the check on the orders that need it when a FinanceAdmin asks.
-- A Stripe refund entered by hand must carry its Stripe refund id (`re_…` or `pyr_…`) as reference. A refund that may already be on the order under another reference, or is recorded on another order, is not booked; the check says which.
+- Nothing runs that check by itself. The payments page flags the orders that need it each time it opens, and runs it on all of them when a FinanceAdmin asks.
+- A refund entered by hand under a Stripe refund id (`re_…` or `pyr_…`) must be a refund of this order's payments, for Stripe's amount, and takes Stripe's status. A payment id, or an id already recorded on any order, is refused. A refund that may already be on the order under another reference, or is recorded on another order, is not booked; the check says which.
 - Bank transfers and refunds have no upper limit against the order, because a camp may have overpaid. Amounts are entered positive; a refund is stored negative.
 - The value date becomes the payment date; without one it is the moment of entry. References hold 200 characters and notes 1000.
 - Deposit returns recorded before returns named a product count as returning every deposit on their order.

@@ -25,10 +25,12 @@ internal sealed class Payment
     public string? StripePaymentIntentId { get; set; }
     public string? ExternalRef { get; set; }
 
+    public bool IsStripeRefund => MethodName == PaymentMethod.Refund && IsStripeRefundId(ExternalRef);
+
     /// <summary>A refund sent from the Stripe dashboard: <c>re_</c>, or <c>pyr_</c> when the payment was not by card.</summary>
-    public bool IsStripeRefund => MethodName == PaymentMethod.Refund
-        && (ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true
-            || ExternalRef?.StartsWith("pyr_", StringComparison.Ordinal) == true);
+    public static bool IsStripeRefundId(string? reference) =>
+        reference?.StartsWith("re_", StringComparison.Ordinal) == true
+        || reference?.StartsWith("pyr_", StringComparison.Ordinal) == true;
 
     /// <summary>A Stripe refund, or a refund entered under the id of the payment it returns.</summary>
     public bool CitesStripe => IsStripeRefund

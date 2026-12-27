@@ -87,7 +87,7 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
                 pending = Totals(movements.Where(m => m.AvailableOn > now && m.Type is not "reserve_transaction")),
                 livemode = false,
             }),
-            [_, "refunds"] => Page(call, [.. movements.Where(m => m.Type is "refund" && (call["payment_intent"] is not { } intent || string.Equals(m.Intent, intent, StringComparison.Ordinal)))],
+            [_, "refunds"] => Page(call, [.. movements.Where(m => m.Type is "refund" && string.Equals(m.Intent, call["payment_intent"], StringComparison.Ordinal))],
                 m => m.Source!, ShowRefund),
             [_, "payment_intents", var intent] => Ok(new
             {
@@ -211,6 +211,7 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
             id = m.Source,
             @object = m.Source.Split('_')[0] switch { "ch" => "charge", "re" or "pyr" => "refund", "du" => "dispute", "po" => "payout", var other => throw new NotSupportedException(other) },
             payment_intent = m.Intent,
+            status = m.Type is "refund" ? RefundStatus(m) : null,
             billing_details = new { name = m.Name, email = m.Email },
             metadata = m.Order is { } order ? new Dictionary<string, string>(StringComparer.Ordinal) { ["humans_order_id"] = order.ToString() } : [],
         },
@@ -224,8 +225,10 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
         currency = m.Currency,
         created = m.At.ToUnixTimeSeconds(),
         payment_intent = m.Intent,
-        status = m.IsOnItsWay ? "pending" : "succeeded",
+        status = RefundStatus(m),
     };
+
+    private static string RefundStatus(Movement m) => m.IsOnItsWay ? "pending" : "succeeded";
 
     /// <summary>There is no payment page: the Pay button brings you straight back to the order.</summary>
     private static object Show(PayPage c) => new

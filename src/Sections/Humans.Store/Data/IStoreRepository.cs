@@ -74,7 +74,7 @@ internal interface IStoreRepository : IRepository
     Task<IReadOnlyList<RecordedStripePayment>> GetRecordedStripePaymentsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Refunds whose reference is a Stripe id. That includes a PaymentIntent id somebody typed in place of the refund's.
+    /// Refunds whose reference is a Stripe id: the refund's, a chargeback's, or a PaymentIntent id somebody typed instead.
     /// Bank refunds carry a Holded movement id and are left out.
     /// </summary>
     Task<IReadOnlyList<RecordedStripeRefund>> GetRecordedStripeRefundsAsync(CancellationToken ct = default);

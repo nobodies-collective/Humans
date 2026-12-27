@@ -267,12 +267,12 @@ internal sealed class StripeService(
     }
 
     public async Task<IReadOnlyList<StoreRefundData>?> ListStoreRefundsAsync(
-        string? paymentIntentId, CancellationToken ct = default)
+        string paymentIntentId, CancellationToken ct = default)
     {
         using var _ = logger.TimeOperation();
         if (Reader(StoreAccountName) is not var (client, request))
         {
-            logger.LogWarning("Store refunds for {PaymentIntentId} (null: all) requested without a configured Store mirror account; Stripe not queried.",
+            logger.LogWarning("Store refunds for {PaymentIntentId} requested without a configured Store mirror account; Stripe not queried.",
                 paymentIntentId);
             return null;
         }
@@ -287,7 +287,7 @@ internal sealed class StripeService(
                     throw new InvalidOperationException($"Stripe refund {r.Id} does not declare EUR currency.");
                 results.Add(new StoreRefundData(
                     r.Id,
-                    paymentIntentId ?? r.PaymentIntentId ?? "",
+                    paymentIntentId,
                     FromStripeMinorUnits(r.Amount),
                     r.Status ?? "",
                     InstantOf(r.Created)));
@@ -296,8 +296,47 @@ internal sealed class StripeService(
         catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
         {
             logger.LogWarning(
-                "Stripe permission_error listing refunds for {PaymentIntentId} (null: all): the Store account's read key is missing refund read scope. {Message}",
+                "Stripe permission_error listing refunds for {PaymentIntentId}: the Store account's read key is missing refund read scope. {Message}",
                 paymentIntentId, ex.Message);
+            return null;
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<StoreTransactionData>?> ListStoreTransactionsAsync(CancellationToken ct = default)
+    {
+        using var _ = logger.TimeOperation();
+        if (Reader(StoreAccountName) is not var (client, request))
+        {
+            logger.LogWarning("Store transactions requested without a configured Store mirror account; Stripe not queried.");
+            return null;
+        }
+
+        var results = new List<StoreTransactionData>();
+        try
+        {
+            await foreach (var t in new BalanceTransactionService(client).ListAutoPagingAsync(
+                               new BalanceTransactionListOptions { Limit = 100, Expand = ["data.source"] }, request, ct))
+            {
+                results.Add(new StoreTransactionData(
+                    t.Id, InstantOf(t.Created), t.ReportingCategory ?? "", FromStripeMinorUnits(t.Amount),
+                    (t.Currency ?? "").ToUpperInvariant(), t.Description,
+                    t.Source?.Id, (t.Source as Refund)?.Status,
+                    t.Source switch
+                    {
+                        Charge c => c.PaymentIntentId,
+                        Refund r => r.PaymentIntentId,
+                        Dispute d => d.PaymentIntentId,
+                        _ => null,
+                    }));
+            }
+        }
+        catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
+        {
+            logger.LogWarning(
+                "Stripe permission_error listing Store transactions: the Store account's read key is missing a read scope. {Message}",
+                ex.Message);
             return null;
         }
 

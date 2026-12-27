@@ -70,16 +70,15 @@ payments are recorded as `Paid` on `checkout.session.completed`; SEPA/delayed
 methods are recorded `Pending` (mandate captured, not yet cleared) and
 transitioned to `Paid` / `Failed` via `async_payment_succeeded` /
 `async_payment_failed` webhooks; a pending payment blocks a second checkout
-to prevent double-charge. `GetStripeReconciliationAsync` pairs live Stripe
-Checkout sessions against recorded `store_payments` and classifies each row
-as Recorded / RecordedPending / RecordedFailed / Missing / Unmatched / Unpaid,
-and does the same for Stripe refunds against the recorded ones;
+to prevent double-charge. `GetStripeReconciliationAsync` places every live
+transaction of the Store's Stripe account beside the recorded
+`store_payments` and gives each a `StripeReconciliationStatus`;
 `RecordMissingStripePaymentsAsync` back-fills missing `store_payments` rows
 and writes a `StorePaymentsReconciled` audit entry. **Repricing** — Open
 orders reprice live against their own event's catalog
 (`store_products`).
 All surfaces read/write only Store-owned tables through `IStoreRepository`;
-reconciliation reads live Stripe sessions via `IStripeService`.
+reconciliation reads live Stripe transactions and sessions via `IStripeService`.
 
 `IssueInvoiceAsync` reprices the order's line snapshots from the live catalog, builds one Holded
 line per order line (plus one 21% line per product's kept deposit), creates **and approves** the

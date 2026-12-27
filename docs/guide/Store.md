@@ -63,13 +63,14 @@ Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store
 
 ### Stripe payments
 
-`/Store/Admin/Payments` lists the card payments camps made through Stripe and the refunds sent back from the Stripe dashboard, newest first; a refund has a negative amount. Checkouts nobody paid are left out: pick **Unpaid checkouts** to see them.
+`/Store/Admin/Payments` reads every transaction on the Store's Stripe account and lists the payments, refunds and chargebacks, newest first; money going back has a negative amount. Two views hold the rest: **Payouts and fees**, and **Unpaid checkouts**, where no money moved.
 
 Every time you open it, the page compares Stripe with what is recorded on orders. Whatever differs is listed at the top under **Needs review**, with what is wrong:
 
 - **A payment not recorded here.** Payments normally record themselves; if one slipped through, one click records all the missing ones, with the amount taken from Stripe.
 - **A refund that is missing or out of date**, for example completed in Stripe but still pending here. **Update refunds from Stripe** fixes all of them (Finance Admin, Admin). Nothing does this by itself.
-- **A payment or refund Stripe does not know**, or a refund with another amount or camp than in Stripe. Look into it by hand; nothing is ever removed automatically.
+- **A chargeback**, when the payer's bank took the money back. Record it on the order as a refund, with the reference shown.
+- **Anything else that does not match**: recorded here but not in Stripe, recorded twice, another amount or camp, or a kind of movement Humans does not know. Look into it by hand; nothing is ever removed automatically.
 
 Both buttons are safe to press again. A payment that is still pending does not count toward the order balance until Stripe confirms it; a pending refund counts at once.
 
