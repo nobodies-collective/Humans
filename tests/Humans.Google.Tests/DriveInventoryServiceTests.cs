@@ -75,19 +75,17 @@ public sealed class DriveInventoryServiceTests
         var result = await ScanAsync();
 
         result.ItemsChecked.Should().Be(5);
-        result.SharedItems.Should().Be(3);
-        result.PublicGrants.Should().Be(1);
-        var root = result.Roots.Single();
-        root.Shares.Single().Recipient.Should().Be("outside@example.com");
-        var folder = root.Children.Single();
-        folder.Item.Name.Should().Be("Production");
-        folder.Children.Select(c => c.Item.Id).Should().BeEquivalentTo(["a", "A"]);
-        folder.Children.Single(c => c.Item.Id is "A").Shares.Single().Recipient.Should().Be("partner.org");
+        result.Items.Count(i => i.Shares.Count > 0).Should().Be(3);
+        result.Items.First().Shares.Single().Recipient.Should().Be("outside@example.com");
+        result.Items.Single(n => n.Item.Id is "folder").Item.Name.Should().Be("Production");
+        result.Items.Where(n => n.Item.ParentId is "folder").Select(n => n.Item.Id).Should().BeEquivalentTo(["a", "A"]);
+        result.Items.Single(n => n.Item.Id is "A").Shares.Single().Recipient.Should().Be("partner.org");
+        result.Items.Select(n => n.Item.Id).Should().NotContain("private");
         await _drive.DidNotReceive().ListPermissionsAsync("private", default);
     }
 
     [HumansFact]
-    public async Task ScanAsync_MixedGrants_ShowsOnlyDirectExternalAccess()
+    public async Task ScanAsync_MixedGrants_SeparatesInternalFromExternalDirectAccess()
     {
         Grant("root",
             new("1", "user", "reader", "someone@ORG.EXAMPLE", false),
@@ -104,9 +102,12 @@ public sealed class DriveInventoryServiceTests
 
         var result = await ScanAsync();
 
-        var shares = result.Roots.Single().Shares;
+        var shares = result.Items.Single().Shares;
         shares.Select(s => s.Audience).Should().BeEquivalentTo([ShareAudience.ExternalUser, ShareAudience.InternalGroup,
-            ShareAudience.ExternalGroup, ShareAudience.Public, ShareAudience.Unknown]);
+            ShareAudience.ExternalGroup, ShareAudience.Public, ShareAudience.Unknown, ShareAudience.InternalUser, ShareAudience.InternalDomain]);
+        shares.Count(s => s.Category is "Internal" && s.Priority == SharePriority.Lower).Should().Be(2);
+        shares.Count(s => s.Category is "Unverified" && s.Priority == SharePriority.Review).Should().Be(2);
+        shares.Single(s => s.Priority == SharePriority.High).Audience.Should().Be(ShareAudience.Public);
         shares.Single(s => s.Recipient is "external@notorg.example").Access.Should().Be("reader");
     }
 
@@ -133,11 +134,16 @@ public sealed class DriveInventoryServiceTests
         Grant("child", grant);
         Grant("elevated", grant with { Role = "writer" });
 
-        var root = (await ScanAsync()).Roots.Single();
+        var items = (await ScanAsync()).Items;
+        var root = items.First();
 
         root.Teams.Should().Be("Comms");
         root.Shares.Single().Audience.Should().Be(ShareAudience.Expected);
-        root.Children.SelectMany(n => n.Shares).Select(s => s.Audience).Should().Equal(ShareAudience.Member, ShareAudience.Member);
+        items.Skip(1).SelectMany(n => n.Shares).Select(s => s.Audience).Should().Equal(ShareAudience.Member, ShareAudience.Member);
+        root.Shares.Single().Category.Should().Be("External");
+        root.Shares.Single().Priority.Should().Be(SharePriority.Lower);
+        items.Single(n => n.Item.Id is "elevated").Shares.Single().Priority.Should().Be(SharePriority.High);
+        items.Single(n => n.Item.Id is "child").Shares.Single().Priority.Should().Be(SharePriority.Review);
     }
 
     [HumansFact]
@@ -153,8 +159,9 @@ public sealed class DriveInventoryServiceTests
 
         result.Gaps.Should().Contain(m => m.Contains("Board")).And.Contain(m => m.Contains("access denied"))
             .And.Contain(m => m.Contains("folder contents unavailable"));
-        result.Roots.Single().Shares.Single().Audience.Should().Be(ShareAudience.Link);
-        result.Drives.Should().Equal("Departments");
+        result.Items.First().Shares.Single().Audience.Should().Be(ShareAudience.Link);
+        result.Items.Select(n => n.Item.Name).Should().Equal("Departments", "Board");
+        result.Items.Select(n => n.GapCount).Should().Equal(2, 1);
     }
 
     [HumansFact]
@@ -198,7 +205,7 @@ public sealed class DriveInventoryServiceTests
         (await service.GetReportAsync()).Running.Should().BeTrue();
         await RunNextAsync();
         var cached = await Service().GetReportAsync();
-        cached.Inventory!.Roots.Should().BeEmpty();
+        cached.Inventory!.Items.Should().ContainSingle().Which.Shares.Should().BeEmpty();
         cached.Running.Should().BeFalse();
         (await Service().GetReportAsync()).Should().BeSameAs(cached);
         await _drive.Received(1).ListDrivesAsync(default);
@@ -221,17 +228,56 @@ public sealed class DriveInventoryServiceTests
     }
 
     [HumansFact]
-    public async Task ScanAsync_FailedRefresh_DoesNotReportClean()
+    public async Task ScanAsync_FailedRefresh_KeepsDatedSnapshotWithError()
     {
-        await ScanAsync();
+        var previous = await ScanAsync();
         _drive.ListDrivesAsync(default).ThrowsAsync(new IOException("Offline"));
         var service = Service();
         await service.StartAsync();
         await Xunit.Assert.ThrowsAsync<IOException>(RunNextAsync);
         var failed = await service.GetReportAsync();
         failed.Error.Should().Contain("failed");
-        failed.Inventory.Should().BeNull();
+        failed.Inventory.Should().BeSameAs(previous);
         failed.Running.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task ScanAsync_Refresh_ReplacesSnapshotOnlyOnCompletion()
+    {
+        var previous = await ScanAsync();
+        _clock.Advance(Duration.FromMinutes(10));
+        var service = Service();
+        await service.StartAsync();
+        (await Service().GetReportAsync()).Inventory.Should().BeSameAs(previous);
+        _drive.ListItemsAsync("root", default).Returns(_ =>
+        {
+            var progress = _run.Read(_clock.GetCurrentInstant());
+            progress.Running.Should().BeTrue();
+            progress.Progress.Should().Contain("1 of 1");
+            progress.Inventory.Should().BeSameAs(previous);
+            return Task.FromResult<IReadOnlyList<InventoryItem>>([new("file", "Brief", "absent", false, true)]);
+        });
+        Grant("file", new DrivePermission("link", "anyone", "reader", null, false));
+        await RunNextAsync();
+
+        var current = (await service.GetReportAsync()).Inventory!;
+        current.ScannedAt.Should().Be(_clock.GetCurrentInstant());
+        current.Items.Last().Item.ParentId.Should().Be("root");
+        current.Items.Last().Shares.Single().Priority.Should().Be(SharePriority.High);
+        current.Gaps.Should().ContainSingle().Which.Should().Contain("parent path unavailable");
+        previous.Items.Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task ScanAsync_MissingDrives_KeepsPriorResultsWithWarning()
+    {
+        var previous = await ScanAsync();
+        _drive.ListDrivesAsync(default).Returns([]);
+        await Service().StartAsync();
+        await RunNextAsync();
+        var report = await Service().GetReportAsync();
+        report.Inventory.Should().BeSameAs(previous);
+        report.Error.Should().Contain("No shared drives visible");
     }
 
     [HumansFact]

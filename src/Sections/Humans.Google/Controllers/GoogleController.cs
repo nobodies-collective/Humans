@@ -1,3 +1,5 @@
+using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using Humans.Google.Domain;
 using Humans.Base.Enums;
 using Humans.Google.Contracts;
@@ -111,8 +113,47 @@ internal sealed class GoogleController(
     [HttpGet("ExternalSharing")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> ExternalSharing([FromServices] DriveInventoryService inventory) =>
-        View(await inventory.GetReportAsync());
+    public async Task<IActionResult> ExternalSharing(
+        [FromServices] DriveInventoryService inventory, [FromServices] IOrgTimeZone timeZone,
+        bool statusOnly = false, bool data = false)
+    {
+        var report = await inventory.GetReportAsync();
+        var snapshot = report.Inventory;
+        var status = new { report.Running, report.Progress, report.Error, Version = snapshot?.ScannedAt.ToDateTimeUtc() };
+        if (statusOnly) return Json(status);
+
+        var zone = timeZone.Zone;
+        var model = new
+        {
+            Status = status,
+            Scanned = snapshot?.ScannedAt.ToDateTime(zone),
+            ItemsChecked = snapshot?.ItemsChecked,
+            Gaps = snapshot?.Gaps,
+            Items = snapshot?.Items.Select(node => new
+            {
+                node.Item.Id,
+                node.Item.Name,
+                node.Item.ParentId,
+                node.Item.IsFolder,
+                node.Teams,
+                node.Restriction,
+                node.GapCount,
+                Shares = node.Shares.Select(s => new
+                {
+                    s.Recipient,
+                    s.Category,
+                    s.Access,
+                    s.Writer,
+                    s.DomainLink,
+                    Priority = s.Priority.ToString(),
+                    Audience = s.Audience.ToString(),
+                    Expires = s.ExpiresAt?.ToDateTime(zone),
+                    Expiry = s.ExpiresAt?.ToDateTimeUtc(),
+                }),
+            }),
+        };
+        return data ? Json(model) : View(model);
+    }
 
     [HttpPost("ExternalSharing/Scan")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
@@ -120,7 +161,7 @@ internal sealed class GoogleController(
     public async Task<IActionResult> ScanExternalSharing([FromServices] DriveInventoryService inventory)
     {
         await inventory.StartAsync();
-        return RedirectToAction(nameof(ExternalSharing));
+        return NoContent();
     }
 
     [HttpGet("ActivityLog")]

@@ -96,11 +96,13 @@ From `/Google`, **Check Group Settings** lists every group whose settings (who-c
 
 ### Find external shares
 
-Open **Google → External sharing** and select **Scan drives**. The scan reads all Shared Drives visible to the service account, including files outside team folders. Check any **Partial scan** warnings before relying on the results.
+Open **Google → External sharing** and select **Scan drives**. The scan reads all Shared Drives visible to the service account, including files outside team folders. Check **gaps** for files or folders it could not read.
 
-Expand a folder to see where each grant starts. Select a recipient to find their other shares, or **open to anyone** to find public and link access. A folder grant may also give access to its contents. Internal groups appear because their membership is unverified.
+Start with **High priority** for public links and unexpected external writers. The drive tree counts high-priority shares and distinct shared items. Select a folder to see who has direct access and which files have their own permissions. Expand **Same direct access** to see the individual files.
 
-The timestamp shows when the scan finished. **Scan again** refreshes the results. Restarting Humans clears them. Scanning leaves permissions unchanged.
+Choose **Recipients** to group the current results by address. Select an address in **Items** to see all its shares across drives. Internal groups can include outsiders.
+
+**Scan again** keeps the previous results available until you select **Show new results**. The timestamp is when the scan finished. Restarting Humans clears the inventory. Scanning leaves permissions unchanged.
 
 ### Monitor Drive activity
 

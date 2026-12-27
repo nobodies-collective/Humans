@@ -9,19 +9,43 @@ using NodaTime;
 
 namespace Humans.Google.Services;
 
-internal sealed record DriveShare(string Recipient, ShareAudience Audience, string Access, Instant? ExpiresAt, bool DomainLink);
+internal sealed record DriveShare(string Recipient, ShareAudience Audience, string Access, Instant? ExpiresAt, bool DomainLink)
+{
+    public bool Writer => DrivePermissionRoleMapper.Parse(Access) >= DrivePermissionLevel.Contributor;
 
-internal enum ShareAudience { Public, Link, Domain, ExternalGroup, Unknown, ExternalUser, Member, InternalGroup, Expected }
+    public string Category => Audience switch
+    {
+        ShareAudience.Public or ShareAudience.Link => "Open",
+        ShareAudience.InternalUser or ShareAudience.InternalDomain => "Internal",
+        ShareAudience.InternalGroup or ShareAudience.Unknown => "Unverified",
+        _ => "External",
+    };
+
+    public SharePriority Priority => Audience switch
+    {
+        ShareAudience.Public or ShareAudience.Link => SharePriority.High,
+        ShareAudience.Expected => SharePriority.Lower,
+        ShareAudience.InternalUser or ShareAudience.InternalDomain when DrivePermissionRoleMapper.Parse(Access) is not null => SharePriority.Lower,
+        _ when Category is "External" && Writer => SharePriority.High,
+        _ => SharePriority.Review,
+    };
+}
+
+internal enum SharePriority { High, Review, Lower }
+
+internal enum ShareAudience
+{
+    Public, Link, Domain, ExternalGroup, Unknown, ExternalUser, Member, InternalGroup, Expected, InternalUser, InternalDomain,
+}
 
 internal sealed record SharedItem(InventoryItem Item, string Teams, string? Restriction = null)
 {
-    public List<SharedItem> Children { get; } = [];
+    public int GapCount { get; set; }
     public List<DriveShare> Shares { get; } = [];
 }
 
 internal sealed record DriveInventory(
-    IReadOnlyList<SharedItem> Roots, IReadOnlyList<string> Drives, IReadOnlyList<string> Gaps,
-    int ItemsChecked, int SharedItems, int Grants, int PublicGrants);
+    Instant ScannedAt, IReadOnlyList<SharedItem> Items, IReadOnlyList<string> Gaps, int ItemsChecked);
 
 internal sealed record DriveInventoryReport(
     Instant? Started = null, Instant? Finished = null, string? Progress = null, string? Error = null,
@@ -51,7 +75,7 @@ internal sealed class DriveInventoryRun(ILogger<DriveInventoryRun> logger)
         lock (_gate)
         {
             if (Read(now).Running) return null;
-            var pending = new DriveInventoryReport(now);
+            var pending = new DriveInventoryReport(now, Inventory: Current.Inventory);
             Publish(pending);
             return pending;
         }
@@ -133,7 +157,7 @@ internal sealed class DriveInventoryService(
     private async Task<DriveInventoryReport> ReadDrivesAsync(DriveInventoryReport scan, CancellationToken ct)
     {
         var serviceEmail = await account.GetServiceAccountEmailAsync(ct);
-        var drives = await drive.ListDrivesAsync(ct);
+        var drives = (await drive.ListDrivesAsync(ct)).DistinctBy(d => d.Id, StringComparer.Ordinal).ToList();
         if (drives.Count == 0)
             return scan with { Error = "No shared drives visible. Check the service account’s shared drive membership." };
 
@@ -144,14 +168,14 @@ internal sealed class DriveInventoryService(
         var gaps = new List<string>();
         if (load.Partial)
             gaps.Add("Some team rosters were unavailable. Expected access could not be verified.");
-        var roots = new List<SharedItem>();
         var shared = new List<SharedItem>();
         var itemCount = 0;
-        var scanned = new List<string>();
-        foreach (var root in drives.DistinctBy(d => d.Id, StringComparer.Ordinal))
+        var driveNumber = 0;
+        foreach (var root in drives)
         {
             ct.ThrowIfCancellationRequested();
-            run.Publish(scan with { Progress = root.Name });
+            run.Publish(scan with { Progress = $"{root.Name} · {++driveNumber} of {drives.Count}" });
+            var previousGaps = gaps.Count;
             var items = new Dictionary<string, InventoryItem>(StringComparer.Ordinal)
             {
                 [root.Id] = new(root.Id, root.Name, null, true, true),
@@ -160,7 +184,6 @@ internal sealed class DriveInventoryService(
             {
                 foreach (var file in await drive.ListItemsAsync(root.Id, ct))
                     items.TryAdd(file.Id, file);
-                scanned.Add(root.Name);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
@@ -172,6 +195,7 @@ internal sealed class DriveInventoryService(
             missing.ExceptWith(items.Keys);
             var restriction = root.DomainOnly ? "Domain only" : root.MembersOnly ? "Drive members only" : null;
             var tree = new SharedItem(items[root.Id], TeamNames(root.Id), restriction);
+            shared.Add(tree);
             var branches = new Dictionary<string, SharedItem>(StringComparer.Ordinal) { [root.Id] = tree };
             foreach (var item in items.Values)
             {
@@ -198,10 +222,9 @@ internal sealed class DriveInventoryService(
 
                 var node = Include(item);
                 node.Shares.AddRange(grants);
-                shared.Add(node);
             }
 
-            if (tree.Shares.Count > 0 || tree.Children.Count > 0) roots.Add(tree);
+            tree.GapCount = gaps.Count - previousGaps;
 
             // Materialise only paths leading to a direct grant. Google may list children before parents.
             SharedItem Include(InventoryItem item)
@@ -225,9 +248,9 @@ internal sealed class DriveInventoryService(
                 var node = branches[item.Id];
                 foreach (var child in path)
                 {
-                    var next = new SharedItem(child, TeamNames(child.Id));
+                    var next = new SharedItem(child with { ParentId = node.Item.Id }, TeamNames(child.Id));
                     branches.Add(child.Id, next);
-                    node.Children.Add(next);
+                    shared.Add(next);
                     node = next;
                 }
                 return node;
@@ -249,9 +272,7 @@ internal sealed class DriveInventoryService(
         await MatchMembersAsync(shared, load, ct);
         if (gaps.Count > 0)
             logger.LogWarning("Drive sharing inventory had {Count} coverage gaps", gaps.Count);
-        var inventory = new DriveInventory(roots, scanned, gaps, itemCount, shared.Count,
-            shared.Sum(n => n.Shares.Count), shared.Sum(n => n.Shares.Count(s => s.Audience is ShareAudience.Public or ShareAudience.Link)));
-        return scan with { Inventory = inventory };
+        return scan with { Inventory = new DriveInventory(clock.GetCurrentInstant(), shared, gaps, itemCount) };
 
         string TeamNames(string id) => string.Join(", ",
             (claims.GetValueOrDefault(id)?.LinkedTeams ?? []).Select(t => t.Name).Distinct(StringComparer.Ordinal));
@@ -267,9 +288,10 @@ internal sealed class DriveInventoryService(
         (string Recipient, ShareAudience Audience)? target = p.Type switch
         {
             "anyone" => p.Discoverable ? ("Anyone on the web", ShareAudience.Public) : ("Anyone with the link", ShareAudience.Link),
-            "domain" when string.Equals(p.Domain, _domain, StringComparison.OrdinalIgnoreCase) => null,
-            "domain" when !string.IsNullOrWhiteSpace(p.Domain) => (p.Domain, ShareAudience.Domain),
-            "user" when internalAddress || string.Equals(email, serviceEmail, StringComparison.OrdinalIgnoreCase) => null,
+            "domain" when !string.IsNullOrWhiteSpace(p.Domain) =>
+                (p.Domain, string.Equals(p.Domain, _domain, StringComparison.OrdinalIgnoreCase) ? ShareAudience.InternalDomain : ShareAudience.Domain),
+            "user" when string.Equals(email, serviceEmail, StringComparison.OrdinalIgnoreCase) => null,
+            "user" when internalAddress => (email!, ShareAudience.InternalUser),
             "user" when !string.IsNullOrWhiteSpace(email) => (email, ShareAudience.ExternalUser),
             "group" when !string.IsNullOrWhiteSpace(email) =>
                 (email, internalAddress ? ShareAudience.InternalGroup : ShareAudience.ExternalGroup),
@@ -277,7 +299,7 @@ internal sealed class DriveInventoryService(
         };
         return target is { } t
             ? new DriveShare(t.Recipient, t.Audience, p.DirectRole ?? p.Role ?? "unknown", p.ExpiresAt,
-                t.Audience == ShareAudience.Domain && !p.Discoverable)
+                t.Audience is ShareAudience.Domain or ShareAudience.InternalDomain && !p.Discoverable)
             : null;
     }
 
@@ -293,6 +315,7 @@ internal sealed class DriveInventoryService(
         var claims = load.Claims.ToDictionary(c => c.FolderId, StringComparer.Ordinal);
         foreach (var node in shared)
         {
+            if (!node.Shares.Exists(s => s.Audience == ShareAudience.ExternalUser)) continue;
             var levels = new Dictionary<string, DrivePermissionLevel>(GmailAliasEmailComparer.Instance);
             if (!load.Partial && claims.TryGetValue(node.Item.Id, out var claim))
             {

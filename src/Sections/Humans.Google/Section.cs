@@ -81,15 +81,9 @@ public sealed class Section :
             [SyncMode.AddOnly] = "bg-info",
             [SyncMode.AddAndRemove] = "bg-success",
 
-            [ShareAudience.Public] = "bg-warning text-dark",
-            [ShareAudience.Link] = "bg-warning text-dark",
-            [ShareAudience.Domain] = "bg-warning text-dark",
-            [ShareAudience.ExternalGroup] = "bg-warning text-dark",
-            [ShareAudience.Unknown] = "bg-warning text-dark",
-            [ShareAudience.ExternalUser] = "bg-warning text-dark",
-            [ShareAudience.Member] = "bg-secondary",
-            [ShareAudience.InternalGroup] = "bg-secondary",
-            [ShareAudience.Expected] = "bg-success",
+            [SharePriority.High] = "bg-danger",
+            [SharePriority.Review] = "bg-warning",
+            [SharePriority.Lower] = "bg-success",
 
             [SyncOutcome.Ok] = "bg-success",
             [SyncOutcome.Failed] = "bg-danger",
