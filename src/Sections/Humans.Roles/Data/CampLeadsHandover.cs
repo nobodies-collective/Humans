@@ -108,7 +108,7 @@ internal static class CampLeadsHandover
             new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix"),
             new MigrationStep("Roles", "20261217123908_AddRoleGoogleGroup"),
             new MigrationStep("Camps", "20261223125756_RequireCampSeasonEventDropYear"),
-            new MigrationStep("Users", "20261206153347_DropUserProfilePictureUrl"),
+            new MigrationStep("Users", "20261227121213_DropUsersGoogleEmail"),
         ])
     {
         // Until it has run, a deleted account can still look like a live one here.
