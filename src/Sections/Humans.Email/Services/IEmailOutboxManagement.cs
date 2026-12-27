@@ -10,6 +10,10 @@ internal interface IEmailOutboxManagement : IApplicationService
     /// Newest first. <see cref="EmailOutboxMessageDto.HtmlBody"/> is null when the caller is neither the member
     /// nor an Admin, and for mail that went to an address the account has not confirmed.
     /// </summary>
+    /// <param name="userId">Whose mail.</param>
+    /// <param name="callerIsAdmin">Email sits below Auth and cannot check this itself. Pass true only after checking the
+    /// signed-in person's Admin role: it opens somebody else's private mail.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
     Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
         Guid userId, bool callerIsAdmin, CancellationToken cancellationToken = default);
 

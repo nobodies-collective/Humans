@@ -1,5 +1,5 @@
 using Humans.Base.Attributes;
-using Humans.Base.Constants;
+using Humans.Base.Authorization;
 using Humans.Base.Controllers;
 using Humans.Email.Services;
 using Humans.Users.Contracts;
@@ -26,7 +26,7 @@ internal sealed class MemberOutboxController(
     [HttpGet("Email/Admin/{id:guid}/Outbox")]
     public async Task<IActionResult> AdminOutbox(Guid id)
     {
-        var isAdmin = User.IsInRole(RoleNames.Admin);
+        var isAdmin = RoleChecks.IsAdmin(User);
         var messages = await outbox.GetMessagesForUserAsync(id, isAdmin);
 
         ViewBag.HumanId = id;
