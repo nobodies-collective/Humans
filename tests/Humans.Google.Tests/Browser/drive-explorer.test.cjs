@@ -30,18 +30,57 @@ function explorer(initial) {
     get('#drive-data').textContent = JSON.stringify(initial);
     const root = get('.drive-explorer');
     root.dataset.url = '/Google/ExternalSharing';
+    const location = new URL('https://example.org/Google/ExternalSharing?folder=art');
+    const entries = [{ url: location.href, state: null }];
+    let position = 0;
+    function move(delta) {
+        position += delta;
+        const { url, state } = entries[position];
+        location.href = url;
+        get('window').popstate({ state });
+    }
+    const history = {
+        get state() { return entries[position].state; },
+        replaceState(state, title, url = location.href) {
+            location.href = url;
+            entries[position] = { url: location.href, state };
+        },
+        pushState(state, title, url) {
+            entries.length = ++position;
+            this.replaceState(state, title, url);
+        },
+        back: () => move(-1),
+        forward: () => move(1)
+    };
     vm.runInNewContext(source, {
-        document: { querySelector: get }, window: get("window"), location: new URL('https://example.org/Google/ExternalSharing?folder=art'),
-        URL, URLSearchParams, history: { replaceState() {}, pushState() {}, back() { get("window").popstate({ state: null }); } },
+        document: { querySelector: get }, window: get('window'), location, URL, URLSearchParams, history,
         setTimeout: fn => timers.push(fn),
         fetch: async url => {
             requests.push(url);
             return { ok: true, json: async () => JSON.parse(JSON.stringify(replies.shift())) };
         }
     });
-    return { get, requests, timers, replies, html: () => get('.results').innerHTML,
+    return { get, requests, timers, replies, history, location, html: () => get('.results').innerHTML,
         click: (action, value = '') => root.click({ target: { closest: () => ({ dataset: { do: action, value } }) } }) };
 }
+
+test('Forward from a recipient opens the next filter and keeps its history entry', () => {
+    const internal = { ...reader, recipient: 'team@org.example', category: 'Internal', audience: 'InternalUser', priority: 'Lower' };
+    const ui = explorer(data([file('a'), file('b', [internal], 'copy'), file('c', [reader], 'copy')]));
+    ui.click('recipient', reader.recipient);
+    ui.click('filter', 'internal');
+    ui.history.back();
+    assert.match(ui.html(), /2 items · 1 drive/);
+    ui.history.forward();
+    assert.equal(ui.location.search, '?filter=internal');
+    assert.match(ui.html(), /b.pdf/);
+    assert.doesNotMatch(ui.html(), /a.pdf/);
+    ui.history.back();
+    ui.click('back');
+    assert.equal(ui.location.search, '?folder=art');
+    assert.match(ui.html(), /a.pdf/);
+    assert.deepEqual(ui.requests, []);
+});
 
 test('the tree and recipient pivot use ids, retain batches and never fetch while browsing', () => {
     const ui = explorer(data([file('a'), file('b'), file('c'), file('other', [reader], 'copy')]));

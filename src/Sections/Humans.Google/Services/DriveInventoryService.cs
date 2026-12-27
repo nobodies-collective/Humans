@@ -54,28 +54,36 @@ internal sealed record DriveInventoryReport(
     public bool Running => Started.HasValue && Finished is null;
 }
 
-internal sealed class DriveInventoryRun(ILogger<DriveInventoryRun> logger)
+internal sealed class DriveInventoryRun(IClock clock, ILogger<DriveInventoryRun> logger)
     : TrackedCache<string, DriveInventoryReport>("Google.DriveInventory", warmOnStartup: false, logger)
 {
     private readonly Lock _gate = new();
 
-    private DriveInventoryReport Current => TryGet(DriveInventoryService.JobId, out var report) ? report : new();
-
-    public DriveInventoryReport Read(Instant now)
+    public DriveInventoryReport Read()
     {
-        var report = Current;
-        // Cron records the run before calling us. A failure there never enters ScanAsync.
-        return report.Running && report.Progress is null && now - report.Started > Duration.FromMinutes(1)
-            ? report with { Finished = now, Error = "Scan did not start. Check Cron, then retry." }
-            : report;
+        lock (_gate) return CurrentAt(clock.GetCurrentInstant());
     }
 
-    public DriveInventoryReport? TryQueue(Instant now)
+    // Cron may stall before entering ScanAsync. Expire the request under the same lock as its claim.
+    private DriveInventoryReport CurrentAt(Instant now)
+    {
+        if (!TryGet(DriveInventoryService.JobId, out var report)) return new();
+        if (report.Running && report.Progress is null && now - report.Started > Duration.FromMinutes(1))
+        {
+            report = report with { Finished = now, Error = "Scan did not start. Check Cron, then retry." };
+            Publish(report);
+        }
+        return report;
+    }
+
+    public DriveInventoryReport? TryQueue()
     {
         lock (_gate)
         {
-            if (Read(now).Running) return null;
-            var pending = new DriveInventoryReport(now, Inventory: Current.Inventory);
+            var now = clock.GetCurrentInstant();
+            var current = CurrentAt(now);
+            if (current.Running) return null;
+            var pending = new DriveInventoryReport(now, Inventory: current.Inventory);
             Publish(pending);
             return pending;
         }
@@ -86,7 +94,7 @@ internal sealed class DriveInventoryRun(ILogger<DriveInventoryRun> logger)
         lock (_gate)
         {
             // A retry replaces the pending report. A delayed callback belongs only to its own request.
-            if (!ReferenceEquals(Current, pending)) return false;
+            if (!ReferenceEquals(CurrentAt(clock.GetCurrentInstant()), pending)) return false;
             Publish(pending with { Progress = "shared drives" });
             return true;
         }
@@ -117,13 +125,13 @@ internal sealed class DriveInventoryService(
         await caller.RequireAdminAsync();
         if (!drive.IsConfigured || string.IsNullOrWhiteSpace(_domain))
             return new(Error: "Check the Google Workspace domain and service account in Configuration.");
-        return run.Read(clock.GetCurrentInstant());
+        return run.Read();
     }
 
     public async Task StartAsync()
     {
         var admin = await caller.RequireAdminAsync();
-        if (!drive.IsConfigured || string.IsNullOrWhiteSpace(_domain) || run.TryQueue(clock.GetCurrentInstant()) is not { } pending)
+        if (!drive.IsConfigured || string.IsNullOrWhiteSpace(_domain) || run.TryQueue() is not { } pending)
             return;
 
         try

@@ -36,6 +36,7 @@
     const expanded = new Set();
     const batches = new Set();
     let all, drives, snapshot, previous;
+    let nextEntry = 0;
     const params = new URLSearchParams(location.search);
     let view = {
         folder: params.get('folder') || '', filter: params.get('filter') || '', people: params.get('by') === 'recipient',
@@ -317,7 +318,7 @@
     }
 
     function showRecipient(key) {
-        previous ??= { ...view, scroll: results.scrollTop };
+        previous ??= { ...view, scroll: results.scrollTop, entry: history.state.returnTo };
         view = { folder: '', filter: '', people: true, peopleOpen: new Set([key]), recipient: key, query: '', detail: '' };
         draw();
     }
@@ -351,8 +352,13 @@
             case 'filter': select('', value); break;
             case 'clear': select(view.folder, ''); break;
             case 'recipient':
-                // History may survive a tab closing. Only store a position in this particular scan.
-                if (!previous) history.pushState({ scan: snapshot.status.version, index: all.findIndex(s => s.key === value) }, '', location.href);
+                if (!previous) {
+                    // The same folder URL can occur on both sides of a recipient. Keep addresses out of history.
+                    const entry = ++nextEntry;
+                    history.replaceState({ entry }, '', location.href);
+                    const index = all.findIndex(s => s.key === value);
+                    history.pushState({ scan: snapshot.status.version, index, returnTo: entry }, '', location.href);
+                }
                 showRecipient(value);
                 return;
             case 'back': history.back(); return;
@@ -363,7 +369,7 @@
 
     window.addEventListener('popstate', event => {
         if (!snapshot) return;
-        if (previous) {
+        if (previous && event.state?.entry === previous.entry) {
             view = previous;
             previous = null;
             if (!nodes.has(view.folder)) view.folder = '';

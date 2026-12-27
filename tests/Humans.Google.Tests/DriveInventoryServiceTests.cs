@@ -25,12 +25,13 @@ public sealed class DriveInventoryServiceTests
     private readonly IWorkspaceIdentityManagement _identities = Substitute.For<IWorkspaceIdentityManagement>();
     private readonly ICronRunNow _cron = Substitute.For<ICronRunNow>();
     private readonly Queue<Func<DriveInventoryService, CancellationToken, Task>> _callbacks = new();
-    private readonly DriveInventoryRun _run = new(NullLogger<DriveInventoryRun>.Instance);
+    private readonly DriveInventoryRun _run;
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 12, 1, 0, 0));
     private readonly FakeCurrentUserContext _caller = new FakeCurrentUserContext().AsUser(Guid.NewGuid());
 
     public DriveInventoryServiceTests()
     {
+        _run = new DriveInventoryRun(_clock, NullLogger<DriveInventoryRun>.Instance);
         _cron.Run(DriveInventoryService.JobId, Arg.Do<Func<DriveInventoryService, CancellationToken, Task>>(_callbacks.Enqueue));
         _drive.IsConfigured.Returns(true);
         _account.GetServiceAccountEmailAsync().Returns("ours@project.iam.gserviceaccount.com");
@@ -212,6 +213,38 @@ public sealed class DriveInventoryServiceTests
     }
 
     [HumansFact]
+    public async Task StartAsync_ExpiredCallback_PreservesReportedTimeout()
+    {
+        var previous = await ScanAsync();
+        var service = Service();
+        await service.StartAsync();
+        _clock.Advance(Duration.FromMinutes(2));
+        var expired = await service.GetReportAsync();
+        expired.Error.Should().Contain("did not start");
+
+        _clock.Advance(Duration.FromSeconds(1));
+        await RunNextAsync();
+
+        var result = await service.GetReportAsync();
+        result.Error.Should().Be(expired.Error);
+        result.Finished.Should().Be(expired.Finished);
+        result.Inventory.Should().BeSameAs(previous);
+        await _drive.Received(1).ListDrivesAsync(default);
+    }
+
+    [HumansFact]
+    public async Task StartAsync_LateCallbackWithoutPolling_RejectsExpiredRequest()
+    {
+        var service = Service();
+        await service.StartAsync();
+        _clock.Advance(Duration.FromSeconds(61));
+        await RunNextAsync();
+
+        (await service.GetReportAsync()).Error.Should().Contain("did not start");
+        await _drive.DidNotReceive().ListDrivesAsync(default);
+    }
+
+    [HumansFact]
     public async Task StartAsync_DelayedCallback_CannotClaimRetry()
     {
         var service = Service();
@@ -251,7 +284,7 @@ public sealed class DriveInventoryServiceTests
         (await Service().GetReportAsync()).Inventory.Should().BeSameAs(previous);
         _drive.ListItemsAsync("root", default).Returns(_ =>
         {
-            var progress = _run.Read(_clock.GetCurrentInstant());
+            var progress = _run.Read();
             progress.Running.Should().BeTrue();
             progress.Progress.Should().Contain("1 of 1");
             progress.Inventory.Should().BeSameAs(previous);
