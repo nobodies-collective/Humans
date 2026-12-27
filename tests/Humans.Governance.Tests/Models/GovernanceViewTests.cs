@@ -109,7 +109,7 @@ public sealed class GovernanceViewTests
         using var culture = new CultureScope("en");
         var at = Instant.FromUtc(2026, 1, 1, 12, 0);
         var vote = new AssemblyVoteDetail(Guid.NewGuid(), "Secretary", "Official text", "en", false, null,
-            AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Open, at, at, null,
+            AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Open, at, null,
             false, false, false, [new("ana", "Ana", 0), new("ben", "Ben", 1), new("cat", "Cat", 2)], null,
             new AssemblyVoteParticipation(3, 0, 0, 0, 0, 0, null));
         var ballot = new AssemblyVoteDetailViewModel
