@@ -246,7 +246,8 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
 
     public Task<IReadOnlyList<Guid>> GetPendingRegistrationsAsync(Guid userId, CancellationToken ct = default) =>
         RunAsync<IReadOnlyList<Guid>>(async ctx => await ctx.Camps.AsNoTracking()
-            .Where(c => c.CreatedByUserId == userId && c.Seasons.All(s => s.Status == CampSeasonStatus.Pending))
+            .Where(c => c.CreatedByUserId == userId && c.Seasons.All(s => s.Status == CampSeasonStatus.Pending
+                && s.Members.Any(m => m.UserId == userId && m.Status == CampMemberStatus.Active)))
             .Select(c => c.Id)
             .ToListAsync(ct), ct);
 

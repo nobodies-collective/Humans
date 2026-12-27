@@ -7,7 +7,6 @@ using System.Text.Json;
 using Humans.Notifications.Contracts;
 using AwesomeAssertions;
 using Humans.Settings.Contracts;
-using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Base.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +44,7 @@ public sealed class CampServiceTests : CampsTestHarness
         foreach (var id in new[] { source, live, other })
             _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(
                 UserInfo.Create(new User { Id = id == source ? live : id, PreferredLanguage = "es" }, [], [], null));
-        var notices = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
+        var notices = new CampService(repo, AuditLog, _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
@@ -70,7 +69,6 @@ public sealed class CampServiceTests : CampsTestHarness
     private readonly ISettingsService _settingsService;
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
-    private ISystemTeamSync _systemTeamSync => TeamSync;
 
     public CampServiceTests()
         : base(Instant.FromUtc(2026, 3, 13, 12, 0))
@@ -95,7 +93,6 @@ public sealed class CampServiceTests : CampsTestHarness
         _service = new CampService(
             repo,
             AuditLog,
-            _systemTeamSync,
             _fileStorage,
             Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo),
@@ -323,6 +320,23 @@ public sealed class CampServiceTests : CampsTestHarness
 
         (await cached.ListManagedAsync(lead)).Should().Equal(camp.Id);
         (await cached.ListManagedAsync(other)).Should().Equal(camp.Id);
+        (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task ListManagedAsync_RegistrantRemovedFromPendingCamp_ManagesNothing()
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+        await Roles.RemoveAsync(CampOwner.Of(camp.Id), camp.CreatedByUserId);
+        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        var cached = CacheOver(_service);
+        (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().Equal(camp.Id);
+
+        var member = await CampsDb.CampMembers.SingleAsync(m => m.UserId == camp.CreatedByUserId);
+        member.Status = CampMemberStatus.Removed;
+        await CampsDb.SaveChangesAsync();
+
         (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().BeEmpty();
     }
 
@@ -2099,7 +2113,7 @@ public sealed class CampServiceTests : CampsTestHarness
         });
         var roles = new CampRoleService(repo, LeadsOver(repo), access, CampCaller, _userService,
             AuditLog, Notifier, Options.Create(new GoogleWorkspaceOptions()), Clock, NullLogger<CampRoleService>.Instance);
-        return new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
+        return new CampService(repo, AuditLog, _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => roles), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
@@ -2258,7 +2272,7 @@ public sealed class CampServiceTests : CampsTestHarness
             await seed.SaveChangesAsync();
         }
         var repo = new CampRepository(factory);
-        var service = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
+        var service = new CampService(repo, AuditLog, _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
@@ -2710,7 +2724,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var repo = Substitute.For<ICampRepository>();
         repo.ReorderImagesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("Save failed")));
-        var gallery = new CampService(repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
+        var gallery = new CampService(repo, AuditLog, _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService, CampCaller, Clock,
             NullLogger<CampService>.Instance);
@@ -2778,7 +2792,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         }
         interceptor.Armed = failureStage is "before" or "after" or "verification";
-        var service = new CampService(repository, AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
+        var service = new CampService(repository, AuditLog, storage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repository), new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService,
             CampCaller, Clock, NullLogger<CampService>.Instance);
@@ -2849,7 +2863,7 @@ public sealed class CampServiceTests : CampsTestHarness
             if (storageFails) throw new IOException("Storage unavailable");
         });
         var service = new CampService(
-            new CampRepository(CampsDbFactory), AuditLog, Substitute.For<ISystemTeamSync>(), storage, Notifier,
+            new CampRepository(CampsDbFactory), AuditLog, storage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(new CampRepository(CampsDbFactory)),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService,
@@ -2920,7 +2934,7 @@ public sealed class CampServiceTests : CampsTestHarness
                 ? Task.FromException<CampImage?>(new IOException("Cannot verify metadata"))
                 : Task.FromResult(committed));
         var service = new CampService(
-            repo, AuditLog, Substitute.For<ISystemTeamSync>(), _fileStorage, Notifier,
+            repo, AuditLog, _fileStorage, Notifier,
             new Lazy<ICampRoleAssignment>(() => _campRoleService), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => [_deletionListener]),
             _userService, Substitute.For<ITicketService>(), _settingsService,

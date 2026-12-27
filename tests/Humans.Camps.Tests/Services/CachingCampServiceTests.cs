@@ -50,7 +50,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         _settingsService.GetActiveEventSettings().Returns(BurnFixtures.Burn() with { Id = EventIdFor(2026) });
         var repo = new CampRepository(CampsDbFactory);
         var inner = new CampService(
-            repo, AuditLog, Substitute.For<Humans.Teams.Contracts.ISystemTeamSync>(),
+            repo, AuditLog,
             new InMemoryFileStorage(), Notifier,
             new Lazy<ICampRoleAssignment>(() => Substitute.For<ICampRoleAssignment>()), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),

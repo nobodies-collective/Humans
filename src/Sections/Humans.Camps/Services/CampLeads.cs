@@ -28,8 +28,8 @@ internal sealed class CampLeads(
         repo.GetSeasonLeadsAsync(ct);
 
     /// <summary>
-    /// The camps whose lead role this person may fill: those they lead, and one they registered that is still waiting
-    /// for approval and has no lead, so that registering it can make them its first.
+    /// The camps whose lead role this person may fill: those they lead, and one they registered and are still in that is
+    /// waiting for approval and has no lead, so that registering it can make them its first.
     /// </summary>
     public async Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default)
     {

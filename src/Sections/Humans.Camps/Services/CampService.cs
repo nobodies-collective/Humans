@@ -8,7 +8,6 @@ using NodaTime;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
-using Humans.Teams.Contracts;
 using System.Transactions;
 using System.Resources;
 
@@ -17,7 +16,6 @@ namespace Humans.Camps.Services;
 internal sealed class CampService(
     ICampRepository repo,
     IAuditLogService auditLog,
-    ISystemTeamSync systemTeamSync,
     IFileStorage fileStorage,
     INotificationEmitter notificationEmitter,
     Lazy<ICampRoleAssignment> campRoleService,
@@ -35,8 +33,6 @@ internal sealed class CampService(
     private readonly IClock _clock = clock;
 
     private readonly IUserService _userService = userService;
-
-    private readonly ISystemTeamSync _systemTeamSync = systemTeamSync;
 
     private readonly IAuditLogService _auditLog = auditLog;
 
