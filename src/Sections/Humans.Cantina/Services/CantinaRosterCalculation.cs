@@ -95,6 +95,7 @@ internal static class CantinaRosterCalculation
                 ArrivesOn: arrivesOnByUser.GetValueOrDefault(id, daysList.Min()),
                 NoShift: [.. weekDays.Where(day => !daysList.Contains(day))],
                 DietaryPreference: profile?.DietaryPreference,
+                DietaryPreferenceOtherText: profile?.DietaryPreferenceOtherText,
                 Allergies: profile?.Allergies ?? [],
                 AllergyOtherText: profile?.AllergyOtherText,
                 Intolerances: profile?.Intolerances ?? [],
@@ -122,14 +123,11 @@ internal static class CantinaRosterCalculation
         var answered = 0;
         foreach (var profile in uniqueProfiles)
         {
-            if (string.IsNullOrEmpty(profile.DietaryPreference))
+            if (!profile.HasPreference)
                 continue;
 
             answered++;
-            // An unknown value counts as answered but matches no bucket, so the counts sum to less than
-            // totalUniqueOnSite. Which bucket it belongs in is undecided: nobodies-collective/Humans#1113.
-            if (dict.ContainsKey(profile.DietaryPreference))
-                dict[profile.DietaryPreference]++;
+            dict[profile.DietaryPreference!]++;
         }
 
         dict[UnansweredKey] = totalUniqueOnSite - answered;

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Humans.DemoData.Budget;
+using Humans.DemoData.Cantina;
 using Humans.DemoData.Events;
 using Humans.DemoData.Host;
 using Humans.DemoData.Legal;
@@ -27,6 +28,7 @@ internal static class Story
         .. EventScenes.All,
         .. TeamScenes.All,
         .. ShiftScenes.All,
+        .. CantinaScenes.All,
         .. TicketScenes.All,
         .. BudgetScenes.All,
     ];

@@ -405,6 +405,28 @@ public class CantinaRosterServiceTests
     }
 
     [HumansFact]
+    public async Task GetWeeklyRoster_StoredPreference_BreakdownSumsToHeadcount()
+    {
+        _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
+        var other = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        SetupDay(WeekStartOffset, other, unknown);
+        var otherHuman = Human(other, "Ava", "Other");
+        SetupHumans(
+            otherHuman with { Diet = otherHuman.Diet! with { DietaryPreferenceOtherText = " Raw food " } },
+            Human(unknown, "Beth", "Flexitarian"));
+
+        var result = await _service.GetWeeklyRosterAsync(WeekStartOffset);
+
+        result.DietaryBreakdown["Other"].Should().Be(1);
+        result.DietaryBreakdown["Unanswered"].Should().Be(1);
+        result.DietaryBreakdown.Values.Sum().Should().Be(result.TotalUniqueOnSite);
+        result.UnansweredCount.Should().Be(1);
+        result.Days[0].UnansweredOnDay.Should().Be(1);
+        result.DietaryOtherEntries.Should().Equal("Raw food");
+    }
+
+    [HumansFact]
     public async Task GetWeeklyRoster_MixedCohort_RollsUpUniqueAcrossWeek()
     {
         var es = ActiveEvent();

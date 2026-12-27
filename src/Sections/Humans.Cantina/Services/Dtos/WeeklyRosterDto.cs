@@ -7,8 +7,8 @@ namespace Humans.Cantina.Services.Dtos;
 /// </summary>
 /// <remarks>
 /// <paramref name="WeekStartOffset"/> can be negative (build weeks). Dates and <paramref name="EventName"/> are null with
-/// no active event. <paramref name="DietaryBreakdown"/> always has the four preferences plus "Unanswered".
-/// <paramref name="AllergyOtherEntries"/> are deduplicated by trimmed text. <paramref name="People"/> is unsorted (the
+/// no active event. <paramref name="DietaryBreakdown"/> always has every preference plus "Unanswered".
+/// The "Other" entries are deduplicated by trimmed text. <paramref name="People"/> is unsorted (the
 /// CSV sorts; the page renders none). <paramref name="EventTodayDate"/> comes from the service, not view-side UTC, so a
 /// Madrid coordinator late in the evening doesn't see tomorrow highlighted.
 /// </remarks>
@@ -20,6 +20,7 @@ internal sealed record WeeklyRosterDto(
     int TotalUniqueOnSite,
     int UnansweredCount,
     IReadOnlyDictionary<string, int> DietaryBreakdown,
+    IReadOnlyList<string> DietaryOtherEntries,
     IReadOnlyList<RollupItemDto> AllergyRollup,
     IReadOnlyList<string> AllergyOtherEntries,
     IReadOnlyList<RollupItemDto> IntoleranceRollup,

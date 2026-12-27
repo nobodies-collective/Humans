@@ -1,4 +1,5 @@
 using Humans.Base.Interfaces;
+using Humans.Cantina.Domain;
 
 namespace Humans.Cantina.Contracts;
 
@@ -22,7 +23,10 @@ public sealed record DietaryProfileInfo(
     string? AllergyOtherText,
     IReadOnlyList<string> Intolerances,
     string? IntoleranceOtherText,
-    bool DeclinedToAnswer = false)
+    bool DeclinedToAnswer = false,
+    string? DietaryPreferenceOtherText = null)
 {
-    public bool HasPreference => !string.IsNullOrEmpty(DietaryPreference);
+    /// <summary>A stored value outside the offered options is unanswered.</summary>
+    public bool HasPreference =>
+        DietaryPreference is { } preference && DietaryOptions.DietaryPreferences.Contains(preference, StringComparer.Ordinal);
 }

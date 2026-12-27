@@ -24,6 +24,7 @@ public sealed class CantinaCsvWritersTests
             ArrivesOn: WeekStart,
             NoShift: [],
             DietaryPreference: "Omnivore",
+            DietaryPreferenceOtherText: null,
             Allergies: allergies ?? [],
             AllergyOtherText: allergyOther,
             Intolerances: [],
@@ -38,6 +39,7 @@ public sealed class CantinaCsvWritersTests
             TotalUniqueOnSite: people.Length,
             UnansweredCount: 0,
             DietaryBreakdown: new Dictionary<string, int>(StringComparer.Ordinal),
+            DietaryOtherEntries: [],
             AllergyRollup: [],
             AllergyOtherEntries: [],
             IntoleranceRollup: [],
@@ -64,7 +66,7 @@ public sealed class CantinaCsvWritersTests
         lines[1].Should().Be("Date,On site,Unanswered");
         lines[2].Should().Be("2026-07-07,1,0");
         lines[3].Should().BeEmpty();
-        lines[4].Should().Be("Name,ArrivesOn,NoShift,Dietary,Allergies,AllergyOther,Intolerances,IntoleranceOther");
+        lines[4].Should().Be("Name,ArrivesOn,NoShift,Dietary,DietaryOther,Allergies,AllergyOther,Intolerances,IntoleranceOther");
         lines[5].Should().StartWith("Ana,2026-07-07");
     }
 
@@ -101,6 +103,7 @@ public sealed class CantinaCsvWritersTests
             ArrivesOn: arrivalDay,
             NoShift: noShiftDays,
             DietaryPreference: "Vegan",
+            DietaryPreferenceOtherText: null,
             Allergies: [],
             AllergyOtherText: null,
             Intolerances: [],
@@ -114,6 +117,7 @@ public sealed class CantinaCsvWritersTests
             TotalUniqueOnSite: 1,
             UnansweredCount: 0,
             DietaryBreakdown: new Dictionary<string, int>(StringComparer.Ordinal),
+            DietaryOtherEntries: [],
             AllergyRollup: [],
             AllergyOtherEntries: [],
             IntoleranceRollup: [],
@@ -142,7 +146,7 @@ public sealed class CantinaCsvWritersTests
             People:
             [
                 new DailyPersonRowDto(
-                    Guid.NewGuid(), "+Ana", "Vegan",
+                    Guid.NewGuid(), "+Ana", "Vegan", null,
                     new HashSet<string>(StringComparer.Ordinal), null,
                     new HashSet<string>(StringComparer.Ordinal), null),
             ]);
@@ -173,11 +177,11 @@ public sealed class CantinaCsvWritersTests
             People:
             [
                 new DailyPersonRowDto(
-                    Guid.NewGuid(), "Ana", "Vegan",
+                    Guid.NewGuid(), "Ana", "Vegan", null,
                     new HashSet<string>(["Peanut", "Other"], StringComparer.Ordinal), "kiwi",
                     new HashSet<string>(["Lactose"], StringComparer.Ordinal), null),
                 new DailyPersonRowDto(
-                    Guid.NewGuid(), "Bea", "Omnivore",
+                    Guid.NewGuid(), "Bea", "Other", "raw food only",
                     new HashSet<string>(["Peanut"], StringComparer.Ordinal), null,
                     new HashSet<string>(["Other"], StringComparer.Ordinal), "spices"),
             ]);
@@ -190,7 +194,9 @@ public sealed class CantinaCsvWritersTests
         var totals = lines[^1].Split(',');
 
         totals[Array.IndexOf(headers, "Vegan")].Should().Be("1");
-        totals[Array.IndexOf(headers, "Omnivore")].Should().Be("1");
+        totals[Array.IndexOf(headers, "Other diet")].Should().Be("1");
+        totals[Array.IndexOf(headers, "Other diet text")].Should().Be("\u2014");
+        lines[^2].Should().Contain("raw food only");
         totals[Array.IndexOf(headers, "Peanut")].Should().Be("2");
         totals[Array.IndexOf(headers, "Other allergy")].Should().Be("1");
         totals[Array.IndexOf(headers, "Other allergy text")].Should().Be("\u2014");

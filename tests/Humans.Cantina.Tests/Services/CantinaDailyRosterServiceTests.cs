@@ -161,6 +161,20 @@ public class CantinaDailyRosterServiceTests
     }
 
     [HumansFact]
+    public async Task GetDailyRoster_UnknownPreference_CountsUnanswered()
+    {
+        _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
+        var unknown = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        SetupDay(0, unknown, other);
+        SetupHumans(Human(unknown, "Ava", "Flexitarian"), Human(other, "Beth", "Other"));
+
+        var result = await _service.GetDailyRosterAsync(dayOffset: 0);
+
+        result.UnansweredCount.Should().Be(1);
+    }
+
+    [HumansFact]
     public async Task GetDailyRoster_PopulatedDay_BuildsAggregates()
     {
         var es = ActiveEvent();
