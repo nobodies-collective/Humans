@@ -39,8 +39,6 @@ During the submission window, you can submit your own event. Give it a title (up
 
 If your event is sent back for edits or turned down, you'll get an email. You can fix it and resubmit even after the window has closed.
 
-![TODO: screenshot — event submission form with title, description, category, start time, and length fields]
-
 ### Check your submissions
 
 Your submitted events show their status: **Pending**, **Approved**, **Rejected**, **Resubmit requested**, or **Withdrawn**. You can withdraw a submission while it is pending or approved.

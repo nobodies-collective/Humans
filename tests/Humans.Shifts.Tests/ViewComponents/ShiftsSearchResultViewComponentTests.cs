@@ -35,8 +35,23 @@ public class ShiftsSearchResultViewComponentTests
         model.Name.Should().Be("Kitchen Prep");
         model.TeamId.Should().Be(teamId);
         model.TeamName.Should().Be("Cantina");
+        model.IsHidden.Should().BeFalse();
         await _shifts.Received(1).GetRotaAsync(rotaId, Arg.Any<CancellationToken>());
         await _teams.Received(1).GetTeamAsync(teamId, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Invoke_RotaHiddenFromVolunteers_SaysSo()
+    {
+        var rotaId = Guid.NewGuid();
+        _shifts.GetRotaAsync(rotaId, Arg.Any<CancellationToken>())
+            .Returns(Rota(rotaId, Guid.NewGuid(), "Kitchen Prep") with { IsVisibleToVolunteers = false });
+
+        var result = await CreateComponent().InvokeAsync(rotaId);
+
+        result.Should().BeOfType<ViewViewComponentResult>()
+            .Subject.ViewData!.Model.Should().BeOfType<ShiftsSearchResultViewModel>()
+            .Subject.IsHidden.Should().BeTrue();
     }
 
     [HumansFact]

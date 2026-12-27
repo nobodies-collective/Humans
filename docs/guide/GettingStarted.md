@@ -37,8 +37,6 @@ After you complete the names on your profile and sign the required documents, th
 
 If an Admin has provisioned a `@nobodies.team` Google Workspace account for you, you also get a credentials email at your personal address with a temporary password and a 2FA setup prompt. That address then becomes your Google service email for every team you join. Teams with linked Google Groups or [Shared Drive](Glossary.md#shared-drive) folders grant you access on the next sync. See [Your `@nobodies.team` email](EmailAccount.md) for how the mailbox works and how to use your team's group address, and [Two-step verification (2FA)](TwoStepVerification.md) for that required sign-in step. [Email](Email.md) and [Google](Google.md) cover the fuller reference and the sync mechanics underneath.
 
-![TODO: screenshot — profile page right after auto-approval to Volunteer, with the Volunteers system team visible on the profile card and the Home dashboard checklist fully ticked]
-
 ## Where to go next
 
 ### If you're a Volunteer

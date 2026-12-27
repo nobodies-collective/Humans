@@ -81,7 +81,13 @@ internal static class PeopleScenes
             var browser = await world.BrowseAsync(world.Cast[NamedPeople.ConsentAdmin]);
             await browser.SubmitAsync($"/Consent/ReviewQueue/{world.Cast[NamedPeople.Flagged].Id}", "form[action$='/Flag']",
                 ("notes", "Asked for the name on their ID. Waiting for an answer."));
+            await browser.SubmitAsync($"/Consent/ReviewQueue/{world.Cast[NamedPeople.Flagged].Id}", "form[action*='/LegalNames/AskForFix/']");
         }),
+        new(-91, "Somebody got married and has a new name", world => AskForNameAsync(world, "person-133", Of("person-133").First, $"{Of("person-133").Last}-Okafor")),
+        new(-90, "The new name is approved", world => AnswerNameAsync(world, "Approve")),
+        new(-88, "Somebody wants their burner name on paper", world => AskForNameAsync(world, "power-lead", "Amp", "De Santis")),
+        new(-87, "A burner name is not a legal name", world => AnswerNameAsync(world, "Decline")),
+        new(-71, "Somebody asks for their full family name", world => AskForNameAsync(world, "ohana-lead", "Beatriz", "Lobo Antunes Pires")),
         new(-105, "Somebody is suspended", async world =>
         {
             var browser = await world.BrowseAsync(world.Cast[NamedPeople.ConsentAdmin]);
@@ -177,6 +183,19 @@ internal static class PeopleScenes
             .Where(p => p.Role is not NamedPeople.Flagged && p.Standing is Standing.Active or Standing.OldVersion)
             .Select(p => world.Cast.Find(p.Role)?.Id).OfType<Guid>()]);
     });
+
+    private static async Task AskForNameAsync(World world, string role, string first, string last)
+    {
+        var browser = await world.BrowseAsync(world.Cast[role]);
+        await browser.SubmitAsync("/Profile/Me/LegalName", "form[action$='/Me/LegalName']", ("FirstName", first), ("LastName", last));
+    }
+
+    /// <summary>For the only request that waits.</summary>
+    private static async Task AnswerNameAsync(World world, string answer)
+    {
+        var browser = await world.BrowseAsync(world.Cast[NamedPeople.ConsentAdmin]);
+        await browser.SubmitAsync("/Users/Admin/LegalNames", $"form[action$='/{answer}']");
+    }
 
     private static Task LeaveAsync(World world, string role) => world.AsAsync(world.Cast[role], async services =>
     {

@@ -7,11 +7,13 @@ namespace Humans.Users.Services;
 internal sealed class ProfileEditorService(
     IUserManagement userService,
     IContactFieldService contactFieldService,
+    LegalNameService legalNames,
     ILogger<ProfileEditorService> logger) : IProfileEditorService
 {
     /// <summary>Refusal key for a CV payload with no entries and no "no prior experience" tick.</summary>
     internal const string BurnerCvRequiredErrorKey = "Users_Profile_BurnerCVRequired";
     internal const string InvalidLocationErrorKey = "Users_Profile_InvalidLocation";
+    internal const string LegalNameLockedErrorKey = "Users_LegalName_LockedError";
 
     private const int MaxProfilePictureUploadBytes = 20 * 1024 * 1024;
     private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -69,11 +71,11 @@ internal sealed class ProfileEditorService(
         }
         userId = person.Id;
 
-        // Only a new name is judged: someone who already has an initial can still save the rest of the profile.
-        if (IsNewNameTooShort(request.FirstName, person.FirstName))
-            return Refuse(new(false, LegalNameRule.TooShortErrorKey, nameof(request.FirstName), "Users_Profile_LegalFirstNames"));
-        if (IsNewNameTooShort(request.LastName, person.LastName))
-            return Refuse(new(false, LegalNameRule.TooShortErrorKey, nameof(request.LastName), "Users_Profile_LegalLastNames"));
+        if (!LegalNameService.IsName(person, request.FirstName, request.LastName) && await legalNames.IsLockedAsync(person, ct))
+            return Refuse(new(false, ErrorKey: LegalNameLockedErrorKey));
+
+        if (LegalNameService.CheckLength(person, request.FirstName, request.LastName) is { } tooShort)
+            return Refuse(tooShort);
 
         var picture = PreparePicture(request);
         if (picture.ErrorKey is { } pictureError)
@@ -109,9 +111,6 @@ internal sealed class ProfileEditorService(
             return result;
         }
     }
-
-    private static bool IsNewNameTooShort(string? name, string? stored) =>
-        !string.Equals(name?.Trim(), stored?.Trim(), StringComparison.Ordinal) && LegalNameRule.IsTooShort(name);
 
     // Enforced server-side regardless of caller.
     private static string? ValidateSaveRequest(ProfileSaveRequest request)
