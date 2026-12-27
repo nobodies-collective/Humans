@@ -51,13 +51,16 @@
         return fetch(url, init);
     }
 
-    // Loads the pinned Chart.js once and resolves to window.Chart.
+    // Loads Chart.js once and resolves to window.Chart.
     function loadChartJs() {
         if (window.Chart) return Promise.resolve(window.Chart);
         if (!chartPromise) {
             chartPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = '/lib/chart.js/4.6.3/chart.umd.min.js';
+                // The import map only covers import(), so a classic script looks its version folder up.
+                var folders = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports;
+                script.src = '/lib/chart.js/chart.umd.min.js'
+                    .replace(/^\/lib\/[^/]+\//, function (folder) { return folders[folder]; });
                 script.onload = function () { resolve(window.Chart); };
                 script.onerror = function () {
                     chartPromise = null;
