@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Humans.Base.Interfaces;
 using Humans.Events.Contracts;
+using Humans.Events.Services;
 using Humans.Events.ViewComponents;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
@@ -33,7 +33,7 @@ public sealed class SearchContributorTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Category_IsEnabledOnlyWithTheEventsFeatureFlag(bool eventsEnabled) =>
+    public void Category_IsEnabledOnlyWhileEventsIsOpen(bool eventsEnabled) =>
         Category().IsEnabled!(Services(eventsEnabled)).Should().Be(eventsEnabled);
 
     [HumansTheory]
@@ -56,13 +56,9 @@ public sealed class SearchContributorTests
     {
         var localizer = Substitute.For<IStringLocalizer<EventsResource>>();
         localizer["Events_Search_Category"].Returns(new LocalizedString("Events_Search_Category", "Events"));
-        IConfiguration configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["Features:Events"] = eventsEnabled ? "true" : "false",
-            })
-            .Build();
-        return new ServiceCollection().AddSingleton(_events).AddSingleton(localizer).AddSingleton(configuration)
+        var eventsSwitch = Substitute.For<IEventsSwitch>();
+        eventsSwitch.IsOpen().Returns(eventsEnabled);
+        return new ServiceCollection().AddSingleton(_events).AddSingleton(localizer).AddSingleton(eventsSwitch)
             .BuildServiceProvider();
     }
 }

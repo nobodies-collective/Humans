@@ -23,6 +23,7 @@ using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Notifications.Contracts;
 using Humans.Users.Contracts;
+using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -77,7 +78,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         var mcp = await schemes.GetSchemeAsync(McpAuthenticationDefaults.AuthenticationScheme);
 
         mcp.Should().NotBeNull();
-        mcp!.DisplayName.Should().BeNullOrEmpty("Identity offers every named scheme as an external login");
+        mcp.DisplayName.Should().BeNullOrEmpty("Identity offers every named scheme as an external login");
     }
 
     [HumansFact]
@@ -817,6 +818,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         public static string Lookup(string id) => id;
     }
 
+    [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
     private sealed record EchoRow(string Text, int Length);
 
     [McpServerToolType]

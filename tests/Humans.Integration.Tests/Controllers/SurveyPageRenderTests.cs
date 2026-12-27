@@ -1,5 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
+using Humans.Base.Helpers;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Surveys.Data;
 using Humans.Surveys.Domain;
@@ -138,7 +139,7 @@ public class SurveyPageRenderTests(HumansTestDatabase database) : IntegrationTes
 
         html.Should().Contain("name=\"Intro[en]\"");
         html.Should().Contain("name=\"InvitationEmailMessage[en]\"");
-        html.Should().Contain("/lib/easymde/2.21.0/easymde.min.js");
+        html.Should().Contain(FrontEndLibraries.Url("/lib/easymde/easymde.min.js"));
         html.Should().Contain("new EasyMDE");
         html.Should().Contain("data-humans-markdown-editor=\"true\"");
         html.Should().Contain("window.HumansMarkdownEditor");

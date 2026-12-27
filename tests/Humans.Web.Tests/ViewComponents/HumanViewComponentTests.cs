@@ -66,7 +66,6 @@ public class HumanViewComponentTests
     public async Task Invoke_CustomPicture_ResolvesRealRoutes()
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
         var info = UserInfoFactory.Create(
             user: new User
             {
@@ -79,7 +78,6 @@ public class HumanViewComponentTests
             externalLogins: [],
             profile: new Profile
             {
-                Id = profileId,
                 UserId = userId,
                 ProfilePictureContentType = "image/jpeg",
                 CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),

@@ -83,7 +83,7 @@
     <value>Ets un/a Col·laborador/a aprovat/da de Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Benvingut/da! Ara ets Associat/da de Nobodies Collective.</value>
+    <value>Benvingut/da. Ara ets Associat/da de Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Categoria</value>
@@ -125,7 +125,7 @@
     <value>Meta-voluntaris i líders d'equip</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Membres compromesos a llarg termini</value>
+    <value>Humans amb un compromís a llarg termini amb la comunitat</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>La junta directiva revisa les sol·licituds en funció de la implicació comunitària i l'alineació amb la missió del col·lectiu.</value>
@@ -622,12 +622,12 @@
     <value>Informació addicional (opcional)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Benvingut/da a l'associació!</value>
+    <value>Et donem la benvinguda a l'associació</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;La teva sol·licitud ha estat aprovada!&lt;/h2&gt;
+    <value>&lt;h2&gt;La teva sol·licitud ha estat aprovada&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Ens complau informar-te que la teva sol·licitud de {1} ha estat aprovada. Benvingut/da a l'associació!&lt;/p&gt;
+&lt;p&gt;Ens complau informar-te que la teva sol·licitud de {1} ha estat aprovada. Et donem la benvinguda a l'associació.&lt;/p&gt;
 &lt;p&gt;Ara pots accedir al teu perfil i explorar equips:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Veure el teu perfil&lt;/a&gt;&lt;/li&gt;
@@ -635,7 +635,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisar documents legals&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Si tens alguna pregunta, no dubtis a contactar-nos.&lt;/p&gt;
-&lt;p&gt;Benvingut/da!&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
+&lt;p&gt;Una salutació,&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -661,7 +661,7 @@
 &lt;p&gt;Si vols continuar com a {1}, envia una sol·licitud de renovació abans que finalitzi el teu mandat.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Envia una sol·licitud de renovació&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Si no renoves, continuaràs sent un human actiu però ja no tindràs accés de categoria {1}.&lt;/p&gt;
-&lt;p&gt;Gràcies per la teva participació!&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
+&lt;p&gt;Gràcies per la teva participació,&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votació cancel·lada: {0}</value><comment>{0} = vote title</comment></data>
@@ -676,7 +676,7 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>S’ha aprovat la teva sol·licitud de {0}</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Enhorabona! S’ha aprovat la teva sol·licitud de {0}.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Enhorabona, s’ha aprovat la teva sol·licitud de {0}.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>No s’ha aprovat la teva sol·licitud de {0}</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>No s’ha aprovat la teva sol·licitud de {0}.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Mostra la sol·licitud</value></data>
@@ -1060,7 +1060,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Emet el teu vot</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>votants amb dret de vot</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renova la condició de {0}</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>membres a prop de la renovació</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans a prop de la renovació</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>La insígnia del nivell Colaborador/Asociado al costat del nom de la persona al tauler. Un càrrec a la Junta Directiva té prioritat. Les persones Volunteer sense càrrec a la Junta no tenen insígnia, de manera que aquest exemple pot quedar buit.</value>
   </data>

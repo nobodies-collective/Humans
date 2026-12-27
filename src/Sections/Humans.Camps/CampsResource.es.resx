@@ -109,7 +109,7 @@
     <value>Recomendamos encarecidamente añadir una web para tu barrio para que los visitantes puedan conocerte mejor.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>¡Este barrio necesita una foto!</value>
+    <value>Este barrio necesita una foto</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Sobre tu {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>¿Aceptáis nuevos humans?</value></data>

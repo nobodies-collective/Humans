@@ -148,7 +148,7 @@ public sealed class ServiceImageTests
         _caller.AsSystem("DemoWorldJob");
         var story = new ContainersDemoStory(_sut, TestEvents.Settings());
 
-        var interrupted = await Xunit.Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
+        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
         interrupted.Should().BeOfType<IOException>();
         await story.TellAsync(world, CancellationToken.None);
         await story.TellAsync(world, CancellationToken.None);

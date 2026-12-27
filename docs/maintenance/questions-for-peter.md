@@ -28,16 +28,16 @@ If nothing is left, say so in one line and resolve the thread.
 - Post a one-line count, then the first card. **One card per message.** Wait for the answer before the next.
 - After each answer:
   - Write the answer as a comment on the issue or PR, in Peter's words, and remove `question`. If the answer means work, ask the coordinator for a build thread; never leave it as a note.
-  - Say in one line why it had to be asked: which intention was missing. If his answer is a rule that would have answered it, add it to this session's rule list.
+  - The answer settles the problem that was asked about, and usually nothing more. Work out what it is for: a one-off for that page, a clash with an intention, or, now and then, a rule. When you can't tell, it is not a rule.
 - "Skip" or "later" leaves the card labeled and adds the comment `Skipped by Peter YYYY-MM-DD`. A card with three such comments is asked differently: should this work be dropped?
 - After the last card, post the to-dos as one short numbered list, each with what to click or look at and what each outcome leads to. They stay labeled until he says they are done.
 
 ## 3. Close
 
-- New rules from the session go where they belong: the owning section's `Docs/<Section>.md`, else the canonical doc or skill, else a `memory/` atom as the last resort ([routing order](../../memory/META.md#where-a-rule-goes)). One commit, by PR ([`no-direct-to-main`](../../memory/process/no-direct-to-main.md)). Never edit Peter's two rules files.
+- If he did set a rule, it goes where it belongs, as the intention in one plain sentence: the owning section's `Docs/<Section>.md`, else the canonical doc or skill, else a `memory/` atom as the last resort ([routing order](../../memory/META.md#where-a-rule-goes)). One commit, by PR ([`no-direct-to-main`](../../memory/process/no-direct-to-main.md)). Never edit Peter's two rules files.
 - Yesterday's thread, if it is still open, is finished: its unanswered cards are still labeled, so today's thread has them. Don't post in it.
 - Resolve the thread when every card is answered or skipped.
-- Update your row in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note). It rides the rules commit if there is one; otherwise skip it.
+- Update your row in `docs/architecture/maintenance-log.md` (Last Run, Next Due, one-line note). It rides a rule commit if there is one; otherwise skip it.
 
 ## Limits
 

@@ -177,6 +177,20 @@ internal sealed class CampService(
             "If this is being called on the inner CampService it indicates a DI registration " +
             "mistake — ICampService must resolve to the caching decorator.");
 
+    public async Task<IReadOnlyList<CampSearchHit>> SearchHiddenAsync(
+        string query, CancellationToken cancellationToken = default)
+    {
+        if (_caller.UserId is not { } viewerId
+            || !await _caller.IsCampsAdminAsync(viewerId, cancellationToken)
+            || GetActiveEventId() is not { } activeEventId)
+            return [];
+
+        return [.. (await GetCampsForEventAsync(activeEventId, cancellationToken))
+            .SelectMany(camp => camp.Seasons)
+            .Where(season => !season.IsPublic && season.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Select(season => new CampSearchHit(season.CampId, season.Name, season.Name.NameMatchScore(query)))];
+    }
+
     /// <inheritdoc />
     public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
         _repo.GetActiveLeadUserIdsAsync(cancellationToken);

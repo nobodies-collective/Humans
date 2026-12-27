@@ -41,6 +41,9 @@ internal sealed class ShiftsDemoStory(
         "teams:team:gate", "teams:team:site-operations",
     };
 
+    /// <summary>The one rota still hidden from volunteers, as shift admins find it.</summary>
+    private const string HiddenRotaSuffix = "teams:team:site-operations:Strike";
+
     public DemoStoryKey Key => StoryKey;
 
     public IReadOnlyList<DemoStoryKey> After => [TeamsDemo.StoryKey];
@@ -174,7 +177,8 @@ internal sealed class ShiftsDemoStory(
             await shiftCreation.CreateRotaAsync(new CreateRotaInput(
                 teamId, activeEvent.Id, $"{period} (demo)", ShiftPriority.Normal,
                 // Approval leaves self-signups pending for the demo's refusal examples.
-                SignupPolicy.RequireApproval, period, IsVisibleToVolunteers: true, Id: rotaId));
+                SignupPolicy.RequireApproval, period,
+                IsVisibleToVolunteers: !key.EndsWith(HiddenRotaSuffix, StringComparison.Ordinal), Id: rotaId));
             rota = await FindAsync(rotaId, ct)
                 ?? throw new InvalidOperationException($"Demo rota {key} vanished right after it was made.");
         }

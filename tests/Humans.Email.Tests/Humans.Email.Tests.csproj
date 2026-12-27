@@ -4,9 +4,7 @@
     <ProjectReference Include="..\..\src\Sections\Humans.Email\Humans.Email.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Auth\Humans.Auth.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Settings\Humans.Settings.csproj" />
-    <ProjectReference Include="..\..\src\Sections\Humans.Events\Humans.Events.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\Sections\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Users.Contracts\Humans.Users.Contracts.csproj" />
     <!--
       DeletionConfirmationLeavesNoOutboxRowTests runs the real ProcessAccountDeletionsJob
@@ -29,6 +27,10 @@
       either (NU1010 under Central Package Management).
     -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Humans.Settings.Tests\BurnFixtures.cs" Link="BurnFixtures.cs" />
   </ItemGroup>
 
 </Project>

@@ -223,7 +223,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
             .AddInterceptors(new FailSignupAcknowledgement(failure)).Options;
         await using var db = new ShiftsDbContext(options);
         var repo = new ShiftRepository(ShiftsDbFactory, db, Clock);
-        var management = Substitute.For<IShiftManagement>();
         var service = new ShiftSignupService(repo, Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(), AuditLog, Notifier, new ServiceLocatorBuilder().With(_teamService).With(_systemRoleService).Build(),
             Clock, NullLogger<ShiftSignupService>.Instance, _users, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), _permissions, _localizer);
@@ -1399,7 +1398,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     [InlineData(false)]
     public async Task Voluntell_NoManageOnTeam_IsDenied(bool signedIn)
     {
-        var (_, rota, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
+        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
         await SaveAllAsync();
         CallerHoldsAll = false;
         var actor = Guid.NewGuid();
@@ -2966,7 +2965,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         survivor.EnrolledByUserId = otherActor;
         var duplicate = ownsDuplicateSignup ? SeedSignup(source, shift.Id, SignupStatus.Pending) : null;
         await SaveAllAsync();
-        var management = Substitute.For<IShiftManagement>();
         var service = new ShiftSignupService(_repo, Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(), AuditLog, Notifier, new ServiceLocatorBuilder().Build(), Clock, NullLogger<ShiftSignupService>.Instance, _users, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), _permissions, _localizer);
         var mergedAt = TestNow + Duration.FromHours(1);

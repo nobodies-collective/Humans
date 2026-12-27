@@ -314,7 +314,7 @@
     <value>Sei iscritto — tocca per rimuoverti</value>
   </data>
   <data name="Shifts_BrowsingClosed" xml:space="preserve">
-    <value>La consultazione dei turni non è ancora aperta. Torna più tardi!</value>
+    <value>La consultazione dei turni non è ancora aperta. Torna più tardi.</value>
   </data>
   <data name="Shifts_NoActiveEvent" xml:space="preserve">
     <value>Nessun evento attivo configurato. Un amministratore deve prima configurare le impostazioni dell'evento.</value>
@@ -1263,11 +1263,11 @@
   <data name="Shifts_Search_Category" xml:space="preserve"><value>Turni</value></data>
   <data name="Shifts_NameRequiredBeforeShifts" xml:space="preserve"><value>Aggiungi prima il tuo nome — ci serve prima che tu possa iscriverti ai turni.</value></data>
   <data name="Shifts_Permission_Manage_Title" xml:space="preserve"><value>Gestire i turni</value></data>
-  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Creare e modificare le rotazioni e i turni del team, scrivere ai suoi volontari, e approvare, rifiutare e assegnare le iscrizioni.</value></data>
+  <data name="Shifts_Permission_Manage_Blurb" xml:space="preserve"><value>Creare e modificare le rotazioni e i turni del team, scrivere agli humans iscritti, e approvare, rifiutare e assegnare le iscrizioni.</value></data>
   <data name="Shifts_Work_Coverage" xml:space="preserve"><value>Trova copertura per {0}</value></data>
   <data name="Shifts_Work_Coordinator" xml:space="preserve"><value>Coordinatori del team</value></data>
   <data name="Shifts_Notification_ShiftsReadyTitle" xml:space="preserve"><value>I tuoi turni per {0} sono pronti da rivedere</value></data>
-  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Le tue rotazioni sono state copiate dall'ultima edizione e sono nascoste ai volontari. Modificale, poi usa il pulsante con l'occhio per mostrare ogni rotazione ai volontari.</value></data>
+  <data name="Shifts_Notification_ShiftsReadyBody" xml:space="preserve"><value>Le tue rotazioni sono state copiate dall'ultima edizione e sono nascoste agli altri humans. Modificale, poi usa il pulsante con l'occhio per mostrare loro ogni rotazione.</value></data>
   <data name="Shifts_Notification_ReviewShifts" xml:space="preserve"><value>Rivedi i turni →</value></data>
   <data name="Shifts_Notification_WeeklyDigestTitle" xml:space="preserve"><value>Riepilogo settimanale dei turni: {0}</value></data>
   <data name="Shifts_Notification_WeeklyDigestNew" xml:space="preserve"><value>Nuove iscrizioni: {0}</value></data>

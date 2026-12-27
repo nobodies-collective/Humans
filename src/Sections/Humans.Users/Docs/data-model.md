@@ -81,8 +81,7 @@ What a human tells us about themselves. The names are on `User`.
 
 | Property | Type | Notes |
 |----------|------|-------|
-| Id | Guid | PK |
-| UserId | Guid | FK → User (Cascade); unique |
+| UserId | Guid | PK; FK → User (Cascade) |
 | City | string? (256) | |
 | CountryCode | string? (2) | ISO 3166-1 alpha-2 |
 | Latitude, Longitude | double? | For the map |
@@ -156,9 +155,22 @@ One address of an erased account, with nothing that ties it back to the account.
 
 Confirmed addresses and the old `users.Email` value are recorded. Unconfirmed addresses, `@nobodies.team` mailboxes, `.local` addresses and those of fake accounts are not.
 
+## LegalNameRequest
+
+A member's open request to change their legal name. The row goes once it is approved or declined; the audit log keeps the history.
+
+**Table:** `user_legal_name_requests`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK; a new request gets a new one, so a reviewer never approves a name they did not see |
+| UserId | Guid | FK → User (Cascade); unique |
+| FirstName, LastName | string (100) | The requested name |
+| CreatedAt | Instant | |
+
 ## AccountMergeRequest
 
-Old merge requests, from when an admin had to approve a merge. Nothing creates new rows.
+Old rows only; nothing creates new ones.
 
 **Table:** `user_account_merge_requests`
 
