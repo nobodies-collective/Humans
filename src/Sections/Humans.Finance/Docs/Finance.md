@@ -36,7 +36,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-11.** A creditor account belongs to at most one member.
 - **Finance-17.** A payout never pays a member more than the association owes them.
 - **Finance-39.** A member is not paid while Holded shows duplicate documents for them or an earlier transfer is still open.
-- **Finance-20.** A payout goes to the IBAN on the member's Holded contact, not to the one on a report.
+- **Finance-20.** A payout goes to the member's current IBAN, and only when Holded has that same IBAN.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
 - **Finance-23.** A transfer is booked once, against the bank line that paid it.
 - **Finance-24.** A bank line is booked automatically only if its text names the creditor account.

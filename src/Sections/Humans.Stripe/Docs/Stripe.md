@@ -21,7 +21,7 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 ## Invariants
 
 - **Stripe-1.** Humans never sends money out through Stripe, except to refund a paid ticket order.
-- **Stripe-3.** A buyer never pays the same order twice.
+- **Stripe-3.** A buyer is never charged twice for the same payment.
 - **Stripe-5.** Payments are in euros only.
 - **Stripe-13.** Humans never stores the card, bank or address details that a buyer gives to Stripe.
 - **Stripe-2.** Each Stripe key can do only what Humans needs it for.
