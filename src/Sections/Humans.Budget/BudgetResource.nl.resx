@@ -111,7 +111,7 @@
   <data name="Budget_CategoryEditable" xml:space="preserve"><value>Bewerkbaar</value></data>
   <data name="Budget_CategoryReadOnly" xml:space="preserve"><value>Alleen-lezen</value></data>
   <data name="Budget_VatGuidanceIntro" xml:space="preserve"><value>Alle bedragen op deze pagina zijn inclusief btw / IVA.</value></data>
-  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Vul het brutobedrag in dat je daadwerkelijk betaalt of ontvangt — het volledige bedrag inclusief IVA.</value></data>
+  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Vul het volledige bedrag in dat je betaalt of ontvangt, inclusief btw, met een min voor uitgaven (-500).</value></data>
   <data name="Budget_VatGuidanceWarning" xml:space="preserve"><value>Trek de btw niet af.</value></data>
   <data name="Budget_VatGuidanceRate" xml:space="preserve"><value>Het veld “Btw %” legt alleen het tarief vast, zodat het IVA-deel voor prognoses kan worden uitgesplitst; het voegt geen btw toe aan het bedrag dat je invoert.</value></data>
   <data name="Budget_IncludingVat" xml:space="preserve"><value>(incl. btw/IVA)</value></data>
