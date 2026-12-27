@@ -32,6 +32,11 @@ internal sealed class Payment
         reference?.StartsWith("re_", StringComparison.Ordinal) == true
         || reference?.StartsWith("pyr_", StringComparison.Ordinal) == true;
 
+    /// <summary>A chargeback: the payer's bank took the money back. Recorded as a refund under Stripe's dispute id.</summary>
+    public bool IsStripeDispute => MethodName == PaymentMethod.Refund
+        && (ExternalRef?.StartsWith("du_", StringComparison.Ordinal) == true
+            || ExternalRef?.StartsWith("dp_", StringComparison.Ordinal) == true);
+
     /// <summary>A Stripe refund, or a refund entered under the id of the payment it returns.</summary>
     public bool CitesStripe => IsStripeRefund
         || (MethodName == PaymentMethod.Refund && ExternalRef?.StartsWith("pi_", StringComparison.Ordinal) == true);

@@ -354,6 +354,8 @@ internal sealed class Service(
             return RefuseAdminMutation(orderId, actorUserId, "A deposit return needs the product whose deposit it returns.");
 
         var status = PaymentStatus.Paid;
+        // Held to the insert, so the refund check can't book the same refund in between.
+        using IDisposable? mutation = method == PaymentMethod.Refund ? await StripePaymentLock.AcquireAsync(logger, ct) : null;
         if (method == PaymentMethod.Refund)
         {
             (status, var refusal) = await CheckRefundReferenceAsync(order, externalRef!, amountEur, ct);
@@ -1105,10 +1107,9 @@ internal sealed class Service(
                 // A bank debit is on Stripe's list from the day it is asked for; only the checkout says it was paid.
                 var inStripe = net <= 0 ? PaymentStatus.Failed
                     : session is null || IsPaid(session) ? PaymentStatus.Paid : PaymentStatus.Pending;
-                var isBillable = orderId is { } id && orders.TryGetValue(id, out var order) && order.CounterpartyType != OrderCounterpartyType.Team;
                 var status = here is null && inStripe == PaymentStatus.Pending
                     ? StripeReconciliationStatus.Pending
-                    : Classify(here?.Status, inStripe, isBillable, isSameOrder: true, here?.AmountEur == charged);
+                    : Classify(here?.Status, inStripe, IsBillable(orderId), isSameOrder: true, here?.AmountEur == charged);
                 return new StripeReconciliationRow(
                     StripeRowKind.Payment, g.Key, here?.AmountEur ?? charged, net, g.Min(t => t.CreatedAt), orderId, status)
                 {
@@ -1126,7 +1127,16 @@ internal sealed class Service(
                     StripeReconciliationStatus.SettledInStripe,
                 _ => Unchecked(p.Status),
             })));
+
+        // A paid checkout still tells of a missing payment when the transactions can't be read or don't show it yet.
+        var listed = rows.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
+        rows.AddRange(sessionByPi.Values.Where(s => IsPaid(s) && !listed.Contains(s.PaymentIntentId)).Select(s => new StripeReconciliationRow(
+            StripeRowKind.Payment, s.PaymentIntentId, s.AmountEur, 0m, s.CreatedAt, s.OrderId,
+            Classify(null, PaymentStatus.Paid, IsBillable(s.OrderId), isSameOrder: true, isSameAmount: true))));
         return rows;
+
+        bool IsBillable(Guid? orderId) => orderId is { } id && orders.TryGetValue(id, out var order)
+            && order.CounterpartyType != OrderCounterpartyType.Team;
     }
 
     /// <summary>Refunds and chargebacks. One recorded twice is placed once, on the order it belongs to if it is there.</summary>
@@ -1260,7 +1270,7 @@ internal sealed class Service(
 
         var listedIds = refunds.Select(r => r.RefundId).ToHashSet(StringComparer.Ordinal);
         var unknown = order.Payments
-            .Where(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed
+            .Where(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed && !p.IsStripeDispute
                 && (p.ExternalRef is null || !listedIds.Contains(p.ExternalRef)))
             .ToList();
         var onOtherOrders = (await repo.GetRecordedStripeRefundsAsync(ct))

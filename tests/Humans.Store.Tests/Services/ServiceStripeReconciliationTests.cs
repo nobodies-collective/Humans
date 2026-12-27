@@ -222,6 +222,18 @@ public class ServiceStripeReconciliationTests
         report.Rows.Should().ContainSingle().Which.Status.Should().Be(StripeReconciliationStatus.Recorded, "nothing says it is absent from Stripe");
     }
 
+    [HumansFact]
+    public async Task GetStripeReconciliationAsync_TransactionsUnreadable_MissingPaymentStillListed()
+    {
+        var order = Guid.NewGuid();
+        _transactions = null;
+        _stripe.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns([Session("cs", order, "pi_missing", 80m, "paid")]);
+        _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _repo.GetOrderWithLinesAsync(order, Arg.Any<CancellationToken>()).Returns(CampOrder(order));
+
+        (await _service.GetStripeReconciliationAsync()).MissingTotalEur.Should().Be(80m);
+    }
+
     private const string Charge = "pi_paid";
 
     /// <summary>A camp order with one recorded payment, and the refunds each side has for it.</summary>

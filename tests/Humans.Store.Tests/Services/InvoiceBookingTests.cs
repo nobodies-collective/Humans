@@ -179,6 +179,7 @@ public class InvoiceBookingTests
     [HumansTheory]
     [Xunit.InlineData("re_1")]
     [Xunit.InlineData("pyr_1")]
+    [Xunit.InlineData("du_1")]
     public async Task Book_Refund_GoesBackToContact(string refundId)
     {
         // EUR 110 charged on a EUR 100 invoice, EUR 10 refunded in Stripe.
@@ -198,6 +199,8 @@ public class InvoiceBookingTests
         _order.Payments.Last().ReceivedAt = Instant.FromUtc(2026, 6, 12, 0, 0);
         _stripe.ListStoreRefundsAsync("pi_1", Arg.Any<CancellationToken>())
             .Returns([new StoreRefundData(refundId, "pi_1", 10m, "succeeded", refundedAt)]);
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StoreTransactionData("txn_1", refundedAt, "dispute", -10m, "EUR", null, "du_1", null, "pi_1")]);
         _feed.Add(new HoldedBankMovementDto { Id = "line-re_1", Date = new LocalDate(2026, 6, 10), BookedAt = refundedAt, Amount = -10m, Status = "pending" });
 
         var state = await BookAsync();

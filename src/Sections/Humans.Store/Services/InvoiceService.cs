@@ -601,7 +601,7 @@ internal sealed class InvoiceService(
                 return (legs, InvoiceBookingState.Stopped,
                     string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
 
-            var isStripe = p.MethodName == PaymentMethod.Stripe || p.IsStripeRefund;
+            var isStripe = p.MethodName == PaymentMethod.Stripe || p.IsStripeRefund || p.IsStripeDispute;
             var treasury = isStripe ? gateway : bank;
             if (string.IsNullOrWhiteSpace(treasury))
                 return (legs, InvoiceBookingState.Stopped, isStripe
@@ -695,11 +695,17 @@ internal sealed class InvoiceService(
         return (lines, waiting, null);
     }
 
-    /// <summary>A charge's line is the charge's gross at its creation second; a refund's is the refund's, read from
-    /// Stripe by its id, since a refund recorded by hand carries the entry time, not Stripe's.</summary>
+    /// <summary>A charge's line is the charge's gross at its creation second; a refund's or chargeback's is its own, read
+    /// from Stripe by its id, since one recorded by hand carries the entry time, not Stripe's.</summary>
     private async Task<(decimal Amount, Instant? Created)> GetStripePaymentAsync(
         Payment p, IReadOnlyList<Payment> orderPayments, CancellationToken ct)
     {
+        if (p.IsStripeDispute)
+        {
+            var taken = (await stripeService.ListStoreTransactionsAsync(ct))?
+                .FirstOrDefault(t => t.Amount < 0m && string.Equals(t.SourceId, p.ExternalRef, StringComparison.Ordinal));
+            return taken is null ? (p.AmountEur, null) : (taken.Amount, taken.CreatedAt);
+        }
         if (p.AmountEur < 0m)
         {
             foreach (var pi in orderPayments.Select(o => o.StripePaymentIntentId).OfType<string>().Distinct(StringComparer.Ordinal))

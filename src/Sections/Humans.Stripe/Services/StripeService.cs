@@ -313,13 +313,15 @@ internal sealed class StripeService(
             return null;
         }
 
-        var results = new List<StoreTransactionData>();
         try
         {
-            await foreach (var t in new BalanceTransactionService(client).ListAutoPagingAsync(
-                               new BalanceTransactionListOptions { Limit = 100, Expand = ["data.source"] }, request, ct))
-            {
-                results.Add(new StoreTransactionData(
+            var transactions = await StripeMirrorClient.AllPagesAsync(
+                after => new BalanceTransactionService(client).ListAsync(
+                    new BalanceTransactionListOptions { Limit = 100, StartingAfter = after, Expand = ["data.source"] }, request, ct),
+                t => t.Id, "Store balance transactions", ct);
+            return
+            [
+                .. transactions.Select(t => new StoreTransactionData(
                     t.Id, InstantOf(t.Created), t.ReportingCategory ?? "", FromStripeMinorUnits(t.Amount),
                     (t.Currency ?? "").ToUpperInvariant(), t.Description,
                     t.Source?.Id, (t.Source as Refund)?.Status,
@@ -329,8 +331,8 @@ internal sealed class StripeService(
                         Refund r => r.PaymentIntentId,
                         Dispute d => d.PaymentIntentId,
                         _ => null,
-                    }));
-            }
+                    })),
+            ];
         }
         catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
         {
@@ -339,8 +341,6 @@ internal sealed class StripeService(
                 ex.Message);
             return null;
         }
-
-        return results;
     }
 
     public async Task<StoreChargeData?> GetStoreChargeAsync(string paymentIntentId, CancellationToken ct = default)

@@ -399,6 +399,21 @@ public class StripeServiceContractTests
     }
 
     [HumansFact]
+    public async Task StoreTransactions_PageWithoutHasMore_Throws()
+    {
+        var http = Substitute.For<IHttpClient>();
+        using var headers = new HttpResponseMessage();
+        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, """{"object":"list","data":[]}"""));
+        var store = new StripeMirrorAccount { Name = "Store", Id = "acct_store", ApiKey = "rk_org" };
+        var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
+            Options.Create(new StripeMirrorOptions { Accounts = [store] }));
+
+        await svc.Invoking(s => s.ListStoreTransactionsAsync()).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*without a boolean has_more*");
+    }
+
+    [HumansFact]
     public async Task StoreRefunds_NonEuroRefund_IsRejected()
     {
         var http = Substitute.For<IHttpClient>();

@@ -180,7 +180,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   tags, not notes.
 - **Recovery runs before the balance gate.** A document Holded approved for an attempt whose local
   save failed is adopted even if payments moved since; only a draft still needs a zero balance.
-- **A processor refund is recognised by its `re_` or `pyr_` reference.** Booking routes it to the processor
+- **A processor refund is recognised by its `re_` or `pyr_` reference, a chargeback by `du_` or `dp_`.** Booking routes it to the processor
   feed and anything else to the bank.
 - **`Payment` carries the method twice and `Order` the state twice** during the int-to-string move.
 - **`IStoreRepository` keeps its section prefix**: it derives from `IRepository` and cannot be
