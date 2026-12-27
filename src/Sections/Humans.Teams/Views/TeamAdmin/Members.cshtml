@@ -204,7 +204,7 @@
                 @<text><vc:human user-id="@item.UserId" layout="AvatarName" size="40" /></text>;
             Func<TeamMemberViewModel, IHtmlContent> roleCell =
                 @<span class="@(item.IsCoordinator ? null : "d-none d-md-inline")">@await Html.PartialAsync("_RoleBadge", item.IsCoordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member)</span>;
-            Func<TeamMemberViewModel, IHtmlContent> joinedCell = @<text>@item.JoinedAt.ToDate()</text>;
+            Func<TeamMemberViewModel, IHtmlContent> joinedCell = @<span>@item.JoinedAt.ToDate()</span>;
             Func<TeamMemberViewModel, IHtmlContent> emailCell = @<text>
                 @if (item.NobodiesTeamEmail is not null)
                 {
