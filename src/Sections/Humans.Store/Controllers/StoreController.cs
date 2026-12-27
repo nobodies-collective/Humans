@@ -35,6 +35,8 @@ internal sealed class StoreController(
         // TeamsAdmins read every counterparty but edit only team orders, so per-row affordances go through the order
         // authorization handler.
         var pageData = await storeService.GetIndexDataAsync();
+        if (pageData.OnlyOrderId is { } onlyOrderId)
+            return RedirectToAction(nameof(Order), new { id = onlyOrderId });
 
         var canManage = new Dictionary<Guid, bool>(pageData.Counterparties.Count);
         foreach (var cp in pageData.Counterparties)
@@ -48,15 +50,17 @@ internal sealed class StoreController(
             canManage[cp.CounterpartyId] = (await authService.AuthorizeAsync(User, resource, requirement)).Succeeded;
         }
 
-        var model = new IndexViewModel
-        {
-            EventLabel = pageData.EventName ?? pageData.Year.ToString(CultureInfo.InvariantCulture),
-            Catalog = [.. pageData.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
-            Counterparties = pageData.Counterparties,
-            CanManageByCounterparty = canManage,
-        };
-        return View(model);
+        return View(ToIndexModel(pageData, canManage));
     }
+
+    private static IndexViewModel ToIndexModel(IndexData data, IReadOnlyDictionary<Guid, bool> canManage) => new()
+    {
+        EventLabel = data.EventName ?? data.Year.ToString(CultureInfo.InvariantCulture),
+        Catalog = [.. data.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
+        Counterparties = data.Counterparties,
+        ReadsAllOrders = data.ReadsAllOrders,
+        CanManageByCounterparty = canManage,
+    };
 
     [HttpGet("Order/{id:guid}")]
     public async Task<IActionResult> Order(Guid id)
@@ -77,9 +81,11 @@ internal sealed class StoreController(
         var canDeletePayment = (await authService.AuthorizeAsync(User, order, OrderOperationRequirement.DeletePayment)).Succeeded;
         var pageData = await storeService.GetOrderPageDataAsync(order, canEdit, canPay);
         var (catalog, removableLineIds) = await FilterLineEditAffordancesAsync(order, pageData.Catalog, canEdit);
+        var index = await storeService.GetIndexDataAsync();
         var model = new OrderViewModel
         {
             Order = pageData.Order,
+            Home = index.OnlyOrderId == order.Id ? ToIndexModel(index, new Dictionary<Guid, bool>()) : null,
             Catalog = [.. catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
             CanEdit = pageData.CanEdit,
             CanPay = pageData.CanPay,
