@@ -21,7 +21,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Debt sweep (Codex nightly) | 2026-12-24 | 2026-12-25 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
 | Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
-| Section docs trim | 2026-12-27 | 2027-01-03 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md). Last (2026-12-27): 8 docs shortened. |
+| Section docs trim | 2026-12-27 | 2027-01-03 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md). Last (2026-12-27): 10 docs shortened. |
 
 ## Section Refactor History
 
