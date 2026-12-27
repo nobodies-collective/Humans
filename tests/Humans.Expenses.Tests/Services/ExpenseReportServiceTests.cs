@@ -147,7 +147,7 @@ public sealed class ExpenseReportServiceTests
         _preapprovals.GetGrantsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => [.. _grantStore.Values]);
         _preapprovalWrites.ReleaseAsync(default, default, default, default, Arg.Any<Action<Func<CancellationToken, Task>>>()).ReturnsForAnyArgs(new PreapprovalWriteResult());
-        _preapprovalWrites.ConsumeAsync(default, default, default, default, Arg.Any<Action<Func<CancellationToken, Task>>>()).ReturnsForAnyArgs(new PreapprovalWriteResult());
+        _preapprovalWrites.ConsumeAsync(default, default, default, Arg.Any<Action<Func<CancellationToken, Task>>>()).ReturnsForAnyArgs(new PreapprovalWriteResult());
         _expenseRepo = new ExpenseRepository(new TestDbContextFactory<ExpensesDbContext>(_expensesOptions));
 
         // DrainHoldedOutboxAsync returns early unless IHoldedService.IsConfigured, so the
@@ -305,8 +305,7 @@ public sealed class ExpenseReportServiceTests
                 : inner.GetByIdAsync(call.Arg<Guid>(), call.Arg<CancellationToken>());
         });
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-                Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
 
         var result = await service.As(Caller, actor).CreateDraftAsync(submitter, CategoryAccountNumber, "Draft");
@@ -458,8 +457,7 @@ public sealed class ExpenseReportServiceTests
         await _sut.As(Caller, submitter).CreateDraftAsync(submitter, CategoryAccountNumber, "Project X");
 
         // No audit on mere draft creation
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, Guid.Empty, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
 
@@ -663,7 +661,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseAttachmentUploaded,
             "ExpenseReport", id,
             Arg.Any<string>(),
-            submitter,
             submitter,
             AuditSubjectTypes.User);
     }
@@ -947,8 +944,7 @@ public sealed class ExpenseReportServiceTests
                 : inner.GetReportIdByAttachmentIdAsync(call.Arg<Guid>(), call.Arg<CancellationToken>());
         });
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-                Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
 
         var result = removeLine
@@ -998,7 +994,6 @@ public sealed class ExpenseReportServiceTests
                 "ExpenseReport", id,
                 Arg.Any<string>(),
                 submitter,
-                submitter,
                 AuditSubjectTypes.User);
             _ = _fileStorage.DeleteAsync(
                 $"uploads/expense-attachments/{attach.Id}{attach.Extension}",
@@ -1031,7 +1026,7 @@ public sealed class ExpenseReportServiceTests
         (await db.ExpenseLines.AsNoTracking().SingleAsync(l => l.Id == lineId)).AttachmentId.Should().BeNull();
         (await db.ExpenseAttachments.AsNoTracking().AnyAsync(a => a.Id == attachment.Id)).Should().BeFalse();
         await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseAttachmentRemoved,
-            "ExpenseReport", id, Arg.Any<string>(), actor, actor, AuditSubjectTypes.User);
+            "ExpenseReport", id, Arg.Any<string>(), actor, AuditSubjectTypes.User);
         await _fileStorage.Received(1).DeleteAsync(
             ExpenseReportService.AttachmentKey(attachment.Id, attachment.Extension), CancellationToken.None);
     }
@@ -1141,8 +1136,7 @@ public sealed class ExpenseReportServiceTests
             .Returns(call => inner.GetReportIdByAttachmentIdAsync(call.Arg<Guid>(), call.Arg<CancellationToken>()));
         var failingAction = string.Equals(failureStage, "attachment-rollback", StringComparison.Ordinal)
             ? ExpensesAuditActions.ExpenseAttachmentUploaded : ExpensesAuditActions.ExpenseEditedOnBehalf;
-        _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(call =>
+        _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(call =>
         {
             if (call.Arg<AuditActionDefinition>() == failingAction)
             {
@@ -1187,7 +1181,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseEditedOnBehalf,
             ExpensesAuditSubjectTypes.Report, id,
             Arg.Is<string>(description => description.StartsWith("Added line")),
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -1208,8 +1201,7 @@ public sealed class ExpenseReportServiceTests
         line.NoReceiptReason.Should().Be("Cash, no ticket");
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
-            Arg.Is<string>(d => d.Contains("no-receipt", StringComparison.Ordinal) && d.Contains("Cash, no ticket", StringComparison.Ordinal)),
-            admin, member, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.Contains("no-receipt", StringComparison.Ordinal) && d.Contains("Cash, no ticket", StringComparison.Ordinal)), member, AuditSubjectTypes.User);
         SetupUser(member, "Bob", "ES1234");
         (await _sut.As(Caller, admin).SubmitAsync(id)).Succeeded.Should().BeTrue();
     }
@@ -1299,7 +1291,7 @@ public sealed class ExpenseReportServiceTests
         loaded.Total.Should().Be(0m);
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -1328,7 +1320,7 @@ public sealed class ExpenseReportServiceTests
         loaded!.Lines.Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -1356,8 +1348,7 @@ public sealed class ExpenseReportServiceTests
         loaded.Lines.Single().AttachmentId.HasValue.Should().Be(withFile);
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
-            Arg.Is<string>(description => description.Contains(member.ToString())),
-            admin, member, AuditSubjectTypes.User);
+            Arg.Is<string>(description => description.Contains(member.ToString())), member, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1381,8 +1372,7 @@ public sealed class ExpenseReportServiceTests
         (await _sut.GetAsync(id))!.Lines.Should().BeEmpty();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
-            Arg.Is<string>(description => description.Contains(member.ToString())),
-            admin, member, AuditSubjectTypes.User);
+            Arg.Is<string>(description => description.Contains(member.ToString())), member, AuditSubjectTypes.User);
         await _fileStorage.Received(1).DeleteAsync(
             ExpenseReportService.AttachmentKey(attachment.Id, attachment.Extension), CancellationToken.None);
     }
@@ -1403,7 +1393,7 @@ public sealed class ExpenseReportServiceTests
             });
         _auditLog.LogAsync(
                 ExpensesAuditActions.ExpenseAttachmentUploaded,
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid?>(), Arg.Any<string?>())
             .ThrowsAsync(new IOException("audit unavailable"));
 
@@ -1418,7 +1408,7 @@ public sealed class ExpenseReportServiceTests
             storedKey!, CancellationToken.None);
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -1439,7 +1429,7 @@ public sealed class ExpenseReportServiceTests
             await using var db = new ExpensesDbContext(_expensesOptions);
             (await db.ExpenseAttachments.AnyAsync(a => a.Id == previous.Id)).Should().BeFalse();
             await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded,
-                "ExpenseReport", id, Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User);
+                "ExpenseReport", id, Arg.Any<string>(), submitter, AuditSubjectTypes.User);
             if (cleanupFails) throw new IOException("file cleanup unavailable");
         });
 
@@ -1525,7 +1515,7 @@ public sealed class ExpenseReportServiceTests
                 : inner.GetReportIdByAttachmentIdAsync(call.Arg<Guid>(), call.Arg<CancellationToken>());
         });
         _auditLog.LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded, Arg.Any<string>(), id,
-            Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User).Returns(_ =>
+            Arg.Any<string>(), submitter, AuditSubjectTypes.User).Returns(_ =>
             {
                 acknowledgement.Armed = !string.Equals(failureStage, "before", StringComparison.Ordinal);
                 throw new IOException("Upload audit unavailable");
@@ -1569,7 +1559,7 @@ public sealed class ExpenseReportServiceTests
             });
         _auditLog.LogAsync(
                 ExpensesAuditActions.ExpenseAttachmentUploaded,
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid?>(), Arg.Any<string?>())
             .ThrowsAsync(new IOException("audit unavailable"));
 
@@ -1844,7 +1834,6 @@ public sealed class ExpenseReportServiceTests
             "ExpenseReport", id,
             Arg.Any<string>(),
             submitter,
-            submitter,
             AuditSubjectTypes.User);
     }
 
@@ -2080,8 +2069,7 @@ public sealed class ExpenseReportServiceTests
         result.Error!.ResourceKey.Should().Be("Expenses_Flash_WithdrawFailed");
         (await _sut.GetAsync(reportId))!.Status
             .Should().Be(ExpenseReportStatus.Approved);
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, Guid.Empty, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -2098,8 +2086,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseWithdraw,
             "ExpenseReport", reportId,
-            Arg.Any<string>(),
-            submitter);
+            Arg.Any<string>());
     }
     [HumansFact]
     public async Task WithdrawAsync_ReturnsSuccess_WhenReportWithdrawn()
@@ -2156,7 +2143,6 @@ public sealed class ExpenseReportServiceTests
             submitter,
             "IBAN set",
             submitter,
-            submitter,
             AuditSubjectTypes.User);
     }
 
@@ -2200,7 +2186,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseCreatedOnBehalf,
             ExpensesAuditSubjectTypes.Report, id,
             Arg.Is<string>(d => d.Contains("Dani Member")),
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2340,7 +2325,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseEditedOnBehalf,
             ExpensesAuditSubjectTypes.Report, id,
             Arg.Is<string>(d => d.Contains("Dani Member")),
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2367,7 +2351,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseEditedOnBehalf,
             ExpensesAuditSubjectTypes.Report, id,
             Arg.Is<string>(d => d.StartsWith(expectedOpener)),
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2386,7 +2369,7 @@ public sealed class ExpenseReportServiceTests
 
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -2436,7 +2419,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseSubmit,
             "ExpenseReport", id,
             Arg.Any<string>(),
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2467,7 +2449,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditSubjectTypes.Profile,
             member,
             "IBAN set for Dani Member to ES9121000418450200051332",
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2490,7 +2471,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpenseAttachmentUploaded,
             "ExpenseReport", id,
             Arg.Any<string>(),
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2519,7 +2499,6 @@ public sealed class ExpenseReportServiceTests
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
             "ExpenseReport", reportId,
             "Payee IBAN updated for Dani Member to ES9121000418450200051332.",
-            admin,
             member,
             AuditSubjectTypes.User);
     }
@@ -2544,8 +2523,7 @@ public sealed class ExpenseReportServiceTests
         (await _sut.GetAsync(reportId))!.PayeeIban.Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -2629,7 +2607,7 @@ public sealed class ExpenseReportServiceTests
             .Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEndorse, "ExpenseReport", reportId,
-            Arg.Is<string>(d => d.StartsWith("Finance admin endorsed")), financeAdmin);
+            Arg.Is<string>(d => d.StartsWith("Finance admin endorsed")));
     }
 
     [HumansFact]
@@ -2664,8 +2642,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEndorse,
             "ExpenseReport", reportId,
-            Arg.Any<string>(),
-            coordinator);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -2706,8 +2683,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseCoordinatorReject,
             "ExpenseReport", reportId,
-            Arg.Any<string>(),
-            coordinator);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -2798,8 +2774,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseApprove,
             "ExpenseReport", reportId,
-            Arg.Any<string>(),
-            actor);
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -2874,10 +2849,10 @@ public sealed class ExpenseReportServiceTests
             var grant = MakeGrant(status: GrantStatus.Claimed);
             await SeedGrantReportAsync(reportId, submitter, grant.Id, ExpenseReportStatus.Submitted);
             PutGrant(grant);
-            _preapprovalWrites.ConsumeAsync(grant.Id, reportId, actor, Arg.Any<CancellationToken>(),
+            _preapprovalWrites.ConsumeAsync(grant.Id, reportId, Arg.Any<CancellationToken>(),
                 Arg.Any<Action<Func<CancellationToken, Task>>>()).Returns(call =>
                 {
-                    call.ArgAt<Action<Func<CancellationToken, Task>>>(4)(_ => Task.FromException(failure));
+                    call.ArgAt<Action<Func<CancellationToken, Task>>>(3)(_ => Task.FromException(failure));
                     return new PreapprovalWriteResult();
                 });
         }
@@ -2909,7 +2884,7 @@ public sealed class ExpenseReportServiceTests
                 : inner.GetLatestOutboxForReportAsync(reportId, call.Arg<CancellationToken>());
         });
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            _auditLog.LogAsync(ExpensesAuditActions.ExpenseApprove, ExpensesAuditSubjectTypes.Report, reportId, Arg.Any<string>(), actor)
+            _auditLog.LogAsync(ExpensesAuditActions.ExpenseApprove, ExpensesAuditSubjectTypes.Report, reportId, Arg.Any<string>())
                 .Returns(Task.FromException(failure));
         var service = new ExpenseReportService(repository, _expenseCaller, _fileStorage, _budgetService, _userService, _roles, _auditLog, Substitute.For<IAuditViewerService>(), _holdedService, _finance, _financeWrite, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReportService>.Instance);
         var serviceReview = new ExpenseReviewService(repository, service, _expenseCaller, _budgetService, PermissionService(), _userService, _roles, _emailService, TestExpensesEmails.Create(), _auditLog, _preapprovals, _preapprovalWrites, _clock, NullLogger<ExpenseReviewService>.Instance);
@@ -3027,11 +3002,11 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseApprove,
             "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseCategoryOverride,
             "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3052,7 +3027,7 @@ public sealed class ExpenseReportServiceTests
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.BudgetYearId.Should().Be(oldYearId);
         await _auditLog.DidNotReceive().LogAsync(
-            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>(), Arg.Any<Guid>());
+            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3074,7 +3049,7 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(reportId);
         loaded!.BudgetCategoryId.Should().Be(category.Id);
         await _auditLog.DidNotReceive().LogAsync(
-            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>(), Arg.Any<Guid>());
+            ExpensesAuditActions.ExpenseCategoryOverride, Arg.Any<string>(), reportId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3142,7 +3117,7 @@ public sealed class ExpenseReportServiceTests
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseReject,
             "ExpenseReport", reportId,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -3472,8 +3447,7 @@ public sealed class ExpenseReportServiceTests
         declined.DeclinedAt.Should().Be(FakeNow);
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseLineDeclined, "ExpenseReport", reportId,
-            Arg.Is<string>(d => d.Contains("Line 1") && d.Contains("Alcohol is not reimbursable")),
-            DeclineFinanceAdmin);
+            Arg.Is<string>(d => d.Contains("Line 1") && d.Contains("Alcohol is not reimbursable")));
     }
 
     [HumansFact]
@@ -3526,7 +3500,7 @@ public sealed class ExpenseReportServiceTests
         line.DeclinedAt.Should().BeNull();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseLineDeclineUndone, "ExpenseReport", reportId,
-            Arg.Is<string>(d => d.Contains("Line 0")), DeclineFinanceAdmin);
+            Arg.Is<string>(d => d.Contains("Line 0")));
     }
 
     [HumansFact]
@@ -3638,7 +3612,7 @@ public sealed class ExpenseReportServiceTests
 
         ExpenseReportDto? atAudit = null;
         _auditLog.LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded,
-                Arg.Any<string>(), reportId, Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User)
+                Arg.Any<string>(), reportId, Arg.Any<string>(), submitter, AuditSubjectTypes.User)
             .Returns(async _ => { atAudit = await _sut.GetAsync(reportId); });
 
         await using var stream = new MemoryStream([1, 2, 3]);
@@ -3689,7 +3663,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportService.AttachmentKey(previous.Id, previous.Extension), Arg.Any<CancellationToken>());
         await _fileStorage.Received(1).DeleteAsync(newKey!, CancellationToken.None);
         await _auditLog.DidNotReceive().LogAsync(ExpensesAuditActions.ExpenseAttachmentUploaded,
-            Arg.Any<string>(), reportId, Arg.Any<string>(), submitter, submitter, AuditSubjectTypes.User);
+            Arg.Any<string>(), reportId, Arg.Any<string>(), submitter, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -3700,7 +3674,7 @@ public sealed class ExpenseReportServiceTests
             ExpenseReportStatus.Draft, submitter, null, 1, 50m, 100m);
         _auditLog.LogAsync(
                 ExpensesAuditActions.ExpenseAttachmentUploaded,
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid>(),
+                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Guid?>(), Arg.Any<string?>())
             .ThrowsAsync(new IOException("audit unavailable"));
 
@@ -4263,9 +4237,9 @@ public sealed class ExpenseReportServiceTests
         var completed = new List<bool>();
         void Collect(NSubstitute.Core.CallInfo call)
         {
-            var transaction = System.Transactions.Transaction.Current?.Clone();
-            if (transaction is null) return;
-            call.ArgAt<Action<Func<CancellationToken, Task>>>(4)(token =>
+            if (System.Transactions.Transaction.Current is not { } current) return;
+            var transaction = current.Clone();
+            call.Arg<Action<Func<CancellationToken, Task>>>()(token =>
             {
                 using (transaction)
                     completed.Add(System.Transactions.Transaction.Current is null
@@ -4276,7 +4250,7 @@ public sealed class ExpenseReportServiceTests
         }
         _preapprovalWrites.WhenForAnyArgs(writer => writer.ClaimAsync(default, default, default, default, default!)).Do(Collect);
         _preapprovalWrites.WhenForAnyArgs(writer => writer.ReleaseAsync(default, default, default, default, default!)).Do(Collect);
-        _preapprovalWrites.WhenForAnyArgs(writer => writer.ConsumeAsync(default, default, default, default, default!)).Do(Collect);
+        _preapprovalWrites.WhenForAnyArgs(writer => writer.ConsumeAsync(default, default, default, default!)).Do(Collect);
         return completed;
     }
 
@@ -4530,7 +4504,7 @@ public sealed class ExpenseReportServiceTests
         endorsed!.Status.Should().Be(ExpenseReportStatus.CoordinatorEndorsed);
         endorsed.MaxAmount.Should().Be(150m, "a blank cap keeps the pre-approved amount");
         await _auditLog.Received(1).LogAsync(ExpensesAuditActions.ExpenseEndorse, Arg.Any<string>(), reportId,
-            Arg.Is<string>(d => d.StartsWith("Pre-approval manager endorsed", StringComparison.Ordinal)), manager);
+            Arg.Is<string>(d => d.StartsWith("Pre-approval manager endorsed", StringComparison.Ordinal)));
         (await _review.As(Caller, manager).GetCoordinatorQueueAsync())
             .Should().BeEmpty("only Submitted reports wait on the first review");
     }
@@ -4635,7 +4609,7 @@ public sealed class ExpenseReportServiceTests
         PutGrant(grant with { Status = GrantStatus.Claimed });
         var failure = new InvalidOperationException("Private persistence failure");
         _preapprovalWrites.ClaimAsync(grant.Id, id, actor, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>()).ThrowsAsync(failure);
-        _preapprovalWrites.ConsumeAsync(grant.Id, id, actor, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>()).ThrowsAsync(failure);
+        _preapprovalWrites.ConsumeAsync(grant.Id, id, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>()).ThrowsAsync(failure);
 
         var result = approve
             ? await _review.As(Caller, actor).ApproveAsync(id, null, null)
@@ -4686,7 +4660,7 @@ public sealed class ExpenseReportServiceTests
         var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Approved);
         loaded.MaxAmount.Should().Be(140m, "the grant's amount as it is now, not the stamp from submit");
-        await _preapprovalWrites.Received(1).ConsumeAsync(grant.Id, id, actor, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.Received(1).ConsumeAsync(grant.Id, id, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         (await _expenseRepo.GetLatestOutboxForReportAsync(id))
             .Should().NotBeNull("the Holded push is queued like any approval");
         completed.Should().Equal(true);
@@ -4720,7 +4694,7 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("150.00");
-        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Submitted);
     }
 
@@ -4737,7 +4711,7 @@ public sealed class ExpenseReportServiceTests
 
         result.Succeeded.Should().BeFalse();
         result.Error!.OperatorMessage.Should().Contain("locked");
-        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
         var loaded = await _sut.GetAsync(id);
         loaded!.Status.Should().Be(ExpenseReportStatus.Submitted);
         loaded.HoldedAccountNumber.Should().Be(GrantAccountNumber);
@@ -4765,7 +4739,7 @@ public sealed class ExpenseReportServiceTests
         var id = Guid.NewGuid();
         await SeedGrantReportAsync(id, Guid.NewGuid(), grant.Id, ExpenseReportStatus.Submitted);
         PutGrant(grant with { Status = GrantStatus.Revoked });
-        _preapprovalWrites.ConsumeAsync(grant.Id, id, Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
+        _preapprovalWrites.ConsumeAsync(grant.Id, id, Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>())
             .Returns(new PreapprovalWriteResult(Refusal: "Grant was revoked."));
 
         var result = await _review.As(Caller, Guid.NewGuid()).ApproveAsync(id, null, null);
@@ -4789,7 +4763,7 @@ public sealed class ExpenseReportServiceTests
         result.Succeeded.Should().BeTrue();
         (await _sut.GetAsync(id))!.Status.Should().Be(ExpenseReportStatus.Draft);
         await _preapprovalWrites.DidNotReceive().ReleaseAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
-        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
+        await _preapprovalWrites.DidNotReceive().ConsumeAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>(), Arg.Any<Action<Func<CancellationToken, Task>>>());
     }
 
     [HumansFact]

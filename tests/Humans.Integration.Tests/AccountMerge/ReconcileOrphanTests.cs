@@ -28,6 +28,7 @@ public class ReconcileOrphanTests(HumansTestDatabase database)
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(scope.ServiceProvider, adminId);
             await sut.MergeAsync(targetId, sourceId, adminId);
         }
 

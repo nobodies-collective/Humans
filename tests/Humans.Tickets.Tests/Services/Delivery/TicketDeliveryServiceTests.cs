@@ -255,7 +255,7 @@ public sealed class TicketDeliveryServiceTests
         _sent.Should().HaveCount(2).And.AllSatisfy(m => m.DeliveryId.Should().BeNull());
         InvitationsDue().Should().Be(0, "a resend does not schedule a second invitation");
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketDeliveryResent, Arg.Any<string>(), _order.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
         await _checkout.Received(1).RecordDeliveryAsync(_order.Id, TicketCheckoutOrderEventKind.TicketsResent,
             Arg.Any<string>(), actor, Arg.Any<CancellationToken>());
     }

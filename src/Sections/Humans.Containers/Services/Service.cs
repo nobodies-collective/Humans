@@ -37,7 +37,7 @@ internal sealed class Service(
 
     public async Task<ContainerMutationResult<ContainerDto>> CreateAsync(ContainerData data, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAsync(data.Inventory is null ? data.CampId : null, null, ContainerOperation.Manage, ct);
+        await caller.RequireAsync(data.Inventory is null ? data.CampId : null, null, ContainerOperation.Manage, ct);
         if (ValidateName(data.Name) is { } nameError) return nameError.ToResult<ContainerDto>();
 
         var uploads = data.NewImages ?? [];
@@ -75,7 +75,6 @@ internal sealed class Service(
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerCreated, ContainersAuditSubjectTypes.Container, created.Id,
             $"Created container '{created.Name}' ({InventoryLabel(created)})",
-            actorUserId,
             targetId: created.CampId ?? created.DepartmentId, targetType: OwnerType(created));
         return new((await ToDtosAsync([created], CancellationToken.None)).Single());
     }
@@ -92,7 +91,7 @@ internal sealed class Service(
 
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
-        var actorUserId = await caller.RequireAsync(data.Inventory is null ? container.CampId : null, null, ContainerOperation.Manage, ct);
+        await caller.RequireAsync(data.Inventory is null ? container.CampId : null, null, ContainerOperation.Manage, ct);
         var before = InventoryLabel(container);
         if (data.Inventory is not null && await SetInventoryAsync(container, data, ct) is { } refusal)
             return refusal.ToResult<ContainerDto>();
@@ -131,7 +130,6 @@ internal sealed class Service(
             await auditLog.LogAsync(
                 ContainersAuditActions.ContainerUpdated, ContainersAuditSubjectTypes.Container, updated.Id,
                 $"Updated container '{updated.Name}'{change}",
-                actorUserId,
                 targetId: updated.CampId ?? updated.DepartmentId, targetType: OwnerType(updated));
             return new((await ToDtosAsync([updated], CancellationToken.None)).Single());
         }
@@ -145,7 +143,7 @@ internal sealed class Service(
     {
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
-        var actorUserId = await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
+        await caller.RequireAsync(container.CampId, null, ContainerOperation.Manage, ct);
         var candidates = (await repo.GetImagesAsync([id], ct)).Select(image => image.StoragePath)
             .Concat((await repo.GetPlacementsAsync(null, ct)).Where(p => p.ContainerId == id)
                 .Select(p => p.PlacementImageStoragePath).OfType<string>()).ToList();
@@ -158,7 +156,6 @@ internal sealed class Service(
             await auditLog.LogAsync(
                 ContainersAuditActions.ContainerDeleted, ContainersAuditSubjectTypes.Container, container.Id,
                 $"Deleted container '{container.Name}'",
-                actorUserId,
                 targetId: container.CampId ?? container.DepartmentId, targetType: OwnerType(container));
         }
         finally
@@ -215,7 +212,7 @@ internal sealed class Service(
     public async Task<ContainerMutationResult<ContainerPlacementDto>> SavePlacementAsync(
         Guid containerId, Guid eventSettingsId, string geoJson, CancellationToken ct = default)
     {
-        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
+        await RequirePlacerAsync(containerId, eventSettingsId, ct);
         if (!IsValidContainerPlacementGeoJson(geoJson))
             return new(null, "Containers_Error_InvalidPlacementGeoJson");
 
@@ -225,7 +222,6 @@ internal sealed class Service(
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerPlacementSaved, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
             $"Placed container on map for {evt.EventName}",
-            actorUserId,
             targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
         return new(ToPlacementDto(placement, eventSettingsId));
     }
@@ -280,7 +276,7 @@ internal sealed class Service(
 
     public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
+        await RequirePlacerAsync(containerId, eventSettingsId, ct);
         var evt = await ResolveEventAsync(eventSettingsId, ct);
         var existing = await repo.GetPlacementAsync(containerId, eventSettingsId, ct);
         if (existing is null) return;
@@ -302,7 +298,6 @@ internal sealed class Service(
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerPlacementCleared, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
             $"Cleared container placement for {evt.EventName}",
-            actorUserId,
             targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
     }
 
@@ -314,7 +309,7 @@ internal sealed class Service(
         bool removeImage,
         CancellationToken ct = default)
     {
-        var actorUserId = await RequirePlacerAsync(containerId, eventSettingsId, ct);
+        await RequirePlacerAsync(containerId, eventSettingsId, ct);
         if (notes is { Length: > MaxPlacementNotesLength } && !string.IsNullOrWhiteSpace(notes))
             return new(null, "Containers_Error_PlacementNotesLength", [MaxPlacementNotesLength]);
 
@@ -349,7 +344,6 @@ internal sealed class Service(
             await auditLog.LogAsync(
                 ContainersAuditActions.ContainerPlacementNotesUpdated, ContainersAuditSubjectTypes.ContainerPlacement, containerId,
                 $"Updated placement notes for {evt.EventName}",
-                actorUserId,
                 targetId: containerId, targetType: ContainersAuditSubjectTypes.Container);
             return new(ToPlacementDto(placement, eventSettingsId));
         }

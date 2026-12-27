@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using AwesomeAssertions;
@@ -241,6 +242,7 @@ public class DevLoginControllerTests
         Substitute.For<IConsentSubmission>(),
         Substitute.For<IConsentService>(),
         Substitute.For<IHumanLifecycleService>(),
+        Substitute.For<ISystemCallerScope>(),
         new FakeClock(Instant.FromUtc(2026, 8, 16, 12, 0)),
         Options.Create(new CityPlanningOptions()),
         Catalog,

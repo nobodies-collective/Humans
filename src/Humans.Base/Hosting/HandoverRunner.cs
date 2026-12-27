@@ -26,14 +26,14 @@ internal static class HandoverRunner
 
     /// <summary>The button: the handover for the acting admin, one audit entry per changed row, then the section's reload.</summary>
     public static async Task<int> ApplyAsync(
-        IServiceProvider services, Handover handover, Guid actorUserId, CancellationToken ct)
+        IServiceProvider services, Handover handover, CancellationToken ct)
     {
         var changes = await RunAsync(DatabaseOf(services), handover, ct);
         var audit = services.GetRequiredService<IAuditLogService>();
         foreach (var change in changes)
         {
             await audit.LogAsync(
-                change.Action, change.SubjectType, change.SubjectId, change.Description, actorUserId,
+                change.Action, change.SubjectType, change.SubjectId, change.Description,
                 change.TargetId, change.TargetType);
         }
 

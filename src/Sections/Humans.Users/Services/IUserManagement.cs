@@ -50,15 +50,14 @@ internal interface IUserManagement : IUserService, IUserWrite, IUserMerge
     /// <summary>
     /// Idempotent; true only when a row was created. Names seed the stub on magic-link signup;
     /// other callers omit them and the stub inherits BurnerName from the User row, so it survives
-    /// the Profile→User name mirror. An admin actor gets a repair audit.
+    /// the Profile→User name mirror.
     /// </summary>
     Task<bool> EnsureStubProfileAsync(
         Guid userId,
         string? burnerName = null,
         string? firstName = null,
         string? lastName = null,
-        CancellationToken ct = default,
-        Guid? actorUserId = null);
+        CancellationToken ct = default);
 
     /// <summary>
     /// Saves the profile fields and the user's display label together. Picture bytes are written

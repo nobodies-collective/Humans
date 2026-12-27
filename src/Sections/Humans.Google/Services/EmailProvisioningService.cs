@@ -127,8 +127,7 @@ internal sealed class EmailProvisioningService(
                 string.Equals(r.Email, fullEmail, StringComparison.OrdinalIgnoreCase));
             if (workspaceRow is not null && !workspaceRow.IsVerified)
             {
-                await userEmailService.MarkVerifiedAsync(
-                    userId, workspaceRow.Id, provisionedByUserId);
+                await userEmailService.MarkVerifiedAsync(userId, workspaceRow.Id);
                 rows = await userEmailService.GetUserEmailsAsync(userId);
                 workspaceRow = rows.FirstOrDefault(r =>
                     string.Equals(r.Email, fullEmail, StringComparison.OrdinalIgnoreCase));
@@ -137,7 +136,7 @@ internal sealed class EmailProvisioningService(
                 && !string.Equals((await workspaceIdentities.GetWorkspaceIdentityAsync(userId))?.Email, workspaceRow.Email,
                     StringComparison.OrdinalIgnoreCase))
             {
-                await workspaceIdentities.SetAsync(userId, workspaceRow.Email, provisionedByUserId);
+                await workspaceIdentities.SetCheckedAsync(userId, workspaceRow.Email);
             }
 
             // The account is created and linked; keep delivering credentials if the audit store is unavailable.

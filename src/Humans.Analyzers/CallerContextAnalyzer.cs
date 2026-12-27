@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Humans.Analyzers;
 
 /// <summary>
-/// HUM0049-HUM0054: the caller-context rules (design-rules.md, <i>Authorization</i>). Edge code (controllers, view
+/// HUM0049-HUM0052 and HUM0054: the caller-context rules (design-rules.md, <i>Authorization</i>). Edge code (controllers, view
 /// components, views, MCP tools) never hands a service the actor and never calls an internal contract; services never
 /// inject <c>IAuthorizationService</c>; only the listed off-request runners may enter a system caller scope, and only
 /// the listed readers may ask what another person holds.
@@ -56,6 +56,7 @@ public sealed class CallerContextAnalyzer : DiagnosticAnalyzer
         "Humans.HiEvents.Controllers.HiEventsWebhookController",
         "Humans.Pretix.Controllers.PretixWebhookController",
         "Humans.Web.Middleware.HealthCheckCallerMiddleware",
+        "Humans.Development.Services.DevPersonaSeeder",
         PolledGaugeFullName);
 
     /// <summary>The types that read what another person holds. Adding one needs review.</summary>

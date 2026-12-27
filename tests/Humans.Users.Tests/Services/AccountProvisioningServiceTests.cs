@@ -847,12 +847,8 @@ public class AccountProvisioningServiceTests
         profiles.Should().ContainSingle().Which.Should().Be(persistedUser.Id);
         _userRepo.All.Should().ContainSingle();
         await _userManager.Received(imported ? 0 : 1).CreateAsync(Arg.Any<User>());
-        if (imported)
-            await _audit.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), persistedUser.Id,
-                Arg.Any<string>(), nameof(AccountProvisioningService));
-        else
-            await _audit.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), persistedUser.Id,
-                Arg.Any<string>(), persistedUser.Id);
+        await _audit.Received(1).LogAsync(UsersAuditActions.StubProfileBackfilled, nameof(User), persistedUser.Id,
+            Arg.Any<string>(), nameof(AccountProvisioningService));
         await ProvisionAsync();
         profiles.Should().ContainSingle();
         _audit.ReceivedCalls().Should().HaveCount(1);

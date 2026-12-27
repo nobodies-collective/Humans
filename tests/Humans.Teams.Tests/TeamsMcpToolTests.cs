@@ -241,7 +241,7 @@ public sealed class TeamsMcpToolTests
         _teams.CreateTeamWithGoogleGroupAsync(default!, default, default).ReturnsForAnyArgs(new TeamUpdateResult(ErrorMessage: "Invalid parent"));
         var error = await Assert.ThrowsAsync<McpException>(() => Writes().ManageAsync(Context(TeamsRoles.TeamsAdmin), TeamManageAction.Add, name: "Project"));
         error.Message.Should().Be("Invalid parent");
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
     [HumansFact]
     public async Task Manage_EditDescription_PreservesSettings()

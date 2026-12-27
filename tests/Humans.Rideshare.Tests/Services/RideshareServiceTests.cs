@@ -1353,7 +1353,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         row.DestinationLabel.Should().Be("Elsewhere");
         await AuditLog.Received(1).LogAsync(
             RideshareAuditActions.RideshareSettingsUpdated, RideshareAuditSubjectTypes.RideshareSettings, row.Id,
-            Arg.Is<string>(d => d.Contains("Elsewhere")), admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Elsewhere")));
 
         await service.As(Caller, admin).SaveSettingsAsync(EventId, save with { DestinationLabel = "Somewhere else" });
 
@@ -1363,7 +1363,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         updated.DestinationLabel.Should().Be("Somewhere else");
         await AuditLog.Received(2).LogAsync(
             RideshareAuditActions.RideshareSettingsUpdated, RideshareAuditSubjectTypes.RideshareSettings, row.Id,
-            Arg.Any<string>(), admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1422,7 +1422,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
                 new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_WindowOrder");
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

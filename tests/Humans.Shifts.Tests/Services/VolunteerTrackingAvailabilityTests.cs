@@ -1,5 +1,4 @@
 using Humans.Shifts.Domain;
-using Humans.Audit.Contracts;
 using AwesomeAssertions;
 using Humans.Shifts.Services;
 using Humans.Shifts.Tests.Infrastructure;
@@ -51,7 +50,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         record.AvailableDayOffsets.Should().Equal([-3, -2, -1]);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
-            $"EventSettingsId={esId}; AvailableDays=3; self-service update", userId,
+            $"EventSettingsId={esId}; AvailableDays=3; self-service update",
             targetId: esId, targetType: "EventSettings");
     }
 
@@ -90,7 +89,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         record.AvailableDayOffsets.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilityCleared,
             "GeneralAvailability", userId,
-            $"EventSettingsId={esId}; AvailableDays=0; self-service update", userId,
+            $"EventSettingsId={esId}; AvailableDays=0; self-service update",
             targetId: esId, targetType: "EventSettings");
     }
 
@@ -169,7 +168,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         rec.AvailableDayOffsets.Should().BeEquivalentTo([-3, -2]);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerAvailabilitySet, nameof(GeneralAvailability), userId,
-            "DayOffset=-2; marked available by coordinator", Coordinator);
+            "DayOffset=-2; marked available by coordinator");
     }
 
     [HumansTheory]
@@ -195,7 +194,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         rec.AvailableDayOffsets.Should().BeEquivalentTo([-3]);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.VolunteerAvailabilityCleared, nameof(GeneralAvailability), userId,
-            $"DayOffset={dayOffset}; availability cleared by coordinator", Coordinator);
+            $"DayOffset={dayOffset}; availability cleared by coordinator");
     }
 
     [HumansTheory]
@@ -244,14 +243,13 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var esId = SeedEventSettings();
         await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-2]);
+        AuditLog.ClearReceivedCalls();
 
         var changed = await _service.SetDayAvailabilityAsync(
             userId, esId, -2, true, Coordinator);
 
         changed.Should().BeFalse();
-        await AuditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Coordinator,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -261,14 +259,13 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         var esId = SeedEventSettings();
         await ShiftsDb.SaveChangesAsync();
         await _service.SetAvailabilityAsync(userId, esId, [-3]);
+        AuditLog.ClearReceivedCalls();
 
         var changed = await _service.SetDayAvailabilityAsync(
             userId, esId, -2, false, Coordinator);
 
         changed.Should().BeFalse();
-        await AuditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Coordinator,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

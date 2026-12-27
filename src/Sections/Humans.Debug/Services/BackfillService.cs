@@ -43,12 +43,11 @@ internal sealed class BackfillService(
         if (backfill is null)
             return null;
 
-        var rows = await backfill.Apply(services, actorUserId, ct);
+        var rows = await backfill.Apply(services, ct);
 
         await audit.LogAsync(
             DebugAuditActions.BackfillApplied, "DataMigration", Guid.Empty,
-            $"Backfill {backfill.Key} ({backfill.Section}) applied: {rows} row(s) written",
-            actorUserId);
+            $"Backfill {backfill.Key} ({backfill.Section}) applied: {rows} row(s) written");
         logger.LogInformation(
             "Backfill {Key} applied by {ActorUserId}: {Rows} row(s) written",
             backfill.Key, actorUserId, rows);

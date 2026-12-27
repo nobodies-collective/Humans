@@ -87,7 +87,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         Assert.True((await NewService().SetPasswordAsync("password", actor)).Succeeded);
 
         await _userWrite.Received(1).MarkFakeAsync(
-            SystemUserIds.GateTerminal, actor, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            SystemUserIds.GateTerminal, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -102,7 +102,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         await _provisioning.DidNotReceiveWithAnyArgs().CreateAccountAsync(default, default!, default);
         // An account provisioned before the marker existed picks it up on rotation.
         await _userWrite.Received(1).MarkFakeAsync(
-            SystemUserIds.GateTerminal, Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+            SystemUserIds.GateTerminal, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
