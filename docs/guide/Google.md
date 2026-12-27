@@ -50,6 +50,8 @@ For how to use the mailbox itself, set up two-factor auth, and send "as" your te
 
 Go to **Profile → Emails** and verify the address you want Google to know about. Changing it resets your sync status to `Unknown` and re-queues access for every team. If Google permanently rejects an address, your status is set to `Rejected` and the app stops trying — fix it on the Emails page to reset.
 
+![Your email addresses, with the @nobodies.team address marked as the Google one](img/google-emails.png)
+
 ### What access you get automatically
 
 Joining a team grants you its Group membership and access to its linked Shared Drive folders and files, at the permission level set on each resource, on the next sync; leaving revokes it. Sub-team members also get parent-department resources — rolled up one way (department members do not get sub-team resources).
