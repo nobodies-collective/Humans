@@ -43,7 +43,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Administration](features/global/administration.md) | Admin dashboards and management screens for members, applications, teams, and organizational compliance |
 | [Background Jobs](features/global/background-jobs.md) | Cron-run automated operations for syncing, reminders, compliance enforcement, and system team maintenance |
 | [GDPR Data Export](features/global/gdpr-export.md) | Self-service download fulfilling GDPR Article 15 right to a copy of all personal data held |
-| [Global Search (`/Search`)](features/global/global-search.md) | Single-entry magnifying-glass search that fans out across humans, teams, camps, shifts, and (when `Features:Events` is on) approved events |
+| [Global Search (`/Search`)](features/global/global-search.md) | Single-entry magnifying-glass search that fans out across humans, teams, camps, shifts, and (while Events is open) approved events |
 | [Section Activation](features/global/section-activation.md) | `ISection.IsActive` defaults to true so every section assembly ships active by default; a section opts itself out by overriding it, with no configuration key or name list |
 | [Pre-approvals](features/global/preapprovals.md) | Programs of pre-authorized reimbursements: event-scoped pools with per-person grants that become capped, pre-booked expense reports with a claim deadline |
 | [Supplier payments](features/global/supplier-payments.md) | Proposed workflow for Production and Finance to approve supplier quotes, pay them in the weekly run and track missing invoices |
@@ -107,6 +107,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Ticket Vendor Integration](../src/Sections/Humans.Tickets/Docs/features/ticket-vendor-integration.md) | Dedicated Tickets section with TicketTailor sync, sales dashboard, revenue metrics, and attendee tracking |
 | [Ticket Checkout (2027)](../src/Sections/Humans.Tickets/Docs/features/checkout.md) | Humans owns the order, price and named ticket behind the `ITicketingPlatform` port; pretix, Hi.Events or Box Office only take the payment and refund it |
 | [Ticket Delivery (2027)](../src/Sections/Humans.Tickets/Docs/features/ticket-delivery.md) | Every named person gets their own barcoded ticket by email and can open it in Humans at any time |
+| [Attendance Forecast](../src/Sections/Humans.Tickets/Docs/features/attendance-forecast.md) | A shareable range for how many people an event is expected to end up with, calculated daily or set by hand |
 | [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 

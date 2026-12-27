@@ -25,7 +25,7 @@ async function init(el) {
     const initial = readPoint(latInput, lngInput);
 
     // Loaded after the place input is wired: a failed load must not leave stale coordinates behind.
-    const maplibregl = await import('/lib/maplibre-gl/6.22.0/maplibre-gl.mjs');
+    const maplibregl = await import('/lib/maplibre-gl/6.23.1/maplibre-gl.mjs');
     const map = new maplibregl.Map({
         container: el,
         style: {

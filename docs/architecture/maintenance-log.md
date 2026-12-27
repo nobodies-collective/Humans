@@ -10,18 +10,18 @@ skips its bump, so Last Run means the last run that left something behind.
 
 | Process | Last Run | Next Due | Cadence | Notes |
 |---------|----------|----------|---------|-------|
-| Dependency upgrades | 2026-12-20 | 2026-12-27 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last (2026-12-20): MailKit, Google.Apis.Auth, Roslynator, pretix 2026.9.4; most other bumps under 3 days old. |
+| Dependency upgrades | 2026-12-27 | 2027-01-03 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last (2026-12-27): 13 NuGet packages, 4 front-end libraries, Playwright, TypeScript, pretix 2026.9.5, Opus 5.6 and Sonnet 5.6. |
 | Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
 | Freshness sweep | 2026-12-23 | 2026-12-30 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. 2026-12-23: 20 entries. |
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
-| Issue drain | 2026-12-26 | 2026-12-27 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-26: five fixes (guide notes, name card, Google group link, nightly E2E, erased accounts), one already done. |
+| Issue drain | 2026-12-27 | 2026-12-28 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-27: budget page fixes (nobodies-collective/Humans#1607), an "Other" diet (nobodies-collective/Humans#1113), help guide answers (nobodies-collective/Humans#1270). |
 | Debt review | 2026-12-26 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1620 (3 kept, 1 repaired, 0 reverted). |
 | Questions for Peter | 2026-12-23 | 2026-12-24 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-23: upgrades work from any version with no stop versions, bounce reports are not read; year columns become required events today, rows never deleted; budget year gets linked to its event; Didit and Holded key scope left as to-dos. |
 | Debt sweep (Codex nightly) | 2026-12-24 | 2026-12-25 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
 | Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
 | Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
-| Section docs trim | — | 2026-12-27 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md); first run pending. |
+| Section docs trim | 2026-12-27 | 2027-01-03 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md). Last (2026-12-27): 10 docs shortened. |
 
 ## Section Refactor History
 

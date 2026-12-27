@@ -186,13 +186,13 @@ public sealed class LLMsServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(null, null, "sonnet", "high", null)]
+    [Xunit.InlineData(null, null, "sonnet", "medium", null)]
     [Xunit.InlineData("opus", "max", "opus", "max", null)]
     [Xunit.InlineData("claude-sonnet-4-6", "xhigh", "sonnet", "xhigh", null)]
     [Xunit.InlineData("claude-opus-4-8", "low", "opus", "low", null)]
-    [Xunit.InlineData("claude-retired", "high", "sonnet", "high", "claude-retired at high effort")]
-    [Xunit.InlineData("claude-retired", null, "sonnet", "high", "claude-retired")]
-    [Xunit.InlineData("opus", "extreme", "sonnet", "high", "opus at extreme effort")]
+    [Xunit.InlineData("claude-retired", "high", "sonnet", "medium", "claude-retired at high effort")]
+    [Xunit.InlineData("claude-retired", null, "sonnet", "medium", "claude-retired")]
+    [Xunit.InlineData("opus", "extreme", "sonnet", "medium", "opus at extreme effort")]
     public async Task GetDefault_StoredChoice_ResolvesToFamilyCurrentModel(
         string? stored, string? effort, string expectedFamily, string expectedEffort, string? expectedUnusable)
     {

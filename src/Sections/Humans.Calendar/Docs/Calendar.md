@@ -88,8 +88,6 @@ What members do here is in the [use cases](features/community-calendar.md).
 **Owned tables:** `calendar_events`, `calendar_event_exceptions`, `calendar_feed_tokens`
 **Caching:** every event that is not deleted, with its changed occurrences, is held in memory; changing an occurrence refreshes its event.
 
-The `my_calendar` tool lists commitments in the requested upcoming window. A repeating series appears once, with its rule, only when an occurrence overlaps that window.
-
 | Public interface | For |
 |---|---|
 | `ICalendarFeedContributor` | Sections that put dates into the calendar or the feeds |

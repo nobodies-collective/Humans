@@ -122,7 +122,6 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Payment on its way**: the buyer finished paying with a method that settles later, such as a bank debit.
 - **Post-event hold**: the days after an event's strike in which ticket data is kept for disputes; 30 unless the ticketing team sets another number.
 - **Historical orders**: what was sold through Ticket Tailor. They count in reports, never as a ticket for the current event. Ticket Tailor still makes the discount codes for Campaigns.
-
 - **Attendance forecast**: the fewest and most people an event is expected to end up with, one range per day. A range **set by hand** replaces the calculated one from that day until it is removed.
 
 ## Triggers
