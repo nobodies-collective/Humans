@@ -11,6 +11,8 @@ Shifts are time slots that need to be staffed during events. Humans can browse a
 5. Click on a shift to see details and sign up
 6. Some shifts require coordinator approval before your signup is confirmed
 
+You can't sign up when a shift is full, overlaps another of your shifts, or is before gate opening and early entry has closed. For that last one, ask the team's coordinator.
+
 ### Managing Your Shifts
 
 - Use **My Shifts** to see everything you have signed up for
@@ -23,6 +25,10 @@ Shifts are grouped by event phase:
 - **Set-up** — before the event, building and preparing
 - **Event** — during the event itself
 - **Strike** — after the event, teardown and cleanup
+
+### Early Entry
+
+You may enter before the gates open with a confirmed set-up shift (from the day before it), or when your barrio's lead or your team's coordinator gives you early entry. With several, the earliest date counts. Your date is on your profile.
 
 ### For Coordinators
 
