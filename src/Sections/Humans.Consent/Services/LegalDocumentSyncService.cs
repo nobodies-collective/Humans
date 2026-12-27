@@ -52,23 +52,19 @@ internal sealed partial class LegalDocumentSyncService(
                     updatedDocuments.Add(document);
                 }
             }
-            catch (GitHubApiException ex) when (ex.IsTransient)
-            {
-                // The next run self-heals. Neither logs nor the job's aggregate may carry GitHub's HTML error page.
-                failures?.Add(new InvalidOperationException(
-                    $"GitHub sync failed for legal document {document.Id} (HTTP {(int)ex.StatusCode})."));
-                logger.LogWarning(
-                    "Transient GitHub error syncing document {DocumentName} ({DocumentId}): {StatusCode}, will retry next run",
-                    document.Name, document.Id, ex.StatusCode);
-            }
             catch (GitHubApiException ex)
             {
-                // Repeats every run until a human acts, so Error; still status code only.
+                // Neither logs nor the job's aggregate may carry GitHub's HTML error page.
                 failures?.Add(new InvalidOperationException(
                     $"GitHub sync failed for legal document {document.Id} (HTTP {(int)ex.StatusCode})."));
-                logger.LogError(
-                    "GitHub API error syncing document {DocumentName} ({DocumentId}): {StatusCode} — not transient, check GitHub token/config",
-                    document.Name, document.Id, ex.StatusCode);
+                if (ex.IsTransient)
+                    logger.LogWarning(
+                        "Transient GitHub error syncing document {DocumentName} ({DocumentId}): {StatusCode}, will retry next run",
+                        document.Name, document.Id, ex.StatusCode);
+                else
+                    logger.LogError(
+                        "GitHub API error syncing document {DocumentName} ({DocumentId}): {StatusCode} — not transient, check GitHub token/config",
+                        document.Name, document.Id, ex.StatusCode);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
