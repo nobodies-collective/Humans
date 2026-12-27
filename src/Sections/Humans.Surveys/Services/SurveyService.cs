@@ -139,11 +139,6 @@ internal sealed class SurveyService(
     public async Task<SurveyReviewResult> OpenAsync(Guid surveyId, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireManagerAsync(ct);
-        return await OpenAsync(surveyId, actorUserId, ct);
-    }
-
-    internal async Task<SurveyReviewResult> OpenAsync(Guid surveyId, Guid actorUserId, CancellationToken ct)
-    {
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new(Refusal: "Survey not found.");
@@ -167,11 +162,6 @@ internal sealed class SurveyService(
     public async Task<SurveyReviewResult> CloseAsync(Guid surveyId, CancellationToken ct = default)
     {
         var actorUserId = await caller.RequireManagerAsync(ct);
-        return await CloseAsync(surveyId, actorUserId, ct);
-    }
-
-    internal async Task<SurveyReviewResult> CloseAsync(Guid surveyId, Guid actorUserId, CancellationToken ct)
-    {
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new(Refusal: "Survey not found.");
@@ -518,15 +508,6 @@ internal sealed class SurveyService(
     public async Task<SurveySaveResult> CreateAsync(SurveyEditInput input, CancellationToken ct = default)
     {
         var actorUserId = caller.RequireUserId();
-        return await CreateAsync(input, actorUserId, null, ct);
-    }
-
-    // The non-production demo runner supplies its authenticated admin actor and planned row ID.
-    internal async Task<SurveySaveResult> CreateAsync(
-        SurveyEditInput input, Guid actorUserId, Guid? plannedId, CancellationToken ct)
-    {
-        if (plannedId is { } id && await repo.GetByIdAsync(id, ct) is not null)
-            return new(id);
         var error = SurveyDefinitionValidation.AudienceConfigurationError(
             input.AudienceType, input.AudienceTeamId, input.AudienceLoggedInSince, requireAudience: false);
         if (error is not null) return new(Error: error);
@@ -537,7 +518,7 @@ internal sealed class SurveyService(
         if (input.MadeForId is { } groupId && !await caller.RunsAsync(actorUserId, groupId, ct))
             return new(Error: MadeForNotMember);
         var now = clock.GetCurrentInstant();
-        var surveyId = plannedId ?? Guid.NewGuid();
+        var surveyId = Guid.NewGuid();
         var (publicSlug, slugError) = SurveyDefinitionValidation.PreparePublicSlugForWrite(input.PublicSlug);
         if (slugError is not null) return new(Error: slugError);
         var (questions, newStoragePaths, questionError) = await PrepareQuestionsAsync(

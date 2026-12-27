@@ -36,7 +36,6 @@ public sealed class DuplicateAccountServiceTests
         };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Now,
             UpdatedAt = Now,

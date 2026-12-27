@@ -157,7 +157,6 @@ public sealed class VolunteerTrackingControllerExportXlsxTests
         };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = currentUserId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),

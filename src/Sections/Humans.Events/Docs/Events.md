@@ -28,20 +28,20 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 ### Sending in an event
 
-- **Events-1.** New events are accepted only while the submission window is open.
+- **Events-1.** New events are accepted only while the submission window is open: from its opening moment until its closing moment.
 - **Events-2.** Editing, resubmitting and withdrawing stay possible after the window closes, except by CSV upload, which works only while it is open.
 - **Events-3.** An event that a member sends in for themselves needs a shared venue that is in use.
-- **Events-18.** An event that is sent in for a camp takes place at the camp and has no shared venue.
+- **Events-26.** An event that is sent in for a camp takes place at the camp and has no shared venue.
 - **Events-4.** An event needs a category that is in use when it is sent in or resubmitted.
 - **Events-5.** An entry for the event guide can repeat only on days of the event that the guide is for.
 - **Events-6.** A CSV upload of events is accepted whole or not at all.
-- **Events-19.** Events that are missing from a CSV upload stay as they are.
+- **Events-27.** Events that are missing from a CSV upload stay as they are.
 
 ### Review
 
-- **Events-7.** Only approved events appear in the guide, the search (also by id), the public API, the exports and the print guide.
+- **Events-7.** Only approved events appear in the guide, the search, the public API, the exports and the print guide.
 - **Events-8.** Only a pending event can be approved, rejected or sent back.
-- **Events-20.** An event cannot be rejected or sent back without a reason.
+- **Events-28.** An event cannot be rejected or sent back without a reason.
 - **Events-9.** Submitters can edit an event that is pending, rejected or sent back.
 - **Events-21.** A camp can change an approved event through a CSV upload, but the event then leaves the guide until it is approved again.
 - **Events-10.** A moderator can correct any event without changing its status, its camp or its submitter.
@@ -60,6 +60,12 @@ This section makes the event guide: the programme of workshops, performances, ta
 - **Events-25.** The public API of the event guide shows the host's name, or the submitter's burner name for an individual event.
 - **Events-17.** A category or venue that events use cannot be deleted, only taken out of use.
 
+### Opening and closing
+
+- **Events-18.** While Events is closed, its pages, menu, search results and API are gone. The settings stay, so that it can be opened again.
+- **Events-19.** Events without dates is open.
+- **Events-20.** Forcing Events or the submission window open or closed beats the dates until an Events Admin or Admin goes back to them.
+
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -69,7 +75,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 | Camp Lead, Workshop Lead | Additionally: send in, edit and withdraw their camp's events, one by one or by CSV |
 | Camps Admin | The same for every camp's events |
 | Board | View the moderation queue, dashboard, categories, venues, export page and print guide |
-| Events Admin, Admin | Everything Board can see. Additionally: approve, reject, send back, correct and withdraw events; manage the guide settings, categories and venues; download the guide as CSV |
+| Events Admin, Admin | Everything Board can see. Additionally: approve, reject, send back, correct and withdraw events; manage the guide settings, categories and venues; open and close Events; download the guide as CSV |
 
 ## Negative Access Rules
 
@@ -96,12 +102,14 @@ This section makes the event guide: the programme of workshops, performances, ta
 - **Saving a favourite** puts the event in the member's schedule and personal calendar feed.
 - **A data export** leaves out the moderators' internal notes on the member's events.
 - **Erasing a member's data** keeps their events as a record of the programme, but clears the host name on them.
+- **Changing when Events or the submission window is open** writes an audit entry with who did it.
+- **Downloading the guide as CSV** writes an audit entry with who did it and how many rows it held.
 
 ## Architecture
 
 **Owning services:** `EventService` (events, moderation, favourites, preferences, guide settings), `EventsCaller` (who is a moderator)
-**Owned tables:** `events`, `event_guide_settings`, `event_categories`, `event_venues`, `event_moderation_actions`, `event_favourites`, `event_preferences`
-**Caching:** `CachingEventService` keeps approved events, categories, venues and guide settings in memory. Moderation and the dashboard always read the database.
+**Owned tables:** `events`, `event_guide_settings`, `event_section_settings`, `event_categories`, `event_venues`, `event_moderation_actions`, `event_favourites`, `event_preferences`
+**Caching:** `CachingEventService` keeps approved events, categories, venues, guide settings and the section's own window in memory. Moderation and the dashboard always read the database.
 
 | Public interface | For |
 |---|---|
@@ -110,7 +118,7 @@ This section makes the event guide: the programme of workshops, performances, ta
 
 What the code does on purpose, and a change could easily break:
 
-- **`Features:Events` turns the whole section off**, pages, menu and API together.
+- **An old `Features:Events` setting of `false` keeps Events closed** until its window is saved for the first time, so an upgrade does not open it.
 - **An existing entry uses its own event's dates and timezone**, not those of the event the guide shows.
 - **All day is stored as midnight plus 1,440 minutes.** A camp's event can last at most 480.
 - **A favourite without a day means every day of the event.** The unique index counts two empty days as the same.

@@ -15,7 +15,7 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 **Deliberate choices.** The record says who called, how much and how it ended, and never what was asked or answered. What each section may send is written down here, so anyone can check it. The default is a family of models, not one exact model, so Humans moves along when Anthropic releases a new one. Prices and models are a list in the code, because Anthropic publishes none that a program can read.
 
-**Out of scope.** What is asked and who may ask: the Assistant (Agent) and the wording check for surveys (Surveys) and the weekly name check (Consent) decide that themselves.
+**Out of scope.** What is asked and who may ask. The Assistant (Agent), the survey wording check (Surveys) and the weekly name check (Consent) each decide that.
 
 ## Invariants
 

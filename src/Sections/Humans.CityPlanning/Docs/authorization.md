@@ -4,7 +4,7 @@
 |---|---|---|---|
 | `CityPlanningHub` | Class | Authentication plus `AppAccess` (`UserState.Active`), including negotiation and connection; no role bypass | — |
 | `CityPlanningController` | Class | `[Authorize]` (authenticated) | — |
-| `CityPlanningController.FollowPlacementSchedule` / `UpdatePlacementSchedule` (POST `BarrioMap/Admin/...`) | Action | `Admin, CampsAdmin`, or a city-planning team member | `PolicyNames.CityPlanningMapAdmin` |
+| `CityPlanningController.UpdatePlacementSchedule` (POST `BarrioMap/Admin/...`) | Action | `Admin, CampsAdmin`, or a city-planning team member | `PolicyNames.CityPlanningMapAdmin` |
 | `CityPlanningController` runtime guards | In-method | Map-admin gate = `AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)`; plus lead-of-camp and container-placement-phase checks | `CityPlanningMapAdmin` policy + `CityPlanningService` |
 | `CityPlanningApiController` | Class | `[Authorize]` (authenticated) | — |
 | `CityPlanningApiController` runtime guards | In-method | Map-admin gate on the polygon export only | `CityPlanningMapAdmin` policy |

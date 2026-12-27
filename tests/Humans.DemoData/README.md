@@ -1,14 +1,19 @@
 # Demo data
 
-A program that starts the real app, already lived in for two years: people, teams, events, shifts, budgets and ticket
-sales. It is not part of the app and never ships.
+A program that starts the real app, already lived in for two years: people, teams, events, shifts, tickets, money,
+barrios and their map, the store, lifts, meetings, food, the programme, assemblies, working groups, surveys, tasks and
+issues. It is not part of the app and never ships.
 
 ```bash
 dotnet run --project tests/Humans.DemoData                    # ten weeks before the event; keeps its data
 dotnet run --project tests/Humans.DemoData -- --at empty      # a new install with one admin
 dotnet run --project tests/Humans.DemoData -- --fresh         # wipe that case and fill it again
 dotnet run --project tests/Humans.DemoData -- --throwaway     # keep nothing after it stops
+dotnet run --project tests/Humans.DemoData -- --name quiet    # a kept demo of its own, beside the usual one
 ```
+
+Three tools open the app on it: `tools/look-audit/local.sh` for pictures of a change, the browser checks in
+`tests/e2e/screens`, and the localization sweep in `tests/Humans.Integration.Tests`.
 
 It needs Docker. It prints the address, and `/dev/login/users` signs you in as anyone. The first start takes minutes;
 later ones take seconds.
@@ -27,18 +32,31 @@ story, then the app starts again at the real time.
 - **Nothing goes past the services.** Repositories, DbContexts and entities are a build error here (HUM0076).
 - **A refusal stops the story.** So does a page that fails. When a change to the app breaks a scene, fix the scene or
   the app.
-- **Others are pretended**, in `Host/`: the legal texts' repository and a ticket shop whose books sometimes disagree.
+- **Others are pretended**, in `Host/`: the legal texts' repository, the roads a lift drives, a ticket shop whose books
+  sometimes disagree, a post office that can refuse an address, an assistant that only knows the answers in
+  `Agent/AgentPlans.cs`, and Holded, Stripe and Pleo, which keep books of their own that the story writes in too. A call
+  they don't know stops the story.
 
 ## Adding to it
 
 One folder per area. The `…Plans` file says who and what; the `…Scenes` file plays it. Put new scenes in `Story.Scenes`.
 Things are found again by name: `world.Cast.Add("order:gift", id)`, then `world.Cast.Id("order:gift")`.
 
+The event's day moves with today, so its texts name no weekday or month.
+
 Named people (`People/NamedPeople.cs`) are the ones a story needs, like the treasurer; the crowd is `person-001` and up.
 
 Not here: the old Ticket Tailor orders, because nothing in the app can make them any more.
 
-## Being moved in
+## The list of pages
 
-The app still has its own demo stories (`Services/Demo/` in the sections). They move here area by area and then go. Add
-nothing to a story whose area is already here.
+`--pages <file>` writes, once the app is open, where it is, who is in it by role, the records by name, and every page with
+somebody who may open it and words it must show. That is what the tools read; a kept demo can write it too.
+
+Pages come from the app's own routes. One whose address names a record (`/Teams/{slug}`) needs a line in
+`Pages/PageExamples.cs`: which record of the story, who opens it, what it shows. Without one it is on the list as a gap, and
+the browser checks fail.
+
+The demo's host adds headers to every answer: `X-Screen-Action`, `-Result`, `-Actor` and `-Culture` say which action
+answered, how, to whom and in what language. A request with `X-Screen-Language: es` is answered in Spanish, whatever the
+person chose.

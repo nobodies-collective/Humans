@@ -24,7 +24,7 @@ internal sealed class CachingTeamService(
     IServiceScopeFactory scopeFactory,
     ILogger<CachingTeamService> logger,
     IStringLocalizer<TeamsResource> localizer) : TrackedCache<Guid, TeamReadSnapshot>("Team.TeamInfo", warmOnStartup: true, logger),
-    ITeamManagementService, ITeamDemoWrites, ITeamSeeding, IUserMerge, IUserDataContributor, IEntityNameContributor, IOwnerKind, IRoleOwner
+    ITeamManagementService, ITeamSeeding, IUserMerge, IUserDataContributor, IEntityNameContributor, IOwnerKind, IRoleOwner
 {
     public const string InnerServiceKey = "team-inner";
 
@@ -74,9 +74,9 @@ internal sealed class CachingTeamService(
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default, Guid? plannedId = null) =>
+        CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.CreateTeamAsync(
-            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken, plannedId));
+            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken));
 
     public async Task<TeamInfo?> GetTeamAsync(
         Guid teamId,
@@ -244,9 +244,6 @@ internal sealed class CachingTeamService(
     public Task<TeamDeactivationResult> DeleteTeamAsync(Guid teamId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.DeleteTeamAsync(teamId, cancellationToken), static result => result.Succeeded);
 
-    public Task<TeamDeactivationResult> RetireTeamAsync(Guid teamId, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => ((ITeamDemoWrites)inner).RetireTeamAsync(teamId, actorUserId, cancellationToken), static result => result.Succeeded);
-
     public Task<TeamDeactivationResult> EraseMembersAsync(Guid teamId, CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.EraseMembersAsync(teamId, cancellationToken), static result => result.Succeeded);
 
@@ -328,7 +325,7 @@ internal sealed class CachingTeamService(
         Guid targetUserId,
         Guid actorUserId,
         CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => ((ITeamDemoWrites)inner).AddMemberAsync(teamId, targetUserId, actorUserId, cancellationToken));
+        MutateAsync(inner => inner.AddMemberAsync(teamId, targetUserId, actorUserId, cancellationToken));
 
     public Task SetMemberRoleAsync(
         Guid teamId,
@@ -349,18 +346,6 @@ internal sealed class CachingTeamService(
             teamId, pageContent, callsToAction, isPublicPage,
             showCoordinatorsOnPublicPage, cancellationToken));
 
-    public Task<TeamPageUpdateResult> UpdatePageAsync(
-        Guid teamId,
-        string? pageContent,
-        IReadOnlyList<TeamPageCallToActionInput> callsToAction,
-        bool isPublicPage,
-        bool showCoordinatorsOnPublicPage,
-        Guid actorUserId,
-        CancellationToken cancellationToken = default) =>
-        MutateAsync(inner => ((ITeamDemoWrites)inner).UpdatePageAsync(
-            teamId, pageContent, callsToAction, isPublicPage,
-            showCoordinatorsOnPublicPage, actorUserId, cancellationToken));
-
     // Page images are files, not part of the cached team graph.
     public Task<IReadOnlyList<TeamPageImage>> GetPageImagesAsync(Guid teamId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.GetPageImagesAsync(teamId, cancellationToken));
@@ -368,11 +353,6 @@ internal sealed class CachingTeamService(
     public Task<TeamPageImageResult> AddPageImageAsync(
         Guid teamId, Stream content, string fileName, long length, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.AddPageImageAsync(teamId, content, fileName, length, cancellationToken));
-
-    public Task<TeamPageImageResult> AddPageImageAsync(
-        Guid teamId, Stream content, string fileName, long length, Guid actorUserId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => ((ITeamDemoWrites)inner).AddPageImageAsync(
-            teamId, content, fileName, length, actorUserId, cancellationToken));
 
     public Task<TeamPageUpdateResult> DeletePageImageAsync(
         Guid teamId, string fileName, CancellationToken cancellationToken = default) =>
@@ -431,37 +411,12 @@ internal sealed class CachingTeamService(
         Guid? parentTeamId,
         string? googleGroupPrefix,
         bool isHidden,
-        CancellationToken cancellationToken,
-        Guid? plannedId)
+        CancellationToken cancellationToken)
     {
         var team = await CreateTeamAsync(
-            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden,
-            cancellationToken, plannedId);
+            name, description, requiresApproval, parentTeamId, googleGroupPrefix, isHidden, cancellationToken);
         return await GetTeamAsync(team.Id, cancellationToken)
             ?? throw new InvalidOperationException($"Team {team.Id} missing from the cache after creation");
-    }
-
-    async Task ITeamSeeding.UpdateTeamAsync(
-        Guid teamId,
-        string name,
-        string? description,
-        bool requiresApproval,
-        bool isActive,
-        Guid? parentTeamId,
-        string? googleGroupPrefix,
-        string? customSlug,
-        bool? hasBudget,
-        bool? isHidden,
-        bool? isSensitive,
-        bool? isPromotedToDirectory,
-        bool? earlyEntryEnabled,
-        CancellationToken cancellationToken,
-        Guid? actorUserId)
-    {
-        await MutateAsync(inner => ((ITeamSeeding)inner).UpdateTeamAsync(
-            teamId, name, description, requiresApproval, isActive, parentTeamId, googleGroupPrefix,
-            customSlug, hasBudget, isHidden, isSensitive, isPromotedToDirectory, earlyEntryEnabled,
-            cancellationToken, actorUserId));
     }
 
     Task ITeamSeeding.AddSeededMemberAsync(

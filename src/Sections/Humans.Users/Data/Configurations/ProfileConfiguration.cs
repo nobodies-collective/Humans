@@ -10,7 +10,7 @@ internal sealed class ProfileConfiguration : IEntityTypeConfiguration<Profile>
     {
         builder.ToTable("user_profiles");
 
-        builder.HasKey(p => p.Id);
+        builder.HasKey(p => p.UserId);
 
         builder.Property(p => p.City)
             .HasMaxLength(256);

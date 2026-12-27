@@ -69,7 +69,7 @@
     <value>ex. Conteneur #1</value>
   </data>
   <data name="Containers_PlacementClosed" xml:space="preserve">
-    <value>Le placement des conteneurs est actuellement fermé. Vous pouvez gérer vos conteneurs, mais pas encore les placer sur la carte.</value>
+    <value>Le placement des conteneurs est actuellement fermé. Tu peux gérer tes conteneurs, mais pas encore les placer sur la carte.</value>
   </data>
   <data name="Containers_PlacementNotesPlaceholder" xml:space="preserve">
     <value>Contraintes, accès requis, orientation…</value>
@@ -116,7 +116,7 @@
     <value>Triangle = côté porte</value>
   </data>
   <data name="Containers_ValidationErrors" xml:space="preserve">
-    <value>Corrigez les erreurs de validation.</value>
+    <value>Corrige les erreurs de validation.</value>
   </data>
   <data name="Containers_Added" xml:space="preserve">
     <value>Conteneur ajouté.</value>
@@ -150,6 +150,6 @@
   <data name="Containers_Error_ImageExtension" xml:space="preserve">
     <value>Le nom du fichier image doit se terminer par .jpg, .jpeg, .png ou .webp.</value>
   </data>
-  <data name="Containers_Error_PlacementNotFound" xml:space="preserve"><value>Placement introuvable. Placez d’abord le conteneur sur la carte.</value></data>
+  <data name="Containers_Error_PlacementNotFound" xml:space="preserve"><value>Placement introuvable. Place d’abord le conteneur sur la carte.</value></data>
   <data name="Containers_Error_PlacementNotesLength" xml:space="preserve"><value>Les notes de placement ne peuvent pas dépasser {0} caractères.</value></data>
 </root>

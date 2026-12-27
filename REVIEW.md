@@ -37,7 +37,7 @@ Check the words too. Every new or changed name, screen string, doc line and comm
 
 ## 4. Give security a distinct pass
 
-In this repository, trace roles, policies and authorization handlers through controllers, view components, API endpoints, Cron jobs, exports and downloads, including the deny paths in the section's invariant doc. Check personal data (profiles, contact details, IBANs, medical and dietary info) reaching logs, emails, audit descriptions, agent prompts or previews; IBANs stay masked except where the audit rule allows. New personal data needs a GDPR export contributor and a deletion path. Check table ownership (no section touches another's tables) and migration behavior against the data already in QA and prod.
+In this repository, trace roles, policies and authorization handlers through controllers, view components, API endpoints, Cron jobs, exports and downloads, including the deny paths in the section's invariant doc. Check personal data (profiles, contact details, IBANs, medical and dietary info) reaching emails, audit descriptions, agent prompts or previews; IBANs stay masked except where the audit rule allows. New personal data needs a GDPR export contributor and a deletion path. Check table ownership (no section touches another's tables) and migration behavior against the data already in QA and prod.
 
 ## 5. Report verified, consequential findings
 

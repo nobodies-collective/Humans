@@ -250,7 +250,7 @@
     <value>Anmelden</value>
   </data>
   <data name="Login_Description" xml:space="preserve">
-    <value>Melden Sie sich an, um auf Humans zuzugreifen.</value>
+    <value>Melde dich an, um auf Humans zuzugreifen.</value>
   </data>
   <data name="LinkPreview_About_Title" xml:space="preserve">
     <value>Über</value>
@@ -453,7 +453,7 @@
     <value>Zugriff verweigert</value>
   </data>
   <data name="AccessDenied_Description" xml:space="preserve">
-    <value>Sie haben keine Berechtigung, auf diese Seite zuzugreifen.</value>
+    <value>Du hast keine Berechtigung, auf diese Seite zuzugreifen.</value>
   </data>
   <data name="Error_Title" xml:space="preserve">
     <value>Fehler</value>
@@ -560,10 +560,10 @@
     <value>Mitgliedschaftskategorie</value>
   </data>
   <data name="Dashboard_TierApplicationPending" xml:space="preserve">
-    <value>Ihr Kategorieantrag wartet auf die Prüfung durch den Vorstand.</value>
+    <value>Dein Kategorieantrag wartet auf die Prüfung durch den Vorstand.</value>
   </data>
   <data name="Dashboard_TierActive" xml:space="preserve">
-    <value>Ihre Mitgliedschaftskategorie ist aktiv.</value>
+    <value>Deine Mitgliedschaftskategorie ist aktiv.</value>
   </data>
   <data name="Dashboard_ManageConsents" xml:space="preserve">
     <value>Vereinbarungen prüfen</value>
@@ -854,7 +854,7 @@
     <value>Überprüfe deine E-Mails</value>
   </data>
   <data name="SignInLinkSent_Message" xml:space="preserve">
-    <value>Wir haben einen Link an diese E-Mail-Adresse von humans@nobodies.team gesendet. Überprüfen Sie Ihren Posteingang (und den Spam-Ordner).</value>
+    <value>Wir haben einen Link an diese E-Mail-Adresse von humans@nobodies.team gesendet. Sieh in deinem Posteingang nach (und im Spam-Ordner).</value>
   </data>
   <data name="SignInLinkError_RequestNew" xml:space="preserve">
     <value>Neuen Link anfordern</value>
@@ -904,6 +904,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Dein Link läuft um {0} ab.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Anmeldelink</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Tippe nicht auf den Link in deiner E-Mail: Er öffnet sich im Browser, nicht in dieser App. Halte ihn gedrückt, kopiere ihn und füge ihn hier ein.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Das ist nicht der Link aus deiner E-Mail. Kopiere den vollständigen Link und füge ihn noch einmal ein.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Anmelden</value>
   </data>
@@ -929,7 +932,7 @@
     <value>Vereinbarungen akzeptieren</value>
   </data>
   <data name="Todo_Consents_Pending" xml:space="preserve">
-    <value>{0} von {1} Dokumenten benötigen Ihre Einwilligung.</value>
+    <value>{0} von {1} Dokumenten benötigen deine Einwilligung.</value>
   </data>
   <data name="Todo_Consents_Action" xml:space="preserve">
     <value>Vereinbarungen prüfen</value>
@@ -938,7 +941,7 @@
     <value>Schichtpräferenzen festlegen</value>
   </data>
   <data name="Todo_ShiftInfo_Pending" xml:space="preserve">
-    <value>Füllen Sie Ihre Schichtinformationen aus, damit Koordinatoren Ihre Fähigkeiten und Präferenzen kennen.</value>
+    <value>Fülle deine Schichtinformationen aus, damit Koordinatoren deine Fähigkeiten und Präferenzen kennen.</value>
   </data>
   <data name="Todo_ShiftInfo_Action" xml:space="preserve">
     <value>Schichtinformationen ausfüllen</value>
@@ -983,7 +986,7 @@
     <value>Ein spanischer gemeinnütziger Verein mit Sitz in Madrid (NIF G26726299).</value>
   </data>
   <data name="Privacy_DataControllerDPO" xml:space="preserve">
-    <value>Für Datenschutzanfragen kontaktiere unseren Datenschutzbeauftragten unter:</value>
+    <value>Für Datenschutzanfragen kontaktieren Sie unseren Datenschutzbeauftragten unter:</value>
   </data>
   <data name="Privacy_DataWeCollectTitle" xml:space="preserve">
     <value>Daten, die wir erheben</value>
@@ -1007,13 +1010,13 @@
     <value>Mitgliedsanträge und Motivationsschreiben</value>
   </data>
   <data name="Privacy_Collect_Consent" xml:space="preserve">
-    <value>Aufzeichnungen deiner Zustimmung zu rechtlichen Dokumenten</value>
+    <value>Aufzeichnungen Ihrer Zustimmung zu rechtlichen Dokumenten</value>
   </data>
   <data name="Privacy_LegalBasisTitle" xml:space="preserve">
     <value>Rechtsgrundlage der Verarbeitung</value>
   </data>
   <data name="Privacy_LegalBasisIntro" xml:space="preserve">
-    <value>Wir verarbeiten deine Daten auf folgender Grundlage:</value>
+    <value>Wir verarbeiten Ihre Daten auf folgender Grundlage:</value>
   </data>
   <data name="Privacy_Legal_Contract" xml:space="preserve">
     <value>Verarbeitung notwendig für die Mitgliederverwaltung</value>
@@ -1025,58 +1028,55 @@
     <value>Einhaltung spanischer Vereinsvorschriften</value>
   </data>
   <data name="Privacy_Legal_Consent" xml:space="preserve">
-    <value>Für optionale Daten, die du freiwillig angibst</value>
+    <value>Für optionale Daten, die Sie freiwillig angeben</value>
   </data>
   <data name="Privacy_HowWeUseTitle" xml:space="preserve">
-    <value>Wie wir deine Daten verwenden</value>
+    <value>Wie wir Ihre Daten verwenden</value>
   </data>
   <data name="Privacy_Use_Membership" xml:space="preserve">
-    <value>Zur Verwaltung deiner Mitgliedschaft und Teamteilnahme</value>
+    <value>Zur Verwaltung Ihrer Mitgliedschaft und Teamteilnahme</value>
   </data>
   <data name="Privacy_Use_Communicate" xml:space="preserve">
-    <value>Um mit dir über organisatorische Aktivitäten zu kommunizieren</value>
+    <value>Um mit Ihnen über organisatorische Aktivitäten zu kommunizieren</value>
   </data>
   <data name="Privacy_Use_LegalCompliance" xml:space="preserve">
     <value>Zur Führung gesetzlich vorgeschriebener Aufzeichnungen</value>
   </data>
   <data name="Privacy_Use_Connections" xml:space="preserve">
-    <value>Um Verbindungen zwischen humans zu ermöglichen (basierend auf deinen Sichtbarkeitseinstellungen)</value>
+    <value>Um Verbindungen zwischen humans zu ermöglichen (basierend auf Ihren Sichtbarkeitseinstellungen)</value>
   </data>
   <data name="Privacy_DataRetentionTitle" xml:space="preserve">
     <value>Datenspeicherung</value>
   </data>
   <data name="Privacy_DataRetentionIntro" xml:space="preserve">
-    <value>Wir speichern deine Daten gemäß folgender Richtlinien:</value>
+    <value>Wir speichern Ihre Daten gemäß folgenden Richtlinien:</value>
   </data>
   <data name="Privacy_Retention_Active" xml:space="preserve">
-    <value>Daten werden gespeichert, solange dein Konto aktiv ist</value>
-  </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Daten bis zu 7 Jahre gespeichert für gesetzliche Anforderungen</value>
+    <value>Daten werden gespeichert, solange Ihr Konto aktiv ist</value>
   </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Unbegrenzt gespeichert gemäß DSGVO-Anforderungen</value>
   </data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve">
-    <value>Die Kontolöschung beginnt frühestens {0} Tage nach deinem Antrag. Ein Ticket kann den Termin verschieben, auch wenn du es erst später bekommst.</value>
+    <value>Die Kontolöschung beginnt frühestens {0} Tage nach Ihrem Antrag. Ein Ticket kann den Termin verschieben, auch wenn Sie es erst später bekommen.</value>
   </data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve">
-    <value>Deine Rechte</value>
+    <value>Ihre Rechte</value>
   </data>
   <data name="Privacy_YourRightsIntro" xml:space="preserve">
-    <value>Gemäß DSGVO hast du folgende Rechte:</value>
+    <value>Gemäß DSGVO haben Sie folgende Rechte:</value>
   </data>
   <data name="Privacy_Rights_Access" xml:space="preserve">
-    <value>Eine Kopie deiner personenbezogenen Daten anfordern</value>
+    <value>Eine Kopie Ihrer personenbezogenen Daten anfordern</value>
   </data>
   <data name="Privacy_Rights_Rectification" xml:space="preserve">
     <value>Berichtigung ungenauer Daten anfordern</value>
   </data>
   <data name="Privacy_Rights_Erasure" xml:space="preserve">
-    <value>Löschung deiner Daten beantragen ("Recht auf Vergessenwerden")</value>
+    <value>Löschung Ihrer Daten beantragen ("Recht auf Vergessenwerden")</value>
   </data>
   <data name="Privacy_Rights_Portability" xml:space="preserve">
-    <value>Deine Daten in maschinenlesbarem Format erhalten</value>
+    <value>Ihre Daten in maschinenlesbarem Format erhalten</value>
   </data>
   <data name="Privacy_Rights_Restriction" xml:space="preserve">
     <value>Einschränkung der Verarbeitung beantragen</value>
@@ -1085,7 +1085,7 @@
     <value>Widerspruch gegen bestimmte Arten der Verarbeitung einlegen</value>
   </data>
   <data name="Privacy_YourRightsExercise" xml:space="preserve">
-    <value>Um diese Rechte auszuüben, besuche deine {0}-Einstellungen oder kontaktiere uns unter {1}.</value>
+    <value>Um diese Rechte auszuüben, besuchen Sie Ihre {0}-Einstellungen oder kontaktieren Sie uns unter {1}.</value>
     <comment>{0} = Privacy &amp; Data link, {1} = DPO email</comment>
   </data>
   <data name="Privacy_PrivacyAndData" xml:space="preserve">
@@ -1113,7 +1113,7 @@
     <value>Datensicherheit</value>
   </data>
   <data name="Privacy_DataSecurityIntro" xml:space="preserve">
-    <value>Wir setzen angemessene technische und organisatorische Maßnahmen zum Schutz deiner Daten um, darunter:</value>
+    <value>Wir setzen angemessene technische und organisatorische Maßnahmen zum Schutz Ihrer Daten um, darunter:</value>
   </data>
   <data name="Privacy_Security_Encryption" xml:space="preserve">
     <value>Verschlüsselung bei der Übertragung (HTTPS)</value>
@@ -1149,11 +1149,11 @@
     <value>Kontakt &amp; Beschwerden</value>
   </data>
   <data name="Privacy_ContactBody" xml:space="preserve">
-    <value>Bei Fragen oder Bedenken zu dieser Richtlinie kontaktiere unseren Datenschutzbeauftragten unter {0}.</value>
+    <value>Bei Fragen oder Bedenken zu dieser Richtlinie kontaktieren Sie unseren Datenschutzbeauftragten unter {0}.</value>
     <comment>{0} = DPO email</comment>
   </data>
   <data name="Privacy_ComplaintBody" xml:space="preserve">
-    <value>Wenn du mit unserer Antwort nicht zufrieden bist, hast du das Recht, eine Beschwerde bei der Spanischen Datenschutzbehörde (AEPD) unter {0} einzureichen.</value>
+    <value>Wenn Sie mit unserer Antwort nicht zufrieden sind, haben Sie das Recht, eine Beschwerde bei der Spanischen Datenschutzbehörde (AEPD) unter {0} einzureichen.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
   <data name="Common_NotAvailable" xml:space="preserve">
@@ -1279,6 +1279,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Nur tagsüber</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>Nein</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Geschlossen</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Offen</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>Nein</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>In Arbeit</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Ja</value></data>
@@ -1336,12 +1338,12 @@
   <data name="MarkdownHelp_TaskToDo" xml:space="preserve"><value>Zu erledigen</value></data>
   <data name="MarkdownHelp_Title" xml:space="preserve"><value>Markdown-Kurzreferenz</value></data>
   <data name="Privacy_ThirdParty_GooglePolicyLink" xml:space="preserve"><value>Datenschutzerklärung von Google</value></data>
-  <data name="Privacy_ThirdParty_Gmail" xml:space="preserve"><value>Für die Zustellung der E-Mails, die wir dir senden (deine E-Mail-Adresse, dein Name und der Nachrichteninhalt)</value></data>
-  <data name="Privacy_ThirdParty_GoogleMaps" xml:space="preserve"><value>Für Ortssuche und Karten (der gesuchte Ort und deine IP-Adresse, von deinem Browser übermittelt)</value></data>
+  <data name="Privacy_ThirdParty_Gmail" xml:space="preserve"><value>Für die Zustellung der E-Mails, die wir Ihnen senden (Ihre E-Mail-Adresse, Ihr Name und der Nachrichteninhalt)</value></data>
+  <data name="Privacy_ThirdParty_GoogleMaps" xml:space="preserve"><value>Für Ortssuche und Karten (der gesuchte Ort und Ihre IP-Adresse, von Ihrem Browser übermittelt)</value></data>
   <data name="Privacy_ThirdParty_Stripe" xml:space="preserve"><value>Für Kartenzahlungen im Store (Name und E-Mail-Adresse der kaufenden Person; Kartendaten werden direkt bei Stripe eingegeben)</value></data>
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Für die Buchhaltung des Vereins (bei Auslagenerstattungen: bürgerlicher Name, Burner Name, IBAN, Ausgabendetails und Belege; bei Store-Rechnungen: Name, Steuernummer, Adresse und E-Mail-Adresse der kaufenden Person)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Für Ticketverkauf und Ticketausstellung (Name der Ticketinhaber, E-Mail-Adresse und Check-ins)</value></data>
-  <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Für Mailinglisten (E-Mail-Adresse und Listenzugehörigkeit, z. B. Ticketinhaber oder Schicht-Freiwillige; keine Weitergabe, wenn du Marketing-E-Mails abgelehnt hast)</value></data>
+  <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Für Mailinglisten (E-Mail-Adresse und Listenzugehörigkeit, z. B. Ticketinhaber oder Schicht-Freiwillige; keine Weitergabe, wenn Sie Marketing-E-Mails abgelehnt haben)</value></data>
   <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Für KI-Hilfe und automatische Prüfungen</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Datenschutzerklärung</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner Name</value></data>
@@ -1420,7 +1422,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Camp-Leitungen</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Rechtsverbindlich</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Sollten Koordinator*innen etwas über deine Gesundheit wissen?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Nur du und die No-Info-Admins können es sehen.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Nicht öffentlich sichtbar.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Aufgaben</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Zum Hauptinhalt springen</value></data>

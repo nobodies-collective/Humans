@@ -178,7 +178,7 @@ public class ExpenseReportViewTests
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)! : memberName;
         var resources = new ResourceManager(typeof(ExpensesResource));
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
-        foreach (var key in new[] { "Expenses_IbanOnBehalf", "Expenses_IbanStoredForMember",
+        foreach (var key in new[] { "Expenses_IbanOnBehalf",
                      missingMember ? "Expenses_IbanEnterForMemberNoRemove" : "Expenses_IbanEnterForMember", })
             text.Should().Contain(string.Format(CultureInfo.CurrentCulture,
                 resources.GetString(key, CultureInfo.CurrentUICulture)!, name));

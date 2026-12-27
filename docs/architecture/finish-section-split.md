@@ -56,7 +56,7 @@ Done when no section injects another section's invalidator and no cross-section 
 ### 3. Complete event-settings ownership
 
 - [ ] Move shared event configuration reads **and writes** from Shifts to the existing Settings owner (nobodies-collective/Humans#1104, #809, #864). Reconcile event identifiers and carry existing data through the cutover. Starting points: `Humans.Settings/Services/Service.cs`, `IBurnSettingsService`, `IBurnSettingsInfo` in `Humans.Shifts.Contracts`, and the existing carry workflow.
-- [ ] Verify consumers use Settings, then retire the carry workflow and approve removal of obsolete storage separately. Remove Shifts references only where no genuine shift-domain use remains. `Humans.Testing` carries `BurnSettingsInfo` fixtures that follow the type.
+- [ ] Verify consumers use Settings, then retire the carry workflow and approve removal of obsolete storage separately. Remove Shifts references only where no genuine shift-domain use remains.
 
 Done when shared event dates/year continue working with Shifts disabled, existing data is verified after migration, and there is one authoritative write path. This does not claim that every current Shifts consumer can lose its dependency.
 

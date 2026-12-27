@@ -38,13 +38,13 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 - **Cantina-7.** A member can decline to give food answers, which deletes their earlier answers and stops the reminders.
 - **Cantina-17.** A member who declined to give food answers can still answer later, which undoes the decline.
 - **Cantina-8.** Missing food answers never block a shift signup.
-- **Cantina-9.** Choosing "Other" for an allergy or intolerance requires saying what it is.
+- **Cantina-9.** Choosing "Other" for a diet, allergy or intolerance requires saying what it is.
 
 ### Who is counted
 
 - **Cantina-10.** The food roster counts a person on the days they have confirmed shifts and on the day before their first confirmed shift of the event.
 - **Cantina-12.** A week counts each human once, however many days they are there.
-- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered.
+- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered. So is anyone whose stored preference is not one of the options offered, or is "Other" without its text.
 
 ## Actors & Roles
 

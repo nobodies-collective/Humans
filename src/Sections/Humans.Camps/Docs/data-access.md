@@ -24,11 +24,12 @@ and grant assembly belong to the inner service, not the cache shell. `CampRoleSe
 call to the inner `CampRoleService` and drops the cached `CampInfo` after a
 role write that changed a row.
 
-Camp search is cache-only: `CachingCampService.SearchAsync` filters the
+Public camp search is cache-only: `CachingCampService.SearchAsync` filters the
 cached `CampInfo` snapshot (relevance-ranked, public-status gated); the
 inner `CampService.SearchAsync` **throws `NotSupportedException`**
-(reaching it indicates a DI registration mistake) — there is no DB-backed
-search path.
+(reaching it indicates a DI registration mistake). It adds what the inner
+`SearchHiddenAsync` returns: non-public camps from the database, for a Camps
+Admin or Admin caller only.
 
 ### CampService (Scoped — wrapped by CachingCampService Singleton decorator)
 
@@ -73,7 +74,7 @@ Implements `ICampManagement` (hence `ICampService`), `ICampLeadDirectory`,
 `IUserDataContributor`, `IEarlyEntryProvider`. The last three wrap writes
 that change rows the projection serves, so the cache owner evicts on them
 itself. `SearchAsync` is served from the cached `CampInfo`
-snapshot, never the DB. Surfaced on `/Debug/CacheStats`.
+snapshot; only `SearchHiddenAsync` goes to the inner service. Surfaced on `/Debug/CacheStats`.
 
 ### CampRoleService (Scoped — wrapped by CachingCampService)
 

@@ -44,7 +44,6 @@ public sealed class EmailProblemsServiceTests : ServiceTestHarness
     private static Profile MakeProfile(Guid userId) =>
         new()
         {
-            Id = Guid.NewGuid(),
             UserId = userId,
             CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),

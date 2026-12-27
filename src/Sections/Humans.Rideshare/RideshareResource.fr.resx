@@ -55,20 +55,20 @@
   <data name="Enum_InterestStatus_Withdrawn" xml:space="preserve"><value>Retiré</value></data>
   <!-- Board -->
   <data name="Rideshare_Title" xml:space="preserve"><value>Covoiturage</value></data>
-  <data name="Rideshare_BoardIntro" xml:space="preserve"><value>Les conducteurs publient le trajet qu'ils font ; les passagers posent une épingle là où ils veulent être pris. Repérez-vous sur la carte et dites bonjour.</value></data>
-  <data name="Rideshare_MapLoadFailed" xml:space="preserve"><value>La carte des trajets n’a pas pu être chargée. Vous pouvez toujours utiliser la liste ci-dessous.</value></data>
+  <data name="Rideshare_BoardIntro" xml:space="preserve"><value>Les conducteurs publient le trajet qu'ils font ; les passagers posent une épingle là où ils veulent être pris. Repère les autres sur la carte et dis-leur bonjour.</value></data>
+  <data name="Rideshare_MapLoadFailed" xml:space="preserve"><value>La carte des trajets n’a pas pu être chargée. Tu peux toujours utiliser la liste ci-dessous.</value></data>
   <data name="Rideshare_BackToBoard" xml:space="preserve"><value>Retour au tableau</value></data>
   <data name="Rideshare_OfferARide" xml:space="preserve"><value>Proposer un trajet</value></data>
   <data name="Rideshare_RequestARide" xml:space="preserve"><value>Demander un trajet</value></data>
   <data name="Rideshare_Mine" xml:space="preserve"><value>Mes trajets</value></data>
   <data name="Rideshare_Settings" xml:space="preserve"><value>Paramètres Rideshare</value></data>
-  <data name="Rideshare_NotSetUp" xml:space="preserve"><value>Le covoiturage n'est pas encore configuré pour {0} — revenez bientôt.</value></data>
+  <data name="Rideshare_NotSetUp" xml:space="preserve"><value>Le covoiturage n'est pas encore configuré pour {0} — reviens bientôt.</value></data>
   <data name="Rideshare_Date" xml:space="preserve"><value>Date</value></data>
   <data name="Rideshare_Direction" xml:space="preserve"><value>Direction</value></data>
   <data name="Rideshare_Show" xml:space="preserve"><value>Afficher</value></data>
   <data name="Rideshare_Legend" xml:space="preserve"><value>Légende</value></data>
   <data name="Rideshare_Legend_Offer" xml:space="preserve"><value>Trajet proposé</value></data>
-  <data name="Rideshare_Legend_MyOffer" xml:space="preserve"><value>Votre trajet proposé</value></data>
+  <data name="Rideshare_Legend_MyOffer" xml:space="preserve"><value>Ton trajet proposé</value></data>
   <data name="Rideshare_Legend_Request" xml:space="preserve"><value>Trajet demandé</value></data>
   <data name="Rideshare_Legend_Destination" xml:space="preserve"><value>Destination</value></data>
   <data name="Rideshare_Offers" xml:space="preserve"><value>Trajets proposés</value></data>
@@ -76,9 +76,9 @@
   <data name="Rideshare_NoOffers" xml:space="preserve"><value>Pas encore de trajet proposé pour ce jour.</value></data>
   <data name="Rideshare_NoRequests" xml:space="preserve"><value>Pas encore de trajet demandé pour ce jour.</value></data>
   <data name="Rideshare_ImInterested" xml:space="preserve"><value>Ça m'intéresse</value></data>
-  <data name="Rideshare_ICanTakeYou" xml:space="preserve"><value>Je peux vous emmener</value></data>
-  <data name="Rideshare_YourOffer" xml:space="preserve"><value>Votre offre</value></data>
-  <data name="Rideshare_YourRequest" xml:space="preserve"><value>Votre demande</value></data>
+  <data name="Rideshare_ICanTakeYou" xml:space="preserve"><value>Je peux t'emmener</value></data>
+  <data name="Rideshare_YourOffer" xml:space="preserve"><value>Ton offre</value></data>
+  <data name="Rideshare_YourRequest" xml:space="preserve"><value>Ta demande</value></data>
   <data name="Rideshare_SeatsLeft" xml:space="preserve"><value>{0} places sur {1} restantes</value></data>
   <data name="Rideshare_SeatsFor" xml:space="preserve"><value>Places : {0}</value></data>
   <data name="Rideshare_Seats" xml:space="preserve"><value>Places</value></data>
@@ -92,31 +92,31 @@
   <data name="Rideshare_Driver" xml:space="preserve"><value>Conducteur·rice</value></data>
   <data name="Rideshare_Rider" xml:space="preserve"><value>Passager·ère</value></data>
   <data name="Rideshare_Message" xml:space="preserve"><value>Message</value></data>
-  <data name="Rideshare_MessagePlaceholder" xml:space="preserve"><value>Dites bonjour : où vous êtes, ce que vous apportez, tout ce que le conducteur doit savoir.</value></data>
+  <data name="Rideshare_MessagePlaceholder" xml:space="preserve"><value>Dis bonjour : où tu es, ce que tu apportes, tout ce que le conducteur doit savoir.</value></data>
   <data name="Rideshare_Send" xml:space="preserve"><value>Envoyer</value></data>
   <data name="Rideshare_Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="Rideshare_InterestModalTitle" xml:space="preserve"><value>Ce trajet m'intéresse</value></data>
   <data name="Rideshare_TakeModalTitle" xml:space="preserve"><value>Je peux emmener cet human</value></data>
-  <data name="Rideshare_PickYourOffer" xml:space="preserve"><value>Lequel de vos trajets ?</value></data>
-  <data name="Rideshare_NoOfferYet" xml:space="preserve"><value>Vous n'avez pas encore de trajet actif dans ce sens.</value></data>
-  <data name="Rideshare_CreateOfferFirst" xml:space="preserve"><value>Proposez d'abord un trajet</value></data>
-  <data name="Rideshare_PickAnOffer" xml:space="preserve"><value>Choisissez d'abord l'un de vos trajets.</value></data>
+  <data name="Rideshare_PickYourOffer" xml:space="preserve"><value>Lequel de tes trajets ?</value></data>
+  <data name="Rideshare_NoOfferYet" xml:space="preserve"><value>Tu n'as pas encore de trajet actif dans ce sens.</value></data>
+  <data name="Rideshare_CreateOfferFirst" xml:space="preserve"><value>Propose d'abord un trajet</value></data>
+  <data name="Rideshare_PickAnOffer" xml:space="preserve"><value>Choisis d'abord l'un de tes trajets.</value></data>
   <!-- Forms -->
   <data name="Rideshare_OfferTitle_New" xml:space="preserve"><value>Proposer un trajet</value></data>
-  <data name="Rideshare_OfferTitle_Edit" xml:space="preserve"><value>Modifier votre trajet proposé</value></data>
+  <data name="Rideshare_OfferTitle_Edit" xml:space="preserve"><value>Modifier ton trajet proposé</value></data>
   <data name="Rideshare_OfferIntro" xml:space="preserve"><value>Proposer un trajet vers le burn publie aussi le retour — chaque tronçon se modifie ou s'annule séparément.</value></data>
   <data name="Rideshare_RequestTitle_New" xml:space="preserve"><value>Demander un trajet</value></data>
-  <data name="Rideshare_RequestTitle_Edit" xml:space="preserve"><value>Modifier votre demande de trajet</value></data>
-  <data name="Rideshare_RequestIntro" xml:space="preserve"><value>Posez une épingle là où vous voulez être pris. Les conducteurs qui vont dans votre sens la verront sur le tableau.</value></data>
+  <data name="Rideshare_RequestTitle_Edit" xml:space="preserve"><value>Modifier ta demande de trajet</value></data>
+  <data name="Rideshare_RequestIntro" xml:space="preserve"><value>Pose une épingle là où tu veux être pris. Les conducteurs qui vont dans ton sens la verront sur le tableau.</value></data>
   <data name="Rideshare_Field_Direction" xml:space="preserve"><value>Direction</value></data>
-  <data name="Rideshare_Field_Place" xml:space="preserve"><value>Votre ville</value></data>
+  <data name="Rideshare_Field_Place" xml:space="preserve"><value>Ta ville</value></data>
   <data name="Rideshare_Field_Pickup" xml:space="preserve"><value>Lieu de prise en charge</value></data>
-  <data name="Rideshare_Field_PlaceHelp" xml:space="preserve"><value>La ville suffit — jamais votre adresse. Saisissez un lieu ou touchez la carte.</value></data>
+  <data name="Rideshare_Field_PlaceHelp" xml:space="preserve"><value>La ville suffit — jamais ton adresse. Saisis un lieu ou touche la carte.</value></data>
   <data name="Rideshare_Field_Latitude" xml:space="preserve"><value>Latitude</value></data>
   <data name="Rideshare_Field_Longitude" xml:space="preserve"><value>Longitude</value></data>
-  <data name="Rideshare_PickOnMap" xml:space="preserve"><value>Touchez la carte pour placer votre point</value></data>
+  <data name="Rideshare_PickOnMap" xml:space="preserve"><value>Touche la carte pour placer ton point</value></data>
   <data name="Rideshare_Field_Waypoints" xml:space="preserve"><value>Étapes en chemin</value></data>
-  <data name="Rideshare_Field_WaypointsHelp" xml:space="preserve"><value>Un lieu par ligne, dans l'ordre du trajet. Laissez vide pour un trajet direct.</value></data>
+  <data name="Rideshare_Field_WaypointsHelp" xml:space="preserve"><value>Un lieu par ligne, dans l'ordre du trajet. Laisse vide pour un trajet direct.</value></data>
   <data name="Rideshare_Field_DepartureDate" xml:space="preserve"><value>Date de départ</value></data>
   <data name="Rideshare_Field_DesiredDate" xml:space="preserve"><value>Date</value></data>
   <data name="Rideshare_Field_DurationDays" xml:space="preserve"><value>Jours de route</value></data>
@@ -127,7 +127,7 @@
   <data name="Rideshare_Field_LuggageLoad" xml:space="preserve"><value>Bagages</value></data>
   <data name="Rideshare_Field_CapacityNote" xml:space="preserve"><value>Note sur l'espace</value></data>
   <data name="Rideshare_Field_Restrictions" xml:space="preserve"><value>Restrictions</value></data>
-  <data name="Rideshare_Field_RestrictionsHelp" xml:space="preserve"><value>Non-fumeur, pas d'animaux, pas de tambours — ce qui compte pour vous.</value></data>
+  <data name="Rideshare_Field_RestrictionsHelp" xml:space="preserve"><value>Non-fumeur, pas d'animaux, pas de tambours — ce qui compte pour toi.</value></data>
   <data name="Rideshare_Field_WillingToDetour" xml:space="preserve"><value>Prêt·e à faire un détour pour prendre quelqu'un</value></data>
   <data name="Rideshare_Field_CostSharing" xml:space="preserve"><value>Partage des frais</value></data>
   <data name="Rideshare_Field_CostNote" xml:space="preserve"><value>Note sur les frais</value></data>
@@ -135,21 +135,21 @@
   <data name="Rideshare_Field_CanContributeToFuel" xml:space="preserve"><value>Je peux participer au carburant</value></data>
   <data name="Rideshare_Field_Notes" xml:space="preserve"><value>Notes</value></data>
   <data name="Rideshare_Save" xml:space="preserve"><value>Enregistrer</value></data>
-  <data name="Rideshare_InvalidDate" xml:space="preserve"><value>Saisissez la date au format année-mois-jour, par exemple 2026-06-05.</value></data>
-  <data name="Rideshare_OfferSaved" xml:space="preserve"><value>Votre trajet est publié.</value></data>
-  <data name="Rideshare_OfferCancelled" xml:space="preserve"><value>Votre trajet est annulé.</value></data>
-  <data name="Rideshare_RequestSaved" xml:space="preserve"><value>Votre demande de trajet est publiée.</value></data>
-  <data name="Rideshare_RequestCancelled" xml:space="preserve"><value>Votre demande de trajet est annulée.</value></data>
+  <data name="Rideshare_InvalidDate" xml:space="preserve"><value>Saisis la date au format année-mois-jour, par exemple 2026-06-05.</value></data>
+  <data name="Rideshare_OfferSaved" xml:space="preserve"><value>Ton trajet est publié.</value></data>
+  <data name="Rideshare_OfferCancelled" xml:space="preserve"><value>Ton trajet est annulé.</value></data>
+  <data name="Rideshare_RequestSaved" xml:space="preserve"><value>Ta demande de trajet est publiée.</value></data>
+  <data name="Rideshare_RequestCancelled" xml:space="preserve"><value>Ta demande de trajet est annulée.</value></data>
   <!-- Mine -->
   <data name="Rideshare_MineTitle" xml:space="preserve"><value>Mes trajets</value></data>
   <data name="Rideshare_MyOffers" xml:space="preserve"><value>Mes trajets proposés</value></data>
   <data name="Rideshare_MyRequests" xml:space="preserve"><value>Mes trajets demandés</value></data>
   <data name="Rideshare_InterestsSent" xml:space="preserve"><value>Trajets pour lesquels j'ai demandé</value></data>
-  <data name="Rideshare_NoMyOffers" xml:space="preserve"><value>Vous n'avez pas encore proposé de trajet.</value></data>
-  <data name="Rideshare_NoMyRequests" xml:space="preserve"><value>Vous n'avez pas encore demandé de trajet.</value></data>
-  <data name="Rideshare_NoInterestsSent" xml:space="preserve"><value>Vous n'avez encore demandé aucun trajet.</value></data>
+  <data name="Rideshare_NoMyOffers" xml:space="preserve"><value>Tu n'as pas encore proposé de trajet.</value></data>
+  <data name="Rideshare_NoMyRequests" xml:space="preserve"><value>Tu n'as pas encore demandé de trajet.</value></data>
+  <data name="Rideshare_NoInterestsSent" xml:space="preserve"><value>Tu n'as encore demandé aucun trajet.</value></data>
   <data name="Rideshare_InterestsReceived" xml:space="preserve"><value>Humans intéressés</value></data>
-  <data name="Rideshare_DriversOffering" xml:space="preserve"><value>Qui peut vous emmener</value></data>
+  <data name="Rideshare_DriversOffering" xml:space="preserve"><value>Qui peut t'emmener</value></data>
   <data name="Rideshare_NoInterestsYet" xml:space="preserve"><value>Personne pour l'instant.</value></data>
   <data name="Rideshare_Edit" xml:space="preserve"><value>Modifier</value></data>
   <data name="Rideshare_CancelOffer" xml:space="preserve"><value>Annuler le trajet</value></data>
@@ -161,7 +161,7 @@
   <data name="Rideshare_DeclinedNeutral" xml:space="preserve"><value>Pas cette fois.</value></data>
   <data name="Rideshare_Matched" xml:space="preserve"><value>Trouvé</value></data>
   <data name="Rideshare_Full" xml:space="preserve"><value>Complet</value></data>
-  <data name="Rideshare_LinkedLeg" xml:space="preserve"><value>Jumelé avec votre trajet dans l'autre sens</value></data>
+  <data name="Rideshare_LinkedLeg" xml:space="preserve"><value>Jumelé avec ton trajet dans l'autre sens</value></data>
   <data name="Rideshare_InterestSent" xml:space="preserve"><value>Envoyé — la personne recevra une notification.</value></data>
   <data name="Rideshare_InterestAccepted" xml:space="preserve"><value>Accepté — la personne a sa place.</value></data>
   <data name="Rideshare_InterestDeclined" xml:space="preserve"><value>Décliné.</value></data>
@@ -189,18 +189,18 @@
   <data name="Rideshare_Error_PartyMinimum" xml:space="preserve"><value>Une demande concerne au moins une personne.</value></data>
   <data name="Rideshare_Error_MessageTooLong" xml:space="preserve"><value>Le message ne peut pas dépasser {0} caractères.</value></data>
   <data name="Rideshare_Error_RideNotOnRequestDate" xml:space="preserve"><value>Ce trajet ne va pas dans cette direction le jour où ils en ont besoin.</value></data>
-  <data name="Rideshare_NoticeInterestRide" xml:space="preserve"><value>{0} est intéressé par votre trajet</value></data>
-  <data name="Rideshare_NoticeCanTakeYou" xml:space="preserve"><value>{0} peut vous emmener</value></data>
+  <data name="Rideshare_NoticeInterestRide" xml:space="preserve"><value>{0} est intéressé par ton trajet</value></data>
+  <data name="Rideshare_NoticeCanTakeYou" xml:space="preserve"><value>{0} peut t'emmener</value></data>
   <data name="Rideshare_NoticeTripDetails" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
   <data name="Rideshare_NoticeSeat" xml:space="preserve"><value>1 place</value></data>
   <data name="Rideshare_NoticeSeats" xml:space="preserve"><value>{0} places</value></data>
-  <data name="Rideshare_NoticeAccepted" xml:space="preserve"><value>Vous êtes inscrit : trajet avec {0}</value></data>
-  <data name="Rideshare_NoticeOfferAccepted" xml:space="preserve"><value>{0} a accepté votre offre de trajet</value></data>
+  <data name="Rideshare_NoticeAccepted" xml:space="preserve"><value>Tu es inscrit : trajet avec {0}</value></data>
+  <data name="Rideshare_NoticeOfferAccepted" xml:space="preserve"><value>{0} a accepté ton offre de trajet</value></data>
   <data name="Rideshare_NoticeUpdate" xml:space="preserve"><value>Mise à jour du trajet</value></data>
   <data name="Rideshare_NoticeDeclinedOffer" xml:space="preserve"><value>{0} n'a pas pu proposer de place cette fois-ci.</value></data>
   <data name="Rideshare_NoticeDeclinedRider" xml:space="preserve"><value>{0} a choisi un autre trajet cette fois-ci.</value></data>
   <data name="Rideshare_NoticeOpen" xml:space="preserve"><value>Ouvrir le covoiturage</value></data>
   <data name="Rideshare_NoticeHuman" xml:space="preserve"><value>Un human</value></data>
   <data name="Rideshare_Work_Answer" xml:space="preserve"><value>R?pondre aux demandes de trajet</value></data>
-  <data name="Rideshare_Work_Owner" xml:space="preserve"><value>Votre trajet ou demande</value></data>
+  <data name="Rideshare_Work_Owner" xml:space="preserve"><value>Ton trajet ou ta demande</value></data>
 </root>

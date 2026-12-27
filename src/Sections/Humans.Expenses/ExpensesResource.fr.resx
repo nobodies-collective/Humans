@@ -72,16 +72,15 @@
   <data name="Expenses_CoordinatorDecision" xml:space="preserve"><value>Décision du coordinateur</value></data>
   <data name="Expenses_Endorse" xml:space="preserve"><value>Valider</value></data>
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Valider cette note de frais ?</value></data>
-  <data name="Expenses_FileFirst" xml:space="preserve"><value>Déposez votre première note</value></data>
+  <data name="Expenses_FileFirst" xml:space="preserve"><value>Dépose ta première note</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Décision de l'administrateur financier</value></data>
   <data name="Expenses_ForMember" xml:space="preserve"><value>Au nom de</value></data>
-  <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Laissez-vous vous-même pour déposer votre propre note de frais. Si vous choisissez quelqu'un d'autre, la note lui appartient : elle est payée sur son IBAN et apparaît sur sa page de frais.</value></data>
-  <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Saisissez l'IBAN complet de {0} sans espaces. Laissez vide pour le supprimer.</value></data>
-  <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Saisissez l'IBAN complet de {0} sans espaces.</value></data>
-  <data name="Expenses_IbanOnBehalf" xml:space="preserve"><value>Vous définissez l'IBAN de paiement de {0}. Cela modifie son profil, pas le vôtre, et cette note de frais sera payée sur le compte que vous saisissez ici.</value></data>
-  <data name="Expenses_IbanStoredForMember" xml:space="preserve"><value>L'IBAN est stocké de manière sécurisée et n'est accessible qu'à FinanceAdmin dans le contexte des notes de frais de {0}.</value></data>
-  <data name="Expenses_IouHeader" xml:space="preserve"><value>Ce que le collectif vous doit</value></data>
-  <data name="Expenses_IouOwed" xml:space="preserve"><value>Dû à vous (solde Holded)</value></data>
+  <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Laisse ton nom sélectionné pour déposer ta propre note de frais. Si tu choisis quelqu'un d'autre, la note lui appartient : elle est payée sur son IBAN et apparaît sur sa page de frais.</value></data>
+  <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Saisis l'IBAN complet de {0} sans espaces. Laisse vide pour le supprimer.</value></data>
+  <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Saisis l'IBAN complet de {0} sans espaces.</value></data>
+  <data name="Expenses_IbanOnBehalf" xml:space="preserve"><value>Tu définis l'IBAN de paiement de {0}. Cela modifie son profil, pas le tien, et cette note de frais sera payée sur le compte que tu saisis ici.</value></data>
+  <data name="Expenses_IouHeader" xml:space="preserve"><value>Ce que le collectif te doit</value></data>
+  <data name="Expenses_IouOwed" xml:space="preserve"><value>Ce qui t'est dû (solde Holded)</value></data>
   <data name="Expenses_LedgerColItem" xml:space="preserve"><value>Article</value></data>
   <data name="Expenses_LineBooksOf" xml:space="preserve"><value>Comptabilise {0} sur {1} — maximum autorisé</value></data>
   <data name="Expenses_LineNotBooked" xml:space="preserve"><value>Non comptabilisé — maximum autorisé atteint</value></data>
@@ -92,14 +91,14 @@
   <data name="Expenses_MyReportsTitle" xml:space="preserve"><value>Mes notes de frais</value></data>
   <data name="Expenses_NewReport" xml:space="preserve"><value>Nouvelle note</value></data>
   <data name="Expenses_NoActiveYear" xml:space="preserve"><value>Il n'y a aucune année budgétaire active pour le moment. Les notes de frais ne peuvent pas être déposées tant qu'une année budgétaire n'est pas activée.</value></data>
-  <data name="Expenses_CreditorAccountNoActivity" xml:space="preserve"><value>Votre compte créditeur Holded ({0}) est lié, mais rien n'y a encore été enregistré. Votre relevé apparaîtra dès l'enregistrement de votre première note de frais.</value></data>
-  <data name="Expenses_StatementPendingFirstReport" xml:space="preserve"><value>Votre relevé de frais apparaîtra ici une fois votre premier rapport enregistré dans Holded.</value></data>
-  <data name="Expenses_NoCreditorAccount" xml:space="preserve"><value>Votre compte créditeur Holded n'est pas encore lié, votre relevé ne peut donc pas être affiché. Demandez à un administrateur Finances de le lier.</value></data>
-  <data name="Expenses_NoIban" xml:space="preserve"><value>Vous n'avez pas encore renseigné votre IBAN de paiement. Vous serez invité à le faire au moment de soumettre une note.</value></data>
+  <data name="Expenses_CreditorAccountNoActivity" xml:space="preserve"><value>Ton compte créditeur Holded ({0}) est lié, mais rien n'y a encore été enregistré. Ton relevé apparaîtra dès l'enregistrement de ta première note de frais.</value></data>
+  <data name="Expenses_StatementPendingFirstReport" xml:space="preserve"><value>Ton relevé de frais apparaîtra ici une fois ton premier rapport enregistré dans Holded.</value></data>
+  <data name="Expenses_NoCreditorAccount" xml:space="preserve"><value>Ton compte créditeur Holded n'est pas encore lié, ton relevé ne peut donc pas être affiché. Demande à un administrateur Finances de le lier.</value></data>
+  <data name="Expenses_NoIban" xml:space="preserve"><value>Tu n'as pas encore renseigné ton IBAN de paiement. Tu seras invité à le faire au moment de soumettre une note.</value></data>
   <data name="Expenses_NoReports" xml:space="preserve"><value>Aucune note de frais pour le moment.</value></data>
   <data name="Expenses_NoReportsAwaiting" xml:space="preserve"><value>Aucune note à contrôler.</value></data>
   <data name="Expenses_Reject" xml:space="preserve"><value>Rejeter</value></data>
-  <data name="Expenses_RejectModalBody" xml:space="preserve"><value>L'auteur verra ce motif. Expliquez clairement pourquoi la note est rejetée.</value></data>
+  <data name="Expenses_RejectModalBody" xml:space="preserve"><value>L'auteur verra ce motif. Explique clairement pourquoi la note est rejetée.</value></data>
   <data name="Expenses_RejectModalTitle" xml:space="preserve"><value>Rejeter la note</value></data>
   <data name="Expenses_RejectReasonLabel" xml:space="preserve"><value>Motif du rejet</value></data>
   <data name="Expenses_RejectReasonPlaceholder" xml:space="preserve"><value>p. ex. Justificatifs manquants pour la ligne 2</value></data>
@@ -135,14 +134,14 @@
   <data name="Expenses_Flash_EndorseFailed" xml:space="preserve"><value>Impossible d’avaliser le rapport.</value></data>
   <data name="Expenses_Flash_ReportRejected" xml:space="preserve"><value>Rapport rejeté.</value></data>
   <data name="Expenses_Flash_RejectFailed" xml:space="preserve"><value>Impossible de rejeter le rapport.</value></data>
-  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Vérifiez la ligne : il faut une description et un montant de 0.01 à 1000000, avec un point pour les décimales, par exemple 12.50.</value></data>
+  <data name="Expenses_Flash_InvalidLineData" xml:space="preserve"><value>Vérifie la ligne : il faut une description et un montant de 0.01 à 1000000, avec un point pour les décimales, par exemple 12.50.</value></data>
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Reçu ajouté.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Facture ajoutée. Ajoute maintenant les reçus qui la justifient.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Ligne ajoutée.</value></data>
   <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Sélectionne un fichier.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Pièce jointe supprimée.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>Impossible de charger le formulaire IBAN.</value></data>
-  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Saisissez le maximum comme un montant de 0.01 à 1000000, avec un point pour les décimales, par exemple 250.00.</value></data>
+  <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Saisis le maximum comme un montant de 0.01 à 1000000, avec un point pour les décimales, par exemple 250.00.</value></data>
   <data name="Expenses_Flash_RejectionReasonRequired" xml:space="preserve"><value>Un motif de rejet est requis.</value></data>
   <data name="Expenses_Flash_LoadReviewQueueFailed" xml:space="preserve"><value>Impossible de charger la file de révision.</value></data>
   <data name="Expenses_Flash_InvalidApprovalInput" xml:space="preserve"><value>Données d'approbation non valides.</value></data>
@@ -153,7 +152,7 @@
   <data name="Expenses_CategoryChangeWarning" xml:space="preserve"><value>Changer de catégorie après l’envoi exige de retirer puis de soumettre à nouveau le rapport.</value></data>
   <data name="Expenses_SaveHeader" xml:space="preserve"><value>Enregistrer l’en-tête</value></data>
   <data name="Expenses_ExpenseLines" xml:space="preserve"><value>Lignes de dépenses</value></data>
-  <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Aucune ligne pour le moment. Ajoutez ci-dessous votre premier reçu ou facture.</value></data>
+  <data name="Expenses_NoLinesYet" xml:space="preserve"><value>Aucune ligne pour le moment. Ajoute ci-dessous ton premier reçu ou ta première facture.</value></data>
   <data name="Expenses_Mileage" xml:space="preserve"><value>Indemnité kilométrique</value></data>
   <data name="Expenses_PerDiem" xml:space="preserve"><value>Indemnité journalière</value></data>
   <data name="Expenses_Invoice" xml:space="preserve"><value>Facture</value></data>
@@ -164,18 +163,18 @@
   <data name="Expenses_Total" xml:space="preserve"><value>Total</value></data>
   <data name="Expenses_AddLine" xml:space="preserve"><value>Ajouter une ligne</value></data>
   <data name="Expenses_BackToReport" xml:space="preserve"><value>Retour au rapport</value></data>
-  <data name="Expenses_WhatAreYouAdding" xml:space="preserve"><value>Qu’ajoutez-vous ?</value></data>
+  <data name="Expenses_WhatAreYouAdding" xml:space="preserve"><value>Qu’ajoutes-tu ?</value></data>
   <data name="Expenses_Preferred" xml:space="preserve"><value>préférée</value></data>
   <data name="Expenses_Receipt" xml:space="preserve"><value>Reçu</value></data>
-  <data name="Expenses_InvoiceChoiceDescription" xml:space="preserve"><value>Une entreprise facture l’association pour le travail ou les biens. La facture doit être établie au nom de la NCA. C’est fortement préférable : l’association peut récupérer la TVA et économiser 21 %. Vous joindrez la facture, puis les reçus qui la justifient pour la personne qui approuve.</value></data>
-  <data name="Expenses_ReceiptChoiceDescription" xml:space="preserve"><value>Vous avez payé quelque chose vous-même et souhaitez être remboursé. Les reçus ne sont approuvés que dans certaines circonstances, généralement lorsqu’une facture n’était pas possible ou que le montant est faible.</value></data>
+  <data name="Expenses_InvoiceChoiceDescription" xml:space="preserve"><value>Une entreprise facture l’association pour le travail ou les biens. La facture doit être établie au nom de la NCA. C’est fortement préférable : l’association peut récupérer la TVA et économiser 21 %. Tu joindras la facture, puis les reçus qui la justifient pour la personne qui approuve.</value></data>
+  <data name="Expenses_ReceiptChoiceDescription" xml:space="preserve"><value>Tu as payé quelque chose toi-même et souhaites être remboursé. Les reçus ne sont approuvés que dans certaines circonstances, généralement lorsqu’une facture n’était pas possible ou que le montant est faible.</value></data>
   <data name="Expenses_Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="Expenses_AddInvoice" xml:space="preserve"><value>Ajouter une facture</value></data>
   <data name="Expenses_AddReceipt" xml:space="preserve"><value>Ajouter un reçu</value></data>
-  <data name="Expenses_InvoiceAddDescription" xml:space="preserve"><value>La facture de l’entreprise, établie au nom de la NCA. Après l’enregistrement, vous ajouterez les reçus qui la justifient afin que la personne qui approuve voie ce que couvre le montant facturé.</value></data>
-  <data name="Expenses_ReceiptAddDescription" xml:space="preserve"><value>Quelque chose que vous avez payé vous-même et souhaitez vous faire rembourser. Décrivez-le, saisissez le montant et joignez une photo ou un PDF du reçu.</value></data>
+  <data name="Expenses_InvoiceAddDescription" xml:space="preserve"><value>La facture de l’entreprise, établie au nom de la NCA. Après l’enregistrement, tu ajouteras les reçus qui la justifient afin que la personne qui approuve voie ce que couvre le montant facturé.</value></data>
+  <data name="Expenses_ReceiptAddDescription" xml:space="preserve"><value>Quelque chose que tu as payé toi-même et souhaites te faire rembourser. Décris-le, saisis le montant et joins une photo ou un PDF du reçu.</value></data>
   <data name="Expenses_InvoicePurpose" xml:space="preserve"><value>À quoi correspond la facture ?</value></data>
-  <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Qu’avez-vous acheté ?</value></data>
+  <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Qu’as-tu acheté ?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>ex. main-d’œuvre de l’équipe de montage, facture 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>ex. bois pour la structure d’ombrage</value></data>
   <data name="Expenses_AmountEur" xml:space="preserve"><value>Montant (EUR)</value></data>
@@ -189,7 +188,7 @@
   <data name="Expenses_ReceiptsBehindInvoice" xml:space="preserve"><value>Reçus associés à la facture</value></data>
   <data name="Expenses_ReceiptsBehindIt" xml:space="preserve"><value>Reçus associés</value></data>
   <data name="Expenses_ProofAmountOf" xml:space="preserve"><value>{0} sur {1}</value></data>
-  <data name="Expenses_NoProofsYet" xml:space="preserve"><value>Aucun pour le moment. Ajoutez les reçus qui montrent ce que couvre le montant facturé ; ils sont vérifiés avec le rapport mais ne sont pas envoyés au système comptable.</value></data>
+  <data name="Expenses_NoProofsYet" xml:space="preserve"><value>Aucun pour le moment. Ajoute les reçus qui montrent ce que couvre le montant facturé ; ils sont vérifiés avec le rapport mais ne sont pas envoyés au système comptable.</value></data>
   <data name="Expenses_AddReceiptFile" xml:space="preserve"><value>ajouter le fichier du reçu</value></data>
   <data name="Expenses_RemoveReceiptConfirm" xml:space="preserve"><value>Supprimer ce reçu ?</value></data>
   <data name="Expenses_Remove" xml:space="preserve"><value>Supprimer</value></data>
@@ -198,27 +197,27 @@
   <data name="Expenses_Done" xml:space="preserve"><value>Terminé</value></data>
   <data name="Expenses_NewExpenseReport" xml:space="preserve"><value>Nouveau rapport de dépenses</value></data>
   <data name="Expenses_HoldedAccount" xml:space="preserve"><value>Compte</value></data>
-  <data name="Expenses_SelectAccount" xml:space="preserve"><value>— Sélectionnez un compte —</value></data>
+  <data name="Expenses_SelectAccount" xml:space="preserve"><value>— Sélectionne un compte —</value></data>
   <data name="Expenses_AccountGroupBudgetCategories" xml:space="preserve"><value>Catégories budgétaires</value></data>
   <data name="Expenses_AccountGroupOther" xml:space="preserve"><value>Autres comptes</value></data>
   <data name="Expenses_Validation_AccountNotFound" xml:space="preserve"><value>Ce compte n'existe pas.</value></data>
   <data name="Expenses_Validation_AccountInactive" xml:space="preserve"><value>Ce compte n'est plus ouvert aux dépenses.</value></data>
-  <data name="Expenses_SubjectPlaceholder" xml:space="preserve"><value>Décrivez la dépense…</value></data>
+  <data name="Expenses_SubjectPlaceholder" xml:space="preserve"><value>Décris la dépense…</value></data>
   <data name="Expenses_CreateDraft" xml:space="preserve"><value>Créer un brouillon</value></data>
   <data name="Expenses_HowItWorks" xml:space="preserve"><value>Fonctionnement</value></data>
-  <data name="Expenses_HowItWorksStep1" xml:space="preserve"><value>Créez un brouillon et ajoutez des lignes de dépenses avec leurs montants.</value></data>
-  <data name="Expenses_HowItWorksStep2" xml:space="preserve"><value>Joignez un reçu ou une facture à chaque ligne.</value></data>
-  <data name="Expenses_HowItWorksStep3" xml:space="preserve"><value>Renseignez votre IBAN de paiement si ce n’est pas déjà fait.</value></data>
-  <data name="Expenses_HowItWorksStep4" xml:space="preserve"><value>Soumettez le rapport pour examen par la coordination ou FinanceAdmin.</value></data>
-  <data name="Expenses_HowItWorksStep5" xml:space="preserve"><value>Après approbation, vous recevrez un virement SEPA.</value></data>
-  <data name="Expenses_BackToInvoiceReceipts" xml:space="preserve"><value>Retour aux reçus de la facture</value></data><data name="Expenses_Description" xml:space="preserve"><value>Description</value></data><data name="Expenses_EditLine" xml:space="preserve"><value>Modifier la ligne</value></data><data name="Expenses_FileRequiredBeforeSubmit" xml:space="preserve"><value>Obligatoire avant l'envoi du rapport.</value></data><data name="Expenses_Line" xml:space="preserve"><value>Ligne</value></data><data name="Expenses_NoFileAttached" xml:space="preserve"><value>Aucun fichier joint.</value></data><data name="Expenses_ReceiptsBehindThisInvoice" xml:space="preserve"><value>Reçus de cette facture</value></data><data name="Expenses_RemoveFile" xml:space="preserve"><value>Supprimer le fichier</value></data><data name="Expenses_RemoveFileConfirm" xml:space="preserve"><value>Supprimer ce fichier ? Vous devrez en téléverser un autre avant l'envoi.</value></data><data name="Expenses_RemoveInvoiceConfirm" xml:space="preserve"><value>Supprimer cette facture et tous ses reçus ?</value></data><data name="Expenses_RemoveLine" xml:space="preserve"><value>Supprimer la ligne</value></data><data name="Expenses_RemoveLineConfirm" xml:space="preserve"><value>Supprimer cette ligne et son fichier ?</value></data><data name="Expenses_TravelLineReadOnly" xml:space="preserve"><value>Les lignes de déplacement sont calculées à partir de leurs données et ne peuvent pas être modifiées. Supprimez la ligne du rapport et ajoutez-la de nouveau pour la modifier.</value></data><data name="Expenses_Upload" xml:space="preserve"><value>Téléverser</value></data>
-  <data name="Expenses_CurrentIban" xml:space="preserve"><value>IBAN actuel</value></data><data name="Expenses_Iban" xml:space="preserve"><value>IBAN</value></data><data name="Expenses_IbanEnter" xml:space="preserve"><value>Saisissez votre IBAN complet sans espaces.</value></data><data name="Expenses_IbanEnterOrRemove" xml:space="preserve"><value>Saisissez votre IBAN complet sans espaces. Laissez vide pour le supprimer.</value></data><data name="Expenses_IbanPrivacy" xml:space="preserve"><value>Votre IBAN sert à traiter les virements de remboursement SEPA. Il n'est jamais montré à d'autres personnes.</value></data><data name="Expenses_IbanStored" xml:space="preserve"><value>Votre IBAN est stocké de manière sécurisée et n'est accessible à FinanceAdmin que dans le cadre de vos notes de frais.</value></data><data name="Expenses_NewIban" xml:space="preserve"><value>Nouvel IBAN</value></data><data name="Expenses_NewIbanOrRemove" xml:space="preserve"><value>Nouvel IBAN (ou laissez vide pour le supprimer)</value></data><data name="Expenses_PaymentIban" xml:space="preserve"><value>IBAN de paiement</value></data>
+  <data name="Expenses_HowItWorksStep1" xml:space="preserve"><value>Crée un brouillon et ajoute des lignes de dépenses avec leurs montants.</value></data>
+  <data name="Expenses_HowItWorksStep2" xml:space="preserve"><value>Joins un reçu ou une facture à chaque ligne.</value></data>
+  <data name="Expenses_HowItWorksStep3" xml:space="preserve"><value>Renseigne ton IBAN de paiement si ce n’est pas déjà fait.</value></data>
+  <data name="Expenses_HowItWorksStep4" xml:space="preserve"><value>Soumets le rapport pour examen par la coordination ou FinanceAdmin.</value></data>
+  <data name="Expenses_HowItWorksStep5" xml:space="preserve"><value>Après approbation, tu recevras un virement SEPA.</value></data>
+  <data name="Expenses_BackToInvoiceReceipts" xml:space="preserve"><value>Retour aux reçus de la facture</value></data><data name="Expenses_Description" xml:space="preserve"><value>Description</value></data><data name="Expenses_EditLine" xml:space="preserve"><value>Modifier la ligne</value></data><data name="Expenses_FileRequiredBeforeSubmit" xml:space="preserve"><value>Obligatoire avant l'envoi du rapport.</value></data><data name="Expenses_Line" xml:space="preserve"><value>Ligne</value></data><data name="Expenses_NoFileAttached" xml:space="preserve"><value>Aucun fichier joint.</value></data><data name="Expenses_ReceiptsBehindThisInvoice" xml:space="preserve"><value>Reçus de cette facture</value></data><data name="Expenses_RemoveFile" xml:space="preserve"><value>Supprimer le fichier</value></data><data name="Expenses_RemoveFileConfirm" xml:space="preserve"><value>Supprimer ce fichier ? Tu devras en téléverser un autre avant l'envoi.</value></data><data name="Expenses_RemoveInvoiceConfirm" xml:space="preserve"><value>Supprimer cette facture et tous ses reçus ?</value></data><data name="Expenses_RemoveLine" xml:space="preserve"><value>Supprimer la ligne</value></data><data name="Expenses_RemoveLineConfirm" xml:space="preserve"><value>Supprimer cette ligne et son fichier ?</value></data><data name="Expenses_TravelLineReadOnly" xml:space="preserve"><value>Les lignes de déplacement sont calculées à partir de leurs données et ne peuvent pas être modifiées. Supprime la ligne du rapport et ajoute-la de nouveau pour la modifier.</value></data><data name="Expenses_Upload" xml:space="preserve"><value>Téléverser</value></data>
+  <data name="Expenses_CurrentIban" xml:space="preserve"><value>IBAN actuel</value></data><data name="Expenses_Iban" xml:space="preserve"><value>IBAN</value></data><data name="Expenses_IbanEnter" xml:space="preserve"><value>Saisis ton IBAN complet sans espaces.</value></data><data name="Expenses_IbanEnterOrRemove" xml:space="preserve"><value>Saisis ton IBAN complet sans espaces. Laisse vide pour le supprimer.</value></data><data name="Expenses_IbanPrivacy" xml:space="preserve"><value>Ton IBAN sert à traiter les virements de remboursement SEPA.</value></data><data name="Expenses_NewIban" xml:space="preserve"><value>Nouvel IBAN</value></data><data name="Expenses_NewIbanOrRemove" xml:space="preserve"><value>Nouvel IBAN (ou laisse vide pour le supprimer)</value></data><data name="Expenses_PaymentIban" xml:space="preserve"><value>IBAN de paiement</value></data>
   <data name="Expenses_Flash_AddLineFailed" xml:space="preserve"><value>Impossible d’ajouter la ligne.</value></data>
   <data name="Expenses_Flash_RemoveAttachmentFailed" xml:space="preserve"><value>Impossible de supprimer la pièce jointe.</value></data>
   <data name="Expenses_Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Expenses_ReceiptBehindInvoice" xml:space="preserve"><value>Reçu de la facture</value></data>
   <data name="Expenses_Iban_ReportNotFound" xml:space="preserve"><value>Note de frais introuvable.</value></data>
-  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Impossible de lire cet IBAN. Saisissez le code pays puis les chiffres, par exemple ES91 2100 0418 4502 0005 1332.</value></data>
+  <data name="Expenses_Iban_InvalidFormat" xml:space="preserve"><value>Impossible de lire cet IBAN. Saisis le code pays puis les chiffres, par exemple ES91 2100 0418 4502 0005 1332.</value></data>
   <data name="Expenses_Iban_RequiredForPendingReport" xml:space="preserve"><value>Cette note de frais est en attente de paiement et nécessite un IBAN. Remplace-le au lieu de le supprimer.</value></data>
   <data name="Expenses_Iban_SaveFailed" xml:space="preserve"><value>Impossible d’enregistrer l’IBAN.</value></data>
   <data name="Expenses_Iban_Removed" xml:space="preserve"><value>IBAN supprimé.</value></data>
@@ -230,10 +229,10 @@
   <data name="Expenses_Validation_ProofRowsRequireInvoice" xml:space="preserve"><value>Les lignes justificatives ne peuvent être ajoutées qu’à une ligne de facture.</value></data>
   <data name="Expenses_Validation_OnlyReceiptAndInvoiceLines" xml:space="preserve"><value>Seules les lignes de reçu et de facture peuvent être ajoutées.</value></data>
   <data name="Expenses_Validation_LineNotOnReport" xml:space="preserve"><value>La ligne n’appartient pas au rapport indiqué.</value></data>
-  <data name="Expenses_Validation_TravelLinesComputedCannotEdit" xml:space="preserve"><value>Les lignes de déplacement sont calculées à partir des informations saisies et ne peuvent pas être modifiées. Supprimez la ligne et ajoutez-la à nouveau pour la modifier.</value></data>
+  <data name="Expenses_Validation_TravelLinesComputedCannotEdit" xml:space="preserve"><value>Les lignes de déplacement sont calculées à partir des informations saisies et ne peuvent pas être modifiées. Supprime la ligne et ajoute-la à nouveau pour la modifier.</value></data>
   <data name="Expenses_Validation_FileTooLarge" xml:space="preserve"><value>Fichier trop volumineux. La taille maximale est de {0} Mo.</value></data>
   <data name="Expenses_Validation_FilenameTooLong" xml:space="preserve"><value>Le nom du fichier doit comporter au maximum {0} caractères.</value></data>
-  <data name="Expenses_Validation_UnsupportedFileType" xml:space="preserve"><value>Type de fichier non pris en charge. Téléversez un fichier PDF, JPEG, PNG ou HEIC.</value></data>
+  <data name="Expenses_Validation_UnsupportedFileType" xml:space="preserve"><value>Type de fichier non pris en charge. Téléverse un fichier PDF, JPEG, PNG ou HEIC.</value></data>
   <data name="Expenses_Validation_ReportNeedsLine" xml:space="preserve"><value>Le rapport doit comporter au moins une ligne.</value></data>
   <data name="Expenses_Validation_ReceiptInvoiceNeedAttachment" xml:space="preserve"><value>Les lignes de reçu et de facture doivent avoir une pièce jointe avant l’envoi.</value></data>
   <data name="Expenses_Validation_SubmitterNeedsIban" xml:space="preserve"><value>La personne qui soumet le rapport doit avoir un IBAN enregistré dans son profil.</value></data>
@@ -260,14 +259,14 @@
   <data name="Expenses_PaymentStatus" xml:space="preserve"><value>État du paiement</value></data>
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Envoyée et approuvée</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Enregistrée dans Holded</value></data>
-  <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} vous sont dus</value></data>
+  <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} te sont dus</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} dus à la personne qui a soumis le rapport</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Comprend {0} d’autres montants (avances / ajustements dans Holded)</value></data>
   <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} payés — solde 0 €</value></data>
   <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} payés le {1} — solde 0 €</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>En attente de paiement</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Prête à envoyer ?</value></data>
-  <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Vérifiez que toutes les lignes ont une pièce jointe et que votre IBAN est renseigné.</value></data>
+  <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Vérifie que toutes les lignes ont une pièce jointe et que ton IBAN est renseigné.</value></data>
   <data name="Expenses_SubmitReport" xml:space="preserve"><value>Envoyer la note de frais</value></data>
   <data name="Expenses_Detail_History" xml:space="preserve"><value>Historique</value></data>
   <data name="Expenses_Detail_NoHistory" xml:space="preserve"><value>Rien n’a encore été enregistré.</value></data>
@@ -282,9 +281,9 @@
   <data name="Expenses_Preapprovals_AccountLocked" xml:space="preserve"><value>Une préapprobation fixe le compte et le plafond ; le compte ci-dessous en est repris.</value></data>
   <data name="Expenses_Preapprovals_Banner" xml:space="preserve"><value>Préapprouvé : {0}</value></data>
   <data name="Expenses_Preapprovals_DaysLeft" xml:space="preserve"><value>{0} jours restants pour soumettre (avant le {1}).</value></data>
-  <data name="Expenses_Preapprovals_DueToday" xml:space="preserve"><value>Soumettez aujourd’hui : la date limite est le {0}.</value></data>
+  <data name="Expenses_Preapprovals_DueToday" xml:space="preserve"><value>Soumets aujourd’hui : la date limite est le {0}.</value></data>
   <data name="Expenses_Preapprovals_DeadlinePassed" xml:space="preserve"><value>La date limite {0} est dépassée ; cette note ne peut plus être soumise au titre de la préapprobation.</value></data>
-  <data name="Expenses_Preapprovals_FiledInTime" xml:space="preserve"><value>Déposée à temps : la date limite ne s’applique plus. Soumettez à nouveau quand elle est prête.</value></data>
+  <data name="Expenses_Preapprovals_FiledInTime" xml:space="preserve"><value>Déposée à temps : la date limite ne s’applique plus. Soumets à nouveau quand elle est prête.</value></data>
   <data name="Expenses_Preapprovals_Revoked" xml:space="preserve"><value>Cette préapprobation a été révoquée. La note ne peut pas être approuvée avec elle : une fois rejetée, la préapprobation peut être retirée ou remplacée dans le brouillon.</value></data>
   <data name="Expenses_Preapprovals_Column" xml:space="preserve"><value>Préapprobation</value></data>
   <data name="Expenses_Preapprovals_RevokedBadge" xml:space="preserve"><value>révoquée</value></data>
@@ -298,15 +297,15 @@
   <data name="Expenses_Validation_PreapprovalClaimedElsewhere" xml:space="preserve"><value>Une autre note détient déjà cette préapprobation.</value></data>
   <data name="Expenses_Validation_PreapprovalUsed" xml:space="preserve"><value>Cette préapprobation a déjà été utilisée par une note approuvée.</value></data>
   <data name="Expenses_Validation_PreapprovalNotHeld" xml:space="preserve"><value>Cette note ne détient plus cette préapprobation.</value></data>
-  <data name="Expenses_Detail_RejectedGuidance" xml:space="preserve"><value>Vous pouvez corriger ce rapport sans repartir de zéro : ouvrez n’importe quelle ligne ci-dessous pour la modifier, remplacer son justificatif ou la supprimer, puis soumettez à nouveau.</value></data>
+  <data name="Expenses_Detail_RejectedGuidance" xml:space="preserve"><value>Tu peux corriger ce rapport sans repartir de zéro : ouvre n’importe quelle ligne ci-dessous pour la modifier, remplacer son justificatif ou la supprimer, puis soumets à nouveau.</value></data>
   <data name="Expenses_Detail_RejectedGuidanceLink" xml:space="preserve"><value>Aller aux lignes</value></data>
   <data name="Expenses_Submitter" xml:space="preserve"><value>Demandeur</value></data>
   <data name="Expenses_LegalName" xml:space="preserve"><value>Nom légal</value></data>
-  <data name="Expenses_SubjectHelp" xml:space="preserve"><value>Obligatoire. Indiquez le nom du projet concerné par cette dépense, p. ex. votre projet artistique.</value></data>
-  <data name="Expenses_Validation_SubjectRequired" xml:space="preserve"><value>Ajoutez un objet (le nom du projet) avant de soumettre.</value></data>
-  <data name="Expenses_Validation_AmountPrecision" xml:space="preserve"><value>Saisissez un montant avec au maximum deux décimales.</value></data>
-  <data name="Expenses_Flash_DraftSavedFollowupFailed" xml:space="preserve"><value>Le brouillon a été enregistré, mais la demande n’a pas pu être terminée. Vérifiez-le avant de continuer.</value></data>
-  <data name="Expenses_Flash_DraftOutcomeUnknown" xml:space="preserve"><value>Nous n’avons pas pu confirmer si le brouillon a été enregistré. Vérifiez les notes de frais existantes avant de créer un autre brouillon.</value></data>
+  <data name="Expenses_SubjectHelp" xml:space="preserve"><value>Obligatoire. Indique le nom du projet concerné par cette dépense, p. ex. ton projet artistique.</value></data>
+  <data name="Expenses_Validation_SubjectRequired" xml:space="preserve"><value>Ajoute un objet (le nom du projet) avant de soumettre.</value></data>
+  <data name="Expenses_Validation_AmountPrecision" xml:space="preserve"><value>Saisis un montant avec au maximum deux décimales.</value></data>
+  <data name="Expenses_Flash_DraftSavedFollowupFailed" xml:space="preserve"><value>Le brouillon a été enregistré, mais la demande n’a pas pu être terminée. Vérifie-le avant de continuer.</value></data>
+  <data name="Expenses_Flash_DraftOutcomeUnknown" xml:space="preserve"><value>Nous n’avons pas pu confirmer si le brouillon a été enregistré. Vérifie les notes de frais existantes avant de créer un autre brouillon.</value></data>
   <data name="Expenses_Permission_Endorse_Title" xml:space="preserve"><value>Valider les notes de frais</value></data>
   <data name="Expenses_Permission_Endorse_Blurb" xml:space="preserve"><value>Valider, refuser et rejeter des lignes des notes de frais imputées au budget de l’équipe.</value></data>
   <data name="Expenses_Validation_SubmitterUnavailable" xml:space="preserve"><value>La personne demandeuse n’est plus disponible.</value></data>
@@ -329,14 +328,14 @@
   <data name="Expenses_HoldedSync_QueuedAt" xml:space="preserve"><value>Mise en file le {0}.</value></data>
   <data name="Expenses_HoldedSync_LastError" xml:space="preserve"><value>Dernière erreur :</value></data>
   <data name="Expenses_Work_RevokedGrant" xml:space="preserve"><value>Corriger ou retirer la note de frais</value></data>
-  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Votre note de frais</value></data>
+  <data name="Expenses_Work_Submitter" xml:space="preserve"><value>Ta note de frais</value></data>
   <data name="Expenses_NoReceipt" xml:space="preserve"><value>Sans reçu</value></data>
-  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Réservé aux admins, pour une dépense sans aucun reçu. Vous écrivez la description et le motif, et cette ligne sert de justificatif pour le comptable.</value></data>
+  <data name="Expenses_NoReceiptChoiceDescription" xml:space="preserve"><value>Réservé aux admins, pour une dépense sans aucun reçu. Tu écris la description et le motif, et cette ligne sert de justificatif pour le comptable.</value></data>
   <data name="Expenses_AddNoReceipt" xml:space="preserve"><value>Ajouter une ligne sans reçu</value></data>
   <data name="Expenses_NoReceiptReason" xml:space="preserve"><value>Pourquoi il n'y a pas de reçu</value></data>
-  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Ceci part chez le comptable avec l'écriture. Indiquez ce qui a été payé, quand et pourquoi il n'y a pas de reçu.</value></data>
+  <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Ceci part chez le comptable avec l'écriture. Indique ce qui a été payé, quand et pourquoi il n'y a pas de reçu.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Sans reçu : {0}</value></data>
-  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indiquez pourquoi il n'y a pas de reçu.</value></data>
+  <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indique pourquoi il n'y a pas de reçu.</value></data>
   <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} Ko)</value></data>
   <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Auto-validé</value></data>
   <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>Validé par la personne qui l'a soumis</value></data>

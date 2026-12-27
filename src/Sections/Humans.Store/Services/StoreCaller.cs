@@ -57,11 +57,9 @@ internal sealed class StoreCaller(
     public Guid RequireUserId() => caller.RequireUserId();
 
     /// <summary>Admin, Store Admin or Finance Admin.</summary>
-    public Task<Guid> RequireStoreAdminAsync(CancellationToken ct = default) =>
-        RequireStoreAdminAsync(caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireStoreAdminAsync(Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireStoreAdminAsync(CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (!await IsStoreAdminAsync(userId, ct))
             throw new AccessDeniedException("Only a Store Admin does this.");
         return userId;
@@ -83,11 +81,9 @@ internal sealed class StoreCaller(
         caller.UserId is { } userId && await AllowsAsync(userId, order, op, ct);
 
     /// <summary>The caller, when the operation is open to them. A missing order passes, for the command to refuse.</summary>
-    public Task<Guid> RequireAsync(OrderAccess? order, OrderOperationRequirement op, CancellationToken ct = default) =>
-        RequireAsync(order, op, caller.RequireUserId(), ct);
-
-    internal async Task<Guid> RequireAsync(OrderAccess? order, OrderOperationRequirement op, Guid userId, CancellationToken ct)
+    public async Task<Guid> RequireAsync(OrderAccess? order, OrderOperationRequirement op, CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         if (order is not null && !await AllowsAsync(userId, order, op, ct))
             throw new AccessDeniedException("The caller may not do this to the store order.");
         return userId;

@@ -7,7 +7,7 @@ internal static class DietaryOptions
     public const string OtherOption = "Other";
 
     public static readonly IReadOnlyList<string> DietaryPreferences =
-        ["Omnivore", "Vegetarian", "Vegan", "Pescatarian"];
+        ["Omnivore", "Vegetarian", "Vegan", "Pescatarian", OtherOption];
 
     public static readonly IReadOnlyList<string> AllergyOptions =
         ["Peanut", "Tree nut", "Dairy", "Egg", "Shellfish", "Wheat/Gluten", "Soy", "Sesame", OtherOption];

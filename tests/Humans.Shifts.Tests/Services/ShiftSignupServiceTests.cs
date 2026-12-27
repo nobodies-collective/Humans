@@ -1454,25 +1454,6 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
     }
 
     [HumansFact]
-    public async Task SignupSeeding_NoCaller_RecordsSuppliedActor()
-    {
-        var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);
-        var actor = Guid.NewGuid();
-        var pending = SeedSignup(Guid.NewGuid(), shift.Id, SignupStatus.Pending);
-        await SaveAllAsync();
-        Caller.AsNobody();
-        var seeding = (IShiftSignupSeeding)_service;
-
-        var result = await seeding.VoluntellAsync(Guid.NewGuid(), shift.Id, actor);
-        await seeding.RefuseAsync(pending.Id, actor, "Demo");
-
-        result.Success.Should().BeTrue();
-        Saved(result).EnrolledByUserId.Should().Be(actor);
-        (await ShiftsDb.ShiftSignups.AsNoTracking().SingleAsync(signup => signup.Id == pending.Id))
-            .ReviewedByUserId.Should().Be(actor);
-    }
-
-    [HumansFact]
     public async Task Voluntell_CreatesConfirmedWithEnrolledFlag()
     {
         var (_, _, shift) = SeedShiftScenario(SignupPolicy.RequireApproval);

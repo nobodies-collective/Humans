@@ -96,6 +96,8 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-32.** Humans keeps only the day and month of a birthday, never a year or a date of birth.
 - **Users-56.** In the app, a person's day and month of birth are called a birthday.
 - **Users-33.** A new or changed legal first or last name has at least two letters, or one character in a script without capitals, such as Chinese.
+- **Users-34.** Once we've checked a member's legal name, changing it needs our OK.
+- **Users-58.** The consent review is the check of a legal name; a Consent Admin, the Board or an Admin gives the OK.
 
 ## Actors & Roles
 
@@ -107,6 +109,7 @@ Users is the register of people. It knows who each human is, how they sign in, w
 | Coordinator, or a role that approves shift signups | On someone else's profile, also see the messages sent to them through Humans |
 | Users Admin, Board, Admin | See the human list and each person's admin page, their addresses and preferred language included |
 | Users Admin, Admin | Suspend, unsuspend, reject anyone, and change someone's addresses |
+| Consent Admin, Board, Admin | Approve or decline a legal name change, and ask a member to fix their legal name |
 | Teams Admin, Board, Admin | On a profile, see the legal name, emergency contact and notes to the Board. A Consent Admin sees the same for someone in the consent review |
 | Board, Admin | Read medical conditions, which is always recorded |
 | Admin | Add or confirm an address without the link, merge two accounts, start a deletion for someone, take an address off the erased list, repair email problems. Outside production: purge an account |
@@ -152,16 +155,18 @@ The rules per page are in [`authorization.md`](authorization.md).
 - **Reading someone's medical conditions** is audited, but seeing only that something is on file is not.
 - **Taking an address off the erased list** is audited by fingerprint, never by address.
 - **Unlinking a Google login** also removes the login's address, even if it is the primary one or a ticket depends on it.
+- **Asking someone to fix their legal name** emails them and tells them in the app.
+- **A legal name request** is audited, and so is the answer, which the member gets in the app.
 
 ## Architecture
 
 **Owning services:**
 
 - Accounts: `UserService` (all storage, export, erasure), `CachingUserService` (cache in front of it), `AccountProvisioningService` (new accounts), `ExternalLoginService` (Google sign-in), `UserSignInService`, `HumanLifecycleService` and `NonCompliantMemberSuspension` (suspensions), `AccountDeletionService`, `AccountMergeService`, `DuplicateAccountService`, `ErasedAddressService`
-- Profiles: `ProfileEditorService`, `ProfileService` (pictures), `ContactFieldService`, `MedicalConditionsService`
+- Profiles: `ProfileEditorService`, `ProfileService` (pictures), `LegalNameService` (the lock and its requests), `ContactFieldService`, `MedicalConditionsService`
 - Addresses: `UserEmailService`, `EmailConfirmationService`, `EmailProblemsService`
 
-**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `erased_addresses`
+**Owned tables:** `users`, `user_claims`, `user_logins`, `user_tokens`, `roles`, `user_roles`, `role_claims`, `user_emails`, `user_profiles`, `user_contact_fields`, `user_profile_languages`, `user_volunteer_history_entries`, `user_account_merge_requests`, `user_legal_name_requests`, `erased_addresses`
 **Caching:** every account with its profile and addresses is held in memory as `UserInfo`, the only cache. Medical conditions are left out of it.
 
 | Public interface | For |

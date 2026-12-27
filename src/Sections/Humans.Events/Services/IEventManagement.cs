@@ -1,5 +1,6 @@
 using Humans.Events.Services.Dtos;
 using Humans.Events.Domain;
+using Humans.Base.Models;
 using NodaTime;
 using Humans.Events.Contracts;
 using Humans.Gdpr.Contracts;
@@ -16,8 +17,15 @@ internal interface IEventManagement : IEventService
     /// <summary>False when the selected event edition no longer exists; dependency failures propagate.</summary>
     Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
-        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
+        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, bool? submissionOverride,
+        LocalDateTime guidePublishAt,
         int maxPrintSlots, CancellationToken ct = default);
+
+    /// <summary>When the whole section is open. No dates and no override: always.</summary>
+    Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default);
+
+    /// <summary>Dates are in the organisation's time zone. Events Admin or Admin only.</summary>
+    Task SaveSectionWindowAsync(LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default);
@@ -89,6 +97,11 @@ internal interface IEventManagement : IEventService
 
     Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<EventInfo>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default);
+    /// <summary>
+    /// The guide event's submitted but not approved events that match, by id too, for an Events Admin or Admin caller;
+    /// nothing for anyone else. Drafts stay with their author.
+    /// </summary>
+    Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default);
     Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default);
     // Also emails the submitter the outcome; a null submitterEditUrl opts out. Refuses when a reason is missing or
     // the event is not pending.

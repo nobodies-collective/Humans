@@ -39,7 +39,7 @@ Use the month grid at `/Calendar`, the list at `/Calendar/List`, or the upcoming
 
 The calendar of all teams also shows public items from other parts of the system, labelled with where they came from; their links take you back there rather than to a calendar event.
 
-![TODO: screenshot — month grid with a mix of one-off and repeating events]
+![A month in the calendar, with one-off events, repeating meetings and a two-day workshop](img/calendar-month.png)
 
 ### Add an event
 

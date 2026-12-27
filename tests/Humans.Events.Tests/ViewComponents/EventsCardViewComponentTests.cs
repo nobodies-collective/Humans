@@ -1,3 +1,4 @@
+using Humans.Base.Models;
 using Humans.Events.Services.Dtos;
 using Humans.Events.Services;
 using System.Security.Claims;
@@ -8,7 +9,6 @@ using Humans.Events.ViewComponents;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
@@ -32,10 +32,9 @@ public class EventsCardViewComponentTests
             ? new ClaimsIdentity()
             : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, viewerId.Value.ToString())], "Test");
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal) { ["Features:Events"] = eventsEnabled ? "true" : "false" })
-            .Build();
-        return new EventsCardViewComponent(_events, config, NullLogger<EventsCardViewComponent>.Instance)
+        var eventsSwitch = Substitute.For<IEventsSwitch>();
+        eventsSwitch.IsOpenAsync(Arg.Any<CancellationToken>()).Returns(eventsEnabled);
+        return new EventsCardViewComponent(_events, eventsSwitch, NullLogger<EventsCardViewComponent>.Instance)
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -55,7 +54,7 @@ public class EventsCardViewComponentTests
         _events.GetGuideSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new EventGuideSettingsView(
                 Id: Guid.NewGuid(), EventSettingsId: Guid.NewGuid(),
-                SubmissionOpenAt: Instant.MinValue, SubmissionCloseAt: Instant.MaxValue,
+                SubmissionWindow: new OpenWindow(Instant.MinValue, Instant.MaxValue),
                 GuidePublishAt: Instant.MaxValue, MaxPrintSlots: 0, TimeZoneId: "Europe/Madrid"));
 
     [HumansFact]

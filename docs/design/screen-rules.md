@@ -166,7 +166,8 @@ up this table as checks get built.
 ## Messages
 
 - R42. Every save, send, delete and submit gives visible feedback where the change happened. It stays when the
-  controls that caused it close, and its arrival does not move the button just pressed. `use`
+  controls that caused it close, and its arrival does not move the button just pressed, except for an error at a field
+  above it (R36). `use`
 - R43. An error says what happened and what to do next, in plain words, without blame. Never exception text, an id
   or "An error occurred". A check's result, pass or fail, names what it compared. `look`
 - R44. An error, or anything the person must act on, is never in something that disappears by itself. A toast is
@@ -215,7 +216,8 @@ up this table as checks get built.
   Sortable headers show their direction. A column sorts only when someone would want its other order: not a lone
   name column, whose other order is Z to A, nor a column of inputs, which the sorter cannot read (`.NoSort()`).
   `measured` `look`
-- R58. On a member page a table reads as cards on a phone (`.Phone(...)` on its columns). `look`
+- R58. On a member page a table reads as cards on a phone (`.Phone(...)` on its columns), or as short rows when people
+  scan it (`.Css("table-cards-compact")`). `look`
 - R93. A series over time shows every period, an empty one as a zero or a dash, or says which periods are left out
   and why. `look`
 - R94. A filter group works one way: every filter applies as it changes, or all wait for one button. One that
@@ -325,7 +327,7 @@ up this table as checks get built.
   (`tools/look-audit/rubric.md`) and an answer to "is this ugly, and how could it look better?". A screen scored 2
   or less, or made worse by the change, is redrawn from its plan, not patched. Then these rules.
 - R90. A finding no rule covers, or a rule that misfired, ends as a proposed edit to this file.
-- R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run with seeded demo data,
+- R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run on demo data,
   never from QA, a preview or production: those show real people.
 
 ## References

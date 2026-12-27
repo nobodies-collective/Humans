@@ -39,7 +39,7 @@ Go to `/Teams/My`. Each card shows your role (Member or Coordinator) and a Leave
 
 Open `/Teams`. "My Teams" sits at the top, departments and system teams below; a **Tree** button opens the team tree. Each card shows name, short description, member count, and whether it requires approval. Click through to the team detail page for the full description, coordinators, and (for departments) the public page content.
 
-![TODO: screenshot — Teams directory showing "My Teams" at top and "Other Teams" cards below with member counts and approval badges]
+![The team directory, with your own teams first and the departments below](img/teams-directory.png)
 
 ### Join a team
 
