@@ -11,7 +11,7 @@ internal sealed class PleoBooks
     public LocalDate? DoneUntil { get; set; }
 
     public List<Holder> Holders { get; init; } = [];
-    public List<Code> Codes { get; init; } = [];
+    public List<BookingCode> Codes { get; init; } = [];
     public List<Category> Categories { get; init; } = [];
     public List<CardEntry> Entries { get; init; } = [];
 
@@ -27,7 +27,7 @@ internal sealed class PleoBooks
     {
         var code = Codes.Find(c => c.Account == account);
         if (code is null)
-            Codes.Add(code = new Code(NewId(), account, accountName));
+            Codes.Add(code = new BookingCode(NewId(), account, accountName));
         var category = new Category(NewId(), name) { CodeId = code.Id };
         Categories.Add(category);
         return category;
@@ -47,7 +47,7 @@ internal sealed class PleoBooks
         public bool HasLeft { get; set; }
     }
 
-    internal sealed record Code(string Id, int Account, string Name)
+    internal sealed record BookingCode(string Id, int Account, string Name)
     {
         public bool IsArchived { get; set; }
     }
@@ -56,8 +56,6 @@ internal sealed class PleoBooks
     {
         /// <summary>None: whoever set Pleo up forgot to say where it is booked.</summary>
         public string? CodeId { get; set; }
-
-        public bool IsArchived { get; set; }
     }
 
     /// <summary>What a shop asked for when it wasn't in euros.</summary>

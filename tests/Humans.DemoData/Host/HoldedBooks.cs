@@ -1,3 +1,4 @@
+using JetBrains.Annotations;
 using System.Globalization;
 using NodaTime;
 
@@ -32,26 +33,26 @@ internal sealed class HoldedBooks
     /// <summary>The bookkeeper has entered everything before this day.</summary>
     public LocalDate? DoneUntil { get; set; }
 
-    public List<Account> Chart { get; init; } = [];
+    public List<LedgerAccount> Chart { get; init; } = [];
     public List<Contact> Contacts { get; init; } = [];
     public List<Bill> Bills { get; init; } = [];
     public List<Sale> Sales { get; init; } = [];
-    public List<Entry> Journal { get; init; } = [];
+    public List<JournalEntry> Journal { get; init; } = [];
     public List<BankLine> BankLines { get; init; } = [];
 
     /// <summary>What Stripe calls everything that already has its line here.</summary>
     public HashSet<string> FedByStripe { get; init; } = new(StringComparer.Ordinal);
 
-    public Account Open(int number, string name, bool isArchived = false)
+    public LedgerAccount Open(int number, string name, bool isArchived = false)
     {
         if (Chart.Exists(a => a.Number == number))
             throw new InvalidOperationException($"The books already have an account {number}.");
-        var account = new Account(NewId(), number, name) { IsArchived = isArchived };
+        var account = new LedgerAccount(NewId(), number, name) { IsArchived = isArchived };
         Chart.Add(account);
         return account;
     }
 
-    public Account AccountOf(int number) => Chart.Find(a => a.Number == number)
+    public LedgerAccount AccountOf(int number) => Chart.Find(a => a.Number == number)
         ?? throw new InvalidOperationException($"The books have no account {number}.");
 
     /// <summary>Its creditor account opens with its first bill, as in Holded.</summary>
@@ -125,7 +126,7 @@ internal sealed class HoldedBooks
         // Each rate of tax has its own account.
         lines.AddRange(sale.Rows.GroupBy(r => r.VatPercent).Where(g => g.Sum(sale.TaxOf) != 0)
             .Select(g => new EntryLine(47700000 + g.Key, 0, g.Sum(sale.TaxOf), text)));
-        sale.Entry = Enter(sale.Date, "invoice", lines).Number;
+        Enter(sale.Date, "invoice", lines);
     }
 
     /// <summary>The buyer pays.</summary>
@@ -150,22 +151,22 @@ internal sealed class HoldedBooks
     {
         var numbers = bill.Payments.Select(p => p.Entry).Append(bill.Entry).OfType<int>().ToHashSet();
         Journal.RemoveAll(e => numbers.Contains(e.Number));
-        Bills.Remove(bill);
+        Bills.RemoveAll(b => string.Equals(b.Id, bill.Id, StringComparison.Ordinal));
     }
 
-    public Entry Enter(LocalDate date, string type, IReadOnlyList<EntryLine> lines)
+    public JournalEntry Enter(LocalDate date, string type, IReadOnlyList<EntryLine> lines)
     {
         if (lines.Sum(l => l.Debit) != lines.Sum(l => l.Credit))
             throw new InvalidOperationException($"\"{lines[0].Text}\" doesn't balance.");
         foreach (var line in lines)
             AccountOf(line.Account);
-        var entry = new Entry(Journal.Count == 0 ? 1 : Journal[^1].Number + 1, NewId(), date, type, lines);
+        var entry = new JournalEntry(Journal.Count == 0 ? 1 : Journal[^1].Number + 1, NewId(), date, type, lines);
         Journal.Add(entry);
         return entry;
     }
 
     /// <summary>One amount from one account to another.</summary>
-    public Entry Move(LocalDate date, int debit, int credit, decimal amount, string text, string type = "entry") =>
+    public JournalEntry Move(LocalDate date, int debit, int credit, decimal amount, string text, string type = "entry") =>
         Enter(date, type, [new EntryLine(debit, amount, 0, text), new EntryLine(credit, 0, amount, text)]);
 
     public BankLine Statement(Treasury account, LocalDate date, decimal amount, string text, bool isMatched = false)
@@ -225,7 +226,7 @@ internal sealed class HoldedBooks
 
     public string NewId() => VendorIds.Of("holded", ++LastId);
 
-    internal sealed record Account(string Id, int Number, string Name)
+    internal sealed record LedgerAccount(string Id, int Number, string Name)
     {
         public bool IsArchived { get; set; }
     }
@@ -238,7 +239,6 @@ internal sealed class HoldedBooks
         public string? TaxCode { get; set; }
         public string? Iban { get; set; }
         public string? Email { get; set; }
-        public string? Phone { get; set; }
         public string? Street { get; set; }
         public string? City { get; set; }
         public string Country { get; set; } = "España";
@@ -271,6 +271,9 @@ internal sealed class HoldedBooks
         public Instant? ApprovedAt { get; set; }
         public int? Entry { get; set; }
         public List<BillPayment> Payments { get; init; } = [];
+
+        /// <summary>Only written to the saved books, for whoever opens them.</summary>
+        [UsedImplicitly(ImplicitUseKindFlags.Access)]
         public List<string> Files { get; init; } = [];
 
         public decimal Net => Rows.Sum(r => r.Net);
@@ -293,7 +296,6 @@ internal sealed class HoldedBooks
         public decimal DiscountPercent { get; init; }
         public string Number { get; set; } = "";
         public Instant? ApprovedAt { get; set; }
-        public int? Entry { get; set; }
         public List<BillPayment> Payments { get; init; } = [];
 
         public decimal Net => Rows.Sum(NetOf);
@@ -310,7 +312,7 @@ internal sealed class HoldedBooks
 
     internal sealed record EntryLine(int Account, decimal Debit, decimal Credit, string Text);
 
-    internal sealed record Entry(int Number, string Id, LocalDate Date, string Type, IReadOnlyList<EntryLine> Lines)
+    internal sealed record JournalEntry(int Number, string Id, LocalDate Date, string Type, IReadOnlyList<EntryLine> Lines)
     {
         public bool IsChecked { get; set; }
         public bool IsUnconfirmed { get; set; }

@@ -49,11 +49,11 @@ internal sealed record BarrioPlan(string Key, string Name, int Joins, int Humans
     /// <summary>What it was called until it changed its name this year.</summary>
     public string? FormerName { get; init; }
 
-    public string[] OlderNames { get; init; } = [];
+    public IReadOnlyList<string> OlderNames { get; init; } = [];
     public required string Short { get; init; }
     public required string Long { get; init; }
     public required string Languages { get; init; }
-    public CampVibe[] Vibes { get; init; } = [];
+    public IReadOnlyList<CampVibe> Vibes { get; init; } = [];
     public YesNoMaybe Accepting { get; init; } = YesNoMaybe.Yes;
     public YesNoMaybe Kids { get; init; } = YesNoMaybe.Maybe;
     public KidsVisitingPolicy KidsVisiting { get; init; } = KidsVisitingPolicy.DaytimeOnly;
@@ -62,7 +62,7 @@ internal sealed record BarrioPlan(string Key, string Name, int Joins, int Humans
     public PerformanceSpaceStatus Stage { get; init; } = PerformanceSpaceStatus.No;
     public AdultPlayspacePolicy Playspace { get; init; } = AdultPlayspacePolicy.No;
     public ElectricalGrid Grid { get; init; } = ElectricalGrid.Yellow;
-    public string[] Links { get; init; } = [];
+    public IReadOnlyList<string> Links { get; init; } = [];
     public bool IsSwiss { get; init; }
     public int Times { get; init; }
     public int Pictures { get; init; } = 1;

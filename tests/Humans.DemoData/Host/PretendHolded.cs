@@ -193,7 +193,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         return Ok(new { id });
     }
 
-    private static Entry Enter(HoldedBooks books, JsonNode body) => books.Enter(Day(body, "date"), "entry",
+    private static JournalEntry Enter(HoldedBooks books, JsonNode body) => books.Enter(Day(body, "date"), "entry",
         [.. body["lines"]!.AsArray().Select(l => new EntryLine(Number(l, "account"), Amount(l, "debit"), Amount(l, "credit"), Text(l, "description")))]);
 
     private static Contact Meet(HoldedBooks books, JsonNode body)
@@ -244,7 +244,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     private static bool IsReceipts(VendorCall call) => call.Path[2] is "sales-receipts";
 
-    private static object ShowAccount(HoldedBooks books, Account account)
+    private static object ShowAccount(HoldedBooks books, LedgerAccount account)
     {
         var (debit, credit) = books.TotalsOf(account.Number);
         return new
@@ -269,7 +269,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         code = contact.TaxCode,
         iban = contact.Iban,
         email = contact.Email,
-        phone = contact.Phone,
+        phone = (string?)null,
         mobile = (string?)null,
         type = contact.IsClient ? "client" : contact.IsMember ? "creditor" : "supplier",
         supplier_record = ShowRecord(books, contact.Account),
