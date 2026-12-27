@@ -202,6 +202,8 @@ up this table as checks get built.
   a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
+  A number box (`_StatTile`) puts the label on the left and the figure, date or word on the right, on one line where
+  it fits; what stands under the figure is right-aligned too.
   Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
   its own, so its header does not repeat it. Nothing follows the figure: a word behind it ("over", "left") pushes
   the digits out of line. `look`
