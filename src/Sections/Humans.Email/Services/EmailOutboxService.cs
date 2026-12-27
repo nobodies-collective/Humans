@@ -86,11 +86,12 @@ internal sealed class EmailOutboxService(
     }
 
     public async Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
-        Guid userId, CancellationToken cancellationToken = default)
+        Guid userId, bool callerIsAdmin, CancellationToken cancellationToken = default)
     {
         var messages = await repo.GetForUserAsync(userId, cancellationToken);
+        var mayReadBodies = callerIsAdmin || caller.UserId == userId;
         var readable = await BodyReadableByAsync(userId, cancellationToken);
-        return [.. messages.Select(m => readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
+        return [.. messages.Select(m => mayReadBodies && readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
     }
 
     /// <summary>

@@ -65,6 +65,7 @@
 ### Records and privacy
 
 - **Email-24.** A member can see all mail recorded for them, but its content is shown only for mail sent to an address the account has confirmed. The admin view and the data export follow the same rule, because a confirmation link must be readable only in the mailbox it proves.
+- **Email-31.** Only the member and Admins can read the content of a member's mail. Users Admins and the Board see the subject, status and date.
 - **Email-25.** Sent mail is deleted after 120 days; unsent and failed mail is kept.
 
 ## Actors & Roles
@@ -75,13 +76,13 @@
 | Anyone with a newsletter confirmation link | Confirm that signup |
 | Any signed-in human, before active membership too | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
-| Users Admin, Board, Admin | Read another member's mail history and preferences |
-| Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
+| Users Admin, Board, Admin | See another member's mail history, without the content, and their preferences |
+| Admin | Read the content of a member's mail; see the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
 
 ## Negative Access Rules
 
 - A member **cannot** see or change another member's preferences or mail; the pages take no member id.
-- Users Admin and Board **cannot** change a member's preferences, and cannot open the outbox.
+- Users Admin and Board **cannot** change a member's preferences, read the content of a member's mail, or open the outbox.
 - "Send to me" **cannot** go to any address but the signed-in human's own.
 - The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
 - Pages that preview a message **cannot** put it in the outbox.

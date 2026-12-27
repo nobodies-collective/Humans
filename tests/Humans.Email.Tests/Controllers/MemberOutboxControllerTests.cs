@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using AwesomeAssertions;
+using Humans.Base.Constants;
 using Humans.Email.Services;
 using Humans.Email.Controllers;
 using Humans.Users.Contracts;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Email.Tests.Controllers;
 
@@ -21,9 +23,11 @@ public sealed class MemberOutboxControllerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IEmailOutboxManagement _outbox = Substitute.For<IEmailOutboxManagement>();
 
-    private MemberOutboxController BuildController(Guid? signedInAs)
+    private MemberOutboxController BuildController(Guid signedInAs, string? role = null)
     {
-        var claims = signedInAs is { } id ? new[] { new Claim(ClaimTypes.NameIdentifier, id.ToString()) } : [];
+        List<Claim> claims = [new(ClaimTypes.NameIdentifier, signedInAs.ToString())];
+        if (role is not null)
+            claims.Add(new(ClaimTypes.Role, role));
         return new MemberOutboxController(_users, _outbox)
         {
             ControllerContext = new ControllerContext
@@ -50,29 +54,34 @@ public sealed class MemberOutboxControllerTests
     public async Task MyOutbox_ShowsOnlyTheSignedInMembersMessages()
     {
         GivenKnownUser(UserId);
-        _outbox.GetMessagesForUserAsync(UserId, Arg.Any<CancellationToken>()).Returns([Message(UserId)]);
+        _outbox.GetMessagesForUserAsync(UserId, false, Arg.Any<CancellationToken>()).Returns([Message(UserId)]);
 
         var result = await BuildController(UserId).MyOutbox();
 
         var view = result.Should().BeOfType<ViewResult>().Subject;
         view.ViewName.Should().Be("Outbox");
         view.Model.Should().BeAssignableTo<IList<EmailOutboxMessageDto>>().Which.Should().ContainSingle();
-        await _outbox.Received(1).GetMessagesForUserAsync(UserId, Arg.Any<CancellationToken>());
+        await _outbox.Received(1).GetMessagesForUserAsync(UserId, false, Arg.Any<CancellationToken>());
         await _outbox.DidNotReceive().GetMessagesForUserAsync(
-            Arg.Is<Guid>(g => g != UserId), Arg.Any<CancellationToken>());
+            Arg.Is<Guid>(g => g != UserId), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansFact]
-    public async Task AdminOutbox_ShowsTheNamedMembersMessagesInAdminMode()
+    [HumansTheory]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData(RoleNames.Board, false)]
+    [InlineData(UsersRoles.UsersAdmin, false)]
+    public async Task AdminOutbox_OnlyAdmin_ReadsContent(string role, bool readsContent)
     {
         var target = Guid.NewGuid();
-        _outbox.GetMessagesForUserAsync(target, Arg.Any<CancellationToken>()).Returns([Message(target)]);
+        _outbox.GetMessagesForUserAsync(target, readsContent, Arg.Any<CancellationToken>()).Returns([Message(target)]);
 
-        var controller = BuildController(UserId);
+        var controller = BuildController(UserId, role);
         var result = await controller.AdminOutbox(target);
 
-        result.Should().BeOfType<ViewResult>().Which.ViewName.Should().Be("Outbox");
+        var view = result.Should().BeOfType<ViewResult>().Subject;
+        view.ViewName.Should().Be("Outbox");
+        view.Model.Should().BeAssignableTo<IList<EmailOutboxMessageDto>>().Which.Should().ContainSingle();
         ((object?)controller.ViewBag.HumanId).Should().Be(target);
+        ((bool)controller.ViewBag.RowsOpen).Should().Be(readsContent);
     }
-
 }

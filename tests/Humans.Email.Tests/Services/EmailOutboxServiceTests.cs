@@ -157,9 +157,53 @@ public sealed class EmailOutboxServiceTests
         _repo.GetForUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns([newer, older]);
 
-        var result = await _service.GetMessagesForUserAsync(userId);
+        var result = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
 
         result.Select(m => m.Id).Should().Equal(newer.Id, older.Id);
+    }
+
+    [HumansFact]
+    public async Task GetMessagesForUserAsync_SomeoneElsesMail_HidesBody()
+    {
+        var userId = GivenConfirmedMemberWithMessage();
+
+        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
+
+        var message = history.Should().ContainSingle().Subject;
+        message.Subject.Should().Be("Subject");
+        message.HtmlBody.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetMessagesForUserAsync_OwnMail_ShowsBody()
+    {
+        var userId = GivenConfirmedMemberWithMessage();
+        _caller.AsUser(userId);
+
+        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
+
+        history.Should().ContainSingle().Which.HtmlBody.Should().Be("<p>Body</p>");
+    }
+
+    [HumansFact]
+    public async Task GetMessagesForUserAsync_Admin_ShowsBody()
+    {
+        var userId = GivenConfirmedMemberWithMessage();
+
+        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: true);
+
+        history.Should().ContainSingle().Which.HtmlBody.Should().Be("<p>Body</p>");
+    }
+
+    private Guid GivenConfirmedMemberWithMessage()
+    {
+        var userId = Guid.NewGuid();
+        _repo.GetForUserAsync(userId, Arg.Any<CancellationToken>()).Returns([BuildMessage(_now, userId)]);
+        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
+            new User { Id = userId },
+            [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "human@example.org", IsVerified = true }],
+            [], profile: null));
+        return userId;
     }
 
     [HumansFact]
@@ -181,11 +225,14 @@ public sealed class EmailOutboxServiceTests
             ],
             [], profile: null));
 
-        var history = await _service.GetMessagesForUserAsync(userId);
+        _caller.AsUser(userId);
+        var history = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: false);
+        var adminView = await _service.GetMessagesForUserAsync(userId, callerIsAdmin: true);
         var export = System.Text.Json.JsonSerializer.Serialize(
             (await _service.ContributeForUserAsync(userId, CancellationToken.None)).Single().Data);
 
         history.Select(m => m.HtmlBody).Should().Equal("<p>Body</p>", null);
+        adminView.Select(m => m.HtmlBody).Should().Equal("<p>Body</p>", null);
         export.Should().Contain("someone-else@example.org").And.NotContain("secret");
     }
 
