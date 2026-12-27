@@ -371,7 +371,6 @@ public class UserStateTransitionsTests
 
     private static Profile ProfileOf(User user) => new()
     {
-        Id = Guid.NewGuid(),
         UserId = user.Id,
         CreatedAt = Now,
         UpdatedAt = Now,

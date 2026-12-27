@@ -124,7 +124,7 @@
                         </text>;
                         var upcomingTable = TableModel.For(individualItems)
                             .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Key))
-                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Primary))
+                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Phone(PhonePriority.Primary))
                             .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
@@ -185,7 +185,7 @@
                         </text>;
                         var pendingTable = TableModel.For(Model.Pending)
                             .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Key))
-                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Primary))
+                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Phone(PhonePriority.Primary))
                             .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))
@@ -219,7 +219,7 @@
                         </text>;
                         var pastTable = TableModel.For(Model.Past)
                             .Column(Localizer["Shifts_Shift"].Value, r => r.Signup.Rota.Name, c => c.NoSort().Phone(PhonePriority.Key))
-                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Css("text-nowrap").Phone(PhonePriority.Primary))
+                            .Template(Localizer["Shifts_Date"].Value, whenCell, c => c.NoSort().Phone(PhonePriority.Primary))
                             .Column(Localizer["Shifts_Time"].Value, timeRange, c => c.NoSort().Css("text-nowrap d-none d-md-table-cell").Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Duration"].Value, r => r.Signup.Shift.DurationHours + "h", c => c.NoSort().Phone(PhonePriority.Key))
                             .Column(Localizer["Shifts_Department"].Value, r => r.DepartmentName, c => c.NoSort().Phone(PhonePriority.Key))

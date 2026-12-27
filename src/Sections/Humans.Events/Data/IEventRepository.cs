@@ -1,6 +1,8 @@
 using Humans.Events.Services.Dtos;
 using Humans.Events.Domain;
 using Humans.Base.Interfaces.Repositories;
+using Humans.Base.Models;
+using NodaTime;
 
 namespace Humans.Events.Data;
 
@@ -9,6 +11,12 @@ internal interface IEventRepository : IRepository
     Task<EventGuideSettings?> GetGuideSettingsAsync(CancellationToken ct = default);
 
     Task UpsertGuideSettingsAsync(EventGuideSettings settings, CancellationToken ct = default);
+
+    /// <summary>Null until the first save.</summary>
+    Task<OpenWindow?> GetSectionWindowAsync(CancellationToken ct = default);
+
+    /// <summary>Returns the row's id.</summary>
+    Task<Guid> UpsertSectionWindowAsync(OpenWindow window, Instant now, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventCategory>> GetActiveCategoriesAsync(CancellationToken ct = default);
     /// <summary>Active and inactive, with <c>.Events</c> included.</summary>

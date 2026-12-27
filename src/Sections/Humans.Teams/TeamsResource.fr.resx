@@ -74,7 +74,7 @@
     <value>Mes équipes</value>
   </data>
   <data name="Teams_NotOnAnyTeam" xml:space="preserve">
-    <value>Vous n'avez encore rejoint aucune équipe.</value>
+    <value>Tu n'as encore rejoint aucune équipe.</value>
   </data>
   <data name="Teams_System" xml:space="preserve">
     <value>Système</value>
@@ -103,7 +103,7 @@
     <value>Rejoindre l'équipe</value>
   </data>
   <data name="Teams_TeamDetail_PendingApproval" xml:space="preserve">
-    <value>Votre demande d'adhésion est en attente d'approbation.</value>
+    <value>Ta demande d'adhésion est en attente d'approbation.</value>
   </data>
   <data name="Teams_TeamDetail_WithdrawRequest" xml:space="preserve">
     <value>Retirer la demande</value>
@@ -148,7 +148,7 @@
     <value>Quitter</value>
   </data>
   <data name="Teams_MyTeams_NoTeams" xml:space="preserve">
-    <value>Vous ne faites pas encore partie d'une équipe.</value>
+    <value>Tu ne fais pas encore partie d'une équipe.</value>
   </data>
   <data name="Teams_MyTeams_BrowseTeams" xml:space="preserve">
     <value>Parcourir les équipes</value>
@@ -166,19 +166,19 @@
     <value>Retirer</value>
   </data>
   <data name="Teams_JoinTeam_RequiresApproval" xml:space="preserve">
-    <value>Cette équipe nécessite une approbation pour y adhérer. Votre demande sera examinée par les leads de l'équipe ou les membres du conseil.</value>
+    <value>Cette équipe nécessite une approbation pour y adhérer. Ta demande sera examinée par les leads de l'équipe ou les membres du conseil.</value>
   </data>
   <data name="Teams_JoinTeam_MessageLabel" xml:space="preserve">
     <value>Message (facultatif)</value>
   </data>
   <data name="Teams_JoinTeam_MessagePlaceholder" xml:space="preserve">
-    <value>Expliquez à l'équipe pourquoi vous souhaitez la rejoindre...</value>
+    <value>Explique à l'équipe pourquoi tu souhaites la rejoindre...</value>
   </data>
   <data name="Teams_JoinTeam_SubmitRequest" xml:space="preserve">
     <value>Envoyer la demande</value>
   </data>
   <data name="Teams_JoinTeam_NoApprovalNeeded" xml:space="preserve">
-    <value>Vous pouvez rejoindre cette équipe immédiatement sans approbation.</value>
+    <value>Tu peux rejoindre cette équipe immédiatement sans approbation.</value>
   </data>
   <data name="Teams_JoinTeam_JoinTeamButton" xml:space="preserve">
     <value>Rejoindre l'équipe</value>
@@ -187,50 +187,50 @@
     <value>Impossible de rejoindre directement les équipes système.</value>
   </data>
   <data name="Teams_Team_AlreadyMember" xml:space="preserve">
-    <value>Vous faites déjà partie de cette équipe.</value>
+    <value>Tu fais déjà partie de cette équipe.</value>
   </data>
   <data name="Teams_Team_AlreadyPendingRequest" xml:space="preserve">
-    <value>Vous avez déjà une demande en attente pour cette équipe.</value>
+    <value>Tu as déjà une demande en attente pour cette équipe.</value>
   </data>
   <data name="Teams_Team_JoinRequestSubmitted" xml:space="preserve">
-    <value>Votre demande d'adhésion a été envoyée et est en attente d'approbation.</value>
+    <value>Ta demande d'adhésion a été envoyée et est en attente d'approbation.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Vous avez rejoint l'équipe.</value>
+    <value>Tu as rejoint l'équipe.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
-    <value>Vous avez quitté l'équipe.</value>
+    <value>Tu as quitté l'équipe.</value>
   </data>
   <data name="Teams_Team_RequestWithdrawn" xml:space="preserve">
-    <value>Votre demande a été retirée.</value>
+    <value>Ta demande a été retirée.</value>
   </data>
   <data name="Teams_NotFound" xml:space="preserve">
     <value>Équipe introuvable.</value>
   </data>
   <data name="Teams_CannotJoinHidden" xml:space="preserve">
-    <value>Vous ne pouvez pas rejoindre directement une équipe masquée.</value>
+    <value>Tu ne peux pas rejoindre directement une équipe masquée.</value>
   </data>
   <data name="Teams_JoinPolicyChanged" xml:space="preserve">
-    <value>Les conditions d’adhésion à cette équipe ont changé. Réessayez.</value>
+    <value>Les conditions d’adhésion à cette équipe ont changé. Réessaie.</value>
   </data>
   <data name="Teams_CannotLeaveSystem" xml:space="preserve">
-    <value>Vous ne pouvez pas quitter directement une équipe gérée par le système.</value>
+    <value>Tu ne peux pas quitter directement une équipe gérée par le système.</value>
   </data>
   <data name="Teams_NotMember" xml:space="preserve">
-    <value>Vous n’êtes pas membre de cette équipe.</value>
+    <value>Tu n’es pas membre de cette équipe.</value>
   </data>
-  <data name="Teams_RequestNotFound" xml:space="preserve"><value>Vous n'avez pas cette demande d'adhésion.</value></data>
+  <data name="Teams_RequestNotFound" xml:space="preserve"><value>Tu n'as pas cette demande d'adhésion.</value></data>
   <data name="Teams_RequestApproved" xml:space="preserve"><value>Cette demande d'adhésion a déjà été approuvée.</value></data>
   <data name="Teams_RequestRejected" xml:space="preserve"><value>Cette demande d'adhésion a déjà été refusée.</value></data>
-  <data name="Teams_RequestWithdrawn" xml:space="preserve"><value>Vous avez déjà retiré cette demande d'adhésion.</value></data>
+  <data name="Teams_RequestWithdrawn" xml:space="preserve"><value>Tu as déjà retiré cette demande d'adhésion.</value></data>
   <data name="Teams_ActionFailed" xml:space="preserve">
-    <value>Impossible de terminer cette action sur l’équipe. Réessayez.</value>
+    <value>Impossible de terminer cette action sur l’équipe. Réessaie.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestApproved" xml:space="preserve">
     <value>Demande approuvée. L'utilisateur fait désormais partie de l'équipe.</value>
   </data>
   <data name="Teams_TeamAdmin_ProvideRejectionReason" xml:space="preserve">
-    <value>Indiquez un motif de refus.</value>
+    <value>Indique un motif de refus.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestRejected" xml:space="preserve">
     <value>Demande refusée.</value>
@@ -248,11 +248,11 @@
     <value>Modifier l'équipe</value>
   </data>
   <data name="Teams_MyTeams_LeaveConfirm" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir quitter {0} ?</value>
+    <value>Veux-tu vraiment quitter {0} ?</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_MyTeams_WithdrawConfirm" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir retirer cette demande ?</value>
+    <value>Veux-tu vraiment retirer cette demande ?</value>
   </data>
   <data name="Teams_JoinTeam_Join" xml:space="preserve">
     <value>Rejoindre</value>
@@ -261,10 +261,10 @@
     <value>Créé</value>
   </data>
   <data name="Teams_TeamDetail_WithdrawConfirm" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir retirer votre demande ?</value>
+    <value>Veux-tu vraiment retirer ta demande ?</value>
   </data>
   <data name="Teams_TeamDetail_LeaveConfirm" xml:space="preserve">
-    <value>Êtes-vous sûr de vouloir quitter cette équipe ?</value>
+    <value>Veux-tu vraiment quitter cette équipe ?</value>
   </data>
   <data name="Teams_AdminTeams_Name" xml:space="preserve">
     <value>Nom</value>
@@ -382,7 +382,7 @@
     <value>Dernière mise à jour</value>
   </data>
   <data name="Teams_TeamDetail_NoPageContent" xml:space="preserve">
-    <value>Cette équipe n'a pas encore de page. Ajoutez du contenu pour dire aux humans de quoi il s'agit.</value>
+    <value>Cette équipe n'a pas encore de page. Ajoute du contenu pour dire aux humans de quoi il s'agit.</value>
   </data>
   <data name="Teams_TeamDetail_AddPageContent" xml:space="preserve">
     <value>Ajouter du contenu</value>
@@ -398,7 +398,7 @@
     <value>Équipes</value>
   </data>
   <data name="Teams_PublicDirectorySubtitle" xml:space="preserve">
-    <value>Découvrez les équipes qui font bouger les choses.</value>
+    <value>Découvre les équipes qui font bouger les choses.</value>
   </data>
   <data name="Teams_LearnMore" xml:space="preserve">
     <value>En savoir plus</value>
@@ -435,23 +435,23 @@
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Subject" xml:space="preserve">
-    <value>Vous avez été ajouté(e) à l'équipe {0}</value>
+    <value>Tu as été ajouté(e) à l'équipe {0}</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve">
     <value>&lt;h2&gt;Bienvenue dans {1} !&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Vous avez été ajouté(e) à l'équipe &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
+&lt;p&gt;Tu as été ajouté(e) à l'équipe &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
 {2}
 &lt;p&gt;&lt;a href="{3}"&gt;Voir la page de l'équipe&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = team name, {2} = resources HTML (or empty), {3} = team URL</comment>
   </data>
   <data name="Teams_Email_ResourcesSection" xml:space="preserve">
-    <value>&lt;p&gt;Votre équipe dispose des ressources suivantes :&lt;/p&gt;&lt;ul&gt;{0}&lt;/ul&gt;</value>
+    <value>&lt;p&gt;Ton équipe dispose des ressources suivantes :&lt;/p&gt;&lt;ul&gt;{0}&lt;/ul&gt;</value>
     <comment>{0} = resource list items HTML</comment>
   </data>
-  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Cette équipe est gérée par le système. Vous pouvez modifier la description et le préfixe du groupe Google.</value></data>
+  <data name="Teams_EditTeam_SystemManagedHelp" xml:space="preserve"><value>Cette équipe est gérée par le système. Tu peux modifier la description et le préfixe du groupe Google.</value></data>
   <data name="Teams_EditTeam_AutoSlug" xml:space="preserve"><value>Slug généré automatiquement :</value></data>
   <data name="Teams_EditTeam_AutoSlugHelp" xml:space="preserve"><value>se met à jour automatiquement lorsque le nom change.</value></data>
   <data name="Teams_EditTeam_CustomSlug" xml:space="preserve"><value>Slug personnalisé</value></data>
@@ -466,21 +466,21 @@
   <data name="Teams_EditTeam_SensitiveHelp" xml:space="preserve"><value>Lorsqu'elle est activée, l'ajout ou l'approbation de personnes affiche une confirmation avec l'enregistrement d'audit qui sera créé. Cette option n'est pas visible pour les non-administrateurs.</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Activer l'entrée anticipée</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Lorsqu'elle est activée, les coordinateurs de cette équipe et les administrateurs d'entrée anticipée peuvent accorder une entrée anticipée aux projets de cette équipe.</value></data>
-  <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Votre demande pour rejoindre {0} a été approuvée</value></data>
+  <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Ta demande pour rejoindre {0} a été approuvée</value></data>
   <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Bienvenue dans {0} !</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Voir l’équipe</value></data>
-  <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>Votre demande pour rejoindre {0} n’a pas été approuvée</value></data>
-  <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Vous ne faites plus partie de {0}</value></data>
+  <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>Ta demande pour rejoindre {0} n’a pas été approuvée</value></data>
+  <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Tu ne fais plus partie de {0}</value></data>
   <data name="Teams_TeamDetail_Calendar" xml:space="preserve"><value>Calendrier de l’équipe</value></data>
   <data name="Teams_RemoveMember_TeamMissing" xml:space="preserve"><value>Équipe introuvable.</value></data>
   <data name="Teams_RemoveMember_SystemTeam" xml:space="preserve"><value>Les membres d’une équipe gérée par le système ne peuvent pas être retirés manuellement.</value></data>
-  <data name="Teams_RemoveMember_Permission" xml:space="preserve"><value>Vous n’avez pas l’autorisation de retirer des membres de cette équipe.</value></data>
+  <data name="Teams_RemoveMember_Permission" xml:space="preserve"><value>Tu n’as pas l’autorisation de retirer des membres de cette équipe.</value></data>
   <data name="Teams_RemoveMember_NotMember" xml:space="preserve"><value>Cette personne n’est pas membre de cette équipe.</value></data>
   <data name="Teams_SendMessage_FromTeam" xml:space="preserve">
     <value>Envoyer un message à {0} de la part de {1}</value>
   </data>
   <data name="Teams_SendMessage_FromTeamNotice" xml:space="preserve">
-    <value>Vous envoyez au nom de {0}. Les réponses seront adressées à {1}.</value>
+    <value>Tu envoies ce message au nom de {0}. Les réponses seront adressées à {1}.</value>
   </data>
   <data name="Teams_SendMessage_Breadcrumb" xml:space="preserve">
     <value>Envoyer un message</value>
@@ -492,13 +492,13 @@
     <value>Inclure mes coordonnées</value>
   </data>
   <data name="Teams_SendMessage_IncludeContactInfoHelp" xml:space="preserve">
-    <value>Votre nom et votre e-mail seront inclus pour que la personne puisse vous répondre directement.</value>
+    <value>Ton nom et ton e-mail seront inclus pour que la personne puisse te répondre directement.</value>
   </data>
   <data name="Teams_SendMessage_Send" xml:space="preserve">
     <value>Envoyer le message</value>
   </data>
   <data name="Teams_SendMessage_Success" xml:space="preserve">
-    <value>Votre message a été envoyé à {0}.</value>
+    <value>Ton message a été envoyé à {0}.</value>
   </data>
   <data name="Teams_SendMessage_OptedOut" xml:space="preserve"><value>Cette personne a choisi de ne pas recevoir de messages.</value></data>
   <data name="Teams_Notification_JoinRequestSubmitted" xml:space="preserve"><value>Nouvelle demande pour rejoindre {0}</value></data>

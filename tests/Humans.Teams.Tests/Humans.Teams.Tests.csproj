@@ -17,7 +17,6 @@
     <ProjectReference Include="..\..\src\Sections\Humans.Users\Humans.Users.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Email\Humans.Email.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\Sections\Humans.Governance\Humans.Governance.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Notifications\Humans.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Sections\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
@@ -36,6 +35,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="NodaTime.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Humans.Users.Tests\Infrastructure\UserInfoStubHelpers.cs" Link="UserInfoStubHelpers.cs" />
   </ItemGroup>
 
 </Project>

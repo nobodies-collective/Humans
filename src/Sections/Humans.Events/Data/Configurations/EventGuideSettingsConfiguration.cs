@@ -12,5 +12,13 @@ internal sealed class EventGuideSettingsConfiguration : IEntityTypeConfiguration
         builder.HasKey(g => g.Id);
 
         builder.HasIndex(g => g.EventSettingsId).IsUnique();
+
+        builder.OwnsOne(g => g.SubmissionWindow, window =>
+        {
+            window.Property(w => w.OpensAt).HasColumnName("SubmissionOpenAt").IsRequired();
+            window.Property(w => w.ClosesAt).HasColumnName("SubmissionCloseAt").IsRequired();
+            window.Property(w => w.Override).HasColumnName("SubmissionOverride");
+        });
+        builder.Navigation(g => g.SubmissionWindow).IsRequired();
     }
 }

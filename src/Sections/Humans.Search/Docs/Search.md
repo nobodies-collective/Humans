@@ -38,13 +38,9 @@
   The trigger list reaches outside the section because Search owns no logic of its own: every
   invariant below is implemented in someone else's file. Each category is its section's ISearchContributor
   in that section's Section.cs (the field mask, the unbounded cap and the Events flag live there). The per-bucket visibility filters and GUID
-  branches live in the four Caching*Service classes and ShiftManagementService (whose text branch
-  delegates the active-event, IsVisibleToVolunteers and ILike predicates to
-  ShiftRepository.cs). The Humans score tiers live in PersonSearchMatcher. The
+  branches live in each section's service (for Shifts, partly in ShiftRepository.cs). The Humans score tiers live in PersonSearchMatcher. The
   destination-page guarantee lives in CampController, TeamController and — because a rota hit links
-  to /Shifts?departmentId=, not to the rota — ShiftsController plus ShiftBrowsePageBuilder. Events'
-  Section.cs is listed because "four buckets never touch the DB" rests on IEventService being
-  bound to CachingEventService.
+  to /Shifts?departmentId=, not to the rota — ShiftsController plus ShiftBrowsePageBuilder.
 -->
 
 # Search
@@ -114,7 +110,7 @@ What the code does on purpose, and a change could easily break:
 - **Do not add one privileged mode for all categories.** Each section widens its own, because one admin role must not open every kind.
 - **A hit's `SortKey` is shown by the agent tool as its name**, so it must be the public name.
 - **A shift hit opens the department's shifts**, not the rota, so a rota from a past event leads to a list without it. A ride opens the board on its day.
-- **A result row must not cost a query.** Tasks draws its row from the match alone, and Surveys keeps the list for the request.
+- **A result row must not cost a query.**
 
 ## Reference
 

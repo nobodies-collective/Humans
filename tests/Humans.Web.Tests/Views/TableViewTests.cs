@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
@@ -146,7 +147,16 @@ public sealed class TableViewTests
         {
             Model = model,
         };
-        page.ViewContext = new ViewContext { Writer = writer, ViewData = data, HttpContext = new DefaultHttpContext() };
+        // Any tag helper in the view is created through these.
+        var services = new ServiceCollection();
+        services.AddMvcCore().AddRazorViewEngine();
+        await using var provider = services.BuildServiceProvider();
+        page.ViewContext = new ViewContext
+        {
+            Writer = writer,
+            ViewData = data,
+            HttpContext = new DefaultHttpContext { RequestServices = provider },
+        };
         page.ViewData = data;
 
         await page.ExecuteAsync();

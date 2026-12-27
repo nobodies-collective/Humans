@@ -493,29 +493,25 @@ internal sealed class CampaignService(
             return new CampaignSendWaveResult("NotActive");
 
         var (users, _) = await GetWaveRecipientsAsync(campaignId, teamId, ct);
-        var eligibleUserIds = users.Keys.ToList();
 
-        if (eligibleUserIds.Count == 0)
+        if (users.Count == 0)
             return new CampaignSendWaveResult(SentCount: 0);
 
         var availableCodes = await repository.GetAvailableCodesAsync(
-            campaignId, eligibleUserIds.Count, ct);
+            campaignId, users.Count, ct);
 
-        if (availableCodes.Count < eligibleUserIds.Count)
+        if (availableCodes.Count < users.Count)
             return new CampaignSendWaveResult("NotEnoughCodes",
-                CodesNeeded: eligibleUserIds.Count, CodesAvailable: availableCodes.Count);
+                CodesNeeded: users.Count, CodesAvailable: availableCodes.Count);
 
         var now = clock.GetCurrentInstant();
         var failedCount = 0;
 
         // Per-grant commit: an enqueue throw is logged for just that grant, so later grants still process and an
         // admin can resend it.
-        for (var i = 0; i < eligibleUserIds.Count; i++)
+        foreach (var (user, code) in users.Values.Zip(availableCodes))
         {
-            var userId = eligibleUserIds[i];
-            var code = availableCodes[i];
-
-            var user = users[userId];
+            var userId = user.Id;
 
             var grant = new CampaignGrant
             {
@@ -549,11 +545,11 @@ internal sealed class CampaignService(
 
         logger.LogInformation(
             "Campaign {CampaignId}: sent wave to team {TeamId}, {Count} grants created, {FailedCount} failed to enqueue",
-            campaignId, teamId, eligibleUserIds.Count, failedCount);
+            campaignId, teamId, users.Count, failedCount);
 
-        foreach (var recipients in eligibleUserIds.GroupBy(
-            id => users[id].PreferredLanguage.IsSupportedCultureCode()
-                ? users[id].PreferredLanguage : CultureCatalog.DefaultCultureCode,
+        foreach (var recipients in users.Values.GroupBy(
+            user => user.PreferredLanguage.IsSupportedCultureCode()
+                ? user.PreferredLanguage : CultureCatalog.DefaultCultureCode,
             StringComparer.Ordinal))
         {
             try
@@ -568,7 +564,7 @@ internal sealed class CampaignService(
                     NotificationClass.Informational,
                     NotificationPriority.Normal,
                     title,
-                    [.. recipients],
+                    [.. recipients.Select(user => user.Id)],
                     body: body,
                     actionUrl: "/Profile/Me",
                     actionLabel: NoticeResources.GetString("Campaigns_Notification_MyCodes", culture),
@@ -581,7 +577,7 @@ internal sealed class CampaignService(
             }
         }
 
-        return new CampaignSendWaveResult(SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
+        return new CampaignSendWaveResult(SentCount: users.Count, EnqueueFailedCount: failedCount);
     }
 
     public async Task<bool> ResendToGrantAsync(Guid grantId, CancellationToken ct = default)

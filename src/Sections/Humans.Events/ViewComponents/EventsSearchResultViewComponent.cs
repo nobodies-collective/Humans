@@ -5,7 +5,7 @@ namespace Humans.Events.ViewComponents;
 
 /// <summary>
 /// Public: Razor's discovery only sees public view components; an internal one ships as inert markup. No
-/// <c>Features:Events</c> check of its own: callers gate on the flag.
+/// open check of its own: callers make it.
 /// </summary>
 public sealed class EventsSearchResultViewComponent(IEventService events) : ViewComponent
 {

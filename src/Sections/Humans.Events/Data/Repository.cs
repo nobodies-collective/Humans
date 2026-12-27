@@ -1,4 +1,5 @@
 using Humans.Base.Data;
+using Humans.Base.Models;
 using Humans.Events.Services.Dtos;
 using Humans.Events.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -22,13 +23,27 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         else
         {
             existing.EventSettingsId = settings.EventSettingsId;
-            existing.SubmissionOpenAt = settings.SubmissionOpenAt;
-            existing.SubmissionCloseAt = settings.SubmissionCloseAt;
+            existing.SubmissionWindow = settings.SubmissionWindow;
             existing.GuidePublishAt = settings.GuidePublishAt;
             existing.MaxPrintSlots = settings.MaxPrintSlots;
             existing.UpdatedAt = settings.UpdatedAt;
         }
         await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<OpenWindow?> GetSectionWindowAsync(CancellationToken ct = default) =>
+        (await RunAsync(ctx => ctx.EventSectionSettings.AsNoTracking().FirstOrDefaultAsync(ct), ct))?.OpenWindow;
+
+    public async Task<Guid> UpsertSectionWindowAsync(OpenWindow window, Instant now, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.EventSectionSettings.FirstOrDefaultAsync(ct);
+        if (row is null)
+            ctx.EventSectionSettings.Add(row = new EventSectionSettings { Id = Guid.NewGuid() });
+        row.OpenWindow = window;
+        row.UpdatedAt = now;
+        await ctx.SaveChangesAsync(ct);
+        return row.Id;
     }
 
     public async Task<IReadOnlyList<EventCategory>> GetActiveCategoriesAsync(CancellationToken ct = default) =>

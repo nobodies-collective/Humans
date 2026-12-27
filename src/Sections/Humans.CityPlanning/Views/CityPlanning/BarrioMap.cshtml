@@ -14,8 +14,8 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/lib/maplibre-gl/6.22.0/maplibre-gl.css" />
-    <link rel="stylesheet" href="~/lib/mapbox-gl-draw/1.5.2/mapbox-gl-draw.css" />
+    <link rel="stylesheet" href="~/lib/maplibre-gl/maplibre-gl.css" />
+    <link rel="stylesheet" href="~/lib/mapbox-gl-draw/mapbox-gl-draw.css" />
     <style>
         .remote-cursor {
             position: relative; background: rgba(255,165,0,0.85); color: white;
@@ -66,17 +66,13 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="fw-semibold">@Localizer["CityPlanning_PlacementPhase"]</span>
-                    @if (isPlacementOpen)
-                    {
-                        <status-badge value="@BarrioPlacementState.Open" text="@Localizer["CityPlanning_StatusOpen"]" />
-                    }
-                    else if (isPlacementChangeable)
+                    @if (isPlacementChangeable)
                     {
                         <status-badge value="@BarrioPlacementState.Changeable" text="@Localizer["CityPlanning_StatusChangeable"]" />
                     }
                     else
                     {
-                        <status-badge value="@BarrioPlacementState.Closed" text="@Localizer["CityPlanning_StatusClosed"]" />
+                        <status-badge value="@(isPlacementOpen ? OpenState.Open : OpenState.Closed)" />
                     }
                 </div>
                 <button class="btn btn-primary btn-sm small" data-bs-toggle="modal" data-bs-target="#placement-help-modal">
@@ -140,8 +136,8 @@
 @Html.AntiForgeryToken()
 
 @section Scripts {
-    <script src="~/lib/mapbox-gl-draw/1.5.2/mapbox-gl-draw.js"></script>
-    <script src="~/lib/turf/7.5.1/turf.min.js"></script>
-    <script src="~/lib/signalr/10.0.11/signalr.min.js"></script>
+    <script src="~/lib/mapbox-gl-draw/mapbox-gl-draw.js"></script>
+    <script src="~/lib/turf/turf.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
     <script type="module" src="~/_content/Humans.CityPlanning/js/city-planning/barrio-map/main.js" asp-append-version="true"></script>
 }

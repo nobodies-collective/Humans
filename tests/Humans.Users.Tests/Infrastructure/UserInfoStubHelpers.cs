@@ -1,9 +1,9 @@
 using Humans.Users.Contracts;
 using Humans.Users.Data;
-using Humans.Users.Domain;
 using Humans.Users.Services;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
+using Profile = Humans.Users.Domain.Profile;
 
 namespace Humans.Testing;
 
