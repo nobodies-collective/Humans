@@ -511,7 +511,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         ctx.BudgetCategories.Add(category);
 
         changes.Add(new BudgetAuditEntry(group.BudgetYearId, nameof(BudgetCategory), category.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Created budget category '{name}' with allocation {allocatedAmount:N2}")));
+            string.Create(CultureInfo.InvariantCulture, $"Created budget category '{name}' with a budget of {allocatedAmount:N2}")));
 
         await ctx.SaveChangesAsync(ct);
         return category;

@@ -61,7 +61,6 @@ public sealed record BudgetCategoryDetail(
     IReadOnlyList<BudgetLineItemDetail> LineItems)
 {
     internal decimal LineItemTotal => LineItems.Where(item => !item.IsCashflowOnly).Sum(item => item.Amount);
-    internal decimal AvailableAmount => AllocatedAmount - LineItemTotal;
 }
 
 public sealed record BudgetLineItemDetail(
@@ -99,7 +98,6 @@ public sealed record BudgetCategorySnapshot(
     IReadOnlyList<BudgetCategoryLineItemSnapshot> LineItems)
 {
     internal decimal LineItemTotal => LineItems.Where(item => !item.IsCashflowOnly).Sum(item => item.Amount);
-    internal decimal AvailableAmount => AllocatedAmount - LineItemTotal;
 }
 
 public sealed record BudgetCategoryGroupSnapshot(
