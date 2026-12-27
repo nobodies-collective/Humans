@@ -99,7 +99,7 @@ public abstract class ShiftsTestHarness : IDisposable
         settingsService.GetActiveEventSettings()
             .Returns(_ => Calendars.Values.FirstOrDefault(c => c.IsActive)?.ToInfo());
 
-        return new EventCalendarResolver(settingsService, new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock));
+        return new EventCalendarResolver(settingsService, new ShiftRepository(ShiftsDbFactory, Clock));
     }
 
     /// <summary>An <see cref="IUserService"/> whose batch read projects this harness's in-memory users.</summary>

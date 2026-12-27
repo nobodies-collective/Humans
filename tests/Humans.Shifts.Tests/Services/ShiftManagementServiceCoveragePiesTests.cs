@@ -45,7 +45,7 @@ public sealed class ShiftManagementServiceCoveragePiesTests : ShiftsTestHarness
             .With<IUserService>()
             .Build();
 
-        var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
+        var repo = new ShiftRepository(ShiftsDbFactory, Clock);
 
         _service = new ShiftManagementService(
             repo,

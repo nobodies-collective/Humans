@@ -89,21 +89,6 @@ themes:
       (ProfileApiController, ProfileViewModel; legacy contact rows still
       render) and UserService's GDPR export of the two dead users flags
       (retire with the USERS-12/13 column drop).
-  - id: baseline-entity-read-returns
-    title: Application services returning entities from reads
-    detect: "grep -cv '^#\\|^$' tests/Humans.Web.Tests/Architecture/Baselines/ApplicationServiceEntityReadReturns.baseline.txt"
-    review: panel
-    last_swept: 2026-10-21
-    remaining: 0
-    notes: >-
-      Drained 2026-10-21: all 13 baseline locator lines fixed (Teams, Events,
-      Shifts, ISignInLinkService), plus the three hidden
-      IAccountProvisioningService rows (unscanned since G5 lane 3b dropped its
-      IApplicationService marker; its results now carry the user id, not User)
-      and ISignInLinkService.VerifyLoginTokenAsync (returns `bool` now). The
-      marker is back since 2026-12-25, so the ratchet scans that interface again.
-      Convert to DTO/Info returns (read-model pattern, design-rules.md, *Section caching pattern*).
-      Remove each fixed locator line from the baseline file — never add lines.
   - id: chaff-slop0001
     title: "Chaff SLOP0001: Doc comment restates the declaration"
     detect: "build:SLOP0001"

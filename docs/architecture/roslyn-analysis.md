@@ -90,10 +90,9 @@ assertion families that are plausible analyzer candidates:
   HUM0034 forces every non-`Contracts/` type `internal` and MA0053 then errors on
   an unsealed `internal` class, so sealing is a structural fact, and a repository
   lives in its own section's `Data/` folder by construction (HUM0035 additionally
-  errors on a repository declared under `Contracts/`). What is still unenforced is
-  the third clause — a repository must take `IDbContextFactory<TContext>` rather
-  than construct or inject a context directly. HUM0009 covers the "not a
-  repository" half; nothing covers the factory shape.
+  errors on a repository declared under `Contracts/`). The third clause, a
+  repository takes `IDbContextFactory<TContext>` and never holds a context, shipped
+  as `HUM0080`.
 - Interface marker obligations should be compile-time enforced:
   `I*Service`/`I*Query`/`I*Calculator` extend `IApplicationService`, and
   `I*Repository` extends `IRepository`.
@@ -109,9 +108,10 @@ assertion families that are plausible analyzer candidates:
   ratchets it replaced are gone. Since the per-section split it matches DbSets
   on **every** application context via `Internal/SectionDbContexts.cs`, not just
   one hard-coded context. Catalogued in `code-analysis.md`.
-- Application service read methods should not expose domain/EF entities.
-  `ApplicationServiceEntityReadReturns.baseline.txt` has existing debt, so this
-  needs either a grandfather mechanism or a warning-first migration.
+- Application service read methods should not expose domain/EF entities: **settled
+  (Peter, 2026-12-27).** Inside its section a service may return an entity; an entity
+  is never public. `HUM0081` keeps it internal, and the compiler then rejects a public
+  signature that names it. Do not re-propose a ban inside the section.
 - Cross-section EF nav configuration was error-enforced by `HUM0024`, **retired in
   nobodies-collective/Humans#1278**. Structure took over: each section has its own
   `DbContext` in its own assembly, so there is no shared EF model for a navigation to
@@ -342,7 +342,7 @@ analyzer.
 - `NoDestructiveMigrationOpsRule` (`tests/.../Rules/NoDestructiveMigrationOpsRule.cs`) — operates on EF-generated migration files which legitimately contain destructive ops in other contexts. Filesystem-aware. Stay as ratchet.
 - `NoStartupGuardsRule` — retired alongside `NoLinqAtDbLayerRule` (Peter's call). Its scan root `src/Humans.Web` was still valid and its baseline genuinely zero, but it was a regex over one project out of 36+ and saw no section's `Section.Register`. The `no-startup-guards` rule itself still stands (`memory/architecture/no-startup-guards.md`).
 - `DisplaySortInControllersRule` — replaced by analyzer `HUM0079`, which also sees query syntax and `.Order()`.
-- `ServiceBoundaryArchitectureTests` (`tests/Humans.Web.Tests/Architecture/ServiceBoundaryArchitectureTests.cs`) — boundary scans (marker-attribute presence for services and for repositories, and the entity-read-return ratchet; the Users/Profiles single-section pin went with the merge, and the former repository-injection scans across Web and Application shipped as analyzers). All shaped as reflection/marker tests or baselined ratchets. Stay as tests.
+- `ServiceBoundaryArchitectureTests` (`tests/Humans.Web.Tests/Architecture/ServiceBoundaryArchitectureTests.cs`) — boundary scans (marker-attribute presence for services and for repositories; the Users/Profiles single-section pin went with the merge, and the former repository-injection scans across Web and Application shipped as analyzers). All shaped as reflection/marker tests or baselined ratchets. Stay as tests.
 - `ApplicationServicesTakeNoDbContextRule` — duplicated `HUM0009`, which now has a test for each shape it caught.
 - `ApplicationServicesTakeNoMemoryCacheRule` — replaced by analyzer `HUM0077`. It adds the service markers to the test's `.Services` scope, so a service in a nested namespace (`Services/Checkout`) is covered too.
 - The per-section `*ArchitectureTests.cs` files (in the section's own test project, under `Architecture/` or at its root) — each pins namespace location, ctor shape, no-DbContext-injection, and "owned entities have no cross-domain navs" using reflection on the loaded assemblies. Marker/existence + reflection shape. Stay as tests.

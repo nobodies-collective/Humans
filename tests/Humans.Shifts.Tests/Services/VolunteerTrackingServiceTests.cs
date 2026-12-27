@@ -71,7 +71,6 @@ public class VolunteerTrackingServiceTests
         var failure = new IOException("Persistence acknowledgement failed");
         var writeOptions = new DbContextOptionsBuilder<ShiftsDbContext>(options)
             .AddInterceptors(new FailTrackingAcknowledgement(failure)).Options;
-        await using var db = new ShiftsDbContext(writeOptions);
         var settings = Substitute.For<ISettingsService>();
         var calendar = es.ToInfo();
         settings.GetActiveEventSettings().Returns(calendar);
@@ -80,7 +79,7 @@ public class VolunteerTrackingServiceTests
         shifts.GetEligibleBuildSignupsAsync(es.Id, es.BuildStartOffset, Arg.Any<CancellationToken>()).Returns([]);
         var audit = Substitute.For<IAuditLogService>();
         var service = new VolunteerTrackingService(
-            new VolunteerTrackingRepository(db), shifts, new EventCalendarResolver(settings, shifts),
+            new VolunteerTrackingRepository(new TestDbContextFactory<ShiftsDbContext>(writeOptions)), shifts, new EventCalendarResolver(settings, shifts),
             Substitute.For<IUserService>(), Substitute.For<ITicketService>(), new FakeClock(TestNow), audit);
         Func<Task> mutate = operation switch
         {

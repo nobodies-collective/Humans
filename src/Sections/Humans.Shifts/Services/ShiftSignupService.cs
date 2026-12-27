@@ -149,9 +149,9 @@ internal sealed class ShiftSignupService(
             warning = shift.IsEarlyEntry ? await CheckEeCapAsync(calendar, shift.DayOffset) : null;
 
             autoConfirm = await IsAutoConfirmedAsync(userId, shift.Rota, enrollment, canApprove);
-            signup = StageSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId: null);
+            signup = BuildSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId: null);
 
-            await repo.SaveChangesAsync();
+            await repo.AddSignupsAsync([signup]);
         }
         await AuditEnrollmentAsync(userId, shift.Rota, calendar, [(signup, shift.DayOffset)], enrollment, autoConfirm, range: false);
         if (autoConfirm) await ResolveFilledCoverageAsync(shift.Id);
@@ -247,9 +247,9 @@ internal sealed class ShiftSignupService(
 
             var blockId = Guid.NewGuid();
             autoConfirm = await IsAutoConfirmedAsync(userId, rota, enrollment, canApprove);
-            created = [.. availableShifts.Select(shift => (Signup: StageSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId), shift.DayOffset))];
+            created = [.. availableShifts.Select(shift => (Signup: BuildSignup(userId, shift.Id, enrollment, now, autoConfirm, blockId), shift.DayOffset))];
 
-            await repo.SaveChangesAsync();
+            await repo.AddSignupsAsync([.. created.Select(c => c.Signup)]);
         }
         await AuditEnrollmentAsync(userId, rota, calendar, created, enrollment, autoConfirm, range: true);
         if (autoConfirm)
@@ -287,9 +287,9 @@ internal sealed class ShiftSignupService(
     private Task<bool> VolunteerApprovesAsync(Guid userId, Guid teamId) =>
         permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, teamId));
 
-    private ShiftSignup StageSignup(Guid userId, Guid shiftId, Enrollment enrollment, Instant now, bool autoConfirm, Guid? blockId)
-    {
-        var signup = new ShiftSignup
+    private static ShiftSignup BuildSignup(
+        Guid userId, Guid shiftId, Enrollment enrollment, Instant now, bool autoConfirm, Guid? blockId) =>
+        new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -303,10 +303,6 @@ internal sealed class ShiftSignupService(
             Enrolled = enrollment.Voluntold,
             EnrolledByUserId = enrollment.Voluntold ? enrollment.ActorUserId : null,
         };
-
-        repo.AddRange([signup]);
-        return signup;
-    }
 
     private async Task AuditEnrollmentAsync(
         Guid userId,
@@ -424,7 +420,7 @@ internal sealed class ShiftSignupService(
         if (full.Count > 0)
             warnings.Add($"Day(s) {string.Join(", ", full.Select(s => s.Shift.DayOffset))} refused (at capacity).");
 
-        await repo.SaveChangesAsync();
+        await repo.UpdateSignupsAsync(group);
         enrollmentLock.Dispose();
 
         foreach (var signup in approved)
@@ -461,7 +457,7 @@ internal sealed class ShiftSignupService(
         foreach (var signup in group)
             signup.Refuse(reviewerUserId, clock, reason);
 
-        await repo.SaveChangesAsync();
+        await repo.UpdateSignupsAsync(group);
 
         foreach (var signup in group)
             await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupRefused, group, signup, reason);
@@ -502,7 +498,7 @@ internal sealed class ShiftSignupService(
         foreach (var signup in group)
             signup.Bail(actorUserId, clock, reason);
 
-        await repo.SaveChangesAsync();
+        await repo.UpdateSignupsAsync(group);
 
         foreach (var signup in group)
             await AuditGroupMemberAsync(ShiftsAuditActions.ShiftSignupBailed, group, signup, reason);
@@ -539,7 +535,7 @@ internal sealed class ShiftSignupService(
 
         signup.MarkNoShow(reviewerUserId, clock);
 
-        await repo.SaveChangesAsync();
+        await repo.UpdateSignupsAsync([signup]);
 
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupNoShow, nameof(ShiftSignup), signup.Id,
@@ -563,7 +559,7 @@ internal sealed class ShiftSignupService(
 
         signup.Remove(removedByUserId, clock, reason);
 
-        await repo.SaveChangesAsync();
+        await repo.UpdateSignupsAsync([signup]);
 
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,

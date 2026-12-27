@@ -61,7 +61,7 @@ Humans.Base  ←  Humans.<Section>.Contracts  ←  Humans.<Section>
 
 | Role | Contains | Forbidden |
 |---|---|---|
-| **Domain** | Entities, enums, value objects — a section's `Domain/` folder, or its contracts when other sections need the shape | Services, framework references, EF types, DTOs |
+| **Domain** | Entities, enums, value objects — a section's `Domain/` folder; an enum or value object other sections need goes in its contracts, an entity never does | Services, framework references, EF types, DTOs |
 | **Application** | Service interfaces and implementations (business logic), repository interfaces, DTOs, authorization handlers — `Services/`, `Authorization/`, `Contracts/` | `DbContext`, `Microsoft.EntityFrameworkCore.*`, HTTP types, external SDKs, direct I/O |
 | **Infrastructure** | Repository implementations, caching decorators, the section's `<Section>DbContext` and its migrations, external API clients — `Data/` | Controller logic, Razor, HTTP request/response, business rules |
 | **Web** | Controllers, views, view models, API endpoints, DI wiring — `Controllers/`, `Views/`, `Models/`, `Section.cs` | `DbContext`, direct EF queries, direct cache access for domain data, raw SQL |
@@ -183,7 +183,7 @@ var camp = await db.Camps.Include(c => c.Leads).ThenInclude(l => l.Profile).Firs
 ```
 
 - Cross-service calls are **by id or small parameter set** — `GetByUserIdAsync(Guid)`, `GetByIdsAsync(IReadOnlyCollection<Guid>)`. Never a predicate that pushes another section's schema knowledge into the caller.
-- Services return **DTOs or their own domain entities** — never `IQueryable`, never cross-domain entity graphs.
+- Services return **DTOs or, inside their own section, domain entities** — never `IQueryable`, never cross-domain entity graphs.
 - Circular dependencies are resolved by extracting a shared interface or by an orchestrator, never by a leaf calling back up to a director.
 
 ## Decorators versus in-service crosscuts
@@ -333,7 +333,7 @@ How a schema change is made and shipped: [`database-changes.md`](database-change
 
 ## DTO and view model boundary
 
-- **Domain entities** live in their section's `Domain/` folder, or in its contracts when another section needs the shape. They are mutable, have identity, carry invariants, and never reference EF types. The one globally relevant exception: `User` and `UserEmail` live in the base (`Users/`) because every section reads them; their tables and EF mapping stay in Users, and naming them anywhere else is HUM0039.
+- **Domain entities** live in their section's `Domain/` folder and are `internal` (HUM0081). A section that needs the data gets a DTO. They are mutable, have identity, carry invariants, and never reference EF types. The one globally relevant exception: `User` and `UserEmail` live in the base (`Users/`) because every section reads them; their tables and EF mapping stay in Users, and naming them anywhere else is HUM0039.
 - **DTOs** live in `Services/Dtos/` or `Contracts/`. They are read-optimized shapes for specific use cases. Services return DTOs when the shape is call-specific; they return entities when the caller needs the full aggregate and is inside the section.
 - **View models** live in a section's `Models/` folder or inline in controllers. Controllers map DTOs or entities to view models for Razor. The section-agnostic ones (the generic table models, `PagerViewModel`) live in the base.
 - **Domain entities should not leak into Razor views** when a DTO gives better separation. Simple 1:1 cases are acceptable; anything that would have required `.Include` for navigation is not.
@@ -398,7 +398,7 @@ The decorator is optional in the sense that removing it leaves the system fully 
 
 ### Repository rules
 
-Repositories are **Singleton** because they inject `IDbContextFactory<TContext>` rather than a context; every method creates and disposes its own short-lived context. `DbContext` is not thread-safe, holds a connection and accumulates tracked entities, so it must be short-lived, and the factory creates isolated contexts without scope-factory indirection.
+Repositories are **Singleton** because they inject `IDbContextFactory<TContext>` rather than a context; every method creates and disposes its own short-lived context (HUM0080). `DbContext` is not thread-safe, holds a connection and accumulates tracked entities, so it must be short-lived, and the factory creates isolated contexts without scope-factory indirection.
 
 A repository derives from `SectionRepository<TContext>` (`Humans.Base.Data`): `RunAsync` runs one query on a fresh context, `InsertAsync` adds and saves, and `CreateDbContextAsync` hands out a context for anything longer.
 
@@ -411,7 +411,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory)
 }
 ```
 
-Read method naming: `*ReadOnlyAsync` is `AsNoTracking()` and returns detached entities; `*ForMutationAsync` tracks, for a caller that will mutate and call `UpdateAsync` on the same repository in the same method. A repository with only one read for a thing names it without either suffix.
+Read method naming: `*ReadOnlyAsync` is `AsNoTracking()` and returns detached entities; `*ForMutationAsync` loads what a change needs, for a caller that will mutate and call `UpdateAsync` on the same repository in the same method. A repository with only one read for a thing names it without either suffix.
 
 ### Inner service rules
 

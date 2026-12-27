@@ -1,5 +1,6 @@
 using System.Globalization;
 using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using JetBrains.Annotations;
 using System.Text.RegularExpressions;
 using Humans.Audit.Contracts;
@@ -247,7 +248,7 @@ internal sealed partial class TeamResourceService(
         {
             await auditLogService.LogAsync(
                 GoogleAuditActions.GoogleResourceDeactivated,
-                TeamGoogleResource.AuditSubjectType,
+                GoogleAuditActions.ResourceSubjectType,
                 resource.Id,
                 $"Resource '{resource.Name}' deactivated because owning team was soft-deleted.",
                 nameof(TeamResourceService));
@@ -334,7 +335,7 @@ internal sealed partial class TeamResourceService(
 
     private Task AuditResourceChangeAsync(
         AuditActionDefinition action, TeamGoogleResource resource, string description) =>
-        auditLogService.LogAsync(action, TeamGoogleResource.AuditSubjectType, resource.Id, description, resource.TeamId, TeamAuditSubjectType);
+        auditLogService.LogAsync(action, GoogleAuditActions.ResourceSubjectType, resource.Id, description, resource.TeamId, TeamAuditSubjectType);
 
 
     public Task<string> GetServiceAccountEmailAsync(CancellationToken ct = default)

@@ -19,7 +19,7 @@ public class ShiftRepositorySignupTests : IDisposable
     {
         var shiftsOptions = TestDbOptions.InMemory<ShiftsDbContext>();
         _shiftsDbContext = new ShiftsDbContext(shiftsOptions);
-        _repo = new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(shiftsOptions), _shiftsDbContext, new FakeClock(TestNow));
+        _repo = new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(shiftsOptions), new FakeClock(TestNow));
     }
 
     public void Dispose()
@@ -73,13 +73,12 @@ public class ShiftRepositorySignupTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AddRange_ThenSave_Persists()
+    public async Task AddSignups_NewSignup_Persists()
     {
         var userId = Guid.NewGuid();
         var shiftId = Guid.NewGuid();
 
-        _repo.AddRange([MakeSignup(userId, shiftId, SignupStatus.Pending)]);
-        await _repo.SaveChangesAsync();
+        await _repo.AddSignupsAsync([MakeSignup(userId, shiftId, SignupStatus.Pending)]);
 
         (await _shiftsDbContext.ShiftSignups.AsNoTracking().CountAsync(s => s.UserId == userId))
             .Should().Be(1);

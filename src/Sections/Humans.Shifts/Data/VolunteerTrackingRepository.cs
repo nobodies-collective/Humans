@@ -1,11 +1,12 @@
+using Humans.Base.Data;
 using Humans.Shifts.Domain;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
 namespace Humans.Shifts.Data;
 
-/// <summary>Uses the scoped <see cref="ShiftsDbContext"/> so multi-step mutations share one change tracker.</summary>
-internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunteerTrackingRepository
+internal sealed class VolunteerTrackingRepository(IDbContextFactory<ShiftsDbContext> factory)
+    : SectionRepository<ShiftsDbContext>(factory), IVolunteerTrackingRepository
 {
     public async Task<IReadOnlyList<VolunteerBuildStatus>> GetBuildStatusesForEventAsync(
         Guid? eventSettingsId,
@@ -14,6 +15,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
     {
         if (userIds is { Count: 0 }) return [];
 
+        await using var db = await CreateDbContextAsync(ct);
         var query = db.VolunteerBuildStatuses.AsNoTracking();
         if (eventSettingsId is { } eventId)
             query = query.Where(x => x.EventSettingsId == eventId);
@@ -31,6 +33,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
     {
         if (userIds is { Count: 0 }) return [];
 
+        await using var db = await CreateDbContextAsync(ct);
         var query = db.GeneralAvailability
             .AsNoTracking()
             .Where(g => g.EventSettingsId == eventSettingsId);
@@ -43,6 +46,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
 
     public async Task<int> DeleteVolunteerTrackingForUserAsync(Guid userId, CancellationToken ct = default)
     {
+        await using var db = await CreateDbContextAsync(ct);
         var availability = await db.GeneralAvailability.Where(g => g.UserId == userId).ToListAsync(ct);
         var buildStatuses = await db.VolunteerBuildStatuses.Where(b => b.UserId == userId).ToListAsync(ct);
         if (availability.Count == 0 && buildStatuses.Count == 0) return 0;
@@ -58,6 +62,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         Guid? eventSettingsId = null,
         CancellationToken ct = default)
     {
+        await using var db = await CreateDbContextAsync(ct);
         var query = db.GeneralAvailability
             .AsNoTracking()
             .Where(g => g.UserId == userId);
@@ -75,6 +80,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         Instant now,
         CancellationToken ct = default)
     {
+        await using var db = await CreateDbContextAsync(ct);
         var existing = await db.GeneralAvailability
             .FirstOrDefaultAsync(
                 g => g.UserId == userId && g.EventSettingsId == eventSettingsId,
@@ -105,6 +111,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         Guid sourceUserId, Guid targetUserId, Instant updatedAt,
         CancellationToken ct = default)
     {
+        await using var db = await CreateDbContextAsync(ct);
         var sourceRows = await db.GeneralAvailability
             .Where(g => g.UserId == sourceUserId)
             .ToListAsync(ct);
@@ -153,7 +160,8 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         string? notes, Guid? setByUserId, Instant? setAt,
         int? setupOffsetThreshold, CancellationToken ct = default)
     {
-        var row = await GetOrCreateAsync(userId, eventSettingsId, ct);
+        await using var db = await CreateDbContextAsync(ct);
+        var row = await GetOrCreateAsync(db, userId, eventSettingsId, ct);
 
         row.BarrioSetupStartDate = barrioSetupStartDate;
         row.Notes = notes;
@@ -183,7 +191,8 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         Guid userId, Guid eventSettingsId, DayOffEntry entry,
         CancellationToken ct = default)
     {
-        var row = await GetOrCreateAsync(userId, eventSettingsId, ct);
+        await using var db = await CreateDbContextAsync(ct);
+        var row = await GetOrCreateAsync(db, userId, eventSettingsId, ct);
 
         row.DayOffs.RemoveAll(d => d.DayOffset == entry.DayOffset);
         row.DayOffs.Add(entry);
@@ -196,6 +205,7 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
         Guid userId, Guid eventSettingsId, int dayOffset,
         CancellationToken ct = default)
     {
+        await using var db = await CreateDbContextAsync(ct);
         var existing = await db.VolunteerBuildStatuses
             .FirstOrDefaultAsync(
                 x => x.UserId == userId && x.EventSettingsId == eventSettingsId,
@@ -212,8 +222,8 @@ internal sealed class VolunteerTrackingRepository(ShiftsDbContext db) : IVolunte
     }
 
     /// <summary>A new row is tracked but not saved; the caller mutates it and saves once.</summary>
-    private async Task<VolunteerBuildStatus> GetOrCreateAsync(
-        Guid userId, Guid eventSettingsId, CancellationToken ct)
+    private static async Task<VolunteerBuildStatus> GetOrCreateAsync(
+        ShiftsDbContext db, Guid userId, Guid eventSettingsId, CancellationToken ct)
     {
         var existing = await db.VolunteerBuildStatuses
             .FirstOrDefaultAsync(
