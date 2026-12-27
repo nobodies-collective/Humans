@@ -18,8 +18,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Roles.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Roles;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies,

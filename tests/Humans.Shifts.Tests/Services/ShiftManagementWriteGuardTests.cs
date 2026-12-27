@@ -174,11 +174,11 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
         Caller.AsNobody();
         var seeding = (IShiftSeeding)_service;
-        var rotaId = Guid.NewGuid();
 
-        (await seeding.CreateRotaAsync(new(team.Id, es.Id, "Demo", ShiftPriority.Normal,
-            SignupPolicy.RequireApproval, RotaPeriod.Event, true, rotaId))).Should().Be(rotaId);
+        var rotaId = await seeding.CreateRotaAsync(new(team.Id, es.Id, "Gate", ShiftPriority.Normal,
+            SignupPolicy.RequireApproval, RotaPeriod.Event, true));
         var rota = await ShiftsDb.Rotas.AsNoTracking().SingleAsync();
+        rota.Id.Should().Be(rotaId);
         (await seeding.CreateShiftAsync(NewShiftInput(rota, 0))).Succeeded.Should().BeTrue();
 
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);

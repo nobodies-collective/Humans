@@ -1,6 +1,4 @@
 using AwesomeAssertions;
-using Humans.Base.Demo;
-using Humans.Containers.Services.Demo;
 using Humans.Base.Enums;
 using Humans.Base.Interfaces;
 using Humans.Audit.Contracts;
@@ -93,83 +91,6 @@ public sealed class ServiceImageTests
         }
         await ctx.SaveChangesAsync();
         return container;
-    }
-
-    [HumansFact]
-    public async Task DemoInventory_InterruptedLedger_ReusesOwnedRows()
-    {
-        var unrelated = await SeedContainerAsync();
-        var secondCampId = Guid.NewGuid();
-        _camps.GetCampByIdAsync(secondCampId, Arg.Any<CancellationToken>())
-            .Returns(new CampInfo(secondCampId, "second-camp", string.Empty, string.Empty, false, 0, []));
-        var department = new TeamInfo(Guid.NewGuid(), "Gate (demo)", null, "gate-demo", true, false,
-            SystemTeamType.None, false, false, false, false, StartTime, []);
-        _teams.GetTeamAsync(department.Id, Arg.Any<CancellationToken>()).Returns(department);
-        _teams.GetTeamsWithParentsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, TeamInfo> { [department.Id] = department });
-        var camps = new Dictionary<string, Guid>(StringComparer.Ordinal)
-        {
-            [$"camps:camp:{TestEvents.Event.Id:N}:ember"] = CampId,
-            [$"camps:camp:{TestEvents.Event.Id:N}:moon"] = secondCampId,
-        };
-        var teams = new Dictionary<string, Guid>(StringComparer.Ordinal) { [TeamsDemo.Teams[0].Key] = department.Id };
-        var made = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var planned = new Dictionary<string, Guid>(StringComparer.Ordinal);
-        var actor = Guid.NewGuid();
-        var world = Substitute.For<IDemoWorld>();
-        world.ActorUserId.Returns(actor);
-        world.MadeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            var prefix = call.Arg<string>();
-            IReadOnlyDictionary<string, Guid> rows = prefix.StartsWith("camps:", StringComparison.Ordinal) ? camps
-                : string.Equals(prefix, TeamsDemo.TeamKeyPrefix, StringComparison.Ordinal) ? teams : made;
-            return Task.FromResult(rows);
-        });
-        var interrupt = true;
-        world.EnsureAsync(Arg.Any<string>(), Arg.Any<Func<Guid, CancellationToken, Task<bool>>>(),
-            Arg.Any<Func<Guid, CancellationToken, Task<Guid>>>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            var key = call.Arg<string>();
-            var ct = call.Arg<CancellationToken>();
-            if (made.TryGetValue(key, out var existing)
-                && await call.ArgAt<Func<Guid, CancellationToken, Task<bool>>>(1)(existing, ct))
-                return existing;
-            if (!planned.TryGetValue(key, out var id))
-                planned[key] = id = Guid.NewGuid();
-            var created = await call.ArgAt<Func<Guid, CancellationToken, Task<Guid>>>(2)(id, ct);
-            if (interrupt)
-            {
-                interrupt = false;
-                throw new IOException("Ledger update interrupted");
-            }
-            made[key] = created;
-            return created;
-        });
-        _caller.AsSystem("DemoWorldJob");
-        var story = new ContainersDemoStory(_sut, TestEvents.Settings());
-
-        var interrupted = await Record.ExceptionAsync(() => story.TellAsync(world, CancellationToken.None));
-        interrupted.Should().BeOfType<IOException>();
-        await story.TellAsync(world, CancellationToken.None);
-        await story.TellAsync(world, CancellationToken.None);
-
-        var inventory = await _sut.GetAllAsync();
-        inventory.Select(container => container.Id).Should().BeEquivalentTo([unrelated.Id, .. made.Values]);
-        made.Should().HaveCount(3);
-        (await _sut.GetByCampAsync(CampId)).Should().HaveCount(2);
-        (await _sut.GetByCampAsync(secondCampId)).Should().ContainSingle();
-        inventory.Single(container => container.DepartmentId == department.Id).OwnerName.Should().Be(department.Name);
-        inventory.Where(container => made.Values.Contains(container.Id)).Should()
-            .OnlyContain(container => container.RegistrationNumber != null);
-        var audits = _auditLog.ReceivedCalls().Select(call => call.GetArguments()).ToList();
-        audits.Should().HaveCount(3, "retrying a recorded creation must not duplicate its audit");
-        audits.Should().OnlyContain(args => Equals(args[4], actor));
-
-        await _sut.DeleteAsync(made.Values.Last(), actor, CancellationToken.None);
-        await story.RetireAsync(world, CancellationToken.None);
-
-        (await _sut.GetAllAsync()).Should().ContainSingle().Which.Id.Should().Be(unrelated.Id);
-        await world.Received(3).MarkRetiredAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]

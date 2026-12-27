@@ -37,15 +37,9 @@ internal sealed class CatalogService(
         return p is null ? null : MapProduct(p);
     }
 
-    public Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default) =>
-        CreateProductAsync(draft, null, null, ct);
-
-    internal async Task<CatalogSaveResult> CreateProductAsync(
-        ProductDto draft, Guid? seededActorUserId, Guid? plannedId, CancellationToken ct)
+    public async Task<CatalogSaveResult> CreateProductAsync(ProductDto draft, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await storeCaller.RequireStoreAdminAsync(actor, ct) : await storeCaller.RequireStoreAdminAsync(ct);
-        if (plannedId is { } id && await repo.GetProductByIdAsync(id, ct) is not null) return CatalogSaveResult.Success(created: false);
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var refusal = GetProductDraftRefusal(draft) ?? await GetAccountRefusalAsync(draft, current: null, ct);
         if (refusal is not null)
         {
@@ -59,7 +53,7 @@ internal sealed class CatalogService(
         var now = clock.GetCurrentInstant();
         var product = new Product
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -148,13 +142,9 @@ internal sealed class CatalogService(
         }
     }
 
-    public Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default) =>
-        DeactivateProductAsync(productId, null, ct);
-
-    internal async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, Guid? seededActorUserId, CancellationToken ct)
+    public async Task<AdminMutationResult> DeactivateProductAsync(Guid productId, CancellationToken ct = default)
     {
-        var actorUserId = seededActorUserId is { } actor
-            ? await storeCaller.RequireStoreAdminAsync(actor, ct) : await storeCaller.RequireStoreAdminAsync(ct);
+        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var product = await repo.GetProductByIdAsync(productId, ct);
         if (product is null)
             return RefuseCatalogMutation(productId, actorUserId, $"Product {productId} not found");

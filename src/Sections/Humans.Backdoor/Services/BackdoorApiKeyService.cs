@@ -42,17 +42,10 @@ internal sealed class BackdoorApiKeyService(
     /// <summary>Owners below Admin and Board get keys that lapse after this, so a forgotten key does not linger.</summary>
     internal static readonly Duration ShortKeyLifetime = Duration.FromDays(30);
 
-    public Task<BackdoorKeyCreateResult> CreateAsync(
-        Guid ownerUserId, string label, CancellationToken ct = default) =>
-        CreateCoreAsync(ownerUserId, label, null, null, null, ct);
-
-    private async Task<BackdoorKeyCreateResult> CreateCoreAsync(
-        Guid ownerUserId, string label, Guid? seededActorUserId, Guid? plannedId, Instant? latestExpiry, CancellationToken ct)
+    public async Task<BackdoorKeyCreateResult> CreateAsync(
+        Guid ownerUserId, string label, CancellationToken ct = default)
     {
-        var manager = seededActorUserId is { } actor
-            ? await caller.GetManagerOfAsync(ownerUserId, actor, ct)
-            : await caller.GetManagerOfAsync(ownerUserId, ct);
-        if (manager is not { } actorUserId)
+        if (await caller.GetManagerOfAsync(ownerUserId, ct) is not { } actorUserId)
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.NotAllowed);
 
         if (string.IsNullOrWhiteSpace(label))
@@ -70,34 +63,16 @@ internal sealed class BackdoorApiKeyService(
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.NotEligible);
         }
 
-        var expiresAt = await ExpiryForAsync(owner, ct);
-        if (latestExpiry is { } cap && (expiresAt is null || cap < expiresAt))
-            expiresAt = cap;
         var plaintext = NewPlaintext();
-        var key = NewKey(ownerUserId, label, actorUserId, plaintext, expiresAt, plannedId);
+        var key = NewKey(ownerUserId, label, actorUserId, plaintext, await ExpiryForAsync(owner, ct));
         await repository.AddAsync(key, ct);
         await AuditAsync(BackdoorAuditActions.BackdoorApiKeyCreated, key, actorUserId, "created");
         return BackdoorKeyCreateResult.Success(plaintext);
     }
 
-    internal async Task<bool> ContainsAsync(Guid keyId, CancellationToken ct) =>
-        await repository.GetByIdAsync(keyId, ct) is not null;
-
-    internal async Task<Guid> CreateForDemoAsync(Guid plannedId, Guid ownerUserId, string label, Instant latestExpiry, CancellationToken ct)
+    public async Task<BackdoorKeyError?> RevokeAsync(Guid keyId, CancellationToken ct = default)
     {
-        if (await ContainsAsync(plannedId, ct)) return plannedId;
-        var result = await CreateCoreAsync(ownerUserId, label, ownerUserId, plannedId, latestExpiry, ct);
-        if (!result.Succeeded)
-            throw new InvalidOperationException($"Could not create demo key: {result.Error}");
-        return plannedId;
-    }
-
-    public Task<BackdoorKeyError?> RevokeAsync(Guid keyId, CancellationToken ct = default) =>
-        RevokeAsync(keyId, null, ct);
-
-    internal async Task<BackdoorKeyError?> RevokeAsync(Guid keyId, Guid? seededActorUserId, CancellationToken ct)
-    {
-        var (key, actorUserId, error) = await ActiveKeyAsync(keyId, "revocable", ct, seededActorUserId);
+        var (key, actorUserId, error) = await ActiveKeyAsync(keyId, "revocable", ct);
         if (key is null)
             return error;
 
@@ -110,7 +85,7 @@ internal sealed class BackdoorApiKeyService(
 
     /// <summary>The key and the caller managing it, or why not.</summary>
     private async Task<(BackdoorApiKey? Key, Guid ActorUserId, BackdoorKeyError? Error)> ActiveKeyAsync(
-        Guid keyId, string action, CancellationToken ct, Guid? seededActorUserId = null)
+        Guid keyId, string action, CancellationToken ct)
     {
         var key = await repository.GetByIdAsync(keyId, ct);
         if (key is null)
@@ -118,10 +93,7 @@ internal sealed class BackdoorApiKeyService(
             logger.LogWarning("Backdoor key {KeyId} not {Action}: no such key", keyId, action);
             return (null, default, BackdoorKeyError.NotFound);
         }
-        var manager = seededActorUserId is { } actor
-            ? await caller.GetManagerOfAsync(key.UserId, actor, ct)
-            : await caller.GetManagerOfAsync(key.UserId, ct);
-        if (manager is not { } actorUserId)
+        if (await caller.GetManagerOfAsync(key.UserId, ct) is not { } actorUserId)
             return (null, default, BackdoorKeyError.NotAllowed);
         if (!key.IsActive)
         {
@@ -281,9 +253,9 @@ internal sealed class BackdoorApiKeyService(
         key.ExpiresAt ?? (ownerIsAdminOrBoard ? null : key.CreatedAt + ShortKeyLifetime);
 
     private BackdoorApiKey NewKey(
-        Guid ownerUserId, string label, Guid actorUserId, string plaintext, Instant? expiresAt, Guid? plannedId = null) => new()
+        Guid ownerUserId, string label, Guid actorUserId, string plaintext, Instant? expiresAt) => new()
         {
-            Id = plannedId ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             UserId = ownerUserId,
             KeyHash = Hash(plaintext),
             DisplayPrefix = plaintext[..DisplayPrefixLength],

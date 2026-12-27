@@ -140,5 +140,5 @@ internal static class SignupPlans
         } + (isMember ? 2 : 0);
 
     private static bool IsGone(string role) => role is NamedPeople.FormerOrganiser or NamedPeople.Suspended or NamedPeople.Rejected
-        or NamedPeople.SecondAccount or NamedPeople.Leaving or NamedPeople.LeavingToo or NamedPeople.Flagged;
+        or NamedPeople.SecondAccount or NamedPeople.Leaving or NamedPeople.LeavingToo or NamedPeople.Gone or NamedPeople.Flagged;
 }

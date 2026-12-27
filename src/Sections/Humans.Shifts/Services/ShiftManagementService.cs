@@ -125,7 +125,7 @@ internal sealed class ShiftManagementService(
     {
         var rota = new Rota
         {
-            Id = input.Id ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             TeamId = input.TeamId,
             EventSettingsId = input.EventSettingsId,
             Name = input.Name,
@@ -341,16 +341,11 @@ internal sealed class ShiftManagementService(
         return RotaMoveResult.Success($"Rota '{rota.Name}' moved to {targetTeam.Name}.", targetTeam.Slug);
     }
 
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) => DeleteRotaCoreAsync(rotaId, actorUserId: null);
-
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) => DeleteRotaCoreAsync(rotaId, actorUserId);
-
-    // A null actor means the caller, who must manage the rota's department.
-    private async Task<ShiftDeletionResult> DeleteRotaCoreAsync(Guid rotaId, Guid? actorUserId)
+    public async Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId)
     {
         var rota = await repo.GetRotaAsync(rotaId, RotaReadShape.ShiftsWithSignups);
         if (rota is null) return RefuseDeletion(rotaId, "Shifts_Signup_RotaNotFound");
-        var actor = actorUserId ?? await shiftsCaller.RequireManagerAsync(rota.TeamId);
+        var actor = await shiftsCaller.RequireManagerAsync(rota.TeamId);
 
         var confirmedCount = rota.Shifts
             .SelectMany(s => s.ShiftSignups)

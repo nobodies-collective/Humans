@@ -225,7 +225,7 @@ internal sealed class PretendTicketShop : ITicketingPlatform
         if (week == 3)
             entries.Add(Entry($"payout-{week}-back", end + Duration.FromDays(1), PaymentLedgerEntryKind.Payout, net, 0, null, "Payout sent back by the bank"));
         payouts.Add(new PaymentPayout($"demo-payout-{week}", end, end + Duration.FromDays(2), net, week == 3 ? "failed" : "paid",
-            week switch { 2 => net - WeeklyBill, 4 => null, _ => net }, contents.Count));
+            week switch { 2 => net + WeeklyBill, 4 => null, _ => net }, contents.Count));
     }
 
     private static IEnumerable<PaymentLedgerEntry> Movements(Order order)
@@ -319,7 +319,7 @@ internal sealed class PretendTicketShop : ITicketingPlatform
         try
         {
             var answer = act();
-            await File.WriteAllTextAsync(_file, JsonSerializer.Serialize(_orders.Values, Json));
+            await DemoFiles.WriteAsync(_file, JsonSerializer.Serialize(_orders.Values, Json));
             return answer;
         }
         finally

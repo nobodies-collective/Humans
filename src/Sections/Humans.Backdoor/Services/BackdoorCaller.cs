@@ -10,11 +10,8 @@ namespace Humans.Backdoor.Services;
 internal sealed class BackdoorCaller(ICurrentUserContext caller, ISystemRoleService roles)
 {
     /// <summary>The caller when they own <paramref name="ownerUserId"/>'s row or are an Admin; null otherwise.</summary>
-    public Task<Guid?> GetManagerOfAsync(Guid ownerUserId, CancellationToken ct = default) =>
-        GetManagerOfAsync(ownerUserId, caller.UserId, ct);
-
-    internal async Task<Guid?> GetManagerOfAsync(Guid ownerUserId, Guid? actorUserId, CancellationToken ct) =>
-        actorUserId is { } userId && (userId == ownerUserId || await roles.IsUserAdminAsync(userId, ct))
+    public async Task<Guid?> GetManagerOfAsync(Guid ownerUserId, CancellationToken ct = default) =>
+        caller.UserId is { } userId && (userId == ownerUserId || await roles.IsUserAdminAsync(userId, ct))
             ? userId
             : null;
 

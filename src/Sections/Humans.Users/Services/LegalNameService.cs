@@ -47,22 +47,16 @@ internal sealed class LegalNameService(
         if (CheckLength(person, firstName, lastName) is { } tooShort)
             return tooShort;
 
-        await SaveRequestAsync(person.Id, firstName, lastName, ct);
-        return new(true);
-    }
-
-    /// <summary>Unchecked: the demo story calls it for accounts nobody cleared.</summary>
-    internal async Task SaveRequestAsync(Guid userId, string firstName, string lastName, CancellationToken ct)
-    {
         await repo.ReplaceLegalNameRequestAsync(new LegalNameRequest
         {
             Id = Guid.NewGuid(),
-            UserId = userId,
+            UserId = person.Id,
             FirstName = firstName.Trim(),
             LastName = lastName.Trim(),
             CreatedAt = clock.GetCurrentInstant(),
         }, ct);
-        await AuditAsync(UsersAuditActions.LegalNameChangeRequested, userId, "Asked for a legal name change", userId);
+        await AuditAsync(UsersAuditActions.LegalNameChangeRequested, person.Id, "Asked for a legal name change", person.Id);
+        return new(true);
     }
 
     /// <summary>Whether the caller may review legal names.</summary>

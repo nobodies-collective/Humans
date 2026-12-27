@@ -58,7 +58,7 @@ internal sealed class UserService(
 
     /// <summary>
     /// Verified addresses and the legacy <c>users.Email</c>, which provisioning still matches on. Unverified rows
-    /// stay out (anyone can type someone else's address), and so do fake accounts, whose demo addresses come back.
+    /// stay out (anyone can type someone else's address), and so do fake accounts, whose test addresses come back.
     /// </summary>
     private async Task<IReadOnlyCollection<byte[]>> ErasedFingerprintsAsync(User user, CancellationToken ct)
     {
