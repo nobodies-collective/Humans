@@ -603,13 +603,16 @@ internal sealed class Service(
 
         await holded.SyncContactsAsync(ct);
         var links = await repo.GetCreditorContactsAsync(ct);
+        var contacts = (await holded.GetContactsAsync(ct)).Contacts;
         var existing = string.IsNullOrWhiteSpace(iban)
             ? null
-            : (await holded.GetContactsAsync(ct)).Contacts.FirstOrDefault(c =>
+            : contacts.FirstOrDefault(c =>
                 !links.Any(l => l.IsOn(c))
                 && (c.SupplierAccountNum is null || IsMemberCreditorAccount(c.SupplierAccountNum))
                 && SameIban(c.Iban, iban)
                 && string.Equals(CollapseSpaces(c.Name), CollapseSpaces(legalName), StringComparison.OrdinalIgnoreCase));
+        if (existing?.SupplierAccountNum is { } found && contacts.Count(c => c.SupplierAccountNum == found) > 1)
+            throw new HoldedPermanentException($"The member's contact is on account {found}, and {NotOneContact}");
 
         var contactId = existing?.Id ?? await holdedWrite.CreateContactAsync(new HoldedContactInput
         {

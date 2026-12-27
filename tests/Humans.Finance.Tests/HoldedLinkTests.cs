@@ -222,6 +222,17 @@ public sealed class HoldedLinkTests
     }
 
     [HumansFact]
+    public async Task Push_MatchSharesItsAccount_StopsWithoutLinking()
+    {
+        Contacts(Contact("c1", Account), Contact("c2", Account, name: "Someone Else", iban: OtherIban));
+
+        await FluentActions.Awaiting(() => PushAsync()).Should().ThrowAsync<HoldedPermanentException>().WithMessage("*41000004*exactly one*");
+
+        (await new Repository(_factory).GetCreditorContactByUserAsync(_member)).Should().BeNull();
+        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!, default);
+    }
+
+    [HumansFact]
     public async Task Push_NoIban_MatchesNoContact()
     {
         Contacts(Contact("c1", Account, iban: null));
