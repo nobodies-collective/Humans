@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using System.Net;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
@@ -246,10 +247,12 @@ public class HumansWebApplicationFactory(string connectionString)
             .InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).LocalDateTime;
 
         using var scope = Services.CreateScope();
+        using var caller = scope.ServiceProvider.GetRequiredService<ISystemCallerScope>().Enter(nameof(OpenEventSubmissionWindowAsync));
         var saved = await scope.ServiceProvider.GetRequiredService<Humans.Events.Services.IEventManagement>()
             .SaveGuideSettingsAsync(
                 existingId: null, eventId,
                 submissionOpenAt: now.PlusDays(-1), submissionCloseAt: now.PlusDays(30), guidePublishAt: now.PlusDays(60),
+                submissionOverride: null,
                 maxPrintSlots: 10);
         if (!saved)
             throw new InvalidOperationException("The guide settings were not saved for the seeded event.");

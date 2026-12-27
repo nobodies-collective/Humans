@@ -21,6 +21,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
 {
     [HttpPost("Settings")]
     [Authorize(Policy = EventsPolicies.Manage)]
+    [AllowedWhileEventsClosed]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveSettings(GuideSettingsViewModel model)
     {
@@ -42,6 +43,7 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
             model.EventSettingsId,
             model.SubmissionOpenAt,
             model.SubmissionCloseAt,
+            model.SubmissionOverride,
             model.GuidePublishAt,
             model.MaxPrintSlots);
         if (!saved)
@@ -52,6 +54,23 @@ internal sealed class EventsAdminController(IEventManagement guide, ISettingsSer
 
         logger.LogInformation("Guide settings saved for event {EventSettingsId}", model.EventSettingsId);
         SetSuccess("Guide settings saved.");
+        return Redirect("/Settings#event-guide");
+    }
+
+    [HttpPost("Settings/Section")]
+    [Authorize(Policy = EventsPolicies.Manage)]
+    [AllowedWhileEventsClosed]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSection(EventsSectionViewModel model)
+    {
+        // A malformed date binds as null; refuse it rather than silently clearing that date.
+        if (!ModelState.IsValid)
+            SetError("Enter a full date and time, or leave the field empty.");
+        else
+        {
+            await guide.SaveSectionWindowAsync(model.OpensAt, model.ClosesAt, model.Override);
+            SetSuccess("Events section saved.");
+        }
         return Redirect("/Settings#event-guide");
     }
 

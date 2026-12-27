@@ -307,6 +307,18 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
     <value>Obert amb un enllaç, amb un segon pas destructiu</value>
   </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Edita quan alguna cosa és oberta: l'estat, els camps de data de la pàgina i l'excepció manual. El formulari i el botó de desar continuen sent de la pàgina.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>el que s'obre, l'estat actual i el text de l'etiqueta per a un enum sense nom compartit</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>el camp enviat i el seu valor; buit vol dir que decideixen les dates</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Obert, segons les seves dates</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Pàgina de missatge amb un codi, un to, text i un botó</value>
   </data>

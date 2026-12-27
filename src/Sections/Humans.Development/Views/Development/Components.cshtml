@@ -701,6 +701,32 @@
                 <div class="wg-card">
                     <div class="wg-card-header">
                         <div>
+                            <span class="wg-card-name">&lt;open-window&gt;</span>
+                            <span class="wg-card-kind kind-th">TagHelper</span>
+                        </div>
+                        <span class="wg-card-path">src/Humans.Base/TagHelpers/OpenWindowTagHelper.cs</span>
+                    </div>
+                    <div class="wg-card-note">@ReferenceLocalizer["Development_Reference_Note_OpenWindow"]</div>
+                    @ParamsBlock(
+                        ("label / state / state-text", ReferenceLocalizer["Development_Reference_Param_OpenWindow_Label"]),
+                        ("name / value", ReferenceLocalizer["Development_Reference_Param_OpenWindow_Name"])
+                    )
+                    <div class="wg-variants">
+                        <div class="wg-variant-label">@ReferenceLocalizer["Development_Reference_Variant_OpenWindow"]</div>
+                        <div class="wg-variant-render">
+                            <open-window label="@Localizer["Development_Demo_OpeningShift"].Value" state="@OpenState.Open" name="demo-window">
+                                <div class="mb-3">
+                                    <label for="demo-window-opens" class="form-label">@SharedLocalizer["Common_Date"]</label>
+                                    <input type="date" id="demo-window-opens" class="form-control mw-240" />
+                                </div>
+                            </open-window>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wg-card">
+                    <div class="wg-card-header">
+                        <div>
                             <span class="wg-card-name">_AuthorizationPill.cshtml</span>
                             <span class="wg-card-kind kind-pa">Partial</span>
                         </div>

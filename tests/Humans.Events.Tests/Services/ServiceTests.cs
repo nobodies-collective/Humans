@@ -1,3 +1,5 @@
+using Humans.Base.Models;
+using Microsoft.Extensions.Configuration;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -48,12 +50,13 @@ public sealed class EventServiceTests
     private readonly EventsEmails _emailMessages = new(new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
         Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)), NullLogger<EventsEmails>.Instance);
     private readonly FakeCurrentUserContext _caller = new();
+    private readonly IConfigurationRoot _configuration = new ConfigurationBuilder().AddInMemoryCollection().Build();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly EventService _service;
 
     public EventServiceTests()
     {
-        _service = new EventService(_repo, _burnSettings, _userService, _camps, _audit, _emailService, _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+        _service = new EventService(_repo, _burnSettings, _userService, _camps, _audit, _emailService, _emailMessages, _clock, NewCaller(), _configuration, NullLogger<EventService>.Instance, _localizer);
         ActAsManager(Guid.NewGuid());
     }
 
@@ -331,30 +334,6 @@ public sealed class EventServiceTests
     }
 
     [HumansTheory]
-    [InlineData(11, false)]
-    [InlineData(12, true)]
-    [InlineData(13, true)]
-    [InlineData(14, false)]
-    public void IsSubmissionOpenAt_WindowEdges_AreInclusive(int hour, bool expected)
-    {
-        var settings = new EventGuideSettings
-        {
-            Id = Guid.NewGuid(),
-            EventSettingsId = Guid.NewGuid(),
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 5, 12, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 5, 5, 13, 0),
-            GuidePublishAt = Instant.FromUtc(2026, 5, 6, 12, 0),
-            MaxPrintSlots = 10,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant(),
-        };
-
-        var result = settings.IsSubmissionOpenAt(Instant.FromUtc(2026, 5, 5, hour, 0));
-
-        result.Should().Be(expected);
-    }
-
-    [HumansTheory]
     [InlineData("Europe/Madrid", 10)]
     [InlineData("UTC", 12)]
     public async Task SaveGuideSettingsAsync_CreatesSettingsUsingEventTimezone(string zoneId, int utcHour)
@@ -378,15 +357,52 @@ public sealed class EventServiceTests
             eventSettingsId,
             submissionOpenAt: new LocalDateTime(2026, 5, 5, 12, 0).PlusNanoseconds(123),
             submissionCloseAt: new LocalDateTime(2026, 5, 6, 12, 0),
+            submissionOverride: false,
             guidePublishAt: new LocalDateTime(2026, 5, 7, 12, 0),
             maxPrintSlots: 42);
 
         _repo.Settings.Should().NotBeNull();
-        _repo.Settings!.SubmissionOpenAt.Should().Be(Instant.FromUtc(2026, 5, 5, utcHour, 0) + Duration.FromNanoseconds(123));
-        _repo.Settings.SubmissionCloseAt.Should().Be(Instant.FromUtc(2026, 5, 6, utcHour, 0));
+        _repo.Settings!.SubmissionWindow.Should().Be(new OpenWindow(
+            Instant.FromUtc(2026, 5, 5, utcHour, 0) + Duration.FromNanoseconds(123),
+            Instant.FromUtc(2026, 5, 6, utcHour, 0),
+            Override: false));
         _repo.Settings.GuidePublishAt.Should().Be(Instant.FromUtc(2026, 5, 7, utcHour, 0));
         _repo.Settings.MaxPrintSlots.Should().Be(42);
         _repo.SaveChangesCount.Should().Be(1);
+    }
+
+    [HumansTheory]
+    [InlineData(null, true)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public async Task GetSectionWindowAsync_NothingSaved_FollowsOldConfigFlag(string? flag, bool open)
+    {
+        _configuration["Features:Events"] = flag;
+
+        (await _service.GetSectionWindowAsync()).IsOpenAt(_clock.GetCurrentInstant()).Should().Be(open);
+    }
+
+    [HumansFact]
+    public async Task SaveSectionWindowAsync_Manager_ReplacesOldFlag()
+    {
+        _configuration["Features:Events"] = "false";
+        _burnSettings.GetTimeZoneIdAsync(Arg.Any<CancellationToken>()).Returns("Europe/Madrid");
+
+        await _service.SaveSectionWindowAsync(new LocalDateTime(2026, 5, 5, 12, 0), null, null);
+
+        (await _service.GetSectionWindowAsync()).Should().Be(new OpenWindow(Instant.FromUtc(2026, 5, 5, 10, 0)));
+        await _audit.Received(1).LogAsync(EventsAuditActions.EventsWindowChanged, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
+    }
+
+    [HumansFact]
+    public async Task SaveSectionWindowAsync_OrdinaryMember_IsDenied()
+    {
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => _service.SaveSectionWindowAsync(null, null, false))
+            .Should().ThrowAsync<AccessDeniedException>();
+
+        _repo.SectionWindow.Should().BeNull();
     }
 
     [HumansFact]
@@ -399,6 +415,7 @@ public sealed class EventServiceTests
             eventSettingsId,
             new LocalDateTime(2026, 5, 5, 12, 0),
             new LocalDateTime(2026, 5, 6, 12, 0),
+            null,
             new LocalDateTime(2026, 5, 7, 12, 0),
             10);
 
@@ -416,7 +433,7 @@ public sealed class EventServiceTests
         var settings = Substitute.For<ISettingsService>();
         settings.GetEventSettingsByIdAsync(edition).Returns(BurnFixtures.Burn(year: 2026));
         var failure = new InvalidOperationException("Private settings persistence diagnostic");
-        guide.SaveGuideSettingsAsync(null, edition, default, default, default, 0)
+        guide.SaveGuideSettingsAsync(null, edition, default, default, null, default, 0)
             .ReturnsForAnyArgs(dependencyFailure ? Task.FromException<bool>(failure) : Task.FromResult(false));
         var controller = new EventsAdminController(guide, settings, NullLogger<EventsAdminController>.Instance,
             Substitute.For<IUserService>())
@@ -449,7 +466,7 @@ public sealed class EventServiceTests
             .Returns(Task.FromException<EventSettingsInfo?>(failure));
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.SaveGuideSettingsAsync(
-            null, edition, default, default, default, 10));
+            null, edition, default, default, null, default, 10));
 
         thrown.Should().BeSameAs(failure);
         _repo.SaveChangesCount.Should().Be(0);
@@ -586,7 +603,7 @@ public sealed class EventServiceTests
         var registrations = new ServiceCollection();
         registrations.AddKeyedScoped<IEventManagement>(CachingEventService.InnerServiceKey, (_, _) => _service);
         using var provider = registrations.BuildServiceProvider();
-        var cached = new CachingEventService(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<CachingEventService>.Instance);
+        var cached = new CachingEventService(provider.GetRequiredService<IServiceScopeFactory>(), _clock, NullLogger<CachingEventService>.Instance);
         if (previouslyStored)
         {
             _repo.Preference = new EventPreference
@@ -823,7 +840,7 @@ public sealed class EventServiceTests
             await request.CancelAsync();
         });
         var service = new EventService(repo, _burnSettings, _userService, _camps, _audit, _emailService,
-            _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+            _emailMessages, _clock, NewCaller(), _configuration, NullLogger<EventService>.Instance, _localizer);
 
         if (moderation)
         {
@@ -925,8 +942,7 @@ public sealed class EventServiceTests
         _repo.Settings ??= new EventGuideSettings
         {
             Id = Guid.NewGuid(),
-            SubmissionOpenAt = _clock.GetCurrentInstant() - Duration.FromDays(1),
-            SubmissionCloseAt = _clock.GetCurrentInstant() + Duration.FromDays(1),
+            SubmissionWindow = new OpenWindow(_clock.GetCurrentInstant() - Duration.FromDays(1), _clock.GetCurrentInstant() + Duration.FromDays(1)),
         };
 
     private Guid StubSubmitterWithEmail(string email, string burnerName, string language = "en")
@@ -1156,14 +1172,16 @@ public sealed class EventServiceTests
         (await _service.GetApprovedEventByIdAsync(lastYear.Id)).Should().BeNull();
     }
 
-    [HumansFact]
-    public async Task SubmitEventAsync_WindowClosed_IsRefused()
+    [HumansTheory]
+    [InlineData(-1, null)]
+    [InlineData(1, false)]
+    public async Task SubmitEventAsync_WindowClosed_IsRefused(int closesInDays, bool? forced)
     {
         _repo.Settings = new EventGuideSettings
         {
             Id = Guid.NewGuid(),
-            SubmissionOpenAt = _clock.GetCurrentInstant() - Duration.FromDays(3),
-            SubmissionCloseAt = _clock.GetCurrentInstant() - Duration.FromDays(1),
+            SubmissionWindow = new OpenWindow(
+                _clock.GetCurrentInstant() - Duration.FromDays(3), _clock.GetCurrentInstant() + Duration.FromDays(closesInDays), forced),
         };
         var guideEvent = new Event { Id = Guid.NewGuid(), SubmitterUserId = Guid.NewGuid() };
 
@@ -1690,7 +1708,7 @@ public sealed class EventServiceTests
             await seed.SaveChangesAsync();
         }
         var importer = new EventService(new EventRepository(factory), _burnSettings, _userService, _camps, _audit, _emailService,
-            _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+            _emailMessages, _clock, NewCaller(), _configuration, NullLogger<EventService>.Instance, _localizer);
         var import = () => importer.ImportAsync(campId, submitter, eventId,
             [Row(id: existing[0].Id, title: "First revised event"),
              Row(id: existing[1].Id, title: "Second revised event", rowNumber: 3),
@@ -2123,6 +2141,16 @@ public sealed class EventServiceTests
 
         public Task<EventGuideSettings?> GetGuideSettingsAsync(CancellationToken ct = default)
             => Task.FromResult(Settings);
+
+        public OpenWindow? SectionWindow { get; private set; }
+
+        public Task<OpenWindow?> GetSectionWindowAsync(CancellationToken ct = default) => Task.FromResult(SectionWindow);
+
+        public Task<Guid> UpsertSectionWindowAsync(OpenWindow window, Instant now, CancellationToken ct = default)
+        {
+            SectionWindow = window;
+            return Task.FromResult(Guid.NewGuid());
+        }
 
         public Task UpsertGuideSettingsAsync(EventGuideSettings settings, CancellationToken ct = default)
         {

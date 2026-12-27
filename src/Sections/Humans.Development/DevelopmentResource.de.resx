@@ -307,6 +307,18 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
     <value>Über einen Link geöffnet, mit einem zerstörenden zweiten Schritt</value>
   </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Bearbeitet, wann etwas geöffnet ist: den Status, die Datumsfelder der Seite und die manuelle Ausnahme. Formular und Speichern-Schaltfläche bleiben bei der Seite.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>was sich öffnet, der aktuelle Status und der Badge-Text für ein Enum ohne gemeinsamen Namen</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>das gesendete Feld und sein Wert; leer heißt, die Daten entscheiden</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Geöffnet, nach seinen Daten</value>
+  </data>
   <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
     <value>Meldungsseite mit Code, Ton, Text und Schaltfläche</value>
   </data>
