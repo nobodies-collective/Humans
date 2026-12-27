@@ -34,11 +34,18 @@ public sealed class OpenWindowTagHelperTests : IDisposable
         html.Should().Contain("&lt;b&gt;Guide").And.Contain("badge bg-secondary").And.Contain("DATES");
     }
 
+    // Razor passes a null expression in a string attribute as "".
+    [HumansTheory]
+    [InlineData("", ">Open</span>")]
+    [InlineData("Adjustments only", ">Adjustments only</span>")]
+    public async Task Process_StateText_FallsBackToEnumName(string stateText, string expected) =>
+        (await RenderAsync(null, OpenState.Open, stateText)).Should().Contain(expected);
+
     [HumansFact]
     public async Task Process_NoState_HasNoBadge() =>
         (await RenderAsync(null, null)).Should().NotContain("badge");
 
-    private async Task<string> RenderAsync(bool? value, OpenState? state)
+    private async Task<string> RenderAsync(bool? value, OpenState? state, string? stateText = null)
     {
         var output = new TagHelperOutput("open-window", [],
             (_, _) => Task.FromResult<TagHelperContent>(new DefaultTagHelperContent().SetHtmlContent("DATES")));
@@ -48,6 +55,7 @@ public sealed class OpenWindowTagHelperTests : IDisposable
             Name = "Forced",
             Value = value,
             State = state,
+            StateText = stateText,
         }.ProcessAsync(new TagHelperContext([], new Dictionary<object, object>(), "id"), output);
         return output.Content.GetContent();
     }

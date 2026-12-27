@@ -48,11 +48,11 @@ public class OpenWindowTagHelper(IStringLocalizer<SharedResource> localizer) : T
         var enc = HtmlEncoder.Default;
         var badge = State is null
             ? ""
-            : $"""<span class="badge {EnumBadgeMap.For(State)}">{enc.Encode(StateText ?? localizer.EnumDisplay(State))}</span>""";
+            : $"""<span class="badge {EnumBadgeMap.For(State)}">{enc.Encode(string.IsNullOrEmpty(StateText) ? localizer.EnumDisplay(State) : StateText)}</span>""";
 
         output.TagName = "fieldset";
         output.TagMode = TagMode.StartTagAndEndTag;
-        output.Attributes.SetAttribute("class", "mb-3");
+        output.Attributes.SetAttribute("class", "mb-4");
         output.Content.SetHtmlContent(
             $"""
              <legend class="h6 d-flex align-items-center gap-2 mb-3">{enc.Encode(Label)}{badge}</legend>

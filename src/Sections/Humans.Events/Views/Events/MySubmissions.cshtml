@@ -23,9 +23,9 @@
 @if (!Model.IsSubmissionOpen)
 {
     <div class="alert alert-info" role="status">
-        <status-badge value="@OpenState.Closed" class="me-1" />
         @if (Model.SubmissionOpenAt.HasValue && Model.SubmissionCloseAt.HasValue)
         {
+            <status-badge value="@OpenState.Closed" class="me-1" />
             <text>@Localizer["Events_SubmissionWindow"] @Model.SubmissionOpenAt.Value.ToDateTime() — @Model.SubmissionCloseAt.Value.ToDateTime()</text>
             if (Model.TimeZoneId != null)
             {

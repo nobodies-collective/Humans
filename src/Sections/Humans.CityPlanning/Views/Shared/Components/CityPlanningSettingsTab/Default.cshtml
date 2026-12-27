@@ -20,27 +20,29 @@ else
                              state-text="@(changeable ? "Adjustments only" : null)"
                              name="placementOverride" value="@settings.PlacementOverride">
                     <p class="text-muted small mb-3">
-                        Days from gate opening (negative = before). With no opening day, placement stays closed.
+                        Days from gate opening (negative = before)
                     </p>
-                    <div class="mb-3">
-                        <label for="cp-opens-offset" class="form-label">Opens (optional)</label>
-                        <div class="input-group">
-                            <input id="cp-opens-offset" type="number" step="1" name="opensOffset" class="form-control" value="@settings.PlacementOpensOffset" />
-                            <span class="input-group-text">@(settings.PlacementOpensOn.ToDate() ?? "—")</span>
+                    <div class="row">
+                        <div class="col-auto mb-3">
+                            <label for="cp-opens-offset" class="form-label">Opens (optional)</label>
+                            <div class="input-group">
+                                <input id="cp-opens-offset" type="number" step="1" name="opensOffset" class="form-control" value="@settings.PlacementOpensOffset" />
+                                <span class="input-group-text">@(settings.PlacementOpensOn.ToDate() ?? "—")</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="cp-closes-offset" class="form-label">Last day to place (optional)</label>
-                        <div class="input-group">
-                            <input id="cp-closes-offset" type="number" step="1" name="closesOffset" class="form-control" value="@settings.PlacementClosesOffset" />
-                            <span class="input-group-text">@(settings.PlacementClosesOn.ToDate() ?? "—")</span>
+                        <div class="col-auto mb-3">
+                            <label for="cp-closes-offset" class="form-label">Last day to place (optional)</label>
+                            <div class="input-group">
+                                <input id="cp-closes-offset" type="number" step="1" name="closesOffset" class="form-control" value="@settings.PlacementClosesOffset" />
+                                <span class="input-group-text">@(settings.PlacementClosesOn.ToDate() ?? "—")</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="cp-changeable-offset" class="form-label">Last day to adjust (optional)</label>
-                        <div class="input-group">
-                            <input id="cp-changeable-offset" type="number" step="1" name="changeableUntilOffset" class="form-control" value="@settings.PlacementChangeableUntilOffset" />
-                            <span class="input-group-text">@(settings.PlacementChangeableUntilOn.ToDate() ?? "—")</span>
+                        <div class="col-auto mb-3">
+                            <label for="cp-changeable-offset" class="form-label">Last day to adjust (optional)</label>
+                            <div class="input-group">
+                                <input id="cp-changeable-offset" type="number" step="1" name="changeableUntilOffset" class="form-control" value="@settings.PlacementChangeableUntilOffset" />
+                                <span class="input-group-text">@(settings.PlacementChangeableUntilOn.ToDate() ?? "—")</span>
+                            </div>
                         </div>
                     </div>
                 </open-window>

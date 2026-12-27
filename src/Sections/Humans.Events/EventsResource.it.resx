@@ -87,7 +87,7 @@
   <data name="Events_StatPending" xml:space="preserve"><value>In attesa</value></data>
   <data name="Events_StatSubmitted" xml:space="preserve"><value>Proposti</value></data>
   <data name="Events_SubmissionWindow" xml:space="preserve"><value>Finestra per le proposte:</value></data>
-  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>La finestra per le proposte non è attualmente aperta. Contatta un admin per configurare le impostazioni della guida.</value></data>
+  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>La finestra per le proposte non è attualmente aperta.</value></data>
   <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Proponi un nuovo evento</value></data>
   <data name="Events_UploadColErrors" xml:space="preserve"><value>Errori</value></data>
   <data name="Events_UploadColEvent" xml:space="preserve"><value>Evento</value></data>

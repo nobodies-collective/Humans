@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using System.Net;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
@@ -246,6 +247,7 @@ public class HumansWebApplicationFactory(string connectionString)
             .InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).LocalDateTime;
 
         using var scope = Services.CreateScope();
+        using var caller = scope.ServiceProvider.GetRequiredService<ISystemCallerScope>().Enter(nameof(OpenEventSubmissionWindowAsync));
         var saved = await scope.ServiceProvider.GetRequiredService<Humans.Events.Services.IEventManagement>()
             .SaveGuideSettingsAsync(
                 existingId: null, eventId,
