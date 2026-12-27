@@ -62,14 +62,28 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : IntegrationTe
 
     private static CampRoleDefinition Definition(CampSpecialRole role) => new()
     {
-        Id = Guid.NewGuid(), Name = $"Moving {role}", Slug = $"moving-{role}", SlotCount = 5, SpecialRole = role,
-        CreatedAt = First, UpdatedAt = First,
+        Id = Guid.NewGuid(),
+        Name = $"Moving {role}",
+        Slug = $"moving-{role}",
+        SlotCount = 5,
+        SpecialRole = role,
+        CreatedAt = First,
+        UpdatedAt = First,
     };
 
     private static CampSeason Season(Guid campId) => new()
     {
-        Id = Guid.NewGuid(), CampId = campId, EventSettingsId = Guid.NewGuid(), Name = "Moving camp", BlurbLong = "",
-        BlurbShort = "", Languages = "", Vibes = [], Status = CampSeasonStatus.Active, CreatedAt = First, UpdatedAt = First,
+        Id = Guid.NewGuid(),
+        CampId = campId,
+        EventSettingsId = Guid.NewGuid(),
+        Name = "Moving camp",
+        BlurbLong = "",
+        BlurbShort = "",
+        Languages = "",
+        Vibes = [],
+        Status = CampSeasonStatus.Active,
+        CreatedAt = First,
+        UpdatedAt = First,
     };
 
     private static void Hold(CampsDbContext ctx, CampSeason season, CampRoleDefinition role, Guid userId, Instant at,
@@ -79,8 +93,12 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : IntegrationTe
         ctx.CampMembers.Add(member);
         ctx.CampRoleAssignments.Add(new CampRoleAssignment
         {
-            Id = Guid.NewGuid(), CampSeasonId = season.Id, CampRoleDefinitionId = role.Id, CampMemberId = member.Id,
-            AssignedAt = at, AssignedByUserId = userId,
+            Id = Guid.NewGuid(),
+            CampSeasonId = season.Id,
+            CampRoleDefinitionId = role.Id,
+            CampMemberId = member.Id,
+            AssignedAt = at,
+            AssignedByUserId = userId,
         });
     }
 

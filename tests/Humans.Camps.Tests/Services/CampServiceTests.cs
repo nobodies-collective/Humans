@@ -2312,7 +2312,10 @@ public sealed class CampServiceTests : CampsTestHarness
         CampsDb.CampSeasons.Add(next);
         CampsDb.CampMembers.Add(new CampMember
         {
-            Id = Guid.NewGuid(), CampSeasonId = next.Id, UserId = leadId, Status = CampMemberStatus.Active,
+            Id = Guid.NewGuid(),
+            CampSeasonId = next.Id,
+            UserId = leadId,
+            Status = CampMemberStatus.Active,
             RequestedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
