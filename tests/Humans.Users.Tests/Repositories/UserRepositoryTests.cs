@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using AwesomeAssertions;
 using Xunit;
 using Microsoft.AspNetCore.Identity;
@@ -163,6 +164,24 @@ public sealed class UserRepositoryTests : IDisposable
         var reloaded = await _dbContext.Users.FirstAsync(u => u.Id == user.Id);
         reloaded.ExternalSourceId.Should().BeNull();
         _dbContext.Entry(reloaded).Property("GoogleEmail").CurrentValue.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_AccountTraces_AreCleared()
+    {
+        var user = await SeedUserAsync();
+        user.ContactSource = ContactSource.MailerLite;
+        user.LastSignInAt = _clock.GetCurrentInstant();
+        user.PreferredLanguage = "es";
+        await _dbContext.SaveChangesAsync();
+
+        await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
+
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
+        reloaded.ContactSource.Should().BeNull();
+        reloaded.LastSignInAt.Should().BeNull();
+        reloaded.PreferredLanguage.Should().Be(CultureCatalog.DefaultCultureCode);
+        reloaded.CreatedAt.Should().Be(user.CreatedAt);
     }
 
     [HumansFact]

@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Tria un espai actiu. L’espai seleccionat ja no està disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Esdeveniments</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Una fila dels resultats de cerca d’esdeveniments ({0}), identificada per l’ID de l’esdeveniment. Events crea l’enllaç {1} perquè no hi ha una pàgina per esdeveniment. Qui crida el component, incloses aquesta galeria i {2}, comprova {3}; el component no comprova aquesta funció per si mateix. No mostra res si l’ID no correspon a un esdeveniment aprovat.</value>
+    <value>Una fila dels resultats de cerca d’esdeveniments ({0}), identificada per l’ID de l’esdeveniment. Events crea l’enllaç {1} perquè no hi ha una pàgina per esdeveniment. Qui crida el component, incloses aquesta galeria i {2}, comprova {3}; el component no comprova aquesta funció per si mateix. Events Admin i Admin també veuen els esdeveniments no aprovats, amb el seu estat.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>L’esdeveniment aprovat trobat.</value>

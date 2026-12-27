@@ -8,18 +8,31 @@
         <h3 class="h6">@Localizer["Users_Profile_LegalName"]</h3>
         <div class="form-text mb-3">@Localizer["Users_ProfileEdit_LegalNameHelp"]</div>
 
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <label asp-for="FirstName" class="form-label">@Localizer["Users_Profile_LegalFirstNames"]</label>
-                <input asp-for="FirstName" class="form-control" />
-                <span asp-validation-for="FirstName" class="text-danger"></span>
+        @if (Model.LegalNameLocked)
+        {
+            <p>
+                <strong class="me-2">@Model.FirstName @Model.LastName</strong>
+                <a asp-action="LegalName">@Localizer["Users_LegalName_Title"]</a>
+            </p>
+            @* Plain inputs, not asp-for: a refused save must show the stored name, not the posted one. *@
+            <input type="hidden" id="FirstName" name="FirstName" value="@Model.FirstName" />
+            <input type="hidden" id="LastName" name="LastName" value="@Model.LastName" />
+        }
+        else
+        {
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label asp-for="FirstName" class="form-label">@Localizer["Users_Profile_LegalFirstNames"]</label>
+                    <input asp-for="FirstName" class="form-control" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="LastName" class="form-label">@Localizer["Users_Profile_LegalLastNames"]</label>
+                    <input asp-for="LastName" class="form-control" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
             </div>
-            <div class="col-md-6">
-                <label asp-for="LastName" class="form-label">@Localizer["Users_Profile_LegalLastNames"]</label>
-                <input asp-for="LastName" class="form-control" />
-                <span asp-validation-for="LastName" class="text-danger"></span>
-            </div>
-        </div>
+        }
 
         <hr />
         <h3 class="h6">@Localizer["Users_Profile_EmergencyContact"]</h3>

@@ -3,7 +3,7 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `ProfileController` (own profile), `ProfileEmailsController` (email grids), `ProfileViewController` (others' profiles, picture, popovers) — all `[Route("Profile")]` | Class | `[Authorize]` (authenticated) | — |
-| `ProfileController` / `ProfileEmailsController` own-profile actions (`Index`, `Me`, `UsersMe` (`/Users/Me`), `Me/Edit`, `Me/Medical`, `SetHighContrast` (`Me/HighContrast`), `Emails`, `AddEmail`, `SetPrimary`, `SetEmailVisibility`, `DeleteEmail`, `ClearPrimary`, `Link`, `Unlink`, `UnlinkLinkedAccount`) | Action | `[Authorize]` (authenticated) | `[AllowBeforeActiveMembership]` — own-profile maintenance stays reachable before Active; `ProfileViewController` has none |
+| `ProfileController` / `ProfileEmailsController` own-profile actions (`Index`, `Me`, `UsersMe` (`/Users/Me`), `Me/Edit`, `Me/LegalName`, `Me/Medical`, `SetHighContrast` (`Me/HighContrast`), `Emails`, `AddEmail`, `SetPrimary`, `SetEmailVisibility`, `DeleteEmail`, `ClearPrimary`, `Link`, `Unlink`, `UnlinkLinkedAccount`) | Action | `[Authorize]` (authenticated) | `[AllowBeforeActiveMembership]` — own-profile maintenance stays reachable before Active; `ProfileViewController` has none |
 | `UserEmailConfirmationController` (`/Users/Emails/Confirm`, `/Users/Emails/Merge`) | Class | Authenticated | `[Authorize]`; `Confirm` (GET), `ConfirmAddress` (`Confirm` POST) and `Merge` carry `[AllowBeforeActiveMembership]`, and each requires the signed-in account to be the one the emailed token names |
 | `ProfileViewController.Picture` | Action | `AllowAnonymous` | Override |
 | `ProfileViewController.RevealMedical` (POST `{id:guid}/Medical/Reveal`) | Action | `Admin, Board` | `UsersPolicies.MedicalDataViewer` — returns the medical-conditions text as JSON and writes a `MedicalConditionsRevealed` audit entry per reveal, which is what admits Board |
@@ -20,6 +20,7 @@
 | `UsersAdminController.PurgeHuman` | Action | `Admin` | `PolicyNames.AdminOnly` (override on the class-level `UsersPolicies.Read` controller) |
 | `UsersAdminAccountMergesController` | Class | `Admin` | `PolicyNames.AdminOnly` (account-merge surface at `/Users/Admin/AccountMerges`; `Index` and `Merge` inherit) |
 | `UsersAdminErasedAddressesController` | Class | `Admin` | `PolicyNames.AdminOnly` (erased list at `/Users/Admin/ErasedAddresses`; `Index`, `Check` and `Remove` inherit) |
+| `UsersAdminLegalNamesController` | Class | `ConsentAdmin, Board, Admin` | `PolicyNames.ConsentAdminBoardOrAdmin` (`/Users/Admin/LegalNames`; every action inherits). `LegalNameService` checks the same roles again through `UsersCaller.RequireNameReviewerAsync` |
 | `ProfileAdminController` | Class | `Admin` | `PolicyNames.AdminOnly` |
 
 ## Resource-Based Authorization Handler

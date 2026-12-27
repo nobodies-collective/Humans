@@ -5,6 +5,7 @@
         <i class="fa-solid fa-campground fa-fw text-muted" aria-hidden="true"></i>
         <div class="flex-grow-1">
             <strong>@Model.Name</strong>
+            <span authorize-policy="@CampsPolicies.Manage" class="ms-1"><status-badge value="@Model.HiddenStatus" /></span>
             <div class="small text-muted">@Model.Slug</div>
         </div>
     </div>

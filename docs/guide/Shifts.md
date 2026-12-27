@@ -36,7 +36,7 @@ Shifts are team-owned. Every shift belongs to a **rota** (a named container), an
 
 The section also captures the data that makes scheduling work: your shift preferences (skills, work style, languages) and per-event profile info.
 
-![TODO: screenshot — `/Shifts` browse page showing filters and a mix of Event and Build rotas]
+![The shift browser, with its filters, department charts and rotas](img/shifts-browse.png)
 
 ## Key pages at a glance
 
@@ -64,7 +64,7 @@ Your dashboard also surfaces shift info — upcoming signups, or a guided discov
 
 > **Don't sign up across multiple departments on the same day** — it creates double-booking and someone gets shorted. **Commit to your block.** Cherry-picking single shifts and disappearing makes coordination significantly harder.
 
-![TODO: screenshot — `/Shifts/Mine` showing upcoming, pending, and past sections]
+![My Shifts, showing upcoming, pending and past shifts](img/shifts-mine.png)
 
 ## As a Coordinator
 
@@ -112,7 +112,7 @@ Admin-only controls:
 
 Only one active Event Settings exists at a time. Changes ripple through every shift date on the site.
 
-![TODO: screenshot — `/Settings#event` showing gate opening date, build/event/strike offsets, and early-entry capacity]
+![Event settings: gate opening date, build, event and strike offsets, and early-entry capacity](img/shifts-event-settings.png)
 
 ## Related sections
 

@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Wähle einen aktiven Veranstaltungsort. Der ausgewählte Veranstaltungsort ist nicht mehr verfügbar.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Veranstaltungen</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Eine Ergebniszeile der Veranstaltungssuche ({0}), anhand der Veranstaltungs-ID. Events erstellt den Link {1}, da es keine Seite für einzelne Veranstaltungen gibt. Aufrufer, einschließlich dieser Galerie und {2}, prüfen {3}; die Komponente prüft die Funktion nicht selbst. Bei einer ID ohne genehmigte Veranstaltung wird nichts angezeigt.</value>
+    <value>Eine Ergebniszeile der Veranstaltungssuche ({0}), anhand der Veranstaltungs-ID. Events erstellt den Link {1}, da es keine Seite für einzelne Veranstaltungen gibt. Aufrufer, einschließlich dieser Galerie und {2}, prüfen {3}; die Komponente prüft die Funktion nicht selbst. Events Admin und Admin sehen auch nicht genehmigte Veranstaltungen mit ihrem Status.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>Die gefundene genehmigte Veranstaltung.</value>
