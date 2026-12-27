@@ -412,12 +412,6 @@
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve">
     <value>Lid toevoegen</value>
   </data>
-  <data name="Teams_TeamAdmin_SearchHumans" xml:space="preserve">
-    <value>Humans zoeken</value>
-  </data>
-  <data name="Teams_TeamAdmin_SearchPlaceholder" xml:space="preserve">
-    <value>Typ een naam of e-mailadres...</value>
-  </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
     <value>Lid toegevoegd.</value>
   </data>
