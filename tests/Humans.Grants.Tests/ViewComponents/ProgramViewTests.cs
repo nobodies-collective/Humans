@@ -3,6 +3,7 @@ using System.Net;
 using System.Resources;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using Humans.Base;
 using Humans.Base.Extensions;
@@ -105,6 +106,31 @@ public sealed class ProgramViewTests
         var parts = html.Split("class=\"modal fade record-dialog\"");
         parts.Select(part => Regex.Count(part, "<form\\b", RegexOptions.NonBacktracking)).Should().Equal(canManage ? [0, 2, 0] : [0, 0, 0]);
         parts[2].Should().Contain("Moved &lt;away&gt;");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("Form")]
+    [Xunit.InlineData("Program")]
+    public async Task Labels_EachPage_NameTheirField(string view)
+    {
+        using var culture = new CultureScope("en");
+        var program = new ProgramInfo(Guid.NewGuid(), "Program", "Entitlement", null, Guid.NewGuid(), "Event", new LocalDate(2027, 7, 1),
+            GrantIssuer.Managers, null, null, GrantProgramStatus.Open, [], []);
+        object model = view is "Form" ? ProgramFormViewModel.From(program) : new AdminProgramViewModel
+        {
+            Program = program,
+            Today = new LocalDate(2027, 3, 1),
+            CanAdminister = true,
+            CanManage = true,
+        };
+
+        var html = await RenderAsync(view, model, Substitute.For<IUserService>());
+
+        // An aria-label beats a <label> for screen readers, so a labelled field must not have one.
+        var page = await new HtmlParser().ParseDocumentAsync(html);
+        page.QuerySelectorAll("label[for]")
+            .Where(label => page.GetElementById(label.GetAttribute("for")!) is not { } field || field.HasAttribute("aria-label"))
+            .Select(label => label.TextContent.Trim()).Should().BeEmpty();
     }
 
     private static async Task<string> RenderAsync(string page, object model, IUserService users)

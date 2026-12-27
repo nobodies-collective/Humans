@@ -43,7 +43,7 @@ None.
 ## Architecture
 
 **Owning services:** `DevPersonaSeeder`, `DevelopmentCampRoleSeeder`, `ContactScrubber`
-**Owned tables:** `demo_ledger`, outside Production only; nothing uses it and it will be dropped
+**Owned tables:** none
 **Caching:** none
 
 | Route | Shows or does |
@@ -69,7 +69,6 @@ What the code does on purpose, and a change could easily break:
 
 ## Reference
 
-- [Data model](data-model.md): the table that is left
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which sections it uses, and for what
 - [Seed data](../../../../docs/seed-data.md): what fills a database, and when

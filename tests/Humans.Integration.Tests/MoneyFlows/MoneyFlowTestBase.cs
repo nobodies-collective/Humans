@@ -109,7 +109,7 @@ public abstract partial class MoneyFlowTestBase(HumansTestDatabase database) : I
         await PostOkAsync(Treasurer, $"/Expenses/{id}/Approve");
         await App.RunJobAsync<HoldedExpenseOutboxJob>();
         await App.RunJobAsync<HoldedSyncJob>();
-        return (await ReportAsync(id)).HoldedSupplierAccountNum!.Value;
+        return (await App.AsSystemAsync(sp => sp.GetRequiredService<IFinanceService>().GetCreditorContactByUserAsync(member.Id)))!.SupplierAccountNum!.Value;
     }
 
     private protected Task<HttpResponseMessage> PostPayoutAsync(params (int Account, decimal Amount)[] transfers) =>

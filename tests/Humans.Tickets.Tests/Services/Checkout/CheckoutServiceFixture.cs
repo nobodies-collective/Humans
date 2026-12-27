@@ -26,53 +26,53 @@ namespace Humans.Tickets.Tests.Services.Checkout;
 public abstract class CheckoutServiceFixture
 {
     private protected FakeCurrentUserContext Caller { get; } = new();
-    private protected readonly ISystemRoleService _callerRoles = Substitute.For<ISystemRoleService>();
+    private protected readonly ISystemRoleService CallerRoles = Substitute.For<ISystemRoleService>();
 
     private protected static readonly Instant Now = Instant.FromUtc(2027, 1, 10, 12, 0);
     private protected static readonly Guid LowIncomeProgram = Guid.NewGuid();
     private protected static readonly Guid DiscountProgram = Guid.NewGuid();
 
-    private protected readonly FakeCheckoutRepository _repo = new();
-    private protected readonly ITicketingPlatform _platform = Substitute.For<ITicketingPlatform>();
-    private protected readonly IGrantService _grants = Substitute.For<IGrantService>();
-    private protected readonly ISettingsService _settings = Substitute.For<ISettingsService>();
-    private protected readonly IUserService _users = Substitute.For<IUserService>();
-    private protected readonly IAccountProvisioningService _provisioning = Substitute.For<IAccountProvisioningService>();
-    private protected readonly IUserEmailService _userEmails = Substitute.For<IUserEmailService>();
-    private protected readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
-    private protected readonly ICommunicationPreferenceService _preferenceReads = Substitute.For<ICommunicationPreferenceService>();
-    private protected readonly ICommunicationPreferenceWrite _preferences = Substitute.For<ICommunicationPreferenceWrite>();
-    private protected readonly IEmailService _email = Substitute.For<IEmailService>();
-    private protected readonly ITicketDelivery _delivery = Substitute.For<ITicketDelivery>();
-    private protected readonly Humans.Gate.Contracts.IGateAdmissions _gate = Substitute.For<Humans.Gate.Contracts.IGateAdmissions>();
-    private protected readonly ITicketRulesSource _rules = Substitute.For<ITicketRulesSource>();
-    private protected readonly HashSet<string> _admitted = new(StringComparer.Ordinal);
-    private protected readonly FakeClock _clock = new(Now);
-    private protected readonly ITicketManagement _holdingsInner = Substitute.For<ITicketManagement>();
-    private protected readonly CachingTicketQueryService _holdings;
-    private protected readonly Guid _otherBuyerId = Guid.NewGuid();
-    private protected int _sessions;
-    private protected readonly Guid _buyerId = Guid.NewGuid();
-    private protected readonly EventSettingsInfo _event;
-    private protected readonly TicketingSettings _ticketing;
-    private protected readonly TicketCheckoutService _service;
-    private protected readonly EventParticipationService _participations;
-    private protected readonly EventParticipationRepository _participationRepo;
+    private protected readonly FakeCheckoutRepository Repo = new();
+    private protected readonly ITicketingPlatform Platform = Substitute.For<ITicketingPlatform>();
+    private protected readonly IGrantService Grants = Substitute.For<IGrantService>();
+    private protected readonly ISettingsService Settings = Substitute.For<ISettingsService>();
+    private protected readonly IUserService Users = Substitute.For<IUserService>();
+    private protected readonly IAccountProvisioningService Provisioning = Substitute.For<IAccountProvisioningService>();
+    private protected readonly IUserEmailService UserEmails = Substitute.For<IUserEmailService>();
+    private protected readonly IAuditLogService Audit = Substitute.For<IAuditLogService>();
+    private protected readonly ICommunicationPreferenceService PreferenceReads = Substitute.For<ICommunicationPreferenceService>();
+    private protected readonly ICommunicationPreferenceWrite Preferences = Substitute.For<ICommunicationPreferenceWrite>();
+    private protected readonly IEmailService Email = Substitute.For<IEmailService>();
+    private protected readonly ITicketDelivery Delivery = Substitute.For<ITicketDelivery>();
+    private protected readonly Humans.Gate.Contracts.IGateAdmissions Gate = Substitute.For<Humans.Gate.Contracts.IGateAdmissions>();
+    private protected readonly ITicketRulesSource Rules = Substitute.For<ITicketRulesSource>();
+    private protected readonly HashSet<string> Admitted = new(StringComparer.Ordinal);
+    private protected readonly FakeClock Clock = new(Now);
+    private protected readonly ITicketManagement HoldingsInner = Substitute.For<ITicketManagement>();
+    private protected readonly CachingTicketQueryService Holdings;
+    private protected readonly Guid OtherBuyerId = Guid.NewGuid();
+    private protected int Sessions;
+    private protected readonly Guid BuyerId = Guid.NewGuid();
+    private protected readonly EventSettingsInfo Event;
+    private protected readonly TicketingSettings Ticketing;
+    private protected readonly TicketCheckoutService Service;
+    private protected readonly EventParticipationService Participations;
+    private protected readonly EventParticipationRepository ParticipationRepo;
     /// <summary>What <see cref="IUserService.GetUserInfosAsync"/> resolves: merged-away and erased ids.</summary>
-    private protected readonly Dictionary<Guid, UserInfo> _resolved = [];
+    private protected readonly Dictionary<Guid, UserInfo> Resolved = [];
 
     protected CheckoutServiceFixture()
     {
-        _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
-        _event = new EventSettingsInfo(Guid.NewGuid(), "Nowhere 2027", 2027, "Europe/Madrid", new LocalDate(2027, 6, 1),
+        CallerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        Event = new EventSettingsInfo(Guid.NewGuid(), "Nowhere 2027", 2027, "Europe/Madrid", new LocalDate(2027, 6, 1),
             -7, 5, 8, new Dictionary<int, int>(), null, null);
-        _settings.GetActiveEventSettings().Returns(_event);
-        _settings.GetEventSettingsByIdAsync(_event.Id, Arg.Any<CancellationToken>()).Returns(_event);
+        Settings.GetActiveEventSettings().Returns(Event);
+        Settings.GetEventSettingsByIdAsync(Event.Id, Arg.Any<CancellationToken>()).Returns(Event);
 
-        _ticketing = new TicketingSettings
+        Ticketing = new TicketingSettings
         {
             Id = Guid.NewGuid(),
-            EventSettingsId = _event.Id,
+            EventSettingsId = Event.Id,
             PlatformKey = "test",
             Mode = TicketSalesMode.Open,
             Capacity = 3000,
@@ -90,69 +90,69 @@ public abstract class CheckoutServiceFixture
                 new TicketPriceRule { GrantProgramId = DiscountProgram, Kind = TicketPriceRuleKind.Discount, AmountMinor = 5000, Label = "Discount" },
             ],
         };
-        _repo.Settings.Add(_ticketing);
+        Repo.Settings.Add(Ticketing);
 
-        _platform.Key.Returns("test");
-        _platform.IsConfigured.Returns(true);
-        _platform.CreateOrderAsync(Arg.Any<PlatformOrderRequest>(), Arg.Any<CancellationToken>())
+        Platform.Key.Returns("test");
+        Platform.IsConfigured.Returns(true);
+        Platform.CreateOrderAsync(Arg.Any<PlatformOrderRequest>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
-                var id = $"cs_{++_sessions}";
+                var id = $"cs_{++Sessions}";
                 return new PlatformOrderSession(id, new Uri($"https://pay.example/{id}"));
             });
-        _platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
+        Platform.RefundAsync(Arg.Any<RefundRequest>(), Arg.Any<CancellationToken>())
             .Returns(new RefundResult(RefundState.Succeeded, "re_1", null));
-        _grants.GetActiveGrantsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        _userEmails.FindByAddressAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        Grants.GetActiveGrantsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        UserEmails.FindByAddressAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns([]);
 
-        var buyer = new User { Id = _buyerId, BurnerName = "Sparky", FirstName = "Ana", LastName = "García" };
-        _users.GetUserInfoAsync(_buyerId, Arg.Any<CancellationToken>())
+        var buyer = new User { Id = BuyerId, BurnerName = "Sparky", FirstName = "Ana", LastName = "García" };
+        Users.GetUserInfoAsync(BuyerId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(buyer, [], [], UserFixtures.Profile()).WithEmail("ana@example.com"));
-        var other = new User { Id = _otherBuyerId, BurnerName = "Moth", FirstName = "Bo", LastName = "Smith" };
-        _users.GetUserInfoAsync(_otherBuyerId, Arg.Any<CancellationToken>())
+        var other = new User { Id = OtherBuyerId, BurnerName = "Moth", FirstName = "Bo", LastName = "Smith" };
+        Users.GetUserInfoAsync(OtherBuyerId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(other, [], [], UserFixtures.Profile()).WithEmail("bo@example.com"));
         var localizer = Substitute.For<IStringLocalizer<TicketsResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(ci => new LocalizedString(ci.Arg<string>(), ci.Arg<string>()));
         localizer["Tickets_Resale_Email_Invite_Body"].Returns(new LocalizedString("body", "{2}"));
         var emails = new TicketsEmails(Options.Create(new EmailSettings()), localizer, NullLogger<TicketsEmails>.Instance);
 
-        _gate.GetAdmittedAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns(ci => ci.Arg<IReadOnlyCollection<string>>().Where(_admitted.Contains).ToHashSet(StringComparer.Ordinal));
+        Gate.GetAdmittedAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(ci => ci.Arg<IReadOnlyCollection<string>>().Where(Admitted.Contains).ToHashSet(StringComparer.Ordinal));
         var services = new ServiceCollection();
-        services.AddKeyedScoped(CachingTicketQueryService.InnerServiceKey, (_, _) => _holdingsInner);
-        _holdingsInner.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
-        _holdings = new CachingTicketQueryService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
-            _clock, NullLogger<CachingTicketQueryService>.Instance);
-        _settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([_event]);
-        _participationRepo = new EventParticipationRepository(
+        services.AddKeyedScoped(CachingTicketQueryService.InnerServiceKey, (_, _) => HoldingsInner);
+        HoldingsInner.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(30);
+        Holdings = new CachingTicketQueryService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            Clock, NullLogger<CachingTicketQueryService>.Instance);
+        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([Event]);
+        ParticipationRepo = new EventParticipationRepository(
             new TestDbContextFactory<TicketsDbContext>(TestDbOptions.InMemory<TicketsDbContext>()));
         var participationReads = Substitute.For<ITicketService>();
         participationReads.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => ReadParticipationsAsync());
-        _participations = new EventParticipationService(_participationRepo, participationReads, _settings, _audit, _clock,
+        Participations = new EventParticipationService(ParticipationRepo, participationReads, Settings, Audit, Clock,
             NullLogger<EventParticipationService>.Instance);
-        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+        Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(ci => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(ci.Arg<IEnumerable<Guid>>().Distinct()
-                .Where(_resolved.ContainsKey).ToDictionary(id => id, id => _resolved[id])));
-        var participation = new TicketHolderParticipation(_repo, _users,
-            _participations, participationReads, NullLogger<TicketHolderParticipation>.Instance);
-        _service = new TicketCheckoutService(_repo, [_platform], _grants, _settings, _users, _provisioning, _userEmails,
-            _preferenceReads, _preferences, _email, emails, [_delivery], _gate, _rules, localizer, _audit,
-            _clock, _holdings, participation, TestTicketsCaller.Create(Caller, _callerRoles), NullLogger<TicketCheckoutService>.Instance);
+                .Where(Resolved.ContainsKey).ToDictionary(id => id, id => Resolved[id])));
+        var participation = new TicketHolderParticipation(Repo, Users,
+            Participations, participationReads, NullLogger<TicketHolderParticipation>.Instance);
+        Service = new TicketCheckoutService(Repo, [Platform], Grants, Settings, Users, Provisioning, UserEmails,
+            PreferenceReads, Preferences, Email, emails, [Delivery], Gate, Rules, localizer, Audit,
+            Clock, Holdings, participation, TestTicketsCaller.Create(Caller, CallerRoles), NullLogger<TicketCheckoutService>.Instance);
     }
 
     private async Task<IReadOnlyList<EventParticipationInfo>> ReadParticipationsAsync() =>
-        [.. (await _participationRepo.GetAllAsync())
+        [.. (await ParticipationRepo.GetAllAsync())
             .Where(p => p.Status is not null)
             .Select(p => new EventParticipationInfo(p.UserId, p.EventSettingsId, p.Status!.Value, p.Source, p.DeclaredAt, p.CheckedInAt))];
 
     /// <summary>The member's participation in the fixture's event, null when there is none.</summary>
     private protected async Task<EventParticipationInfo?> ParticipationOfAsync(Guid userId) =>
-        (await ReadParticipationsAsync()).SingleOrDefault(p => p.UserId == userId && p.EventSettingsId == _event.Id);
+        (await ReadParticipationsAsync()).SingleOrDefault(p => p.UserId == userId && p.EventSettingsId == Event.Id);
 
     private protected StartCheckout Buy(
         bool forSelf = true, long? vip = null, long donation = 0, Guid? settingsId = null, string?[]? others = null) =>
-        new(settingsId ?? _ticketing.Id, forSelf, vip, donation, null,
+        new(settingsId ?? Ticketing.Id, forSelf, vip, donation, null,
             new Uri("https://humans.example/Tickets/Buy/Order/"), "es-ES")
         { OtherEmails = others ?? [] };
 
@@ -161,8 +161,8 @@ public abstract class CheckoutServiceFixture
     {
         var user = new User { Id = Guid.NewGuid(), BurnerName = first, FirstName = first, LastName = last };
         shape?.Invoke(user);
-        _users.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(user, [], [], UserFixtures.Profile()).WithEmail(email));
-        _userEmails.FindByAddressAsync(Arg.Is<string>(e => string.Equals(e, email, StringComparison.OrdinalIgnoreCase)), true, true,
+        Users.GetUserInfoAsync(user.Id, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(user, [], [], UserFixtures.Profile()).WithEmail(email));
+        UserEmails.FindByAddressAsync(Arg.Is<string>(e => string.Equals(e, email, StringComparison.OrdinalIgnoreCase)), true, true,
             Arg.Any<CancellationToken>()).Returns([Row(user.Id, verified: true)]);
         return user.Id;
     }
@@ -172,36 +172,36 @@ public abstract class CheckoutServiceFixture
 
     private protected async Task PayAsync(string session, Instant? paidAt = null)
     {
-        _platform.GetStatusAsync(session, Arg.Any<CancellationToken>())
+        Platform.GetStatusAsync(session, Arg.Any<CancellationToken>())
             .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 100, "card", paidAt ?? Now));
-        await _service.PlatformOrderChangedAsync("test", session);
+        await Service.PlatformOrderChangedAsync("test", session);
     }
 
     private protected async Task<TicketCheckoutOrder> BuyPaidOrderAsync(StartCheckout command, Guid userId)
     {
-        var result = await _service.StartCheckoutAsync(command, userId);
+        var result = await Service.StartCheckoutAsync(command, userId);
         result.Refusal.Should().BeNull();
-        var order = _repo.Orders.Single(o => o.Id == result.OrderId);
-        _platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
-            .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", _clock.GetCurrentInstant()));
-        await _service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
+        var order = Repo.Orders.Single(o => o.Id == result.OrderId);
+        Platform.GetStatusAsync(order.PlatformOrderId!, Arg.Any<CancellationToken>())
+            .Returns(new PlatformOrderStatus(PlatformOrderState.Paid, 0, "card", Clock.GetCurrentInstant()));
+        await Service.PlatformOrderChangedAsync("test", order.PlatformOrderId!);
         return order;
     }
 
     private protected async Task<TicketCheckoutTicket> OfferedTicketAsync(StartCheckout? command = null)
     {
-        var order = await BuyPaidOrderAsync(command ?? Buy(), _buyerId);
-        var adult = _repo.Tickets.Single(t => t.OrderId == order.Id && t.Kind == TicketHolderKind.Adult);
-        (await _service.OfferForResaleAsync(adult.Id, _buyerId)).Refusal.Should().BeNull();
-        _ticketing.Mode = TicketSalesMode.ResaleOnly;
+        var order = await BuyPaidOrderAsync(command ?? Buy(), BuyerId);
+        var adult = Repo.Tickets.Single(t => t.OrderId == order.Id && t.Kind == TicketHolderKind.Adult);
+        (await Service.OfferForResaleAsync(adult.Id, BuyerId)).Refusal.Should().BeNull();
+        Ticketing.Mode = TicketSalesMode.ResaleOnly;
         return adult;
     }
 
     /// <summary>The evening batch, run once the new buyer's order has held long enough.</summary>
     private protected async Task<ResaleRefundBatch> RefundBatchAsync()
     {
-        _clock.Advance(Duration.FromHours(12));
-        return await _service.RunResaleRefundBatchAsync();
+        Clock.Advance(Duration.FromHours(12));
+        return await Service.RunResaleRefundBatchAsync();
     }
 
     private protected static TicketRulesRead RulesAt(string version) =>
@@ -209,20 +209,20 @@ public abstract class CheckoutServiceFixture
 
     private protected async Task SaveResaleOffAsync()
     {
-        var save = new TicketingSettingsSave(_ticketing.Id, _event.Id, "test", null, TicketSalesMode.Open, null, 3000, 0.10m,
-            _ticketing.Waves, [], [])
+        var save = new TicketingSettingsSave(Ticketing.Id, Event.Id, "test", null, TicketSalesMode.Open, null, 3000, 0.10m,
+            Ticketing.Waves, [], [])
         {
             Switches = new TicketingSwitches { Resale = ResaleScheme.Off },
         };
-        (await _service.As(Caller, _buyerId).SaveTicketingSettingsAsync(save)).Refusal.Should().BeNull();
+        (await Service.As(Caller, BuyerId).SaveTicketingSettingsAsync(save)).Refusal.Should().BeNull();
     }
 
-    private protected readonly Guid _adminId = Guid.NewGuid();
+    private protected readonly Guid AdminId = Guid.NewGuid();
 
     private protected async Task<TicketCheckoutTicket> PaidAdultAsync()
     {
-        var order = await BuyPaidOrderAsync(Buy(), _buyerId);
-        return _repo.Tickets.Single(t => t.OrderId == order.Id && t.Kind == TicketHolderKind.Adult);
+        var order = await BuyPaidOrderAsync(Buy(), BuyerId);
+        return Repo.Tickets.Single(t => t.OrderId == order.Id && t.Kind == TicketHolderKind.Adult);
     }
 
     public enum OrderRead { Buyer, Holder, Admin }
@@ -230,9 +230,9 @@ public abstract class CheckoutServiceFixture
     private protected async Task ReadOrderAsync(TicketCheckoutOrder order, OrderRead reader, CancellationToken ct)
     {
         if (reader == OrderRead.Admin)
-            await _service.RefreshOrderAsync(order.Id, ct);
+            await Service.RefreshOrderAsync(order.Id, ct);
         else
-            await _service.As(Caller, reader == OrderRead.Buyer ? order.BuyerUserId
+            await Service.As(Caller, reader == OrderRead.Buyer ? order.BuyerUserId
                 : order.Lines.First(l => l.HolderUserId is not null && l.HolderUserId != order.BuyerUserId).HolderUserId!.Value).GetBuyOrderAsync(order.Id, ct);
     }
 
@@ -243,7 +243,7 @@ public abstract class CheckoutServiceFixture
         var ticket = new TicketCheckoutTicket
         {
             Id = Guid.NewGuid(),
-            TicketingSettingsId = _ticketing.Id,
+            TicketingSettingsId = Ticketing.Id,
             OrderId = Guid.NewGuid(),
             Kind = kind,
             ParentTicketId = parent,
@@ -254,7 +254,7 @@ public abstract class CheckoutServiceFixture
             ClassLabel = classLabel,
             State = state,
         };
-        _repo.Tickets.Add(ticket);
+        Repo.Tickets.Add(ticket);
         return ticket;
     }
 

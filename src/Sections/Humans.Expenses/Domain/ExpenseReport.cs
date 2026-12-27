@@ -35,10 +35,6 @@ internal sealed class ExpenseReport
     /// <summary>Legacy single-doc pushes only; never set again. New pushes write
     /// <see cref="ExpenseLine.HoldedDocId"/>.</summary>
     public string? HoldedDocId { get; set; }
-    /// <summary>Set on first push.</summary>
-    public string? HoldedContactId { get; set; }
-    /// <summary>supplierRecord.num, cached at push time.</summary>
-    public int? HoldedSupplierAccountNum { get; set; }
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
 

@@ -352,7 +352,7 @@
     <value>Profilo</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Un profilo membro su Humans.</value>
+    <value>Un profilo su Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Passaggi</value>
@@ -364,7 +364,7 @@
     <value>Cerca</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Trova membri, team e altro.</value>
+    <value>Trova humans, team e altro.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Impostazioni</value>
@@ -613,9 +613,6 @@
   </data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>Non ne vediamo nessuno collegato al tuo account.</value>
-  </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Prendi il tuo biglietto</value>
   </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>Comprato con un'altra email?</value>
@@ -1156,9 +1153,6 @@
     <value>Se non sei soddisfatto della nostra risposta, hai il diritto di presentare un reclamo all'Agenzia Spagnola per la Protezione dei Dati (AEPD) a {0}.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>N/D</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>Non siamo riusciti a collegare questo account Google. Se l'account, o il suo indirizzo, appartiene già a un altro tuo account, aggiungi quell'indirizzo da "Aggiungi email" e segui il link che ti inviamo per unire i due.</value>
   </data>
@@ -1441,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limiti noti</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Controlliamo le pagine con uno strumento automatico e da tastiera, ma non le abbiamo ancora provate con lettori di schermo come NVDA o VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>Le mappe della pianificazione della città sono visive e non si possono usare del tutto da tastiera o con un lettore di schermo. Scrivici e ti aiuteremo con tutto ciò che ti serve.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>I contenuti aggiunti dai membri, come immagini e descrizioni degli eventi, potrebbero non avere sempre alternative testuali.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>I contenuti aggiunti dagli humans, come immagini e descrizioni degli eventi, potrebbero non avere sempre alternative testuali.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Alcuni passaggi avvengono su altri servizi che non controlliamo, come l'accesso con Google, i pagamenti e i negozi di biglietti.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Segnalazioni</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Se qualcosa su Humans ti ostacola, faccelo sapere:</value></data>

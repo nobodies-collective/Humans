@@ -352,7 +352,7 @@
     <value>Profiel</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Een ledenprofiel op Humans.</value>
+    <value>Een profiel op Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Carpoolen</value>
@@ -364,7 +364,7 @@
     <value>Zoeken</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Vind leden, teams en meer.</value>
+    <value>Vind humans, teams en meer.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Instellingen</value>
@@ -613,9 +613,6 @@
   </data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>We zien geen ticket dat aan je account is gekoppeld.</value>
-  </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Haal je ticket</value>
   </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>Met een ander e-mailadres gekocht?</value>
@@ -1156,9 +1153,6 @@
     <value>Als je niet tevreden bent met ons antwoord, heb je het recht een klacht in te dienen bij de Spaanse gegevensbeschermingsautoriteit (AEPD) via {0}.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>N.v.t.</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>We konden dit Google-account niet koppelen. Als het account, of het adres ervan, al bij een ander account van jou hoort, voeg dat adres dan toe via "E-mail toevoegen" en volg de link die we sturen om de twee samen te voegen.</value>
   </data>
@@ -1441,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekende beperkingen</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We controleren pagina's met een automatisch hulpmiddel en met het toetsenbord, maar we hebben ze nog niet getest met schermlezers zoals NVDA of VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>De stadsplanningskaarten zijn visueel en zijn niet volledig te gebruiken met een toetsenbord of schermlezer. Neem contact op en we helpen je met alles wat je eruit nodig hebt.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhoud die leden toevoegen, zoals afbeeldingen en beschrijvingen van evenementen, heeft niet altijd een tekstalternatief.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhoud die humans toevoegen, zoals afbeeldingen en beschrijvingen van evenementen, heeft niet altijd een tekstalternatief.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Sommige stappen gebeuren bij andere diensten die we niet beheren, zoals inloggen met Google, betalingen en ticketwinkels.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Als iets op Humans je in de weg zit, laat het ons weten:</value></data>

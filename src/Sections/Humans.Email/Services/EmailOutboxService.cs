@@ -61,7 +61,7 @@ internal sealed class EmailOutboxService(
     /// Email sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
     /// system and anonymous callers.
     /// </summary>
-    private Guid RequireSignedInCaller() => caller.RequireUserId();
+    private void RequireSignedInCaller() => caller.RequireUserId();
 
     public async Task<EmailOutboxStats> GetOutboxStatsAsync(
         int recentMessageCount = 50, CancellationToken cancellationToken = default)

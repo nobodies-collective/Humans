@@ -51,8 +51,6 @@
         .Column("Status", r => r.Status, o => o.Css("text-nowrap"))
         .Column("Subject", r => r.Note)
         .Column("Approved", r => r.ApprovedAt?.InZone(orgZone).Date.ToInvariantDate(), o => o.Css("text-nowrap"))
-        .Column("Booked to", r => r.HoldedSupplierAccountNum?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "not booked",
-            o => o.Css("text-nowrap"))
         .Column("Holded documents", r => r.HoldedDocIds.Count, o => o.Number().End())
         .Template("Payable", payableCell, o => o.End(), sortBy: r => r.Payable)
         .Css("align-middle")

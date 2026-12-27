@@ -57,7 +57,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Actuals**: what was really spent per budget category, taken from purchase documents because budgets include VAT and the ledger does not.
 - **Managed account**: an expense account made for something outside the budget, such as a workgroup.
 - **Creditor account**: the account in Holded (40000000 to 41999999) that shows what we owe one member or supplier.
-- **Creditor link**: which member a Holded contact, and so its creditor account, belongs to.
+- **Creditor link**: which creditor account a member is.
 - **Payout file**: a SEPA file the treasurer uploads to the bank, with one **transfer** per member. Making it settles nothing.
 - **Booking**: recording in Holded that a bank line paid a transfer. Only then does the balance change.
 - **Payment details**: the IBAN a member gave us to be paid on.
@@ -79,11 +79,10 @@ None.
 
 What the code does on purpose, and a change could easily break:
 
-- **Never update a Holded contact directly.** Holded replaces the whole contact and creates a second creditor account. Only the nightly link check does it, by reading and merging first.
+- **Never update a Holded contact directly.** Holded replaces the whole contact and creates a second creditor account. Only the name and IBAN update does it, by reading the whole contact and writing it back.
 - **Never edit a Holded purchase.** Holded posts it a second time.
 - **Finance writes to Holded's books only to book a payout or a Pleo entry**, never to move debts between accounts.
-- **Creditor accounts are found through the Holded contact, never the stored number**, so two members on one contact show up as a clash.
-- **The database allows two members on one creditor account.** A unique index would make an expense push fail halfway when Holded itself assigns the clash; the service checks instead.
+- **The account number is the link, not the contact id.** It is what people see in Holded, in the ledger and on the bank line. The saved `HoldedContactId` only names a new member's contact until Holded gives it a number.
 - **Holded gives every supplier a creditor account**, so reads keep to the creditor range or ordinary vendors could be linked to a member.
 - **Holded does not say which receipts a purchase has**, so our own upload record is the only one.
 - **Holded trims spaces in descriptions**, so matching normalizes both sides.

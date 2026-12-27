@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Selecteer tags die passen bij het soort werk dat je leuk vindt. Bijpassende diensten worden gemarkeerd met een ster.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Accountverwijderingen in afwachting</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>Beheerders</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>{0} aan je account toevoegen?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Dit adres bevestigen</value></data>

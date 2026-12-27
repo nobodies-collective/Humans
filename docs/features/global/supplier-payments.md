@@ -152,9 +152,9 @@ If no debit was matched within 90 days, Finance can link the actual bank line ma
 
 ## What the budget shows
 
-[Budget](../../../src/Sections/Humans.Budget/Docs/CONTEXT.md) keeps **Available = Allocated − Planned**. A **commitment** here is approved cost still outside Actual. Show **Remaining after commitments = Allocated − Actual − commitments** in Finance and authorized budget detail. Cash is informational. Never subtract planned lines or paid cash again.
+[Budget](../../../src/Sections/Humans.Budget/Docs/CONTEXT.md) keeps **Available = Budget − Planned**. A **commitment** here is approved cost still outside Actual. Show **Remaining after commitments = Budget − Actual − commitments** in Finance and authorized budget detail. Cash is informational. Never subtract planned lines or paid cash again.
 
-| Toilets · €65,000 allocated | Actual | Commitment | Paid | Remaining after commitments |
+| Toilets · €65,000 budget | Actual | Commitment | Paid | Remaining after commitments |
 |---|---:|---:|---:|---:|
 | Approved in April | €0 | €50,000 | €0 | €15,000 |
 | Bank debit confirmed | €0 | €50,000 | €50,000 | €15,000 |
