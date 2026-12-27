@@ -9,6 +9,9 @@ internal sealed class FakeRoles(IClock clock) : IRoleService, IRoleWrite
 {
     private readonly List<(Owner Owner, string Name, RoleHolder Holder)> _held = [];
 
+    /// <summary>What the next lead write throws.</summary>
+    public Exception? Failure { get; set; }
+
     public Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RoleInfo>>(
         [
@@ -20,6 +23,7 @@ internal sealed class FakeRoles(IClock clock) : IRoleService, IRoleWrite
     public Task<bool> AddCoordinatorAsync(
         Owner owner, string ownerName, string roleName, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
+        if (Failure is not null) throw Failure;
         if (_held.Exists(h => h.Owner == owner && h.Holder.UserId == userId)) return Task.FromResult(false);
         var holder = new RoleHolder(userId, _held.Count)
         {

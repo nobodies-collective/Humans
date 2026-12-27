@@ -206,10 +206,6 @@ internal sealed class CampService(
     {
         // Called from AccountMergeService.MergeAsync's ordered fan-out; must stay idempotent.
         await _repo.ReassignMembershipsToUserAsync(sourceUserId, targetUserId, ct);
-
-        // Lead moves change Barrio Leads team membership for both users.
-        await _systemTeamSync.SyncMembershipForUserAsync(sourceUserId, SystemTeamType.BarrioLeads, ct);
-        await _systemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.BarrioLeads, ct);
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
@@ -1338,8 +1334,9 @@ internal sealed class CampService(
             })];
         }
 
+        // Lead first: a failure then leaves a lead of no camp, which nothing shows, instead of a camp without a lead.
+        await campLeads.AddAsync(camp.Id, name, createdByUserId, createdByUserId, cancellationToken);
         await _repo.CreateCampAsync(camp, season, member, historicalNameEntities, cancellationToken);
-        await campLeads.AddAsync(camp.Id, name, createdByUserId, createdByUserId, CancellationToken.None);
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampCreated, nameof(Camp), camp.Id,

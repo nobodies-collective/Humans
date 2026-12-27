@@ -358,6 +358,20 @@ public sealed class CampServiceTests : CampsTestHarness
         (await LeadIdsAsync(camp.Id)).Should().Equal(userId);
     }
 
+    [HumansFact]
+    public async Task CreateCampAsync_LeadSaveFails_CreatesNoCamp()
+    {
+        await SeedSettingsAsync();
+        Roles.Failure = new InvalidOperationException("Role save failed");
+
+        Func<Task> create = () => _service.As(Caller, Guid.NewGuid()).CreateCampAsync("Camp Funhouse", "camp@fun.com",
+            "+34612345678", null, null, isSwissCamp: false, timesAtNowhere: 0,
+            MakeSeasonData(), historicalNames: null, eventSettingsId: Event2026.Id);
+
+        await create.Should().ThrowAsync<InvalidOperationException>().WithMessage("Role save failed");
+        (await CampsDb.Camps.AnyAsync()).Should().BeFalse();
+    }
+
     [HumansTheory]
     [InlineData("🔥🔥")]
     [InlineData("日本のキャンプ")]
