@@ -45,13 +45,18 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
 
     Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default);
 
+    Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default);
+
     Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>
 internal sealed record OwnerView(
-    Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId, bool IsListed = true)
+    Owner Owner, string Key, string Name, string Url, bool IsHidden, bool IsActive, Guid? ParentId)
 {
+    /// <summary>Whether <c>/Roles</c> and its admin list show it: teams only.</summary>
+    public bool IsListed => string.Equals(Owner.Kind, "Team", StringComparison.Ordinal);
+
     /// <summary>The MCP tools name an owner by its kind plus its link key or id.</summary>
     public bool Matches(string kind, string keyOrId) =>
         string.Equals(Owner.Kind, kind, StringComparison.OrdinalIgnoreCase)

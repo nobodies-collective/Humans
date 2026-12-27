@@ -79,7 +79,7 @@ public abstract class CampsTestHarness : IDisposable
     }
 
     private protected Task LeadAsync(Guid campId, Guid userId) =>
-        Roles.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], name: CampSystemRoles.CampLeadName);
+        Roles.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId]);
 
     private protected async Task<IReadOnlyList<Guid>> LeadIdsAsync(Guid campId) =>
         [.. (await LeadsOver(new CampRepository(CampsDbFactory)).ListAsync()).Where(l => l.CampId == campId).Select(l => l.UserId)];

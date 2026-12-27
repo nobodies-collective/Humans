@@ -17,8 +17,6 @@ public interface IRoleWrite : IApplicationService
 
     Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
 
-    Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default);
-
     /// <summary>Puts the person in the lowest open slot, after the owner's section has made them a member.</summary>
     Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 }

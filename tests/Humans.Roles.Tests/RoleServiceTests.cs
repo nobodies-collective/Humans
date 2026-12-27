@@ -728,8 +728,6 @@ public sealed class RoleServiceTests
 
         public string Kind => Team;
 
-        public bool IsListed => true;
-
         public Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlySet<Guid>>(Managed.Where(m => m.Value == userId).Select(m => m.Key).ToHashSet());
 

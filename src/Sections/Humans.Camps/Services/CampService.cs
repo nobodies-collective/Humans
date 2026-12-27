@@ -1868,7 +1868,7 @@ internal sealed class CampService(
                 }
 
                 attempted = true;
-                await campLeads.DeleteRolesAsync(campId, cancellationToken);
+                await campLeads.EndAllAsync(campId, cancellationToken);
                 deletedImagePaths = await _repo.DeleteCampAsync(campId, cancellationToken);
                 if (deletedImagePaths is null)
                 {

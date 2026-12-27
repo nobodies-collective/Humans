@@ -78,7 +78,7 @@ internal sealed class RoleService(
                 var owner = new Owner(section.Kind, info.Id);
                 if (manager.HasValue && (!active || checkCoordinator && !managed.Contains(info.Id) && !Coordinates(owner, tree, coordinated)))
                     continue;
-                owners.Add(new OwnerView(owner, info.Key, info.Name, info.Url, info.IsHidden, active, node?.ParentId, section.IsListed));
+                owners.Add(new OwnerView(owner, info.Key, info.Name, info.Url, info.IsHidden, active, node?.ParentId));
             }
         }
 
@@ -363,8 +363,7 @@ internal sealed class RoleService(
         }
     }
 
-    public async Task SeedCoordinatorsAsync(
-        Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default, string name = "Coordinator")
+    public async Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default)
     {
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.IsCoordinator && OwnedBy(r, owner));
         var isNew = role is null;
@@ -374,8 +373,8 @@ internal sealed class RoleService(
             Id = Guid.NewGuid(),
             OwnerKind = owner.Kind,
             OwnerId = owner.Id,
-            Name = name,
-            Slug = SlugHelper.GenerateSlug(name),
+            Name = "Coordinator",
+            Slug = SlugHelper.GenerateSlug("Coordinator"),
             SlotCount = 0,
             IsCoordinator = true,
             CreatedAt = now,

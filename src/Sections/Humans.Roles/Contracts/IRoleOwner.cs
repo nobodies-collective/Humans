@@ -10,9 +10,6 @@ public interface IRoleOwner : IFanout
 {
     string Kind { get; }
 
-    /// <summary>Whether <c>/Roles</c> and its admin list show this kind. Its own role pages work either way.</summary>
-    bool IsListed { get; }
-
     /// <summary>
     /// Makes <paramref name="userId"/> a member of the owner if they aren't one, audited as
     /// <paramref name="actorUserId"/>. Returns why not, in the current UI culture, or null when they may hold a role there.

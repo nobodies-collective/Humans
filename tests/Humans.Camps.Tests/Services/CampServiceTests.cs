@@ -442,6 +442,18 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
+    public async Task DeleteCampAsync_CampWithALead_EndsTheirRole()
+    {
+        await SeedSettingsAsync();
+        var camp = await CreateTestCampAsync();
+
+        var result = await _service.As(Caller, TestActorId).DeleteCampAsync(camp.Id);
+
+        result.Succeeded.Should().BeTrue();
+        (await Roles.GetRolesAsync()).SelectMany(r => r.Holders).Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task DeleteCampAsync_MissingCamp_IsRefused()
     {
         var result = await _service.As(Caller, TestActorId).DeleteCampAsync(Guid.NewGuid());

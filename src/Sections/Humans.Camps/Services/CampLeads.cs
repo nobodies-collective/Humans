@@ -57,7 +57,7 @@ internal sealed class CampLeads(
 
     /// <summary>Seed only.</summary>
     public Task SeedAsync(Guid campId, Guid userId, CancellationToken ct = default) =>
-        roleSeeding.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], ct, CampSystemRoles.CampLeadName);
+        roleSeeding.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], ct);
 
     /// <summary>For someone leaving the camp: takes them out of every role it has.</summary>
     public async Task EndAsync(Guid campId, Guid userId, CancellationToken ct = default)
@@ -76,11 +76,13 @@ internal sealed class CampLeads(
         return true;
     }
 
-    /// <summary>For a camp being deleted: every role it has.</summary>
-    public async Task DeleteRolesAsync(Guid campId, CancellationToken ct = default)
+    /// <summary>For a camp being deleted: takes everyone out of every role it has.</summary>
+    public async Task EndAllAsync(Guid campId, CancellationToken ct = default)
     {
-        foreach (var role in (await roles.GetRolesAsync(ct)).Where(r => r.Owner == CampOwner.Of(campId)))
-            Require(await roleWrite.DeleteAsync(role.Id, ct));
+        var owner = CampOwner.Of(campId);
+        var holders = (await roles.GetRolesAsync(ct)).Where(r => r.Owner == owner).SelectMany(r => r.Holders);
+        foreach (var userId in holders.Select(h => h.UserId).Distinct())
+            await roleWrite.RemoveAsync(owner, userId, ct);
     }
 
     private static RoleInfo Require(RoleResult result) =>

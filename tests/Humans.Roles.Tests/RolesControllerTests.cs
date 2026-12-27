@@ -36,13 +36,13 @@ public sealed class RolesControllerTests
     }
 
     [HumansFact]
-    public async Task Index_FilledOrUnlisted_NotShown()
+    public async Task Index_FilledOrCampRole_NotShown()
     {
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
         var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "team", "Team", "/", false, true, null);
-        var camp = new OwnerView(new Owner("Camp", Guid.NewGuid()), "camp", "Camp", "/", false, true, null, IsListed: false);
+        var camp = new OwnerView(new Owner("Camp", Guid.NewGuid()), "camp", "Camp", "/", false, true, null);
         var filled = new RoleInfo(Guid.NewGuid(), owner.Owner, "Anchor", "anchor", null, null, 1, [SlotPriority.Critical], 0,
             RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 0)]);
         var open = new RoleInfo(Guid.NewGuid(), owner.Owner, "Zebra", "zebra", null, null, 2, [SlotPriority.Critical, SlotPriority.None], 0,
@@ -76,7 +76,7 @@ public sealed class RolesControllerTests
         var userId = Guid.NewGuid();
         var managed = new OwnerView(new Owner("Team", Guid.NewGuid()), "a", "A", "/teams/a", false, true, null);
         var readOnly = new OwnerView(new Owner("Team", Guid.NewGuid()), "b", "B", "/teams/b", false, true, null);
-        var unlisted = new OwnerView(new Owner("Camp", Guid.NewGuid()), "c", "C", "/barrios/c", false, true, null, IsListed: false);
+        var unlisted = new OwnerView(new Owner("Camp", Guid.NewGuid()), "c", "C", "/barrios/c", false, true, null);
         var roles = Substitute.For<IRoleManagementService>();
         roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([managed, readOnly, unlisted]);
         roles.GetManagedOwnersAsync(userId, Arg.Any<CancellationToken>()).Returns([managed]);

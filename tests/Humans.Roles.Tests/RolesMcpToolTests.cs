@@ -66,7 +66,6 @@ public sealed class RolesMcpToolTests
             new(_other, null, true, false), new(_inactive, null, false, false)]);
         var owner = Substitute.For<IRoleOwner>();
         owner.Kind.Returns("Team");
-        owner.IsListed.Returns(true);
         owner.ListAsync(Arg.Any<CancellationToken>()).Returns([
             new(_parent, "production", "Production", false, "/Teams/production"),
             new(_child, "cantina", "Cantina", false, "/Teams/cantina"),

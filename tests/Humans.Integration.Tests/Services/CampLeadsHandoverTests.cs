@@ -54,7 +54,7 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : EventIdsHando
         using (var scope = Factory.Services.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<IRoleSeeding>()
-                .SeedCoordinatorsAsync(new Owner("Camp", started), [Joined], ct, "Camp Lead");
+                .SeedCoordinatorsAsync(new Owner("Camp", started), [Joined], ct);
         }
         (await LeadsAsync(camp, ct)).Should().BeEquivalentTo([Returning, Newer, Erased]);
         (await LeadsAsync(started, ct)).Should().BeEquivalentTo([Joined, Newer]);
@@ -64,14 +64,14 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : EventIdsHando
         (await LeadsAsync(camp, ct)).Should().BeEquivalentTo([Returning, Newer]);
         (await LeadsAsync(started, ct)).Should().BeEquivalentTo([Joined, Newer]);
         (await RoleAsync(camp)).Should().Be($"Camp Lead|camp-lead|5|None,None,None,None,None|true|true|{Returning}|0,{Newer}|1");
-        (await RoleAsync(started)).Should().Be($"Camp Lead|camp-lead|2|None,None|true|true|{Joined}|0,{Newer}|1");
+        (await RoleAsync(started)).Should().Be($"Coordinator|coordinator|2|None,None|true|true|{Joined}|0,{Newer}|1");
         await using (var ctx = await ContextAsync(ct))
         {
             (await ctx.CampRoleAssignments.Select(a => a.CampMember.UserId).ToListAsync(ct))
                 .Should().BeEquivalentTo([Workshop, Former]);
         }
         (await ScalarAsync("""
-            SELECT count(*)::text FROM audit_log_entries WHERE "Description" LIKE 'Moved into role ''Camp Lead'' on % from its seasons'
+            SELECT count(*)::text FROM audit_log_entries WHERE "Description" LIKE 'Moved into role ''%'' on % from its seasons'
             """)).Should().Be("3");
         (await PendingFirstColumnAsync(CampLeadsHandover.Key)).Should().BeEmpty();
         (await ApplyAsync(CampLeadsHandover.Key)).Should().Be(0);

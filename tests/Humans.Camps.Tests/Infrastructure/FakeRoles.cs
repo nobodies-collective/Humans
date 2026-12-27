@@ -32,13 +32,6 @@ internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
         return Task.FromResult(new RoleResult(_roles[index]));
     }
 
-    public Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default)
-    {
-        var role = _roles.Single(r => r.Id == roleId);
-        _roles.Remove(role);
-        return Task.FromResult(new RoleResult(role));
-    }
-
     public Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
         for (var i = 0; i < _roles.Count; i++)
@@ -50,11 +43,10 @@ internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
         return Task.CompletedTask;
     }
 
-    public async Task SeedCoordinatorsAsync(
-        Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default, string name = "Coordinator")
+    public async Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default)
     {
         var role = _roles.Find(r => r.Owner == owner && r.IsCoordinator)
-            ?? (await CreateAsync(owner, new RoleInput(name, null, null, userIds.Count, [], 0, RolePeriod.YearRound, null, true, true, []), ct)).Role!;
+            ?? (await CreateAsync(owner, new RoleInput("Coordinator", null, null, userIds.Count, [], 0, RolePeriod.YearRound, null, true, true, []), ct)).Role!;
         foreach (var userId in userIds.Where(id => role.Holders.All(h => h.UserId != id)))
             await AssignAsync(role.Id, userId, ct);
     }

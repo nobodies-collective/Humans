@@ -37,8 +37,6 @@ internal sealed class CachingCampService(
 
     string IRoleOwner.Kind => CampOwner.Kind;
 
-    public bool IsListed => false;
-
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
         [.. (await GetCachedCampsAsync(ct)).Select(camp => new OwnerNode(camp.Id, ParentId: null, IsActive: true, IsSystem: false))];
 

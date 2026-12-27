@@ -118,8 +118,6 @@ internal sealed class CachingTeamService(
 
     string IRoleOwner.Kind => TeamOwner.Kind;
 
-    public bool IsListed => true;
-
     public long Version => Generation;
 
     public async Task<IReadOnlyList<OwnerNode>> GetOwnersAsync(CancellationToken ct = default) =>
