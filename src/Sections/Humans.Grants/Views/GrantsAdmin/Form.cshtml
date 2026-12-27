@@ -45,7 +45,7 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
-                    <label asp-for="IssuedBy" class="form-label">Issued by</label>
+                    <label asp-for="IssuedBy" for="grants-issuer" class="form-label">Issued by</label>
                     <select asp-for="IssuedBy" class="form-select" id="grants-issuer">
                         <option value="@GrantIssuer.Managers">Managers, by hand</option>
                         <option value="@GrantIssuer.Source">Another section</option>

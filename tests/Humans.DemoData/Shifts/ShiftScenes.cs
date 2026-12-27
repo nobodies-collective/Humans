@@ -84,7 +84,7 @@ internal static class ShiftScenes
             && string.Equals(r.Rota.Name, rota.Name, StringComparison.Ordinal)).Rota.Id;
         world.Cast.Add(rota.Key, id);
 
-        if (rota.Slots.Length > 0)
+        if (rota.Slots.Count > 0)
         {
             await browser.SubmitAsync(url, $"form[action$='/{id}/GenerateShifts']",
             [
