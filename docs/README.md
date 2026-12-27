@@ -107,6 +107,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Ticket Vendor Integration](../src/Sections/Humans.Tickets/Docs/features/ticket-vendor-integration.md) | Dedicated Tickets section with TicketTailor sync, sales dashboard, revenue metrics, and attendee tracking |
 | [Ticket Checkout (2027)](../src/Sections/Humans.Tickets/Docs/features/checkout.md) | Humans owns the order, price and named ticket behind the `ITicketingPlatform` port; pretix, Hi.Events or Box Office only take the payment and refund it |
 | [Ticket Delivery (2027)](../src/Sections/Humans.Tickets/Docs/features/ticket-delivery.md) | Every named person gets their own barcoded ticket by email and can open it in Humans at any time |
+| [Attendance Forecast](../src/Sections/Humans.Tickets/Docs/features/attendance-forecast.md) | A shareable range for how many people an event is expected to end up with, calculated daily or set by hand |
 | [Young Adult Price](../src/Sections/Humans.YoungAdult/Docs/features/young-adult-price.md) | Age check through Didit that unlocks the young-adult ticket price via a grant; nothing about the ID is kept |
 | [User Search Overhaul](../src/Sections/Humans.Users/Docs/features/user-search-overhaul.md) | Rework of human-name matching so search hits resolved burner names and legal names with accent folding and token splitting, while excluding board/private profiles |
 
