@@ -145,7 +145,7 @@ public class BudgetSummaryViewTests
         document.Body!.TextContent.Should().NotContain("Income");
     }
 
-    private static async Task<AngleSharp.Html.Dom.IHtmlDocument> RenderIndexAsync(
+    private static async Task<IHtmlDocument> RenderIndexAsync(
         decimal allocated, bool financeAdmin, bool restricted = false)
     {
         var yearId = Guid.NewGuid();

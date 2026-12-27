@@ -671,12 +671,11 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             "'EarlyEntry.View' added to system role 'TeamsAdmin'", "demo-world");
     }
 
-    private async Task<Guid> SignInAdminAsync()
+    private async Task SignInAdminAsync()
     {
         var adminId = Guid.NewGuid();
         await AddAssignmentAsync(adminId, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
         _caller.RequireUserId().Returns(adminId);
-        return adminId;
     }
 
     private Task SeedUserAsync(Guid userId, string displayName)
