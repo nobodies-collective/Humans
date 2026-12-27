@@ -82,8 +82,7 @@ internal sealed class TeamMessageOptionsProvider(
         {
             await auditLogService.LogAsync(
                 EmailAuditActions.FacilitatedMessageSent, AuditSubjectTypes.User, recipient.Id,
-                $"Message sent to {recipient.BurnerName} from team {team.TeamName} (contact info shared: {contactInfo})",
-                sender.Id, targetId: team.TeamId, targetType: "Team");
+                $"Message sent to {recipient.BurnerName} from team {team.TeamName} (contact info shared: {contactInfo})", targetId: team.TeamId, targetType: "Team");
         }
         catch (Exception ex)
         {

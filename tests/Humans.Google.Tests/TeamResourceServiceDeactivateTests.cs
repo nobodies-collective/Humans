@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
 using Humans.Google.Services.Workspace;
-using Humans.Audit.Contracts;
 
 namespace Humans.Google.Tests;
 
@@ -56,7 +55,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         await AuditLog.Received(1).LogAsync(
             unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
     [HumansTheory]
@@ -87,7 +86,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         row.GoogleId.Should().Be(googleId);
         row.TeamId.Should().Be(teamId);
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, TeamGoogleResource.AuditSubjectType, row.Id,
-            Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
     [HumansTheory]
@@ -150,7 +149,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync();
         Assert.True(row.RestrictInheritedAccess);
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), actorId, teamId, TeamAuditSubjectType);
+            Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]
@@ -165,8 +164,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var group = await _service.As(Caller, actorId).LinkGroupAsync(Guid.NewGuid(), string.Empty);
         Assert.False(drive.Success);
         Assert.False(group.Success);
-        await AuditLog.DidNotReceive().LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -249,7 +247,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var stored = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         stored.RestrictInheritedAccess.Should().BeTrue();
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Any<string>(), Caller.UserId!.Value, teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]
@@ -306,14 +304,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         await _service.DeactivateResourcesForTeamAsync(teamId);
 
-        await AuditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(),
-            Arg.Any<string>(),
-            Arg.Any<Guid>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     private Guid SeedResource(Guid teamId, string name, GoogleResourceType type, bool isActive = true, string? googleId = null)

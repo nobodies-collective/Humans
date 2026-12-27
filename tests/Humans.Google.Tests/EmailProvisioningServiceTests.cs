@@ -570,11 +570,11 @@ public class EmailProvisioningServiceTests
 
         // The unverified row must be promoted to verified via the service surface.
         await f.UserEmailService.Received(1).MarkVerifiedAsync(
-            userId, existingRowId, userId, Arg.Any<CancellationToken>());
+            userId, existingRowId, Arg.Any<CancellationToken>());
 
         // And then designated as the workspace identity.
-        await f.Identities.Received(1).SetAsync(
-            userId, "bob@nobodies.team", userId, Arg.Any<CancellationToken>());
+        await f.Identities.Received(1).SetCheckedAsync(
+            userId, "bob@nobodies.team", Arg.Any<CancellationToken>());
     }
 
     // Tombstone guard: a merge or GDPR deletion must not let a real Workspace account be

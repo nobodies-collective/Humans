@@ -163,7 +163,7 @@ public sealed class ServiceImageTests
         (await _sut.GetByCampAsync(CampId)).Should().BeEmpty();
         (await _sut.GetAllAsync()).Single().OwnerName.Should().Be("Site");
         await _auditLog.Received().LogAsync(ContainersAuditActions.ContainerUpdated, "Container", container.Id,
-            Arg.Is<string>(s => s.Contains("DP04") && s.Contains(CampId.ToString())), Arg.Any<Guid>(), department.Id, "Team");
+            Arg.Is<string>(s => s.Contains("DP04") && s.Contains(CampId.ToString())), department.Id, "Team");
     }
 
     [HumansTheory]
@@ -222,7 +222,7 @@ public sealed class ServiceImageTests
         using var request = new CancellationTokenSource();
         var container = update ? await SeedContainerAsync(galleryImages: 1) : null;
         _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-                Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+                Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(async _ => await request.CancelAsync());
         var data = new ContainerData(CampId, "Completed", null, NewImages: FakeImages(1));
 
@@ -377,7 +377,7 @@ public sealed class ServiceImageTests
         foreach (var key in attemptedKeys.Take(failedUpload - 1))
             await _fileStorage.Received(1).DeleteAsync(key, CancellationToken.None);
         await _auditLog.DidNotReceive().LogAsync(ContainersAuditActions.ContainerUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -407,7 +407,7 @@ public sealed class ServiceImageTests
             await _fileStorage.Received(1).DeleteAsync(key, CancellationToken.None);
         (await _sut.GetAllAsync()).Should().BeEmpty();
         await _auditLog.DidNotReceive().LogAsync(ContainersAuditActions.ContainerCreated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -514,7 +514,7 @@ public sealed class ServiceImageTests
         foreach (var path in paths)
             await _fileStorage.Received(1).DeleteAsync(path, CancellationToken.None);
         await _auditLog.Received(1).LogAsync(ContainersAuditActions.ContainerUpdated, Arg.Any<string>(), container.Id,
-            Arg.Any<string>(), Arg.Any<Guid>(), container.CampId, Arg.Any<string?>());
+            Arg.Any<string>(), container.CampId, Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -645,8 +645,7 @@ public sealed class ServiceImageTests
         repo.DeleteAsync(container.Id, Arg.Any<CancellationToken>()).Returns(call => inner.DeleteAsync(container.Id, call.Arg<CancellationToken>()));
         repo.UpsertPlacementAsync(Arg.Any<ContainerPlacement>(), Arg.Any<CancellationToken>()).Returns(call => inner.UpsertPlacementAsync(call.Arg<ContainerPlacement>(), call.Arg<CancellationToken>()));
         if (string.Equals(failureStage, "audit", StringComparison.Ordinal))
-            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-                Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
+            _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(Task.FromException(failure));
         var service = new Service(repo, _fileStorage, _camps, _teams, TestEvents.Settings(), _auditLog, new FakeClock(StartTime), TestContainersCaller.Create(_caller), _logger);
 
         Func<Task> action = () => ImageWriteOperations[operation](service, container.Id, images[0].Id);
@@ -705,7 +704,7 @@ public sealed class ServiceImageTests
         metadataDeletedBeforeCleanup.Should().BeTrue();
         auditedBeforeCleanup.Should().BeTrue();
         await _auditLog.Received(1).LogAsync(ContainersAuditActions.ContainerDeleted, ContainersAuditSubjectTypes.Container, container.Id,
-            Arg.Any<string>(), actorId, CampId, ContainersAuditSubjectTypes.Camp);
+            Arg.Any<string>(), CampId, ContainersAuditSubjectTypes.Camp);
         _logger.ReceivedCalls().Where(call =>
             call.GetArguments()[0] is Microsoft.Extensions.Logging.LogLevel level && level == Microsoft.Extensions.Logging.LogLevel.Error
             && ReferenceEquals(call.GetArguments()[3], cleanupFailure)).Should().ContainSingle();

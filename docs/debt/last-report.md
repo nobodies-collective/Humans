@@ -1,20 +1,26 @@
-# Debt sweep — 2026-12-26 00:17 UTC
+# Debt sweep — 2026-12-27 00:00 UTC
 
 ## Ledger
 
-Open rows: 5 → 2. Closed CENTRAL-128, CITY-12 and CITY-13. Added none. Both explicit null inboxes were read as empty. CENTRAL-114 and CONTAINERS-4 remain intact because their `standard` review tier is unrecognized by the inbox policy. CENTRAL-114 also awaits TicketTailor retirement.
+Open rows **2 → 2** across 47 valid files. No rows closed or added.
 
-## Fixes
+- CENTRAL-114 remains open. TicketTailor still builds, and the rename is scheduled for its retirement.
+- CONTAINERS-4 remains open. Both the camp and City Planning create/edit forms discard validation state on failure. The shared fields render stored values. Keeping selected photos requires retaining the form in the browser, and returning a full page on a failed write would require rebuilding and authorizing each page separately.
 
-- `6dd0e66cb` aligns the cross-section and City Planning docs with event-scoped container routes, ownership, and authorization. Ledger YAML and doc claims checked against source.
-- `0afd821d1` removes the unused City Planning test enum. All 221 City Planning tests passed.
-- `0ad727e97` removes repeated Campaigns wave-recipient lookups and the intermediate ID list. The code count gate, grant order, email and per-recipient audit remain in place. All 131 Campaigns tests passed.
+## Completed work
 
-Discovery section: Campaigns.
-Removal section: CityPlanning, with a whole-source unused-member pass.
+- `2b029c448` records GitHub document sync failures once and preserves warning and error severity. All 355 Consent tests passed.
+- `686a6a029` shares the localized error response for event CSV parse failures. All 559 Events tests passed.
+- `ab081eafa` shares public wizard lookup and eligibility checks before both rendering and submitting a survey page. All 706 Surveys tests passed.
 
-## Remaining work
+Discovery section: Camps.
 
-The Reforge hotspots inspected include Financial booking and report stages, Checkout fulfillment, MCP action dispatch, Teams mutation authorization, MailerLite deduplication, and the analyzer's first diagnostic location. None had a safe candidate for this run. No actionable display-sort rows or Calendar/Tickets TODO or HACK markers surfaced. Standalone test-name work was outside the production-first policy.
+Removal section: CityPlanning, after wrapping through the section inventory.
 
-No pre-approved contract changes or new maintainer decisions. Validation exceptions are listed above. This run continued through its valid ledger rows and discovery.
+## Rejected candidates
+
+Checkout platform-state extraction reduced `ApplyStatusAsync` from CC 43 to CC 37, but raised Reforge's total by 2 points. The change was reverted. Other reviewed hotspots involved accounting sequences, the published shift tool shape, team mutation rules, MailerLite consent reconciliation, or analyzer diagnostic order. The candidates offered no safe reduction.
+
+Existing PRs cover the Guide placeholders, name-card hover, Google group links, erased-account work, and related Budget changes. The remaining demo review states span work already in progress. Test name baselines were left to their own cleanup.
+
+No contract changes. The remaining ledger work needs TicketTailor retirement or a reviewed form design.

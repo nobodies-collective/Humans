@@ -107,23 +107,23 @@ internal sealed class FinanceController(
     [HttpPost("Pleo/Book")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult BookPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Book, batch);
+    public Task<IActionResult> BookPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Book, batch);
 
     [HttpPost("Pleo/Receipts")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult AttachPleoReceipts() => StartPleoRun(PleoRunKind.Receipts, "all");
+    public Task<IActionResult> AttachPleoReceipts() => StartPleoRun(PleoRunKind.Receipts, "all");
 
     [HttpPost("Pleo/Corrections")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult CorrectPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Corrections, batch);
+    public Task<IActionResult> CorrectPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Corrections, batch);
 
-    private IActionResult StartPleoRun(PleoRunKind kind, string batch)
+    private async Task<IActionResult> StartPleoRun(PleoRunKind kind, string batch)
     {
         int? limit = batch switch { "1" => 1, "10" => 10, "50" => 50, "all" => null, _ => 0 };
         if (!ModelState.IsValid || limit == 0) return BadRequest();
-        if (pleoRunner.TryStart(kind, limit, CurrentUserId))
+        if (await pleoRunner.TryStartAsync(kind, limit))
             SetSuccess("Started.");
         else
             SetError("A Pleo run is already going; nothing more was started.");
@@ -419,7 +419,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookTransfer(transferId, bankMovementId, days, CurrentUserId));
+        StartSepaBooking(await sepaRunner.TryBookTransferAsync(transferId, bankMovementId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -480,7 +480,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookFile(fileId, bankMovementId, days, CurrentUserId));
+        StartSepaBooking(await sepaRunner.TryBookFileAsync(fileId, bankMovementId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -493,7 +493,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookFileMatches(fileId, days, CurrentUserId));
+        StartSepaBooking(await sepaRunner.TryBookFileMatchesAsync(fileId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 

@@ -303,7 +303,7 @@ internal sealed class Service(
 
     public async Task<int> ProvisionAsync(int blockStart, bool addAll, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         // The plan proposes numbers the mirror lacks; a stale mirror would propose one made in Holded's UI since.
         await holded.SyncChartAsync(ct);
         var plan = await GetProvisioningPlanAsync(blockStart, ct);
@@ -327,8 +327,7 @@ internal sealed class Service(
                     row.BudgetCategoryId,
                     account.Created
                         ? $"Provisioned Holded expense account {row.ProposedAccountNum.Value} '{accountName}'"
-                        : $"Mapped existing Holded expense account {row.ProposedAccountNum.Value} for '{accountName}'",
-                    actorUserId);
+                        : $"Mapped existing Holded expense account {row.ProposedAccountNum.Value} for '{accountName}'");
                 await repo.AddCategoryMapAsync(new HoldedCategoryMap
                 {
                     Id = Guid.NewGuid(),
@@ -538,7 +537,7 @@ internal sealed class Service(
         if (await repo.MoveCreditorContactAsync(mergedFromUserId, mergedToUserId, now, ct) is { } moved)
         {
             await audit.LogAsync(FinanceAuditActions.HoldedCreditorBound, HoldedCreditorAccount, mergedToUserId,
-                MovedBindingDescription(moved, mergedFromUserId), actorUserId, mergedToUserId, AuditSubjectTypes.User);
+                MovedBindingDescription(moved, mergedFromUserId), mergedToUserId, AuditSubjectTypes.User);
             return;
         }
         if (await repo.GetCreditorContactByUserAsync(mergedFromUserId, ct) is { } kept)
@@ -565,7 +564,7 @@ internal sealed class Service(
     public async Task<CreditorLinkResult> SetCreditorContactAsync(
         Guid userId, int supplierAccountNum, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         // The number arrives on a POST, and Holded numbers every supplier, so an org vendor must be refused here.
         if (!IsMemberCreditorAccount(supplierAccountNum))
             return CreditorLinkResult.Failure(
@@ -586,7 +585,7 @@ internal sealed class Service(
 
         var link = await AddLinkAsync(userId, contact.Id, supplierAccountNum, CreditorContactSource.Manual, ct);
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorBound, HoldedCreditorAccount, userId,
-            $"Linked to {Describe(link)}", actorUserId, userId, AuditSubjectTypes.User);
+            $"Linked to {Describe(link)}", userId, AuditSubjectTypes.User);
         return CreditorLinkResult.Success;
     }
 
@@ -738,7 +737,7 @@ internal sealed class Service(
 
     public async Task<CreditorLinkResult> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireAdminAsync(ct);
+        await financeCaller.RequireAdminAsync(ct);
         using var gate = await LinkLock.AcquireAsync(logger, ct);
         if (await repo.GetCreditorContactByUserAsync(userId, ct) is not { } link)
             return CreditorLinkResult.Failure("This member has no Holded account linked.");
@@ -749,8 +748,7 @@ internal sealed class Service(
 
         await repo.DeleteCreditorContactAsync(userId, ct);
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorUnbound, HoldedCreditorAccount, userId,
-            $"Unlinked from {Describe(link)}",
-            actorUserId, userId, AuditSubjectTypes.User);
+            $"Unlinked from {Describe(link)}", userId, AuditSubjectTypes.User);
         return CreditorLinkResult.Success;
     }
 
@@ -1266,7 +1264,7 @@ internal sealed class Service(
     {
         // A deletion that has started finishes.
         var ct = CancellationToken.None;
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
 
         HoldedDuplicatesVm plan;
         try
@@ -1315,8 +1313,7 @@ internal sealed class Service(
                             FinanceAuditActions.HoldedDuplicateRemoved, ExpenseLineSubjectType, line.LineId,
                             $"DELETED duplicate Holded purchase document {docId} ({Euros(line.Amount)}, "
                             + $"'{line.Description}') on creditor account {account}; "
-                            + $"kept {line.KeptDocId}.",
-                            actorUserId, member.UserId, AuditSubjectTypes.User);
+                            + $"kept {line.KeptDocId}.", member.UserId, AuditSubjectTypes.User);
                     }
                     catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
                     {
@@ -1336,8 +1333,7 @@ internal sealed class Service(
                         await audit.LogAsync(
                             FinanceAuditActions.HoldedDuplicateRemoved, AuditSubjectTypes.User, member.UserId,
                             $"DELETED duplicate Holded contact {contactId} of {member.ContactName}; kept "
-                            + $"{member.BoundContactId ?? "the bound contact"}.",
-                            actorUserId);
+                            + $"{member.BoundContactId ?? "the bound contact"}.");
                     }
                     catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
                     {
@@ -1393,10 +1389,10 @@ internal sealed class Service(
 
 
     // Persisted audit entity type, shared with payout generation: never rename.
-    private const string SepaTransferSubjectType = nameof(SepaPayoutTransfer);
+    internal const string SepaTransferSubjectType = nameof(SepaPayoutTransfer);
 
     /// <summary>The audit actor for the sweep.</summary>
-    private const string SepaBookingJobName = "sepa-bank-booking";
+    internal const string SepaBookingJobName = "sepa-bank-booking";
 
     /// <summary>The line has no Guid, so its movement id rides in the description.</summary>
     private const string SepaBankLineSubjectType = "SepaBankLine";
@@ -1899,8 +1895,7 @@ internal sealed class Service(
         await audit.LogAsync(
             FinanceAuditActions.SepaPayoutTransferWithdrawn, SepaTransferSubjectType, transferId,
             $"WITHDRAWN the SEPA payout {Euros(transfer.Amount)} to {transfer.IbanMasked} on creditor account "
-            + $"{transfer.SupplierAccountNum} (file {row.FileName}): cancelled at the bank before execution.",
-            actorUserId, transfer.UserId, AuditSubjectTypes.User);
+            + $"{transfer.SupplierAccountNum} (file {row.FileName}): cancelled at the bank before execution.", transfer.UserId, AuditSubjectTypes.User);
 
         await SendWithdrawnEmailAsync(transfer, FileDate(row));
 
@@ -1935,8 +1930,7 @@ internal sealed class Service(
             await audit.LogAsync(
                 FinanceAuditActions.SepaPayoutTransferWithdrawn, SepaTransferSubjectType, r.TransferId,
                 $"WITHDRAWN the SEPA payout {Euros(r.Amount)} to {r.IbanMasked} on creditor account "
-                + $"{r.SupplierAccountNum}: file {fileName} was cancelled whole, the bank never executed it.",
-                actorUserId, r.UserId, AuditSubjectTypes.User);
+                + $"{r.SupplierAccountNum}: file {fileName} was cancelled whole, the bank never executed it.", r.UserId, AuditSubjectTypes.User);
 
         return new SepaBookingResult(true,
             $"Cancelled {fileName}: {live.Count} transfers, {Euros(live.Sum(r => r.Amount))}. "
@@ -2092,7 +2086,7 @@ internal sealed class Service(
                     $"RECONCILED the Sabadell line {movement.Id} that paid the whole file "
                     + $"{row.FileName}, including this transfer of {Euros(row.Amount)} to "
                     + $"{row.IbanMasked} on creditor account {row.SupplierAccountNum}.",
-                    actorUserId, row.UserId, AuditSubjectTypes.User);
+                    SepaBookingJobName, row.UserId, AuditSubjectTypes.User);
             }
 
         return new SepaBookingResult(true,
@@ -2350,13 +2344,9 @@ internal sealed class Service(
         return new SepaBookingResult(true, $"Booked {Euros(transfer.Amount)}: {summary}.");
 
         Task AuditBookingAsync(string text) =>
-            actorUserId is { } actor
-                ? audit.LogAsync(
-                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, transfer.Id,
-                    text, actor, transfer.UserId, AuditSubjectTypes.User)
-                : audit.LogAsync(
-                    FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, transfer.Id,
-                    text, SepaBookingJobName, transfer.UserId, AuditSubjectTypes.User);
+            audit.LogAsync(
+                FinanceAuditActions.SepaPayoutTransferBooked, SepaTransferSubjectType, transfer.Id,
+                text, SepaBookingJobName, transfer.UserId, AuditSubjectTypes.User);
 
         string PostingSummary()
         {
@@ -2988,8 +2978,7 @@ internal sealed class Service(
             await audit.LogAsync(
                 FinanceAuditActions.SepaPayoutTransfer, SepaTransferSubjectType, t.Id,
                 $"SEPA payout {Euros(t.Amount)} to {t.IbanMasked} on creditor account "
-                + $"{t.SupplierAccountNum} (file {fileName}).",
-                actorUserId, t.UserId, AuditSubjectTypes.User);
+                + $"{t.SupplierAccountNum} (file {fileName}).", t.UserId, AuditSubjectTypes.User);
 
         // The payout is committed: abandoning the download must not suppress its notifications.
         await SendPayoutEmailsAsync(transfers);

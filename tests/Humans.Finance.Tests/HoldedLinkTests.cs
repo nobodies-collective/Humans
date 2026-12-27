@@ -262,7 +262,7 @@ public sealed class HoldedLinkTests
 
         (await LinkedAccountAsync()).Should().Be(Account);
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorBound, Arg.Any<string>(), _member,
-            Arg.Is<string>(d => d.Contains("41000004")), Arg.Any<Guid>(), _member, Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("41000004")), _member, Arg.Any<string?>());
     }
 
     [HumansFact]

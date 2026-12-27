@@ -135,8 +135,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("PARTIAL", StringComparison.Ordinal)
-                                && d.Contains("pay-d1", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+                                && d.Contains("pay-d1", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
         await _write.Received(1).PayPurchaseDocumentAsync(
             "d1", 10m, "treasury-1", LineDate, Tag, Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveSepaTransferPaymentRefsAsync(
@@ -246,8 +245,7 @@ public class SepaBankBookingTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("resumed (30.00 EUR already posted)", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("resumed (30.00 EUR already posted)", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -273,8 +271,7 @@ public class SepaBankBookingTests
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("OVERPAID", StringComparison.Ordinal)
                                 && d.Contains("owed 20.00 EUR", StringComparison.Ordinal)
-                                && d.Contains("10.00 EUR in credit", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+                                && d.Contains("10.00 EUR in credit", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -288,8 +285,7 @@ public class SepaBankBookingTests
         result.Succeeded.Should().BeTrue();
         await _audit.DidNotReceive().LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("OVERPAID", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("OVERPAID", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -343,8 +339,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("RECONCILE PENDING", StringComparison.Ordinal)
-                                && d.Contains("journal entry cannot be linked", StringComparison.Ordinal)),
-            actor, _userId, Arg.Any<string>());
+                                && d.Contains("journal entry cannot be linked", StringComparison.Ordinal)), Service.SepaBookingJobName, _userId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -795,8 +790,7 @@ public class SepaBankBookingTests
             default, default);
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("RECONCILE PENDING", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("RECONCILE PENDING", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -862,8 +856,7 @@ public class SepaBankBookingTests
                                 && d.Contains(MovementId, StringComparison.Ordinal)
                                 && d.Contains("2026-04-28", StringComparison.Ordinal)
                                 && d.Contains(AnaIbanMasked, StringComparison.Ordinal)
-                                && !d.Contains(AnaIban, StringComparison.Ordinal)),
-            actor, _userId, Arg.Any<string>());
+                                && !d.Contains(AnaIban, StringComparison.Ordinal)), Service.SepaBookingJobName, _userId, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1382,8 +1375,7 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("resumed (5.00 EUR already posted)", StringComparison.Ordinal)
-                                && d.Contains("15.00 EUR in credit", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+                                && d.Contains("15.00 EUR in credit", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1423,8 +1415,7 @@ public class SepaBankBookingTests
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("PARTIAL", StringComparison.Ordinal)
                                 && d.Contains("pay-d1", StringComparison.Ordinal)
-                                && d.Contains("could not be saved", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string>());
+                                && d.Contains("could not be saved", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -2187,8 +2178,7 @@ public class SepaBankBookingTests
         result.Message.Should().Contain("journal entry for 20.00 EUR (unconfirmed)");
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("journal entry for 20.00 EUR (unconfirmed)", StringComparison.Ordinal)),
-            Arg.Any<Guid>(), _userId, Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("journal entry for 20.00 EUR (unconfirmed)", StringComparison.Ordinal)), Service.SepaBookingJobName, _userId, Arg.Any<string>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
             TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(),
             "pay-d1,entry:20.00", Arg.Any<CancellationToken>());

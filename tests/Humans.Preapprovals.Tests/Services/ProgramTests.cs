@@ -78,7 +78,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var stored = await db.Programs.Include(p => p.Managers).SingleAsync();
         stored.Managers.Select(m => m.UserId).Should().Equal(survivor);
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerAdded,
-            PreapprovalsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), actor, survivor, AuditSubjectTypes.User);
+            PreapprovalsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), survivor, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -95,9 +95,9 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         program.HoldedAccountId.Should().Be("acc-62900150");
         program.Managers.Should().ContainSingle(m => m.UserId == manager);
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramCreated, PreapprovalsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerAdded, PreapprovalsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, manager, AuditSubjectTypes.User);
+            Arg.Any<string>(), manager, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -156,7 +156,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await using var db = OpenContext();
         (await db.Programs.SingleAsync(p => p.Id == program.Id)).Kind.Should().Be(after);
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramEdited, PreapprovalsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(description => description.Contains($"kind {before} → {after}")), actor);
+            Arg.Is<string>(description => description.Contains($"kind {before} → {after}")), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
     }
 
     [HumansFact]
@@ -186,8 +186,8 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await using var db = OpenContext();
         (await db.Managers.Where(m => m.ProgramId == program.Id).Select(m => m.UserId).ToListAsync())
             .Should().BeEquivalentTo([kept, added]);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerAdded, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor, added, AuditSubjectTypes.User);
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerRemoved, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor, old, AuditSubjectTypes.User);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerAdded, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), added, AuditSubjectTypes.User);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramManagerRemoved, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), old, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -242,7 +242,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(ceiling: 2000m));
 
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramEdited, PreapprovalsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(s => s.Contains("ceiling 1,000.00 € → 2,000.00 €")), actor);
+            Arg.Is<string>(s => s.Contains("ceiling 1,000.00 € → 2,000.00 €")), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
     }
 
     [HumansFact]
@@ -254,7 +254,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
 
         await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(status: ProgramStatus.Closed));
 
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramClosed, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramClosed, PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
         var after = await ReadGrantAsync(grant.Id);
         after.Status.Should().Be(GrantStatus.Open);
         after.MaxAmount.Should().Be(300m);
@@ -274,7 +274,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         using var request = new CancellationTokenSource();
         if (cancelAfterSave)
             AuditLog.LogAsync(PreapprovalsAuditActions.PreapprovalProgramEdited,
-                    PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), actor)
+                    PreapprovalsAuditSubjectTypes.Program, program.Id, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>())
                 .Returns(async _ => await request.CancelAsync());
         Email.SendAsync(Arg.Any<Humans.Email.Contracts.EmailMessage>(), Arg.Any<CancellationToken>())
             .Returns(call => { call.Arg<CancellationToken>().ThrowIfCancellationRequested(); return Task.CompletedTask; });

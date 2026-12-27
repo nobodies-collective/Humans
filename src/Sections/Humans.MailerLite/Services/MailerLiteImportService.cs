@@ -176,7 +176,7 @@ internal sealed class MailerLiteImportService(
     public async Task<ImportResult> ApplyAsync(
         ImportPlan plan, int? maxPerOutcome = null, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         var start = clock.GetCurrentInstant();
         int created = 0, flippedIn = 0, flippedOut = 0, preserved = 0,
             replacedUnverified = 0, vanishedBetweenPlanAndApply = 0, marketingReset = 0, erasedSkipped = 0, errors = 0;
@@ -321,8 +321,7 @@ internal sealed class MailerLiteImportService(
         await audit.LogAsync(
             MailerLiteAuditActions.MailerLiteReconciliationCompleted,
             subjectType: "MailerLite", subjectId: state.Id,
-            description: result.FormatSummary(),
-            actorUserId: actorUserId);
+            description: result.FormatSummary());
 
         return result;
     }

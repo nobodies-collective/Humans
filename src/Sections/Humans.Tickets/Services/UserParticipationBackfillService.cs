@@ -22,7 +22,7 @@ internal sealed class UserParticipationBackfillService(
         CancellationToken ct = default,
         bool apply = false)
     {
-        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
+        await ticketsCaller.RequireAdminAsync(ct);
         if (await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct) is not { } evt)
             return ParticipationBackfillResult.Failure("Please choose an event.");
 
@@ -47,7 +47,7 @@ internal sealed class UserParticipationBackfillService(
                 $"Review {entries.Count} valid participation row(s) for {evt.EventName} before importing.", entries.Count, previewCsv);
         }
 
-        var count = await participations.BackfillParticipationsAsync(evt.Id, entries, actorUserId, ct);
+        var count = await participations.BackfillParticipationsAsync(evt.Id, entries, ct);
         return ParticipationBackfillResult.Success(count, evt.EventName);
     }
 

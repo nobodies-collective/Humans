@@ -88,7 +88,7 @@ public class CreditorMergeTests
                 b.UserId == _survivor && b.HoldedContactId == "c-x");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorBound, Arg.Any<string>(), _survivor,
-            Arg.Is<string>(d => d.Contains("c-x") && d.Contains(_archived.ToString())), Admin,
+            Arg.Is<string>(d => d.Contains("c-x") && d.Contains(_archived.ToString())),
             _survivor, Arg.Any<string?>());
     }
 

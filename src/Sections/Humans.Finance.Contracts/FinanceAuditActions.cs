@@ -21,6 +21,9 @@ public sealed class FinanceAuditActions : AuditActionContributor
     // The IBAN in the description is always masked.
     public static readonly AuditActionDefinition SepaPayoutTransferBooked = new("SepaPayoutTransferBooked", AuditKept.Forever);
 
+    // Who started a booking run; its own entries name the job.
+    public static readonly AuditActionDefinition SepaBookingStarted = new("SepaBookingStarted", AuditKept.Forever);
+
     // Written once, when the sweep starts booking past a Sabadell line left pending with no readable date for
     // several runs.
     public static readonly AuditActionDefinition SepaBankLineSkipped = new("SepaBankLineSkipped", AuditKept.Forever);
@@ -46,6 +49,9 @@ public sealed class FinanceAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition HoldedCreditorContactUpdated = new("HoldedCreditorContactUpdated", AuditKept.Forever);
 
     public static readonly AuditActionDefinition HoldedCategoryAccountProvisioned = new("HoldedCategoryAccountProvisioned", AuditKept.Forever);
+
+    // Who started a Pleo run; its own entries name the job.
+    public static readonly AuditActionDefinition PleoRunStarted = new("PleoRunStarted", AuditKept.Forever);
 
     // One per Pleo entry booked (or possibly booked) into Holded as its Pleo-{Id} purchase, or finished: names the
     // entry, the account, the amount, the receipts attached and the outcome.

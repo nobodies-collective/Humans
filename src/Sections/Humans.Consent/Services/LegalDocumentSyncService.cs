@@ -52,23 +52,19 @@ internal sealed partial class LegalDocumentSyncService(
                     updatedDocuments.Add(document);
                 }
             }
-            catch (GitHubApiException ex) when (ex.IsTransient)
-            {
-                // The next run self-heals. Neither logs nor the job's aggregate may carry GitHub's HTML error page.
-                failures?.Add(new InvalidOperationException(
-                    $"GitHub sync failed for legal document {document.Id} (HTTP {(int)ex.StatusCode})."));
-                logger.LogWarning(
-                    "Transient GitHub error syncing document {DocumentName} ({DocumentId}): {StatusCode}, will retry next run",
-                    document.Name, document.Id, ex.StatusCode);
-            }
             catch (GitHubApiException ex)
             {
-                // Repeats every run until a human acts, so Error; still status code only.
+                // Neither logs nor the job's aggregate may carry GitHub's HTML error page.
                 failures?.Add(new InvalidOperationException(
                     $"GitHub sync failed for legal document {document.Id} (HTTP {(int)ex.StatusCode})."));
-                logger.LogError(
-                    "GitHub API error syncing document {DocumentName} ({DocumentId}): {StatusCode} — not transient, check GitHub token/config",
-                    document.Name, document.Id, ex.StatusCode);
+                if (ex.IsTransient)
+                    logger.LogWarning(
+                        "Transient GitHub error syncing document {DocumentName} ({DocumentId}): {StatusCode}, will retry next run",
+                        document.Name, document.Id, ex.StatusCode);
+                else
+                    logger.LogError(
+                        "GitHub API error syncing document {DocumentName} ({DocumentId}): {StatusCode} — not transient, check GitHub token/config",
+                        document.Name, document.Id, ex.StatusCode);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -162,8 +158,7 @@ internal sealed partial class LegalDocumentSyncService(
         var document = await CreateLegalDocumentAsync(request, cancellationToken);
         await audit.LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", document.Id,
             $"Created '{document.Name}': team {document.TeamId}, required {document.IsRequired}, " +
-            $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.",
-            actorUserId);
+            $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.");
 
         if (string.IsNullOrWhiteSpace(document.GitHubFolderPath))
         {
@@ -229,14 +224,13 @@ internal sealed partial class LegalDocumentSyncService(
 
         await audit.LogAsync(ConsentAuditActions.LegalDocumentUpdated, "LegalDocument", documentId,
             $"Updated '{request.Name}': team {request.TeamId}, required {request.IsRequired}, " +
-            $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.",
-            actorUserId);
+            $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.");
         return await repository.GetByIdAsync(documentId, cancellationToken);
     }
 
     public async Task<LegalDocument?> ArchiveLegalDocumentAsync(Guid documentId, CancellationToken cancellationToken = default)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         LegalDocument? archived;
         bool? changed = null;
         try
@@ -252,7 +246,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (archived is not null)
         {
             await audit.LogAsync(ConsentAuditActions.LegalDocumentArchived, "LegalDocument", documentId,
-                $"Archived '{archived.Name}'.", actorUserId);
+                $"Archived '{archived.Name}'.");
         }
         return archived;
     }
@@ -263,7 +257,7 @@ internal sealed partial class LegalDocumentSyncService(
         string? changesSummary,
         CancellationToken cancellationToken = default)
     {
-        var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
+        await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
         var summary = string.IsNullOrWhiteSpace(changesSummary) ? null : changesSummary.Trim();
         if (summary?.Length > 2000)
         {
@@ -287,7 +281,7 @@ internal sealed partial class LegalDocumentSyncService(
         if (updated == true)
         {
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", documentId,
-                $"Updated summary of version {versionId} to '{summary}'.", actorUserId,
+                $"Updated summary of version {versionId} to '{summary}'.",
                 targetId: versionId, targetType: "DocumentVersion");
         }
 
@@ -455,7 +449,7 @@ internal sealed partial class LegalDocumentSyncService(
             $"requires re-consent {newVersion.RequiresReConsent}, languages {languages}.";
         if (actorUserId is { } actor)
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
-                description, actor, targetId: newVersion.Id, targetType: "DocumentVersion");
+                description, targetId: newVersion.Id, targetType: "DocumentVersion");
         else
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
                 description, nameof(LegalDocumentSyncService),

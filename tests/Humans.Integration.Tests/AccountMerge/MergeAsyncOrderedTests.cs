@@ -38,6 +38,7 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(scope.ServiceProvider, adminId);
             await sut.MergeAsync(survivorId, archivedId, adminId);
         }
 
@@ -65,6 +66,7 @@ public class MergeAsyncOrderedTests(HumansTestDatabase database)
         var adminId = await SeedAdminUserAsync();
         await using var scope = Factory.Services.CreateAsyncScope();
         var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+        ActAs(scope.ServiceProvider, adminId);
 
         // A pending email that is already gone is the desired end state: no throw, and the tombstone still lands.
         var act = async () => await sut.MergeAsync(

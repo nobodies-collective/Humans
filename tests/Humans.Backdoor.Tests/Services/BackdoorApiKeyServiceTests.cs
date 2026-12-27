@@ -323,7 +323,6 @@ public class BackdoorApiKeyServiceTests
             BackdoorAuditSubjectTypes.BackdoorApiKey,
             Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("triage agent")),
-            _actor,
             targetId: _owner,
             targetType: AuditSubjectTypes.User);
     }
@@ -350,7 +349,7 @@ public class BackdoorApiKeyServiceTests
 
         await _audit.Received(1).LogAsync(
             BackdoorAuditActions.BackdoorApiKeyRevoked, BackdoorAuditSubjectTypes.BackdoorApiKey, key.Id,
-            Arg.Any<string>(), _actor, key.UserId, AuditSubjectTypes.User);
+            Arg.Any<string>(), key.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -406,10 +405,10 @@ public class BackdoorApiKeyServiceTests
         {
             _ = _audit.LogAsync(
                 BackdoorAuditActions.BackdoorApiKeyRevoked, BackdoorAuditSubjectTypes.BackdoorApiKey, key.Id,
-                Arg.Any<string>(), _actor, key.UserId, AuditSubjectTypes.User);
+                Arg.Any<string>(), key.UserId, AuditSubjectTypes.User);
             _ = _audit.LogAsync(
                 BackdoorAuditActions.BackdoorApiKeyCreated, BackdoorAuditSubjectTypes.BackdoorApiKey, Arg.Any<Guid>(),
-                Arg.Any<string>(), _actor, key.UserId, AuditSubjectTypes.User);
+                Arg.Any<string>(), key.UserId, AuditSubjectTypes.User);
         });
     }
 

@@ -94,8 +94,7 @@ internal sealed class AccountDeletionService(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, AuditSubjectTypes.User, userId,
             actorId is null
                 ? $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request"
-                : $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request made by an admin on their behalf",
-            actorId ?? userId);
+                : $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request made by an admin on their behalf");
 
         logger.LogWarning(
             "User {UserId} requested account deletion (actor {ActorId}). Scheduled for {DeletionDate} (eligibleAfter {EligibleAfter}). " +
@@ -177,7 +176,7 @@ internal sealed class AccountDeletionService(
 
         // Must not name the human: the audit log survives erasure.
         await auditLogService.LogAsync(UsersAuditActions.AccountPurged, AuditSubjectTypes.User, userId,
-            "Admin-initiated purge: identity collapsed", actorId);
+            "Admin-initiated purge: identity collapsed");
 
         return new OnboardingResult(true);
     }

@@ -333,7 +333,7 @@ public sealed class EventServiceTests
         if (expectedRows > 0)
             csv.Should().Contain("Flame").And.Contain("Ember").And.Contain("Main Stage").And.Contain("2026-07-01");
         await _audit.Received(1).LogAsync(EventsAuditActions.EventGuideExported, "EventGuide", _repo.Settings.Id,
-            $"Approved event guide CSV exported: {expectedRows} rows", actorId);
+            $"Approved event guide CSV exported: {expectedRows} rows");
 
         var print = (await controller.PrintGuide()).Should().BeOfType<ViewResult>().Which;
         var model = print.Model.Should().BeOfType<EventsExportController.PrintGuideViewModel>().Which;

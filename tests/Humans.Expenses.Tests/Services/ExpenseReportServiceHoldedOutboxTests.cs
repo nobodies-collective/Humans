@@ -1519,7 +1519,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         result.Succeeded.Should().BeTrue();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseHoldedRequeued, Arg.Any<string>(), reportId,
-            Arg.Any<string>(), actorId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1532,8 +1532,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             reportId);
 
         result.Succeeded.Should().BeFalse();
-        await _auditLog.DidNotReceiveWithAnyArgs()
-            .LogAsync(null!, null!, default, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

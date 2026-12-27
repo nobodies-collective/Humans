@@ -103,8 +103,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             CampsAuditActions.CampRoleDefinitionCreated,
             nameof(CampRoleDefinition),
             created.Id,
-            Arg.Any<string>(),
-            _actorUserId);
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -284,7 +283,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampRoleAssigned, nameof(CampRoleAssignment),
-            Arg.Any<Guid>(), Arg.Any<string>(), _actorUserId,
+            Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
 
         await Notifier.Received(1).SendAsync(
@@ -306,8 +305,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var def = await SeedDefinitionAsync();
         _campAccess.GetCampMemberStatusAsync(member.Id, Arg.Any<CancellationToken>())
             .Returns(new CampMemberLookup(season.Id, member.UserId, CampMemberStatus.Active));
-        AuditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            _actorUserId, Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(async _ => await request.CancelAsync());
+        AuditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>()).Returns(async _ => await request.CancelAsync());
         _userService.GetUserInfoAsync(member.UserId, Arg.Any<CancellationToken>()).Returns(call =>
         {
             call.Arg<CancellationToken>().ThrowIfCancellationRequested();

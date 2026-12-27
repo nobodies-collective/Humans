@@ -164,7 +164,7 @@ public sealed class TicketForecastServiceTests : TicketsTestHarness
 
         (await HistoryAsync()).Days.Select(d => (d.ModelKey, d.Low, d.High))
             .Should().Equal(("one", 1, 3000), (null, 1500, 1900), (null, 1500, 1900), ("one", 1, 3000));
-        await _audit.ReceivedWithAnyArgs(2).LogAsync(default!, default!, default, default!, default(Guid));
+        await _audit.ReceivedWithAnyArgs(2).LogAsync(default!, default!, default, default!);
     }
 
     [HumansFact]
