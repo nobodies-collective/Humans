@@ -25,9 +25,8 @@ SMELL_RULES = (
 )
 
 
-def setting(name):
-    """A named setting; run-daily-debt.sh's CONFIG block holds the defaults."""
-    value = float(os.environ[name])
+def setting(name, default):
+    value = float(os.environ.get(name, default))
     if not 0 <= value < float("inf"):
         raise ValueError(f"{name} must be a non-negative number")
     return value
@@ -49,9 +48,9 @@ def smell(score):
 
 def plan(start):
     """Tonight's numbers, all derived from the start score and the named settings."""
-    target_percent = setting("SCORE_TARGET_PERCENT")
-    ceiling_percent = setting("SCORE_CEILING_PERCENT")
-    floor = setting("SCORE_SMELL_FLOOR")
+    target_percent = setting("SCORE_TARGET_PERCENT", 0.25)
+    ceiling_percent = setting("SCORE_CEILING_PERCENT", 0.5)
+    floor = setting("SCORE_SMELL_FLOOR", 750)
     return {
         "target_percent": target_percent, "ceiling_percent": ceiling_percent, "floor": floor,
         "target": round(start["total"] * target_percent / 100),
@@ -129,7 +128,7 @@ def remaining(queue_path, outcomes_path):
 def brief(start_path, version):
     start = load(start_path)
     p = plan(start)
-    reforge = os.environ["REFORGE_BIN"]
+    reforge = os.environ.get("REFORGE_BIN", "reforge")
     rules = ", ".join(f"`{rule}` {start['byRule'].get(rule, 0):,}" for rule in SMELL_RULES)
     lines = [
         "## Tonight's score target", "",

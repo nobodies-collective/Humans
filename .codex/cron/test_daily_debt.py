@@ -35,8 +35,10 @@ class ScoreQueueTests(unittest.TestCase):
                 ],
             }))
             command = ["python3", str(SOURCE / "cron/score-target.py")]
-            env = dict(os.environ, SCORE_TARGET_PERCENT="0.25", SCORE_CEILING_PERCENT="0.5",
-                       SCORE_SMELL_FLOOR="750")
+            env = os.environ.copy()
+            for name in ("SCORE_TARGET_PERCENT", "SCORE_CEILING_PERCENT",
+                         "SCORE_SMELL_FLOOR", "REFORGE_BIN"):
+                env.pop(name, None)
             queue_file.write_text(subprocess.check_output(
                 [*command, "candidates", baseline, "2026-12-26"], env=env, text=True))
             queue = [json.loads(line) for line in queue_file.read_text().splitlines()]
@@ -46,6 +48,18 @@ class ScoreQueueTests(unittest.TestCase):
             self.assertEqual({row["symbol"] for row in queue}, {"First", "Second", "Hotspot"})
             self.assertEqual(len(queue), 3)
             self.assertNotEqual(queue[0]["section"], queue[1]["section"])
+
+            brief = subprocess.check_output([*command, "brief", baseline, "test"],
+                                            env=env, text=True)
+            self.assertIn("**5 points** off the total (0.25%)", brief)
+            self.assertIn("floor 750", brief)
+            self.assertIn("**10 points** (0.5%)", brief)
+            self.assertIn("timeout 30m reforge surface-score", brief)
+
+            disabled = subprocess.check_output(
+                [*command, "candidates", baseline, "2026-12-26"],
+                env=dict(env, SCORE_TARGET_PERCENT="0"), text=True)
+            self.assertEqual(disabled, "")
 
             finished = [{"ordinal": row["ordinal"], "status": "rejected", "evidence": "Reforge regressed"}
                         for row in queue]
