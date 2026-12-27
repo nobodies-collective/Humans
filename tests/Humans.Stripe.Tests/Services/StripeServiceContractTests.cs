@@ -365,6 +365,8 @@ public class StripeServiceContractTests
         refunds.Should().ContainSingle().Which.Should().Be(
             new StoreRefundData("re_1", "pi_x", 120.50m, "succeeded", NodaTime.Instant.FromUnixTimeSeconds(1756720800)));
         requests.Should().ContainSingle().Which.StripeHeaders["Stripe-Context"].Should().Be("acct_store");
+        (await svc.ListStoreRefundsAsync(null)).Should().Equal(refunds, "the whole account's refunds name their own payment");
+        requests.Select(r => r.Uri.Query.Contains("payment_intent", StringComparison.Ordinal)).Should().Equal(true, false);
         svc.StorePaymentDashboardUrl("pi_x").Should().Be("https://dashboard.stripe.com/acct_store/payments/pi_x");
         (await Build().Service.ListStoreRefundsAsync("pi_x")).Should().BeNull();
     }

@@ -87,7 +87,7 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
                 pending = Totals(movements.Where(m => m.AvailableOn > now && m.Type is not "reserve_transaction")),
                 livemode = false,
             }),
-            [_, "refunds"] => Page(call, [.. movements.Where(m => m.Type is "refund" && string.Equals(m.Intent, call["payment_intent"], StringComparison.Ordinal))],
+            [_, "refunds"] => Page(call, [.. movements.Where(m => m.Type is "refund" && (call["payment_intent"] is not { } intent || string.Equals(m.Intent, intent, StringComparison.Ordinal)))],
                 m => m.Source!, ShowRefund),
             [_, "payment_intents", var intent] => Ok(new
             {

@@ -66,13 +66,14 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 - An expired checkout removes a leftover Pending payment, never a Paid or Failed one.
 - Paying the same amount again reopens the same Stripe checkout. A changed amount, or changed billing details, expires the old checkout first. If the old one was already completed, no new one opens and the camp is told a payment is pending.
 - The open checkout is cleared when it completes, expires, or its missing payment is recorded.
-- Reconciliation calls a payment Recorded only when the row here is Paid; Pending and Failed rows are listed as differences and never recorded again. It reports success only if Stripe was read and nothing is missing, unmatched, pending, failed or orphaned.
+- Reconciliation calls a payment Recorded only when the row here is Paid; Pending and Failed rows are listed as differences and never recorded again. A payment or refund recorded here that Stripe does not know is flagged, never removed. It reports success only if Stripe was read, payments and refunds, and the two agree.
 
 ### Refunds and hand-entered payments
 
 - The refund check reads every refund of the order's paid Stripe payments. A succeeded refund is booked as Paid, one still in progress as Pending, and a failed or cancelled one is not booked.
 - A booked refund moves forward with Stripe on later checks: Pending to Paid, or Pending or Paid to Failed. It never moves back. If any payment's refunds cannot be read, nothing is booked.
-- A Stripe refund entered by hand must carry its `re_` id as reference; under any other reference the check books it a second time.
+- Nothing runs that check by itself. The payments page compares every Stripe refund with the recorded ones each time it opens, flags the differences, and runs the check on the orders that need it when a FinanceAdmin asks.
+- A Stripe refund entered by hand must carry its Stripe refund id (`re_…` or `pyr_…`) as reference; under any other reference the check books it a second time.
 - Bank transfers and refunds have no upper limit against the order, because a camp may have overpaid. Amounts are entered positive; a refund is stored negative.
 - The value date becomes the payment date; without one it is the moment of entry. References hold 200 characters and notes 1000.
 - Deposit returns recorded before returns named a product count as returning every deposit on their order.

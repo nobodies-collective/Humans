@@ -176,8 +176,10 @@ public class InvoiceBookingTests
         await _write.DidNotReceiveWithAnyArgs().SendSalesDocumentAsync(default, default!, default);
     }
 
-    [HumansFact]
-    public async Task Book_Refund_GoesBackToContact()
+    [HumansTheory]
+    [Xunit.InlineData("re_1")]
+    [Xunit.InlineData("pyr_1")]
+    public async Task Book_Refund_GoesBackToContact(string refundId)
     {
         // EUR 110 charged on a EUR 100 invoice, EUR 10 refunded in Stripe.
         Charge("pi_1", 110m, FirstCharge);
@@ -189,13 +191,13 @@ public class InvoiceBookingTests
             AmountEur = -10m,
             MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
-            ExternalRef = "re_1",
+            ExternalRef = refundId,
             ReceivedAt = refundedAt,
         });
         // Recorded by hand at entry time: the feed line is found by Stripe's own creation second.
         _order.Payments.Last().ReceivedAt = Instant.FromUtc(2026, 6, 12, 0, 0);
         _stripe.ListStoreRefundsAsync("pi_1", Arg.Any<CancellationToken>())
-            .Returns([new StoreRefundData("re_1", "pi_1", 10m, "succeeded", refundedAt)]);
+            .Returns([new StoreRefundData(refundId, "pi_1", 10m, "succeeded", refundedAt)]);
         _feed.Add(new HoldedBankMovementDto { Id = "line-re_1", Date = new LocalDate(2026, 6, 10), BookedAt = refundedAt, Amount = -10m, Status = "pending" });
 
         var state = await BookAsync();

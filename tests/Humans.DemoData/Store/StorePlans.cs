@@ -273,6 +273,9 @@ internal static class StorePlans
     /// <summary>One payment Holded never heard about, so that invoice waits.</summary>
     public static readonly string NotInHolded = BarrioPlans.Of(BarrioPlans.Cabaret).Email;
 
+    /// <summary>Its bank took a day longer over the refund, and nobody looked again.</summary>
+    public const string SlowRefund = BarrioPlans.Stars;
+
     /// <summary>The bank kept a little of this transfer, and nobody noticed.</summary>
     public const string ShortTransfer = "barrio:casa-queerida";
 

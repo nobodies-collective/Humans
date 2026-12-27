@@ -46,6 +46,21 @@ public sealed class RepositoryTests
     }
 
     [HumansFact]
+    public async Task GetRecordedStripeRefundsAsync_Refunds_OnlyThoseCitingStripe()
+    {
+        var order = new Order { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), EventSettingsId = Guid.NewGuid() };
+        await _repo.AddOrderAsync(order);
+        foreach (var (method, reference) in new (PaymentMethod, string)[]
+                 {
+                     (PaymentMethod.Refund, "re_1"), (PaymentMethod.Refund, "pyr_1"), (PaymentMethod.Refund, "pi_typed"),
+                     (PaymentMethod.Refund, "66f0c1d2e3"), (PaymentMethod.BankTransfer, "re_not_a_refund"),
+                 })
+            await _repo.AddPaymentAsync(new Payment { Id = Guid.NewGuid(), OrderId = order.Id, AmountEur = -1m, MethodName = method, ExternalRef = reference });
+
+        (await _repo.GetRecordedStripeRefundsAsync()).Select(r => r.Reference).Should().BeEquivalentTo("re_1", "pyr_1", "pi_typed");
+    }
+
+    [HumansFact]
     public async Task GetActiveProductsForEventAsync_Products_FilteredByEventActive()
     {
         var eventId = Guid.NewGuid();

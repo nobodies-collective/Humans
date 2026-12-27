@@ -24,6 +24,12 @@ internal sealed class Payment
 
     public string? StripePaymentIntentId { get; set; }
     public string? ExternalRef { get; set; }
+
+    /// <summary>A refund sent from the Stripe dashboard: <c>re_</c>, or <c>pyr_</c> when the payment was not by card.</summary>
+    public bool IsStripeRefund => MethodName == PaymentMethod.Refund
+        && (ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true
+            || ExternalRef?.StartsWith("pyr_", StringComparison.Ordinal) == true);
+
     public Instant ReceivedAt { get; set; }
     public Guid? RecordedByUserId { get; set; }
     public string? Notes { get; set; }

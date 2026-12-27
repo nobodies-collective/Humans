@@ -6,7 +6,6 @@ using Humans.Store.Services.Dtos;
 using Humans.Store.Authorization;
 using Humans.Store.Models;
 using Humans.Base.Controllers;
-using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -307,24 +306,8 @@ internal sealed class StoreController(
 
         // FinanceAdmin-only control: plain strings, exempt from localization.
         var result = await storeService.RecordStripeRefundsAsync(id);
-        if (result.Refusal is { } refusal)
-            SetError(refusal);
-        else
-        {
-            var parts = new List<string>();
-            if (result.RecordedCount > 0)
-                parts.Add($"Recorded {result.RecordedCount} Stripe refund(s) totalling {result.TotalEur.ToEuro()}"
-                    + (result.PendingCount > 0 ? $", {result.PendingCount} still pending in Stripe." : "."));
-            if (result.SettledCount > 0)
-                parts.Add($"{result.SettledCount} pending refund(s) completed.");
-            if (result.FailedCount > 0)
-                parts.Add($"{result.FailedCount} refund(s) failed in Stripe and no longer count.");
-            if (result.CanceledCount > 0)
-                parts.Add($"{result.CanceledCount} refund(s) were canceled in Stripe and no longer count.");
-            var message = parts.Count == 0 ? "No new Stripe refunds to record." : string.Join(' ', parts);
-            if (result.FailedCount + result.CanceledCount > 0) SetError(message);
-            else SetSuccess(message);
-        }
+        if (result.IsProblem) SetError(result.Message);
+        else SetSuccess(result.Message);
         return RedirectToAction(nameof(Order), new { id });
     }
 

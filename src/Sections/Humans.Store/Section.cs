@@ -11,6 +11,7 @@ using Humans.Store.Domain;
 using Humans.Store.Mcp;
 using Humans.Store.Models;
 using Humans.Store.Services;
+using Humans.Store.Services.Dtos;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -49,6 +50,16 @@ public sealed class Section :
             [InvoiceBookingState.Booked] = "bg-success",
             [InvoiceBookingState.Stopped] = "bg-danger",
             [InvoiceBookingState.NeedsReview] = "bg-danger",
+            [StripeReconciliationStatus.Recorded] = "bg-success",
+            [StripeReconciliationStatus.RecordedPending] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Missing] = "bg-danger",
+            [StripeReconciliationStatus.Unmatched] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Unpaid] = "bg-secondary",
+            [StripeReconciliationStatus.RecordedFailed] = "bg-danger",
+            [StripeReconciliationStatus.NotInStripe] = "bg-warning text-dark",
+            [StripeReconciliationStatus.SettledInStripe] = "bg-warning text-dark",
+            [StripeReconciliationStatus.FailedInStripe] = "bg-danger",
+            [StripeReconciliationStatus.Failed] = "bg-danger",
         });
 
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();

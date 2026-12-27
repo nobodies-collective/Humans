@@ -73,6 +73,12 @@ internal interface IStoreRepository : IRepository
     /// <summary>Rows with a Stripe PaymentIntent id, for missing-payment and orphan detection.</summary>
     Task<IReadOnlyList<RecordedStripePayment>> GetRecordedStripePaymentsAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Refunds whose reference is a Stripe id. That includes a PaymentIntent id somebody typed in place of the refund's.
+    /// Bank refunds carry a Holded movement id and are left out.
+    /// </summary>
+    Task<IReadOnlyList<RecordedStripeRefund>> GetRecordedStripeRefundsAsync(CancellationToken ct = default);
+
     /// <summary>Empty input returns an empty list without a round trip.</summary>
     Task<IReadOnlyList<Invoice>> GetInvoicesForOrdersAsync(IReadOnlyCollection<Guid> orderIds, CancellationToken ct = default);
 

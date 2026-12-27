@@ -601,8 +601,7 @@ internal sealed class InvoiceService(
                 return (legs, InvoiceBookingState.Stopped,
                     string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
 
-            var isStripe = p.MethodName == PaymentMethod.Stripe
-                || (p.MethodName == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
+            var isStripe = p.MethodName == PaymentMethod.Stripe || p.IsStripeRefund;
             var treasury = isStripe ? gateway : bank;
             if (string.IsNullOrWhiteSpace(treasury))
                 return (legs, InvoiceBookingState.Stopped, isStripe

@@ -985,10 +985,13 @@ internal sealed class Service(
         var stripeQueried = sessionsOrNull is not null;
         var sessions = sessionsOrNull ?? [];
         var recorded = await repo.GetRecordedStripePaymentsAsync(ct);
-        var recordedByPi = recorded.ToDictionary(p => p.PaymentIntentId, p => p.Status, StringComparer.Ordinal);
+        var recordedByPi = recorded.ToDictionary(p => p.PaymentIntentId, StringComparer.Ordinal);
+        var stripeRefunds = await stripeService.ListStoreRefundsAsync(paymentIntentId: null, ct);
+        var recordedRefunds = await repo.GetRecordedStripeRefundsAsync(ct);
 
         var matchedIds = sessions.Where(s => s.OrderId is not null).Select(s => s.OrderId!.Value)
             .Concat(recorded.Select(p => p.OrderId))
+            .Concat(recordedRefunds.Select(r => r.OrderId))
             .Distinct();
         var orders = new Dictionary<Guid, OrderDto>();
         foreach (var id in matchedIds)
@@ -1001,41 +1004,87 @@ internal sealed class Service(
         {
             OrderDto? order = s.OrderId is { } oid && orders.TryGetValue(oid, out var o) ? o : null;
             return new StripeReconciliationRow(
-                s.PaymentIntentId, s.AmountEur, s.CreatedAt,
+                IsRefund: false, s.PaymentIntentId, s.AmountEur, s.CreatedAt,
                 s.OrderId, order?.CounterpartyDisplayName,
                 ClassifyStripeSession(s, order, recordedByPi));
         }).ToList();
 
-        // Orphans only when Stripe was actually queried: an unreadable Stripe yields an empty session list, which
-        // does not make every recorded payment an orphan.
+        // Only when Stripe was actually queried: an unreadable Stripe yields an empty session list, which does not mean
+        // every recorded payment is missing there.
         var stripePis = sessions.Where(s => s.PaymentIntentId is not null)
             .Select(s => s.PaymentIntentId!).ToHashSet(StringComparer.Ordinal);
-        var orphans = stripeQueried
-            ? [.. recorded
+        if (stripeQueried)
+            rows.AddRange(recorded
                 .Where(p => !stripePis.Contains(p.PaymentIntentId))
-                .Select(p => new StripeOrphanPayment(
-                    p.PaymentIntentId, p.OrderId,
-                    orders.TryGetValue(p.OrderId, out var oo) ? oo.CounterpartyDisplayName : null,
-                    p.AmountEur, p.ReceivedAt))]
-            : new List<StripeOrphanPayment>();
+                .Select(p => new StripeReconciliationRow(
+                    IsRefund: false, p.PaymentIntentId, p.AmountEur, p.ReceivedAt,
+                    p.OrderId, LabelOf(p.OrderId), StripeReconciliationStatus.NotInStripe)));
+
+        var stripeRefundsById = (stripeRefunds ?? []).ToDictionary(r => r.RefundId, StringComparer.Ordinal);
+        rows.AddRange(recordedRefunds.Select(r =>
+        {
+            var inStripe = stripeRefundsById.GetValueOrDefault(r.Reference);
+            return new StripeReconciliationRow(
+                IsRefund: true, r.Reference, r.AmountEur, inStripe?.CreatedAt ?? r.ReceivedAt,
+                r.OrderId, LabelOf(r.OrderId),
+                ClassifyRecordedRefund(r.Status, inStripe, stripeRefunds is not null));
+        }));
+
+        // A refund that never went through moves no money, so nothing is missing here.
+        var recordedRefundIds = recordedRefunds.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
+        rows.AddRange(stripeRefundsById.Values
+            .Where(r => !recordedRefundIds.Contains(r.RefundId) && RefundStatusOf(r.Status) != PaymentStatus.Failed)
+            .Select(r =>
+            {
+                var payment = recordedByPi.GetValueOrDefault(r.PaymentIntentId);
+                return new StripeReconciliationRow(
+                    IsRefund: true, r.RefundId, -r.AmountEur, r.CreatedAt,
+                    payment?.OrderId, payment is null ? null : LabelOf(payment.OrderId),
+                    payment is null ? StripeReconciliationStatus.Unmatched : StripeReconciliationStatus.Missing);
+            }));
 
         return new StripeReconciliationReport(
             stripeService.IsStoreWebhookConfigured,
             stripeService.IsStoreCheckoutConfigured,
             stripeQueried,
-            rows,
-            orphans);
+            stripeRefunds is not null,
+            rows);
+
+        string? LabelOf(Guid orderId) => orders.GetValueOrDefault(orderId)?.CounterpartyDisplayName;
+    }
+
+    private static StripeReconciliationStatus ClassifyRecordedRefund(
+        PaymentStatus recorded, StoreRefundData? inStripe, bool stripeQueried)
+    {
+        if (!stripeQueried)
+            return recorded switch
+            {
+                PaymentStatus.Paid => StripeReconciliationStatus.Recorded,
+                PaymentStatus.Pending => StripeReconciliationStatus.RecordedPending,
+                _ => StripeReconciliationStatus.Failed,
+            };
+        if (inStripe is null)
+            return StripeReconciliationStatus.NotInStripe;
+        return (recorded, RefundStatusOf(inStripe.Status)) switch
+        {
+            (PaymentStatus.Failed, PaymentStatus.Failed) => StripeReconciliationStatus.Failed,
+            (_, PaymentStatus.Failed) => StripeReconciliationStatus.FailedInStripe,
+            (PaymentStatus.Failed, _) => StripeReconciliationStatus.RecordedFailed,
+            (PaymentStatus.Pending, PaymentStatus.Paid) => StripeReconciliationStatus.SettledInStripe,
+            (PaymentStatus.Pending, _) => StripeReconciliationStatus.RecordedPending,
+            _ => StripeReconciliationStatus.Recorded,
+        };
     }
 
     private static StripeReconciliationStatus ClassifyStripeSession(
-        StoreCheckoutSessionData s, OrderDto? order, IReadOnlyDictionary<string, PaymentStatus> recordedByPi)
+        StoreCheckoutSessionData s, OrderDto? order, IReadOnlyDictionary<string, RecordedStripePayment> recordedByPi)
     {
         if (!string.Equals(s.PaymentStatus, "paid", StringComparison.Ordinal))
             return StripeReconciliationStatus.Unpaid;
-        if (s.PaymentIntentId is { } pi && recordedByPi.TryGetValue(pi, out var paymentStatus))
+        if (s.PaymentIntentId is { } pi && recordedByPi.TryGetValue(pi, out var payment))
             // Stripe says paid but the local row hasn't settled: the amount isn't in the balance yet, so it must not
             // present as plain "Recorded".
-            return paymentStatus switch
+            return payment.Status switch
             {
                 PaymentStatus.Paid => StripeReconciliationStatus.Recorded,
                 PaymentStatus.Pending => StripeReconciliationStatus.RecordedPending,
@@ -1178,6 +1227,21 @@ internal sealed class Service(
         }
 
         return new StripeRefundCheckResult(recorded, total, pending, settled, failed, canceled);
+    }
+
+    /// <summary>Runs <see cref="RecordStripeRefundsAsync"/> on every order whose refunds differ from Stripe's.</summary>
+    public async Task<StripeRefundCheckResult> RecordAllStripeRefundsAsync(CancellationToken ct = default)
+    {
+        var orderIds = (await GetStripeReconciliationAsync(ct)).Rows
+            .Where(r => r.NeedsRefundCheck)
+            .Select(r => r.OrderId!.Value)
+            .Distinct()
+            .ToList();
+
+        var total = new StripeRefundCheckResult(0, 0m, 0, 0, 0, 0);
+        foreach (var orderId in orderIds)
+            total = total.Plus(await RecordStripeRefundsAsync(orderId, ct));
+        return total;
     }
 
     /// <summary>Stripe's <c>pending</c> and <c>requires_action</c> are money on its way out; <c>failed</c> and

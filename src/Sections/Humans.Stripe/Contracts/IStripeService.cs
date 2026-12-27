@@ -46,12 +46,13 @@ public interface IStripeService : IApplicationService
     Task<IReadOnlyList<StoreCheckoutSessionData>?> ListStoreCheckoutSessionsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Every refund Stripe holds against a Store-account PaymentIntent, read with the org read key. Null means
+    /// Every refund Stripe holds against a Store-account PaymentIntent, or on the whole Store account when
+    /// <paramref name="paymentIntentId"/> is null, read with the org read key. A null result means
     /// unknown, not "none": the key or the Store account is not configured, or the key lacks the refund read scope.
     /// A refund without EUR currency rejects the whole list; other Stripe failures propagate. Read only: Humans never
     /// issues a refund (<c>src/Sections/Humans.Stripe/Docs/Stripe.md#invariants</c>).
     /// </summary>
-    Task<IReadOnlyList<StoreRefundData>?> ListStoreRefundsAsync(string paymentIntentId, CancellationToken ct = default);
+    Task<IReadOnlyList<StoreRefundData>?> ListStoreRefundsAsync(string? paymentIntentId, CancellationToken ct = default);
 
     /// <summary>
     /// The settled charge behind a Store-account PaymentIntent, read with the org read key: its gross amount and the

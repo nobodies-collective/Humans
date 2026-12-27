@@ -72,7 +72,8 @@ transitioned to `Paid` / `Failed` via `async_payment_succeeded` /
 `async_payment_failed` webhooks; a pending payment blocks a second checkout
 to prevent double-charge. `GetStripeReconciliationAsync` pairs live Stripe
 Checkout sessions against recorded `store_payments` and classifies each row
-as Recorded / RecordedPending / RecordedFailed / Missing / Unmatched / Unpaid;
+as Recorded / RecordedPending / RecordedFailed / Missing / Unmatched / Unpaid,
+and does the same for Stripe refunds against the recorded ones;
 `RecordMissingStripePaymentsAsync` back-fills missing `store_payments` rows
 and writes a `StorePaymentsReconciled` audit entry. **Repricing** — Open
 orders reprice live against their own event's catalog
