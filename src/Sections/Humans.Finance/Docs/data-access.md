@@ -25,7 +25,7 @@ cache, and API call-metering log) and the purchase-document mirror are owned by 
 Holded-account **provisioning** (mapping budget categories to Holded
 expense accounts, `HoldedCategoryMap`), category/tag **attribution** of the
 purchase documents Holded mirrors (`HoldedMatcher`, computed on read), and the
-**creditor link** (`HoldedCreditorContacts` — which Holded contact a member is).
+**creditor link** (`HoldedCreditorContacts` — which Holded account a member is).
 
 
 ### CashFlowService (Scoped, section-internal)
@@ -85,7 +85,7 @@ Repository: `IFinanceRepository`.
 | Table | R/W |
 |-------|-----|
 | HoldedCategoryMap | R/W |
-| HoldedCreditorContacts | R/W (each member's Holded contact) |
+| HoldedCreditorContacts | R/W (each member's Holded account) |
 | SepaPayoutFiles | R/W (append-only writes; read joined for the Article 15 export and for `/Finance/Sepa`) |
 | SepaPayoutTransfers | R/W (appended at generation, `HoldedContactId` captured from the link at that point; the booking columns are updated only by `Service`'s bank booking — `SaveSepaTransferBookingAsync` (`BookedAt`/`BookedByUserId`/`HoldedBankMovementId`/`ReconciledAt`/`HoldedPaymentRefs`), `SaveSepaTransferPaymentRefsAsync` (`HoldedPaymentRefs` only, a run that posted and then stopped), `MarkSepaTransferReconciledAsync` (`ReconciledAt` only, a later reconcile pass); the one other update is `SaveSepaTransfersWithdrawnAsync` (`WithdrawnAt`/`WithdrawnByUserId` only, a transfer the bank cancelled or a whole rejected file, written by the facade's `WithdrawSepaTransferAsync` and `CancelSepaFileAsync`). Read per user for the Article 15 export and flattened with the file for `/Finance/Sepa`) |
 
@@ -136,7 +136,7 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 `/Finance/Creditors` banner, `ExpenseReconJob` and Backdoor) reads `HoldedCreditorContacts` and `SepaPayoutTransfers`, plus
 `IExpenseHoldedBookingService.GetHoldedReconLinesAsync`, `IHoldedService.GetLedgerSyncedAtAsync`,
 `GetAccountBalancesAsync` and `GetLedgerLinesAsync` (every creditor-range account), `IHoldedService.GetContactsAsync`
-(the contact mirror `/Finance/Creditors` also reads — which account each linked contact is on), and
+(the contact mirror `/Finance/Creditors` also reads — the contact on each member's account), and
 `IUserService.GetUserInfosAsync`. **No write.**
 
 `RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked

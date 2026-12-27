@@ -97,8 +97,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         _financeWrite.EnsureCreditorContactAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("holded-contact-1");
-        _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "holded-contact-1", SupplierAccountNum = 40000050 }]));
+        _financeWrite.SaveCreditorAccountNumAsync(SubmitterId, ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>()).Returns(40000050);
 
         _callerRoles.IsUserAdminAsync(FinanceAdminId, Arg.Any<CancellationToken>()).Returns(true);
         var expenseCaller = new ExpenseCaller(Caller, _callerRoles,

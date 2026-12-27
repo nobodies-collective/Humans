@@ -11,9 +11,7 @@ internal sealed class HoldedCreditorContactConfiguration : IEntityTypeConfigurat
         b.ToTable("finance_holded_creditor_contacts");
         b.HasKey(x => x.Id);
         b.HasIndex(x => x.UserId).IsUnique();
-        // Retired: a copy of the contact's account number. Nothing reads or writes it; dropping it is its own PR.
-        b.Property<int?>("SupplierAccountNum");
-        b.HasIndex("SupplierAccountNum");
+        b.HasIndex(x => x.SupplierAccountNum);
         b.Property(x => x.HoldedContactId).HasMaxLength(64);
         b.Property(x => x.Source).IsRequired().HasConversion<string>().HasMaxLength(16);
     }

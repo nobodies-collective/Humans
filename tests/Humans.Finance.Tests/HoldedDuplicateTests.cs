@@ -67,7 +67,7 @@ public class HoldedDuplicateTests
     private static HoldedContactDto Contact(string id, int account, string name = "Catherine Morgaine Ryan") =>
         new() { Id = id, Name = name, SupplierAccountNum = account };
 
-    private static HoldedCreditorContact Binding(string contactId, Guid? userId = null) => new()
+    private static HoldedCreditorContact Binding(string contactId, Guid? userId = null) => new() // no number yet: named by its contact
     {
         UserId = userId ?? UserId,
         HoldedContactId = contactId,

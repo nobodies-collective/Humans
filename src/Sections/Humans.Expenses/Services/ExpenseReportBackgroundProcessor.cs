@@ -239,14 +239,12 @@ internal sealed class ExpenseReportBackgroundProcessor(
                     report, holdedContactId, holdedAccountId, now, publishCt);
             }
 
-            // 5. Holded numbers a new contact with its first document, so refresh the contact until it has one. Best-effort:
-            // failing the event here would strand a created doc, and the nightly sync catches up.
+            // 5. Holded numbers a new contact with its first document. Best-effort: failing the event here would strand a
+            // created doc, and the nightly sync catches up.
             int? supplierAccountNum = null;
             try
             {
-                supplierAccountNum = await MirroredAccountNumAsync(holdedContactId, publishCt);
-                if (supplierAccountNum is null && await holded.SyncContactsAsync(publishCt))
-                    supplierAccountNum = await MirroredAccountNumAsync(holdedContactId, publishCt);
+                supplierAccountNum = await financeWrite.SaveCreditorAccountNumAsync(report.SubmitterUserId, OutboxJobName, publishCt);
             }
             catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
             {
@@ -288,10 +286,6 @@ internal sealed class ExpenseReportBackgroundProcessor(
             throw new InvalidOperationException(ex.Message, ex);
         }
     }
-
-    private async Task<int?> MirroredAccountNumAsync(string contactId, CancellationToken ct) =>
-        (await holded.GetContactsAsync(ct)).Contacts
-            .FirstOrDefault(c => string.Equals(c.Id, contactId, StringComparison.Ordinal))?.SupplierAccountNum;
 
     /// <summary>What a per-line push writes as the document's description; Finance matches on it.</summary>
     internal static string DocDescription(string lineDescription) => $"ER: {lineDescription}";

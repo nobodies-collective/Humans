@@ -26,13 +26,12 @@ internal static partial class SupplierRecon
         "sociedad", "limitada", "anonima", "cooperativa",
     };
 
-    /// <summary>Every contact a member is linked to, and any other contact on the same account.</summary>
+    /// <summary>Every contact on a member's account.</summary>
     internal static HashSet<string> MemberContactIds(
         IReadOnlyList<HoldedCreditorContact> bindings, IReadOnlyList<HoldedContactDto> contacts)
     {
         var ids = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
-        var accounts = contacts.Where(c => ids.Contains(c.Id)).Select(c => c.SupplierAccountNum).OfType<int>().ToHashSet();
-        ids.UnionWith(contacts.Where(c => c.SupplierAccountNum is { } n && accounts.Contains(n)).Select(c => c.Id));
+        ids.UnionWith(contacts.Where(c => bindings.Any(b => b.IsOn(c))).Select(c => c.Id));
         return ids;
     }
 

@@ -36,10 +36,10 @@ public sealed class FinanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition HoldedCreditorUnbound = new("HoldedCreditorUnbound", AuditKept.Forever);
 
-    // No longer written: Humans keeps no copy of the account number. Old entries still show.
+    // Holded gave a new member's contact its account number. Older entries also record a changed one.
     public static readonly AuditActionDefinition HoldedCreditorAccountNumChanged = new("HoldedCreditorAccountNumChanged", AuditKept.Forever);
 
-    // No longer written, for the same reason.
+    // No longer written. Old entries still show.
     public static readonly AuditActionDefinition HoldedCreditorDriftDetected = new("HoldedCreditorDriftDetected", AuditKept.Forever);
 
     // A member's legal name or IBAN was carried to their Holded contact. IBANs are masked.

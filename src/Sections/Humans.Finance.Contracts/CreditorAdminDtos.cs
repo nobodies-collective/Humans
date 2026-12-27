@@ -8,8 +8,7 @@ namespace Humans.Finance.Contracts;
 /// <list type="bullet">
 /// <item><paramref name="Balance"/> is signed: negative means the organization owes. <paramref name="OwedToMember"/> is
 /// <c>max(0, -Balance)</c>.</item>
-/// <item><paramref name="Bindings"/> is one member. More means Holded has two members' contacts on one account, which
-/// is not payable.</item>
+/// <item><paramref name="Bindings"/> is one member. Two on one account are not payable.</item>
 /// <item><paramref name="IbanMasked"/> is masked because this row reaches a screen; the raw IBAN stays inside Finance,
 /// in the payout record and the SEPA file.</item>
 /// <item><paramref name="OpenDocumentCount"/> counts the approved, still-owing purchase documents a payout would pay
@@ -37,11 +36,12 @@ public sealed record CreditorAccountRow(
     public string? NotPayableReason { get; init; }
 }
 
-/// <summary>Which Holded contact a member is. <paramref name="SupplierAccountNum"/> is that contact's account in Holded,
-/// null until it has one.</summary>
+/// <summary>Which Holded account a member is. <paramref name="SupplierAccountNum"/> is null until Holded has given a new
+/// member's contact one. <paramref name="HoldedContactId"/> is the contact on it now, null when Holded does not have
+/// exactly one.</summary>
 public sealed record CreditorContactBinding(
     Guid UserId,
-    string HoldedContactId,
+    string? HoldedContactId,
     int? SupplierAccountNum,
     CreditorContactSource Source)
 {

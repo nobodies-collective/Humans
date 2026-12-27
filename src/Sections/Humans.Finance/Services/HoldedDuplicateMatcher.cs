@@ -1,5 +1,4 @@
 using Humans.Expenses.Contracts;
-using Humans.Finance.Domain;
 using Humans.Holded.Contracts;
 
 namespace Humans.Finance.Services;
@@ -20,21 +19,21 @@ internal static class HoldedDuplicateMatcher
     /// (case-insensitive); <paramref name="nameOf"/> names any contact.</summary>
     internal static Dictionary<Guid, IReadOnlySet<string>> MemberContacts(
         IEnumerable<(Guid CreditorUserId, string? HoldedContactId)> named,
-        IReadOnlyList<HoldedCreditorContact> bindings,
+        IReadOnlyList<(Guid UserId, string ContactId)> links,
         Func<string, string?> nameOf,
         ILookup<string, string> twinsByName)
     {
-        var boundUserByContact = bindings
-            .Where(b => !string.IsNullOrEmpty(b.HoldedContactId))
-            .GroupBy(b => b.HoldedContactId, StringComparer.Ordinal)
+        var boundUserByContact = links
+            .Where(b => !string.IsNullOrEmpty(b.ContactId))
+            .GroupBy(b => b.ContactId, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().UserId, StringComparer.Ordinal);
-        var bindingByUser = bindings.ToDictionary(b => b.UserId);
+        var contactByUser = links.ToDictionary(b => b.UserId, b => b.ContactId);
 
         var result = new Dictionary<Guid, IReadOnlySet<string>>();
         foreach (var group in named.GroupBy(b => b.CreditorUserId))
         {
             var set = new HashSet<string>(StringComparer.Ordinal);
-            if (bindingByUser.GetValueOrDefault(group.Key)?.HoldedContactId is { Length: > 0 } bound) set.Add(bound);
+            if (contactByUser.GetValueOrDefault(group.Key) is { Length: > 0 } bound) set.Add(bound);
             set.UnionWith(group.Where(b => !string.IsNullOrEmpty(b.HoldedContactId)).Select(b => b.HoldedContactId!));
             foreach (var id in set.ToList())
                 if (nameOf(id) is { } name && !string.IsNullOrWhiteSpace(name))

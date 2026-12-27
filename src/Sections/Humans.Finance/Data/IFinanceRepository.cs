@@ -22,6 +22,9 @@ internal interface IFinanceRepository : IRepository
     /// <summary>The member must have no link: one is never changed in place.</summary>
     Task AddCreditorContactAsync(HoldedCreditorContact row, CancellationToken ct = default);
 
+    /// <summary>Only fills an empty number: a saved one is never changed.</summary>
+    Task FillCreditorAccountNumAsync(Guid userId, int supplierAccountNum, Instant now, CancellationToken ct = default);
+
     /// <summary>Rekeys <paramref name="fromUserId"/>'s link to <paramref name="toUserId"/> in one save. Null, with
     /// nothing written, when the source has none or the target already has its own.</summary>
     Task<HoldedCreditorContact?> MoveCreditorContactAsync(

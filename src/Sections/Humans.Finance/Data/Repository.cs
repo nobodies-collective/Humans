@@ -53,6 +53,17 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         await ctx.SaveChangesAsync(ct);
     }
 
+    public async Task FillCreditorAccountNumAsync(
+        Guid userId, int supplierAccountNum, Instant now, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        if (await ctx.HoldedCreditorContacts.FirstOrDefaultAsync(c => c.UserId == userId && c.SupplierAccountNum == null, ct) is not { } link)
+            return;
+        link.SupplierAccountNum = supplierAccountNum;
+        link.UpdatedAt = now;
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<HoldedCreditorContact?> MoveCreditorContactAsync(
         Guid fromUserId, Guid toUserId, Instant now, CancellationToken ct = default)
     {

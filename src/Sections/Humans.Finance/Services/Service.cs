@@ -51,9 +51,7 @@ internal sealed class Service(
     public Task<bool> SetIbanAsync(Guid userId, string? iban, CancellationToken ct = default) =>
         paymentDetails.SetIbanAsync(userId, iban, ct);
 
-    /// <summary>The expense lines against the ledger mirror, with SEPA rows. The one non-mirror read is the cached
-    /// contact list, which says which account each linked contact is on. Unreadable, or missing a linked contact, the
-    /// report is unavailable. The document mirror is not read.</summary>
+    /// <summary>The expense lines against the ledger mirror, with SEPA rows. The document mirror is not read.</summary>
     public async Task<ExpenseReconReport> GetExpenseReconAsync(int? year, CancellationToken ct = default)
     {
         // A push settled after the last good sweep is Pending, not Missing.
@@ -62,23 +60,13 @@ internal sealed class Service(
 
         var balances = await holded.GetAccountBalancesAsync(ct);
 
-        if (await ContactsByIdAsync(ct) is not { } contacts)
-            return ExpenseRecon.Unavailable(year, ContactListUnavailable);
-
-        // The list skips a contact it cannot parse, so a non-empty list can still be missing a bound member's account.
         var bindings = await repo.GetCreditorContactsAsync(ct);
-        var unreadable = bindings.Count(b => !contacts.ContainsKey(b.HoldedContactId));
-        if (unreadable > 0)
-            return ExpenseRecon.Unavailable(year,
-                $"{unreadable} bound Holded contact(s) are missing from the contact list, so those members' accounts are not known.");
-
         var expected = await expenses.GetHoldedReconLinesAsync(ct);
         // Lines carry the merge survivor; a binding still on a merged-away id is theirs, behind their own.
         var survivors = await users.GetUserInfosAsync(bindings.Select(b => b.UserId).ToHashSet(), ct);
         var accountByUser = bindings
-            .Select(b => (UserId: survivors.GetValueOrDefault(b.UserId)?.Id ?? b.UserId, Own: b.UserId,
-                Account: contacts.GetValueOrDefault(b.HoldedContactId)?.SupplierAccountNum))
-            .Where(x => IsMemberCreditorAccount(x.Account))
+            .Select(b => (UserId: survivors.GetValueOrDefault(b.UserId)?.Id ?? b.UserId, Own: b.UserId, Account: b.SupplierAccountNum))
+            .Where(x => x.Account is not null)
             .GroupBy(x => x.UserId)
             .ToDictionary(g => g.Key, g => g.MaxBy(x => x.Own == g.Key).Account!.Value);
 
@@ -555,19 +543,23 @@ internal sealed class Service(
         }
         if (await repo.GetCreditorContactByUserAsync(mergedFromUserId, ct) is { } kept)
             logger.LogWarning(
-                "Merging member {ArchivedId} into {SurvivorId} left the archived account linked to Holded contact " +
-                "{HoldedContactId}: the survivor has its own. Settle the two in Holded.",
-                mergedFromUserId, mergedToUserId, kept.HoldedContactId);
+                "Merging member {ArchivedId} into {SurvivorId} left the archived account linked to {HoldedAccount}: " +
+                "the survivor has its own. Settle the two in Holded.",
+                mergedFromUserId, mergedToUserId, Describe(kept));
     }
 
+    private static string Describe(HoldedCreditorContact link) => link.SupplierAccountNum is { } num
+        ? string.Create(CultureInfo.InvariantCulture, $"Holded account {num}")
+        : $"Holded contact {link.HoldedContactId}, which has no account yet";
+
     private static string MovedBindingDescription(HoldedCreditorContact moved, Guid fromUserId) =>
-        $"Moved the link to Holded contact {moved.HoldedContactId} from merged account {fromUserId}";
+        $"Moved the link to {Describe(moved)} from merged account {fromUserId}";
 
     private static CreditorContactBinding ToBinding(
         HoldedCreditorContact b, IReadOnlyDictionary<string, HoldedContactDto> contacts) =>
-        new(b.UserId, b.HoldedContactId, ResolveCreditorAccount(b, contacts), b.Source) { CreatedAt = b.CreatedAt };
+        new(b.UserId, b.ContactIn(contacts.Values)?.Id, b.SupplierAccountNum, b.Source) { CreatedAt = b.CreatedAt };
 
-    /// <summary>Held from checking that a member and a contact are both unlinked until the link is saved.</summary>
+    /// <summary>Held from checking that a member and an account are both unlinked until the link is saved.</summary>
     private static readonly TrackedLock LinkLock = new("Finance.HoldedLink");
 
     public async Task<CreditorLinkResult> SetCreditorContactAsync(
@@ -586,32 +578,35 @@ internal sealed class Service(
         await holded.SyncContactsAsync(ct);
         if (await ContactsByIdAsync(ct) is not { } contacts)
             return CreditorLinkResult.Failure(ContactListUnavailable);
-        if ((await repo.GetCreditorContactsAsync(ct)).Any(b => ResolveCreditorAccount(b, contacts) == supplierAccountNum))
+        var onAccount = contacts.Values.Where(c => c.SupplierAccountNum == supplierAccountNum).ToList();
+        if (onAccount is not [var contact])
+            return CreditorLinkResult.Failure($"{onAccount.Count} contacts in Holded have account {supplierAccountNum}. It must be exactly one.");
+        if ((await repo.GetCreditorContactsAsync(ct)).Any(b => b.IsOn(contact)))
             return CreditorLinkResult.Failure($"Account {supplierAccountNum} already belongs to another member.");
-        if (contacts.Values.FirstOrDefault(c => c.SupplierAccountNum == supplierAccountNum) is not { } contact)
-            return CreditorLinkResult.Failure($"No contact in Holded has account {supplierAccountNum}.");
 
-        await AddLinkAsync(userId, contact.Id, CreditorContactSource.Manual, ct);
+        var link = await AddLinkAsync(userId, contact.Id, supplierAccountNum, CreditorContactSource.Manual, ct);
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorBound, HoldedCreditorAccount, userId,
-            $"Linked to creditor account {supplierAccountNum} (Holded contact {contact.Id})",
-            actorUserId, userId, AuditSubjectTypes.User);
+            $"Linked to {Describe(link)}", actorUserId, userId, AuditSubjectTypes.User);
         return CreditorLinkResult.Success;
     }
 
-    /// <summary>A linked member keeps their contact. Otherwise it is the unlinked contact in Holded with their name and
-    /// IBAN, which also picks up one an interrupted push created, or else a new one.</summary>
+    /// <summary>A linked member's contact is the one on their account. Otherwise it is the unlinked contact in Holded with
+    /// their name and IBAN, which also picks up one an interrupted push created, or else a new one.</summary>
     public async Task<string> EnsureCreditorContactAsync(
         Guid userId, string legalName, string? burnerName, string? iban, string jobName, CancellationToken ct = default)
     {
         using var gate = await LinkLock.AcquireAsync(logger, ct);
-        if (await MemberBindingAsync(userId, ct) is { } link) return link.HoldedContactId;
+        if (await MemberBindingAsync(userId, ct) is { } own)
+            return own.SupplierAccountNum is not { } num ? own.HoldedContactId
+                : own.ContactIn((await holded.GetContactsAsync(ct)).Contacts)?.Id
+                  ?? throw new HoldedPermanentException($"The member is on account {num}, and {NotOneContact}");
 
         await holded.SyncContactsAsync(ct);
-        var linked = (await repo.GetCreditorContactsAsync(ct)).Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
+        var links = await repo.GetCreditorContactsAsync(ct);
         var existing = string.IsNullOrWhiteSpace(iban)
             ? null
             : (await holded.GetContactsAsync(ct)).Contacts.FirstOrDefault(c =>
-                !linked.Contains(c.Id)
+                !links.Any(l => l.IsOn(c))
                 && (c.SupplierAccountNum is null || IsMemberCreditorAccount(c.SupplierAccountNum))
                 && SameIban(c.Iban, iban)
                 && string.Equals(CollapseSpaces(c.Name), CollapseSpaces(legalName), StringComparison.OrdinalIgnoreCase));
@@ -627,25 +622,47 @@ internal sealed class Service(
             Iban = string.IsNullOrWhiteSpace(iban) ? null : iban,
         }, ct);
 
-        await AddLinkAsync(userId, contactId, CreditorContactSource.Auto, ct);
+        var link = await AddLinkAsync(userId, contactId, existing?.SupplierAccountNum, CreditorContactSource.Auto, ct);
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorBound, HoldedCreditorAccount, userId,
-            $"Linked to {(existing is null ? "new" : "existing")} Holded contact {contactId}",
+            $"Linked to {(existing is null ? "new" : "existing")} {Describe(link)}",
             jobName, userId, AuditSubjectTypes.User);
         return contactId;
     }
 
-    private Task AddLinkAsync(Guid userId, string contactId, CreditorContactSource source, CancellationToken ct)
+    private async Task<HoldedCreditorContact> AddLinkAsync(
+        Guid userId, string contactId, int? accountNum, CreditorContactSource source, CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();
-        return repo.AddCreditorContactAsync(new HoldedCreditorContact
+        var link = new HoldedCreditorContact
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            SupplierAccountNum = accountNum,
             HoldedContactId = contactId,
             Source = source,
             CreatedAt = now,
             UpdatedAt = now,
-        }, ct);
+        };
+        await repo.AddCreditorContactAsync(link, ct);
+        return link;
+    }
+
+    public async Task<int?> SaveCreditorAccountNumAsync(Guid userId, string jobName, CancellationToken ct = default)
+    {
+        if (await MemberBindingAsync(userId, ct) is not { } link) return null;
+        if (link.SupplierAccountNum is { } saved) return saved;
+        return await FillAccountNumAsync(link, jobName, ct)
+            ?? (await holded.SyncContactsAsync(ct) ? await FillAccountNumAsync(link, jobName, ct) : null);
+    }
+
+    private async Task<int?> FillAccountNumAsync(HoldedCreditorContact link, string jobName, CancellationToken ct)
+    {
+        if (link.ContactIn((await holded.GetContactsAsync(ct)).Contacts)?.SupplierAccountNum is not { } num || !IsMemberCreditorAccount(num))
+            return null;
+        await repo.FillCreditorAccountNumAsync(link.UserId, num, clock.GetCurrentInstant(), ct);
+        await audit.LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, HoldedCreditorAccount, link.UserId,
+            $"Holded gave the member's contact {link.HoldedContactId} account {num}", jobName, link.UserId, AuditSubjectTypes.User);
+        return num;
     }
 
     internal const string CreditorContactSyncJobName = "CreditorContactSyncJob";
@@ -654,8 +671,10 @@ internal sealed class Service(
     {
         if (!holded.IsConfigured) return;
         await holded.SyncContactsAsync(ct);
-        if (await ContactsByIdAsync(ct) is { } contacts)
-            await SyncCreditorContactsAsync(await repo.GetCreditorContactsAsync(ct), contacts, ct);
+        if (await ContactsByIdAsync(ct) is not { } contacts) return;
+        foreach (var link in (await repo.GetCreditorContactsAsync(ct)).Where(b => b.SupplierAccountNum is null))
+            await FillAccountNumAsync(link, CreditorContactSyncJobName, ct);
+        await SyncCreditorContactsAsync(await repo.GetCreditorContactsAsync(ct), contacts, ct);
     }
 
     /// <summary>Carries each member's legal name and IBAN to their Holded contact. Returns the accounts Holded refused.
@@ -664,10 +683,10 @@ internal sealed class Service(
         IEnumerable<HoldedCreditorContact> links, IReadOnlyDictionary<string, HoldedContactDto> contacts, CancellationToken ct)
     {
         var refused = new List<int>();
-        // Two members on one contact: whose name would win is not ours to pick, and neither can be paid.
-        foreach (var link in links.GroupBy(b => b.HoldedContactId, StringComparer.Ordinal).Where(g => g.Count() == 1).Select(g => g.Single()))
-            if (ResolveCreditorAccount(link, contacts) is { } account
-                && !await SyncCreditorContactAsync(link, contacts[link.HoldedContactId], account, ct))
+        // Two members on one account: whose name would win is not ours to pick, and neither can be paid.
+        foreach (var link in links.GroupBy(b => b.SupplierAccountNum).Where(g => g.Count() == 1).Select(g => g.Single()))
+            if (link.SupplierAccountNum is { } account && link.ContactIn(contacts.Values) is { } held
+                && !await SyncCreditorContactAsync(link, held, account, ct))
                 refused.Add(account);
         return refused;
     }
@@ -688,12 +707,12 @@ internal sealed class Service(
 
         try
         {
-            await holdedWrite.UpdateContactIdentityAsync(link.HoldedContactId, account, name, newIban, CancellationToken.None);
+            await holdedWrite.UpdateContactIdentityAsync(held.Id, account, name, newIban, CancellationToken.None);
         }
         catch (HoldedApiException ex)
         {
-            logger.LogError(ex, "Updating Holded contact {HoldedContactId} for member {UserId} failed.",
-                link.HoldedContactId, link.UserId);
+            logger.LogError(ex, "Updating the Holded contact on account {AccountNum} for member {UserId} failed.",
+                account, link.UserId);
             return false;
         }
 
@@ -702,7 +721,7 @@ internal sealed class Service(
         if (newIban is not null)
             changes.Add($"IBAN from {(string.IsNullOrWhiteSpace(held.Iban) ? "(none)" : IbanFormatter.Mask(held.Iban))} to {IbanFormatter.Mask(newIban)}");
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, HoldedCreditorAccount, link.UserId,
-            $"Updated Holded contact {link.HoldedContactId} (creditor account {account}): {string.Join("; ", changes)}",
+            $"Updated the Holded contact on account {account}: {string.Join("; ", changes)}",
             CreditorContactSyncJobName, link.UserId, AuditSubjectTypes.User);
         return true;
     }
@@ -721,22 +740,21 @@ internal sealed class Service(
         if (await repo.GetCreditorContactByUserAsync(userId, ct) is not { } link)
             return CreditorLinkResult.Failure("This member has no Holded account linked.");
 
-        // A payout with no contact recorded is from before the column, and counts too.
         foreach (var id in await MemberIdsAsync(userId, ct))
-            if ((await repo.GetSepaPayoutsForUserAsync(id, ct)).Any(p => p.WithdrawnAt is null
-                    && (p.HoldedContactId is null || string.Equals(p.HoldedContactId, link.HoldedContactId, StringComparison.Ordinal))))
+            if ((await repo.GetSepaPayoutsForUserAsync(id, ct)).Any(p => p.WithdrawnAt is null && p.SupplierAccountNum == link.SupplierAccountNum))
                 return CreditorLinkResult.Failure("This member has been paid on this Holded account, so the link is permanent.");
 
         await repo.DeleteCreditorContactAsync(userId, ct);
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorUnbound, HoldedCreditorAccount, userId,
-            $"Unlinked from Holded contact {link.HoldedContactId}",
+            $"Unlinked from {Describe(link)}",
             actorUserId, userId, AuditSubjectTypes.User);
         return CreditorLinkResult.Success;
     }
 
     internal const string ContactListUnavailable =
-        "The Holded contact mirror has never synced, so no member's creditor account is known. Run Sync now on "
+        "The Holded contact mirror has never synced, so no member's name or IBAN in Holded is known. Run Sync now on "
         + "/Holded.";
+    private const string NotOneContact = "Holded must have exactly one contact on that account. Fix it in Holded.";
     private DateTimeZone OrgZone => orgTimeZone.Zone;
 
     public async Task<CreditorStatus?> GetCreditorStatusAsync(
@@ -770,37 +788,27 @@ internal sealed class Service(
                        string? UnavailableReason)> ListCreditorAccountsAsync(
         CancellationToken ct = default)
     {
-        // Not range-filtered: the range decides which accounts are creditor accounts, not which contact a binding names.
         if (await ContactsByIdAsync(ct) is not { } contactById)
             return ([], [], ContactListUnavailable);
 
         var byAccount = await holded.GetAccountBalancesAsync(ct: ct);
 
         // The range filter is load-bearing: Holded numbers every supplier contact, so unfiltered an org vendor becomes
-        // bindable. Group-by-first so a duplicate number cannot throw.
+        // linkable. Two contacts on one account name nobody.
         var contacts = contactById.Values
             .Where(c => IsMemberCreditorAccount(c.SupplierAccountNum))
             .GroupBy(c => c.SupplierAccountNum!.Value)
-            .ToDictionary(g => g.Key, g => g.First());
+            .ToDictionary(g => g.Key, g => g.Count() == 1 ? g.First() : null);
 
-        // One partition of one snapshot, so no link is both on a row and on the unresolved card.
-        var resolved = (await repo.GetCreditorContactsAsync(ct))
-            .Select(b => (Account: ResolveCreditorAccount(b, contactById), Binding: b))
-            .ToList();
+        var links = (await repo.GetCreditorContactsAsync(ct)).Select(b => ToBinding(b, contactById)).ToList();
+        // Every link, not the first: the database allows two members on one account, and an admin must see both.
+        var bindings = links
+            .Where(b => b.SupplierAccountNum is not null)
+            .GroupBy(b => b.SupplierAccountNum!.Value)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<CreditorContactBinding>)[.. g]);
 
-        // Every link, not the first: Holded can put two contacts on one account, and an admin must see both members.
-        var bindings = resolved
-            .Where(x => x.Account is not null)
-            .GroupBy(x => x.Account!.Value)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyList<CreditorContactBinding>)[.. g.Select(x => ToBinding(x.Binding, contactById))]);
-
-        // The contact has no creditor account yet, or is missing from Holded's list.
-        var unresolved = resolved
-            .Where(x => x.Account is null)
-            .Select(x => ToBinding(x.Binding, contactById))
-            .ToList();
+        // Holded has not given the contact an account yet.
+        var unresolved = links.Where(b => b.SupplierAccountNum is null).ToList();
 
         // From the purchase-document mirror, as stale as the ledger balances beside it. Same OpenDocs filter the
         // booking applies. The docs also feed the duplicate check: an inflated balance makes the row unpayable, and
@@ -836,11 +844,7 @@ internal sealed class Service(
                 decimal? balance = byAccount.TryGetValue(num, out var b) ? b : null;
                 bindings.TryGetValue(num, out var bound);
 
-                // Holded can put two contacts on one 400000xx, so a singly-bound row takes its name and IBAN from the
-                // bound contact: that is who a payout would pay. Other rows are unpayable and keep the account's.
-                var contact = bound is { Count: 1 }
-                    ? contactById.GetValueOrDefault(bound[0].HoldedContactId)
-                    : contacts.GetValueOrDefault(num);
+                var contact = contacts.GetValueOrDefault(num);
 
                 var row = new CreditorAccountRow(
                     SupplierAccountNum: num,
@@ -852,7 +856,7 @@ internal sealed class Service(
                         ? null
                         : IbanFormatter.Mask(contact.Iban),
                     OpenDocumentCount: bound is { Count: 1 } && openDocsByContact is not null
-                        ? openDocsByContact.GetValueOrDefault(bound[0].HoldedContactId)
+                        ? openDocsByContact.GetValueOrDefault(bound[0].HoldedContactId ?? "")
                         : null,
                     PendingPayoutFileName: pendingFileByAccount.GetValueOrDefault(num),
                     HasDuplicateDocuments: bound is { Count: 1 }
@@ -878,6 +882,7 @@ internal sealed class Service(
         {
             0 => $"{account} is not a member's, so it is not paid here.",
             > 1 => $"{account} is linked to {row.Bindings.Count} members. An Admin must unlink the ones it does not belong to.",
+            _ when row.Bindings[0].HoldedContactId is null => $"{account}: {NotOneContact}",
             _ when row.HasDuplicateDocuments is null =>
                 $"{account}: the Holded purchase-document mirror has never synced, so duplicate documents cannot be ruled out — run Sync now on /Holded.",
             _ when row.HasDuplicateDocuments == true =>
@@ -890,17 +895,7 @@ internal sealed class Service(
         };
     }
 
-    /// <summary>The account Holded's contact is on. Humans keeps no copy of it.</summary>
-    private static int? ResolveCreditorAccount(
-        HoldedCreditorContact binding, IReadOnlyDictionary<string, HoldedContactDto> contacts)
-    {
-        var account = contacts.GetValueOrDefault(binding.HoldedContactId)?.SupplierAccountNum;
-        return IsMemberCreditorAccount(account) ? account : null;
-    }
-
-    /// <summary>Keyed by contact id, which is what a link stores. The rows and the payout both resolve through this
-    /// one map, so a row's name and IBAN cannot disagree with the file's. From the contact mirror; null when it has
-    /// never synced.</summary>
+    /// <summary>The contact mirror by contact id; null when it has never synced.</summary>
     private async Task<Dictionary<string, HoldedContactDto>?> ContactsByIdAsync(CancellationToken ct) =>
         await holded.GetContactsAsync(ct) is not { LastSyncAt: not null } mirror
             ? null
@@ -916,25 +911,14 @@ internal sealed class Service(
         if (lines.Count == 0)
             return null;
 
-        // Unreadable, the member on the account is unknown, and the statement says so.
+        // Unreadable, the statement says so.
         if (await ContactsByIdAsync(ct) is not { } contacts)
             return Ledger(supplierAccountNum, lines, null, ContactListUnavailable);
 
-        var bindings = (await repo.GetCreditorContactsAsync(ct))
-            .Where(b => ResolveCreditorAccount(b, contacts) == supplierAccountNum)
-            .ToList();
-        HoldedContactDto? contact = null;
-        if (bindings.Count == 1)
-        {
-            contact = contacts.GetValueOrDefault(bindings[0].HoldedContactId);
-        }
-        else if (bindings.Count == 0)
-        {
-            var candidates = contacts.Values.Where(c => c.SupplierAccountNum == supplierAccountNum).ToList();
-            if (candidates.Count == 1) contact = candidates[0];
-        }
-
-        return Ledger(supplierAccountNum, lines, contact, null);
+        // Two members on one account: whose details these are is not known.
+        var shared = (await repo.GetCreditorContactsAsync(ct)).Count(b => b.SupplierAccountNum == supplierAccountNum) > 1;
+        var onAccount = contacts.Values.Where(c => c.SupplierAccountNum == supplierAccountNum).ToList();
+        return Ledger(supplierAccountNum, lines, !shared && onAccount is [var contact] ? contact : null, null);
     }
 
     private static CreditorLedger Ledger(
@@ -994,7 +978,8 @@ internal sealed class Service(
         var contactByDoc = docs.GroupBy(d => d.Id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().ContactId, StringComparer.Ordinal);
         return HoldedDuplicateMatcher.MemberContacts(
-            bookings.Select(b => (b.CreditorUserId, contactByDoc.GetValueOrDefault(b.HoldedDocId))), bindings,
+            bookings.Select(b => (b.CreditorUserId, contactByDoc.GetValueOrDefault(b.HoldedDocId))),
+            [.. bindings.Select(b => (b.UserId, b.ContactIn(contactById.Values)?.Id ?? b.HoldedContactId))],
             id => contactById.GetValueOrDefault(id)?.Name,
             contactById.Values
                 .Where(c => IsMemberCreditorAccount(c.SupplierAccountNum)
@@ -1021,19 +1006,12 @@ internal sealed class Service(
         // Free-text descriptions included: they are the member's data too.
         var ledgerLines = new List<CreditorLedgerLine>();
         var boundContacts = new List<HoldedContactDto>();
-        Dictionary<string, HoldedContactDto> contacts = [];
         if (bindings.Count > 0)
         {
-            // Without the contact list no link resolves to an account, and an export missing the member's ledger
-            // is wrong, not partial: stop, and let the retry pick it up.
-            contacts = await ContactsByIdAsync(ct)
+            // An export missing the member's contact is wrong, not partial: stop, and let the retry pick it up.
+            var contacts = await ContactsByIdAsync(ct)
                 ?? throw new InvalidOperationException(
                     $"GDPR export for member {userId} stopped: {ContactListUnavailable}");
-            // A contact with no creditor number yet has no ledger to export; a contact Holded's list lacks might.
-            if (bindings.FirstOrDefault(b => !contacts.ContainsKey(b.HoldedContactId)) is { } missing)
-                throw new InvalidOperationException(
-                    $"GDPR export for member {userId} stopped: their Holded contact {missing.HoldedContactId} is "
-                    + "missing from Holded's contact list, so their ledger cannot be found.");
 
             // Ledger lines carry no user id, so an account another member is also bound to would leak their lines.
             // Withheld until an admin resolves the collision.
@@ -1041,17 +1019,14 @@ internal sealed class Service(
             var othersBindings = (await repo.GetCreditorContactsAsync(ct))
                 .Where(b => !ownIds.Contains(b.UserId))
                 .ToList();
-            var shared = othersBindings
-                .Select(b => ResolveCreditorAccount(b, contacts))
-                .OfType<int>()
-                .ToHashSet();
-            // A contact another member is bound to may carry their details, so it waits for the collision too.
-            var othersContacts = othersBindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
-            boundContacts.AddRange(bindings.Select(b => b.HoldedContactId)
-                .Distinct(StringComparer.Ordinal)
-                .Where(id => !othersContacts.Contains(id))
-                .Select(id => contacts[id]));
-            foreach (var num in bindings.Select(b => ResolveCreditorAccount(b, contacts)).OfType<int>().Distinct())
+            var shared = othersBindings.Select(b => b.SupplierAccountNum).OfType<int>().ToHashSet();
+            // A contact another member is linked to may carry their details, so it waits for the collision too.
+            boundContacts.AddRange(bindings.Select(b => b.ContactIn(contacts.Values)
+                    ?? throw new InvalidOperationException(
+                        $"GDPR export for member {userId} stopped: they are linked to {Describe(b)}, and Holded does not have exactly one contact for it."))
+                .DistinctBy(c => c.Id, StringComparer.Ordinal)
+                .Where(c => !othersBindings.Any(b => b.IsOn(c))));
+            foreach (var num in bindings.Select(b => b.SupplierAccountNum).OfType<int>().Distinct())
             {
                 if (shared.Contains(num))
                 {
@@ -1071,7 +1046,7 @@ internal sealed class Service(
         [
             new UserDataSlice(HoldedCreditorAccount, currentBinding is null ? null : new
             {
-                SupplierAccountNum = ResolveCreditorAccount(currentBinding, contacts),
+                currentBinding.SupplierAccountNum,
                 currentBinding.HoldedContactId,
                 Source = currentBinding.Source.ToString(),
             }),
@@ -1079,7 +1054,7 @@ internal sealed class Service(
                 additionalBindings.Count == 0 ? null : additionalBindings.Select(binding => new
                 {
                     binding.UserId,
-                    SupplierAccountNum = ResolveCreditorAccount(binding, contacts),
+                    binding.SupplierAccountNum,
                     binding.HoldedContactId,
                     Source = binding.Source.ToString(),
                 }).ToList()),
@@ -1201,7 +1176,7 @@ internal sealed class Service(
         var bindings = await repo.GetCreditorContactsAsync(ct);
         var bookings = await expenses.GetHoldedBookingsAsync(ct);
         var contactsByUser = MemberContacts(bookings, docs, bindings, contactById);
-        var bindingByUser = bindings.ToDictionary(b => b.UserId);
+        var contactIdByUser = bindings.ToDictionary(b => b.UserId, b => b.ContactIn(contactById.Values)?.Id ?? b.HoldedContactId);
         var docsByContact = docs.Where(d => !string.IsNullOrEmpty(d.ContactId))
             .ToLookup(d => d.ContactId!, StringComparer.Ordinal);
 
@@ -1241,30 +1216,30 @@ internal sealed class Service(
             .GroupBy(l => l.Booking.CreditorUserId)
             .Select(g =>
             {
-                var binding = bindingByUser.GetValueOrDefault(g.Key);
+                var linkedId = contactIdByUser.GetValueOrDefault(g.Key);
                 var lines = g.Select(l => l.Line).ToList();
 
                 // A contact the race created beside the bound one holds only duplicates, so it goes once they do.
                 var memberDeletableIds = lines.SelectMany(l => l.DeletableDocIds).ToHashSet(StringComparer.Ordinal);
                 var orphans = contactsByUser[g.Key]
-                    .Where(c => !string.Equals(c, binding?.HoldedContactId, StringComparison.Ordinal))
+                    .Where(c => !string.Equals(c, linkedId, StringComparison.Ordinal))
                     .Where(c => docsByContact[c].Any() && docsByContact[c].All(d => memberDeletableIds.Contains(d.Id)))
                     .Order(StringComparer.Ordinal)
                     .ToList();
 
-                var contact = (binding?.HoldedContactId is { Length: > 0 } boundId ? contactById.GetValueOrDefault(boundId) : null)
+                var contact = contactById.GetValueOrDefault(linkedId ?? "")
                               ?? contactById.GetValueOrDefault(g.First().Kept.ContactId ?? "");
                 return new HoldedDuplicateMember(
                     g.Key,
                     contact?.Name ?? g.First().Kept.ContactName,
-                    binding?.HoldedContactId,
+                    linkedId,
                     contact?.SupplierAccountNum,
                     lines, orphans);
             })
             .ToList();
 
         // Holded has no archive call, so an empty unbound contact is listed, not touched.
-        var boundContacts = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
+        var boundContacts = contactIdByUser.Values.ToHashSet(StringComparer.Ordinal);
         var empty = contactById.Values
             .Where(c => IsMemberCreditorAccount(c.SupplierAccountNum)
                         && !boundContacts.Contains(c.Id) && !docsByContact[c.Id].Any())
@@ -1648,14 +1623,11 @@ internal sealed class Service(
         if (IsStale(row))
             return $"generated more than {FeedWindowDays} days ago — no bank line on the feed can "
                    + "book it now; settle it in Holded by hand";
-        if (!bindingByUser.TryGetValue(row.UserId, out var binding)
-            || string.IsNullOrEmpty(binding.HoldedContactId))
-            return "the member is not linked to a Holded contact";
-        // Mirrors BookSepaTransferAsync's refusal so the button never renders only to fail. A null contact id is a row
-        // from before the column.
-        if (row.HoldedContactId is { Length: > 0 }
-            && !string.Equals(row.HoldedContactId, binding.HoldedContactId, StringComparison.Ordinal))
-            return "the member is linked to a different Holded contact than this file paid — book it by hand";
+        // Mirrors BookSepaTransferAsync's refusal so the button never renders only to fail.
+        if (!bindingByUser.TryGetValue(row.UserId, out var binding))
+            return "the member is not linked to a Holded account";
+        if (binding.SupplierAccountNum != row.SupplierAccountNum)
+            return "the member is linked to a different Holded account than this file paid — book it by hand";
         return null;
     }
 
@@ -2157,17 +2129,16 @@ internal sealed class Service(
                 + "owed. Settle it in Holded by hand; nothing was posted.");
 
         var binding = await MemberBindingAsync(transfer.UserId, ct);
-        if (binding is null || string.IsNullOrEmpty(binding.HoldedContactId))
+        if (binding is null)
             return new SepaBookingResult(false,
-                "The member paid by that transfer is not linked to a Holded contact — link them on "
+                "The member paid by that transfer is not linked to a Holded account — link them on "
                 + "/Finance/Creditors first.");
-
-        // A null contact id is a row from before the column.
-        if (transfer.HoldedContactId is { Length: > 0 }
-            && !string.Equals(transfer.HoldedContactId, binding.HoldedContactId, StringComparison.Ordinal))
+        if (binding.SupplierAccountNum != transfer.SupplierAccountNum)
             return new SepaBookingResult(false,
-                $"The member is linked to Holded contact {binding.HoldedContactId}, and this transfer paid "
-                + $"{transfer.HoldedContactId} — book it by hand.");
+                $"The member is linked to {Describe(binding)}, and this transfer paid account "
+                + $"{transfer.SupplierAccountNum} — book it by hand.");
+        // The contact the file paid. A row from before that column has none.
+        var contactId = transfer.HoldedContactId is { Length: > 0 } paid ? paid : binding.HoldedContactId;
 
         // Step 1: the bank line is the trigger, and its date is every posting's date. A batch has already read it.
         HoldedBankMovementDto? movement = batch?.Movement;
@@ -2227,7 +2198,7 @@ internal sealed class Service(
                 if (!await holded.SyncPurchaseDocumentsAsync(ct))
                     return new SepaBookingResult(false,
                         "A Holded purchase-document sync is running — try again in a minute. Nothing was posted.");
-                open = [.. OpenDocs([.. (await holded.GetPurchaseDocumentsAsync(ct)).Docs.Where(d => string.Equals(d.ContactId, binding.HoldedContactId, StringComparison.Ordinal))])
+                open = [.. OpenDocs([.. (await holded.GetPurchaseDocumentsAsync(ct)).Docs.Where(d => string.Equals(d.ContactId, contactId, StringComparison.Ordinal))])
                     // Oldest first: the money the member has been owed longest clears first.
                     .OrderBy(d => d.Date)
                     .ThenBy(d => d.Id, StringComparer.Ordinal)];
@@ -3061,7 +3032,7 @@ internal sealed class Service(
             return (null, ContactListUnavailable);
         var selected = selections.Select(s => (int?)s.SupplierAccountNum).ToHashSet();
         var refused = await SyncCreditorContactsAsync(
-            (await repo.GetCreditorContactsAsync(ct)).Where(b => selected.Contains(ResolveCreditorAccount(b, held) ?? 0)), held, ct);
+            (await repo.GetCreditorContactsAsync(ct)).Where(b => selected.Contains(b.SupplierAccountNum)), held, ct);
         if (refused.Count > 0)
             return (null, $"Holded did not accept the member's current name and IBAN on account {string.Join(", ", refused)}, "
                           + "so no payout was made. Try again; if it keeps failing, check the contact in Holded.");
@@ -3071,8 +3042,7 @@ internal sealed class Service(
             return (null, contactsUnavailable);
         var byAccount = rows.ToDictionary(r => r.SupplierAccountNum);
 
-        // The unmasked IBAN goes nowhere but the file and the payout record. Keyed by contact id, not account number:
-        // two contacts can share one 400000xx, and only the bound one is the member's.
+        // The unmasked IBAN goes nowhere but the file and the payout record.
         if (await ContactsByIdAsync(ct) is not { } contactById)
             return (null, ContactListUnavailable);
 
@@ -3095,7 +3065,7 @@ internal sealed class Service(
                     + $"{Euros(row.OwedToMember)} owed.");
 
             // Never pay a contact or IBAN the mirror lacks.
-            if (!contactById.TryGetValue(row.Bindings[0].HoldedContactId, out var contact)
+            if (!contactById.TryGetValue(row.Bindings[0].HoldedContactId ?? "", out var contact)
                 || string.IsNullOrWhiteSpace(contact.Iban))
                 return (null,
                     $"Creditor account {s.SupplierAccountNum} has no IBAN. The member must add theirs in Humans.");
@@ -3112,7 +3082,7 @@ internal sealed class Service(
                 FileId = fileId,
                 UserId = row.Bindings[0].UserId,
                 SupplierAccountNum = s.SupplierAccountNum,
-                HoldedContactId = row.Bindings[0].HoldedContactId,
+                HoldedContactId = contact.Id,
                 CreditorName = SepaText.Normalize(contact.Name, SepaPaymentFileBuilder.MaxNameLength),
                 Iban = IbanValidator.Normalize(contact.Iban),
                 IbanMasked = IbanFormatter.Mask(contact.Iban),

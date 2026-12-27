@@ -24,7 +24,7 @@ using Xunit;
 
 namespace Humans.Finance.Tests;
 
-/// <summary>A member is one Holded contact, linked once; their name and IBAN follow Humans.</summary>
+/// <summary>A member is one Holded account, linked once; their name and IBAN follow Humans.</summary>
 public sealed class HoldedLinkTests
 {
     private static readonly Instant Now = Instant.FromUtc(2026, 12, 1, 4, 0);
@@ -81,13 +81,14 @@ public sealed class HoldedLinkTests
     private static HoldedContactDto Contact(string id, int? num, string name = "Ana García", string? iban = Iban) =>
         new() { Id = id, SupplierAccountNum = num, Name = name, Iban = iban };
 
-    private async Task LinkAsync(Guid userId, string contactId)
+    private async Task LinkAsync(Guid userId, string contactId, int? account = Account)
     {
         await using var ctx = await _factory.CreateDbContextAsync();
         ctx.HoldedCreditorContacts.Add(new HoldedCreditorContact
         {
             Id = Guid.NewGuid(),
             UserId = userId,
+            SupplierAccountNum = account,
             HoldedContactId = contactId,
             Source = CreditorContactSource.Auto,
             CreatedAt = Now,
@@ -96,7 +97,7 @@ public sealed class HoldedLinkTests
         await ctx.SaveChangesAsync();
     }
 
-    private async Task PaidAsync(string? contactId, Instant? withdrawnAt = null)
+    private async Task PaidAsync(Instant? withdrawnAt = null)
     {
         await using var ctx = await _factory.CreateDbContextAsync();
         var file = new SepaPayoutFile { Id = Guid.NewGuid(), FileName = "f.xml", Xml = "<x/>", GeneratedAt = Now };
@@ -107,7 +108,6 @@ public sealed class HoldedLinkTests
             FileId = file.Id,
             UserId = _member,
             SupplierAccountNum = Account,
-            HoldedContactId = contactId,
             CreditorName = "Ana",
             Iban = Iban,
             IbanMasked = "ES91",
@@ -117,8 +117,8 @@ public sealed class HoldedLinkTests
         await ctx.SaveChangesAsync();
     }
 
-    private async Task<string?> LinkedContactAsync() =>
-        (await new Repository(_factory).GetCreditorContactByUserAsync(_member))?.HoldedContactId;
+    private async Task<int?> LinkedAccountAsync() =>
+        (await new Repository(_factory).GetCreditorContactByUserAsync(_member))?.SupplierAccountNum;
 
     private Task<string> PushAsync(string? burnerName = null, string? iban = Iban) =>
         MakeService().EnsureCreditorContactAsync(_member, "Ana García", burnerName, iban, "TestJob");
@@ -127,15 +127,28 @@ public sealed class HoldedLinkTests
         _write.DidNotReceiveWithAnyArgs().UpdateContactIdentityAsync(default!, default, default, default, default);
 
     [HumansFact]
-    public async Task Push_LinkedMember_KeepsTheirContact()
+    public async Task Push_LinkedMember_UsesTheContactOnTheirAccount()
     {
         await LinkAsync(_member, "c1");
-        Contacts(Contact("c1", 41000099, name: "Old Name", iban: OtherIban), Contact("c2", Account));
+        Contacts(Contact("c1", 41000099), Contact("c2", Account, name: "Old Name", iban: OtherIban));
 
-        (await PushAsync()).Should().Be("c1");
+        (await PushAsync()).Should().Be("c2");
 
         await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!, default);
-        (await LinkedContactAsync()).Should().Be("c1");
+        (await LinkedAccountAsync()).Should().Be(Account);
+    }
+
+    [HumansTheory]
+    [InlineData(41000099, 41000098)]
+    [InlineData(Account, Account)]
+    public async Task Push_NotOneContactOnTheAccount_Stops(int first, int second)
+    {
+        await LinkAsync(_member, "c1");
+        Contacts(Contact("c1", first), Contact("c2", second));
+
+        await FluentActions.Awaiting(() => PushAsync()).Should().ThrowAsync<HoldedPermanentException>().WithMessage("*41000004*exactly one*");
+
+        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!, default);
     }
 
     [HumansFact]
@@ -147,7 +160,35 @@ public sealed class HoldedLinkTests
         await _write.Received(1).CreateContactAsync(
             Arg.Is<HoldedContactInput>(i => i.Name == "Ana García" && i.TradeName == "Sparkle" && i.Type == "creditor" && i.Iban == Iban),
             Arg.Any<CancellationToken>());
-        (await LinkedContactAsync()).Should().Be("c-new");
+    }
+
+    [HumansFact]
+    public async Task FirstExpense_HoldedNumbersTheContact_NumberIsKept()
+    {
+        await PushAsync();
+        Contacts(Contact("c-new", null));
+        (await MakeService().SaveCreditorAccountNumAsync(_member, "TestJob")).Should().BeNull();
+
+        Contacts(Contact("c-new", Account));
+        (await MakeService().SaveCreditorAccountNumAsync(_member, "TestJob")).Should().Be(Account);
+
+        Contacts(Contact("c-new", 41000060));
+        (await MakeService().SaveCreditorAccountNumAsync(_member, "TestJob")).Should().Be(Account);
+        await MakeService().SyncCreditorContactsAsync();
+        (await LinkedAccountAsync()).Should().Be(Account);
+        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorAccountNumChanged, Arg.Any<string>(), _member,
+            Arg.Is<string>(d => d.Contains("41000004")), "TestJob", _member, Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task NightlySync_MemberWithoutANumber_SavesIt()
+    {
+        await LinkAsync(_member, "c1", account: null);
+        Contacts(Contact("c1", Account));
+
+        await MakeService().SyncCreditorContactsAsync();
+
+        (await LinkedAccountAsync()).Should().Be(Account);
     }
 
     [HumansFact]
@@ -189,12 +230,13 @@ public sealed class HoldedLinkTests
     }
 
     [HumansFact]
-    public async Task AccountNumber_IsTheContactsOwn()
+    public async Task HoldedMovesTheContact_MemberKeepsTheirAccountUnpaid()
     {
         await LinkAsync(_member, "c1");
         Contacts(Contact("c1", 41000060));
 
-        (await MakeService().GetCreditorContactByUserAsync(_member))!.SupplierAccountNum.Should().Be(41000060);
+        (await MakeService().GetCreditorContactByUserAsync(_member))!.SupplierAccountNum.Should().Be(Account);
+        (await PreviewAsync()).ErrorMessage.Should().Contain("41000004").And.Contain("exactly one contact");
     }
 
     private Task<CreditorLinkResult> LinkByHandAsync(int account) =>
@@ -207,7 +249,7 @@ public sealed class HoldedLinkTests
 
         (await LinkByHandAsync(Account)).Should().Be(CreditorLinkResult.Success);
 
-        (await LinkedContactAsync()).Should().Be("c1");
+        (await LinkedAccountAsync()).Should().Be(Account);
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorBound, Arg.Any<string>(), _member,
             Arg.Is<string>(d => d.Contains("41000004")), Arg.Any<Guid>(), _member, Arg.Any<string?>());
     }
@@ -215,12 +257,12 @@ public sealed class HoldedLinkTests
     [HumansFact]
     public async Task Link_LinkedMember_IsRefused()
     {
-        await LinkAsync(_member, "c1");
+        await LinkAsync(_member, "c1", 41000003);
         Contacts(Contact("c1", 41000003), Contact("c2", Account));
 
         (await LinkByHandAsync(Account)).ErrorMessage.Should().Contain("already has a Holded account");
 
-        (await LinkedContactAsync()).Should().Be("c1");
+        (await LinkedAccountAsync()).Should().Be(41000003);
     }
 
     [HumansFact]
@@ -231,14 +273,14 @@ public sealed class HoldedLinkTests
 
         (await LinkByHandAsync(Account)).ErrorMessage.Should().Contain("already belongs to another member");
 
-        (await LinkedContactAsync()).Should().BeNull();
+        (await LinkedAccountAsync()).Should().BeNull();
     }
 
     [HumansTheory]
     [InlineData(39999999, "not a member's account")]
     [InlineData(42000000, "not a member's account")]
-    [InlineData(41999999, "No contact in Holded")]
-    [InlineData(40000000, "No contact in Holded")]
+    [InlineData(41999999, "0 contacts in Holded")]
+    [InlineData(40000000, "0 contacts in Holded")]
     public async Task Link_WrongAccount_IsRefused(int account, string why) =>
         (await LinkByHandAsync(account)).ErrorMessage.Should().Contain(why);
 
@@ -249,24 +291,22 @@ public sealed class HoldedLinkTests
     public async Task Unlink_NeverPaid_RemovesTheLink()
     {
         await LinkAsync(_member, "c1");
-        await PaidAsync("c1", withdrawnAt: Now);
+        await PaidAsync(withdrawnAt: Now);
 
         (await UnlinkAsync()).Should().Be(CreditorLinkResult.Success);
 
-        (await LinkedContactAsync()).Should().BeNull();
+        (await LinkedAccountAsync()).Should().BeNull();
     }
 
-    [HumansTheory]
-    [InlineData("c1")]
-    [InlineData(null)] // a payout from before the contact was recorded
-    public async Task Unlink_PaidMember_IsRefused(string? paidContact)
+    [HumansFact]
+    public async Task Unlink_PaidMember_IsRefused()
     {
         await LinkAsync(_member, "c1");
-        await PaidAsync(paidContact);
+        await PaidAsync();
 
         (await UnlinkAsync()).ErrorMessage.Should().Contain("permanent");
 
-        (await LinkedContactAsync()).Should().Be("c1");
+        (await LinkedAccountAsync()).Should().Be(Account);
     }
 
     [HumansFact]
@@ -278,7 +318,7 @@ public sealed class HoldedLinkTests
 
         await FluentActions.Awaiting(UnlinkAsync).Should().ThrowAsync<AccessDeniedException>();
 
-        (await LinkedContactAsync()).Should().Be("c1");
+        (await LinkedAccountAsync()).Should().Be(Account);
     }
 
     [HumansFact]
@@ -313,7 +353,7 @@ public sealed class HoldedLinkTests
     [InlineData(true, null)]
     public async Task NightlySync_NoKeyOrNoAccountYet_WritesNothing(bool configured, int? account)
     {
-        await LinkAsync(_member, "c1");
+        await LinkAsync(_member, "c1", account);
         _holded.IsConfigured.Returns(configured);
         Contacts(Contact("c1", account, iban: OtherIban));
 
@@ -323,7 +363,7 @@ public sealed class HoldedLinkTests
     }
 
     [HumansFact]
-    public async Task NightlySync_ContactOfTwoMembers_WritesNothing()
+    public async Task NightlySync_AccountOfTwoMembers_WritesNothing()
     {
         await LinkAsync(_member, "c1");
         await LinkAsync(Guid.NewGuid(), "c1");
@@ -378,7 +418,7 @@ public sealed class HoldedLinkTests
     [HumansFact]
     public async Task Payout_OtherMembers_AreNotUpdated()
     {
-        await LinkAsync(_member, "c1");
+        await LinkAsync(_member, "c1", 41000009);
         Contacts(Contact("c1", 41000009, iban: OtherIban));
 
         await PreviewAsync();

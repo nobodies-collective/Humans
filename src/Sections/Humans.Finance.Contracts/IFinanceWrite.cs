@@ -24,10 +24,13 @@ public interface IFinanceWrite : IApplicationService
     /// manage.</summary>
     Task SetExpenseAccountActiveAsync(int accountNum, bool isActive, CancellationToken ct = default);
 
-    /// <summary>The member's Holded contact id: the one they are linked to, else the one in Holded with their name and
-    /// IBAN, else a new one. Linked once, so a later call always gives the same contact. <paramref name="jobName"/> is
-    /// the audit actor.</summary>
+    /// <summary>The id of the Holded contact on the member's account. A member with none yet is linked to the contact in
+    /// Holded with their name and IBAN, else to a new one. <paramref name="jobName"/> is the audit actor.</summary>
     [ExternalWrite]
     Task<string> EnsureCreditorContactAsync(
         Guid userId, string legalName, string? burnerName, string? iban, string jobName, CancellationToken ct = default);
+
+    /// <summary>The member's account number. Holded numbers a new contact with its first document, so a push calls this
+    /// after it: the first number is saved and never changed. Null while there is none.</summary>
+    Task<int?> SaveCreditorAccountNumAsync(Guid userId, string jobName, CancellationToken ct = default);
 }

@@ -52,7 +52,7 @@ public class SupplierReconTests
     {
         var bindings = new List<HoldedCreditorContact>
         {
-            new() { HoldedContactId = "c-member" },
+            new() { SupplierAccountNum = 41000001, HoldedContactId = "c-member" },
         };
         var contacts = new List<HoldedContactDto>
         {

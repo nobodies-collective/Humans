@@ -95,7 +95,7 @@ What the grouping shows:
   booking reads the live balance only to cap what a resume may post.
 - **F is the section's main write into the books, and the most guarded code in it.** A transfer books
   once, against a line the server re-pairs itself, only while the member is linked to the
-  contact the file paid, and only from a treasury account that was configured, never
+  account the file paid, and only from a treasury account that was configured, never
   inferred.
 - **A, C and F each have a half only Finance's own pages and jobs call.** The provisioning plan and
   apply, linking and unlinking by hand, and the sweep live on the internal admin interface beside E and F, not on the public
@@ -167,9 +167,11 @@ What the shapes say about the inside:
 - Provisioning and the managed registry are additive in Holded: they create accounts and never
   delete or edit one (`src/Sections/Humans.Finance/Services/Service.cs:156`,
   `src/Sections/Humans.Finance/Services/Service.cs:241`).
-- A member is linked to one Holded contact, once. A link is added or removed, never changed, and only
-  the contact id is saved (`EnsureCreditorContactAsync`, `SetCreditorContactAsync`,
-  `ClearCreditorContactAsync` in `src/Sections/Humans.Finance/Services/Service.cs`).
+- A member is linked to one Holded account number, once. A link is added or removed, and its number
+  filled when Holded first gives one, never changed (`EnsureCreditorContactAsync`,
+  `SaveCreditorAccountNumAsync`, `SetCreditorContactAsync`, `ClearCreditorContactAsync` in
+  `src/Sections/Humans.Finance/Services/Service.cs`). The contact is looked up by that number
+  (`src/Sections/Humans.Finance/Domain/HoldedCreditorContact.cs`).
 - "A member" is a human across merges: a merge moves the archived link to an unlinked survivor but
   never drops one when both are linked (`ReassignAsync` in `src/Sections/Humans.Finance/Services/Service.cs`).
 - Only a member's name and IBAN are written to a linked Holded contact (`SyncCreditorContactAsync` in
@@ -198,7 +200,7 @@ What the shapes say about the inside:
   carrying a Holded payment (`src/Sections/Humans.Finance/Services/Service.cs:1215`).
 - A transfer books at most once: the row's `BookedAt` refuses a second booking, and every booking on
   the server runs one at a time (`src/Sections/Humans.Finance/Services/Service.cs`).
-- Booking re-pairs the bank line itself and refuses a member linked to another contact than the
+- Booking re-pairs the bank line itself and refuses a member linked to another account than the
   transfer paid (`src/Sections/Humans.Finance/Services/Service.cs`).
 - Booking writes two kinds of entry into the books and nothing else: a payment against an approved
   purchase document, and one journal entry for the remainder against the configured treasury ledger
@@ -233,9 +235,10 @@ Specified, not built. Not ranked, not struck.
 
 ## 6. Deliberately not done
 
-- **No copy of a contact's account number, and no check for one going stale.** Removed on Peter's call,
-  25 December 2026: the only recorded change was our own bug, and the checks outgrew the problem.
-- **No unique DB index on the contact id.** One lock covers finding, creating and saving a link; the
+- **No code for a contact's account number changing.** Removed on Peter's call, 25 December 2026: the
+  only recorded change was our own bug, and the checks outgrew the problem. The one write to a linked
+  contact checks the number after itself (`UpdateContactIdentityAsync`).
+- **No unique DB index on the account number.** One lock covers finding, creating and saving a link; the
   service checks ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)).
 - **No caching decorator over the service.** The one repeated vendor call is cached at its own call
   site with a 2-minute TTL.

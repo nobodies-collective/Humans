@@ -64,7 +64,7 @@ public class CreditorPayabilityTests
         }));
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = UserId, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
+            new() { UserId = UserId, SupplierAccountNum = Account, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(new List<SepaPayoutTransferRow>());
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.Of(new List<HoldedPurchaseDocInfo>()));
@@ -182,6 +182,7 @@ public class CreditorPayabilityTests
             [.. Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
             {
                 UserId = Guid.NewGuid(),
+                SupplierAccountNum = Account,
                 HoldedContactId = "c1",
             })]);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())

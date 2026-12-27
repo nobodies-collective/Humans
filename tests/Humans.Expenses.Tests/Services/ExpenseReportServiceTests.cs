@@ -3738,8 +3738,7 @@ public sealed class ExpenseReportServiceTests
             .Returns("contact-123");
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-1");
-        _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
+        _financeWrite.SaveCreditorAccountNumAsync(userId, ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>()).Returns(40000007);
         _fileStorage.TryReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([1, 2, 3]);
 
         var reportId = (await _sut.As(Caller, userId).CreateDraftAsync(userId, CategoryAccountNumber, "note")).ReportId!.Value;
@@ -3799,8 +3798,7 @@ public sealed class ExpenseReportServiceTests
             .Returns("contact-123");
         _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("doc-1");
-        _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "contact-123", SupplierAccountNum = 40000007 }]));
+        _financeWrite.SaveCreditorAccountNumAsync(userId, ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>()).Returns(40000007);
         _fileStorage.TryReadAsync(
                 ExpenseReportService.AttachmentKey(line.Attachment!.Id, line.Attachment.Extension),
                 Arg.Any<CancellationToken>())
@@ -3817,7 +3815,7 @@ public sealed class ExpenseReportServiceTests
         await _financeWrite.Received(1).EnsureCreditorContactAsync(
             userId, legalName, burnerName, iban,
             ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>());
-        // The member's balance is refreshed on the account the contact has.
+        // The member's balance is refreshed on their account.
         await _holdedService.Received(1).SyncAccountLedgerAsync(40000007, Arg.Any<CancellationToken>());
     }
 

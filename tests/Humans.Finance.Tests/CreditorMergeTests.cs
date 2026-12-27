@@ -103,7 +103,6 @@ public class CreditorMergeTests
         contactId.Should().Be("c-x");
         await _write.DidNotReceive().CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>());
         (await BindingsAsync()).Should().ContainSingle();
-        (await MakeService().GetCreditorContactByUserAsync(_archived))!.HoldedContactId.Should().Be("c-x");
     }
 
     [HumansFact]
