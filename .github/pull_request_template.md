@@ -39,7 +39,7 @@ Tick items as you go, or strike through (`~~item~~`) with a reason if a row genu
 - [ ] **Section labeled** — issue and PR carry a `section:<name>` label.
 - [ ] **Branched off `origin/main`, targeting `main`** — `memory/process/no-direct-to-main.md`.
 - [ ] **Issue refs are qualified** (`owner/repo#N`) — `memory/process/issue-refs-qualified.md`.
-- [ ] **NuGet packages updated?** If yes, `Views/About/Index.cshtml` updated with new versions + licenses — `docs/maintenance/dependency-upgrades.md`, *Scope*.
+- [ ] **Package added, removed or relicensed?** If yes, its row in `Views/About/Index.cshtml` matches (versions fill themselves in) — `docs/maintenance/dependency-upgrades.md`, *Scope*.
 - [ ] **New project rule?** Added in this PR to the first home that fits: the section's `Docs/<Section>.md`, the canonical doc or skill, or a `memory/` atom with its INDEX line as the last resort. See `memory/META.md`.
 - [ ] **Reuse-first checked** — no unnecessary new files, public types, interface methods, service/repository methods, DTOs/view models, helpers, endpoints, dependencies, or DI registrations. See `memory/process/reuse-first-change-discipline.md`.
 - [ ] **Build + test pass locally**: `dotnet build Humans.slnx -v quiet` and `dotnet test Humans.slnx -v quiet`.

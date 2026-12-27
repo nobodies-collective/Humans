@@ -76,15 +76,18 @@ test('postForm adds the token to the body and header for plain objects, URLSearc
     assert.equal(calls[2].init.headers['X-Requested-With'], 'XMLHttpRequest');
 });
 
-test('loadChartJs appends one pinned script and shares it across callers', async () => {
+const importMap = { textContent: '{"imports":{"/lib/chart.js/":"/lib/chart.js/1.2.3/"}}' };
+
+test('loadChartJs appends one versioned script and shares it across callers', async () => {
     const appended = [];
     const { Humans } = humans({ document: {
         createElement: () => ({}),
+        querySelector: () => importMap,
         head: { appendChild: script => appended.push(script) },
     } });
     const first = Humans.loadChartJs(), second = Humans.loadChartJs();
     assert.equal(appended.length, 1);
-    assert.match(appended[0].src, /^\/lib\/chart\.js\/\d+\.\d+\.\d+\/chart\.umd\.min\.js$/);
+    assert.equal(appended[0].src, '/lib/chart.js/1.2.3/chart.umd.min.js');
     appended[0].onload();
     await Promise.all([first, second]);
 });
@@ -93,6 +96,7 @@ test('loadChartJs can retry after a failed load', async () => {
     const appended = [];
     const { Humans } = humans({ document: {
         createElement: () => ({}),
+        querySelector: () => importMap,
         head: { appendChild: script => appended.push(script) },
     } });
     const failed = Humans.loadChartJs();

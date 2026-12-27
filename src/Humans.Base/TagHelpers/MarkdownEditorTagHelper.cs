@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
+using Humans.Base.Helpers;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -20,9 +21,9 @@ public class MarkdownEditorTagHelper(
     IHttpContextAccessor httpContextAccessor,
     IHtmlHelper htmlHelper) : TagHelper
 {
-    // EasyMDE 2.21.0 — MIT, actively maintained fork of SimpleMDE.
-    private const string EasyMdeCssHref = "/lib/easymde/2.21.0/easymde.min.css";
-    private const string EasyMdeJsSrc = "/lib/easymde/2.21.0/easymde.min.js";
+    // EasyMDE — MIT, actively maintained fork of SimpleMDE.
+    private static readonly string EasyMdeCssHref = FrontEndLibraries.Url("/lib/easymde/easymde.min.css");
+    private static readonly string EasyMdeJsSrc = FrontEndLibraries.Url("/lib/easymde/easymde.min.js");
 
     private const string AssetsEmittedKey = "MarkdownEditor.AssetsEmitted";
     private const string InstanceCounterKey = "MarkdownEditor.InstanceCounter";
