@@ -623,15 +623,13 @@ internal sealed class EventsController(
             using var reader = new StreamReader(file.OpenReadStream(), System.Text.Encoding.UTF8);
             parsed = BulkEventCsvParser.Parse(await reader.ReadToEndAsync());
         }
-        catch (CsvHelper.CsvFormatException ex)
-        {
-            logger.LogWarning("Bulk CSV parse failed for camp slug {Slug}: {Message}", slug, ex.Message);
-            SetError(localizer["Events_Upload_ParseFailed"].Value);
-            return RedirectToAction(nameof(MySubmissions));
-        }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Bulk CSV parse failed for camp slug {Slug}: {Message}", slug, ex.Message);
+            if (ex is CsvHelper.CsvFormatException)
+                logger.LogWarning("Bulk CSV parse failed for camp slug {Slug}: {Message}", slug, ex.Message);
+            else
+                logger.LogError(ex, "Bulk CSV parse failed for camp slug {Slug}: {Message}", slug, ex.Message);
+
             SetError(localizer["Events_Upload_ParseFailed"].Value);
             return RedirectToAction(nameof(MySubmissions));
         }
