@@ -21,7 +21,8 @@ every sync (a drifted account gets one targeted full-history re-pull,
 capped per run and rotated by day), and drains the connector's
 API-call log (`HoldedApiCalls`, metering against `HoldedSectionOptions.MonthlyCallBudget`).
 Every cross-section read is served from this cache, through
-`IHoldedService` — no per-page Holded API calls.
+`IHoldedService` — no per-page Holded API calls. The treasury accounts have no table:
+`HoldedTreasuryAccounts` (singleton `TrackedCache`) reads them from Holded and keeps them an hour.
 
 ### HoldedService (Scoped — class name `Service`, implements `IHoldedService` + `IHoldedAdminService`)
 

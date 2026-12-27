@@ -20,7 +20,8 @@ internal sealed class Service(
     IClock clock,
     IOptions<HoldedSectionOptions> options,
     ILogger<Service> logger,
-    IOrgTimeZone orgTimeZone) : IHoldedService, IHoldedAdminService, IRetentionPeriodContributor
+    IOrgTimeZone orgTimeZone,
+    HoldedTreasuryAccounts treasuryAccounts) : IHoldedService, IHoldedAdminService, IRetentionPeriodContributor
 {
     /// <summary>The connector's ledger-entries page size, for the full-resync cost estimate.</summary>
     private const int LedgerPageSize = 200;
@@ -55,6 +56,9 @@ internal sealed class Service(
             l.EntryNumber, l.Line, l.AccountNum, l.Date, l.Type, l.Description, l.Debit, l.Credit,
             l.EntryId, l.Checked))];
     }
+
+    public Task<IReadOnlyList<HoldedTreasuryAccountInfo>?> GetTreasuryAccountsAsync(CancellationToken ct = default) =>
+        treasuryAccounts.ListAsync(ct);
 
     public async Task<Instant?> GetLedgerSyncedAtAsync(CancellationToken ct = default) =>
         (await repo.GetSyncStatesAsync(ct))

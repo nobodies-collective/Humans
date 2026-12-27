@@ -221,6 +221,41 @@ public class StorePricesViewTests
         html.Contains("no longer in the chart", StringComparison.Ordinal).Should().Be(selected == 75999999);
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(null, "")]
+    [Xunit.InlineData("gw-store", "Stripe - Barrio Store (44100003)")]
+    [Xunit.InlineData("gw-gone", "Saved account, no longer in Holded")]
+    public async Task StoreSettings_HoldedReadable_SelectsTheSavedGateway(string? saved, string selected)
+    {
+        var html = await RenderSettingsAsync(saved,
+            [new GatewayChoice("gw-store", "Stripe - Barrio Store", 44100003), new GatewayChoice("gw-ice", "Stripe - Ice", null)]);
+
+        var picked = System.Text.RegularExpressions.Regex.Match(html, "<option[^>]* selected=[^>]*>(?<label>[^<]*)<",
+            System.Text.RegularExpressions.RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["label"].Value;
+        picked.Should().Be(selected);
+        html.Should().Contain(">Not set<").And.Contain(">Stripe - Ice<");
+        html.Contains("is-invalid", StringComparison.Ordinal).Should().Be(string.Equals(saved, "gw-gone", StringComparison.Ordinal));
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(null, "Not set")]
+    [Xunit.InlineData("gw-store", "Saved, name not available")]
+    public async Task StoreSettings_HoldedUnreadable_PostsTheSavedGateway(string? saved, string shown)
+    {
+        var html = await RenderSettingsAsync(saved, null);
+
+        html.Should().Contain($">{shown}<").And.Contain("disabled").And.Contain("Saving keeps it as it is");
+        var hidden = System.Text.RegularExpressions.Regex.Match(html, "<input type=\"hidden\" name=\"StripeGatewayTreasuryId\"[^>]*>",
+            System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
+        hidden.Should().NotBeEmpty();
+        hidden.Contains("value=\"gw-store\"", StringComparison.Ordinal).Should().Be(saved is not null);
+    }
+
+    private static Task<string> RenderSettingsAsync(string? saved, IReadOnlyList<GatewayChoice>? gateways) =>
+        RenderAsync("StoreSettingsTab",
+            new StoreSettingsViewModel { StripeGatewayTreasuryId = saved, SimplifiedInvoiceThresholdEur = 400m, Gateways = gateways },
+            viewPath: "/Views/Shared/Components/StoreSettingsTab/Default.cshtml");
+
     private static IAuditViewerService? _lastAudit;
 
     private static async Task<string> RenderAsync(string page, object model, IReadOnlyList<AuditEntry>? history = null, string? viewPath = null)

@@ -48,7 +48,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Stripe gateway treasury | unset | The Holded treasury id of the Store's Stripe feed (production: `6a22e0f6e5e9f791670d311a`, ledger 44100003). While unset, invoices are issued but Stripe money is not booked. |
+| Stripe gateway treasury | unset | The Holded payment gateway with the Store's Stripe feed (production: Stripe - Barrio Store, 44100003), picked by name from Holded's list and stored as its Holded id. While Holded can't be read it can't be changed, and a save keeps it. While unset, invoices are issued but Stripe money is not booked. |
 | Simplified invoice limit | €400 | The highest order total that may be invoiced without the buyer's details. Spanish law allows €400 in general and €3,000 for retail to consumers. |
 
 ### Reports and exports

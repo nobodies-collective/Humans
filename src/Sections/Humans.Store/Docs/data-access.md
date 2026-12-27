@@ -18,7 +18,7 @@ Resolves the event for catalog and order operations through `ISettingsService` a
 ### CatalogService (Scoped — `IApplicationService`)
 
 Products, store settings and the account pickers (`Services/CatalogService.cs`). Repository:
-`IStoreRepository`. Cross-section calls via `IHoldedService` (chart mirror for the account
+`IStoreRepository`. Cross-section calls via `IHoldedService` (chart mirror and treasury accounts for the account
 pickers and checks) and `IAuditLogService`.
 
 | Table | R/W |

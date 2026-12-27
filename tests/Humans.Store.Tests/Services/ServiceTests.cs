@@ -1399,6 +1399,8 @@ public class ServiceTests
     [InlineData("400.50")]
     public async Task SaveSettings_OmittedThreshold_RefusesWithoutWriting(string? threshold)
     {
+        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldedTreasuryAccountInfo("gateway", "Stripe", IsGateway: true, 44100003)]);
         var actor = Guid.NewGuid();
         Caller.AsUser(actor);
         var users = Substitute.For<IUserService>();
