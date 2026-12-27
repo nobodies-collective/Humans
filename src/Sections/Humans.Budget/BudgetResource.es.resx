@@ -111,7 +111,7 @@
   <data name="Budget_CategoryEditable" xml:space="preserve"><value>Editable</value></data>
   <data name="Budget_CategoryReadOnly" xml:space="preserve"><value>Solo lectura</value></data>
   <data name="Budget_VatGuidanceIntro" xml:space="preserve"><value>Todos los importes de esta página incluyen IVA.</value></data>
-  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Introduce el importe total que pagarás o recibirás, IVA incluido, con un menos para los gastos (-500).</value></data>
+  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Introduce el importe total que pagarás o recibirás, con un menos para los gastos (-500).</value></data>
   <data name="Budget_VatGuidanceWarning" xml:space="preserve"><value>No restes el IVA.</value></data>
   <data name="Budget_VatGuidanceRate" xml:space="preserve"><value>El campo «IVA %» solo registra el tipo para desglosar la parte de IVA en las proyecciones; no añade IVA al importe introducido.</value></data>
   <data name="Budget_IncludingVat" xml:space="preserve"><value>(incl. IVA)</value></data>

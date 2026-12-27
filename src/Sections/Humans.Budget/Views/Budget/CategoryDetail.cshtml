@@ -53,7 +53,7 @@
     var pct = Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
     // Income above its target is good news; spending above its budget is not.
     var barClass = category.AllocatedAmount > 0
-        ? pct >= 100 ? "bg-success" : "bg-warning"
+        ? pct >= 100 ? "bg-success" : "bg-secondary"
         : pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success";
     <div class="mb-4">
         <div class="d-flex justify-content-between mb-1">

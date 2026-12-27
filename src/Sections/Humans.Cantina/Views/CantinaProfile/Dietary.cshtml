@@ -50,7 +50,7 @@
                     </div>
                 }
                 <span asp-validation-for="DietaryPreference" class="text-danger"></span>
-                <div class="mt-3" id="preference-other-wrapper" hidden="@(!Model.PreferenceIsOther)">
+                <div class="mt-2" id="preference-other-wrapper" hidden="@(!Model.PreferenceIsOther)">
                     <label asp-for="DietaryPreferenceOtherText" class="form-label">@Localizer["Cantina_Dietary_PreferenceOther_Label"]</label>
                     <input asp-for="DietaryPreferenceOtherText" class="form-control" maxlength="500" />
                     <span asp-validation-for="DietaryPreferenceOtherText" class="text-danger"></span>

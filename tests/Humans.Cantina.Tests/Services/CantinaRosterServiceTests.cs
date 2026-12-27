@@ -423,7 +423,7 @@ public class CantinaRosterServiceTests
         result.DietaryBreakdown.Values.Sum().Should().Be(result.TotalUniqueOnSite);
         result.UnansweredCount.Should().Be(1);
         result.Days[0].UnansweredOnDay.Should().Be(1);
-        result.DietaryOtherEntries.Should().Equal("Raw food");
+        result.DietaryOtherEntries.Should().Equal(new RollupItemDto("Raw food", 1));
     }
 
     [HumansFact]
@@ -470,7 +470,7 @@ public class CantinaRosterServiceTests
         allergy["Soy"].Should().Be(0);
         allergy["Sesame"].Should().Be(0);
 
-        result.AllergyOtherEntries.Should().BeEquivalentTo(["MSG"]);
+        result.AllergyOtherEntries.Should().Equal(new RollupItemDto("MSG", 1));
 
         var intolerance = result.IntoleranceRollup.ToDictionary(r => r.Label, r => r.Count, StringComparer.Ordinal);
         intolerance["Lactose"].Should().Be(1);
@@ -501,14 +501,13 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 2, b);
         SetupHumans(
             Human(a, "Ava", "Omnivore", allergies: ["Other"], allergyOther: "MSG"),
-            // identical free-text — must dedup
-            Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "MSG"));
+            // Same text in another case counts as one entry.
+            Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "msg"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(2);
-        result.AllergyOtherEntries.Should().BeEquivalentTo(["MSG"]);
-        result.AllergyOtherEntries.Should().HaveCount(1);
+        result.AllergyOtherEntries.Should().Equal(new RollupItemDto("MSG", 2));
     }
 
     [HumansFact]

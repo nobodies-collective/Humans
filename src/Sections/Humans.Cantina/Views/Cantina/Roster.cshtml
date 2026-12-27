@@ -135,13 +135,8 @@
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Other diets (free-text)</h6>
-                            <ol class="mb-0 small">
-                                @foreach (var entry in Model.DietaryOtherEntries)
-                                {
-                                    <li>@entry</li>
-                                }
-                            </ol>
+                            <h6 class="card-title text-muted text-uppercase small">Other diets</h6>
+                            <div>@FormatRollup(Model.DietaryOtherEntries)</div>
                         </div>
                     </div>
                 </div>
@@ -151,13 +146,8 @@
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Other allergies (free-text)</h6>
-                            <ol class="mb-0 small">
-                                @foreach (var entry in Model.AllergyOtherEntries)
-                                {
-                                    <li>@entry</li>
-                                }
-                            </ol>
+                            <h6 class="card-title text-muted text-uppercase small">Other allergies</h6>
+                            <div>@FormatRollup(Model.AllergyOtherEntries)</div>
                         </div>
                     </div>
                 </div>
@@ -167,13 +157,8 @@
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Other intolerances (free-text)</h6>
-                            <ol class="mb-0 small">
-                                @foreach (var entry in Model.IntoleranceOtherEntries)
-                                {
-                                    <li>@entry</li>
-                                }
-                            </ol>
+                            <h6 class="card-title text-muted text-uppercase small">Other intolerances</h6>
+                            <div>@FormatRollup(Model.IntoleranceOtherEntries)</div>
                         </div>
                     </div>
                 </div>

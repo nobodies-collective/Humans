@@ -77,7 +77,7 @@ public class BudgetSummaryViewTests
 
     [HumansTheory]
     [Xunit.InlineData(1000, 1030, "bg-success")]
-    [Xunit.InlineData(1000, 500, "bg-warning")]
+    [Xunit.InlineData(1000, 500, "bg-secondary")]
     [Xunit.InlineData(-1000, -1030, "bg-danger")]
     [Xunit.InlineData(-1000, -500, "bg-success")]
     public async Task CategoryUtilization_AmountSign_PicksBarColour(int allocated, int planned, string expected)

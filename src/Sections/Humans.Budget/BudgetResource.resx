@@ -111,7 +111,7 @@
   <data name="Budget_CategoryEditable" xml:space="preserve"><value>Editable</value></data>
   <data name="Budget_CategoryReadOnly" xml:space="preserve"><value>Read-only</value></data>
   <data name="Budget_VatGuidanceIntro" xml:space="preserve"><value>All amounts on this page include VAT / IVA.</value></data>
-  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Enter the full amount you will pay or receive, including IVA, with a minus for spending (-500).</value></data>
+  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Enter the full amount you will pay or receive, with a minus for spending (-500).</value></data>
   <data name="Budget_VatGuidanceWarning" xml:space="preserve"><value>Do not subtract VAT.</value></data>
   <data name="Budget_VatGuidanceRate" xml:space="preserve"><value>The “VAT %” field only records the rate so the IVA portion can be broken out for projections; it does not add VAT on top of the amount you enter.</value></data>
   <data name="Budget_IncludingVat" xml:space="preserve"><value>(incl. VAT/IVA)</value></data>

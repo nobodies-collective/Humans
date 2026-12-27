@@ -134,7 +134,7 @@ internal static class CantinaRosterCalculation
         return dict;
     }
 
-    public static (IReadOnlyList<RollupItemDto> Rollup, IReadOnlyList<string> OtherEntries) BuildRollup(
+    public static (IReadOnlyList<RollupItemDto> Rollup, IReadOnlyList<RollupItemDto> OtherEntries) BuildRollup(
         IReadOnlyList<DietaryProfileInfo> uniqueProfiles,
         Func<DietaryProfileInfo, IReadOnlyList<string>> pickChips,
         Func<DietaryProfileInfo, string?> pickOtherText,
@@ -165,6 +165,8 @@ internal static class CantinaRosterCalculation
         }
 
         return (canonicalLabels.Select(label => new RollupItemDto(label, counts[label])).ToList(),
-            otherEntries.Distinct(StringComparer.Ordinal).ToList());
+            otherEntries.GroupBy(text => text, StringComparer.OrdinalIgnoreCase)
+                .Select(texts => new RollupItemDto(texts.First(), texts.Count()))
+                .OrderByDescending(item => item.Count).ToList());
     }
 }

@@ -111,7 +111,7 @@
   <data name="Budget_CategoryEditable" xml:space="preserve"><value>Modifiable</value></data>
   <data name="Budget_CategoryReadOnly" xml:space="preserve"><value>Lecture seule</value></data>
   <data name="Budget_VatGuidanceIntro" xml:space="preserve"><value>Tous les montants de cette page incluent la TVA.</value></data>
-  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Saisis le montant total que tu paieras ou recevras, TVA incluse, avec un moins pour les dépenses (-500).</value></data>
+  <data name="Budget_VatGuidanceBody" xml:space="preserve"><value>Saisis le montant total que tu paieras ou recevras, avec un moins pour les dépenses (-500).</value></data>
   <data name="Budget_VatGuidanceWarning" xml:space="preserve"><value>Ne déduis pas la TVA.</value></data>
   <data name="Budget_VatGuidanceRate" xml:space="preserve"><value>Le champ « TVA % » enregistre uniquement le taux pour détailler la part de TVA dans les projections ; il n’ajoute pas de TVA au montant saisi.</value></data>
   <data name="Budget_IncludingVat" xml:space="preserve"><value>(TVA incluse)</value></data>
