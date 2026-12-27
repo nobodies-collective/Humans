@@ -22,6 +22,7 @@ How the Holded API v2 (`https://api.holded.com/api/v2`) behaves, and what our cl
 - **`end_date` is exclusive** for ledger entries and bank movements, so the client asks for one day more.
 - **Dates come in different forms.** Ledger entries use `DD/MM/YYYY`, documents ISO. `approved_at` may have an offset; without one it is Madrid time.
 - **Amounts arrive as text**, and payments and entries must send them as text.
+- **A treasury account's ledger number is `accounting_account_number`**, which Holded's published API leaves out, so it may be missing. `account_number` is the bank's or gateway's own number.
 - **A bank movement has no `date`.** Its date is `booking_date`, else `value_date`, taken as written and never moved to Madrid time.
 - **A bank movement without a readable date is skipped and logged.** If it is pending and outgoing, the read fails instead, because it could be mistaken for a transfer Finance is matching. Finance can ask to skip a line it has already reported.
 - **Notes come only when one purchase document is read**, never in the list.

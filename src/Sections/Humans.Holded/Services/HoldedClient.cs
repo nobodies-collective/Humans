@@ -784,6 +784,28 @@ internal sealed class HoldedClient(
         }).ToList(),
     };
 
+    public async Task<IReadOnlyList<HoldedTreasuryAccountInfo>> ListTreasuryAccountsAsync(CancellationToken ct = default)
+    {
+        const int pageSafetyCap = 5; // six accounts today
+        var items = await _transport.GetPagedAsync("/api/v2/treasury/accounts?limit=200", pageSafetyCap, ct);
+        try
+        {
+            return [.. items
+                .Where(n => Prop(n, "archived")?.GetValue<bool>() != true)
+                .Select(n => new HoldedTreasuryAccountInfo(
+                    ReadRequiredString(Prop(n, "id"), "id"),
+                    ReadRequiredString(Prop(n, "name"), "name"),
+                    string.Equals(ReadRequiredString(Prop(n, "type"), "type"), "gateway", StringComparison.OrdinalIgnoreCase),
+                    // Not account_number: that is the bank's or gateway's own identifier.
+                    ReadInt(Prop(n, "accounting_account_number"))))];
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException
+            or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException("Holded treasury accounts could not be read.", ex);
+        }
+    }
+
     public async Task<IReadOnlyList<HoldedBankMovementDto>> ListBankMovementsAsync(
         string treasuryAccountId, LocalDate from, LocalDate to, CancellationToken ct = default,
         IReadOnlySet<string>? skipUnreadableDateIds = null)

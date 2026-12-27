@@ -316,8 +316,8 @@ internal sealed class HoldedBooks
         public bool IsUnconfirmed { get; set; }
     }
 
-    /// <summary>A bank account in Holded, and the ledger account it is booked on.</summary>
-    internal sealed record Treasury(string Id, int Account);
+    /// <summary>A bank account in Holded, or what we have at Stripe, and the ledger account it is booked on.</summary>
+    internal sealed record Treasury(string Id, int Account, string Name, bool IsGateway = false);
 
     internal sealed record BankLine(string Id, string TreasuryId, LocalDate Date, decimal Amount, string Text)
     {
