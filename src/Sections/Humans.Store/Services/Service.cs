@@ -1024,10 +1024,14 @@ internal sealed class Service(
         rows.AddRange(recordedRefunds.Select(r =>
         {
             var inStripe = stripeRefundsById.GetValueOrDefault(r.Reference);
+            var status = ClassifyRecordedRefund(r.Status, inStripe, stripeRefunds is not null);
+            if (inStripe is not null && status != StripeReconciliationStatus.Failed
+                && (r.AmountEur != -inStripe.AmountEur
+                    || (recordedByPi.TryGetValue(inStripe.PaymentIntentId, out var payment) && payment.OrderId != r.OrderId)))
+                status = StripeReconciliationStatus.Mismatch;
             return new StripeReconciliationRow(
                 IsRefund: true, r.Reference, r.AmountEur, inStripe?.CreatedAt ?? r.ReceivedAt,
-                r.OrderId, LabelOf(r.OrderId),
-                ClassifyRecordedRefund(r.Status, inStripe, stripeRefunds is not null));
+                r.OrderId, LabelOf(r.OrderId), status);
         }));
 
         // A refund that never went through moves no money, so nothing is missing here.
@@ -1040,7 +1044,8 @@ internal sealed class Service(
                 return new StripeReconciliationRow(
                     IsRefund: true, r.RefundId, -r.AmountEur, r.CreatedAt,
                     payment?.OrderId, payment is null ? null : LabelOf(payment.OrderId),
-                    payment is null ? StripeReconciliationStatus.Unmatched : StripeReconciliationStatus.Missing);
+                    // The refund check reads refunds of paid payments only.
+                    payment?.Status == PaymentStatus.Paid ? StripeReconciliationStatus.Missing : StripeReconciliationStatus.Unmatched);
             }));
 
         return new StripeReconciliationReport(
@@ -1154,15 +1159,14 @@ internal sealed class Service(
             .Select(p => p.StripePaymentIntentId!)
             .ToList();
         if (paymentIntents.Count == 0)
-            return RefuseRefundCheck(orderId, "This order has no paid Stripe payments to check.");
+            return RefuseRefundCheck(orderId, "No paid Stripe payments to check.");
 
         var refunds = new List<StoreRefundData>();
         foreach (var pi in paymentIntents)
         {
             var listed = await stripeService.ListStoreRefundsAsync(pi, ct);
             if (listed is null)
-                return RefuseRefundCheck(orderId,
-                    "Couldn't read refunds from Stripe with the Store account's read key. The Stripe warning in the log says why.");
+                return RefuseRefundCheck(orderId, RefundsUnreadable);
             refunds.AddRange(listed);
         }
 
@@ -1174,6 +1178,21 @@ internal sealed class Service(
             .Where(p => p.MethodName == PaymentMethod.Refund && p.ExternalRef is not null)
             .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        // Entered by hand under another reference, a refund can't be told from a new one: booking it would count it twice.
+        var listedIds = refunds.Select(r => r.RefundId).ToHashSet(StringComparer.Ordinal);
+        var unknown = order.Payments
+            .Where(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed
+                && (p.ExternalRef is null || !listedIds.Contains(p.ExternalRef)))
+            .ToList();
+        var twin = refunds
+            .Where(r => !booked.ContainsKey(r.RefundId) && RefundStatusOf(r.Status) != PaymentStatus.Failed)
+            .Select(r => (Refund: r, Payment: unknown.FirstOrDefault(p => p.CitesStripe || p.AmountEur == -r.AmountEur)))
+            .FirstOrDefault(t => t.Payment is not null);
+        if (twin.Payment is not null)
+            return RefuseRefundCheck(orderId, string.Create(CultureInfo.InvariantCulture,
+                $"Stripe refund {twin.Refund.RefundId} of EUR {twin.Refund.AmountEur:0.00} may already be on the order as the refund with reference {twin.Payment.ExternalRef ?? "(none)"}. ")
+                + "If it is, enter that one again under Stripe's refund id; if not, record Stripe's by hand under its id. Nothing was changed.");
 
         var recorded = 0;
         var total = 0m;
@@ -1229,18 +1248,22 @@ internal sealed class Service(
         return new StripeRefundCheckResult(recorded, total, pending, settled, failed, canceled);
     }
 
+    private const string RefundsUnreadable =
+        "Couldn't read refunds from Stripe with the Store account's read key. The Stripe warning in the log says why.";
+
     /// <summary>Runs <see cref="RecordStripeRefundsAsync"/> on every order whose refunds differ from Stripe's.</summary>
     public async Task<StripeRefundCheckResult> RecordAllStripeRefundsAsync(CancellationToken ct = default)
     {
-        var orderIds = (await GetStripeReconciliationAsync(ct)).Rows
-            .Where(r => r.NeedsRefundCheck)
-            .Select(r => r.OrderId!.Value)
-            .Distinct()
-            .ToList();
-
+        var report = await GetStripeReconciliationAsync(ct);
         var total = new StripeRefundCheckResult(0, 0m, 0, 0, 0, 0);
-        foreach (var orderId in orderIds)
-            total = total.Plus(await RecordStripeRefundsAsync(orderId, ct));
+        if (!report.RefundsQueried)
+            return total with { Refusal = RefundsUnreadable };
+
+        foreach (var row in report.Rows.Where(r => r.NeedsRefundCheck).DistinctBy(r => r.OrderId))
+        {
+            var result = await RecordStripeRefundsAsync(row.OrderId!.Value, ct);
+            total = total.Plus(result.Refusal is null ? result : result with { Refusal = $"{row.OrderLabel}: {result.Refusal}" });
+        }
         return total;
     }
 

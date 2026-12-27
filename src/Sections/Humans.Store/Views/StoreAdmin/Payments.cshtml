@@ -8,12 +8,14 @@
     var report = Model.Report;
     var needsRefundCheck = Model.NeedsReview.Any(r => r.NeedsRefundCheck);
     var pendingRefunds = Model.Refunded.Count(r => r.Status == StripeReconciliationStatus.RecordedPending);
+    var missingRefunds = Model.Refunded.Count(r => r.Status is StripeReconciliationStatus.Missing or StripeReconciliationStatus.Unmatched);
     StatTileViewModel[] tiles =
     [
         new("Paid in", report.StripeQueried ? Model.Paid.Sum(r => r.AmountEur ?? 0m).ToEuro() : "—",
             Subline: report.StripeQueried ? Count(Model.Paid.Count, "payment") + (report.MissingCount > 0 ? $", {report.MissingCount} not recorded" : "") : "Stripe could not be read"),
         new("Refunded", Model.Refunded.Sum(r => r.AmountEur ?? 0m).ToEuro(),
-            Subline: Count(Model.Refunded.Count, "refund") + (pendingRefunds > 0 ? $", {pendingRefunds} pending" : "")),
+            Subline: Count(Model.Refunded.Count, "refund") + (pendingRefunds > 0 ? $", {pendingRefunds} pending" : "")
+                + (missingRefunds > 0 ? $", {missingRefunds} not recorded" : "")),
         new("Needs review", Model.NeedsReview.Count.ToString(System.Globalization.CultureInfo.CurrentUICulture),
             Subline: report.IsReconciled ? "Stripe and Humans agree" : Model.NeedsReview.Count > 0 ? "listed below" : "not fully checked",
             Severity: Model.NeedsReview.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal),
@@ -49,7 +51,8 @@
         StripeReconciliationStatus.RecordedPending => "Pending",
         StripeReconciliationStatus.SettledInStripe => "Out of date",
         StripeReconciliationStatus.Missing => "Not recorded",
-        StripeReconciliationStatus.Unmatched => "No order",
+        StripeReconciliationStatus.Unmatched => row.IsRefund ? "Not recorded" : "No order",
+        StripeReconciliationStatus.Mismatch => "Mismatch",
         StripeReconciliationStatus.NotInStripe => "Not in Stripe",
         StripeReconciliationStatus.Unpaid => "Unpaid",
         StripeReconciliationStatus.FailedInStripe => "Failed in Stripe",
@@ -61,13 +64,14 @@
         StripeReconciliationStatus.RecordedPending => "Paid in Stripe, still pending in Humans",
         StripeReconciliationStatus.Missing => row.IsRefund ? "Refunded in Stripe, not recorded in Humans" : "Paid in Stripe, not recorded in Humans",
         StripeReconciliationStatus.Unmatched => row.IsRefund
-            ? "Refunded in Stripe, but Humans does not have the payment it returns"
+            ? "Refunded in Stripe, but the payment it returns is not paid in Humans"
             : "Paid in Stripe, but it belongs to no camp order in Humans",
         StripeReconciliationStatus.RecordedFailed => row.IsRefund ? "Refunded in Stripe, failed in Humans" : "Paid in Stripe, failed in Humans",
         StripeReconciliationStatus.NotInStripe => row.IsRefund
             ? "Refund recorded in Humans, but Stripe has no refund with this reference"
             : "Payment recorded in Humans, but Stripe has no checkout for it",
         StripeReconciliationStatus.SettledInStripe => "Refund completed in Stripe, still pending in Humans",
+        StripeReconciliationStatus.Mismatch => "Refund recorded in Humans with another amount, or on another order, than in Stripe",
         StripeReconciliationStatus.FailedInStripe => "Refund failed in Stripe, still counted in Humans",
         _ => "",
     };

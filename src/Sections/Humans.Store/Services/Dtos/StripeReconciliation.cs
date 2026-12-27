@@ -15,7 +15,10 @@ internal enum StripeReconciliationStatus
     RecordedPending,
     /// <summary>Stripe has it on a known order, but it is not recorded here.</summary>
     Missing,
-    /// <summary>No resolvable billable order (missing metadata, deleted order, or Team order).</summary>
+    /// <summary>
+    /// No resolvable billable order (missing metadata, deleted order, or Team order), or a refund of a payment that is
+    /// not paid here.
+    /// </summary>
     Unmatched,
     /// <summary>A checkout nobody paid (open, expired or async-pending); informational.</summary>
     Unpaid,
@@ -27,6 +30,8 @@ internal enum StripeReconciliationStatus
     SettledInStripe,
     /// <summary>A refund that failed or was canceled in Stripe but still counts locally.</summary>
     FailedInStripe,
+    /// <summary>A refund recorded with another amount, or on another order, than Stripe has it.</summary>
+    Mismatch,
     /// <summary>A refund that failed on both sides; no money moved.</summary>
     Failed,
 }
@@ -120,5 +125,5 @@ internal sealed record StripeRefundCheckResult(
     public StripeRefundCheckResult Plus(StripeRefundCheckResult other) => new(
         RecordedCount + other.RecordedCount, TotalEur + other.TotalEur, PendingCount + other.PendingCount,
         SettledCount + other.SettledCount, FailedCount + other.FailedCount, CanceledCount + other.CanceledCount,
-        Refusal ?? other.Refusal);
+        Refusal is null || other.Refusal is null ? Refusal ?? other.Refusal : $"{Refusal} {other.Refusal}");
 }

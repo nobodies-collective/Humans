@@ -69,7 +69,7 @@ Every time you open it, the page compares Stripe with what is recorded on orders
 
 - **A payment not recorded here.** Payments normally record themselves; if one slipped through, one click records all the missing ones, with the amount taken from Stripe.
 - **A refund that is missing or out of date**, for example completed in Stripe but still pending here. **Update refunds from Stripe** fixes all of them (Finance Admin, Admin). Nothing does this by itself.
-- **A payment or refund Stripe does not know.** Look into it by hand; nothing is ever removed automatically.
+- **A payment or refund Stripe does not know**, or a refund with another amount or camp than in Stripe. Look into it by hand; nothing is ever removed automatically.
 
 Both buttons are safe to press again. A payment that is still pending does not count toward the order balance until Stripe confirms it; a pending refund counts at once.
 

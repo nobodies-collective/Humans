@@ -59,6 +59,7 @@ public sealed class Section :
             [StripeReconciliationStatus.NotInStripe] = "bg-warning text-dark",
             [StripeReconciliationStatus.SettledInStripe] = "bg-warning text-dark",
             [StripeReconciliationStatus.FailedInStripe] = "bg-danger",
+            [StripeReconciliationStatus.Mismatch] = "bg-warning text-dark",
             [StripeReconciliationStatus.Failed] = "bg-danger",
         });
 

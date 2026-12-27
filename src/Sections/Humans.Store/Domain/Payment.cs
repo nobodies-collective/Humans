@@ -30,6 +30,10 @@ internal sealed class Payment
         && (ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true
             || ExternalRef?.StartsWith("pyr_", StringComparison.Ordinal) == true);
 
+    /// <summary>A Stripe refund, or a refund entered under the id of the payment it returns.</summary>
+    public bool CitesStripe => IsStripeRefund
+        || (MethodName == PaymentMethod.Refund && ExternalRef?.StartsWith("pi_", StringComparison.Ordinal) == true);
+
     public Instant ReceivedAt { get; set; }
     public Guid? RecordedByUserId { get; set; }
     public string? Notes { get; set; }

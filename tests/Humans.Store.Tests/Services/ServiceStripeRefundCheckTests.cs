@@ -138,6 +138,24 @@ public class ServiceStripeRefundCheckTests
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
+    [HumansTheory]
+    [Xunit.InlineData("pi_a", -30, false)]
+    [Xunit.InlineData("typed by hand", -50, false)]
+    [Xunit.InlineData("bank-movement", -30, true)]
+    public async Task Check_RefundEnteredByHand_NotBookedTwice(string reference, int amount, bool books)
+    {
+        var order = OrderWith(StripePaid("pi_a", 500m), new Payment
+        {
+            Id = Guid.NewGuid(), AmountEur = amount, MethodName = PaymentMethod.Refund, ExternalRef = reference,
+        });
+        _stripe.ListStoreRefundsAsync("pi_a", Arg.Any<CancellationToken>()).Returns([Refund("re_a", "pi_a", 50m)]);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordStripeRefundsAsync(order.Id);
+
+        await _repo.Received(books ? 1 : 0).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        if (!books) result.Refusal.Should().Contain("re_a").And.Contain(reference);
+    }
+
     [HumansFact]
     public async Task Check_UnreadableRefunds_BooksNothing()
     {

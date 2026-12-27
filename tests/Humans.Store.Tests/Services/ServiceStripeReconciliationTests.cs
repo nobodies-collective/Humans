@@ -283,6 +283,54 @@ public class ServiceStripeReconciliationTests
         report.MissingCount.Should().Be(0, "that count is for the button that records payments");
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(4, false)]
+    [Xunit.InlineData(40, true)]
+    public async Task GetStripeReconciliationAsync_RefundRecordedWrong_IsMismatch(int amount, bool otherOrder)
+    {
+        OrderWithRefunds([("re_1", -amount, PaymentStatus.Paid)], [StripeRefund("re_1", 40m, "succeeded")]);
+        if (otherOrder)
+            _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>()).Returns(
+                [new RecordedStripeRefund("re_1", Guid.NewGuid(), -amount, Instant.FromUtc(2026, 5, 1, 0, 0), PaymentStatus.Paid)]);
+
+        var report = await _service.GetStripeReconciliationAsync();
+
+        report.Rows.Should().ContainSingle(r => r.IsRefund).Which.Status.Should().Be(StripeReconciliationStatus.Mismatch);
+        report.IsReconciled.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task RecordAllStripeRefundsAsync_RefundsUnreadable_IsRefused()
+    {
+        OrderWithRefunds([("re_1", -40m, PaymentStatus.Pending)], inStripe: null);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordAllStripeRefundsAsync();
+
+        result.IsProblem.Should().BeTrue();
+        result.Message.Should().StartWith("Couldn't read refunds");
+    }
+
+    [HumansFact]
+    public async Task RecordAllStripeRefundsAsync_RefusedOrder_IsNamed()
+    {
+        var order = OrderWithRefunds([(Charge, -40m, PaymentStatus.Paid)], [StripeRefund("re_1", 40m, "succeeded")]);
+        var label = (await _service.GetOrderAsync(order))!.CounterpartyDisplayName;
+
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordAllStripeRefundsAsync();
+
+        result.Message.Should().StartWith($"{label}: Stripe refund re_1");
+        await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public void Plus_Refusals_AllKept()
+    {
+        var one = new StripeRefundCheckResult(0, 0m, 0, 0, 0, 0, "A: no.");
+
+        one.Plus(one with { Refusal = "B: no." }).Plus(one with { Refusal = null, SettledCount = 1 }).Message
+            .Should().Be("A: no. B: no. 1 pending refund(s) completed.");
+    }
+
     [HumansFact]
     public async Task GetStripeReconciliationAsync_RefundsUnreadable_ListedUnchecked()
     {
