@@ -42,9 +42,14 @@
   </resheader>
   <data name="Enum_OrderCounterpartyType_Camp" xml:space="preserve"><value>Camp</value></data>
   <data name="Enum_OrderCounterpartyType_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Enum_BalanceState_ToPay" xml:space="preserve"><value>Da pagare</value></data>
+  <data name="Enum_BalanceState_ToRefund" xml:space="preserve"><value>Da rimborsare</value></data>
   <data name="Store_AdminCatalog" xml:space="preserve"><value>Catalogo</value></data>
   <data name="Store_AdminPayments" xml:space="preserve"><value>Pagamenti</value></data>
   <data name="Store_AdminSummary" xml:space="preserve"><value>Riepilogo</value></data>
+  <data name="Store_CampsHeading" xml:space="preserve"><value>Camp</value></data>
+  <data name="Store_TeamsHeading" xml:space="preserve"><value>Team</value></data>
+  <data name="Store_WithoutOrder" xml:space="preserve"><value>Senza ordine ({0})</value></data>
   <data name="Store_CatalogHeading" xml:space="preserve"><value>Catalogo ({0})</value></data>
   <data name="Store_ColBalance" xml:space="preserve"><value>Saldo</value></data>
   <data name="Store_ColDeposit" xml:space="preserve"><value>Deposito</value></data>
@@ -56,13 +61,11 @@
   <data name="Store_ColOrderBy" xml:space="preserve"><value>Ordina entro il</value></data>
   <data name="Store_ColState" xml:space="preserve"><value>Stato</value></data>
   <data name="Store_ColUnitPrice" xml:space="preserve"><value>Prezzo unitario (IVA incl.)</value></data>
-  <data name="Store_CreateOrder" xml:space="preserve"><value>Crea ordine</value></data>
-  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Eliminare questo ordine con saldo zero? L'operazione non può essere annullata.</value></data>
+  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Eliminare l'ordine di {0}? L'operazione non può essere annullata.</value></data>
   <data name="Store_DeleteOrderTitle" xml:space="preserve"><value>Elimina (saldo zero)</value></data>
   <data name="Store_NoCounterpartiesAlert" xml:space="preserve"><value>Non sei lead di alcun camp né coordini alcun dipartimento con una stagione attiva quest'anno. Il catalogo qui sotto è in sola lettura.</value></data>
   <data name="Store_NoOrders" xml:space="preserve"><value>Ancora nessun ordine.</value></data>
   <data name="Store_NoProducts" xml:space="preserve"><value>Nessun prodotto attivo per {0}.</value></data>
-  <data name="Store_OpenOrder" xml:space="preserve"><value>Apri</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Avvia ordine</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
   <data name="Store_CheckoutFailed" xml:space="preserve"><value>Impossibile avviare il pagamento Stripe. Riprova o contatta un'amministratrice o un amministratore.</value></data>

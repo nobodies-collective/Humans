@@ -1,0 +1,27 @@
+@using Microsoft.AspNetCore.Html
+@model Humans.Store.Models.IndexViewModel
+
+@if (!Model.Catalog.Any())
+{
+    <empty-state>@Localizer["Store_NoProducts", Model.EventLabel]</empty-state>
+}
+else
+{
+    Func<ProductDto, IHtmlContent> catalogDescriptionCell =
+        @<text>@Html.SanitizedMarkdown(item.Description)</text>;
+    Func<ProductDto, IHtmlContent> catalogPriceCell =
+        @<text>
+            @item.UnitPriceInclVatEur.ToEuro()
+            <div class="text-muted small">@Localizer["Store_UnitPriceBreakdown", item.UnitPriceEur.ToEuro(), item.VatRatePercent.ToString("0.##", System.Globalization.CultureInfo.CurrentUICulture)]</div>
+        </text>;
+    var catalogTable = TableModel.For(Model.Catalog)
+        .Column(Localizer["Store_ColName"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
+        .Template(Localizer["Store_ColDescription"].Value, catalogDescriptionCell, c => c.Phone(PhonePriority.Key))
+        .Template(Localizer["Store_ColUnitPrice"].Value, catalogPriceCell, c => c.NoSort().End().Css("with-label").Phone(PhonePriority.Key))
+        .Column(Localizer["Store_ColDeposit"].Value + " (€)", r => r.DepositAmountEur, c => c.Currency().End().Css("with-label").Phone(PhonePriority.Key))
+        .Column(Localizer["Store_ColOrderBy"].Value, r => r.OrderableUntil.ToDate(), c => c.Css("text-nowrap with-label").Phone(PhonePriority.Key))
+        .Css("table-cards-compact")
+        .Empty(Localizer["Store_NoProducts", Model.EventLabel].Value)
+        .Build();
+    <partial name="_Table" model="catalogTable" />
+}

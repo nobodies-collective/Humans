@@ -523,7 +523,10 @@ internal sealed class Service(
             key.Year,
             activeProducts,
             counterparties)
-        { EventName = settingsService.GetActiveEventSettings()?.EventName };
+        {
+            EventName = settingsService.GetActiveEventSettings()?.EventName,
+            ReadsAllOrders = allCounterparties,
+        };
     }
 
     /// <summary>Camps with a season for the event, each carrying only that season; none before an event exists.</summary>

@@ -42,6 +42,10 @@ public sealed class Section :
     {
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
+            [OrderState.Open] = "bg-secondary",
+            [OrderState.InvoiceIssued] = "bg-success",
+            [BalanceState.ToPay] = "bg-warning text-dark",
+            [BalanceState.ToRefund] = "bg-info text-dark",
             [ProductState.Active] = "bg-success",
             [ProductState.Inactive] = "bg-secondary",
             [InvoiceBookingState.NotBooked] = "bg-warning text-dark",

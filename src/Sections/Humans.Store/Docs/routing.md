@@ -11,7 +11,7 @@ Who may use them: [authorization](authorization.md).
 
 | Page | Shows |
 |---|---|
-| `/Store` | The orders you may see, with create, edit and delete |
+| `/Store` | The orders you may see, one row each, with create and delete. If your camp or department has the only order you may see, it opens that order, which then shows the catalog too |
 | `/Store/Order/{id}` | One order: lines, totals, payments, invoice, billing details, history |
 | `/Store/Order/{id}/Invoice` | The invoice PDF, read live from Holded |
 | `/Store/Admin/Catalog?eventSettingsId=` | Products of one event |
