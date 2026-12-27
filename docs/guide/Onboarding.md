@@ -34,8 +34,6 @@ Onboarding is about Volunteer access only. Applying for **Colaborador** or **Aso
 
 If you are brand new, start with [GettingStarted.md](GettingStarted.md).
 
-![TODO: screenshot — the "Things to do" checklist on the Home dashboard showing the onboarding steps (Complete your profile / Accept agreements); finished steps drop off the list]
-
 ## Key pages at a glance
 
 - `/OnboardingWidget` — the guided flow. It never has a page of its own: it works out which

@@ -32,7 +32,7 @@
                         <span class="fw-bold">@group.TeamName</span>
                         @if (group.Documents.All(d => d.HasConsented))
                         {
-                            <status-badge value="@MemberConsentFlag.Consented" text="@(Localizer["Consent_AllConsented"].Value)" />
+                            <status-badge value="@MemberConsentFlag.Consented" text="@(Localizer["Consent_Consented"].Value)" />
                         }
                         else
                         {

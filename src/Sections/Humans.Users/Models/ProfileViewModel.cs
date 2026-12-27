@@ -113,6 +113,9 @@ internal sealed class ProfileViewModel
 
     public bool RemoveProfilePicture { get; set; }
 
+    /// <summary>The legal name can't be edited here, only by a change request.</summary>
+    public bool LegalNameLocked { get; set; }
+
     public bool HasPendingConsents { get; set; }
     public int PendingConsentCount { get; set; }
 

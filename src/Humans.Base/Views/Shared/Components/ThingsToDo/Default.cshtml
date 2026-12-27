@@ -15,7 +15,7 @@
                     <i class="fa-regular fa-circle text-muted"></i>
                 </div>
                 <div class="flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-start">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-2">
                         <div>
                             <strong>
                                 <i class="@item.IconClass me-1 text-primary"></i>
@@ -35,7 +35,7 @@
                         </div>
                         @if (item.ActionUrl is not null)
                         {
-                            <a href="@item.ActionUrl" class="btn btn-sm btn-outline-primary ms-3 text-nowrap">
+                            <a href="@item.ActionUrl" class="btn btn-sm btn-outline-primary ms-sm-2 text-nowrap">
                                 @item.ActionText
                             </a>
                         }

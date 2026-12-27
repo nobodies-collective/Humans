@@ -18,13 +18,15 @@ the tab. The About page shows the master large on its own aged-ink disc for the 
 | `wwwroot/favicon.ico` | `#3d2b1f` tile | 16/32/48 | legacy/fallback favicon, packed from favicon.svg |
 | `wwwroot/apple-touch-icon.png` | `#3d2b1f` tile | 180×180 | iOS home screen (15px pad) |
 | `wwwroot/apple-touch-icon-precomposed.png` | `#3d2b1f` tile | 180×180 | identical copy |
-| `wwwroot/icon-512.png` | `#3d2b1f` tile | 512×512 | master / Android-PWA (44px pad) |
+| `wwwroot/icon-192.png` | `#3d2b1f` tile | 192×192 | installed app, via `site.webmanifest` (16px pad) |
+| `wwwroot/icon-512.png` | `#3d2b1f` tile | 512×512 | master / installed app (44px pad) |
+| `wwwroot/icon-maskable-512.png` | `#3d2b1f` tile | 512×512 | installed app on Android, which cuts the tile to its own shape (100px pad) |
 
 Keep both apple-touch PNGs at the site root. Browsers can probe `/apple-touch-icon.png` directly.
 
 Wiring in `_Layout.cshtml` + `_AdminLayout.cshtml` `<head>`: `rel="icon"` → `favicon.ico`
 (`sizes="any"`) + `favicon.svg`, `rel="apple-touch-icon"` → 180 png, `rel="icon" sizes="512x512"` →
-512 png. The navbar `<img>` uses `logo.svg`. `Views/About/Index.cshtml` centers it at 82% width inside the 260px `.about-mark` disc.
+512 png, `rel="manifest"` → `site.webmanifest`. The navbar `<img>` uses `logo.svg`. `Views/About/Index.cshtml` centers it at 82% width inside the 260px `.about-mark` disc.
 
 ## Live logo
 Each promotion adds a line: `**<yyyy-mm> · <library entry>**`. Older rounds' notes live in their

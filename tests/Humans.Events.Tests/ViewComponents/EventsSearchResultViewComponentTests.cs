@@ -1,5 +1,8 @@
 using AwesomeAssertions;
 using Humans.Events.Contracts;
+using Humans.Events.Domain;
+using Humans.Events.Services;
+using Humans.Events.Services.Dtos;
 using Humans.Events.ViewComponents;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.AspNetCore.Http;
@@ -16,7 +19,7 @@ namespace Humans.Events.Tests.ViewComponents;
 /// </summary>
 public class EventsSearchResultViewComponentTests
 {
-    private readonly IEventService _events = Substitute.For<IEventService>();
+    private readonly IEventManagement _events = Substitute.For<IEventManagement>();
 
     [HumansFact]
     public async Task Invoke_ApprovedId_RendersEvent()
@@ -33,11 +36,30 @@ public class EventsSearchResultViewComponentTests
     }
 
     [HumansFact]
-    public async Task Invoke_IdNotApproved_RendersNothing()
+    public async Task Invoke_UnapprovedId_UsesAdminOnlyView()
     {
-        // Unapproved, deleted, or feature-gated away — all reach here as a cache miss.
+        var pending = new Event
+        {
+            Id = Guid.NewGuid(),
+            Title = "Fire Circle",
+            Status = EventStatus.Pending,
+            Category = new EventCategory { Id = Guid.NewGuid(), Name = "Music", Slug = "music" },
+        };
+        _events.GetApprovedEventByIdAsync(pending.Id, Arg.Any<CancellationToken>()).Returns((ApprovedEventView?)null);
+        _events.GetEventForModerationAsync(pending.Id, Arg.Any<CancellationToken>()).Returns(EventInfo.FromEvent(pending));
+
+        var view = (await CreateComponent().InvokeAsync(pending.Id)).Should().BeOfType<ViewViewComponentResult>().Subject;
+
+        view.ViewName.Should().Be("Unapproved");
+        view.ViewData!.Model.Should().Be(new EventsSearchResultViewModel("Fire Circle", "Music", EventStatus.Pending));
+    }
+
+    [HumansFact]
+    public async Task Invoke_UnknownId_RendersNothing()
+    {
         _events.GetApprovedEventByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((ApprovedEventView?)null);
+        _events.GetEventForModerationAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((EventInfo?)null);
 
         var result = await CreateComponent().InvokeAsync(Guid.NewGuid());
 

@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Kies een actieve locatie. De geselecteerde locatie is niet meer beschikbaar.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Evenementen</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Eén zoekresultaat voor evenementen ({0}), op basis van het evenement-ID. Events maakt de link {1}, omdat er geen pagina per evenement is. Aanroepers, waaronder deze galerij en {2}, controleren {3}; het component controleert de functie niet zelf. Toont niets als het ID geen goedgekeurd evenement is.</value>
+    <value>Eén zoekresultaat voor evenementen ({0}), op basis van het evenement-ID. Events maakt de link {1}, omdat er geen pagina per evenement is. Aanroepers, waaronder deze galerij en {2}, controleren {3}; het component controleert de functie niet zelf. Events Admin en Admin zien ook niet-goedgekeurde evenementen, met hun status.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>Het gevonden goedgekeurde evenement.</value>

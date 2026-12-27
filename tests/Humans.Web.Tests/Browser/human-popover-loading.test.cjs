@@ -12,16 +12,20 @@ function page(responses, isPublic = false) {
     let requests = 0;
     const urls = [];
     const popovers = [];
+    const capturing = [];
     const element = {
         closest() { return this; },
         getAttribute() { return 'human-id'; },
         hasAttribute: name => name === (isPublic ? 'data-human-popover-public' : 'data-human-popover'),
     };
     const context = {
-        document: { addEventListener: (event, handler) => { handlers[event] = handler; } },
+        document: { addEventListener: (event, handler, capture) => {
+            handlers[event] = handler;
+            if (capture === true) capturing.push(event);
+        } },
         bootstrap: { Popover: class {
             constructor() { this.disposed = false; popovers.push(this); }
-            show() {}
+            show() { this.shownByPage = true; }
             dispose() { this.disposed = true; }
             setContent(content) { this.content = content['.popover-body']; }
         } },
@@ -39,10 +43,10 @@ function page(responses, isPublic = false) {
     vm.createContext(context);
     vm.runInContext(script, context);
     return {
-        element, popovers, urls,
+        element, popovers, urls, capturing,
         requests: () => requests,
         hover: async () => {
-            handlers.mouseenter({ target: element });
+            handlers.mouseover({ target: element });
             await new Promise(resolveDone => setImmediate(resolveDone));
         },
         focus: async () => {
@@ -65,6 +69,13 @@ for (const isPublic of [false, true]) {
         assert.equal(ui.popovers.length, 1);
     });
 }
+
+test('the first hover is left to Bootstrap, which must see that same event', async () => {
+    const ui = page([200]);
+    await ui.hover();
+    assert.equal(ui.popovers[0].shownByPage, undefined);
+    assert.deepEqual(ui.capturing, ['mouseover', 'focusin']);
+});
 
 for (const failure of [503, new Error('offline')]) {
     test(`a failed profile load (${failure}) clears the spinner and permits a later hover`, async () => {

@@ -1,0 +1,14 @@
+@model Guid
+
+<div class="card mb-4">
+    <div class="card-header">Legal name doesn't look right?</div>
+    <div class="card-body">
+        <form asp-controller="UsersAdminLegalNames" asp-action="AskForFix" asp-route-userId="@Model" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary"
+                    data-confirm="Email the human to fix their legal name?">
+                Ask them to fix it
+            </button>
+        </form>
+    </div>
+</div>

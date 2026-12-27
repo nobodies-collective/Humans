@@ -128,8 +128,8 @@ internal sealed class ShiftRepository(
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Rota>> SearchVolunteerVisibleRotasAsync(
-        string query, Guid eventSettingsId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Rota>> SearchRotasAsync(
+        string query, Guid eventSettingsId, bool includeHidden, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(query))
             return [];
@@ -140,7 +140,7 @@ internal sealed class ShiftRepository(
         var q = ctx.Rotas
             .AsNoTracking()
             .Where(r => r.EventSettingsId == eventSettingsId
-                && r.IsVisibleToVolunteers
+                && (includeHidden || r.IsVisibleToVolunteers)
                 && EF.Functions.ILike(r.Name, pattern, "\\"));
 
         return await q.ToListAsync(ct);

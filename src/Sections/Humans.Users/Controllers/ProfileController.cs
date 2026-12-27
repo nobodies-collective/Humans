@@ -31,6 +31,7 @@ internal sealed class ProfileController(
     IStringLocalizer<UsersResource> localizer,
     IStringLocalizer<SharedResource> sharedLocalizer,
     IConsentService consentService,
+    LegalNameService legalNames,
     MedicalConditionsService medicalConditions) : HumansControllerBase(userService)
 {
     private readonly IUserManagement _userService = userService;
@@ -87,6 +88,7 @@ internal sealed class ProfileController(
         if (info is null) return NotFound();
 
         var viewModel = ProfileEditViewModelBuilder.Build(info, preview);
+        viewModel.LegalNameLocked = await legalNames.IsLockedAsync(info);
 
         ViewData["GoogleMapsApiKey"] = configuration.GetOptionalSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
         return View(viewModel);
@@ -104,6 +106,7 @@ internal sealed class ProfileController(
         model.HasCustomProfilePicture = user.Profile?.HasCustomPicture == true;
         model.ContactFields = ProfileEditViewModelBuilder.BuildLegacyContactFields(user.Profile);
         model.IsInitialSetup = user.NeedsProfileSetup;
+        model.LegalNameLocked = await legalNames.IsLockedAsync(user);
 
         if (!ModelState.IsValid)
         {
@@ -188,6 +191,14 @@ internal sealed class ProfileController(
             ? sharedLocalizer[errorKey, localizer[labelKey].Value].Value
             : errorKey is not null ? localizer[errorKey].Value : sharedLocalizer["Common_Error"].Value;
         ModelState.AddModelError(field, message);
+        if (string.Equals(errorKey, ProfileEditorService.LegalNameLockedErrorKey, StringComparison.Ordinal)
+            && await GetCurrentUserInfoAsync() is { } person)
+        {
+            // Locked while the form was open: show the real name, or the form could never be saved.
+            model.LegalNameLocked = true;
+            model.FirstName = person.FirstName ?? string.Empty;
+            model.LastName = person.LastName ?? string.Empty;
+        }
         model.ShowPrivateFirst = string.IsNullOrEmpty(model.FirstName)
             && string.IsNullOrEmpty(model.LastName)
             && string.IsNullOrEmpty(model.EmergencyContactName);
@@ -216,6 +227,47 @@ internal sealed class ProfileController(
         using var uploadStream = new MemoryStream();
         await upload.CopyToAsync(uploadStream);
         return (uploadStream.ToArray(), upload.ContentType, upload.FileName);
+    }
+
+    [HttpGet("Me/LegalName")]
+    [AllowBeforeActiveMembership]
+    public async Task<IActionResult> LegalName()
+    {
+        var info = await GetCurrentUserInfoAsync();
+        if (info is null)
+            return NotFound();
+        if (!await legalNames.IsLockedAsync(info))
+            return RedirectToAction(nameof(Edit));
+
+        var pending = await legalNames.GetRequestAsync(info.Id);
+        return View(new LegalNameChangeViewModel
+        {
+            CurrentName = info.FullName,
+            RequestedName = pending is null ? null : $"{pending.FirstName} {pending.LastName}",
+        });
+    }
+
+    [HttpPost("Me/LegalName")]
+    [ValidateAntiForgeryToken]
+    [AllowBeforeActiveMembership]
+    public async Task<IActionResult> LegalName(
+        [Bind(nameof(LegalNameChangeViewModel.FirstName), nameof(LegalNameChangeViewModel.LastName))] LegalNameChangeViewModel model)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await legalNames.RequestChangeAsync(model.FirstName, model.LastName);
+            if (result.Succeeded)
+                return RedirectToAction(nameof(LegalName));
+            if (result.ErrorKey is null)
+                return RedirectToAction(nameof(Edit));
+            ModelState.AddModelError(result.ErrorField!, sharedLocalizer[result.ErrorKey].Value);
+        }
+
+        var info = await GetCurrentUserInfoAsync();
+        if (info is null)
+            return NotFound();
+        model.CurrentName = info.FullName;
+        return View(model);
     }
 
     // GDPR Art. 9 data: owner-only here; anyone else goes through ProfileViewController.RevealMedical.
