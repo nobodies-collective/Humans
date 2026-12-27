@@ -52,7 +52,14 @@
     {
             Func<HoldedStatementLine, IHtmlContent> dateCell = @<text>@item.Date.ToDate(orgZone)</text>;
             Func<HoldedStatementLine, IHtmlContent> entryCell = @<text>
-                <a asp-action="Entry" asp-route-number="@item.EntryNumber">@item.EntryNumber/@item.Line</a>
+                @if (item.EntryNumber == 0)
+                {
+                    <span title="Holded numbers a new entry a moment after it is posted; a later sync reads the number.">Not numbered yet</span>
+                }
+                else
+                {
+                    <a asp-action="Entry" asp-route-number="@item.EntryNumber">@item.EntryNumber/@item.Line</a>
+                }
                 @if (!string.IsNullOrEmpty(item.EntryId))
                 {
                     <div class="font-monospace small" title="Holded's entry id">@item.EntryId</div>
@@ -65,6 +72,10 @@
                     if (cp.TotalOpposingLines <= 1)
                     {
                         <a asp-action="Account" asp-route-number="@cp.AccountNum"><code>@cp.AccountNum</code> @cp.AccountName</a>
+                    }
+                    else if (item.EntryNumber == 0)
+                    {
+                        <code>@cp.AccountNum</code> @cp.AccountName <span class="text-muted">+@(cp.TotalOpposingLines - 1) more</span>
                     }
                     else
                     {

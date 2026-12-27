@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Store.Tests.Services;
 
@@ -238,4 +239,98 @@ public class InvoiceBookingTests
         (await BookAsync()).Should().Be(InvoiceBookingState.NeedsReview);
         _write.ReceivedCalls().Should().BeEmpty();
     }
+
+    [HumansFact]
+    public async Task CheckAgain_HoldedAgrees_SendsInvoice()
+    {
+        await HandOrderOverAsync();
+        CampAccountReads(0m);
+
+        var state = await BookAsync();
+
+        state.Should().Be(InvoiceBookingState.Booked);
+        _invoice.BookingNote.Should().BeNull();
+        _write.ReceivedCalls().Select(c => c.GetMethodInfo().Name)
+            .Should().Equal(nameof(IHoldedWrite.SendSalesDocumentAsync));
+        await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Is<string>(d => d.Contains("nothing posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    public enum Disagreement { AccountOff, InvoicePending, FeedLineOpen, FeedLineGone, NoGateway, HoldedDown }
+
+    [HumansTheory]
+    [InlineData(Disagreement.AccountOff)]
+    [InlineData(Disagreement.InvoicePending)]
+    [InlineData(Disagreement.FeedLineOpen)]
+    [InlineData(Disagreement.FeedLineGone)]
+    [InlineData(Disagreement.NoGateway)]
+    [InlineData(Disagreement.HoldedDown)]
+    public async Task CheckAgain_HoldedDisagrees_PostsNothing(Disagreement disagreement)
+    {
+        await HandOrderOverAsync();
+        CampAccountReads(disagreement == Disagreement.AccountOff ? 12.5m : 0m);
+        if (disagreement == Disagreement.InvoicePending) _invoicePayments.Clear();
+        if (disagreement == Disagreement.FeedLineOpen) _feed[0] = _feed[0] with { Status = "pending" };
+        if (disagreement == Disagreement.FeedLineGone) _feed.Clear();
+        if (disagreement == Disagreement.NoGateway)
+            _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings());
+        if (disagreement == Disagreement.HoldedDown)
+            _holded.SyncAccountLedgerAsync(CampAccount, Arg.Any<CancellationToken>())
+                .Returns<bool>(_ => throw new HoldedTransientException("Holded is down"));
+
+        // Twice: a state that lets the second press post would be as bad as posting on the first.
+        await BookAsync();
+        var state = await BookAsync();
+
+        state.Should().Be(InvoiceBookingState.NeedsReview);
+        _write.ReceivedCalls().Should().BeEmpty();
+        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment EUR 100.00", "check again");
+    }
+
+    [HumansFact]
+    public async Task CheckAgain_SaveFails_StaysUnderReview()
+    {
+        await HandOrderOverAsync();
+        CampAccountReads(0m);
+        var failed = false;
+        _repo.SaveInvoiceBookingAsync(_invoice, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (failed) return Task.CompletedTask;
+            failed = true;
+            throw new InvalidOperationException("database away");
+        });
+
+        await BookAsync();
+
+        _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview, "Stopped would let Retry post again");
+        _invoice.BookingNote.Should().Contain("Already posted: invoice payment EUR 100.00");
+    }
+
+    [HumansFact]
+    public async Task Book_LongHoldedError_KeepsPostedList()
+    {
+        Charge("pi_1", 110m, FirstCharge);
+        _write.WhenForAnyArgs(w => w.ReconcileBankMovementAsync(default!, default!, default!))
+            .Do(_ => throw new HoldedPermanentException(new string('x', 5000)));
+
+        await BookAsync();
+
+        // The column holds 2000: an overlong note fails the save, and the order would read as never booked.
+        _invoice.BookingNote!.Length.Should().BeLessThan(2000);
+        _invoice.BookingNote.Should().Contain("collection EUR 10.00");
+    }
+
+    /// <summary>One charge posted and reconciled, then an end check that read the camp's account wrong.</summary>
+    private async Task HandOrderOverAsync()
+    {
+        Charge("pi_1", 100m, FirstCharge);
+        CampAccountReads(100m);
+        (await BookAsync()).Should().Be(InvoiceBookingState.NeedsReview);
+        _write.ClearReceivedCalls();
+        _audit.ClearReceivedCalls();
+    }
+
+    private void CampAccountReads(decimal balance) =>
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, decimal> { [CampAccount] = balance });
 }

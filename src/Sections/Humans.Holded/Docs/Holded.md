@@ -67,7 +67,7 @@ What the code does on purpose, and a change could easily break:
 - **Holded's own totals can leave out unconfirmed entries**, so a mismatch is something to look at, not a failure.
 - **Holded's purchase list has no notes and no way to ask for only what changed.** The whole list is read each time, and notes one document at a time, newest first.
 - **Only euros are handled.** A document in another currency is logged and its amounts are read as euros.
-- **The entry id is shared by all lines of an entry**, so a line is known by entry number and line number.
+- **A ledger line is known by its entry's Holded id and its line number, never by the entry number.** Holded gives every new entry the number 0 and numbers it a moment later, so several entries can be 0 at once.
 - **`checked` is a manual tick in Holded's ledger**, not bank reconciliation.
 - **Holded gives no contra account.** The counterparty is worked out from the other legs of the entry, by sign, because Holded posts a negative amount on its normal side.
 - **The sign on the pages is for display only.** Accounts in groups 1 to 5 show debit less credit, 6 to 9 credit less debit. Comparisons use the raw figures.

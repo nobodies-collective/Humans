@@ -79,6 +79,7 @@ public sealed class HoldedAdminOverviewTests
         int line = 1, Instant? date = null) => new()
         {
             Id = Guid.NewGuid(),
+            EntryId = $"e{entry}",
             EntryNumber = entry,
             Line = line,
             AccountNum = account,

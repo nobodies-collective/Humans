@@ -141,7 +141,8 @@ internal sealed class HoldedClient(
         {
             return [.. items.Select(n => new HoldedLedgerLineDto
             {
-                // A manufactured 0 key would survive into ReplaceLedgerWindowAsync and evict the real row.
+                // The mirror's key: a line without it could not be told from another entry's.
+                EntryId = ReadRequiredString(Prop(n, "id"), "id"),
                 EntryNumber = ReadRequiredInt(Prop(n, "entry_number"), "entry_number"),
                 Line = ReadRequiredInt(Prop(n, "line"), "line"),
                 Date = DateFormattingExtensions.HoldedLedgerDatePattern.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
@@ -151,7 +152,6 @@ internal sealed class HoldedClient(
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
                 Type = Prop(n, "type")?.GetValue<string>(),
                 Description = Prop(n, "description")?.GetValue<string>(),
-                EntryId = Prop(n, "id")?.GetValue<string>(),
                 Checked = Prop(n, "checked")?.GetValue<bool>() ?? false,
             })];
         }

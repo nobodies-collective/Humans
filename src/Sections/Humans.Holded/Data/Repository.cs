@@ -15,12 +15,15 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         await using var ctx = await CreateDbContextAsync(ct);
 
         // Two overlapping sets: what is currently cached in the window (candidates for deletion)
-        // and whatever else carries an incoming entry number (a line Holded moved to another
-        // account or another date still has to be matched by its natural key, not re-inserted).
+        // and whatever else belongs to an incoming entry (a line Holded moved to another account or
+        // another date still has to be matched, not re-inserted). Entries go by Holded's id: it gives a
+        // new entry the number 0 until it numbers it. A row cached before ids were read has only its number.
+        var entryIds = rows.Select(r => r.EntryId).Distinct(StringComparer.Ordinal).ToList();
         var entryNums = rows.Select(r => r.EntryNumber).Distinct().ToList();
         var candidates = await ctx.HoldedLedgerLines
             .Where(l => (l.Date >= from && l.Date <= to && (accountNum == null || l.AccountNum == accountNum))
-                        || entryNums.Contains(l.EntryNumber))
+                        || entryIds.Contains(l.EntryId)
+                        || (l.EntryId == null && entryNums.Contains(l.EntryNumber)))
             .ToListAsync(ct);
 
         // Captured before the upserts, which can move a row's date or account out of the window.
@@ -28,18 +31,18 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
             .Where(l => l.Date >= from && l.Date <= to && (accountNum is null || l.AccountNum == accountNum))
             .ToList();
 
-        var existing = candidates.ToDictionary(l => (l.EntryNumber, l.Line));
+        var existing = candidates.Where(l => l.EntryId is not null).ToDictionary(l => (l.EntryId, l.Line));
         foreach (var r in rows)
         {
-            if (existing.TryGetValue((r.EntryNumber, r.Line), out var cur))
+            if (existing.TryGetValue((r.EntryId, r.Line), out var cur))
             {
+                cur.EntryNumber = r.EntryNumber;
                 cur.AccountNum = r.AccountNum;
                 cur.Date = r.Date;
                 cur.Type = r.Type;
                 cur.Description = r.Description;
                 cur.Debit = r.Debit;
                 cur.Credit = r.Credit;
-                cur.EntryId = r.EntryId;
                 cur.Checked = r.Checked;
                 cur.LastSyncedAt = now;
             }
@@ -48,13 +51,20 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
                 r.LastSyncedAt = now;
                 ctx.HoldedLedgerLines.Add(r);
                 // Paged fetches can repeat a line across a page boundary; the repeat must update, not re-insert.
-                existing[(r.EntryNumber, r.Line)] = r;
+                existing[(r.EntryId, r.Line)] = r;
             }
         }
 
-        var fetched = rows.Select(r => (r.EntryNumber, r.Line)).ToHashSet();
-        ctx.HoldedLedgerLines.RemoveRange(
-            inWindow.Where(l => !fetched.Contains((l.EntryNumber, l.Line))));
+        // Number the entry's other legs too: one on a settled account, dated before the nightly window, is not read again.
+        var numbered = rows.Where(r => r.EntryNumber != 0).ToList();
+        var numbers = numbered.ToLookup(r => r.EntryId, r => r.EntryNumber, StringComparer.Ordinal);
+        foreach (var l in existing.Values.Where(l => numbers.Contains(l.EntryId)))
+            l.EntryNumber = numbers[l.EntryId].Last();
+
+        var fetched = rows.Select(r => (r.EntryId, r.Line)).ToHashSet();
+        var fetchedNumbers = numbered.Select(r => (r.EntryNumber, r.Line)).ToHashSet();
+        ctx.HoldedLedgerLines.RemoveRange(inWindow.Where(l => !fetched.Contains((l.EntryId, l.Line)))
+            .Union(candidates.Where(l => l.EntryId is null && fetchedNumbers.Contains((l.EntryNumber, l.Line)))));
 
         await ctx.SaveChangesAsync(ct);
     }
@@ -67,16 +77,17 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
         return await q.ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByEntryNumbersAsync(
-        IReadOnlyCollection<int> entryNumbers, CancellationToken ct = default)
-    {
-        if (entryNumbers.Count == 0) return [];
-        await using var ctx = await CreateDbContextAsync(ct);
-        var numbers = entryNumbers.Distinct().ToList();
-        return await ctx.HoldedLedgerLines.AsNoTracking()
-            .Where(l => numbers.Contains(l.EntryNumber))
-            .ToListAsync(ct);
-    }
+    public async Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByEntryNumberAsync(
+        int entryNumber, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking()
+            .Where(l => l.EntryNumber == entryNumber)
+            .ToListAsync(ct), ct);
+
+    public async Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByEntryIdsAsync(
+        IReadOnlyCollection<string> entryIds, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking()
+            .Where(l => entryIds.Contains(l.EntryId))
+            .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<HoldedAccountTotals>> GetAccountTotalsAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking()
@@ -88,7 +99,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var lines = await ctx.HoldedLedgerLines.CountAsync(ct);
-        var entries = await ctx.HoldedLedgerLines.Select(l => l.EntryNumber).Distinct().CountAsync(ct);
+        var entries = await ctx.HoldedLedgerLines.Select(l => l.EntryId).Distinct().CountAsync(ct);
         return (lines, entries);
     }
 
