@@ -41,7 +41,7 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 - **Preapprovals-23.** A Claimed grant becomes Consumed when its expense report is approved, Open again when the report is withdrawn or drops it, or Revoked; its status changes in no other way.
 - **Preapprovals-24.** A grant that is Consumed, Declined or Revoked never changes status again.
 - **Preapprovals-8.** A grant is held by one expense report at a time, and used up by one.
-- **Preapprovals-9.** A grant can be claimed only up to and including the claim deadline, in the association's time zone.
+- **Preapprovals-9.** A grant can be claimed up to the claim deadline.
 - **Preapprovals-18.** A report that claimed its grant in time can be sent in again after the claim deadline.
 - **Preapprovals-10.** An unused grant stays Open after the claim deadline, so it still counts toward the amount promised.
 - **Preapprovals-11.** No grant is issued or approved in a closed program or after its deadline.
@@ -70,13 +70,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 | Board | See every program and its grants |
 | FinanceAdmin, Admin | Everything a manager can, on every program. Additionally: create, edit and close programs, set the ceiling, name managers |
 
-## Negative Access Rules
-
-- A member **cannot** open the admin pages, or see another person's grant.
-- A member with no grant, no managed program and nothing to apply to **cannot** open `/Preapprovals`.
-- A program manager **cannot** create, edit or close a program, set its ceiling or name managers.
-- A manager of one program **cannot** see or act on another program's grants.
-
 ## Concepts
 
 - **Program**: one pool of promises, with an account in Holded, a claim deadline, managers, and optionally a ceiling and applications. Not the event program.
@@ -98,7 +91,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 - **Moving the claim deadline** emails everybody with an open grant, also if the old deadline had passed.
 - **Moving the claim deadline** sends a new notification to everybody whose expired open grant can be claimed again.
 - **Every night** people with an unused grant get a reminder email in the last 14 days and again in the last 3, once each per deadline.
-- **Merging two accounts that both applied to the same program** keeps only the older pending application.
 
 ## Architecture
 

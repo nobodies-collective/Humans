@@ -54,10 +54,6 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 | Cantina Admin, Admin | Read the weekly and daily roster, reveal the hidden answers, download both as CSV |
 | Board | Read and download the roster, and reveal the hidden answers |
 
-## Negative Access Rules
-
-- Nobody **can** change another member's food answers.
-
 ## Concepts
 
 - **Roster**: the humans on site in one week or on one day, with what they eat.

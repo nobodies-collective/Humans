@@ -34,7 +34,7 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - **Store-3.** A department's order is internal and never billed: it has no billing details, no payments and no invoice, whoever asks.
 - **Store-4.** A line can only be added for an active product from the catalog of the order's own event.
 - **Store-5.** Order lines can be changed only while the order is Open.
-- **Store-34.** After a product's order deadline, counted in the event's time zone, only a Store admin can still change its order lines.
+- **Store-34.** After a product's order deadline, only a Store admin can still change its order lines.
 - **Store-6.** An Open order is priced at the current catalog price.
 - **Store-35.** Issuing the invoice freezes the price, VAT and deposit on every order line for good.
 - **Store-7.** A camp order goes from Open to InvoiceIssued and never back.
@@ -108,16 +108,6 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 | FinanceAdmin, Admin | All StoreAdmin capabilities. Additionally: record bank transfers, refunds and write-offs, check Stripe for refunds, retry booking, resend an invoice |
 | Admin | Additionally: delete a payment recorded in error |
 
-## Negative Access Rules
-
-- A camp lead **cannot** see or edit an order of a camp season they do not lead, even another season of the same camp.
-- A **Store.Manage** holding on a sub-team **cannot** be used to order.
-- Camp leads and department holders **cannot** delete an order.
-- TeamsAdmin **cannot** change a camp order.
-- Camp leads, department holders and TeamsAdmin **cannot** issue an invoice or record any payment by hand.
-- StoreAdmin **cannot** record a bank transfer, refund or write-off, check Stripe for refunds, retry booking or resend an invoice.
-- StoreAdmin and FinanceAdmin **cannot** delete a payment; only Admin can.
-
 ## Concepts
 
 - **Product**: something in one event's catalog, with a price, a VAT rate, an order deadline and sometimes a deposit.
@@ -140,8 +130,6 @@ The Store is where a barrio orders what it needs for the event, such as water, i
 - **Booking a full invoice for an order without an email address** makes Holded email it to the contact's address.
 - **Booking a simplified invoice for an order without an email address** sends no email.
 - **A data export** holds no orders, because they belong to a camp or department.
-- **A data export** says where a camp lead can see their camp's billing details.
-- **What a member did on an order** is in their audit log.
 
 ## Architecture
 

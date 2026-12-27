@@ -77,14 +77,6 @@ This section makes the event guide: the programme of workshops, performances, ta
 | Board | View the moderation queue, dashboard, categories, venues, export page and print guide |
 | Events Admin, Admin | Everything Board can see. Additionally: approve, reject, send back, correct and withdraw events; manage the guide settings, categories and venues; open and close Events; download the guide as CSV |
 
-## Negative Access Rules
-
-- Members **cannot** approve, reject, send back or correct another person's event.
-- Members **cannot** send in an event for a camp unless they are its Camp Lead or Workshop Lead.
-- Events Admins **cannot** send in or upload events for a camp unless they also lead it.
-- Camps Admin **cannot** open the moderation queue.
-- Other websites **cannot** read or change a member's favourites or excluded categories.
-
 ## Concepts
 
 - **Event guide**: the approved programme for one event. The word "event" also names an entry in it.

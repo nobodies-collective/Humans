@@ -25,8 +25,8 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 - **Campaigns-1.** A campaign goes from Draft to Active to Completed, and never back.
 - **Campaigns-13.** A campaign without a code cannot become Active.
 - **Campaigns-2.** Codes are sent only while the campaign is Active.
-- **Campaigns-3.** A code is given to at most one human, ever, also after that human was erased or merged.
-- **Campaigns-14.** A human holds at most one code per campaign, counting accounts merged into theirs.
+- **Campaigns-3.** A code is given to at most one human, ever.
+- **Campaigns-14.** A human holds at most one code per campaign.
 - **Campaigns-4.** A wave goes only to the members of one team who have no code from the campaign yet.
 - **Campaigns-15.** A wave gives no code to members whose account is unavailable or who have no email address.
 - **Campaigns-5.** If there are not enough free codes for everyone in a wave, nothing is sent.
@@ -49,12 +49,6 @@ Campaigns hands out individual codes, such as presale or discount codes, to the 
 | Board | View every campaign |
 | Users Admin, Board, Admin | See every code a member holds, on that member's admin page |
 | Any member | See their own codes from Active and Completed campaigns on their own profile |
-
-## Negative Access Rules
-
-- Tickets Admin **cannot** create, edit, activate or complete a campaign, import codes or send anything.
-- A Tickets Admin **cannot** open the list of campaigns, only a campaign's own page.
-- Members other than Admin, Users Admin, Tickets Admin and Board **cannot** see another member's campaign codes, on that member's profile or anywhere else.
 
 ## Concepts
 

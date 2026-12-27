@@ -52,12 +52,6 @@ How work and alerts are divided is in [Notification board](features/notification
 | Any signed-in person | Read, search and mark their own alerts; see their own waiting work |
 | An integration or assistant acting for a person | Read that person's unread alerts and waiting work; change nothing |
 
-## Negative Access Rules
-
-- An Admin **cannot** see or mark another person's alerts, and neither can anyone else.
-- An expired or ended alert, or one that belongs to somebody else, **cannot** be marked or followed.
-- Opening a page **cannot** mark an alert as read; only a button or following the alert does.
-
 ## Concepts
 
 - **News** (Informational in the code): something that happened. The person can turn it off per category.
@@ -72,7 +66,6 @@ How work and alerts are divided is in [Notification board](features/notification
 - **When the matter behind an alert is over**, the section that sent the alert ends it.
 - **Sending an alert** does not send the email about the same event, which goes out separately.
 - **A data export** leaves out the text of old group alerts and of kinds of alert that are no longer sent.
-- **Merging accounts** keeps an alert read if it was read on either account.
 
 ## Architecture
 

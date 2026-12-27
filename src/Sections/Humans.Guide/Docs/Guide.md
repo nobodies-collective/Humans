@@ -46,12 +46,6 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 | Board, Admin | Read everything |
 | Admin | Refresh the handbook from GitHub |
 
-## Negative Access Rules
-
-- A camp lead **cannot** see a handbook part for coordinators that does not name Camp Lead.
-- Somebody with an admin role **cannot** see a handbook part that is only for other admin roles.
-- Nobody **can** write or change the handbook in the app.
-
 ## Concepts
 
 - **Guide page**: one file in `docs/guide/`, shown at `/Guide/<name>`.

@@ -79,7 +79,7 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 ### Coordinator emails
 
 - **Shifts-31.** A coordinator email goes only to humans with a pending or confirmed signup on the chosen rotas.
-- **Shifts-49.** A coordinator email reaches each human only once, even across merged accounts.
+- **Shifts-49.** A coordinator email reaches each human only once.
 - **Shifts-50.** A coordinator email never goes to a deleted account.
 - **Shifts-32.** A coordinator email lists only the recipient's own shifts.
 - **Shifts-33.** A coordinator email comes from the shared address of Humans.
@@ -103,16 +103,6 @@ Shifts gets the work of the event done. Teams say what they need, on which day a
 | Admin | Everything a Shifts Admin can do; open or close browsing, set the build phases, copy an earlier event |
 
 The shifts permission is `Shifts.Manage`. Coordinators hold it through their team, and a role can be given it on its own. It reaches the teams below, never the parent or a sibling, and gives nothing on an inactive or system team.
-
-## Negative Access Rules
-
-- Coordinators **cannot** see the coordinator activity on the shift dashboard.
-- Coordinators **cannot** assign humans from the shift dashboard.
-- Coordinators **cannot** open volunteer tracking, the workload report or the post-event report.
-- Shifts Admin **cannot** copy an earlier event, because only Admin can.
-- Shifts Admin **cannot** change the shift settings, because only Admin can.
-- Someone's signups, build days and no-shows on their profile **are not** shown to other members, only to Admin, Shifts Admin and people holding the shifts permission on some team.
-- Volunteer tracking downloads **never** contain legal names or emails.
 
 ## Concepts
 
@@ -141,7 +131,6 @@ The shifts permission is `Shifts.Manage`. Coordinators hold it through their tea
 - **Confirmed and pending signups** show in the volunteer's own calendar feed.
 - **Erasing a member** cancels every pending signup, and every confirmed signup whose shift has not ended.
 - **Erasing a member** keeps their signup records, with worked shifts still confirmed, because an association must keep a record of its activities.
-- **When both merged accounts have a signup for the same shift**, confirmed is stronger than pending, and both are stronger than cancelled, bailed or refused.
 
 ## Architecture
 

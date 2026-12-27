@@ -41,11 +41,7 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 - **Backdoor-1.** A key belongs to one person, and everything done with it is done as that person.
 - **Backdoor-2.** Only an eligible person can have a key.
-- **Backdoor-3.** A key stops working when its owner loses access, because Humans checks the owner's access on every call.
-- **Backdoor-30.** A key that stopped because its owner lost access works again if the owner regains it.
-- **Backdoor-4.** A key of an Admin or Board member does not expire.
-- **Backdoor-31.** A key of somebody who is neither Admin nor Board ends 30 days after it was made or rotated.
-- **Backdoor-5.** When the owner of a key stops being Admin or Board, a key without an end date ends 30 days after it was made, or at once if it is older.
+- **Backdoor-3.** A key can do only what its owner can do, so it stops when its owner loses access.
 - **Backdoor-6.** A key is shown only once, when it is made or rotated.
 - **Backdoor-32.** Humans keeps only a fingerprint of a key, so a lost key can only be rotated, not shown again.
 
@@ -85,7 +81,6 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 - **Backdoor-26.** A data export never contains a key or its fingerprint.
 - **Backdoor-43.** A key that an erased person made or revoked for someone else stays, without the erased person's name.
-- **Backdoor-44.** Merging accounts revokes the connections of the account that goes away, so the person has to connect those apps again.
 
 ## Actors & Roles
 
@@ -106,15 +101,6 @@ What a Board or Admin key may read or change:
 | Expense reports and their attachments | Each owner, the reports they may see in Expenses |
 | Issues, read and change | Each owner, the queues they handle |
 | Notifications | Each owner, their own unread ones and the counters their roles show |
-
-## Negative Access Rules
-
-- A member who only connects apps **cannot** be given a key, by Admin either.
-- Someone who may not connect an app **cannot** open `/Backdoor` or approve a connection.
-- A tasks manager's key **cannot** reach anything but the bulk load of tasks.
-- Being signed in to Humans in a browser **cannot** open the API or the MCP endpoint.
-- A call with both a key and a sign-in **cannot** get in, so two people's rights never mix.
-- A missing, unknown, revoked and expired key **cannot** be told apart: all get the same refusal.
 
 ## Concepts
 

@@ -58,13 +58,6 @@ Budget is where the association plans its money for a year: what it expects to e
 
 Department coordinators hold Edit budget through their role in Roles. A holding on a sub-team does not count.
 
-## Negative Access Rules
-
-- People who have neither Edit budget nor the Board, FinanceAdmin or Admin role **cannot** see more of the budget than its summary.
-- People with Edit budget **cannot** change a year, group or category, or any line in a restricted or ticketing group.
-- People with Edit budget **cannot** see the subtotal of a restricted group or the amounts of its categories, only the names.
-- People with Edit budget **cannot** see ticketing groups or open a ticketing category.
-
 ## Concepts
 
 - **Budget year**: one plan. Statuses: Draft, Active, Closed. A closed year can also be archived.

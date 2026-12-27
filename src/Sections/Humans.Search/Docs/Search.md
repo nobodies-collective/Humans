@@ -61,8 +61,7 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 
 - **Search-1.** Searching by text never finds a hidden team or task.
 - **Search-16.** A camp that is not public, a rota hidden from volunteers and an event that is not approved are found only by admins, marked with their state.
-- **Search-3.** Searching by id may find a camp or rota that the searcher cannot open.
-- **Search-11.** A hidden team is found by its id only by Teams Admin, Board and Admin.
+- **Search-3.** Searching for an exact id finds the thing, whatever its state.
 - **Search-4.** Every match is listed; no list is cut off.
 - **Search-5.** Less than two characters searches nothing and shows a hint.
 - **Search-7.** The agent tool returns only the kind, name and id of each match, never which private detail matched.
@@ -83,10 +82,6 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 | Shifts Admin, Admin | Also find rotas hidden from volunteers |
 | Events Admin, Admin | Also find events that were sent in but not approved |
 | Agent tool `search` | The same search with its owner's rights |
-
-## Negative Access Rules
-
-- Nobody **can** find a finished task by its title.
 
 ## Concepts
 

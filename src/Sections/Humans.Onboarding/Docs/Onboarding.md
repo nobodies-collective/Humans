@@ -67,8 +67,6 @@ Where it points them depends on what the association needs right now. The shifts
 - **Onboarding-20.** Anyone can be rejected, however long they have been a member.
 - **Onboarding-16.** Rejecting a signup takes the person out of the Volunteers team at once.
 - **Onboarding-17.** A person whose signup is rejected is told by email and by notice, in their own language.
-- **Onboarding-18.** Repeating a rejection that stopped halfway finishes it with the original reason.
-- **Onboarding-27.** A finished rejection cannot be repeated.
 
 ## Actors & Roles
 
@@ -79,11 +77,6 @@ Where it points them depends on what the association needs right now. The shifts
 | Consent Admin, Board | Rejects anyone, on Consent's review page |
 | Users Admin | Rejects anyone, on the member's admin page |
 | Admin | Both |
-
-## Negative Access Rules
-
-- A Consent Admin **cannot** vote on or decide a Colaborador or Asociado application.
-- Nobody **can** approve a volunteer by hand.
 
 ## Concepts
 

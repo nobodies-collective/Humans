@@ -37,10 +37,6 @@ pretix is an open-source ticketing system, self-hosted (`deploy/pretix/` for Coo
 | Tickets Admin, Admin | Additionally: test the connection |
 | pretix | Says that an order changed |
 
-## Negative Access Rules
-
-- pretix's token **cannot** reach any event except the ones Humans sells on, because it can refund as well as create orders.
-
 ## Concepts
 
 - **Event slug**: the event's short name in pretix, entered in the ticketing settings.

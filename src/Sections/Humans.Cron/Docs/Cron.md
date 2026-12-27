@@ -37,11 +37,6 @@ Cron runs the work that nobody starts by hand: sending queued email, checking wh
 | Board, Admin | See every job, its schedule and its runs on `/Cron`, or through the agent tools `cron` and `cron_job` |
 | Admin | Run a job now |
 
-## Negative Access Rules
-
-- An agent tool **cannot** run a job, not even for an Admin.
-- Nobody but Board and Admin **can** see the scheduled jobs.
-
 ## Concepts
 
 - **Job**: a piece of work a section contributes, with a name, a schedule and a description.

@@ -34,10 +34,6 @@ Hi.Events is an open-source event ticketing platform. This section lets Humans u
 | Tickets Admin, Admin | Additionally: test the connection |
 | Hi.Events | Says that an order changed |
 
-## Negative Access Rules
-
-None.
-
 ## Concepts
 
 - **The fork**: Nobodies' version of Hi.Events, which takes a price from Humans and makes a repeated refund safe. The standard one does neither.

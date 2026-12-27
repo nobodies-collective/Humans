@@ -36,11 +36,6 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 | Admin | Start a check from the audit log |
 | Board, Admin | Read what was found, in the audit log |
 
-## Negative Access Rules
-
-- Nobody but Board and Admin **can** read what a check found.
-- Nobody but an Admin **can** start a check.
-
 ## Concepts
 
 - **Anomalous permission change**: access given or taken away on a managed folder by anyone but Humans' own Google account, which is called the service account.

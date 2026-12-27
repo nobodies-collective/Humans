@@ -66,7 +66,6 @@ Google keeps the association's Google Workspace in step with who is in which tea
 **Personal data and records**
 
 - **Google-23.** Erasing a person first suspends every verified @nobodies.team mailbox on their account.
-- **Google-24.** Erasing an account that was merged away never touches the surviving account's mailboxes or sync history.
 - **Google-26.** Without Google credentials, sync changes nothing in Google and records nothing as synced.
 - **Google-40.** In Production, all work that needs Google, apart from sync, fails when the credentials are missing, and names the missing setting.
 - **Google-41.** When the Google credentials are missing, only a host outside Production acts as if the Google work was done.
@@ -82,12 +81,6 @@ Google keeps the association's Google Workspace in step with who is in which tea
 | Board | See and preview the sync status, see every team's resources and the sync history; change nothing |
 | Users Admin | Choose a member's Google identity, provision a member's @nobodies.team account, see a member's sync history |
 | Admin | Everything above, plus: sync modes, running a sync, group settings, failed sync events, the activity log, and suspending, linking or resetting @nobodies.team accounts |
-
-## Negative Access Rules
-
-- Teams Admins and coordinators **cannot** change a sync mode, run a sync over all resources or repair group settings.
-- Nobody **can** choose an address as a member's Google identity unless it is the member's own and verified.
-- A Users Admin **cannot** open the list of @nobodies.team accounts, or suspend or reset one.
 
 ## Concepts
 

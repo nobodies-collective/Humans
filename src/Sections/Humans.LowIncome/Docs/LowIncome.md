@@ -29,10 +29,6 @@ LowIncome is where somebody with little money gets a cheaper ticket. For the mom
 | Admin | Gives or removes a person's Low Income grant |
 | Grants Admin, Admin | Open and close the Low Income program, in Grants |
 
-## Negative Access Rules
-
-- Users Admin, Grants Admin and program managers **cannot** open the Low Income page.
-
 ## Concepts
 
 - **Low Income grant**: a grant of the one open Grants program with source key `low-income`.

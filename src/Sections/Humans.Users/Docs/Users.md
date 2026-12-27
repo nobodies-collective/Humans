@@ -35,7 +35,6 @@ Users is the register of people. It knows who each human is, how they sign in, w
 - **Users-3.** Only the member, a Users Admin or an Admin can change that member's email addresses by hand.
 - **Users-42.** Only an Admin can add or confirm an address by hand without the emailed link.
 - **Users-43.** Making an @nobodies.team account adds that address as confirmed (Google-19).
-- **Users-4.** Someone still signed in to an erased or merged-away account reaches only the account-status page and pages open to the public.
 
 ### Signing in and email addresses
 
@@ -58,23 +57,14 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 - **Users-16.** A merged-away account can never sign in again.
 - **Users-17.** Looking up a merged-away account gives the surviving one.
-- **Users-40.** A write, message or audit entry meant for a merged-away account goes to the surviving one, with one exception (Users-41).
-- **Users-41.** Giving a system role, such as Tickets Admin, to a merged-away account is refused.
-- **Users-18.** An erased or already merged account cannot take part in a merge, on either side.
-- **Users-19.** A merge that stops part-way leaves the old account usable.
-- **Users-49.** Merging the same two accounts again finishes a merge that stopped part-way.
+- **Users-40.** Changing a merged-away account is an error.
 
 ### What others can see
 
-- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose ([levels](features/contact-fields.md#who-sees-what)), with one exception (Users-38).
-- **Users-38.** The owner, the Board, Admins, Teams Admins and Consent Admins see all contact details on a profile except hidden addresses.
-- **Users-39.** The admin page shows every address, hidden ones included, to Users Admin, Board and Admin.
+- **Users-20.** A profile shows each contact field and confirmed address only to the audience its owner chose.
 - **Users-21.** A contact field cannot be saved without choosing an audience.
-- **Users-50.** An address with no valid audience stays hidden.
-- **Users-22.** Any active member can see another active member's burner name, photo, city and teams, except a hidden team (Teams-10).
-- **Users-57.** Active members see somebody the Consent Admin has not cleared yet in the same way as any other active member.
-- **Users-36.** Of a suspended person, other members see only the burner name and photo, on the profile card and in search.
-- **Users-37.** Of other people, only admin roles see the admin notes, suspension reasons and consent status.
+- **Users-22.** Active members can see each other's burner name, photo, city and teams.
+- **Users-37.** Only admin roles see admin notes, suspension reasons and consent status.
 - **Users-23.** Only the member, the Board and Admins can read a member's medical conditions.
 - **Users-51.** Every time someone else reads a member's medical conditions, the member can see who did.
 - **Users-24.** Pictures of people are served by Humans itself, never loaded from another company.
@@ -117,16 +107,6 @@ Users is the register of people. It knows who each human is, how they sign in, w
 
 The rules per page are in [`authorization.md`](authorization.md).
 
-## Negative Access Rules
-
-- An ordinary member **cannot** see another member's legal name, emergency contact, notes to the Board or preferred language.
-- Nobody **can** open a suspended member's profile page, or find them in the birthday calendar or on the map.
-- An admin **cannot** link a Google login for someone else; only the person can, from their own session.
-- An Admin **cannot** purge their own account.
-- Nobody **can** purge an account in Production.
-- Nobody **can** delete an account's primary address, its last confirmed address, or an address a ticket depends on, except by unlinking a Google login (Users/triggers-18).
-- Nobody **can** unlink a Google login when no other confirmed address would remain.
-
 ## Concepts
 
 - **Account state**: where the account is in [its life](features/account-lifecycle.md), such as Active, Suspended or Bare (names missing).
@@ -147,8 +127,7 @@ The rules per page are in [`authorization.md`](authorization.md).
 - **Erasing an account** is audited without the person's name.
 - **Erasing an account** sends the person one last email.
 - **A merge** is audited, finished or not.
-- **A merge** moves everything the old account has to the surviving account, unless a section says otherwise.
-- **A merge of two accounts that both have the same thing** keeps the one of the surviving account, unless a section says otherwise.
+- **A merge** moves everything that matters to the surviving account.
 - **Merging one's own two accounts** sends a notice to every confirmed address of both accounts.
 - **A change to an address** by a member, an admin or a Google sign-in is audited.
 - **Confirming an address through the emailed link** is not audited, unless it merges two accounts.

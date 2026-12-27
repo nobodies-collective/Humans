@@ -50,7 +50,7 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-47.** The budget category of a purchase document is chosen by the account of its first line and by all its tags.
 - **Finance-7.** Budget actuals count each approved purchase at its full total, VAT included.
 - **Finance-48.** The breakdown of the budget actuals shows the same purchases as the total.
-- **Finance-8.** A document counts in the calendar year of its date in the association's time zone.
+- **Finance-8.** A document counts in the calendar year of its date.
 
 ### Expense accounts
 
@@ -63,15 +63,13 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 
 ### Creditor accounts
 
-- **Finance-11.** Each creditor account and its Holded contact belong to at most one member, and a member's merged Humans accounts count as one member.
-- **Finance-49.** If Holded gives several members the same creditor account, nothing is paid from that account until a finance admin settles the clash.
+- **Finance-11.** A creditor account belongs to at most one member.
 - **Finance-12.** Only accounts 40000000 to 41999999 can be linked to a member or paid.
 - **Finance-13.** A member has a linked Holded account if they have an expense report or another reason to have one.
 - **Finance-14.** Only a finance admin can change which Holded account a member is linked to.
 - **Finance-50.** When Holded reports a different account for a member than the linked one, the difference is marked for Finance to review.
 - **Finance-15.** Unbinding a member removes the member's whole creditor link.
 - **Finance-51.** After a member is unbound, sending their expense to Holded never links them to a contact that belongs to another member.
-- **Finance-16.** A merge gives the archived account's creditor link to the surviving account only if that has none; if both have one, both stay for a finance admin to settle.
 
 ### SEPA payouts
 
@@ -132,10 +130,6 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 | Board | Read the same pages |
 | Board, Admin | Additionally: see a member's masked bank details on their admin page, and reveal the full IBAN |
 
-## Negative Access Rules
-
-- The Finance tools that AI programs use through `/mcp` **cannot** change anything.
-
 ## Concepts
 
 - **Purchase document**: a bill or claim in Holded.
@@ -156,8 +150,6 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Every night** members' changed names and IBANs are copied to their Holded contacts.
 - **Every night** the expense reconciliation is checked.
 - **Every night** the total difference between the cash accounts in Holded and their real balances is stored for that day.
-- **A Holded account that two members share** is left out of their exports until a finance admin settles it.
-- **A data export** says so when a shared Holded account was left out of it.
 
 ## Architecture
 

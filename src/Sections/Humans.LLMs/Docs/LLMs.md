@@ -41,10 +41,6 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 | Board, Admin | See `/LLMs`: calls and tokens per caller and per day, failed calls, the credit warning and the default model |
 | Admin | Choose the default family and effort |
 
-## Negative Access Rules
-
-- Nobody but Board and Admin **can** see `/LLMs`.
-
 ## Concepts
 
 - **Caller**: the feature that makes a call, such as `Agent`.

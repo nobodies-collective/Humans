@@ -46,10 +46,6 @@ Stripe, which keeps it as the payment processor.
 | Tickets Admin, Admin | Additionally: test the connection |
 | Stripe | Says that a payment changed |
 
-## Negative Access Rules
-
-- Humans **cannot** erase a buyer from Stripe's records, which Stripe keeps as payment processor.
-
 ## Concepts
 
 The words are in the [glossary](CONTEXT.md).

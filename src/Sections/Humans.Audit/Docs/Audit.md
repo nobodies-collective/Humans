@@ -39,8 +39,6 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 - **Audit-9.** An audit history shows permanent and temporary entries together.
 - **Audit-19.** An audit history marks the temporary entries.
-- **Audit-10.** A person's audit history includes the entries of every account merged into theirs.
-- **Audit-20.** An audit entry keeps the account it was written for, even after that account is merged.
 
 ### Personal data
 
@@ -56,11 +54,6 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 | Anyone who may open a page with a history | Read that thing's history |
 | Admin | Sets the retention period, in Settings |
 | Any section or job | Writes entries for changes it has already allowed |
-
-## Negative Access Rules
-
-- Members **cannot** open the log itself, only histories on pages they may see.
-- Nobody **can** change a temporary entry, or delete one by hand.
 
 ## Concepts
 

@@ -58,10 +58,6 @@ Early Entry answers one question: may this human enter the site before the gates
 | Early Entry Admin | Read and download the roster; give, change and take away early entry on any team that has it enabled |
 | Admin | All of the above, and can give the roster permission to another system role |
 
-## Negative Access Rules
-
-- Members **cannot** see another member's early entry on that member's profile.
-
 ## Concepts
 
 - **Early entry**: permission to enter the site before the gates open, from a given day.

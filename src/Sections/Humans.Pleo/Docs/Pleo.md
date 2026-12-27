@@ -50,10 +50,6 @@ Pleo is the company behind the association's payment cards. This section keeps a
 | Board | Read every `/Pleo` page and receipt |
 | FinanceAdmin, Admin | All Board capabilities. Additionally: Sync now, and link, unlink or add a category |
 
-## Negative Access Rules
-
-- Nobody but Finance Admin, Board and Admin **can** open a `/Pleo` page or a receipt.
-
 ## Concepts
 
 - **Entry**: one line of the Pleo wallet. Kinds: money loaded in, card purchase, Pleo's own fee, and out-of-pocket. Anything else is **unclassified**.

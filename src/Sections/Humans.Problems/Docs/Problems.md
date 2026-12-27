@@ -35,11 +35,6 @@ The behaviour was agreed in the [notification board design](../../Humans.Notific
 |-------|--------------|
 | Anyone who may open the admin dashboard | See the problems each section allows them to see |
 
-## Negative Access Rules
-
-- A link in the panel **cannot** give access; the page it opens checks again.
-- Nobody **can** dismiss or postpone a problem.
-
 ## Concepts
 
 - **Problem**: something wrong at this moment, with the section it belongs to, how urgent it is, one sentence and one link.

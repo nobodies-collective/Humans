@@ -33,7 +33,7 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ### When placement is open
 
-- **CityPlanning-5.** Camp placement follows the event's schedule, by the date in the association's time zone, unless a map admin has forced it open or closed.
+- **CityPlanning-5.** Camp placement follows the event's schedule, unless a map admin has forced it open or closed.
 - **CityPlanning-6.** In the schedule, camp placement is Open from the opening day through the closing day, both days included.
 - **CityPlanning-20.** In the schedule, camp placement is Changeable after the closing day, up to and including the last day for edits.
 - **CityPlanning-7.** Camp placement is Closed while there is no active event.
@@ -67,13 +67,6 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 | Any active member | View the overview map, the barrio map, past versions, and who else is on the barrio map; measure distances |
 | Camp lead | Additionally: draw or change their own camp's placement, and place their own camp's containers, while each is open; download their own container placements |
 | Map admin | All camp lead capabilities for every camp, at any time. Additionally: restore a version; set the schedule, force placement open or closed, and open or close container placement; upload the boundary and official zones; import and export placements; manage and print the event's containers |
-
-## Negative Access Rules
-
-- Camp leads **cannot** restore an earlier version.
-- Camp leads **cannot** export the camp placements.
-- Camp leads **cannot** open the container map while container placement is closed, or for an event in which they lead no camp.
-- Camp leads **cannot** open the map's admin page or change its settings.
 
 ## Concepts
 

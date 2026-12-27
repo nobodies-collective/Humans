@@ -39,11 +39,7 @@ Teams is how the collective organises people around shared work. It holds who be
 
 **Who sees what**
 
-- **Teams-10.** Besides its own people, only Admin, Board and Teams Admin see a hidden team, with four exceptions (Teams-25 and Teams-36).
-- **Teams-23.** Members of a hidden team see their membership only on their own profile.
-- **Teams-24.** Coordinators of a hidden team can open its management pages.
-- **Teams-25.** Three admin roles see a part of a hidden team: a Tasks Admin its tasks (Tasks-1), a Roles Admin its roles (Roles-9) and an Early Entry Admin its early entry (EarlyEntry-1).
-- **Teams-36.** Somebody who is on a task of a hidden team, or asked to join it, sees that task (Tasks-1).
+- **Teams-10.** Only Teams Admin, Board and Admin see a hidden team.
 - **Teams-11.** An anonymous visitor sees only departments with a public page, the names of their sub-teams in the tree, and promoted sub-teams.
 - **Teams-28.** An anonymous visitor sees a team's coordinators only where the team shows them.
 - **Teams-29.** An anonymous visitor never sees members' email addresses.
@@ -86,14 +82,6 @@ Teams is how the collective organises people around shared work. It holds who be
 
 A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), its files and groups in [Google](../../Humans.Google/Docs/Google.md).
 
-## Negative Access Rules
-
-- Coordinators and Sub-team Managers **cannot** create or deactivate teams, or change a team's name, approval, parent, group address or marks.
-- A Teams Admin **cannot** use Deactivate or Erase members on a team.
-- A Teams Admin **cannot** open a team's roster with legal names.
-- An Early Entry Admin **cannot** do anything else on a team.
-- A signed-in person without a profile **cannot** see more than an anonymous visitor, except that the team tree shows them every department that is not hidden.
-
 ## Concepts
 
 - **Department**: a team without a parent. **Sub-team**: a team under a department.
@@ -109,7 +97,6 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - **Asking to join a team** sends a notice to the team's coordinators.
 - **Asking to join a sub-team** also sends a notice to the coordinators of its department.
 - **Joining a team through an approved request or by being added** sends the person an email and an inbox notice.
-- **Being added to a hidden team** sends the person no email and no inbox notice.
 - **Rejecting a request to join a team** sends the person an inbox notice.
 - When someone is added directly, their pending request is approved with it.
 - **Removing someone from a team** sends them an inbox notice.

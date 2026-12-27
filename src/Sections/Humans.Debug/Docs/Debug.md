@@ -39,10 +39,6 @@ Debug shows the people who run Humans how the app itself is doing: errors, speed
 | Admin | Apply a backfill. Reset the database and cache statistics |
 | Anyone | Read the migration status at `/Debug/DbVersion` and the backfill counts at `/api/backfills` |
 
-## Negative Access Rules
-
-None.
-
 ## Concepts
 
 - **Backfill**: moving data from an old place to a new one, started by an Admin. See [backfills](features/backfills.md).

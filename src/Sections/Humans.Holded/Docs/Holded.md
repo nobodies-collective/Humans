@@ -39,11 +39,6 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 | Board | Read every `/Holded` page and the read-only assistant tools |
 | FinanceAdmin, Admin | All Board capabilities. Additionally: Sync now, full resync, and refresh the usage figure |
 
-## Negative Access Rules
-
-- Nobody but Finance Admin, Board and Admin **can** open a `/Holded` page.
-- The `/Holded` pages and assistant tools **cannot** change anything in Holded's books.
-
 ## Concepts
 
 - **Mirror**: our copy of part of Holded. Holded stays the source; a mirror can always be rebuilt.

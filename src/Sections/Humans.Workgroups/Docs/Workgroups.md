@@ -108,12 +108,6 @@ Board members can read every group's Drive folder through the main one. An ended
 
 Members may see their group's surveys. The survey rights are in [Surveys](../../Humans.Surveys/Docs/Surveys.md).
 
-## Negative Access Rules
-
-- Somebody outside the group **cannot** read its drafts, write in its history, or change its entry, meetings or documents.
-- A coordinator **cannot** answer a delivered document for the Board, or ask for a status update.
-- The Board and Admins **cannot** let people into a group that is not Active.
-
 ## Concepts
 
 - **Workgroup**: one entry in the register. It has its own members and is not a team.
@@ -148,7 +142,6 @@ Members may see their group's surveys. The survey rights are in [Surveys](../../
 - **Ending or withdrawing a group** closes its Holded account to new bookings.
 - **Reactivating a group** opens its Holded account to new bookings again.
 - **When a group's Holded account cannot be closed or opened**, the group's status still changes.
-- **Merging two accounts** that are in the same group leaves one membership, as a coordinator if either was one.
 - **Erasing a person** keeps what they wrote in a group, as the association's record (GDPR art. 17(3)(b)).
 - **Erasing a person** unlinks them from everything they wrote or did in a group.
 

@@ -42,9 +42,9 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ### Personal data
 
-- **Agent-16.** With each question, Anthropic receives the conversation and the member's display name, language, tier, account state, roles and teams, hidden teams included.
+- **Agent-16.** With each question, Anthropic receives the conversation and the member's display name, language, tier, account state, roles and teams.
 - **Agent-25.** With each question, Anthropic also receives the member's unsigned documents, upcoming shifts, and whether they hold a ticket for the current event.
-- **Agent-17.** Nothing Humans adds to a question, history lines included, contains the member's email address, phone, birthday, picture, or dietary, medical or payment details.
+- **Agent-17.** What Humans adds to a question about the member never includes their private email address, phone, birthday, picture, or dietary, medical or payment details.
 - **Agent-18.** When a question is about the member's own history or a shift, Anthropic also receives lines of their audit history, which can name other members, or that shift's details.
 
 ## Actors & Roles
@@ -55,10 +55,6 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 | Board, Admin | Read every member's conversations, the status page with use, estimated cost and unanswered turns, and a preview of what would be sent for a conversation's next question |
 | Admin | Switch the Assistant on or off, set the limits and the retention period, reload the Community FAQ |
 | Personal API key, agent tools | Read conversations: the API under Backdoor's rules, the tools for Board and Admin only |
-
-## Negative Access Rules
-
-- The Assistant **cannot** file an issue or change anything in Humans.
 
 ## Concepts
 

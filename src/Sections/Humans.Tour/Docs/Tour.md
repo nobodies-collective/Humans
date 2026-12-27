@@ -35,10 +35,6 @@ Public marketing page: what Humans is, in plain language, for visitors evaluatin
 |-------|--------------|
 | Anyone, signed in or not | Read the page |
 
-## Negative Access Rules
-
-None. The page is public and nothing on it can be changed.
-
 ## Concepts
 
 - **Tour page**: the page at `/Tour`. Visitors reach it from the top menu and the Welcome page; members from a card on their dashboard.

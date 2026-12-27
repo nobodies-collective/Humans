@@ -36,10 +36,6 @@ Mailing List decides who belongs on which mailing list. It works out groups of h
 |-------|--------------|
 | Admin | See the overview of accounts by profile and ticket, for all time or one event's tickets |
 
-## Negative Access Rules
-
-- Nobody but Board and Admin **can** open the overview.
-
 ## Concepts
 
 - **Audience**: one list, defined by a rule:

@@ -102,7 +102,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-79.** When an adult ticket is voided, its companion ticket is voided too.
 - **Tickets-29.** Only an Admin override can restore a voided ticket, move a reduced price ticket, or issue a companion ticket past capacity.
 - **Tickets-80.** Every Admin override on a ticket needs a reason.
-- **Tickets-30.** Every change to an order or its tickets is on the order's timeline, except erasure and account merges.
+- **Tickets-30.** Every change to an order or its tickets is on the order's timeline.
 - **Tickets-81.** Entries on an order's timeline are never changed or removed.
 - **Tickets-82.** An order's timeline holds no names or emails.
 
@@ -113,7 +113,7 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Tickets-84.** Anybody who is not the buyer, not a holder on the order and may not read ticket administration is told that the order does not exist.
 - **Tickets-32.** A person's tickets, QR codes included, are shown to them and to the people who administer members or tickets, never on their public profile.
 - **Tickets-33.** The person named on a ticket is its holder, even when somebody else bought the ticket.
-- **Tickets-34.** An old Ticket Tailor order or ticket is linked to a person only by an address that exactly one person has verified.
+- **Tickets-34.** An old ticket is linked to a person only by an address that exactly one person has verified.
 - **Tickets-36.** Erasing a member first removes their data at the payment platform.
 - **Tickets-85.** Erasing a member voids their tickets and withdraws their resale offers.
 - **Tickets-86.** Erasing a member also removes their children's names and emails from Tickets.
@@ -144,17 +144,6 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 | Admin | All Tickets Admin capabilities. Additionally: overrides, cancelling an event, the donor list, and the participation import |
 | Gate terminal account | The Gate pages only; it has no role |
 
-## Negative Access Rules
-
-- Members **cannot** open the ticket administration pages.
-- Tickets Admin **cannot** use an override, cancel an event, download the donor list, or import participation.
-- A member **cannot** act on another holder's ticket.
-- A member **cannot** say for somebody else that this person is not attending.
-- A holder **cannot** withdraw an offer while a buyer's unpaid order holds it.
-- After an event is cancelled, an Admin **cannot** change its ticketing settings, reopen its resale or restore a ticket for it.
-- An Admin **cannot** see a payment platform's keys in Humans, only whether each is set or missing.
-- An Admin **cannot** change a payment platform's keys in Humans.
-
 ## Concepts
 
 - **Ticketing settings**: how one event sells: platform, sales mode (closed, early sales, open, resale only), capacity, price waves, price rules, VIP totals, child ticket types, donation purposes, ticket rules and switches.
@@ -177,7 +166,6 @@ Tickets answers who may come to the event, what they paid, and how the money rec
 - **Every evening**, the refunds for resold tickets go out.
 - **A gate admission** shows "Onsite since" to the holder and to people who may read tickets.
 - **A data export** never tells one holder who paid, or one side of an old ticket transfer who the other side was.
-- **An account merge** where both accounts have participation for one event keeps attended over ticketed, and ticketed over not coming.
 
 ## Architecture
 

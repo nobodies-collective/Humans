@@ -71,10 +71,6 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 | Admin | A handler's rights on every issue, and the filter by reporter |
 | Personal API key, agent tools | What the owner may do. The API can also file an issue for another human |
 
-## Negative Access Rules
-
-None.
-
 ## Concepts
 
 - **Area**: the part of the app an issue is about. It decides the queue.

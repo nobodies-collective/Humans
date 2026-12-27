@@ -22,20 +22,12 @@ Governance is where the association decides things about itself on the record: w
 ### Who votes in an assembly vote
 
 - **Governance-3.** The voter list is frozen when voting opens.
-- **Governance-45.** Someone whose term ends after voting opens can still vote.
-- **Governance-46.** Someone approved after voting opens cannot join the list.
-- **Governance-47.** Someone suspended after voting opens stays on the voter list.
-- **Governance-49.** A suspended person on the voter list can vote only once their account is active again.
-- **Governance-4.** Only active accounts can vote in an assembly vote.
 - **Governance-51.** Asociados in term and Board members cast official ballots in an assembly vote.
 - **Governance-52.** The settings of an assembly vote say who can vote in the indicative count: nobody, Colaboradores in term, or those Colaboradores plus the Volunteers team.
 - **Governance-5.** A person has only one place on an assembly vote's voter list.
 - **Governance-53.** Somebody who qualifies for both an official and an indicative ballot gets the official one.
 - **Governance-6.** Only official ballots decide the result of an assembly vote.
 - **Governance-54.** Indicative ballots are counted and shown apart, never in the official count, the verdict or the acta.
-- **Governance-7.** If two accounts on the same voter list are merged, the person votes with one ballot, which is the one already cast if there is one.
-- **Governance-55.** If two accounts had both voted in the same assembly vote before they were merged, both ballots stand.
-- **Governance-56.** The audit log records that two merged accounts had both voted in the same assembly vote.
 
 ### Ballot secrecy and the embargo
 
@@ -58,10 +50,9 @@ Governance is where the association decides things about itself on the record: w
 
 ### Casting and closing
 
-- **Governance-16.** A ballot can be cast or changed only while the vote is open and before its closing time.
-- **Governance-42.** Only the person on the voter list can cast or change their ballot, signed in to their own account.
+- **Governance-16.** A ballot can be cast or changed only while the vote is open.
+- **Governance-42.** A person can cast and change only their own vote, and only while signed in.
 - **Governance-43.** A person has one standing ballot in a vote.
-- **Governance-44.** The record that somebody voted is never deleted.
 - **Governance-17.** Once a vote opens, its wording, options, kind, number of seats, majority, audience and closing time cannot change.
 - **Governance-18.** A vote closes at its deadline.
 - **Governance-64.** The recorded closing time of a vote is its deadline, or the moment an Admin closed it early.
@@ -96,7 +87,7 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-73.** Before an assembly is announced, only the Board and Admins see its agenda.
 - **Governance-32.** Once any item of an assembly has opened, the assembly gets no new items, keeps its start time and cannot be announced again.
 - **Governance-74.** The place, meeting link and introduction of an assembly can still be changed after an item has opened.
-- **Governance-33.** In the 24 hours before the assembly, everyone who still has to vote on an open item they were emailed about gets one reminder.
+- **Governance-33.** 24 hours before the assembly, everyone who has not voted gets an email reminder.
 
 ### Tier applications and terms
 
@@ -123,19 +114,6 @@ Governance is where the association decides things about itself on the record: w
 | A body's own members | See that body's Google group and files |
 
 The hourly job may close a vote whose time has passed and send the reminder. It takes no other action on a vote.
-
-## Negative Access Rules
-
-- Somebody who is neither on the Board nor an Admin **cannot** see another person's application.
-- Somebody who is not on the Board **cannot** vote on an application, not even an Admin.
-- A member with an application waiting for a decision **cannot** submit another, for any tier.
-- The Board **cannot** open, stop, cancel or peek at a vote.
-- The Board **cannot** announce an assembly.
-- The Board **cannot** approve or reject an application.
-- The Board **cannot** change Board seats and offices.
-- An account that is not active **cannot** be given a Board seat.
-- Somebody without a Board seat **cannot** hold an office.
-- Somebody outside a body, who is neither Board nor Admin, **cannot** see its Google group or files.
 
 ## Concepts
 
@@ -186,9 +164,6 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 - **Erasing a person** removes all free text from their applications but keeps the tier, the criteria, the decision and its dates.
 - **Erasing a person** withdraws their applications that are still open.
 - **Erasing a person** keeps their tier record whole, because the law requires a register of members (LO 1/2002 art. 14).
-- **When both merged accounts have a tier**, a running term beats an ended one, then Asociado beats Colaborador, then the later end date counts.
-- **Merging two accounts** leaves voter lists and ballots as they were.
-- **Votes cast as a Board member** on undecided applications stay with the merged-away account.
 
 ## Architecture
 

@@ -54,16 +54,6 @@ Grants is the one record of who is entitled to what, for which event. A grant en
 
 On a program filled by another section, managers cannot issue but can still revoke a grant or send its notice again.
 
-## Negative Access Rules
-
-- A program manager **cannot** create or edit a program, or choose its managers.
-- A manager of one program **cannot** see or change the grants of another.
-- Nobody, Admin included, **can** issue by hand in a program that another section fills.
-- A section **cannot** issue a grant in a program that is filled by hand or by another section.
-- A grant holder **cannot** open the Grants admin pages.
-- A grant holder **cannot** see anybody else's grants.
-- Finance Admin and Tickets Admin **cannot** manage grants through those roles.
-
 ## Concepts
 
 - **Grant program**: one kind of entitlement for one event, with a name, what it entitles the person to, an optional expiry date and its managers. The entitlement text is shown to the holder word for word; the description is not.
@@ -75,7 +65,6 @@ On a program filled by another section, managers cannot issue but can still revo
 - **Issuing** a grant sends the holder an email and an in-app notice.
 - **Sending the notice about a grant again** works for an active or expired grant.
 - **Revoking a grant** sends the holder an email with the reason, if there is one, and an in-app notice.
-- **Merging two accounts** that both hold an unrevoked grant in one program revokes the newer grant, and the holder keeps the older.
 - **Erasing a person** keeps their id on the programs they created, the managers they named and the grants they issued or revoked.
 
 ## Architecture

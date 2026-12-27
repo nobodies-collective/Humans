@@ -52,10 +52,6 @@ Development helps the people who build and test Humans. Everywhere, it shows how
 
 Seeding always needs the two conditions of Development-2.
 
-## Negative Access Rules
-
-- A member **cannot** see or use the seed page.
-
 ## Concepts
 
 - A **persona** is a named test person. Every role has one, and so do a guest, someone without a name, a volunteer, two barrio leads, a coordinator and the city planning team.

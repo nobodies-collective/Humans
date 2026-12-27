@@ -48,19 +48,12 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 ### Erasure
 
 - **MailerLite-15.** Erasing a member asks MailerLite to forget every confirmed address of that account for good, not just to unsubscribe it.
-- **MailerLite-16.** Erasing an account that was merged away never touches the surviving account's addresses.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Admin | Everything: the dashboard, previewing and running the import, comparing and pushing audiences, refreshing the copy of MailerLite |
-
-## Negative Access Rules
-
-- Nobody but Board and Admin **can** open the MailerLite pages.
-- Nobody but an Admin **can** start an import or a push.
-- The import **cannot** start from a schedule.
 
 ## Concepts
 

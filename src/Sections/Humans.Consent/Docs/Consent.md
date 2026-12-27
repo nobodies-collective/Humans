@@ -13,9 +13,9 @@
 
 Consent is where the association proves, to a regulator or a court, that every member agreed to the current text of every document that applies to them. It keeps the legal documents in step with the legal team's GitHub repository, shows each member what they still owe, records each signature as a permanent tamper-proof entry, and reminds members before a deadline lapses. It also stores the Consent Admin's verdict on each new member (cleared, flagged, rejected with a reason).
 
-**What good looks like.** A signature can never be altered or lost, a member is never asked to sign something they already signed (including under a merged account), and a new document version reaches the right people the night it is published.
+**What good looks like.** A signature can never be altered or lost, a member is never asked to sign something they already signed, and a new document version reaches the right people the night it is published.
 
-**Deliberate choices.** Spanish is the binding text and the only one hashed. A new member can use the app before signing. Somebody with a system role who misses the deadline is suspended until they sign (Consent-30). Signing puts nobody in a team by itself: the system-team sync does that. The Consent Admin's verdict is an annotation, not a gate.
+**Deliberate choices.** Spanish is the binding text and the only one hashed. A new member can use the app before signing. The Consent Admin's verdict is an annotation, not a gate.
 
 **Out of scope.** Deciding who is a member (Governance), suspending for missing consents (Users), the sign-up rejection workflow the queue's Reject triggers (Onboarding), and sending mail (Email).
 
@@ -28,8 +28,7 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-3.** A signature belongs to one version of one document.
 - **Consent-33.** A signature records when it was made, from which network address and browser, and a fingerprint of the exact Spanish text shown.
 - **Consent-4.** A document whose Spanish text is missing or blank cannot be signed.
-- **Consent-5.** A person signs a version once; a signature under any account merged into theirs counts.
-- **Consent-6.** After a merge, old signatures stay under the account that made them.
+- **Consent-5.** A person signs a version once.
 
 ### What a person must sign
 
@@ -42,7 +41,6 @@ Consent is where the association proves, to a regulator or a court, that every m
 - **Consent-11.** Only the Volunteers documents have a deadline for signing, and only for people with a system role, such as Board or Tickets Admin.
 - **Consent-32.** Reminder emails about signing go only to people who have a deadline (Consent-11).
 - **Consent-30.** Somebody who misses their deadline for signing (Consent-11) is suspended until they sign.
-- **Consent-31.** Somebody without a system role is never suspended for not signing.
 
 ### Documents
 
@@ -55,14 +53,13 @@ Consent is where the association proves, to a regulator or a court, that every m
 
 - **Consent-16.** A nightly sync that finds new versions sends each member of a required document's team one email, listing only what they still have to sign.
 - **Consent-17.** A consent reminder lists only the Volunteers documents the person has not signed.
-- **Consent-38.** A consent reminder is not repeated within the cooldown, even if the person's accounts are merged in between.
+- **Consent-38.** A consent reminder is not repeated within the cooldown.
 
 ### The Consent Admin's review
 
 - **Consent-18.** The review queue holds everyone who is flagged and every active member who is not cleared yet, whether or not they have signed everything.
 - **Consent-39.** Rejected people, test accounts and system accounts never appear in the review queue.
 - **Consent-19.** Clearing or flagging a signup, unlike rejecting it, leaves app access and team membership as they were.
-- **Consent-20.** Somebody who was rejected cannot be cleared afterwards.
 - **Consent-25.** A legal name that matches the hold list or a fake-name pattern is marked for the reviewer, with the reason.
 - **Consent-40.** A mark on a name never clears, flags, rejects or contacts anyone.
 - **Consent-26.** Only the Board and Admins can see the hold list.
@@ -92,12 +89,6 @@ Consent is where the association proves, to a regulator or a court, that every m
 | Users Admin | Sees a member's review on the member's admin page |
 | Board, Admin | Everything above, and manages the legal documents |
 | Admin | Keeps the hold list |
-
-## Negative Access Rules
-
-- A member **cannot** see or sign another person's documents.
-- Nobody but Board and Admin **can** manage documents.
-- Nobody but Consent Admin, Board and Admin **can** open the review queue.
 
 ## Concepts
 

@@ -42,10 +42,6 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 |-------|--------------|
 | Tickets Admin, Board, Admin | Use both tools. The ticket card shows the holder's name and email address, and for a linked human the details in Scanner-4 |
 
-## Negative Access Rules
-
-- Nobody but Tickets Admin, Board and Admin **can** open Scanner.
-
 ## Concepts
 
 - **Barcode tool** (`/Scanner/Barcode`): shows the text in a code. Web addresses become links; the list disappears on refresh.

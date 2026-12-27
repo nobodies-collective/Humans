@@ -28,11 +28,10 @@
 - **Email-4.** Every email in a category that the member can turn off has a link to unsubscribe.
 - **Email-34.** The unsubscribe button in a mail app works for every email in a category that the member can turn off.
 - **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
-- **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
-- **Email-7.** Turning off email from other members stops messages written to them by a member or by a team.
-- **Email-31.** Turning off email from other members does not stop mail that a coordinator sends to the people on a rota, because that is shift mail.
-- **Email-8.** Humans never sends the same message twice, unless somebody sends it again by hand.
-- **Email-32.** If Humans cannot tell whether a message left, the message waits until an Admin decides.
+- **Email-6.** Someone with a ticket for an active event always gets the mail about it.
+- **Email-7.** Turning off email from other members stops the messages that people send them through Humans.
+- **Email-31.** Someone who is on a shift always gets the mail about that shift.
+- **Email-8.** Humans sends each message once.
 - **Email-47.** An email to a member is written in the language that the member chose.
 
 ### Preferences and unsubscribe links
@@ -41,7 +40,6 @@
 - **Email-10.** The date a member first opted in to a category is never overwritten.
 - **Email-11.** An unsubscribe link works without signing in, for 90 days, and opens nothing but that person's communication preferences.
 - **Email-12.** If you open the communication preferences page from an unsubscribe link while signed in, the page changes your own preferences.
-- **Email-13.** An unsubscribe link for an account that was merged works on the surviving account.
 - **Email-36.** An unsubscribe link for an erased account is refused.
 - **Email-14.** An old campaign unsubscribe link still works, but only turns off Marketing.
 
@@ -92,16 +90,6 @@
 | Users Admin, Board, Admin | Read another member's mail history and preferences |
 | Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
 
-## Negative Access Rules
-
-- A member **cannot** see or change another member's communication preferences or mail.
-- A Users Admin **cannot** change a member's communication preferences.
-- A Users Admin **cannot** open the outbox.
-- "Send to me" **cannot** go to any address but the signed-in human's own.
-- The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
-- Pages that preview a message **cannot** put it in the outbox.
-- The outbox page **cannot** show the content of an email.
-
 ## Concepts
 
 - **Outbox message**: one email waiting, sent or failed.
@@ -123,9 +111,7 @@ Each section writes its own emails; Email delivers them.
 
 - **Urgent mail** is sent at once, while other mail waits for the next run of the job.
 - **Deleting old mail** does not touch the daily totals per template, which are kept forever.
-- **Merging accounts** keeps the later choice for each email category.
 - **A failed email or alert** never undoes what it was about.
-- **Merging accounts** never changes the date on which the surviving account first opted in to a category.
 
 ## Architecture
 

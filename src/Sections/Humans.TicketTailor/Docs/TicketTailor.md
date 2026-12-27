@@ -38,10 +38,6 @@ TicketTailor is the connection to Ticket Tailor, the outside ticket shop the ass
 
 No human uses this section directly: it has no pages. Tickets asks it for codes and for the health check.
 
-## Negative Access Rules
-
-None.
-
 ## Concepts
 
 - **Discount code**: a code starting with `NOBO-`, for a percentage or a fixed amount off, with an optional end date.

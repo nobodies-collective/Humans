@@ -40,10 +40,6 @@ Permissions answers one question for the whole app: may this person do this, on 
 
 Nobody changes anything here. Team roles are changed in [Roles](../../Humans.Roles/Docs/Roles.md), system roles in [Auth](../../Humans.Auth/Docs/Auth.md).
 
-## Negative Access Rules
-
-- A coordinator **cannot** open the overview.
-
 ## Concepts
 
 - **Owner**: what a permission is held on: a team, a work group or a camp.

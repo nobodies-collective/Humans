@@ -56,13 +56,6 @@ Camps and departments store their gear in shipping containers that stay with the
 | Camp lead | Additionally: add, change and delete their own camp's containers and photos; place, clear and annotate them while container placement is open |
 | City Planning team, Camps Admin, Admin | Everything above for every container, at any time. Additionally: the full inventory, department containers, the owner and the registration number |
 
-## Negative Access Rules
-
-- Members **cannot** change any container unless they lead the camp that owns it.
-- Camp leads **cannot** change a container's owner.
-- Camp leads **cannot** fill in or change a container's registration number.
-- Camp leads **cannot** open the inventory.
-
 ## Concepts
 
 - **Container**: one physical box, with the same record from year to year.

@@ -74,7 +74,7 @@ Terminology matters here — the full ubiquitous language lives in [`CONTEXT.md`
   association's assembly votes.
 - **Assembly vote** means a binding secret-ballot vote of the Asociados on a motion — Governance's third
   lane beside tier applications and Board voting: the electorate is frozen at open, the tally is embargoed
-  until close, only totals are ever shown, and the result is stored once. Not a Surveys Asociado vote.
+  until close, only totals are ever shown, and the result is stored once. No survey is binding.
 
 ## The ways to hurt yourself
 
@@ -89,7 +89,7 @@ Terminology matters here — the full ubiquitous language lives in [`CONTEXT.md`
 The most common defect here is a change that works on the path you tested and is missing everywhere else. Before calling work done, walk this list and say which entries applied:
 
 - **Every supported culture.** Every user-facing string lives in the section's resx set, in all supported cultures (en, es, de, it, fr, ca, nl — parity tests enforce it). A hardcoded string or a missing translation is an incomplete change. Check the audience of the rendered content, including partials. Operator-only content, access pills and `/About/Logos` have documented exceptions ([`localization-admin-exempt`](memory/code/localization-admin-exempt.md)).
-- **Authorization, including the negative cases.** Each section's invariant doc lists who must *not* see or do a thing. New pages and endpoints need the deny paths verified, not just the happy path.
+- **Authorization, including the negative cases.** New pages and endpoints need the deny paths verified, not just the happy path.
 - **Audit trail.** Actions taken by automation or admins on members' behalf need their audit entries.
 - **GDPR paths.** New personal data → export contributor, deletion path, consent where it applies.
 - **The section's invariant doc.** Touch `src/Sections/Humans.<Section>/Docs/<Section>.md` only when the change made an existing statement false or introduced a new domain rule a member would notice; then update it in the same PR. Never append a summary of what the PR changed ([the bar](docs/sections/SECTION-TEMPLATE.md#the-invariant-bar)). A non-trivial new feature gets its spec in `Docs/features/`.

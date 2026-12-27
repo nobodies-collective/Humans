@@ -29,7 +29,6 @@ What members do here is in the [use cases](features/community-calendar.md).
 - **Calendar-2.** Creating a personal feed again never changes its address.
 - **Calendar-20.** Replacing the address of a personal feed stops the old address at once.
 - **Calendar-3.** The feed's secret never appears in the audit log or in a data export.
-- **Calendar-21.** Merging two accounts deletes the personal feed of the merged-away account and leaves the feed of the surviving account alone.
 
 ### Personal data in events
 
@@ -65,12 +64,6 @@ What members do here is in the [use cases](features/community-calendar.md).
 | Any signed-in member | See every event. Create, edit or delete an event of any team, and change or cancel one occurrence. Create their own feed and replace its address |
 | Anyone with a feed's address | Read that feed |
 | UsersAdmin, Board, Admin | No extra calendar rights. On a member's admin page: see the items in their feed and whether they have one |
-
-## Negative Access Rules
-
-- The address of a personal feed **cannot** open anything except that feed.
-- An admin or any other member **cannot** see or replace another member's feed address.
-- A wrong feed address **cannot** be told apart from one that never existed: both give a plain 404, as do deleted and merged-away accounts.
 
 ## Concepts
 

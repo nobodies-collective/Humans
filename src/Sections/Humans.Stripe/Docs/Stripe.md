@@ -49,12 +49,6 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 | Board | Read the `/Stripe` pages |
 | FinanceAdmin, Admin | All Board capabilities. Additionally: refresh the copy with Sync now |
 
-## Negative Access Rules
-
-- Nobody but Finance Admin, Board and Admin **can** open a `/Stripe` page.
-- A Finance Admin **cannot** export buyers' names and emails in bulk from the Stripe pages, only see the rows that match a search.
-- A Finance Admin **cannot** issue a refund, payout or chargeback from the Stripe pages in Humans.
-
 ## Concepts
 
 - **Stripe account**: one merchant account. There is one each for tickets, the Store, buses and ICE.

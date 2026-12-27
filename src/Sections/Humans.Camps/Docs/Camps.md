@@ -28,14 +28,11 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 ### What others can see
 
-- **Camps-4.** A season that is not Active or Full is seen only by the camp's leads, Camps Admin, Board and Admin, with two exceptions (Camps-25 and Camps-26).
-- **Camps-24.** Anyone who may not see a season gets "not found" on its page.
-- **Camps-25.** Searching for a camp's exact id finds it whatever its status.
-- **Camps-26.** City Planning's map names every camp with a season for the event, whatever its status.
+- **Camps-4.** Only Active and Full seasons are public.
 - **Camps-5.** On a camp's page, another signed-in human sees a member and the member's roles only if they lead the camp, are Camps Admin or Admin, or the member shares their [camping plan](features/free-camping.md) with them.
 - **Camps-6.** In Camps, only the camp's leads, Camps Admin and Admin see which members have Early Entry.
 - **Camps-7.** In the camp directory, only Camps Admin, Board and Admin see how many places of each camp role are filled.
-- **Camps-27.** The camp directory never names the people who hold a camp role.
+- **Camps-27.** The camp directory never publicly names the people who hold a camp role.
 
 ### Registration and seasons
 
@@ -66,12 +63,6 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Camps-35.** Lowering a season's number of Early Entry slots takes nobody's Early Entry away.
 - **Camps-20.** Leaving a camp takes away the member's Early Entry and frees the slot, unless the member has already entered at the gate.
 
-### Deleting a camp
-
-- **Camps-21.** A camp cannot be deleted while it has an order that cannot be deleted (Store-9) or an entry in the event guide whose history must be kept (Events-12).
-- **Camps-22.** Deleting a camp also deletes what other sections keep for its seasons.
-- **Camps-23.** If any part of deleting a camp fails, nothing is deleted.
-
 ## Actors & Roles
 
 | Actor | Capabilities |
@@ -86,18 +77,6 @@ Camps are the themed communities, also called barrios, that people build and liv
 | Admin | Additionally: delete a camp |
 | Holder of the `FreeCamping.Manage` permission | Edit the Free Camping guide and links, and see free campers who chose Private |
 
-## Negative Access Rules
-
-- Anonymous visitors **cannot** see who belongs to a camp, who holds its roles or who has Early Entry.
-- Someone who is not a lead of the camp, Camps Admin or Admin **cannot** edit the camp.
-- Someone who is not a lead of the camp, Camps Admin or Admin **cannot** act on another human's join request or membership in the camp.
-- Camp leads **cannot** approve, reject or reactivate a season, their own included.
-- Camp leads **cannot** change the role catalogue, a name-lock date or the number of Early Entry slots.
-- Camps Admin **cannot** delete a camp.
-- A human who is not an active member of a camp for the season **cannot** be given Early Entry by that camp.
-- Camp leads and admins **cannot** take Early Entry back from someone who has already entered the event.
-- Visitors and members **cannot** see a camp's contact email or phone; only its edit page and the export show them.
-
 ## Concepts
 
 - **Camp** or **barrio**: the community. It lasts from year to year.
@@ -105,7 +84,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Season status**: Pending (waiting for review), Active, Full, Rejected or Withdrawn.
 - **Membership**: a human's place in a camp for one season: Pending, Active or Removed.
 - **Camp role**: a job every camp can fill, such as Camp Lead or Workshop Lead, with a number of slots and a minimum. A minimum of zero means nobody checks whether it is filled.
-- **Name-lock date**: the day from which a season's name is fixed, in the association's time zone.
+- **Name-lock date**: the day from which a season's name is fixed.
 - **Camping plan**: a human's own answer to where they are camping, and who may see it.
 
 ## Triggers
@@ -117,7 +96,6 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Accepting or refusing a join request, or giving someone a camp role,** notifies that human.
 - **Taking a camp role away** does not notify the human who had it.
 - **Rejecting or withdrawing a season** tells everyone with a waiting request.
-- **When a withdrawn season is approved again**, its waiting requests count again.
 - **A new join request** adds to the count of waiting requests that the season's leads see, instead of sending them a notification.
 - **A new join request for a season without a lead** adds to the count that the leads of the camp's other seasons see.
 - **Writing to a camp** emails the camp's contact address.
@@ -126,7 +104,6 @@ Camps are the themed communities, also called barrios, that people build and liv
 - **Early Entry** grants join the gate's list once the event has an Early Entry start.
 - **A camp role with a short name** has one Google Group per year for everyone who holds the role, shared by all events of that year.
 - **When nobody in a camp holds a role**, the camp's leads are put in the Google Group of that role.
-- **Merging accounts** makes a camping plan private when it moves to the surviving account.
 - **Giving a human a camp role** makes them an active member of the camp for that season.
 
 ## Architecture

@@ -78,10 +78,6 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 | Rideshare Admin, Admin | Set the destination and travel dates; see the season's numbers and, per day, every ride with its accepted riders |
 | Board | Read the same admin pages |
 
-## Negative Access Rules
-
-- Nobody **can** accept or decline on someone else's ride or request, Admin included.
-
 ## Concepts
 
 - **Ride**: one driver, one direction, one or more travel days, with seats and luggage space.
@@ -94,11 +90,8 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 - **Asking for a seat or answering a request** notifies the member who posted the ride or request.
 - **A seat request or an offered ride** stays in the things to do of the member who must answer until they answer.
 - **Accepting or declining a seat request or an offered ride** notifies the member who asked or offered.
-- **Cancelling a ride or request** notifies everyone who was accepted or is still waiting, without a reason.
-- **Withdrawing an accepted seat** notifies the other side without a reason, whether the rider or the driver withdraws.
-- **Withdrawing an unanswered question or offer** notifies nobody.
+- **Cancelling a ride or request** notifies everyone who was accepted or is still waiting.
 - **What members do with rides and requests** is not audited.
-- **Merging accounts** drops an interest that would now be in the person's own ride, and a duplicate open one.
 
 ## Architecture
 

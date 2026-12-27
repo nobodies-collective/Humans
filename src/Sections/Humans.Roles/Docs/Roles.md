@@ -34,7 +34,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Who sees a role**
 
-- **Roles-9.** A private role, and any role on a hidden team, is seen only by those who manage that team's roles, Admin, Roles Admin and Board.
+- **Roles-9.** A private role is seen only by those who manage that team's roles, Admin, Roles Admin and Board.
 
 **Email address**
 
@@ -50,12 +50,6 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 | Sub-team Manager | The same, for their sub-team |
 | Board | See every role, private ones too, and the overview at `/Roles/Admin`; change nothing |
 | Roles Admin, Admin | Everything, for every role, coordinator roles and email addresses included |
-
-## Negative Access Rules
-
-- A coordinator **cannot** open `/Roles/Admin`.
-- A Roles Admin **does not** hold any permission through being Roles Admin.
-- Nobody **can** see the roles of an inactive team on the board or a role page.
 
 ## Concepts
 

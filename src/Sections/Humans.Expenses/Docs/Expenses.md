@@ -45,7 +45,6 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-38.** Expenses sends the full IBAN only to Holded.
 - **Expenses-39.** When somebody sets another member's IBAN, the audit entry keeps the full number, so that a mistake can be traced.
 - **Expenses-43.** Only the Board and Admins can read a full IBAN in an audit entry.
-- **Expenses-46.** An account merge does not change the legal name and IBAN already copied onto submitted reports.
 
 ### Who sees and decides
 
@@ -117,18 +116,6 @@ Expenses gets members their money back. A member who paid for something, or who 
 | Board, Admin | Reveal a member's full IBAN, on Finance's page |
 
 A budget coordinator reviews through the `Expenses.Manage` permission on the category's team or a team above it. The rules per action are in [`authorization.md`](authorization.md).
-
-## Negative Access Rules
-
-- A member **cannot** see another member's report or its files, not even by the file's direct address.
-- A first reviewer **cannot** approve a report.
-- A first reviewer **cannot** edit, file or submit a report for somebody else.
-- A budget coordinator **cannot** review a pre-approved report.
-- A program manager **cannot** review a report from another program.
-- A submitter **cannot** set the cap of a report.
-- A submitter **cannot** decline a line.
-- A finance admin **cannot** withdraw a member's report.
-- A member's data export **cannot** describe what they did on somebody else's report (Audit-16).
 
 ## Concepts
 

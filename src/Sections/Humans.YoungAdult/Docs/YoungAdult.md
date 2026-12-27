@@ -21,7 +21,7 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 ## Invariants
 
 - **YoungAdult-1.** A member must be at least 18 on the day the gates open.
-- **YoungAdult-8.** A member must be under 26 on the day of the check, in the association's time zone.
+- **YoungAdult-8.** A member must be under 26 on the day of the check.
 - **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
 - **YoungAdult-6.** The age check is offered only while the young adult program is open for an event, and only to a member who does not have the young adult grant yet.
 - **YoungAdult-7.** A fault in this section never stops anybody from buying a ticket.
@@ -32,10 +32,6 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 |-------|--------------|
 | Active member | Checks their own age, as often as they like |
 | Grants Admin, Admin | Open and close the young adult program, in Grants |
-
-## Negative Access Rules
-
-None.
 
 ## Concepts
 

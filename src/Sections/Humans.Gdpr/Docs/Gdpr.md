@@ -26,8 +26,6 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 - **Gdpr-1.** A person exports only their own data.
 - **Gdpr-14.** Everyone signed in can export their data and ask for the deletion of their account.
 - **Gdpr-2.** If any section cannot answer, the export fails and no file is given.
-- **Gdpr-16.** When a section leaves out a kind of personal data on purpose, the file says so.
-- **Gdpr-3.** An export names every account of the person that it covers, merged ones included, no matter which of them asked.
 - **Gdpr-4.** An export leaves out a kind of data that does not exist for the person.
 - **Gdpr-19.** A list with nothing in it shows as empty in an export.
 - **Gdpr-5.** An export is made fresh each time and never kept on the server or in a browser cache.
@@ -56,10 +54,6 @@ Gdpr lets people use their rights over their own data: get a copy of everything 
 | Suspended or rejected member | The same, and sees why the account is closed at `/Gdpr/Status` |
 | Person waiting for deletion | Lands on `/Gdpr/Deletion`, where they can cancel |
 | Admin | Asks for a deletion on a member's behalf, from the member's admin page |
-
-## Negative Access Rules
-
-None.
 
 ## Concepts
 

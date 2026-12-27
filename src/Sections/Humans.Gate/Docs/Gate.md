@@ -56,8 +56,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 - **Gate-24.** While no general entry time is set, every otherwise valid ticket shows amber.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
 - **Gate-8.** When Humans cannot tell whether a guest has early entry, because their ticket matches no account, the card is amber, not red.
-- **Gate-9.** Nobody is admitted without a photo ID that matches the ticket name, except a child whom a supervisor passes with the PIN.
-- **Gate-21.** Answering No to the ID question records a refusal.
+- **Gate-9.** Photo ID is required for entry.
 - **Gate-10.** A ticket that already came in is refused, even with an override.
 - **Gate-25.** A guest who goes out and comes back in uses the wristband, not a second scan.
 - **Gate-11.** A ticket in resale cannot be used until it is taken off the market.
@@ -65,7 +64,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 ### Supervisor PIN
 
-- **Gate-13.** The shared PIN can override only three things: a guest who is too early, a guest whose early entry is unknown, and a child without ID.
+- **Gate-13.** The shared PIN lets in a guest whose early entry has not started or is unknown.
 - **Gate-26.** While no PIN is configured, every override is refused.
 - **Gate-14.** Five wrong PINs lock overrides and the undo at the door for 15 minutes, on every tablet and even for the right PIN.
 - **Gate-27.** Tickets can still be scanned while overrides are locked because of wrong PINs.
@@ -74,7 +73,6 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 - **Gate-15.** Gate staff can search tickets by legal name, and see only the ticket's own name and type.
 - **Gate-28.** Picking a ticket from a name search runs the normal scan of that ticket.
-- **Gate-16.** A verdict card never shows why a guest has early entry or who scanned the ticket before.
 - **Gate-17.** Undoing an entry at the door needs the PIN.
 - **Gate-29.** Undoing an entry in the arrivals report needs a written reason.
 - **Gate-30.** Undoing an entry makes the ticket scannable again.
@@ -94,11 +92,6 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 | Tickets Admin, Admin | The same, plus the arrivals report, undo with a reason, and the general entry time |
 | Board | Scan and find tickets, and read the arrivals report |
 | Supervisor | Not a role: whoever knows the shared PIN |
-
-## Negative Access Rules
-
-- Gate staff **cannot** find a guest by email.
-- Gate staff **cannot** see the name a search matched on, when it is not the name on the ticket.
 
 ## Concepts
 

@@ -29,7 +29,7 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 
 ### Who sees a task
 
-- **Tasks-1.** A hidden task, and every task of a hidden team, shows only to its managers, the people on it or asking to join it, Tasks Admin, Board and Admin.
+- **Tasks-1.** A hidden task shows only to its managers, the people on it or asking to join it, Tasks Admin, Board and Admin.
 - **Tasks-2.** A task somebody cannot see appears to them only as "a hidden task" where another task waits on it, without title, status or link.
 - **Tasks-3.** Only a task's managers see who has asked to join it.
 
@@ -48,8 +48,7 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 - **Tasks-27.** When the gate opening of an event moves, every task date relative to it moves by the same number of days.
 - **Tasks-10.** A blocked task says what it is blocked by.
 - **Tasks-11.** A task never waits on itself, directly or through other tasks.
-- **Tasks-12.** A task can be tied only to an event from Settings that has not been withdrawn.
-- **Tasks-24.** A task keeps its event when that event is withdrawn later.
+- **Tasks-12.** A task is tied to an event.
 
 ### Places and requests
 
@@ -71,7 +70,6 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 ### Personal data
 
 - **Tasks-31.** Erasing a person never removes a task or its text, which stay with the team.
-- **Tasks-32.** When two merged accounts were on the same task, a confirmed place wins over a request.
 
 ## Actors & Roles
 
@@ -84,15 +82,6 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 | Board | See every task, hidden ones included, and the overview |
 
 Agents use the same rights through the `tasks`, `task_mine` and `task_manage` tools; only managers are offered the last one.
-
-## Negative Access Rules
-
-- A member **cannot** tell a hidden task from one that does not exist: both are not found.
-- Someone confirmed on a task **cannot** cancel it, edit it, or change who is on it.
-- Someone who only asked to join **cannot** set the task's status.
-- A member **cannot** release somebody else's place or withdraw somebody else's request.
-- A manager **cannot** open the overview of all teams' tasks at `/Tasks/Admin`.
-- A bulk load **cannot** put people on a task or set its status, or link to a task outside the load.
 
 ## Concepts
 

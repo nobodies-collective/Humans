@@ -35,11 +35,6 @@ Didit connects Humans to [Didit](https://didit.me), an outside company that chec
 
 Real checks are started by another section, which decides who may do so.
 
-## Negative Access Rules
-
-- A member **cannot** open or complete somebody else's stand-in check.
-- Nobody **can** reach the stand-in page where the real Didit is connected.
-
 ## Concepts
 
 - **Session**: one check of one person, on Didit's page.

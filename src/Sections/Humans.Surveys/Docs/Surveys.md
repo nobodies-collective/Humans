@@ -32,7 +32,7 @@ Surveys asks members and the public questions, and gives the association answers
 - **Surveys-2.** The system never records when a person finished a CompletionTracked answer, or started one through the public link, because the time could show which answer is theirs.
 - **Surveys-3.** Where a person may choose a tier for their answers, Identified is preselected.
 - **Surveys-38.** Where a person may choose a tier for their answers, they cannot start the survey without a valid choice.
-- **Surveys-4.** The tier is fixed as CompletionTracked in an Asociado vote, Identified in a survey that does not allow anonymous answers, and Anonymous for a signed-out visitor on the public link.
+- **Surveys-4.** The tier is fixed as Identified in a survey that does not allow anonymous answers, and Anonymous for a signed-out visitor on the public link.
 - **Surveys-5.** Submitting as CompletionTracked deletes the person's unfinished Identified draft for that survey.
 - **Surveys-6.** An answer given through an invitation link counts as the invited person's, whoever is signed in.
 - **Surveys-39.** Every invitation and reminder email asks the invited person not to forward it, because an answer through its link counts as that person's.
@@ -40,15 +40,9 @@ Surveys asks members and the public questions, and gives the association answers
 - **Surveys-8.** Written answers and comments in the results carry no name, except in the drill-down of Identified respondents.
 - **Surveys-9.** The wording check sends the language model the survey's own text and audience facts as counts and categories, never answers, user IDs or names taken from accounts.
 
-### Asociado votes
+### Surveys to the Asociados
 
-- **Surveys-10.** An Asociado vote invites only Asociados.
-- **Surveys-11.** An Asociado vote can be answered only while the invited person is a current Asociado with an active account, whatever the consent review says.
-- **Surveys-12.** An account that was merged into another cannot vote, so one Asociado never holds two ballots.
-- **Surveys-13.** Until an Asociado vote is Closed, nobody, Admins included, can see or export anything derived from its answers; participation counts stay visible.
-- **Surveys-14.** After an Asociado vote closes, its ballots are shown and exported without name, account or time, and not in the order they were submitted.
-- **Surveys-15.** An Asociado vote's questions, audience and settings can change only while it is a Draft, except for the availability of ranked options (Surveys-18).
-- **Surveys-16.** A closed Asociado vote cannot be reopened.
+- **Surveys-10.** A survey can be sent to the Asociados only, but no survey is binding.
 
 ### Ranked questions
 
@@ -59,7 +53,7 @@ Surveys asks members and the public questions, and gives the association answers
 
 ### Answering
 
-- **Surveys-19.** A person can submit at most one Identified or CompletionTracked answer per survey, counting every account merged into theirs.
+- **Surveys-19.** A person can submit at most one Identified or CompletionTracked answer per survey.
 - **Surveys-42.** A person can submit more than one Anonymous answer to the same survey.
 - **Surveys-20.** A survey can be answered only while it is Open and inside its opening and closing dates.
 - **Surveys-21.** An Open survey whose closing date has passed is Closed everywhere: lists, results, sending and answering.
@@ -82,13 +76,12 @@ Surveys asks members and the public questions, and gives the association answers
 - **Surveys-29.** A submitted survey leaves the approval queue only when a Surveys Admin or Admin approves it, which opens it and sends the invitations, or rejects it back to Draft with a written reason.
 - **Surveys-30.** A survey whose audience is empty or incomplete cannot be approved; it stays in the queue.
 - **Surveys-31.** The wording check is advice: neither its findings nor its failure stops a survey from being submitted, opened or approved.
-- **Surveys-32.** Sending a survey again invites only people who, on any account merged into theirs, were neither invited before nor completed the survey.
+- **Surveys-32.** Sending a survey again invites only people who were not invited before and have not completed it.
 - **Surveys-49.** Sending a survey again never withdraws an earlier invitation.
 - **Surveys-33.** Invitations and reminders are not marketing: a marketing opt-out does not stop them.
 - **Surveys-34.** An invited person gets at most one reminder for a survey.
 - **Surveys-50.** A survey reminder is sent no earlier than seven days after the invitation.
 - **Surveys-51.** A survey reminder goes only to invited people who can still answer and have not completed the survey.
-- **Surveys-52.** An invitation held by an account that was merged away gets no reminder.
 - **Surveys-35.** The All active members and Shift participants audiences include only active accounts, never suspended, rejected, incomplete, merged or deleted ones, or ones awaiting deletion.
 - **Surveys-53.** The Consent Admin's review does not affect who is in the All active members and Shift participants audiences.
 - **Surveys-36.** Previewing a survey or its invitation email creates no invitation, answer or participation count.
@@ -113,28 +106,11 @@ A survey has somebody who runs it: its maker, or, when it was made for a work gr
 | Visitor on the public link | Signed out: answer as Anonymous. Signed in: choose how they are represented |
 | Integration with a personal key | Read surveys and results within what the key's owner may read; export only where that person may export |
 
-An Asociado vote stays sealed for all of them until it closes (Surveys-13).
-
-## Negative Access Rules
-
-- A member **cannot** see or open somebody else's survey unless their work group owns it, except for shared totals.
-- The maker of a survey for a work group **cannot** reach it as its maker, only through their place in the group.
-- A maker or coordinator **cannot** see the results of a survey before it closes.
-- A maker or coordinator **cannot** open or send a survey.
-- Work group members **cannot** make, edit, submit or export the group's surveys.
-- A coordinator **cannot** take a survey out of its work group, or move it to a group they do not coordinate; a Surveys Admin or Admin can.
-- Results, exports and the machine API **cannot** show who gave a CompletionTracked or Anonymous answer, or any ballot in an Asociado vote.
-- A submitted answer **cannot** appear in the audit log, because its time and actor would name the respondent.
-- Somebody who could not submit, open or approve a survey at that moment **cannot** open its wording check.
-- Somebody who may not edit a survey **cannot** accept a rewrite from its wording check.
-- The Logged in since audience **cannot** include suspended, rejected, merged or deleted accounts, or ones awaiting deletion.
-
 ## Concepts
 
 - **Tier**: how an answer relates to the person (Surveys-1).
 - **Invitation**: a person's place in a survey: whether they were invited, started and finished. It never holds an answer. A signed-in person who answers through the public link gets one too, unless they answer as Anonymous.
 - **Public link**: an address anyone can be given, at `/Survey/{slug}`.
-- **Asociado vote**: a survey that only Asociados are invited to. It follows its own rules, and its result binds nobody.
 - **Shared results**: a setting, made while the survey is a Draft, that lets members see the totals.
 - **Wording check**: advice from a language model on the text, shown before a survey goes out.
 
@@ -147,7 +123,6 @@ An Asociado vote stays sealed for all of them until it closes (Surveys-13).
 - **An Anonymous answer** leaves the invitation open, so that person may still get the reminder and see the entry on Home.
 - **Erasing a member** keeps their Identified answers without a name, as Anonymous ones.
 - **Erasing a member** keeps the surveys they made, without a maker or rejection note.
-- **Merging accounts** leaves survey invitations and answers where they are, but counts them together as one person's.
 
 ## Architecture
 

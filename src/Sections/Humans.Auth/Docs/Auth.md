@@ -58,7 +58,6 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 - **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
 - **Auth-11.** A person holds a role at most once at a time.
 - **Auth-12.** Ended roles stay on record.
-- **Auth-19.** Roles are given to and count for current users only, never for merged or deleted accounts.
 - **Auth-13.** A change to someone's roles or to a role's permissions counts from their next request.
 - **Auth-14.** Only an Admin ticks permissions onto a role, and no permission can give that right.
 - **Auth-15.** Admin and Board carry no ticked permissions; their rights are fixed.
@@ -79,10 +78,6 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 | Admin | Everything above; give and take away the Admin role; tick permissions onto roles |
 
 Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
-
-## Negative Access Rules
-
-- The Board role **cannot** be used to change, send or start anything, unless a section says otherwise.
 
 ## Concepts
 
