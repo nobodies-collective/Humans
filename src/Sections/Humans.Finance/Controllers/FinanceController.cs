@@ -1,9 +1,9 @@
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using System.Globalization;
 using System.Text;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
-using Humans.Finance.Jobs;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
@@ -31,7 +31,6 @@ internal sealed class FinanceController(
     PleoBooking pleoBooking,
     PleoBookingRunner pleoRunner,
     SepaBookingRunner sepaRunner,
-    ICronRunNow cron,
     ILogger<FinanceController> logger) : HumansControllerBase(userService)
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -245,9 +244,7 @@ internal sealed class FinanceController(
                 r.SupplierAccountNum, r.Name, r.Balance is { } bal ? -bal : null,
                 [.. r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
                     b.UserId,
-                    names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
-                    b.Source.ToString(),
-                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null))],
+                    names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString()))],
                 r.IbanMasked,
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
@@ -263,8 +260,7 @@ internal sealed class FinanceController(
             .OrderBy(b => b.CreatedAt)
             .Select(b => new CreditorBindingVm(
                 b.UserId,
-                names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
-                b.Source.ToString()))
+                names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString()))
             .ToList();
 
         return View(new CreditorsPageVm(
@@ -547,8 +543,10 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             .ThenBy(r => r.Line.Line)
             .ToList();
         var recon = await finance.GetExpenseReconAsync(null);
+        var (accounts, _, _) = await finance.ListCreditorAccountsAsync();
+        var members = accounts.Where(a => a.SupplierAccountNum == accountNum).SelectMany(a => a.Bindings).Select(b => b.UserId).ToHashSet();
         var reports = CreditorStatementVm.ReportsFor(
-            await expenseReports.GetReviewQueueAsync(), recon, accountNum);
+            await expenseReports.GetReviewQueueAsync(), recon, accountNum, members);
         var (transfers, _) = await finance.GetSepaTransfersAsync();
         var sepa = transfers
             .Where(t => t.SupplierAccountNum == accountNum)
@@ -592,47 +590,31 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         return group.Count > 1 ? $"{description} ({group.Count} purchases)" : description;
     }
 
-    [HttpPost("Creditors/Bind")]
+    [HttpPost("Creditors/Link")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> BindCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum, string? returnUrl)
+    public async Task<IActionResult> LinkCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum)
     {
         if (!ModelState.IsValid) return MalformedMutation();
         var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum);
-        if (result.Succeeded)
-            SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
+        if (result.ErrorMessage is { } error)
+            SetError(error);
         else
-            SetError(result.ErrorMessage ?? $"Could not bind account {supplierAccountNum}.");
-
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
+            SetSuccess($"Linked the member to Holded account {supplierAccountNum}.");
         return RedirectToAction(nameof(Creditors));
     }
 
-    /// <summary>Runs the nightly creditor link check now, off the request.</summary>
-    [HttpPost("Creditors/LinkCheck")]
-    [Authorize(Policy = FinancePolicies.Manage)]
+    [HttpPost("Creditors/Unlink")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public IActionResult RunCreditorLinkCheck()
-    {
-        cron.Run<CreditorLinkCheckJob>(CreditorLinkCheckJob.JobId, (job, ct) => job.ExecuteAsync(ct));
-        SetSuccess("Link check started. Reload in a minute to see what it flagged; updates and drift are in the audit log.");
-        return RedirectToAction(nameof(Creditors));
-    }
-
-    [HttpPost("Creditors/Unbind")]
-    [Authorize(Policy = FinancePolicies.Manage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnbindCreditor([BindRequired] Guid userId, string? returnUrl)
+    public async Task<IActionResult> UnlinkCreditor([BindRequired] Guid userId)
     {
         if (!ModelState.IsValid) return MalformedMutation();
-        if (await holdedConnector.ClearCreditorContactAsync(userId))
-            SetSuccess("Cleared the member's creditor account binding.");
+        var result = await holdedConnector.ClearCreditorContactAsync(userId);
+        if (result.ErrorMessage is { } error)
+            SetError(error);
         else
-            SetError("That member has no creditor account binding to clear.");
-
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
+            SetSuccess("Unlinked the member from their Holded account.");
         return RedirectToAction(nameof(Creditors));
     }
 

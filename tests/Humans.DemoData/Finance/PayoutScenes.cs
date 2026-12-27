@@ -137,7 +137,7 @@ internal static class PayoutScenes
             var account = (await services.GetRequiredService<IFinanceService>().ListCreditorAccountsAsync()).Accounts
                 .Single(a => string.Equals(a.Name, LegalNameOf(NamedPeople.Twice), StringComparison.Ordinal)).SupplierAccountNum;
             var bound = await services.GetRequiredService<IFinanceAdminService>().SetCreditorContactAsync(world.Cast[NamedPeople.Twice].Id, account);
-            World.Require(bound.Succeeded, $"The app would not say who has account {account}: {bound.ErrorMessage}");
+            World.Require(bound.ErrorMessage is null, $"The app would not say who has account {account}: {bound.ErrorMessage}");
         });
     }
 

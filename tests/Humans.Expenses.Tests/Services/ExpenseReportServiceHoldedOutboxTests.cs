@@ -92,14 +92,12 @@ public class ExpenseReportServiceHoldedOutboxTests
                 new Dictionary<Guid, UserInfo> { [SubmitterId] = MinimalUserInfo(submitter) }));
 
         // Contact enrichment is Finance's: ExpenseReportService delegates to
-        // EnsureCreditorContactAsync for the contact id, then resolves its supplier-account number.
+        // EnsureCreditorContactAsync for the contact id.
         _financeWrite = Substitute.For<IFinanceWrite>();
         _financeWrite.EnsureCreditorContactAsync(
-                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns("holded-contact-1");
-        _holdedService.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(Instant.FromUtc(2026, 1, 1, 0, 0), [new HoldedContactDto { Id = "holded-contact-1", SupplierAccountNum = 40000050 }]));
+        _financeWrite.SaveCreditorAccountNumAsync(SubmitterId, ExpenseReportBackgroundProcessor.OutboxJobName, Arg.Any<CancellationToken>()).Returns(40000050);
 
         _callerRoles.IsUserAdminAsync(FinanceAdminId, Arg.Any<CancellationToken>()).Returns(true);
         var expenseCaller = new ExpenseCaller(Caller, _callerRoles,
@@ -117,7 +115,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         // The same description, notes and booked total ExpenseReportBackgroundProcessor writes; a trimmed
         // line reports what it booked, an unlinked or declined line is absent, a legacy
         // report-level doc is not a line booking.
-        var report = MakeReport() with { Total = 30m, MaxAmount = 25m, HoldedContactId = "c-1" };
+        var report = MakeReport() with { Total = 30m, MaxAmount = 25m };
         report = report with
         {
             Lines =
@@ -134,7 +132,7 @@ public class ExpenseReportServiceHoldedOutboxTests
 
         bookings.Should().HaveCount(2);
         bookings[0].Should().Be(new ExpenseHoldedBooking(
-            report.Id, report.Lines[0].Id, SubmitterId, "c-1", "doc-a", "ER: Wood", $"Expense report {report.Id}", 20m));
+            report.Id, report.Lines[0].Id, SubmitterId, "doc-a", "ER: Wood", $"Expense report {report.Id}", 20m));
         bookings[1].HoldedDocId.Should().Be("doc-b");
         bookings[1].BookedAmount.Should().Be(5m);
     }
@@ -160,7 +158,7 @@ public class ExpenseReportServiceHoldedOutboxTests
     public async Task GetHoldedReconLinesAsync_Approved_OmitsSkippedOrDeclined()
     {
         // Cap 25 over 20 + 10 + 7: the second line is trimmed to 5, the third books nothing and gets no document.
-        var report = MakeReport() with { Total = 37m, MaxAmount = 25m, HoldedContactId = "c-1" };
+        var report = MakeReport() with { Total = 37m, MaxAmount = 25m };
         report = report with
         {
             Lines =
@@ -1118,11 +1116,10 @@ public class ExpenseReportServiceHoldedOutboxTests
             Arg.Any<string>(), report.Id, Arg.Any<string>(), Arg.Any<string>());
     }
 
-    public enum DetachedFailure { Creditor, ContactLink, PurchaseDocument, ProcessedMarker, MissingReport, SkippedTag, PurchaseDocumentBeforeNextEvent }
+    public enum DetachedFailure { Creditor, PurchaseDocument, ProcessedMarker, MissingReport, SkippedTag, PurchaseDocumentBeforeNextEvent }
 
     [HumansTheory]
     [InlineData(DetachedFailure.Creditor)]
-    [InlineData(DetachedFailure.ContactLink)]
     [InlineData(DetachedFailure.PurchaseDocument)]
     [InlineData(DetachedFailure.ProcessedMarker)]
     [InlineData(DetachedFailure.MissingReport)]
@@ -1147,11 +1144,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         }
         async Task<string> FailWithResultAsync() { await FailAsync(); return "unreachable"; }
         if (stage == DetachedFailure.Creditor)
-            _financeWrite.EnsureCreditorContactAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string?>(), Arg.Any<int?>(), Arg.Any<string>(), CancellationToken.None).Returns(_ => FailWithResultAsync());
-        else if (stage == DetachedFailure.ContactLink)
-            _repo.SetHoldedContactLinkAsync(report.Id, Arg.Any<string>(), Arg.Any<int?>(), Now, CancellationToken.None)
-                .Returns(_ => FailWithResultAsync());
+            _financeWrite.EnsureCreditorContactAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string>(), CancellationToken.None).Returns(_ => FailWithResultAsync());
         else if (stage is DetachedFailure.PurchaseDocument or DetachedFailure.PurchaseDocumentBeforeNextEvent)
             _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), CancellationToken.None)
                 .Returns(_ => FailAsync());
@@ -1540,28 +1533,6 @@ public class ExpenseReportServiceHoldedOutboxTests
 
         result.Succeeded.Should().BeFalse();
         _auditLog.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task CreateIncomingDoc_Retry_ReusesContact()
-    {
-        // Even when doc-create fails, the contact id must already be persisted, so the retry
-        // reuses it (update mode) instead of creating a DUPLICATE creditor contact.
-        var report = MakeReport();
-        var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
-
-        _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([outboxEvent]);
-        _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>())
-            .Returns(report);
-        _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<string>(new HoldedTransientException("timeout")));
-
-        await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
-
-        // Contact link persisted (with the upserted id, num still null) BEFORE the failed create.
-        await _repo.Received(1).SetHoldedContactLinkAsync(
-            report.Id, "holded-contact-1", null, Now, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

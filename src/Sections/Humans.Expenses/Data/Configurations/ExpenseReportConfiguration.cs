@@ -26,8 +26,11 @@ internal sealed class ExpenseReportConfiguration : IEntityTypeConfiguration<Expe
         b.Property(x => x.MaxAmount).HasColumnType("decimal(12,2)");
         b.Property(x => x.LastRejectionReason).HasMaxLength(1000);
         b.Property(x => x.HoldedDocId).HasMaxLength(64);
-        b.Property(x => x.HoldedContactId).HasMaxLength(64);
-        b.HasIndex(x => x.HoldedContactId);
+        // Retired: copies of the member's Holded link, which Finance holds. Nothing reads or writes them; dropping them is
+        // its own PR.
+        b.Property<string?>("HoldedContactId").HasMaxLength(64);
+        b.Property<int?>("HoldedSupplierAccountNum");
+        b.HasIndex("HoldedContactId");
 
         b.HasMany(x => x.Lines)
             .WithOne()
