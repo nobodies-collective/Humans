@@ -112,6 +112,7 @@ internal static class StripeLedgerRecon
         // Nearest first; ties to the earlier entry or line, so a reload pairs the same way.
         var credit = lines
             .Where(l => l.Credit == p.AmountEur && l.Debit == 0m && !claimedCredits.Contains(l)
+                        && !StatementLedger.IsClosing([l], l.Date.InZone(zone).Date)
                         && Gap(l.Date.InZone(zone).Date) <= PayoutMatchDays)
             .OrderBy(l => Gap(l.Date.InZone(zone).Date)).ThenBy(l => l.EntryNumber).ThenBy(l => l.Line)
             .FirstOrDefault();

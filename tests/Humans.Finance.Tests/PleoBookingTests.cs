@@ -199,11 +199,9 @@ public class PleoBookingTests
     }
 
     [HumansFact]
-    public async Task Book_AfterPosting_RereadsSupplierAccount()
+    public async Task Book_NothingNew_StillRereadsSupplierAccount()
     {
-        GivenEntries(Entry("old", -12.5m, day: 2));
-
-        await Booking().RunAsync(PleoRunKind.Book, null, null, CancellationToken.None);
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
 
         await _holded.Received(1).SyncAccountLedgerAsync(Supplier, CancellationToken.None);
     }

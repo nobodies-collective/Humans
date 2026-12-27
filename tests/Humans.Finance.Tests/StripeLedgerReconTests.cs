@@ -136,6 +136,16 @@ public class StripeLedgerReconTests
         account.Months[^1].RunningDifference.Should().Be(50m).And.Be(account.Difference);
     }
 
+    [HumansFact]
+    public void Build_ClosingEntry_IsNoPayoutCredit()
+    {
+        var activity = InDecember with { Payouts = [Payout("po_1", 150m, new LocalDate(2026, 1, 2))] };
+
+        var account = Build(YearEnd(reopened: 150m), activity, 0m).Single();
+
+        account.Payouts.Single().LedgerEntryNumber.Should().BeNull("nobody booked it");
+    }
+
     private static readonly StripeAccountActivity InDecember = new("acct_s", 0m, [Month(2025, 12, charges: 150m)], []);
 
     private static HoldedLedgerLineInfo[] YearEnd(decimal reopened) =>
