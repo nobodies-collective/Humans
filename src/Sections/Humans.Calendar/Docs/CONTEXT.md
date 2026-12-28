@@ -17,9 +17,11 @@ _Avoid_: series, parent event
 One day a **Repeating event** happens on (Tuesday the 5th).
 _Avoid_: occurrence, instance
 
-**Recurrence**:
-The pattern that sets the **Dates** of a **Repeating event** ("every Tuesday until June").
-_Avoid_: RRULE
+**Recurrence** (builders only):
+The pattern that sets the **Dates** of a **Repeating event**. A person reads it as a sentence: "Recurs every Tuesday".
+
+**RRULE** (builders only):
+How a **Recurrence** is stored and sent to iCal. No person ever sees or types one.
 
 **Delete**:
 Remove a whole **Calendar event**.
@@ -35,6 +37,13 @@ _Avoid_: owning team
 Anything shown on the **Community calendar** or in an **iCal feed**. A workgroup's meeting or a General Assembly is an item, never a **Calendar event**.
 _Avoid_: community item, contribution
 
+**Location**:
+The physical place where a **Calendar event** or meeting happens.
+
+**Meeting URL**:
+Where to join it online.
+_Avoid_: location URL, location link
+
 ## Views
 
 **Community calendar**:
@@ -44,10 +53,13 @@ The calendar everyone shares. The menu says "Calendar".
 The three views of the **Community calendar**: a month as a grid, the same month day by day, and what comes next from today.
 _Avoid_: Grid, Agenda
 
+**Team calendar**:
+The **Community calendar** showing one team's **Calendar events**.
+
 ## iCal feed
 
 **iCal feed**:
-One human's own **Items**, sent to the calendar app they already use. It holds no **Calendar events**.
+One human's **Items**, sent to the calendar app they already use: what is for everyone, such as General Assemblies, plus what is theirs, such as their shifts and their workgroups' meetings.
 _Avoid_: personal feed
 
 **Feed link**:
