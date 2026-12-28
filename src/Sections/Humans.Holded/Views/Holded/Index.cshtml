@@ -63,9 +63,9 @@
                 <div class="d-flex gap-3 align-items-baseline">
                     <form authorize-policy="@FinancePolicies.Manage" asp-action="RefreshUsage" method="post">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">refresh (one call)</button>
+                        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Refresh (one call)</button>
                     </form>
-                    <a asp-action="Calls" class="small">by month and endpoint</a>
+                    <a asp-action="Calls" class="small">By month and endpoint</a>
                 </div>
             </dd>
 

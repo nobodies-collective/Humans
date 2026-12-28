@@ -225,14 +225,14 @@ body.admin-shell.page-wide .admin-page {
 
 /* What has no width of its own gets one, so it neither stretches a page nor collapses in it:
    prose is capped at a reading width, wherever it stands, and a textarea is given that width. */
-body.admin-shell .admin-page :is(p, dd, .alert, .form-text, div.text-muted:not(.text-center), small.d-block),
+body.admin-shell .admin-page :is(p, dd, .alert, .form-text, div.text-muted:not(.text-center, .d-flex, .card-body), small.d-block),
 body.admin-shell .admin-page :is(td:not([colspan]), [data-table-empty] > td) {
     max-width: 40rem;
 }
 
 /* These fill their card but ask the page for no more than that. A percent min-width counts as nothing
    when the page measures its content, and wins over max-width once it is laid out. */
-body.admin-shell .admin-page :is(.card-footer.small:not(.d-flex), .list-group, pre) {
+body.admin-shell .admin-page :is(.card-footer.small:not(.d-flex), .card-body.text-muted, .list-group, pre) {
     max-width: 40rem;
     min-width: 100%;
 }
