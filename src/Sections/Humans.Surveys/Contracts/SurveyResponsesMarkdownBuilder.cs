@@ -45,7 +45,7 @@ public static class SurveyResponsesMarkdownBuilder
     }
 
     /// <summary>The question's column header, plus a comment column when it asks for a comment.</summary>
-    internal static IEnumerable<string> ColumnHeaders(SurveyExportQuestion question)
+    private static IEnumerable<string> ColumnHeaders(SurveyExportQuestion question)
         => question.CommentPrompt is null ? [question.Prompt] : [question.Prompt, $"{question.Prompt} (comment)"];
 
     /// <summary>The cells matching <see cref="ColumnHeaders"/>; blank when there is no answer.</summary>
@@ -56,7 +56,7 @@ public static class SurveyResponsesMarkdownBuilder
     }
 
     /// <summary>Choice values flattened <c>a|b</c>, free text verbatim, the rating integer, or JSON for Grid selections and ranked ballots.</summary>
-    internal static string CellValue(SurveyExportQuestion question, SurveyExportAnswer answer) => question.Type switch
+    private static string CellValue(SurveyExportQuestion question, SurveyExportAnswer answer) => question.Type switch
     {
         SurveyQuestionType.SingleChoice or SurveyQuestionType.MultiChoice =>
             string.Join('|', answer.SelectedValues),

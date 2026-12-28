@@ -16,8 +16,7 @@ namespace Humans.Governance.Tests.Services;
 
 /// <summary>
 /// The roster snapshot taken at <c>Open</c>: who ends up official vs. indicative, dedup
-/// across sources, exclusion of inactive accounts, and that it is never recomputed — see
-/// <c>Docs/features/assembly-votes.md</c>'s Implementation checklist.
+/// across sources, exclusion of inactive accounts, and that it is never recomputed.
 /// </summary>
 public sealed class AssemblyVoteRosterTests : IDisposable
 {
@@ -92,6 +91,26 @@ public sealed class AssemblyVoteRosterTests : IDisposable
             .AsNoTracking()
             .SingleAsync(r => r.VoteId == vote.Id);
         row.IsOfficial.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task OpenAsync_BoardMemberAlsoColaborador_GetsOneOfficialRow()
+    {
+        var vote = await _fx.AddVoteAsync(
+            status: AssemblyVoteStatus.Draft, indicativeAudience: IndicativeAudience.Colaboradores);
+        var person = Guid.NewGuid();
+        _fx.SystemRoles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([person]));
+        _fx.Applications.GetActiveApprovedTierUserIdsAsync(
+                MembershipTier.Colaborador, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([person]));
+        _fx.StubActiveUsers(person);
+
+        await _fx.AsAdmin(Guid.NewGuid()).OpenAsync(vote.Id);
+
+        var row = await _fx.Db.AssemblyVoteRosterEntries.AsNoTracking().SingleAsync(r => r.VoteId == vote.Id);
+        row.UserId.Should().Be(person);
+        row.IsOfficial.Should().BeTrue();
     }
 
     [HumansFact]

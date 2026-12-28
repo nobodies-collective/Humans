@@ -257,10 +257,10 @@ internal sealed class Service(
         var holdedBalanceRaw = account?.Balance ?? 0m;
 
         // Counterparties are the entry's other legs, on any account: only this account's entries are loaded.
-        var byEntry = (await repo.GetLedgerLinesByEntryNumbersAsync(
-                [.. lines.Select(l => l.EntryNumber).Distinct()], ct))
-            .GroupBy(l => l.EntryNumber)
-            .ToDictionary(g => g.Key, g => g.ToList());
+        var byEntry = (await repo.GetLedgerLinesByEntryIdsAsync(
+                [.. lines.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal)], ct))
+            .GroupBy(l => l.EntryId!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var accountsByNumber = accounts.ToDictionary(a => a.Number);
 
         return new HoldedAccountStatement(
@@ -272,14 +272,14 @@ internal sealed class Service(
 
     public async Task<HoldedEntry?> GetEntryViewAsync(int entryNumber, CancellationToken ct = default)
     {
-        var lines = await repo.GetLedgerLinesByEntryNumbersAsync([entryNumber], ct);
+        var lines = await repo.GetLedgerLinesByEntryNumberAsync(entryNumber, ct);
         if (lines.Count == 0)
             return null;
 
         var accountsByNumber = (await repo.GetAccountsAsync(ct)).ToDictionary(a => a.Number);
         return new HoldedEntry(
             entryNumber,
-            lines.Where(l => !string.IsNullOrEmpty(l.EntryId)).MinBy(l => l.Line)?.EntryId,
+            entryNumber == 0 ? null : lines.Where(l => !string.IsNullOrEmpty(l.EntryId)).MinBy(l => l.Line)?.EntryId,
             [.. lines.Select(l =>
             {
                 accountsByNumber.TryGetValue(l.AccountNum, out var account);
@@ -360,7 +360,7 @@ internal sealed class Service(
 
     private static HoldedStatementLine ToStatementLine(
         HoldedLedgerLine line, int accountNum,
-        IReadOnlyDictionary<int, List<HoldedLedgerLine>> byEntry,
+        IReadOnlyDictionary<string, List<HoldedLedgerLine>> byEntry,
         IReadOnlyDictionary<int, HoldedAccount> accountsByNumber) => new(
         line.EntryNumber, line.Line, line.Date, line.Type, line.Description,
         ToAssociationPov(accountNum, line.Debit - line.Credit),
@@ -368,13 +368,14 @@ internal sealed class Service(
 
     /// <summary>A debit line's counterparties are the entry's credit lines and vice versa: the API returns no contra
     /// account. Sides go by debit minus credit, because Holded posts a negative amount on its normal side (a negative
-    /// purchase is Dr 629 -x / Cr 400 -x). Null when the entry has no opposing leg (unbalanced or partly mirrored).</summary>
+    /// purchase is Dr 629 -x / Cr 400 -x). Null when the entry has no opposing leg (unbalanced or partly mirrored), or
+    /// its id has not been read yet.</summary>
     private static HoldedCounterparty? ResolveCounterparty(
         HoldedLedgerLine line,
-        IReadOnlyDictionary<int, List<HoldedLedgerLine>> byEntry,
+        IReadOnlyDictionary<string, List<HoldedLedgerLine>> byEntry,
         IReadOnlyDictionary<int, HoldedAccount> accountsByNumber)
     {
-        if (!byEntry.TryGetValue(line.EntryNumber, out var siblings))
+        if (line.EntryId is null || !byEntry.TryGetValue(line.EntryId, out var siblings))
             return null;
 
         var side = Math.Sign(line.Debit - line.Credit);

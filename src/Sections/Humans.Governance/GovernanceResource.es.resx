@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Gobernanza</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Solicitud de gobernanza</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Detalles de la solicitud</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Aún no ha solicitado</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Los asociados son los miembros con derecho a voto de Nobodies Collective. Como asociado, puede asistir a asambleas generales, votar en decisiones colectivas y participar en elecciones.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Esto es opcional. La mayoría de los humans no necesitan convertirse en asociados. Ya tiene acceso a los recursos una vez que haya completado su perfil y consentimientos.</value>
@@ -234,7 +228,7 @@
     <value>Volver a solicitudes</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Solicitudes de asociado</value>
+    <value>Solicitudes</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Revisar solicitud</value>
@@ -524,9 +518,6 @@
   </data>
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Todavía no hay votos</value>
-  </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Hora de cierre</value>
   </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Esta votación fue cancelada.</value>

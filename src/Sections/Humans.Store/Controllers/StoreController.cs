@@ -221,7 +221,8 @@ internal sealed class StoreController(
     }
 
     /// <summary>Books the invoiced order's money in Holded again: after "waiting for the feed", or after a stop a person
-    /// has looked at. FinanceAdmin-only control: plain strings.</summary>
+    /// has looked at. An order that stopped after posting is only checked against Holded, never posted to again.
+    /// FinanceAdmin-only control: plain strings.</summary>
     [HttpPost("Order/{id:guid}/BookInvoice")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BookInvoice(Guid id)

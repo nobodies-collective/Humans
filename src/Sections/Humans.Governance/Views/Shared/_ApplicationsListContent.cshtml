@@ -39,7 +39,7 @@ else
         </div>
         <div class="btn-group" role="group">
             <a asp-action="Admin" asp-route-status="@Model.StatusFilter" class="btn @(string.IsNullOrEmpty(Model.TierFilter) ? "btn-secondary" : "btn-outline-secondary") btn-sm">
-                All Tiers
+                All tiers
             </a>
             <a asp-action="Admin" asp-route-status="@Model.StatusFilter" asp-route-tier="Colaborador" class="btn @(Model.TierFilter == "Colaborador" ? "btn-secondary" : "btn-outline-secondary") btn-sm">
                 Colaborador

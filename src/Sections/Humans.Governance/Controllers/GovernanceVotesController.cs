@@ -310,8 +310,7 @@ internal sealed class GovernanceVotesController(
             key is null ? string.Empty
             : optionLabels.TryGetValue(key, out var label) ? label : key;
 
-        // Authored order, matching the results page: the authored order is the documented
-        // final elimination tie-break, so the columns follow it rather than the storage keys.
+        // Authored order, matching the results page.
         var optionKeys = results.Vote.Options.OrderBy(o => o.Order).Select(o => o.Key).ToList();
 
         return HumansCsv.WriteBytes(csv =>

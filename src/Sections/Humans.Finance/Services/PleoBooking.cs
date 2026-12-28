@@ -17,7 +17,7 @@ namespace Humans.Finance.Services;
 internal sealed record PleoSnapshot(
     IReadOnlyList<PleoEntryInfo> Entries,
     IReadOnlyList<HoldedLedgerLineInfo> PleoLines,
-    IReadOnlySet<int> SabadellEntries,
+    IReadOnlySet<string> SabadellEntries,
     IReadOnlyList<HoldedChartAccountInfo> Chart,
     IReadOnlyList<HoldedPurchaseDocInfo> Purchases,
     IReadOnlyList<HoldedLedgerLineInfo> ExpenseLines,
@@ -173,7 +173,7 @@ internal sealed partial class PleoBooking(
         foreach (var l in s.PleoLines)
         {
             if (PleoIdOf(l.Description) is { } id) namedOnPleo.Add(id);
-            else if (l.Debit > 0m && s.SabadellEntries.Contains(l.EntryNumber)) topUpLines.Add(l);
+            else if (l.Debit > 0m && s.SabadellEntries.Contains(l.EntryKey())) topUpLines.Add(l);
             else unattributed.Add(l);
         }
 
@@ -393,7 +393,7 @@ internal sealed partial class PleoBooking(
         var today = OrgDate(clock.GetCurrentInstant(), OrgZone);
         var entries = await pleo.GetSettledEntriesAsync(Inception, today, ct);
         var pleoLines = await holded.GetLedgerLinesAsync(PleoTreasury, ct);
-        var sabadell = (await holded.GetLedgerLinesAsync(SabadellTreasury, ct)).Select(l => l.EntryNumber).ToHashSet();
+        var sabadell = (await holded.GetLedgerLinesAsync(SabadellTreasury, ct)).Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
         var chart = await holded.GetChartAsync(ct);
         var purchases = (await holded.GetPurchaseDocumentsAsync(ct)).Docs
             .Where(d => d.DocNumber.StartsWith(NumberPrefix, StringComparison.Ordinal))

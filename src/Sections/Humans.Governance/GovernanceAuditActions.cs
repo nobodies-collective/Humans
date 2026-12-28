@@ -26,6 +26,7 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition AssemblyVoteStopped = new("AssemblyVoteStopped", AuditKept.Forever);
 
+    // No longer written: kept so older audit rows still show their action.
     public static readonly AuditActionDefinition AssemblyVoteExtended = new("AssemblyVoteExtended", AuditKept.Forever);
 
     // From the temporary seat change on the General Assembly admin page.

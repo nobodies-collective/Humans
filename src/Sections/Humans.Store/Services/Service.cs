@@ -608,11 +608,11 @@ internal sealed class Service(
             product => new BalanceCalculator.ProductPrice(
                 product.UnitPriceEur, product.VatRatePercent, product.DepositAmountEur));
 
-    public async Task<IReadOnlyDictionary<Guid, string>> LoadProductNamesAsync(
+    private async Task<IReadOnlyDictionary<Guid, string>> LoadProductNamesAsync(
         IReadOnlyCollection<Guid> productIds, CancellationToken ct) =>
         (await repo.GetProductsByIdsAsync(productIds, ct)).ToDictionary(p => p.Id, p => p.Name);
 
-    public async Task<OrderDto> MapOrderAsync(
+    private async Task<OrderDto> MapOrderAsync(
         Order o,
         IReadOnlyDictionary<Guid, string> productNames,
         IReadOnlyDictionary<Guid, BalanceCalculator.ProductPrice> currentPrices,
@@ -885,7 +885,7 @@ internal sealed class Service(
     }
 
     /// <summary>Every order of the year with its counterparty label and totals, selected and priced as the accounting reads are.</summary>
-    internal async Task<IReadOnlyList<(Order Order, string Label, BalanceCalculator.Result Totals)>> GetPricedOrdersAsync(
+    private async Task<IReadOnlyList<(Order Order, string Label, BalanceCalculator.Result Totals)>> GetPricedOrdersAsync(
         int year, CancellationToken ct)
     {
         var (orders, context) = await LoadYearOrdersForAccountingAsync(year, ct);
@@ -1422,7 +1422,7 @@ internal sealed class Service(
     /// a changed amount expires that session and opens a new attempt. Null when the superseded session had already been
     /// paid, so no replacement exists.
     /// </summary>
-    public async Task<string?> OpenCheckoutSessionAsync(
+    private async Task<string?> OpenCheckoutSessionAsync(
         Guid orderId, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
     {
         using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);

@@ -7,7 +7,7 @@ namespace Humans.Governance.Services;
 
 internal interface IGovernanceManagement : IApplicationService
 {
-    /// <summary>Newest first.</summary>
+    /// <summary>Unordered.</summary>
     Task<IReadOnlyList<UserApplicationSnapshot>> GetUserApplicationsAsync(
         Guid userId, CancellationToken ct = default);
 

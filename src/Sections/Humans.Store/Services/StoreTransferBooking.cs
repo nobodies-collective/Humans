@@ -105,7 +105,7 @@ internal sealed partial class StoreTransferBooking(
     internal sealed record BookedLine(BookedKey Key, int Account, decimal Amount, string Label);
 
     /// <summary>The key a transfer-account line names, or null for a line booked any other way.</summary>
-    internal static BookedKey? KeyOf(HoldedLedgerLineInfo line)
+    private static BookedKey? KeyOf(HoldedLedgerLineInfo line)
     {
         if (line.Description is not { } d || KeyPattern().Match(d) is not { Success: true } m) return null;
         return new BookedKey(

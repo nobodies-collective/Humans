@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Governance</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Governance-Antrag</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Antragsdetails</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Noch nicht beworben</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Asociados sind die formellen stimmberechtigten Mitglieder von Nobodies Collective. Als Asociado kannst du an Mitgliederversammlungen teilnehmen, über kollektive Entscheidungen abstimmen und an Wahlen teilnehmen.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Dies ist freiwillig. Die meisten humans müssen keine Asociados werden. Du hast bereits Zugang zu Ressourcen, sobald du dein Profil und deine Einwilligungen abgeschlossen hast.</value>
@@ -234,7 +228,7 @@
     <value>Zurück zu den Anträgen</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Asociado-Anträge</value>
+    <value>Anträge</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Antrag prüfen</value>
@@ -524,9 +518,6 @@
   </data>
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Noch keine Stimmen</value>
-  </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Schließzeit</value>
   </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Diese Abstimmung wurde abgebrochen.</value>

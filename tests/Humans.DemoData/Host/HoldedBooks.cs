@@ -65,9 +65,6 @@ internal sealed class HoldedBooks
     public Contact ContactOf(string id) => Contacts.Find(c => string.Equals(c.Id, id, StringComparison.Ordinal))
         ?? throw new InvalidOperationException($"The books have no contact {id}.");
 
-    public Bill BillOf(string id) => Bills.Find(b => string.Equals(b.Id, id, StringComparison.Ordinal))
-        ?? throw new InvalidOperationException($"The books have no bill {id}.");
-
     public Bill Draft(Contact from, LocalDate date, string text, string? number, IReadOnlyList<BillRow> rows, string? notes = null, string? tag = null)
     {
         var bill = new Bill(NewId(), number ?? string.Create(CultureInfo.InvariantCulture, $"C{date.Year % 100:00}{++LastBill:0000}"), from.Id, date, text, [.. rows])

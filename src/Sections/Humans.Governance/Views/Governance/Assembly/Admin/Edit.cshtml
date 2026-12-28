@@ -93,10 +93,9 @@
             <div authorize-policy="AdminOnly">
                 <form asp-controller="GovernanceVotesAdmin" asp-action="Cancel" asp-route-voteId="@item.VoteId" asp-route-assemblyId="@Model.AssemblyId" method="post" class="row g-2 align-items-end">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="VoteId" value="@item.VoteId" />
                     <div class="col">
                         <label for="cancel-reason-@item.VoteId" class="form-label small mb-0">Cancellation reason (required, kept on the record)</label>
-                        <textarea id="cancel-reason-@item.VoteId" name="Reason" class="form-control form-control-sm" rows="2" required></textarea>
+                        <textarea id="cancel-reason-@item.VoteId" name="Reason" class="form-control form-control-sm" rows="2" maxlength="4000" required></textarea>
                     </div>
                     <div class="col-auto">
                         <button type="submit" class="btn btn-outline-danger btn-sm"

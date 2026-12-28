@@ -37,7 +37,7 @@ internal sealed class BoardVotingDetailViewModel
     public Instant SubmittedAt { get; set; }
     public List<BoardVoteRow> Votes { get; set; } = [];
     public VoteChoice? CurrentUserVote { get; set; }
-    public bool CanFinalize { get; set; }
+    public ApplicationStatus Status { get; set; }
 }
 
 [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]

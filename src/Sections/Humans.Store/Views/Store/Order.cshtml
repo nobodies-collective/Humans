@@ -96,11 +96,11 @@
                               InvoiceBookingState.NeedsReview => "Finish in Holded by hand",
                               _ => "Not booked",
                           })" />
-            @if (bookingState is not (InvoiceBookingState.Booked or InvoiceBookingState.NeedsReview))
+            @if (bookingState != InvoiceBookingState.Booked)
             {
                 <form asp-action="BookInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate me-1"></i> Retry</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate me-1"></i> @(bookingState == InvoiceBookingState.NeedsReview ? "Check again" : "Retry")</button>
                 </form>
             }
             <form asp-action="ResendInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
@@ -188,17 +188,18 @@
         }
     </text>;
     var linesTable = TableModel.For(order.Lines)
-        .Column(Localizer["Store_ColProduct"].Value, l => l.ProductName)
-        .Column(Localizer["Store_ColQty"].Value, l => l.Qty, c => c.End());
+        .Css("table-cards-compact")
+        .Column(Localizer["Store_ColProduct"].Value, l => l.ProductName, c => c.Phone(PhonePriority.Primary))
+        .Column(Localizer["Store_ColQty"].Value, l => l.Qty, c => c.End().Css("with-label"));
     if (!isTeamOrder)
     {
         linesTable = linesTable
-            .Column(Localizer["Store_ColUnitPrice"].Value, l => l.EffectiveUnitPriceInclVat, c => c.Currency().End())
-            .Column(Localizer["Store_ColDeposit"].Value, l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End())
-            .Column(Localizer["Store_ColLineTotal"].Value, l => l.TotalEur, c => c.Currency().End());
+            .Column(Localizer["Store_ColUnitPrice"].Value + " (€)", l => l.EffectiveUnitPriceInclVat, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColDeposit"].Value + " (€)", l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColLineTotal"].Value + " (€)", l => l.TotalEur, c => c.Currency().End().Css("with-label"));
     }
     linesTable = linesTable
-        .Template(string.Empty, removeLineCell, c => c.NoSort().End())
+        .Template(string.Empty, removeLineCell, c => c.NoSort().End().Phone(isTeamOrder ? PhonePriority.Action : PhonePriority.Detail))
         .Empty(Localizer["Store_NoLines"].Value);
 }
 <div class="mb-2">
@@ -296,11 +297,12 @@ else
         </text>;
         var hasActions = canRefundInStripe || Model.CanDeletePayment;
         var paymentsTable = TableModel.For(order.Payments.OrderBy(p => p.ReceivedAt).ToList())
+            .Css("table-cards-compact")
             .Column(Localizer["Store_ColDate"].Value, p => p.ReceivedAt, c => c.DateTime())
-            .Template(Localizer["Store_ColMethod"].Value, methodCell)
-            .Template(Localizer["Store_ColStatus"].Value, statusCell)
-            .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code())
-            .Column(Localizer["Store_ColAmount"].Value, p => p.AmountEur, c => c.Currency().End())
+            .Template(Localizer["Store_ColMethod"].Value, methodCell, c => c.Phone(PhonePriority.Primary))
+            .Template(Localizer["Store_ColStatus"].Value, statusCell, c => c.Css("on-title-line"))
+            .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColAmount"].Value + " (€)", p => p.AmountEur, c => c.Currency().End().Css("with-label"))
             .RowCss(p => p.Status switch
             {
                 PaymentStatus.Pending => "table-warning",
@@ -309,7 +311,7 @@ else
             });
         if (hasActions)
         {
-            paymentsTable = paymentsTable.Template(string.Empty, actionsCell, c => c.NoSort().End().Css("text-nowrap"));
+            paymentsTable = paymentsTable.Template(string.Empty, actionsCell, c => c.NoSort().End().Css("text-nowrap").Phone(PhonePriority.Detail));
         }
         TableFooterCell[] FooterRow(string label, decimal amount, string css)
         {

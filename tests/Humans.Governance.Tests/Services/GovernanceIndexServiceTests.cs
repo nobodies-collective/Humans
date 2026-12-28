@@ -173,6 +173,18 @@ public sealed class GovernanceIndexServiceTests
         data.BoardMemberIds.Should().HaveCount(onBoard ? 2 : 1);
     }
 
+    [HumansTheory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task GetIndexData_OlderApplicationPending_BlocksApplying(bool pending, bool expected)
+    {
+        var userId = Guid.NewGuid();
+        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([Approved(null), Approved(null) with { Status = pending ? ApplicationStatus.Submitted : ApplicationStatus.Rejected }]);
+
+        (await CreateService(userId).GetIndexDataAsync()).CanApply.Should().Be(expected);
+    }
+
     private static UserApplicationSnapshot Approved(LocalDate? termExpiresAt) =>
         new(Guid.NewGuid(), ApplicationStatus.Approved, MembershipTier.Colaborador,
             Instant.FromUtc(2026, 3, 1, 12, 0), Instant.FromUtc(2026, 3, 8, 12, 0),

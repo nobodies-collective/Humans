@@ -9,4 +9,4 @@
 | **Estatutos** | The bylaws of Nobodies Collective, defining governance structure and membership tiers. |
 | **Board** | The governing body that votes on tier applications and manages the collective. |
 | **Application** | A formal request to move to a higher membership tier (Colaborador or Asociado). |
-| **Board Vote** | The Board's decision on a tier application — approve or reject. |
+| **Board Vote** | One Board member's position on a tier application. |

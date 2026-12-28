@@ -105,7 +105,7 @@ Booking runs right after issuing and again on Retry.
 3. Lines already reconciled and payments already on the invoice are skipped.
 4. Check that the invoice owes nothing, the camp's 430 account reads 0.00 and every feed line is reconciled.
 
-A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice.
+A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice. Once it is finished there, or if Holded was right all along, **Check again** repeats step 4 only. It posts nothing: when everything agrees the order becomes Booked and the invoice is sent, otherwise it stays as it is with the reason.
 
 ### Team transfers
 

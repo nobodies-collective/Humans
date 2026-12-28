@@ -282,6 +282,4 @@ internal static class StorePlans
 
     /// <summary>The bank kept a little of this transfer, and nobody noticed.</summary>
     public const string ShortTransfer = "barrio:casa-queerida";
-
-    public static ProductPlan ProductOf(string key) => Products.Single(p => string.Equals(p.Key, key, StringComparison.Ordinal));
 }

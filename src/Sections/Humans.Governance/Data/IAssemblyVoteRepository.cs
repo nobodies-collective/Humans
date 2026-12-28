@@ -7,8 +7,9 @@ namespace Humans.Governance.Data;
 /// <summary>
 /// <see cref="GetParticipationAsync"/> returns counts and timestamps only, so it is safe to
 /// serve during the embargo. Ballot content is reachable only through
-/// <see cref="GetBallotsAsync"/> and <see cref="GetBallotForRosterAsync"/>, and the service
-/// gates both. <see cref="UpsertBallotAsync"/> is the only writer of ballot content; the only
+/// <see cref="GetBallotsAsync"/>, <see cref="GetBallotForRosterAsync"/> and
+/// <see cref="GetVotingRecordForUserAsync"/> (the member's own export), and the service gates all
+/// three. <see cref="UpsertBallotAsync"/> is the only writer of ballot content; the only
 /// removals are <see cref="DeleteBallotHistoryAsync"/> at close and <see cref="ShredBallotsAsync"/>.
 /// </summary>
 internal interface IAssemblyVoteRepository : IRepository
@@ -16,10 +17,7 @@ internal interface IAssemblyVoteRepository : IRepository
     /// <summary>Loads a vote with its authored options. Null when it does not exist.</summary>
     Task<AssemblyVote?> GetByIdAsync(Guid voteId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Every vote with its options, newest first. The dataset is a handful of rows a year,
-    /// so the list page filters and orders in memory rather than in SQL.
-    /// </summary>
+    /// <summary>Every vote with its options, unordered.</summary>
     Task<IReadOnlyList<AssemblyVote>> GetAllAsync(CancellationToken ct = default);
 
     Task AddAsync(AssemblyVote vote, CancellationToken ct = default);
@@ -113,8 +111,9 @@ internal interface IAssemblyVoteRepository : IRepository
     Task<int> ShredBallotsAsync(Guid voteId, CancellationToken ct = default);
 
     /// <summary>
-    /// Every standing ballot for a vote. Ballot content — the service permits this only at
-    /// close, behind the audited peek, or for an audited Board/Admin read.
+    /// Every standing ballot for a vote, choices included. The service tallies them only at close or
+    /// behind the audited peek; turnout uses only which ballots exist, and the
+    /// shred count only whether each still has a choice.
     /// </summary>
     Task<IReadOnlyList<AssemblyBallot>> GetBallotsAsync(Guid voteId, CancellationToken ct = default);
 
@@ -125,10 +124,9 @@ internal interface IAssemblyVoteRepository : IRepository
     Task<AssemblyVoteParticipation> GetParticipationAsync(Guid voteId, CancellationToken ct = default);
 
     /// <summary>
-    /// Records that an Admin looked at the live tally. Called in the same unit of work as
-    /// the read it permits, under the vote row's lock: returns false without writing when the
-    /// vote is no longer Open, because the peek log records looking early and a closed vote
-    /// has nothing to look at early.
+    /// Records that an Admin is about to look at the live tally; call it before reading ballots.
+    /// False, writing nothing, when the vote no longer accepts ballots: the peek log records
+    /// looking early.
     /// </summary>
     Task<bool> AddPeekAsync(AssemblyVotePeek peek, CancellationToken ct = default);
 

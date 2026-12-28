@@ -71,7 +71,7 @@ Open `/Users/Admin`. Search by name or email, filter by `UserState` (`bare`, `ac
 - **Reject** a signup. The action is audited and the human is notified. See [Onboarding](Onboarding.md) for the separate app access and team sync steps.
 - **Suspend** or **Unsuspend**. Suspension requires a note; it revokes Google Workspace access on the next sync and ends current memberships. Unsuspension clears the flag and re-queues access.
 - **Delete on their behalf** (Admin only), for a person who asked by email. It starts the same request as their own Delete my account: the same grace period, they can still cancel, and the audit entry names you.
-- **Add role** or **End role** on the human’s detail page. Each assignment has a start date and an optional end date. Admin and UsersAdmin manage ordinary roles. Only Admin can grant or end Admin. Manage Board seats on `/Governance/Board`. Board alone can read the roster.
+- **Add role** or **End role** on the human’s detail page. Each assignment has a start date, and an end date once it ends. Admin and UsersAdmin manage ordinary roles. Only Admin can grant or end Admin. Manage Board seats on `/Governance/Board`. Board alone can read the roster.
 
 Suspend, unsuspend, reject, and role changes are for UsersAdmin and Admin; Board sees the page without those buttons. Every human-admin action writes an audit entry with your user as the actor.
 

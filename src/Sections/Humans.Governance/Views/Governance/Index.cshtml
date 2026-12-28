@@ -29,7 +29,7 @@
     <vc:access-matrix section="Governance" />
 </page-header>
 
-<div class="stats" style="--stats-cols: 3">
+<div class="stats" style="--stats-cols: 3; --stats-cols-phone: 2">
     @foreach (var (tile, body) in tiles)
     {
         <a asp-action="Body" asp-route-body="@body" class="text-reset text-decoration-none d-block">
@@ -169,23 +169,14 @@
                     {
                         <p class="small text-muted mb-2">@Localizer["Governance_UnderReviewMessage"]</p>
                     }
-                    else if (Model.ApplicationStatus == ApplicationStatus.Approved)
-                    {
-                        <p class="small text-success mb-2">
-                            @(Model.ApplicationTier == MembershipTier.Asociado
-                                ? Localizer["Governance_ApprovedMessageAsociado"]
-                                : Localizer["Governance_ApprovedMessageColaborador"])
-                        </p>
-                    }
                     else if (Model.ApplicationStatus == ApplicationStatus.Rejected)
                     {
                         <p class="small text-muted mb-2">@Localizer["Governance_RejectedMessage"]</p>
-                        @if (Model.CanApply)
-                        {
-                            <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-outline-primary mb-2">@Localizer["Governance_ApplyButton"]</a>
-                        }
                     }
-
+                    @if (Model.CanApply && !Model.IsApprovedColaborador)
+                    {
+                        <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-outline-primary mb-2">@Localizer["Governance_ApplyButton"]</a>
+                    }
                     }
 
                     @if (Model.IsApprovedColaborador && Model.CanApply)
@@ -210,7 +201,7 @@
             @if (Model.ApplicationStatus != ApplicationStatus.Approved)
             {
                 <details class="border-top">
-                    <summary class="card-body py-3 small d-flex align-items-center">
+                    <summary class="card-body py-3 small">
                         @Localizer["Governance_WhatIsAsociado"]
                     </summary>
                     <div class="card-body pt-0 small">

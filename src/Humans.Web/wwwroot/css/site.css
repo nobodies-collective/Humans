@@ -1570,6 +1570,11 @@ body.page-wide .main-content {
         justify-content: space-between;
     }
 
+    /* No header row here to name the value for a screen reader. */
+    .table-cards-compact > tbody > tr > td[data-phone="detail"][data-label]::before {
+        content: attr(data-label);
+    }
+
     .table-cards > tfoot > tr {
         display: flex;
         justify-content: space-between;

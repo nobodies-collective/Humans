@@ -72,18 +72,9 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
     public Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
         InsertAsync(application, ct);
 
-    public async Task UpdateAsync(MemberApplication application, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        ctx.Applications.Attach(application).State = EntityState.Modified;
-        await ctx.SaveChangesAsync(ct);
-    }
-
     public async Task FinalizeAsync(MemberApplication application, CancellationToken ct = default, MembershipTierRecord? tierGrant = null)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        // Existing history and votes stay unchanged; new history rows have no key
-        // yet, so Attach marks them Added alongside the modified application root.
         ctx.Applications.Attach(application).State = EntityState.Modified;
 
         // Load then RemoveRange so the deletes commit in the same SaveChangesAsync as the

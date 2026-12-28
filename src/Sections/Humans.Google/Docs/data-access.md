@@ -70,6 +70,13 @@ Camps' `CampRoleService`, Workgroups' `WorkgroupGoogleGroupSource` and Roles' `R
 `IGoogleSyncLogService`, `IGoogleRemovalNotificationService`,
 `IGoogleGroupSyncScheduler`. No direct DB access, no cache.
 
+### DriveInventoryService (Scoped)
+
+Reads Shared Drives through `IDriveInventoryClient`, matches direct grants against
+`IGoogleDriveAccessSource` claims, Workspace identities and verified user emails.
+`DriveInventoryRun` holds one [inventory](features/external-sharing.md) in RAM.
+Cron records the requested job. No inventory tables.
+
 ### GoogleDriveAccessSyncService (Scoped)
 
 `IGoogleResourceRepository` owns rejection reads, upserts and clears in `google_drive_sync_rejections`. The key is the Google item ID, independent of linked team-resource rows, so a source-only claim can also be paused.
