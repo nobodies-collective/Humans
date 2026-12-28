@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -243,6 +244,17 @@ public class PleoBookingTests
 
         await _holded.Received(1).SyncAccountLedgerAsync(Food, CancellationToken.None);
         await _holded.DidNotReceive().SyncAccountLedgerAsync(Geeks, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Book_ChartUnreadable_StillRereadsPostedAccounts()
+    {
+        GivenEntries(Entry("a", -10m));
+        _holded.SyncChartAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new HoldedTransientException("down"));
+
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Food, CancellationToken.None);
     }
 
     [HumansFact]

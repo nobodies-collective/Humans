@@ -480,13 +480,17 @@ internal sealed partial class PleoBooking(
             // Not only after a booking: pressing Book again repairs a re-read that failed or was skipped.
             if (kind == PleoRunKind.Book)
             {
+                var posted = lines.Select(l => l.Account).Where(IsExpenseAccount).Distinct().ToList();
+                foreach (var account in posted)
+                    await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+
                 if ((await holded.GetContactsAsync(CancellationToken.None)).Contacts
                         .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
                         ?.SupplierAccountNum is { } supplier)
                     await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
 
                 await holded.SyncChartAsync(CancellationToken.None);
-                foreach (var account in await ExpenseAccountsToRereadAsync(lines))
+                foreach (var account in (await DriftedExpenseAccountsAsync()).Except(posted))
                     await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
             }
         }
@@ -497,15 +501,15 @@ internal sealed partial class PleoBooking(
         return refused;
     }
 
-    /// <summary>The expense accounts this run posted to, plus any whose mirrored lines disagree with Holded's balance:
-    /// an earlier run's re-read that failed, or a half-done purchase created on another account than Pleo's today.</summary>
-    private async Task<IReadOnlyList<int>> ExpenseAccountsToRereadAsync(IReadOnlyList<PleoBookingLine> lines)
+    /// <summary>The expense accounts whose mirrored lines disagree with Holded's balance: an earlier run's re-read
+    /// failed, or a half-done purchase was created on another account than Pleo's today.</summary>
+    private async Task<IReadOnlyList<int>> DriftedExpenseAccountsAsync()
     {
         var mirrored = await holded.GetAccountBalancesAsync(CancellationToken.None);
-        var drifted = (await holded.GetChartAsync(CancellationToken.None))
-            .Where(a => !a.Archived && a.HoldedBalance != mirrored.GetValueOrDefault(a.Number))
-            .Select(a => a.Number);
-        return [.. lines.Select(l => l.Account).Concat(drifted).Where(IsExpenseAccount).Distinct()];
+        return [.. (await holded.GetChartAsync(CancellationToken.None))
+            .Where(a => IsExpenseAccount(a.Number) && !a.Archived
+                && a.HoldedBalance != mirrored.GetValueOrDefault(a.Number))
+            .Select(a => a.Number)];
     }
 
     private async Task<string?> BookRowsAsync(
