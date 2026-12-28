@@ -1,27 +1,22 @@
 using System.Globalization;
 using AwesomeAssertions;
+using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
-using Humans.Pleo.Contracts;
 using Humans.Store.Contracts;
 using NodaTime;
-using Xunit;
 
 namespace Humans.Finance.Tests;
 
 public class FinanceTodoTests
 {
-    private static readonly LocalDate Today = new(2026, 12, 20);
-    private static readonly PleoWalletBalance Wallet = new(0m, Instant.FromUtc(2026, 12, 20, 3, 0));
+    private const int Bank = 57200001;
+    private static readonly Instant Read = Instant.FromUtc(2026, 12, 20, 3, 0);
 
     private static AccountingCampInvoicingDto Camp(string name, decimal total, decimal balance, string? refusal = null,
         bool open = true) => new(Guid.NewGuid(), name, open ? OrderState.Open : OrderState.InvoiceIssued, total,
-        balance, refusal, Instant.FromUtc(2026, 6, 1, 0, 0));
-
-    private static PleoSpendRow Spend(string id, decimal amount, PleoSpendState state) =>
-        new(new PleoEntryInfo(id, "spend", null, Instant.FromUtc(2026, 6, 1, 0, 0), amount, "Shop " + id, null, null, false),
-            new LocalDate(2026, 6, 1), state, null, null);
+        balance, refusal, Instant.FromUtc(2026, 6, 1, 0, 0), 0m, 0m);
 
     private static SupplierDocVm Doc(string id, decimal total, decimal? pending) =>
         new(id, "F-" + id, "Supplier " + id, "c" + id, new LocalDate(2026, 3, 1), total, pending, true, false, null,
@@ -31,75 +26,88 @@ public class FinanceTodoTests
         new(num, "Legal Name " + num.ToString(CultureInfo.InvariantCulture), balance, Math.Max(0m, -balance),
             bound ? [new CreditorContactBinding(Guid.NewGuid(), "c", num, CreditorContactSource.Manual)] : []);
 
+    private static ExpenseReconReport NoRecon(string? unavailable = null) =>
+        new(null, null, unavailable, [], [], [], [], new ExpenseReconTotals(0, 0, 0, 0, 0, 0m, 0, 0));
+
     private static FinanceTodoSources Sources(
-        PleoWalletBalance? wallet, string? creditorsUnavailable = null,
-        IReadOnlyList<ManualTodoItemVm>? manual = null) =>
-        new(new FinanceLedgerCardsVm([], [], [], 0m, []),
-            new PleoReconcileVm(wallet, 0m, Instant.FromUtc(2026, 12, 20, 3, 0), null,
-                new PleoLedgerView([], [], [], [], [], [], [], new HashSet<string>(StringComparer.Ordinal)), [], null),
-            new SupplierReconVm(2026, Instant.FromUtc(2026, 12, 20, 3, 0), Instant.FromUtc(2026, 12, 20, 3, 0), null, null,
-                [], [], [], []),
-            [], creditorsUnavailable, [], manual ?? [], []);
+        FinanceCashTable? cash = null, string? creditorsUnavailable = null, IReadOnlyList<SupplierDocVm>? docs = null,
+        IReadOnlyList<AccountingCampInvoicingDto>? camps = null, string? reconUnavailable = null,
+        Instant? docsReadAt = null, bool docsUnread = false) =>
+        new(cash ?? new FinanceCashTable([]), new FinanceLedgerCardsVm([], [], [], 0m, []), [], creditorsUnavailable,
+            NoRecon(reconUnavailable),
+            new SupplierReconVm(2026, docsUnread ? null : docsReadAt ?? Read, Read, null, null, [], [], [], docs ?? []),
+            [], [], [], camps ?? []);
 
     [HumansFact]
-    public void CampRows_Balance_PicksKind()
+    public void Kinds_EachLandsInOneSection() =>
+        Enum.GetValues<FinanceTodoKind>().GroupBy(k => k.Section())
+            .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<FinanceTodoSection, int>
+            {
+                [FinanceTodoSection.Fix] = 7,
+                [FinanceTodoSection.Book] = 6,
+                [FinanceTodoSection.Pay] = 4,
+                [FinanceTodoSection.Tidy] = 2,
+                [FinanceTodoSection.ComingUp] = 5,
+            });
+
+    [HumansFact]
+    public void Build_BookRows_AddUpToTheCashTable()
+    {
+        var cash = FinanceCash.Build(new FinanceCashSources(
+            new FinanceLedgerCardsVm(
+                [new FinanceAccountLineVm(Bank, "Bank", 1000m)],
+                [new FinanceAccountLineVm(44100003, "Stripe", 0m, new FinanceAccountSourceVm(70m, "/x"))], [], 0m, []),
+            Bank,
+            new FinanceBankSources(
+                [new SupplierBankLine("b", new LocalDate(2026, 11, 1), -30m, "Shop", "pending",
+                    SupplierBankLineKind.Outgoing, [Doc("1", 30m, 30m)])],
+                [], [], new Dictionary<string, Guid>(StringComparer.Ordinal)),
+            [], [], new Dictionary<int, decimal> { [44100003] = 5m }, 44100003, [(Guid.NewGuid(), 75m)]));
+
+        var (rows, _) = FinanceTodo.Build(Sources(cash));
+
+        rows.Where(r => r.Section == FinanceTodoSection.Book).Select(r => (r.Kind, r.Amount)).Should().Equal(
+            (FinanceTodoKind.CampPayments, 75m), (FinanceTodoKind.SupplierBillsPaid, -30m),
+            (FinanceTodoKind.StripeReserve, -5m));
+        rows.Where(r => r.Section == FinanceTodoSection.Book).Sum(r => r.Amount).Should().Be(cash.StillToBook);
+    }
+
+    [HumansFact]
+    public void BillRows_PaidAtBank_IsNotPaidAgain()
+    {
+        var cash = new FinanceCashTable([new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, -100m, 0m, -100m,
+            [new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1")])]);
+
+        var row = FinanceTodo.BillRows([Doc("1", 100m, 100m), Doc("2", 50m, 20m), Doc("3", 40m, 0m)], cash)
+            .Should().ContainSingle().Subject;
+
+        row.Amount.Should().Be(-20m);
+        row.Details.Should().ContainSingle().Which.Amount.Should().Be(-20m);
+    }
+
+    [HumansFact]
+    public void CampRows_Balance_PicksSection()
     {
         var rows = FinanceTodo.CampRows([
             Camp("Ready", 100m, 0m),
             Camp("Refused", 90m, 0m, "No tax id"),
             Camp("Owes", 80m, 30m),
             Camp("Refund", 70m, -20m),
-            Camp("Closed", 60m, 0m, open: false),
-        ], DateTimeZone.Utc).ToList();
-
-        rows.Select(r => (r.Item, r.Kind, r.Amount, r.Note)).Should().Equal(
-            ("Ready", FinanceTodoKind.CampsReadyToInvoice, 100m, null),
-            ("Refused", FinanceTodoKind.CampsNotReady, 90m, "No tax id"),
-            ("Owes", FinanceTodoKind.CampsOweUs, 30m, null),
-            ("Refund", FinanceTodoKind.CampRefunds, 20m, null));
-    }
-
-    [HumansFact]
-    public void PleoRows_Unbooked_ShowsSpendPositive()
-    {
-        var rows = FinanceTodo.PleoRows([
-            Spend("a", -50m, PleoSpendState.Ready),
-            Spend("b", 10m, PleoSpendState.NotMapped),
-            Spend("c", -99m, PleoSpendState.Booked),
+            Camp("Closed", 60m, -5m, open: false),
         ]).ToList();
 
-        rows.Select(r => (r.Item, r.Amount, r.Note)).Should().Equal(
-            ("Shop a", 50m, "Ready to book"), ("Shop b", -10m, "Category not mapped"));
+        rows.Select(r => (r.Kind, r.Section, r.Amount)).Should().BeEquivalentTo(
+        [
+            (FinanceTodoKind.CampRefunds, FinanceTodoSection.Pay, (decimal?)-20m),
+            (FinanceTodoKind.CampsNotReady, FinanceTodoSection.Tidy, null),
+            (FinanceTodoKind.CampsOweUs, FinanceTodoSection.ComingUp, 30m),
+        ]);
     }
 
     [HumansFact]
-    public void BillRows_UnlinkedBankLine_NamesTheLine()
-    {
-        var unpaid = Doc("1", 100m, 100m);
-        var line = new SupplierBankLine("m1", new LocalDate(2026, 11, 27), -100m, "Transfer", "pending",
-            SupplierBankLineKind.Outgoing, [unpaid]);
-
-        var rows = FinanceTodo.BillRows([unpaid, Doc("2", 50m, 20m), Doc("3", 40m, 0m)], [line]).ToList();
-
-        rows.Select(r => r.Amount).Should().Equal(100m, 20m);
-        rows[0].Note.Should().StartWith("Matches bank line").And.EndWith("not linked");
-        rows[1].Note.Should().BeNull();
-    }
-
-    [HumansFact]
-    public void BankLineRows_Kind_PicksFixPage()
-    {
-        var rows = FinanceTodo.BankLineRows([
-            new SupplierBankLine("s", Today, -40m, "SEPA", "p", SupplierBankLineKind.SepaPayout, []),
-            new SupplierBankLine("t", Today, -30m, "Pleo", "p", SupplierBankLineKind.PleoTopUp, []),
-            new SupplierBankLine("o", Today, -20m, "Shop", "p", SupplierBankLineKind.Outgoing, []),
-            new SupplierBankLine("i", Today, 10m, null, "p", SupplierBankLineKind.Incoming, []),
-        ], "/recon").ToList();
-
-        rows.Select(r => (r.FixIn, r.Amount, r.Note)).Should().Equal(
-            ("SEPA payouts", -40m, null), ("Pleo reconcile", -30m, null),
-            ("Supplier recon", -20m, "No record in Humans"), ("Supplier recon", 10m, "No record in Humans"));
-    }
+    public void CampRows_BookingNeedsReview_IsFix() =>
+        FinanceTodo.CampRows([Camp("Half booked", 100m, 0m, open: false) with { UnbookedCardEur = null }])
+            .Should().ContainSingle().Which.Kind.Should().Be(FinanceTodoKind.BookingNeedsReview);
 
     [HumansFact]
     public void CreditorRows_Sign_SplitsOwedFromOwing()
@@ -109,93 +117,59 @@ public class FinanceTodoTests
             Creditor(40000002, -25m, bound: false),
             Creditor(40000003, -15m, bound: true),
             Creditor(40000004, 5m, bound: true),
-        ]).ToList();
+        ], NoRecon()).ToList();
 
         rows.Select(r => (r.Kind, r.Amount, r.Member is not null)).Should().Equal(
             (FinanceTodoKind.SuppliersInDebit, 25m, false),
-            (FinanceTodoKind.MembersWeOwe, 15m, true),
-            (FinanceTodoKind.MembersOweUs, 5m, true));
-        rows.Where(r => r.Member is not null).Should().OnlyContain(r => !r.Item.Contains("Legal Name"));
+            (FinanceTodoKind.MembersOweUs, 5m, true),
+            (FinanceTodoKind.MembersWeOwe, -15m, false));
+        rows.Where(r => r.Member is not null).Should().OnlyContain(r => !r.Name.Contains("Legal Name"));
     }
 
     [HumansFact]
-    public void Groups_ManyRows_ShowsTopTenPlusRest()
+    public void QueueRows_Status_SplitsPayFromComingUp()
     {
-        var rows = Enumerable.Range(1, 12)
-            .Select(i => new FinanceTodoRow(FinanceTodoKind.BankLines, "l" + i.ToString(CultureInfo.InvariantCulture), null, null, null, i % 2 == 0 ? -i : i, "x"))
-            .Append(new FinanceTodoRow(FinanceTodoKind.UnpaidBills, "b", null, null, null, 1000m, "x"))
-            .ToList();
-
-        var groups = FinanceTodo.Groups(rows,
-            [FinanceTodoKind.MembersOweUs, FinanceTodoKind.BankLines, FinanceTodoKind.UnpaidBills], 2026);
-
-        groups.Select(g => g.Kind).Should().Equal(
-            FinanceTodoKind.UnpaidBills, FinanceTodoKind.BankLines, FinanceTodoKind.MembersOweUs);
-        var bank = groups[1];
-        bank.Rows.Should().HaveCount(10).And.OnlyContain(r => Math.Abs(r.Amount) >= 3m);
-        (bank.More, bank.MoreAmount).Should().Be((2, 1m - 2m));
-        groups[2].Count.Should().Be(0);
-    }
-
-    [HumansFact]
-    public void Build_UnreadSource_IsNotDone()
-    {
-        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: null, creditorsUnavailable: "not read"));
-
-        vm.Groups.Select(g => g.Kind).Should().NotContain([FinanceTodoKind.PleoEntries, FinanceTodoKind.MembersOweUs]);
-        vm.NotShown.Should().HaveCount(2);
-        vm.AllDone.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public void Build_EverySourceEmpty_IsAllDone()
-    {
-        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: Wallet));
-
-        vm.Groups.Should().HaveCount(10).And.OnlyContain(g => g.Count == 0);
-        vm.Lines.Should().HaveCount(10).And.OnlyContain(l => l.Row == null);
-        vm.AllDone.Should().BeTrue();
-    }
-
-    [HumansFact]
-    public void Build_OpenManualItem_IsNotAllDone()
-    {
-        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: Wallet,
-            manual: [new ManualTodoItemVm(Guid.NewGuid(), "Ice bill", 20m, Instant.FromUtc(2026, 12, 8, 9, 0))]));
-
-        vm.OpenCount.Should().Be(1);
-        vm.AllDone.Should().BeFalse();
-        vm.AgeDays(vm.ManualItems[0]).Should().Be(12);
-    }
-
-    [HumansTheory]
-    [InlineData(2026, 3)]
-    [InlineData(2025, 2)]
-    public void Chart_CurrentYear_EndsOnLiveValue(int year, int points)
-    {
-        var stored = new[]
+        static ExpenseReportDto Report(ExpenseReportStatus status, decimal total) => new()
         {
-            new DailyAccountDifferenceVm(Today, 50m),
-            new DailyAccountDifferenceVm(Today.PlusDays(-9), 90m),
-            new DailyAccountDifferenceVm(Today.PlusDays(-1), 70m),
-        }.Where(d => year == Today.Year || d.Date != Today);
+            Id = Guid.NewGuid(),
+            SubmitterUserId = Guid.NewGuid(),
+            HoldedAccountNumber = 0,
+            BudgetCategoryId = null,
+            BudgetYearId = null,
+            Status = status,
+            PayeeName = "n",
+            PayeeIban = "i",
+            Total = total,
+            CreatedAt = Read,
+            UpdatedAt = Read,
+            Lines = [],
+        };
 
-        var chart = FinanceTodo.Chart(stored, year, Today, live: 40m);
+        var rows = FinanceTodo.QueueRows(
+            [Report(ExpenseReportStatus.CoordinatorEndorsed, 12m), Report(ExpenseReportStatus.Submitted, 7m)]);
 
-        chart.Should().HaveCount(points).And.BeInAscendingOrder(d => d.Date);
-        if (year == Today.Year) chart[^1].Should().Be(new DailyAccountDifferenceVm(Today, 40m));
+        rows.Select(r => (r.Section, r.Amount)).Should().Equal(
+            (FinanceTodoSection.Pay, -12m), (FinanceTodoSection.ComingUp, -7m));
     }
 
     [HumansFact]
-    public void Difference_NoKnownSource_IsNull()
+    public void DoubledBills_OtherYears_AreListed() =>
+        FinanceTodo.DoubledBills(
+            [
+                Doc("1", 121m, 0m) with { ContactId = "w", Date = new LocalDate(2023, 9, 1) },
+                Doc("2", 121m, 0m) with { ContactId = "w", Date = new LocalDate(2023, 9, 4) },
+            ])
+            .Should().ContainSingle().Which.Amount.Should().Be(-121m);
+
+    [HumansFact]
+    public void Build_UnreadSources_AreNamed()
     {
-        FinanceTodo.Difference(null).Should().BeNull();
-        FinanceTodo.Difference(new FinanceLedgerCardsVm([new FinanceAccountLineVm(57200001, "Bank", 10m)], [], [], 0m, []))
-            .Should().BeNull();
-        FinanceTodo.Difference(new FinanceLedgerCardsVm([
-            new FinanceAccountLineVm(57200003, "Pleo", 100m, new FinanceAccountSourceVm(90m, "/Finance/Pleo")),
-            new FinanceAccountLineVm(57200001, "Bank", 10m),
-        ], [new FinanceAccountLineVm(44100001, "Stripe", 5m, new FinanceAccountSourceVm(8m, "/Finance/StripeRecon"))], [], 0m, []))
-            .Should().Be(13m);
+        var cash = new FinanceCashTable([new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, null, null, null, [],
+            "no feed")]);
+
+        var (rows, notShown) = FinanceTodo.Build(Sources(cash, "not read", reconUnavailable: "never synced", docsUnread: true));
+
+        notShown.Should().HaveCount(4).And.Contain("Bank: no feed.");
+        rows.Should().BeEmpty();
     }
 }

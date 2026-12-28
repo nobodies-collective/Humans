@@ -89,7 +89,7 @@ None.
 
 | Public interface | For |
 |---|---|
-| `IStoreAccountingRead` | The accounting export (Backdoor) and camp invoicing on the to-do page (Finance) |
+| `IStoreAccountingRead` | The accounting export (Backdoor); camp invoicing and unbooked camp money on Finance's overview and to-do pages |
 
 What the code does on purpose, and a change could easily break:
 

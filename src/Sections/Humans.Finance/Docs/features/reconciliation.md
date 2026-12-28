@@ -9,18 +9,25 @@
 
 The treasurer needs to see whether Holded, the bank, Stripe and Pleo agree, and what to do when they don't. These pages compare local copies of each; opening one never calls an outside service. The rules on money are in [Finance.md](../Finance.md#invariants).
 
+Both pages show the association's view: plus is money in, minus is money out.
+
 ## Overview
 
-- **Cash on hand** shows each bank and Stripe account's balance in Holded beside the balance its own source reports. A source that cannot be read shows as unknown, never as zero.
-- **Net position** is cash plus what others owe us, less what we owe. It is unknown while creditor accounts cannot be read.
+- **The cash table** has one row per cash account: Holded says + still to book + unexplained = really there.
+  - *Bank*: really there is Holded's ledger plus every unreconciled feed line, of any date, whose money the ledger does not hold.
+  - *Pleo*: the wallet. *Stripe*: available plus pending. A cash box, a savings account or a 441 account with no Stripe account linked has nothing to compare with and counts at Holded's figure.
+- **Still to book** is money Humans can name: payouts the bank has paid, card entries and top-ups, a bank line that matches exactly one unpaid bill, camp payments Store has not booked, and the reserve Stripe holds. A bank line counts once: payout, top-up, bill, camp transfer, in that order.
+- **Unexplained** is the rest. A source that cannot be read shows "could not be read", and so does every total resting on it, never zero.
+- **Store's Stripe row** is the ledger account linked to the Stripe mirror account named `Store`. An invoice booking that needs review leaves that row's split unknown and is listed under Fix.
+- **Position** is cash really there, plus what others owe us, less what we owe. What the bank has paid and Holded does not hold is taken off what we owe.
 - **Budget against actuals** uses purchase documents. **Runway** starts from paid ticket revenue and subtracts planned spending, ignoring other income.
-- **Tax calendar** shows Modelo 303 and 111 for the quarter to be filed next.
 
-## To do before the year closes
+## To do
 
-- Every open item links to the page that settles it. A kind that cannot be read is listed as not shown, never as done.
-- Finance admins can add their own items. An open one keeps the year from showing as complete.
-- The chart shows the total difference between Holded and the sources, stored once a day.
+- One list in the order to work in: **Fix** (two records disagree), **Book** (the money has moved), **Pay**, **Tidy**, **Coming up** (including the next Modelo 303 and 111). Camps are read for this year and last.
+- Book's total is Overview's still to book. Amounts are never added across sections.
+- A source that cannot be read is named above the list, never shown as done.
+- Finance admins can add their own items.
 
 ## Cash forecast
 

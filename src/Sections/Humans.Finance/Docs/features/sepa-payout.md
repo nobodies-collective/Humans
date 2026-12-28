@@ -32,7 +32,7 @@ As a treasurer, I use **Process** when Sabadell debits a whole file as one line.
 
 As a treasurer, I inspect the booking outcome and audit trail after a Holded failure, then retry an eligible unfinished booking. The page distinguishes partial booking from a completed booking still awaiting reconciliation. When references cannot be confirmed, a journal remainder needs matching, or the transfer is too old for automatic matching, I finish the work in Holded as directed.
 
-The scheduled sweep handles eligible text matches and reconciliation rechecks; amount-only approvals and whole-file processing remain deliberate human actions.
+The scheduled sweep handles eligible text matches and reconciliation rechecks; amount-only approvals and whole-file processing remain deliberate human actions. Once a night it also re-reads older lines still open in the mirror, so a line settled in Holded leaves [Overview](reconciliation.md).
 
 ### Withdraw a bank-cancelled transfer
 

@@ -2,8 +2,7 @@ using NodaTime;
 
 namespace Humans.Finance.Domain;
 
-/// <summary>One day's total of the cash accounts' differences between Holded and their source, for the chart on
-/// <c>/Finance/ToDo</c>. One row per org-zone day; recording the same day again overwrites it.</summary>
+/// <summary>Retired: nothing reads or writes it. Mapped until a separate change drops its table.</summary>
 internal sealed class DailyAccountDifference
 {
     public LocalDate Date { get; init; }

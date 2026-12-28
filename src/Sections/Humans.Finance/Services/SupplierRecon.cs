@@ -47,8 +47,9 @@ internal static partial class SupplierRecon
                 IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))];
 
     /// <summary>Same total, related supplier, and dated within <see cref="DuplicateWindowDays"/> unless one is a quote.
-    /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>.</summary>
-    internal static List<SupplierDuplicateGroup> Duplicates(IReadOnlyList<SupplierDocVm> docs, int year)
+    /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>, or
+    /// always when that is null.</summary>
+    internal static List<SupplierDuplicateGroup> Duplicates(IReadOnlyList<SupplierDocVm> docs, int? year)
     {
         var groups = new List<SupplierDuplicateGroup>();
         foreach (var sameAmount in docs.Where(d => d.Total != 0m).GroupBy(d => d.Total))
@@ -64,7 +65,7 @@ internal static partial class SupplierRecon
             groups.AddRange(Enumerable.Range(0, list.Count).GroupBy(Root)
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Select(i => list[i]).ToList())
-                .Where(g => g.Exists(d => d.Date.Year == year))
+                .Where(g => year is null || g.Exists(d => d.Date.Year == year))
                 .Select(g => new SupplierDuplicateGroup(sameAmount.Key, g)));
         }
         return groups;

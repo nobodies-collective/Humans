@@ -134,13 +134,8 @@ No user id: who added or ticked an item is in the audit log (`FinanceManualTodoI
 
 ## DailyAccountDifference
 
-**Table:** `finance_daily_account_differences`. One row per org-zone day for the chart on `/Finance/ToDo`.
-
-| Property | Type | Purpose |
-|----------|------|---------|
-| Date | LocalDate | PK. Recording the same day again overwrites the row. |
-| Difference | decimal (12,2) | Sum over the Cash on hand accounts whose source balance is known of the unsigned difference between the source and Holded. |
-| RecordedAt | Instant | When the row was last written. |
+**Table:** `finance_daily_account_differences`. Retired: nothing reads or writes it. The mapping stays until the
+table is dropped in its own change.
 
 ## PaymentDetails
 

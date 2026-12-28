@@ -1153,6 +1153,23 @@ public class SepaBankBookingTests
         await AssertNothingPostedAsync();
     }
 
+    [HumansFact]
+    public async Task Sweep_OldOpenLine_IsReadAgainAtNight()
+    {
+        SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId, reconciledAt: FixedNow));
+        _clock.Reset(Instant.FromUtc(2026, 5, 2, 1, 17));
+        var floor = new LocalDate(2026, 5, 2).PlusDays(-90 - IFinanceAdminService.DefaultSepaMatchToleranceDays);
+        var opened = new LocalDate(2025, 11, 3);
+        _holded.GetBankMovementsAsync("treasury-1", new LocalDate(2000, 1, 1), floor.PlusDays(-1), Arg.Any<CancellationToken>())
+            .Returns(new HoldedBankMovementMirror(FixedNow, [Movement(date: opened)]));
+
+        await MakeService().RunSepaBookingSweepAsync();
+
+        await _holded.Received(1).SyncBankMovementsAsync(
+            "treasury-1", opened, floor.PlusDays(-1), Arg.Any<IReadOnlySet<string>?>(), Arg.Any<CancellationToken>());
+        await AssertNothingPostedAsync();
+    }
+
     /// <summary>A feed where <paramref name="stuckIds"/> are pending outgoing lines with no readable
     /// date: the client fails closed on the first one unless it was told to skip it.</summary>
     private void SeedStuckFeed(params string[] stuckIds) =>
