@@ -43,10 +43,10 @@ internal sealed class HoldedController(
     public async Task<IActionResult> Purchases()
     {
         var mirror = await holded.GetPurchaseDocumentsAsync();
-        return View(mirror with
-        {
-            Docs = [.. mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal)],
-        });
+        return View(new HoldedPurchasesPage(
+            mirror.LastSyncAt,
+            [.. mirror.Docs.OrderByDescending(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal)],
+            await admin.GetAccountsByIdAsync()));
     }
 
     [HttpGet("Calls")]

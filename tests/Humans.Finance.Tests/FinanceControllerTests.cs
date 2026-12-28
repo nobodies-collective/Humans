@@ -910,7 +910,7 @@ public class FinanceControllerTests
     {
         var unmatched = new List<SepaBankMovementVm>
         {
-            new(new LocalDate(2026, 9, 18), 50.00m, "unrecognised text", null, "its text names no creditor account"),
+            new(new LocalDate(2026, 9, 18), 50.00m, "unrecognised text", null, false, "its text names no creditor account"),
         };
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns((new List<SepaPayoutTransferRow>(), null,
@@ -1211,7 +1211,7 @@ public class FinanceControllerTests
         var html = await RenderAsync("ExpenseRecon", report);
 
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice())
-            .And.Contain("#4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
+            .And.Contain("Entry 4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
             .And.NotContain(name);
         html.Should().Contain(HtmlEncoder.Default.Encode(new ResourceManager(typeof(SharedResource))
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)!), Exactly.Twice());

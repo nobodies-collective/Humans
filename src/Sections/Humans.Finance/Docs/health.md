@@ -52,9 +52,10 @@ byte-for-byte as the record of what was sent. A transfer the bank cancelled befo
 withdrawn, and the member told.
 
 **Settling it in the books.** When the bank line that paid a transfer appears on the bank feed, the
-transfer is booked into Holded against it by a treasurer's click, paying the member's open invoices oldest first and posting whatever they do not cover as one journal
-entry against the bank, then telling Holded the line and the postings are the same money. Humans
-matches the lines; it never books one by itself. Booking happens at most once per transfer and is resumable when Holded refuses
+transfer is booked into Holded against it by a treasurer's click, paying the member's open invoices
+oldest first and posting whatever they do not cover as one journal entry against the bank, then
+telling Holded the line and the postings are the same money. Humans matches the lines; it never books
+one by itself. Booking happens at most once per transfer and is resumable when Holded refuses
 part-way.
 
 **The member's IBAN.** Finance holds the IBAN a member gives for reimbursement. Expenses reads and

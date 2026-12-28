@@ -1470,6 +1470,7 @@ internal sealed class Service(
                 + ex.Message);
         }
 
+        var balances = await holded.GetAccountBalancesAsync(ct);
         var unmatched = new List<SepaBankMovementVm>();
         var candidateByTransfer = new Dictionary<Guid, (HoldedBankMovementDto Line, bool ByText)>();
         var considered = movements
@@ -1542,7 +1543,7 @@ internal sealed class Service(
                 continue;
 
             unmatched.Add(new SepaBankMovementVm(
-                m.Date, m.Amount, m.Description, account,
+                m.Date, m.Amount, m.Description, account, account is { } number && balances.ContainsKey(number),
                 ExplainUnmatchedLine(m, account, matches, files.Count, live, tolerance)));
         }
 

@@ -27,12 +27,12 @@ internal static class StripeLedgerRecon
         IReadOnlyDictionary<int, string> links,
         IReadOnlyDictionary<int, decimal> balances,
         IReadOnlyDictionary<int, IReadOnlyList<HoldedLedgerLineInfo>> ledger,
-        IReadOnlyList<StripeAccountBalance> stripeBalances,
+        IReadOnlyList<StripeAccount> stripeAccounts,
         IReadOnlyList<StripeAccountActivity> activity,
         IReadOnlyList<HoldedBankMovementDto>? feed,
         DateTimeZone zone)
     {
-        var balanceById = stripeBalances.ToDictionary(b => b.AccountId, StringComparer.Ordinal);
+        var accountById = stripeAccounts.ToDictionary(a => a.Id, StringComparer.Ordinal);
         var activityById = activity.ToDictionary(a => a.AccountId, StringComparer.Ordinal);
         var feedFrom = feed is { Count: > 0 } ? feed.Min(m => m.Date) : (LocalDate?)null;
         var claimedLines = new HashSet<string>(StringComparer.Ordinal);
@@ -40,12 +40,12 @@ internal static class StripeLedgerRecon
         return [.. accounts.Select(account =>
         {
             var stripeId = links.GetValueOrDefault(account.Number);
-            var balance = stripeId is null ? null : balanceById.GetValueOrDefault(stripeId);
+            var stripeAccount = stripeId is null ? null : accountById.GetValueOrDefault(stripeId);
             var stripe = stripeId is null ? null : activityById.GetValueOrDefault(stripeId);
             var lines = ledger.GetValueOrDefault(account.Number) ?? [];
             string? unknown = stripeId is null
                 ? "No Stripe account is linked to this ledger account. Link it on the Settings page, Finance tab."
-                : balance is null ? $"The Stripe mirror holds no EUR balance for {stripeId}." : null;
+                : stripeAccount is null ? $"The Stripe mirror holds no EUR balance for {stripeId}." : null;
 
             var (opening, months) = Months(year, stripe?.Months ?? [], lines, zone);
             var claimedCredits = new HashSet<HoldedLedgerLineInfo>();
@@ -57,7 +57,7 @@ internal static class StripeLedgerRecon
 
             return new StripeReconAccountVm(
                 account.Number, account.Name, stripeId, unknown,
-                balances.GetValueOrDefault(account.Number), balance?.TotalEur, stripe?.ReserveHeldEur ?? 0m,
+                balances.GetValueOrDefault(account.Number), stripeAccount?.TotalEur, stripe?.ReserveHeldEur ?? 0m,
                 opening, months, payouts);
         })];
     }

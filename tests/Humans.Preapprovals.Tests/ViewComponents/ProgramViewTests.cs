@@ -9,6 +9,7 @@ using AwesomeAssertions.Execution;
 using Humans.Base;
 using Humans.Base.Extensions;
 using Humans.Base.ViewComponents;
+using Humans.Finance.Contracts;
 using Humans.Preapprovals.Domain;
 using Humans.Preapprovals.Models;
 using Humans.Preapprovals.Services;
@@ -216,7 +217,25 @@ public sealed class ProgramViewTests
             .Select(label => label.TextContent.Trim()).Should().BeEmpty();
     }
 
-    private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin")
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task Program_Account_LinksOnlyForFinanceReaders(bool canReadFinance)
+    {
+        using var culture = new CultureScope("en");
+        var program = new ProgramInfo(Guid.NewGuid(), "Program", null, ProgramKind.FixedPerPerson,
+            20m, null, 62900001, false, new LocalDate(2027, 5, 1), ProgramStatus.Open, [], []);
+
+        var html = await RenderAsync("Program",
+            new AdminProgramViewModel { Program = program, Today = new LocalDate(2027, 3, 1), CanAdminister = false, CanManage = true },
+            Substitute.For<IUserService>(), canReadFinance: canReadFinance);
+
+        html.Should().Contain("62900001");
+        html.Contains(">62900001</a>", StringComparison.Ordinal).Should().Be(canReadFinance);
+    }
+
+    private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin",
+        bool canReadFinance = true)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -228,6 +247,7 @@ public sealed class ProgramViewTests
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(PreapprovalsResource).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly);
+        builder.Services.AddAuthorization(o => o.AddPolicy(FinancePolicies.Read, p => p.RequireAssertion(_ => canReadFinance)));
         builder.Services.AddSingleton(users);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/");

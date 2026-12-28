@@ -90,7 +90,8 @@ else if (Model.Run is { Result: { } last } finished)
                 .Template("Date", dateCell, c => c.Css("text-nowrap"), sortBy: m => m.Date)
                 .Template("Amount", unmatchedAmountCell, o => o.Css("text-nowrap").End(), sortBy: m => m.Amount)
                 .Column("Description", r => r.Description ?? "—", o => o.Css("text-muted small"))
-                .Column("Account", r => r.ParsedAccountNum?.ToString() ?? "—")
+                .Link("Account", r => (object?)r.ParsedAccountNum ?? "—",
+                    r => r.HasStatement ? Url.Action("CreditorStatement", new { accountNum = r.ParsedAccountNum }) : null)
                 .Column("Why", r => r.Reason, o => o.Css("text-muted small"))
                 .Css("align-middle")
                 .Build();
