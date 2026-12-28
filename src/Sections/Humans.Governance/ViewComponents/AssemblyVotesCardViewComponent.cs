@@ -2,6 +2,7 @@ using Humans.Base.Extensions;
 using Humans.Governance.Contracts;
 using Humans.Governance.Models;
 using Humans.Governance.Services;
+using Humans.Governance.Services.Dtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Humans.Governance.ViewComponents;
@@ -21,21 +22,23 @@ internal sealed class AssemblyVotesCardViewComponent(IAssemblyVoteService votes,
             return Content(string.Empty);
         }
 
-        var agendas = await votes.GetUpcomingAgendasAsync(viewerIsBoardOrAdmin: false);
-        var withNewResults = (await votes.GetPastAssembliesAsync(viewerIsBoardOrAdmin: false)).Where(p => p.ResultsAreNew).ToList();
+        // Announced only, for Board and Admin too: before that the agenda is a working draft.
+        var agendas = (await votes.GetUpcomingAgendasAsync()).Where(a => a.AnnouncedAt is not null).ToList();
+        var withNewResults = new List<AssemblyResults>();
+        foreach (var past in (await votes.GetPastAssembliesAsync()).Where(p => p.ResultsAreNew))
+        {
+            if (await votes.GetAssemblyResultsAsync(past.Id) is { Agenda.AnnouncedAt: not null } results)
+                withNewResults.Add(results);
+        }
+
         if (agendas.Count + withNewResults.Count == 0)
         {
             return Content(string.Empty);
         }
 
-        var myVotes = await votes.GetVotesForMemberAsync(userId);
+        var myVotes = await votes.GetVotesForMemberAsync();
         var upcoming = agendas.Select(a => new AssemblyVotingViewModel(a, AssemblyVoteSteps.For(a, myVotes))).ToList();
-        var newResults = new List<AssemblyResultsViewModel>();
-        foreach (var past in withNewResults)
-        {
-            if (await votes.GetAssemblyResultsAsync(past.Id, viewerIsBoardOrAdmin: false) is { } results)
-                newResults.Add(AssemblyResultsViewModel.For(results, myVotes));
-        }
+        var newResults = withNewResults.Select(r => AssemblyResultsViewModel.For(r, myVotes)).ToList();
 
         var tookPart = upcoming.Any(c => c.Steps.All.Count > 0) || newResults.Any(r => r.WasOnRoster);
         return tookPart || await tiers.GetMembershipTierAsync(userId) != MembershipTier.Volunteer

@@ -7,8 +7,6 @@ using Xunit;
 
 namespace Humans.Governance.Tests.Domain;
 
-// A Humans.Application.* namespace exists, so the bare name `Application` would resolve to it
-// instead of the entity. The alias must sit inside the namespace declaration to win the lookup.
 using MemberApplication = Application;
 
 public class ApplicationTests
@@ -24,7 +22,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "I want to join",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         application.Status.Should().Be(ApplicationStatus.Submitted);
@@ -74,7 +72,7 @@ public class ApplicationTests
     /// than silently applying for whichever tier the enum's zero member happens to be.
     /// </summary>
     [HumansFact]
-    public void ApplicationWithNoTierSet_LandsOnVolunteer_WhichValidateTierRejects()
+    public void ValidateTier_NoTierSet_Throws()
     {
         var application = new MemberApplication
         {
@@ -82,24 +80,14 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "Test",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         application.MembershipTier.Should().Be(MembershipTier.Volunteer);
 
         var act = application.ValidateTier;
-        act.Should().Throw<InvalidOperationException>();
-    }
-
-    [HumansFact]
-    public void ValidateTier_RejectsVolunteer()
-    {
-        var application = CreateSubmittedApplication();
-        application.MembershipTier = MembershipTier.Volunteer;
-
-        var act = application.ValidateTier;
         act.Should().Throw<InvalidOperationException>()
-            .WithMessage("*Volunteer*");
+            .WithMessage("*Volunteer access does not require an application*");
     }
 
     [HumansTheory]
@@ -122,7 +110,7 @@ public class ApplicationTests
             UserId = Guid.NewGuid(),
             Motivation = "I want to join",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
     }
 }

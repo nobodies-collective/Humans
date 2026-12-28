@@ -10,14 +10,14 @@ namespace Humans.Email.Data;
 
 internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> factory) : SectionRepository<EmailDbContext>(factory), IEmailOutboxRepository
 {
-    public async Task<int> GetTotalCountAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(ct), ct);
+    public Task<int> GetTotalCountAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(ct), ct);
 
-    public async Task<int> GetCountByStatusAsync(EmailOutboxStatus status, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.Status == status, ct), ct);
+    public Task<int> GetCountByStatusAsync(EmailOutboxStatus status, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.Status == status, ct), ct);
 
-    public async Task<int> GetSentCountSinceAsync(Instant since, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages
+    public Task<int> GetSentCountSinceAsync(Instant since, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages
             .CountAsync(m => m.Status == EmailOutboxStatus.Sent && m.SentAt > since, ct), ct);
 
     public async Task<IReadOnlyList<EmailOutboxMessage>> GetRecentAsync(int take, CancellationToken ct = default) =>
@@ -35,11 +35,11 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .OrderByDescending(m => m.CreatedAt) // arch:db-sort-ok operational chronology
             .ToListAsync(ct), ct);
 
-    public async Task<int> GetCountForUserAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.UserId == userId, ct), ct);
+    public Task<int> GetCountForUserAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages.CountAsync(m => m.UserId == userId, ct), ct);
 
-    public async Task<int> GetPendingCountAsync(int maxRetries, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.EmailOutboxMessages
+    public Task<int> GetPendingCountAsync(int maxRetries, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.EmailOutboxMessages
             .CountAsync(m => m.SentAt == null && m.RetryCount < maxRetries, ct), ct);
 
     public async Task<bool> AddAsync(EmailOutboxMessage message, CancellationToken ct = default, bool idempotent = false)
@@ -54,7 +54,7 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             return true;
         }
         catch (DbUpdateException ex) when (idempotent && ex.InnerException is PostgresException
-        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_email_outbox_messages" })
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_email_outbox_messages", })
         {
             // Another handoff of this logical delivery won the primary-key insert.
             return false;
@@ -92,7 +92,6 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
 
     public async Task<IReadOnlyList<EmailOutboxMessage>> GetProcessingBatchAsync(
         Instant now,
-        Instant staleThreshold,
         int maxRetries,
         int batchSize,
         CancellationToken ct = default)
@@ -103,7 +102,7 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .Where(m => m.SentAt == null
                 && m.RetryCount < maxRetries
                 && (m.NextRetryAt == null || m.NextRetryAt <= now)
-                && (m.PickedUpAt == null || m.PickedUpAt < staleThreshold))
+                && m.PickedUpAt == null)
             // Urgent mail jumps the queue: a member is waiting on it, and bulk mail drains at one send per
             // second. FIFO still holds within each class.
             .OrderBy(m => m.Urgent == true ? 0 : 1) // arch:db-sort-ok outbox priority claim batch (Take)
@@ -112,21 +111,34 @@ internal sealed class EmailOutboxRepository(IDbContextFactory<EmailDbContext> fa
             .ToListAsync(ct);
     }
 
-    public async Task MarkPickedUpAsync(
-        IReadOnlyCollection<Guid> messageIds, Instant pickedUpAt, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Guid>> FailInterruptedAsync(
+        Instant staleThreshold, int maxRetries, string lastError, CancellationToken ct = default)
     {
-        if (messageIds.Count == 0) return;
-
         await using var ctx = await CreateDbContextAsync(ct);
-        // Load-mutate-save rather than ExecuteUpdateAsync so the EF InMemory tests see the update.
         var messages = await ctx.EmailOutboxMessages
-            .Where(m => messageIds.Contains(m.Id))
+            .Where(m => m.SentAt == null && m.PickedUpAt < staleThreshold)
             .ToListAsync(ct);
         foreach (var message in messages)
         {
-            message.PickedUpAt = pickedUpAt;
+            message.Status = EmailOutboxStatus.Failed;
+            message.RetryCount = maxRetries;
+            message.LastError = lastError;
+            message.NextRetryAt = null;
+            message.PickedUpAt = null;
         }
         await ctx.SaveChangesAsync(ct);
+        return [.. messages.Select(m => m.Id)];
+    }
+
+    public async Task<bool> MarkPickedUpAsync(Guid messageId, Instant pickedUpAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var message = await ctx.EmailOutboxMessages.FindAsync([messageId], ct);
+        if (message is null || message.PickedUpAt is not null || message.SentAt is not null) return false;
+
+        message.PickedUpAt = pickedUpAt;
+        await ctx.SaveChangesAsync(ct);
+        return true;
     }
 
     public async Task<bool> MarkSentAsync(Guid messageId, Instant sentAt, CancellationToken ct = default)

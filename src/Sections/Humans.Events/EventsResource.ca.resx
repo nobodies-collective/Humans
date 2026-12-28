@@ -49,7 +49,7 @@
   <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Afegeix un esdeveniment de barri</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Afegeix als preferits</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>Totes les categories</value></data>
-  <data name="Events_AllTimesIn" xml:space="preserve"><value>Totes les hores en {0}. Pot aplicar-se la Playa Time!</value></data>
+  <data name="Events_AllTimesIn" xml:space="preserve"><value>Totes les hores en {0}. Pot aplicar-se la Playa Time.</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>Totes les hores en {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>Tots els espais</value></data>
   <data name="Events_BrowseTitle" xml:space="preserve"><value>Explora els esdeveniments</value></data>
@@ -59,6 +59,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Nom de l'esdeveniment</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Prioritat</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Conflicte d'horari amb un altre esdeveniment preferit</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflicte</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Descarrega el CSV d'esdeveniments</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
@@ -86,7 +87,7 @@
   <data name="Events_StatPending" xml:space="preserve"><value>Pendents</value></data>
   <data name="Events_StatSubmitted" xml:space="preserve"><value>Enviats</value></data>
   <data name="Events_SubmissionWindow" xml:space="preserve"><value>Període de propostes:</value></data>
-  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>El període de propostes no està obert actualment. Contacta amb un administrador per configurar els ajustos de la guia.</value></data>
+  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>El període de propostes no està obert actualment.</value></data>
   <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Proposa un nou esdeveniment</value></data>
   <data name="Events_UploadColErrors" xml:space="preserve"><value>Errors</value></data>
   <data name="Events_UploadColEvent" xml:space="preserve"><value>Esdeveniment</value></data>
@@ -95,6 +96,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>La pujada ha fallat.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Corregeix els errors de sota i torna-ho a provar. No s'ha desat cap esdeveniment.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>Vols retirar aquest esdeveniment?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Retira</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Edita l'esdeveniment</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Envia un esdeveniment</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Edita</value></data>
@@ -182,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Tria un espai actiu. L’espai seleccionat ja no està disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Esdeveniments</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Una fila dels resultats de cerca d’esdeveniments ({0}), identificada per l’ID de l’esdeveniment. Events crea l’enllaç {1} perquè no hi ha una pàgina per esdeveniment. Qui crida el component, incloses aquesta galeria i {2}, comprova {3}; el component no comprova aquesta funció per si mateix. No mostra res si l’ID no correspon a un esdeveniment aprovat.</value>
+    <value>Una fila dels resultats de cerca d’esdeveniments ({0}), identificada per l’ID de l’esdeveniment. Events crea l’enllaç {1} perquè no hi ha una pàgina per esdeveniment. Qui crida el component, incloses aquesta galeria i {2}, comprova {3}; el component no comprova aquesta funció per si mateix. Events Admin i Admin també veuen els esdeveniments no aprovats, amb el seu estat.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>L’esdeveniment aprovat trobat.</value>

@@ -9,11 +9,10 @@ using Humans.Cron.Data;
 using Humans.Cron.Domain;
 using Humans.Cron.Jobs;
 using Humans.Cron.Mcp;
+using Humans.Cron.Models;
 using Humans.Cron.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-
-[assembly: Humans.Base.Demo.NoDemoStory("Runs come from the jobs themselves, which run on every non-production host.")]
 
 namespace Humans.Cron;
 
@@ -28,6 +27,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string> { [CronScheduleState.Off] = "bg-warning text-dark" });
+
         services.AddSectionDbContext<CronDbContext>(sentinelTable: "cron_runs");
         services.AddScoped<ICronRepository, Repository>();
         services.AddScoped<ICronService, CronService>();
@@ -64,7 +65,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     [
         AdminGroup([
             AdminLink<CronController>("Cron", nameof(CronController.Index), "fa-solid fa-clock-rotate-left", PolicyNames.BoardOrAdmin),
-        ])
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry) =>

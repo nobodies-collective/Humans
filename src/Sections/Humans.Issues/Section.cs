@@ -22,8 +22,6 @@ using Humans.Issues.Controllers;
 using Humans.Issues.Mcp;
 using Humans.Users.Contracts;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Issues;
 
 /// <summary>
@@ -38,7 +36,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
             [IssueStatus.Triage] = "bg-warning text-dark",
             [IssueStatus.Open] = "bg-primary text-white",
             [IssueStatus.InProgress] = "bg-info text-dark",
-            [IssueStatus.Resolved] = "bg-success text-white",
+            [IssueStatus.Resolved] = "bg-success",
             [IssueStatus.WontFix] = "bg-secondary text-white",
             [IssueStatus.Duplicate] = "bg-secondary text-white",
         });
@@ -76,8 +74,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
     [
         new("issues.open", "Issues", OpenAsync, PolicyNames.AnyAdminRole, Weight: 40)
         {
-            Tools = [IssuesLink with { Label = "Open issues", RouteValues = new { view = IssueViewMode.Open } }]
-        }
+            Tools = [IssuesLink with { Label = "Open issues", RouteValues = new { view = IssueViewMode.Open } }],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> OpenAsync(IServiceProvider sp, CancellationToken ct)

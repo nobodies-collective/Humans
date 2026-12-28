@@ -17,7 +17,7 @@
 
 @if (Model.IsResubmit)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-info-circle me-1"></i>@Localizer["Events_Submission_ReturnedForEdits"]
     </div>
 }
@@ -29,7 +29,7 @@
     </p>
 }
 
-<div class="card" style="max-width: 700px;">
+<div class="card mw-720 mx-auto">
     <div class="card-body">
         <form method="post"
               asp-controller="Events"
@@ -41,14 +41,14 @@
             <div class="mb-3">
                 <label asp-for="Title" class="form-label">@Localizer["Events_Submission_FieldTitle"]</label>
                 <input asp-for="Title" class="form-control" maxlength="80" />
-                <div class="form-text"><span id="titleCounter">@(80 - (Model.Title?.Length ?? 0))</span> @Localizer["Events_Submission_CharactersRemaining"]</div>
+                <div class="form-text"><span id="titleCounter">@(80 - Model.Title.Length)</span> @Localizer["Events_Submission_CharactersRemaining"]</div>
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Description" class="form-label">@Localizer["Events_Submission_FieldDescription"]</label>
                 <textarea asp-for="Description" class="form-control" rows="3" maxlength="450"></textarea>
-                <div class="form-text"><span id="descriptionCounter">@(450 - (Model.Description?.Length ?? 0))</span> @Localizer["Events_Submission_CharactersRemaining"]</div>
+                <div class="form-text"><span id="descriptionCounter">@(450 - Model.Description.Length)</span> @Localizer["Events_Submission_CharactersRemaining"]</div>
                 <div class="form-text">
                     <a href="#" data-bs-toggle="modal" data-bs-target="#markdownHelpModal">
                         <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Events_Submission_MarkdownSupported"]
@@ -100,7 +100,7 @@
                 <label asp-for="IsRecurring" class="form-check-label">@Localizer["Events_Submission_Repeats"]</label>
             </div>
 
-            <div class="mb-3" id="recurrence-days-section" style="display: none;">
+            <div class="mb-3" id="recurrence-days-section" hidden>
                 <div class="form-label" id="recurrence-days-label">@Localizer["Events_Submission_RecurrenceDays"]</div>
                 <div role="group" aria-labelledby="recurrence-days-label" class="d-flex flex-wrap gap-2">
                     @foreach (var day in Model.EventDays)
@@ -134,7 +134,11 @@
 
             <div class="mb-3">
                 <label asp-for="PriorityRank" class="form-label">@Localizer["Events_Submission_FieldPriorityRank"]</label>
-                <input asp-for="PriorityRank" type="number" class="form-control" style="max-width: 120px;" min="1" max="100" />
+                <div class="row">
+                    <div class="col-6 col-sm-3 col-md-2">
+                        <input asp-for="PriorityRank" type="number" class="form-control" min="1" max="100" />
+                    </div>
+                </div>
                 <div class="form-text">@Localizer["Events_Submission_PriorityHelp"]</div>
                 <span asp-validation-for="PriorityRank" class="text-danger"></span>
             </div>

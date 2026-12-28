@@ -27,10 +27,7 @@ internal sealed class CantinaProfileController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId)
-                return NotFound();
-
-            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(userId));
+            var vm = DietaryViewModel.FromProfile(await dietary.GetDietaryProfileAsync(CurrentUserId));
             vm.ReturnAction = returnAction;
             return View(vm);
         }
@@ -54,6 +51,11 @@ internal sealed class CantinaProfileController(
             return View(model);
 
         // Field-targeted and localized; the service refuses the same case as a backstop.
+        if (model.OtherPreferenceWithoutText)
+        {
+            ModelState.AddModelError(nameof(model.DietaryPreferenceOtherText), localizer["Cantina_Dietary_PreferenceOther_Required"].Value);
+            return View(model);
+        }
         if (model.OtherAllergyWithoutText)
         {
             ModelState.AddModelError(nameof(model.AllergyOtherText), localizer["Cantina_Dietary_AllergyOther_Required"].Value);
@@ -65,12 +67,9 @@ internal sealed class CantinaProfileController(
             return View(model);
         }
 
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         try
         {
-            var errorKey = await dietary.SaveAsync(userId, model.ToAnswers(userId));
+            var errorKey = await dietary.SaveAsync(CurrentUserId, model.ToAnswers(CurrentUserId));
             if (errorKey is not null)
             {
                 ModelState.AddModelError(string.Empty, localizer[errorKey].Value);
@@ -91,12 +90,9 @@ internal sealed class CantinaProfileController(
     // Skips answer validation: nothing posted besides the choice is kept.
     private async Task<IActionResult> DeclineAsync(string? returnAction)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         try
         {
-            var errorKey = await dietary.DeclineAsync(userId);
+            var errorKey = await dietary.DeclineAsync(CurrentUserId);
             if (errorKey is not null)
                 SetError(localizer[errorKey].Value);
             else

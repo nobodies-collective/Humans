@@ -20,8 +20,7 @@ internal sealed class AuditLogService(
     ICurrentUserContext caller,
     IClock clock,
     ILogger<AuditLogService> logger)
-    : IAuditLogService, IAuditLogReader, IUserDataContributor, IRetentionPeriodContributor,
-      ITemporaryAuditImport
+    : IAuditLogService, IAuditLogReader, IUserDataContributor, IRetentionPeriodContributor
 {
     internal const string Audit = "Audit";
     internal const string AuditTemporary = "AuditTemporary";
@@ -35,40 +34,29 @@ internal sealed class AuditLogService(
         Guid? targetId, string? targetType)
     {
         if (caller.UserId is { } userId)
-            return LogAsync(action, subjectType, subjectId, description, userId, targetId, targetType);
+            return LogAsync(action, subjectType, subjectId, description, userId, jobName: null, targetId, targetType);
         if (caller.SystemName is { } systemName)
             return LogAsync(action, subjectType, subjectId, description, systemName, targetId, targetType);
         throw new InvalidOperationException($"{action.Name} was audited with no caller: neither a signed-in person nor a system scope.");
     }
 
     /// <inheritdoc />
-    public async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
+    public Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
         string description, string jobName,
-        Guid? targetId = null, string? targetType = null)
+        Guid? targetId = null, string? targetType = null) =>
+        LogAsync(action, subjectType, subjectId, description, actorUserId: null, jobName, targetId, targetType);
+
+    private async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
+        string description, Guid? actorUserId, string? jobName, Guid? targetId, string? targetType)
     {
         var entry = new AuditLogEntrySnapshot(Guid.NewGuid(), action.Name, subjectType, subjectId,
-            description, clock.GetCurrentInstant(), ActorUserId: null,
+            description, clock.GetCurrentInstant(), actorUserId,
             targetId, targetType, action.Kept, jobName);
 
         if (!await PersistAsync(entry)) return;
 
         logger.LogInformation("Audit: {Action} on {SubjectType} {SubjectId} by {Actor} — {Description}",
-            action.Name, subjectType, subjectId, jobName, description);
-    }
-
-    /// <inheritdoc />
-    public async Task LogAsync(AuditActionDefinition action, string subjectType, Guid subjectId,
-        string description, Guid actorUserId,
-        Guid? targetId = null, string? targetType = null)
-    {
-        var entry = new AuditLogEntrySnapshot(Guid.NewGuid(), action.Name, subjectType, subjectId,
-            description, clock.GetCurrentInstant(), actorUserId,
-            targetId, targetType, action.Kept);
-
-        if (!await PersistAsync(entry)) return;
-
-        logger.LogInformation("Audit: {Action} on {SubjectType} {SubjectId} by user {ActorUserId} — {Description}",
-            action.Name, subjectType, subjectId, actorUserId, description);
+            action.Name, subjectType, subjectId, jobName ?? $"user {actorUserId}", description);
     }
 
     private async Task<bool> PersistAsync(AuditLogEntrySnapshot entry)
@@ -142,7 +130,7 @@ internal sealed class AuditLogService(
             a.Action,
             a.SubjectType,
             OccurredAt = a.OccurredAt.ToIso8601(),
-            Role = RoleOf(a)
+            Role = RoleOf(a),
         }).ToList();
         var temporary = entries.Where(e => e.Kept == AuditKept.RetentionPeriod).Select(a => new
         {
@@ -150,7 +138,7 @@ internal sealed class AuditLogService(
             a.SubjectType,
             Description = IsActor(a) ? null : a.Description,
             OccurredAt = a.OccurredAt.ToIso8601(),
-            Role = RoleOf(a)
+            Role = RoleOf(a),
         }).ToList();
 
         return [new UserDataSlice(Audit, permanent), new UserDataSlice(AuditTemporary, temporary)];
@@ -166,7 +154,7 @@ internal sealed class AuditLogService(
                 "identifier captured when that action happened (an email an admin verified, a " +
                 "name on a merge), and is kept under the same basis — redacting it would " +
                 "destroy the evidence value the retention exists for.",
-            [AuditTemporary] = null
+            [AuditTemporary] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -179,23 +167,4 @@ internal sealed class AuditLogService(
     /// <summary>Temporary side only: the permanent table's triggers refuse every delete.</summary>
     public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
         repo.DeleteTemporaryBeforeAsync(cutoff, ct);
-
-    public Task<IReadOnlySet<Guid>> GetImportedIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
-        repo.GetTemporaryIdsAsync(ids, ct);
-
-    public async Task<int> ImportAsync(IReadOnlyList<TemporaryAuditImportRow> rows, CancellationToken ct = default)
-    {
-        if (rows.FirstOrDefault(r => r.Action.Kept != AuditKept.RetentionPeriod) is { } forever)
-            throw new InvalidOperationException($"{forever.Action.Name} is kept forever; imports go to the temporary side only.");
-
-        var imported = await repo.GetTemporaryIdsAsync(rows.Select(r => r.Id).ToList(), ct);
-        var pending = rows
-            .Where(r => !imported.Contains(r.Id))
-            .Select(r => new AuditLogEntrySnapshot(r.Id, r.Action.Name, r.SubjectType, r.SubjectId, r.Description,
-                r.OccurredAt, r.ActorUserId, r.TargetId, r.TargetType, AuditKept.RetentionPeriod, r.JobName))
-            .ToList();
-        if (pending.Count > 0)
-            await repo.AddTemporaryRangeAsync(pending, ct);
-        return pending.Count;
-    }
 }

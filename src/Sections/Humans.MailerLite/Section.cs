@@ -1,12 +1,13 @@
-using Humans.Base.Demo;
 using System.Net.Http.Headers;
 using Humans.Base.Authorization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.Gdpr.Contracts;
 using Humans.MailerLite.Data;
 using Humans.MailerLite.Jobs;
+using Humans.MailerLite.Models;
 using Humans.MailerLite.Services;
 using Humans.MailerLite.Services.MailerLite;
 using Humans.MailingList.Contracts;
@@ -15,8 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Humans.Audit.Contracts;
 using Humans.MailerLite.Controllers;
-
-[assembly: NoDemoStory("Vendor mirror: demo people must never reach MailerLite.")]
 
 namespace Humans.MailerLite;
 
@@ -28,6 +27,11 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [MailerLiteGroupState.NotCreated] = "bg-warning text-dark",
+        });
+
         services.AddSingleton<IAuditActionContributor, MailerLiteAuditActions>();
         // The section's only table, so its presence proves the baseline ran.
         services.AddSectionDbContext<MailerLiteDbContext>(sentinelTable: "mailerlite_sync_states");
@@ -58,7 +62,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
                 new MediaTypeWithQualityHeaderValue("application/json"));
         });
         services.AddSingleton<IMailerLiteService, MailerLiteClient>();
-        services.AddDemoSafetyCheck<MailerLiteDemoSafetyCheck>(configuration);
 
         // No user-scoped tables, but Article 17 erasure must still delete the MailerLite subscriber.
         services.AddScoped<MailerLiteGdprContributor>();
@@ -81,16 +84,16 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<MailerLiteAdminController>("MailerLite", nameof(MailerLiteAdminController.Index), "fa-solid fa-paper-plane", PolicyNames.AdminOnly)
-        ])
+            AdminLink<MailerLiteAdminController>("MailerLite", nameof(MailerLiteAdminController.Index), "fa-solid fa-paper-plane", PolicyNames.AdminOnly),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetOptionalSetting(registry, "MailerLite:ApiKey", "MailerLite", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: MailerLiteCredentials.ApiKey);
         registry.RegisterEnvironmentVariable("MAILERLITE_API_KEY", "MailerLite", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: MailerLiteCredentials.ApiKey);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

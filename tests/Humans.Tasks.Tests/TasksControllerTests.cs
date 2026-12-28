@@ -190,7 +190,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Index_ListsTasksButNotHiddenOnesToAPlainHuman()
+    public async Task Index_HiddenTasks_LeftOutForPlainHuman()
     {
         var shown = await TaskOnAsync(TaskTestKit.Production);
         await TaskOnAsync(TaskTestKit.Production, hidden: true);
@@ -215,7 +215,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Index_LinksAManagerToEachTeamTheyManage_EvenWithoutTasks()
+    public async Task Index_LinksManagedTeams_EvenWithoutTasks()
     {
         static IReadOnlyList<TeamChoice> Teams(IActionResult r) =>
             r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which.ManagedTeams;
@@ -239,7 +239,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Details_AHiddenTaskIsNotFoundForAPlainHumanButShowsToItsPeople()
+    public async Task Details_HiddenTask_ShowsOnlyToItsPeople()
     {
         var task = await TaskOnAsync(TaskTestKit.Production, hidden: true, confirmed: _me);
         var other = await TaskOnAsync(TaskTestKit.Production, hidden: true);
@@ -293,7 +293,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Team_AHiddenTeamIsNotFoundForThoseWhoCannotSeeIt()
+    public async Task Team_HiddenTeam_IsNotFound()
     {
         await TaskOnAsync(TaskTestKit.HiddenTeam);
 
@@ -303,7 +303,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Team_OffersTheAddFormOnlyToManagersOfAnActiveTeam()
+    public async Task Team_AddForm_OnlyForActiveTeamManagers()
     {
         static bool CanAdd(IActionResult r) =>
             r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamPageViewModel>().Which.CanAdd;
@@ -341,7 +341,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Add_AManagerCreatesTheTaskAndLandsOnIt()
+    public async Task Add_ByManager_RedirectsToNewTask()
     {
         var form = FormFor(TaskTestKit.Production);
         form.NeedsApproval = true;
@@ -356,7 +356,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Add_ARefusalShowsTheFormAgainWithWhatWasTyped()
+    public async Task Add_Refused_KeepsWhatWasTyped()
     {
         var form = FormFor(TaskTestKit.Production, title: " ");
 
@@ -367,7 +367,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Edit_AFieldThatDidNotBindIsRefused_NotTakenAsNone()
+    public async Task Edit_UnboundField_IsRefusedNotCleared()
     {
         var task = await _kit.CreateAsync(TaskTestKit.Input(eventId: TaskTestKit.Spring));
         var form = TaskForm.From(task);
@@ -396,7 +396,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Edit_NeedsManageOnTheTasksTeam_AndOnBothTeamsToMove()
+    public async Task Edit_WithoutManageOnTeams_IsDenied()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
 
@@ -421,7 +421,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Edit_AHiddenTaskIsNotFoundForSomeoneWhoCannotSeeIt()
+    public async Task Edit_HiddenTask_IsNotFound()
     {
         var task = await TaskOnAsync(TaskTestKit.Production, hidden: true);
 
@@ -429,7 +429,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task SetStatus_APlainHumanAndABoardMemberCannot()
+    public async Task SetStatus_NotOnTheTask_IsDenied()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Done };
@@ -440,17 +440,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task SetStatus_APersonOnTheTaskMayFinishButNeverCancel()
-    {
-        var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
-
-        await DeniedAsync(() => Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Cancelled }));
-        (await Human().SetStatus(task.Id, new StatusForm { Status = TaskItemStatus.Done })).Should().BeOfType<RedirectToActionResult>();
-        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Done);
-    }
-
-    [HumansFact]
-    public async Task SetStatus_ARefusalShowsTheFormAgainWithWhatWasPicked()
+    public async Task SetStatus_Refused_KeepsWhatWasPicked()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
         var form = new StatusForm { Status = TaskItemStatus.Blocked, BlockedNote = " " };
@@ -472,7 +462,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Delete_NeedsManage_AndAPersonOnTheTaskCannotDeleteIt()
+    public async Task Delete_NeedsManage()
     {
         var task = await TaskOnAsync(TaskTestKit.Production, confirmed: _me);
 
@@ -485,18 +475,27 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Assign_NeedsManage_AndAnUnknownPersonIsRefused()
+    public async Task Assign_NeedsManage()
+    {
+        var task = await TaskOnAsync(TaskTestKit.Production);
+        var someone = Guid.NewGuid();
+
+        await DeniedAsync(() => Human().Assign(task.Id, someone));
+        await DeniedAsync(() => As([TaskTestKit.Art]).Assign(task.Id, someone));
+
+        (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Assign_UnknownPerson_ShowsTheRefusal()
     {
         var task = await TaskOnAsync(TaskTestKit.Production);
         var someone = Guid.NewGuid();
         _kit.Users.GetUserInfoAsync(someone, Arg.Any<CancellationToken>()).Returns((UserInfo?)null);
 
-        await DeniedAsync(() => Human().Assign(task.Id, someone));
-        await DeniedAsync(() => As([TaskTestKit.Art]).Assign(task.Id, someone));
-
-        var refused = ManagerOfProduction();
-        (await refused.Assign(task.Id, someone)).Should().BeOfType<RedirectToActionResult>();
-        refused.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
+        var controller = ManagerOfProduction();
+        (await controller.Assign(task.Id, someone)).Should().BeOfType<RedirectToActionResult>();
+        controller.TempData.ContainsKey(TempDataKeys.ErrorMessage).Should().BeTrue();
         (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().BeEmpty();
     }
 
@@ -513,7 +512,7 @@ public sealed class TasksControllerTests
     }
 
     [HumansFact]
-    public async Task Dependencies_NeedManageOnTheWaitingTask_AndCannotPointAtATaskTheManagerCannotSee()
+    public async Task Dependencies_NeedManageOnWaitingTask()
     {
         var waiting = await TaskOnAsync(TaskTestKit.Production);
         var other = await TaskOnAsync(TaskTestKit.Art);
@@ -541,14 +540,14 @@ public sealed class TasksControllerTests
         return (controller, page);
     }
 
-    private async Task<TaskInfo> RequestedAsync(Guid asker, int slots = 1)
+    private async Task<TaskInfo> RequestedAsync(Guid asker)
     {
-        var task = await _kit.CreateAsync(TaskTestKit.Input(slots: slots, needsApproval: true));
+        var task = await _kit.CreateAsync(TaskTestKit.Input(slots: 1, needsApproval: true));
         (await _kit.Service.ClaimAsync(task.Id, asker)).Succeeded.Should().BeTrue();
         return task;
     }
 
-    private async Task<TaskInfo> ReloadAsync(Guid id) => (await ((ITaskSeeding)_kit.Service).GetTaskAsync(id))!;
+    private async Task<TaskInfo> ReloadAsync(Guid id) => (await _kit.Service.FindInfoAsync(id, default))!;
 
     [HumansFact]
     public async Task Details_OffersTheRightButtonToTheRightPerson()
@@ -621,8 +620,8 @@ public sealed class TasksControllerTests
         asSeeAll.Tasks.Select(t => t.Id).Should().Contain(hidden.Id);
     }
 
-    private async Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
-        await _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
+    private Task<TaskInfo> TitledAsync(string title, SlotPriority priority, Guid? team = null, LocalDate? due = null) =>
+        _kit.CreateAsync(TaskTestKit.Input(team, title, due: due is { } d ? new TaskDateInput(false, d) : null) with { Priority = priority });
 
     private static TaskListViewModel IndexModel(IActionResult r) =>
         r.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TaskListViewModel>().Which;

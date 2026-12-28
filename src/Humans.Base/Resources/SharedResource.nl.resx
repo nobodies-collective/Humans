@@ -213,9 +213,6 @@
   <data name="Nav_Shifts" xml:space="preserve">
     <value>Vrijwilligerswerk</value>
   </data>
-  <data name="Nav_Roster" xml:space="preserve">
-    <value>Rooster</value>
-  </data>
   <data name="Nav_Consents" xml:space="preserve">
     <value>Overeenkomsten</value>
   </data>
@@ -355,7 +352,7 @@
     <value>Profiel</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Een ledenprofiel op Humans.</value>
+    <value>Een profiel op Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Carpoolen</value>
@@ -367,7 +364,7 @@
     <value>Zoeken</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Vind leden, teams en meer.</value>
+    <value>Vind humans, teams en meer.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Instellingen</value>
@@ -460,9 +457,6 @@
   </data>
   <data name="Error_Title" xml:space="preserve">
     <value>Fout</value>
-  </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>Verzoek mislukt</value>
   </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Er is iets misgegaan</value>
@@ -619,9 +613,6 @@
   </data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>We zien geen ticket dat aan je account is gekoppeld.</value>
-  </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Haal je ticket</value>
   </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>Met een ander e-mailadres gekocht?</value>
@@ -787,9 +778,6 @@
   <data name="AdminApp_Review" xml:space="preserve">
     <value>Beoordelen</value>
   </data>
-  <data name="GoogleSync_Details" xml:space="preserve">
-    <value>Details</value>
-  </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Stad</value>
   </data>
@@ -896,7 +884,7 @@
     <value>Officiële achternaam</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>We vragen je officiële naam zodat we weten wie er achter de burnernamen zit en je later de vrijwilligersovereenkomst kunt ondertekenen. Deze naam is alleen zichtbaar voor beheerders binnen Humans en wordt nooit buiten de app gedeeld. Overal elders word je alleen met je burnernaam weergegeven.</value>
+    <value>Officiële naam — Voor officiële registraties en noodgevallen. Niet openbaar zichtbaar.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Lees ons privacybeleid</value>
@@ -913,6 +901,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>Je link verloopt om {0}.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Inloglink</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Tik niet op de link in je e-mail: die opent in je browser, niet in deze app. Houd hem ingedrukt, kopieer hem en plak hem hier.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Dit is niet de link uit je e-mail. Kopieer de volledige link en plak hem opnieuw.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Inloggen</value>
   </data>
@@ -1060,9 +1051,6 @@
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Gegevens worden bewaard zolang je account actief is</value>
   </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Gegevens worden maximaal 7 jaar bewaard om aan wettelijke verplichtingen te voldoen</value>
-  </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Voor onbepaalde tijd bewaard zoals vereist voor naleving van de AVG</value>
   </data>
@@ -1165,9 +1153,6 @@
     <value>Als je niet tevreden bent met ons antwoord, heb je het recht een klacht in te dienen bij de Spaanse gegevensbeschermingsautoriteit (AEPD) via {0}.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>N.v.t.</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>We konden dit Google-account niet koppelen. Als het account, of het adres ervan, al bij een ander account van jou hoort, voeg dat adres dan toe via "E-mail toevoegen" en volg de link die we sturen om de twee samen te voegen.</value>
   </data>
@@ -1221,7 +1206,6 @@
   <data name="About_License_BSD2" xml:space="preserve"><value>vereist een auteursrechtvermelding in de documentatie.</value></data>
   <data name="About_License_BSD3MapLibre" xml:space="preserve"><value>vereist een auteursrechtvermelding; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_ISC" xml:space="preserve"><value>permissief, functioneel gelijkwaardig aan BSD-2-Clause; auteursrechtvermelding vereist.</value></data>
-  <data name="About_License_AGPL30" xml:space="preserve"><value>dezelfde licentie als Humans zelf; de volledige broncode van Humans is openbaar, waarmee eraan is voldaan.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>naamsvermelding vereist; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>vereist een auteursrechtvermelding; deze pagina voldoet aan die verplichting.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissief, vergelijkbaar met MIT; auteursrechtvermelding vereist.</value></data>
@@ -1289,6 +1273,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Alleen overdag</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>Nee</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Ja</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Gesloten</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>Nee</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Wordt aan gewerkt</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Ja</value></data>
@@ -1352,14 +1338,11 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Voor de boekhouding van de vereniging (voor terugbetalingen van declaraties: officiële naam, burnernaam, IBAN, declaratiegegevens en bonnen; voor winkelfacturen: naam, fiscaal identificatienummer, adres en e-mailadres van de koper)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Voor ticketverkoop en het uitgeven van tickets (naam van de tickethouder, e-mailadres en check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Voor mailinglijsten (e-mailadres en lijstlidmaatschap, zoals tickethouder of dienstvrijwilliger; wordt niet gedeeld als je je hebt afgemeld voor marketingmails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor de hulpassistent in de app, alleen wanneer je deze gebruikt (je berichten plus je burnernaam, taal, lidmaatschapsniveau, rollen, teams en aankomende diensten)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Voor AI-hulp en automatische controles</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacybeleid</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burnernaam</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Officiële voornaam</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Officiële achternaam of -namen</value></data>
-  <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Breng je stem uit</value></data>
-  <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>"{0}" staat open voor stemming.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Stemmen</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->
   <data name="Settings_TabEvent" xml:space="preserve">
@@ -1419,6 +1402,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Je account heeft geen e-mailadres om naar te sturen.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dit veld is verplicht.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Voer maximaal {1} tekens in.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Voer minstens 2 letters in.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Voer een waarde tussen {1} en {2} in.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Dit veld bevat ongeldige tekens.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>
@@ -1432,7 +1416,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Kampleiders</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Juridisch</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Moeten coördinatoren iets weten over je gezondheid?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Alleen jij en de No-Info-beheerders kunnen dit zien.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optioneel. Niet openbaar zichtbaar.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Taken</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Naar hoofdinhoud springen</value></data>
@@ -1451,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekende beperkingen</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We controleren pagina's met een automatisch hulpmiddel en met het toetsenbord, maar we hebben ze nog niet getest met schermlezers zoals NVDA of VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>De stadsplanningskaarten zijn visueel en zijn niet volledig te gebruiken met een toetsenbord of schermlezer. Neem contact op en we helpen je met alles wat je eruit nodig hebt.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhoud die leden toevoegen, zoals afbeeldingen en beschrijvingen van evenementen, heeft niet altijd een tekstalternatief.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhoud die humans toevoegen, zoals afbeeldingen en beschrijvingen van evenementen, heeft niet altijd een tekstalternatief.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Sommige stappen gebeuren bij andere diensten die we niet beheren, zoals inloggen met Google, betalingen en ticketwinkels.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Als iets op Humans je in de weg zit, laat het ons weten:</value></data>
@@ -1482,6 +1466,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architecten van samenwerking. Ze organiseren de werkgroepen, regelen middelen en zorgen dat elk team heeft wat het nodig heeft om te bloeien.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ze toveren tickets uit de API's van de leverancier, koppelen aankopen aan humans en zorgen dat de cijfers kloppen voordat de poorten opengaan.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>De hoeders van het humans-register. Ze beheren profielen, regelen roltoewijzingen en maken Workspace-accounts aan. Besta je in dit systeem, dan hebben zij waarschijnlijk geholpen.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Bestuur</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Beheer</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Barriobeheer</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Kantinebeheer</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Toestemmingsbeheer</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Beheer vroege toegang</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Evenementenbeheer</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Financieel beheer</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Toekenningenbeheer</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Carpoolbeheer</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Rollenbeheer</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Shiftbeheer</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Winkelbeheer</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Enquêtebeheer</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Takenbeheer</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Teambeheer</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Ticketbeheer</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Gebruikersbeheer</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Geen gegevens om weer te geven.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Geen overeenkomende resultaten. Wijzig of wis de filters.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Evenementen bekijken</value></data>

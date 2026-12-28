@@ -40,6 +40,6 @@ startup.
 Reads `IOptions<StripeSettings>`, `IOptions<GitHubSettings>` and `Email:BaseUrl`.
 Gated on `STRIPE_STORE_WEBHOOK_REGISTRAR_KEY` (PR previews only); writes the
 signing secret Stripe mints into `StripeSettings` in memory — the section's one
-mutable setting. Behaviour: `Stripe.md` Triggers.
+mutable setting. Behaviour: `Stripe.md`, *Triggers* and *Architecture*.
 
 ---

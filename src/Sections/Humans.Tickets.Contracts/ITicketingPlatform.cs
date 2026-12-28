@@ -42,7 +42,7 @@ public interface ITicketingPlatform : IApplicationService
     /// A repeat of a refund id answers that refund's current state without refunding again. Throws when the platform
     /// gave no answer, so Tickets keeps the refund pending and repeats it.
     /// Never throws for a refund the platform declines: that is <see cref="RefundState.Failed"/>. A platform that may not
-    /// move money itself (Humans never moves money out of Stripe, <c>memory/architecture/stripe-money-out.md</c>)
+    /// move money itself (Humans never moves money out of Stripe, <c>src/Sections/Humans.Stripe/Docs/Stripe.md#invariants</c>)
     /// answers <see cref="RefundState.ManualRequired"/> with the page where a person issues it; the refund then shows up
     /// in <see cref="PlatformOrderStatus.RefundedMinor"/>.
     /// </summary>

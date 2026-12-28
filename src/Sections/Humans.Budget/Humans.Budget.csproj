@@ -26,8 +26,7 @@
     <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
     <!-- Auth: the Finance Admin and Admin checks on the caller. -->
     <ProjectReference Include="..\Humans.Auth\Humans.Auth.csproj" />
-    <ProjectReference Include="..\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
-    <!-- Settings: the retention period, for the temporary budget_audit_logs copy. -->
+    <!-- Settings: the event each budget year is for. -->
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
@@ -36,7 +35,7 @@
       Finance's contracts leaf, never from Humans.Finance itself — Humans.Finance
       references Humans.Budget for the active year, so the pair stays acyclic
       only while Budget reaches Finance through its leaf
-      (memory/architecture/section-project-cycle-fix.md).
+      (docs/architecture/design-rules.md#layers-and-projects).
     -->
     <ProjectReference Include="..\Humans.Finance.Contracts\Humans.Finance.Contracts.csproj" />
   </ItemGroup>

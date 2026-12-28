@@ -30,7 +30,7 @@ Target diff: no previous target; this is the first.
 7. Comments behind the code: `Section.cs` asked to rename "both places" when both read one constant; the controller summary gave the 503 for the secret only; the settings field carried a third copy of the key's scope list.
 8. `Properties/AssemblyInfo.cs` opened internals to NSubstitute's proxy for internal interfaces the section does not have.
 9. `BoxOfficeCheckoutBackend` converted Stripe times through `InstantOf` in the ledger and inline twice elsewhere.
-10. `Docs/BoxOffice.md` triggers missed `TicketsBackendAdminNav.cs`, the sales index view and `memory/architecture/stripe-money-out.md`, all of which it makes claims about.
+10. `Docs/BoxOffice.md` triggers missed `TicketsBackendAdminNav.cs`, the sales index view and `stripe-money-out`, all of which it makes claims about.
 11. Off-section: `src/Sections/Humans.Tickets/Docs/features/checkout.md` says a dispute is read only as `RefundedMinor`; `DisputedMinor` exists and the Box Office, pretix and Hi.Events adapters fill it.
 12. The webhook controller combines `IsWebhookConfigured` and `IsConfigured` itself.
 13. For a delayed debit, `PaidAt` is the charge's creation time (when the buyer completed the page), not the day the money settled; Tickets dates sales and delivery by it.

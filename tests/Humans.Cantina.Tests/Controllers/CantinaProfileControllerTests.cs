@@ -124,19 +124,20 @@ public class CantinaProfileControllerTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(true)]
-    [Xunit.InlineData(false)]
-    public async Task Post_OtherWithoutText_IsFieldError(bool allergy)
+    [Xunit.InlineData(nameof(DietaryViewModel.DietaryPreferenceOtherText), "Cantina_Dietary_PreferenceOther_Required")]
+    [Xunit.InlineData(nameof(DietaryViewModel.AllergyOtherText), "Cantina_Dietary_AllergyOther_Required")]
+    [Xunit.InlineData(nameof(DietaryViewModel.IntoleranceOtherText), "Cantina_Dietary_IntoleranceOther_Required")]
+    public async Task Post_OtherWithoutText_IsFieldError(string field, string expected)
     {
         var model = MakeValidModel();
-        if (allergy) model.Allergies = ["Other"]; else model.Intolerances = ["Other"];
+        if (field.StartsWith("Dietary", StringComparison.Ordinal)) model.DietaryPreference = "Other";
+        else if (field.StartsWith("Allergy", StringComparison.Ordinal)) model.Allergies = ["Other"];
+        else model.Intolerances = ["Other"];
 
         var result = await _controller.Dietary(model);
 
         result.Should().BeOfType<ViewResult>();
-        _controller.ModelState[allergy ? nameof(DietaryViewModel.AllergyOtherText) : nameof(DietaryViewModel.IntoleranceOtherText)]!
-            .Errors.Should().ContainSingle().Which.ErrorMessage.Should()
-            .Be(allergy ? "Cantina_Dietary_AllergyOther_Required" : "Cantina_Dietary_IntoleranceOther_Required");
+        _controller.ModelState[field]!.Errors.Should().ContainSingle().Which.ErrorMessage.Should().Be(expected);
         await _dietary.DidNotReceiveWithAnyArgs().SaveAsync(default, default!, Arg.Any<CancellationToken>());
     }
 

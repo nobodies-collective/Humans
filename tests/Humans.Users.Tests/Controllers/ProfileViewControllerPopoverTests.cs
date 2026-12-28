@@ -168,7 +168,6 @@ public class ProfileViewControllerPopoverTests
         };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = id,
             City = "Madrid",
             CountryCode = "ES",
@@ -200,7 +199,6 @@ public class ProfileViewControllerPopoverTests
         };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = id,
         };
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
@@ -253,7 +251,6 @@ public class ProfileViewControllerPopoverTests
         var user = new User { Id = id, BurnerName = "Suspended Human", DisplayName = "Suspended Human", State = targetState };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = id,
             City = "Madrid",
             CountryCode = "ES",
@@ -290,7 +287,7 @@ public class ProfileViewControllerPopoverTests
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<ProfileViewModel>()
             .Which.HasMedicalConditions.Should().Be(expected);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!, default(Guid));
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -298,7 +295,7 @@ public class ProfileViewControllerPopoverTests
     {
         var id = Guid.NewGuid();
         var user = new User { Id = id, DisplayName = "Suspended Human", State = UserState.Suspended };
-        var profile = new Profile { Id = Guid.NewGuid(), UserId = id };
+        var profile = new Profile { UserId = id };
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>())
             .Returns(BuildUserInfo(user, profile, userEmails: null));
 
@@ -312,12 +309,11 @@ public class ProfileViewControllerPopoverTests
         var user = new User { Id = id, BurnerName = displayName, DisplayName = displayName, State = UserState.Active, PreferredLanguage = "en" };
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = id,
         };
         var emails = new List<UserEmail>
         {
-            new() { Id = Guid.NewGuid(), UserId = id, Email = email, IsVerified = true, IsPrimary = true }
+            new() { Id = Guid.NewGuid(), UserId = id, Email = email, IsVerified = true, IsPrimary = true },
         };
         return BuildUserInfo(user, profile, emails);
     }

@@ -98,6 +98,8 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
                 + $"across application parts takes the whole admin shell off the page ({site})");
             html.Should().Contain(AdminNavMarker,
                 $"GET {url} reached the admin body class but not the admin nav ({site})");
+            html.Should().Contain("class=\"admin-page\"",
+                $"GET {url}: the page body must sit in the content-width container ({site})");
             html.Should().Contain(LoginPartialMarker,
                 $"GET {url}: _AdminLayout's <partial name=\"_LoginPartial\" /> did not render — "
                 + $"an unresolved partial is silent, not an error ({site})");
@@ -147,7 +149,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         html.Should().Contain("Active users").And.Contain("Last 5 min").And.Contain("Last hour").And.Contain("Last 24h");
         html.Should().Contain("Find an order").And.Contain("Open issues");
         html.Should().Contain("href=\"/Scanner\"").And.Contain("href=\"/Gate/Report\"").And.Contain("href=\"/Barrios/Admin\"");
-        html.Should().Contain("sent in 24h").And.Contain("Volunteer roster")
+        html.Should().Contain("sent in 24h").And.Contain("roster-by")
             .And.Contain("Compare groups").And.Contain("New accounts")
             .And.NotContain("More statistics").And.NotContain("userVenn");
 
@@ -168,7 +170,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
 
         var html = await Client.GetStringAsync("/Admin");
 
-        html.Should().Contain("Find an order").And.NotContain("Volunteer roster")
+        html.Should().Contain("Find an order").And.NotContain("roster-by")
             .And.NotContain("data-community-series").And.NotContain("marketing");
     }
 
@@ -178,7 +180,7 @@ public partial class AdminLayoutRenderTests(HumansTestDatabase database) : Integ
         var contributor = Substitute.For<IProblemsFanout>();
         contributor.GetProblemsAsync(Arg.Any<CancellationToken>()).Returns([
             new Problem("test/unassigned", "Workgroups", TileSeverity.Warning,
-                "Example group has no coordinator.", "Review group", "/Workgroups/example")
+                "Example group has no coordinator.", "Review group", "/Workgroups/example"),
         ]);
         await using var host = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
             services => services.AddSingleton(contributor)));

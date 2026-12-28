@@ -6,11 +6,12 @@
     var pending = Model.IsSignedUp && Model.Status == SignupStatus.Pending;
     // Early-entry close blocks new signups only; the signed-up keep Remove, though the server still bars the bail.
     var earlyEntryLocked = Model.EarlyEntryClosed && !Model.IsSignedUp;
-    var disabled = (Model.IsFull && !Model.IsSignedUp) || earlyEntryLocked;
+    var ended = Model.HasEnded && !Model.IsSignedUp;
+    var disabled = (Model.IsFull && !Model.IsSignedUp) || earlyEntryLocked || ended;
     var stateClass = Model.IsSignedUp
         ? (pending ? "btn-warning" : "btn-success")
         : "btn-outline-success";
-    var title = earlyEntryLocked
+    var title = earlyEntryLocked && !ended
         ? Localizer["Shifts_SignupDisabledTooltip_EarlyEntryClosed"].Value
         : null;
 }
@@ -29,6 +30,10 @@
     else if (Model.IsSignedUp)
     {
         <i class="fa-solid fa-check me-1" aria-hidden="true"></i>@Localizer["Shifts_Toggle_Remove"]
+    }
+    else if (ended)
+    {
+        <span class="badge bg-secondary">@Localizer["Shifts_EndedBadge"]</span>
     }
     else if (earlyEntryLocked)
     {

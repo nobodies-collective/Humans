@@ -7,5 +7,8 @@ public enum ContactSource
 
     MailerLite = 1,
 
-    TicketTailor = 2
+    TicketTailor = 2,
+
+    /// <summary>Signed up for the newsletter on Humans.</summary>
+    SelfSignup = 3,
 }

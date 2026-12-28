@@ -11,9 +11,9 @@ internal interface IWorkspaceIdentityManagement : IGoogleService
     /// </summary>
     Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, CancellationToken ct = default);
 
-    /// <summary>For a caller that already checked, such as email provisioning; audited to <paramref name="actorUserId"/>.</summary>
+    /// <summary>As <see cref="SetAsync"/>, unchecked: for a service that already checked, such as email provisioning.</summary>
     [InternalContract]
-    Task<WorkspaceIdentityRefusal?> SetAsync(Guid userId, string email, Guid actorUserId, CancellationToken ct = default);
+    Task<WorkspaceIdentityRefusal?> SetCheckedAsync(Guid userId, string email, CancellationToken ct = default);
 
     /// <summary>
     /// False (dropped) when the identity has moved to another address, nothing changes, or it would turn
@@ -42,5 +42,5 @@ internal enum WorkspaceIdentityRefusal
     NotTheirEmail,
     Unverified,
     /// <summary>They have a verified <c>@nobodies.team</c> address, which always wins.</summary>
-    NobodiesAddressWins
+    NobodiesAddressWins,
 }

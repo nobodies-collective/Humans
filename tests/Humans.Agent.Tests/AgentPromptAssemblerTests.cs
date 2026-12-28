@@ -1,4 +1,5 @@
 using System.Globalization;
+using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Humans.Teams.Contracts;
 using AwesomeAssertions;
@@ -23,10 +24,10 @@ public class AgentPromptAssemblerTests
             Teams:
             [
                 new TeamMembership("Volunteers", TeamMemberRole.Member),
-                new TeamMembership("Tech", TeamMemberRole.Coordinator)
+                new TeamMembership("Tech", TeamMemberRole.Coordinator),
             ],
             PendingConsentDocs: ["Privacy Policy", "Code of Conduct"],
-            OpenTicketIds: [],
+            TicketEventIds: [],
             UpcomingShifts: []);
 
         var assembler = new AgentPromptAssembler();
@@ -51,10 +52,10 @@ public class AgentPromptAssemblerTests
             Teams:
             [
                 new TeamMembership("Build", TeamMemberRole.Coordinator),
-                new TeamMembership("Cantina", TeamMemberRole.Member)
+                new TeamMembership("Cantina", TeamMemberRole.Member),
             ],
             PendingConsentDocs: [],
-            OpenTicketIds: [],
+            TicketEventIds: [],
             UpcomingShifts: []);
 
         var assembler = new AgentPromptAssembler();
@@ -140,10 +141,10 @@ public class AgentPromptAssemblerTests
             Teams:
             [
                 new TeamMembership("Zebra", TeamMemberRole.Member),
-                new TeamMembership("Apple", TeamMemberRole.Coordinator)
+                new TeamMembership("Apple", TeamMemberRole.Coordinator),
             ],
             PendingConsentDocs: [],
-            OpenTicketIds: [],
+            TicketEventIds: [],
             UpcomingShifts: []);
 
         var tail = new AgentPromptAssembler().BuildUserContextTail(snapshot);
@@ -190,6 +191,61 @@ public class AgentPromptAssemblerTests
         tail.Should().Contain("+2 more");
     }
 
+    [HumansFact]
+    public void BuildUserContextTail_CurrentEvent_StatesItsDates()
+    {
+        var ev = MakeEvent();
+        var snapshot = MakeSnapshot() with { Today = new LocalDate(2027, 3, 2), CurrentEvent = ev, TicketEventIds = [ev.Id] };
+
+        var tail = new AgentPromptAssembler().BuildUserContextTail(snapshot);
+
+        tail.Should().Contain("Today: 2027-03-02");
+        tail.Should().Contain("CurrentEvent: Elsewhere 2027 — build starts 2027-06-12, gates open 2027-07-06, last event day 2027-07-12, strike ends 2027-07-15");
+        tail.Should().Contain("TicketForCurrentEvent: yes");
+    }
+
+    [HumansFact]
+    public void BuildUserContextTail_EarlierEventTicket_DoesNotCount()
+    {
+        var snapshot = MakeSnapshot() with { CurrentEvent = MakeEvent(), TicketEventIds = [Guid.NewGuid()] };
+
+        var tail = new AgentPromptAssembler().BuildUserContextTail(snapshot);
+
+        tail.Should().Contain("TicketForCurrentEvent: none known");
+    }
+
+    [HumansFact]
+    public void BuildUserContextTail_OffSeason_SaysEventIsOver()
+    {
+        var snapshot = MakeSnapshot() with { CurrentEvent = MakeEvent() with { IsOffSeason = true } };
+
+        var tail = new AgentPromptAssembler().BuildUserContextTail(snapshot);
+
+        tail.Should().Contain("this event is over");
+    }
+
+    [HumansFact]
+    public void BuildUserContextTail_NoEvent_MakesNoTicketClaim()
+    {
+        var tail = new AgentPromptAssembler().BuildUserContextTail(MakeSnapshot());
+
+        tail.Should().Contain("CurrentEvent: none");
+        tail.Should().NotContain("TicketForCurrentEvent");
+    }
+
+    private static EventSettingsInfo MakeEvent() => new(
+        Id: Guid.NewGuid(),
+        EventName: "Elsewhere 2027",
+        Year: 2027,
+        TimeZoneId: "Europe/Madrid",
+        GateOpeningDate: new LocalDate(2027, 7, 6),
+        BuildStartOffset: -24,
+        EventEndOffset: 6,
+        StrikeEndOffset: 9,
+        EarlyEntryCapacity: new Dictionary<int, int>(),
+        BarriosEarlyEntryAllocation: null,
+        EarlyEntryClose: null);
+
     private static AgentUserContext MakeSnapshot(params UpcomingShiftEntry[] upcoming) =>
         new(
             DisplayName: "Test",
@@ -199,6 +255,6 @@ public class AgentPromptAssemblerTests
             SystemRoles: [],
             Teams: [],
             PendingConsentDocs: [],
-            OpenTicketIds: [],
+            TicketEventIds: [],
             UpcomingShifts: upcoming);
 }

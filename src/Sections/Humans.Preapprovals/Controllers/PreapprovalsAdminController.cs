@@ -34,8 +34,6 @@ internal sealed class PreapprovalsAdminController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is null) return Challenge();
-
         var programs = new List<ProgramInfo>();
         foreach (var program in await preapprovals.GetProgramsAsync())
         {
@@ -45,8 +43,8 @@ internal sealed class PreapprovalsAdminController(
         return View(new AdminIndexViewModel
         {
             Today = Today,
-            Programs = programs.OrderBy(p => p.Status).ThenBy(p => p.ClaimBy).ToList(),
-            CanAdminister = (await authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded
+            Programs = [.. programs.OrderBy(p => p.Status).ThenBy(p => p.ClaimBy)],
+            CanAdminister = (await authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded,
         });
     }
 
@@ -129,9 +127,9 @@ internal sealed class PreapprovalsAdminController(
 
     [HttpPost("{programId:guid}/IssueMany")]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> IssueMany(Guid programId, Guid[] userIds) =>
-        ManageAsync(programId, () => preapprovals.IssueManyAsync(programId, userIds),
-            "Pre-approvals issued");
+    public Task<IActionResult> IssueMany(Guid programId, Guid[] userIds, string? label) =>
+        ManageAsync(programId, () => preapprovals.IssueManyAsync(programId, userIds, label),
+            userIds.Length == 1 ? "Pre-approval issued" : "Pre-approvals issued");
 
     [HttpPost("{programId:guid}/Grants/{grantId:guid}/Approve")]
     [ValidateAntiForgeryToken]
@@ -168,13 +166,12 @@ internal sealed class PreapprovalsAdminController(
         Guid programId, Func<Task<PreapprovalMutationResult>> act, string success,
          Guid? grantId = null)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         var (program, forbidden) = await AuthorizedAsync(programId, ProgramOperationRequirement.Manage);
         if (forbidden is not null) return forbidden;
         if (grantId is { } id && program!.Grants.All(g => g.Id != id)) return NotFound();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, userId);
+            logger.LogWarning("Rejected malformed grant action on {ProgramId} by {UserId}", programId, CurrentUserId);
             return BadRequest(ModelState);
         }
 
@@ -192,9 +189,9 @@ internal sealed class PreapprovalsAdminController(
         return RedirectToAction(nameof(Program), new { programId });
     }
 
-    private async Task<IActionResult> ManageAsync<T>(
+    private Task<IActionResult> ManageAsync<T>(
         Guid programId, Func<Task<PreapprovalMutationResult<T>>> act, string success) =>
-        await ManageAsync(programId, async () => (PreapprovalMutationResult)await act(), success);
+        ManageAsync(programId, async () => (PreapprovalMutationResult)await act(), success);
 
     private async Task<ProgramFormViewModel> FillAsync(ProgramFormViewModel model)
     {

@@ -75,7 +75,7 @@ Findings 1–5, 7–12, one commit per strike, after the target shape:
 - `doctor(GoogleIntegration): correct the target shape` — finding 11.
 
 Surfaces hit: **localization** — the dead key removed from every culture by exact-string
-replacement ([`resx-value-edits`](../../../memory/process/resx-value-edits.md)); parity tests
+replacement (`resx-value-edits`); parity tests
 pass. **Authorization** — no behavior change; the contract narrowing (finding 5) leaves
 `LinkDriveResourceAsync`, the only entry `TeamAdminController` uses, in place.
 **Audit** — unchanged. **GDPR** — untouched; no personal data added or moved.

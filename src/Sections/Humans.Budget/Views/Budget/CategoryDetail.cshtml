@@ -8,7 +8,7 @@
     var category = Model.Category;
     var group = category.BudgetGroup;
     var lineItemTotal = category.LineItemTotal;
-    var available = category.AvailableAmount;
+    var available = new BudgetBalance(category.AllocatedAmount, lineItemTotal);
 
     var vatProjections = VatProjection.ForLineItems(category.LineItems);
 }
@@ -23,43 +23,46 @@
 }
 
 <page-header title="@category.Name">
-    @if (Model.CanEdit)
-    {
-        <span class="badge bg-success fs-6">@Localizer["Budget_CategoryEditable"]</span>
-    }
-    else
-    {
-        <span class="badge bg-secondary fs-6">@Localizer["Budget_CategoryReadOnly"]</span>
-    }
+    <page-header-badge>
+        <status-badge value="@(Model.CanEdit ? CategoryAccess.Editable : CategoryAccess.ReadOnly)"
+                      text="@Localizer[Model.CanEdit ? "Budget_CategoryEditable" : "Budget_CategoryReadOnly"]" />
+    </page-header-badge>
 </page-header>
 
 
-<div class="alert alert-warning d-flex align-items-center" role="alert">
-    <i class="fa-solid fa-triangle-exclamation fa-lg me-2"></i>
-    <div>
-        <strong>@Localizer["Budget_VatGuidanceIntro"]</strong>
-        @Localizer["Budget_VatGuidanceBody"] <strong>@Localizer["Budget_VatGuidanceWarning"]</strong>
-        @Localizer["Budget_VatGuidanceRate"]
+@if (Model.CanEdit)
+{
+    <div class="alert alert-warning d-flex align-items-center" role="alert">
+        <i class="fa-solid fa-triangle-exclamation fa-lg me-2"></i>
+        <div>
+            <strong>@Localizer["Budget_VatGuidanceIntro"]</strong>
+            @Localizer["Budget_VatGuidanceBody"] <strong>@Localizer["Budget_VatGuidanceWarning"]</strong>
+            @Localizer["Budget_VatGuidanceRate"]
+        </div>
     </div>
-</div>
+}
 
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalAllocated"].Value + " " + Localizer["Budget_IncludingVat"].Value, category.AllocatedAmount.ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Planned"].Value, lineItemTotal.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_Available"].Value, available.ToEuro(), Severity: available < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer[available.IsIncome ? "Budget_VsTarget" : "Budget_Available"].Value, available.Amount.ToEuro(), Severity: available.Severity))" />
 </div>
 
 @if (category.AllocatedAmount != 0)
 {
-    var pct = Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
-    var barClass = pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success";
+    var isIncome = available.IsIncome;
+    var pct = isIncome ? Math.Max(lineItemTotal / category.AllocatedAmount * 100, 0) : Math.Abs(lineItemTotal / category.AllocatedAmount * 100);
+    // Income above its target is good news; spending above its budget is not.
+    var barClass = isIncome
+        ? pct >= 100 ? "bg-success" : "bg-secondary"
+        : pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success";
     <div class="mb-4">
         <div class="d-flex justify-content-between mb-1">
             <small class="text-muted">@Localizer["Budget_Utilization"]</small>
-            <small class="text-muted">@pct.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)%</small>
+            <small class="text-muted">@pct.ToString("N0", CultureInfo.CurrentUICulture)%</small>
         </div>
         <div class="progress">
-            <div class="progress-bar @barClass" style="width: @Math.Min(pct, 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+            <div class="progress-bar @barClass" style="width: @Math.Min(pct, 100).ToString("0", CultureInfo.InvariantCulture)%"></div>
         </div>
     </div>
 }
@@ -79,7 +82,7 @@
             }
             @if (item.IsCashflowOnly)
             {
-                <span class="badge bg-info ms-1" title="@Localizer["Budget_CashflowOnlyTitle"]">@Localizer["Budget_CashflowOnly"]</span>
+                <span class="badge bg-secondary ms-1" title="@Localizer["Budget_CashflowOnlyTitle"]">@Localizer["Budget_CashflowOnly"]</span>
             }
         </text>;
         Func<BudgetCategoryLineItemSnapshot, IHtmlContent> amountCell = @<text>
@@ -88,7 +91,7 @@
         Func<BudgetCategoryLineItemSnapshot, IHtmlContent> vatCell = @<text>
             @if (item.VatRate > 0)
             {
-                <span class="badge bg-warning text-dark">@item.VatRate%</span>
+                <span class="badge bg-secondary">@item.VatRate%</span>
             }
             else
             {
@@ -194,7 +197,7 @@
     }
     @if (Model.CanEdit)
     {
-        <div class="card-footer bg-light">
+        <div class="card-footer">
             <h2 class="h6 mb-2">@Localizer["Budget_AddLineItem"]</h2>
             <form asp-action="CreateLineItem" method="post" class="row g-2 align-items-end">
                 @Html.AntiForgeryToken()

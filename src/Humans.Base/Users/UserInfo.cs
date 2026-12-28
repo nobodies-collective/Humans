@@ -39,7 +39,6 @@ public sealed record UserExternalLoginInfo(
 
 /// <summary>No picture bytes, and the birthday carries day and month only (no year).</summary>
 public sealed record ProfileInfo(
-    Guid Id,
     string? City,
     string? CountryCode,
     double? Latitude,
@@ -57,7 +56,6 @@ public sealed record ProfileInfo(
     string? ProfilePictureFileKey,
     Instant CreatedAt,
     Instant UpdatedAt,
-    string? AdminNotes,
     string? ContributionInterests,
     string? BoardNotes,
     bool NoPriorBurnExperience,
@@ -88,10 +86,10 @@ public sealed record UserInfo(
     /// <summary>The single source of truth for access; only <see cref="UserState.Active"/> has full access.</summary>
     public UserState State { get; init; }
 
-    /// <summary>Legal given name, from the users row. Visible to the member and the Board only.</summary>
+    /// <summary>Legal given name, from the users row. Not shown to ordinary members.</summary>
     public string FirstName { get; init; } = string.Empty;
 
-    /// <summary>Legal family name, from the users row. Visible to the member and the Board only.</summary>
+    /// <summary>Legal family name, from the users row. Not shown to ordinary members.</summary>
     public string LastName { get; init; } = string.Empty;
 
     /// <summary>The legal name: <see cref="FirstName"/> and <see cref="LastName"/> joined. Never stored.</summary>
@@ -127,18 +125,7 @@ public sealed record UserInfo(
             : null;
 
     /// <summary>Mirrors <see cref="User.Email"/>.</summary>
-    public string? Email
-    {
-        get
-        {
-            if (UserEmails.Count == 0)
-                return IdentityEmailColumn;
-
-            return UserEmails
-                .Where(e => e.IsVerified)
-                .MaxBy(e => e.IsPrimary)?.Email ?? IdentityEmailColumn;
-        }
-    }
+    public string? Email => UserEmails.Where(e => e.IsVerified).MaxBy(e => e.IsPrimary)?.Email;
 
     public bool EmailConfirmed => UserEmails.Any(e => e.IsVerified);
 
@@ -165,11 +152,10 @@ public sealed record UserInfo(
         .FirstOrDefault();
 
     /// <summary>Primary first.</summary>
-    public IReadOnlyList<string> AllVerifiedEmails => UserEmails
+    public IReadOnlyList<string> AllVerifiedEmails => [.. UserEmails
         .Where(e => e.IsVerified)
         .OrderByDescending(e => e.IsPrimary)
-        .Select(e => e.Email)
-        .ToList();
+        .Select(e => e.Email)];
 
     /// <summary>No profile or blank required names. Callers writing consents must block on it.</summary>
     public bool IsStub => State == UserState.Bare;

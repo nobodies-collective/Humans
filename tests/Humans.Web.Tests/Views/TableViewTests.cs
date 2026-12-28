@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using NSubstitute;
 using Xunit;
@@ -29,7 +30,7 @@ public sealed class TableViewTests
     [HumansFact]
     public async Task ClientTable_Filtering_RendersNoMatchStatus()
     {
-        var table = TableModel.For(new[] { "Alpha" })
+        var table = TableModel.For(["Alpha"])
             .Column("Name", row => row, c => c.TextFilter()).Build();
 
         var rendered = await RenderAsync(table);
@@ -56,7 +57,7 @@ public sealed class TableViewTests
     [InlineData(true, "desc", "descending", " ▼")]
     public async Task ClientTable_InitialSort_RendersDirection(bool descending, string direction, string aria, string arrow)
     {
-        var table = TableModel.For(new[] { "Beta", "Alpha" })
+        var table = TableModel.For(["Beta", "Alpha"])
             .Column("Name", row => row, c => c.Sort("name"))
             .Column("Other", row => row)
             .Build("name", sortDesc: descending);
@@ -66,14 +67,14 @@ public sealed class TableViewTests
         Assert.Contains($"data-sort-dir=\"{direction}\"", rendered, StringComparison.Ordinal);
         Assert.Contains($"aria-sort=\"{aria}\"", rendered, StringComparison.Ordinal);
         Assert.Contains(HtmlEncoder.Default.Encode(arrow), rendered, StringComparison.Ordinal);
-        Assert.Equal(1, rendered.Split("aria-sort=", StringSplitOptions.None).Length - 1);
+        Assert.Equal(1, rendered.Split("aria-sort=").Length - 1);
         Assert.True(rendered.IndexOf("Beta", StringComparison.Ordinal) < rendered.IndexOf("Alpha", StringComparison.Ordinal));
     }
 
     [HumansFact]
     public async Task ClientTable_UnspecifiedOrder_ShowsNoDirection()
     {
-        var table = TableModel.For(new[] { "Beta", "Alpha" })
+        var table = TableModel.For(["Beta", "Alpha"])
             .Column("Name", row => row).Build();
 
         var rendered = await RenderAsync(table);
@@ -81,6 +82,53 @@ public sealed class TableViewTests
         Assert.DoesNotContain("aria-sort=", rendered, StringComparison.Ordinal);
         Assert.DoesNotContain("data-sort-dir=", rendered, StringComparison.Ordinal);
     }
+
+    [HumansFact]
+    public async Task GroupedTable_HeadingOnlyRow_RendersHeadingWithoutCells()
+    {
+        var table = TableModel.For(["open-row", "done-row"])
+            .Column("Name", row => row)
+            .GroupBy(row => row, headingCss: row => string.Equals(row, "done-row", StringComparison.Ordinal) ? "table-success" : null,
+                headingOnly: row => string.Equals(row, "done-row", StringComparison.Ordinal))
+            .Build();
+
+        var rendered = await RenderAsync(table);
+
+        Assert.Contains("<tr class=\"table-light\"", rendered, StringComparison.Ordinal);
+        Assert.Contains("<tr class=\"table-success\"", rendered, StringComparison.Ordinal);
+        Assert.Contains(">open-row</td>", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain(">done-row</td>", rendered, StringComparison.Ordinal);
+    }
+
+    [HumansFact]
+    public async Task PhoneDetail_Toggle_PrecedesTheCellsItOpens()
+    {
+        var rendered = await RenderAsync(PhoneDetailTable());
+
+        var body = rendered[rendered.IndexOf("<tbody", StringComparison.Ordinal)..];
+        var order = new[] { "data-phone=\"key\"", "table-detail-toggle", "data-phone=\"detail\"" }
+            .Select(cell => body.IndexOf(cell, StringComparison.Ordinal)).ToList();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
+    }
+
+    [HumansFact]
+    public async Task PhoneDetail_Filter_NamesItsOwnCell()
+    {
+        var rendered = await RenderAsync(PhoneDetailTable());
+
+        // site.js filters by cell position, and the toggle is a cell.
+        var row = rendered[rendered.IndexOf("<tbody", StringComparison.Ordinal)..];
+        var cells = row[..row.IndexOf("</tr>", StringComparison.Ordinal)].Split("<td")[1..].ToList();
+        var detail = cells.FindIndex(cell => cell.Contains("data-phone=\"detail\"", StringComparison.Ordinal));
+        Assert.Contains($"data-filter-col=\"{detail}\"", rendered, StringComparison.Ordinal);
+        Assert.Contains("data-filter-col=\"0\"", rendered, StringComparison.Ordinal);
+    }
+
+    private static ITableModel PhoneDetailTable() => TableModel.For(["Alpha"])
+        .Column("Name", row => row, c => c.TextFilter().Phone(PhonePriority.Key))
+        .Column("Notes", row => row, c => c.TextFilter().Phone(PhonePriority.Detail))
+        .Build();
 
     private static async Task<string> RenderAsync(ITableModel model)
     {
@@ -99,7 +147,16 @@ public sealed class TableViewTests
         {
             Model = model,
         };
-        page.ViewContext = new ViewContext { Writer = writer, ViewData = data, HttpContext = new DefaultHttpContext() };
+        // Any tag helper in the view is created through these.
+        var services = new ServiceCollection();
+        services.AddMvcCore().AddRazorViewEngine();
+        await using var provider = services.BuildServiceProvider();
+        page.ViewContext = new ViewContext
+        {
+            Writer = writer,
+            ViewData = data,
+            HttpContext = new DefaultHttpContext { RequestServices = provider },
+        };
         page.ViewData = data;
 
         await page.ExecuteAsync();

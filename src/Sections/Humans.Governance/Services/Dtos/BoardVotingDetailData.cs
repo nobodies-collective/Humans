@@ -1,3 +1,4 @@
+using Humans.Governance.Domain;
 using Humans.Governance.Contracts;
 using NodaTime;
 
@@ -13,5 +14,7 @@ internal sealed record BoardVotingDetailData(
     string? AdditionalInfo,
     string? SignificantContribution,
     string? RoleUnderstanding,
+    AsociadoCriteria? AsociadoCriteria,
     Instant SubmittedAt,
+    ApplicationStatus Status,
     IReadOnlyList<BoardVoteRow> Votes);

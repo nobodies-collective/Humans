@@ -39,7 +39,7 @@ callbacks of previews that are gone.
 | **What did Stripe say?** | `ParseStoreCheckoutEvent` | "Is this callback genuine, and which checkout event is it?" |
 | **What does the Store account hold?** | `ListStoreCheckoutSessionsAsync`, `ListStoreRefundsAsync`, `GetStoreChargeAsync`, `StorePaymentDashboardUrl` | Sessions for reconciliation; refunds and the settled charge to book; where a person issues a refund. |
 | **Read a named account live** | `GetAccountLedgerAsync`, `GetAccountPaymentFeeAsync`, `FindAccountPaymentFeeAsync`, `CheckAccountAsync` | A ticketing platform's period ledger, one fee, a key check. |
-| **What did the last sweep see?** | `IStripeMirrorService.GetEurBalancesAsync` and the `/Stripe` pages | Mirror reads; never call Stripe. |
+| **What did the last sweep see?** | `IStripeMirrorService.GetAccountsAsync` and the `/Stripe` pages | Mirror reads; never call Stripe. |
 | **Refresh the mirror** | `StripeMirrorSyncJob`, Sync now | One sweep at a time. |
 | **Boot-time plumbing** | `StripeStartupSmokeService`, `StoreWebhookRegistrationService` | Jobs, not caller shapes. |
 
@@ -131,10 +131,9 @@ Section.cs                         env-var binding, DI, admin nav, job, settings
 - **No caching decorator.** The live seam exists to see Stripe's current state; the mirror is
   already a copy.
 - **No refunds, payouts or chargebacks.** Dashboard-manual by standing decision
-  (`memory/architecture/stripe-money-out.md`).
+  (`src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*).
 - **No bulk export of the mirror.** Buyer names and emails show on screen for a search only.
 - **No localization.** `/Stripe` is an English-only finance-admin screen.
-- **No demo story.** The mirror's data only arrives from Stripe.
 
 ## Load-bearing weirdness
 

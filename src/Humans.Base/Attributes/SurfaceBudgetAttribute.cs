@@ -12,7 +12,7 @@ namespace Humans.Base.Attributes;
 /// <b>Owner-applied only</b> — agents NEVER add this attribute or suggest
 /// adding it; they only keep an already-present <c>N</c> accurate. It lives
 /// predominantly on read interfaces (currently the public <c>I{Section}Service</c> read interfaces).
-/// Full rule: <c>memory/code/surface-budget-owner-applied.md</c>.
+/// Full rule: <c>docs/architecture/code-analysis.md#guardrail-policy</c>.
 ///
 /// <para>When editing a type that already carries it:</para>
 /// <list type="bullet">

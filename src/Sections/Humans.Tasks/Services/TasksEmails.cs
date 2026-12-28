@@ -10,7 +10,7 @@ namespace Humans.Tasks.Services;
 
 /// <summary>
 /// The two emails Tasks sends: a manager's answer to a request. Pure: no I/O. Copy renders in the recipient's culture
-/// inside a <see cref="CultureScope"/> (memory/architecture/email-templates-live-in-sender.md).
+/// inside a <see cref="CultureScope"/> (src/Sections/Humans.Email/Docs/Email.md#concepts).
 /// </summary>
 internal sealed class TasksEmails(
     IOptions<EmailSettings> settings,

@@ -1,3 +1,4 @@
+using Humans.Users.Contracts;
 using Humans.Rideshare.Contracts;
 using Humans.Base.Authorization;
 using System.Collections;
@@ -36,7 +37,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         ExpressInterestRequest,
         AcceptInterest,
         DeclineInterest,
-        WithdrawInterest
+        WithdrawInterest,
     }
 
     [HumansTheory]
@@ -67,7 +68,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             MissingMutationTarget.AcceptInterest => service.As(Caller, actor).AcceptInterestAsync(missing),
             MissingMutationTarget.DeclineInterest => service.As(Caller, actor).DeclineInterestAsync(missing),
             MissingMutationTarget.WithdrawInterest => service.As(Caller, actor).WithdrawInterestAsync(missing),
-            _ => throw new ArgumentOutOfRangeException(nameof(target))
+            _ => throw new ArgumentOutOfRangeException(nameof(target)),
         });
 
         result.AccessFailure.Should().Be(RideshareAccessFailure.NotFound);
@@ -163,7 +164,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         WaypointLabels(inverse.WaypointsJson).Should().Equal("Bordeaux", "Lyon");
 
         inverse.UserId.Should().Be(driver);
-        inverse.Year.Should().Be(Year);
+        inverse.EventSettingsId.Should().Be(EventId);
         inverse.SeatsOffered.Should().Be(2);
         inverse.MemberPlaceLabel.Should().Be(original.MemberPlaceLabel);
         inverse.MemberLatitude.Should().Be(original.MemberLatitude);
@@ -499,20 +500,53 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             : capacity ? "Rideshare_Error_NotEnoughSeats" : "Rideshare_Error_InterestNotPending");
     }
 
-    [HumansTheory]
-    [InlineData("edit-accept")]
-    [InlineData("accept-edit")]
-    [InlineData("offer-cancel")]
-    [InlineData("request-cancel")]
-    public async Task PostingMutations_Concurrent_PreserveCapacity(string scenario)
+    private sealed record Race(
+        Guid Driver, Guid Rider, RideshareTrip Trip, RideshareInterest? Interest, RideshareRequest? Request);
+
+    [HumansFact]
+    public Task UpdateOffer_ConcurrentAccept_PreservesCapacity() => RunRaceAsync(
+        seedInterest: true, seedRequest: false,
+        (service, r) => service.As(Caller, r.Driver).UpdateOfferAsync(r.Trip.Id, NewTripSave(seats: 1)),
+        (service, r) => service.As(Caller, r.Driver).AcceptInterestAsync(r.Interest!.Id),
+        "Rideshare_Error_NotEnoughSeats");
+
+    [HumansFact]
+    public Task AcceptInterest_ConcurrentOfferEdit_PreservesCapacity() => RunRaceAsync(
+        seedInterest: true, seedRequest: false,
+        (service, r) => service.As(Caller, r.Driver).AcceptInterestAsync(r.Interest!.Id),
+        (service, r) => service.As(Caller, r.Driver).UpdateOfferAsync(r.Trip.Id, NewTripSave(seats: 1)),
+        "Rideshare_Error_SeatsBelowAccepted");
+
+    [HumansFact]
+    public Task UpdateOffer_ConcurrentCancel_CancelsOffer() => RunRaceAsync(
+        seedInterest: false, seedRequest: false,
+        (service, r) => service.As(Caller, r.Driver).UpdateOfferAsync(r.Trip.Id, NewTripSave(seats: 2)),
+        (service, r) => service.As(Caller, r.Driver).CancelOfferAsync(r.Trip.Id),
+        secondRefusalKey: null);
+
+    [HumansFact]
+    public Task UpdateRequest_ConcurrentCancel_CancelsRequest() => RunRaceAsync(
+        seedInterest: false, seedRequest: true,
+        (service, r) => service.As(Caller, r.Rider).UpdateRequestAsync(r.Request!.Id, NewRequestSave()),
+        (service, r) => service.As(Caller, r.Rider).CancelRequestAsync(r.Request!.Id),
+        secondRefusalKey: null);
+
+    /// <summary>
+    /// Pauses the first mutation just before its save, runs the second to completion, then resumes.
+    /// A non-null <paramref name="secondRefusalKey"/> means the pair races for seats, so the second must be refused.
+    /// </summary>
+    private async Task RunRaceAsync(
+        bool seedInterest, bool seedRequest,
+        Func<RideshareService, Race, Task<RideshareMutationResult>> first,
+        Func<RideshareService, Race, Task<RideshareMutationResult>> second,
+        string? secondRefusalKey)
     {
         var driver = SeedUser("Driver");
         var rider = SeedUser("Rider");
         var trip = await SeedTripAsync(driver, seatsOffered: 2);
-        var requestRace = string.Equals(scenario, "request-cancel", StringComparison.Ordinal);
-        var capacityRace = scenario is "edit-accept" or "accept-edit";
-        var interest = capacityRace ? await SeedInterestAsync(rider, trip.Id, seats: 2) : null;
-        var request = requestRace ? await SeedRequestAsync(rider) : null;
+        var interest = seedInterest ? await SeedInterestAsync(rider, trip.Id, seats: 2) : null;
+        var request = seedRequest ? await SeedRequestAsync(rider) : null;
+        var race = new Race(driver, rider, trip, interest, request);
         var pause = new PauseFirstRideshareSave();
         var options = new DbContextOptionsBuilder<RideshareDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).AddInterceptors(pause).Options;
@@ -524,49 +558,35 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         }
         pause.Armed = true;
         var repository = new RideshareRepository(new TestDbContextFactory<RideshareDbContext>(options));
-        var firstService = NewService(repository);
-        var first = string.Equals(scenario, "accept-edit", StringComparison.Ordinal)
-            ? firstService.As(Caller, driver).AcceptInterestAsync(interest!.Id)
-            : requestRace
-                ? firstService.As(Caller, rider).UpdateRequestAsync(request!.Id, NewRequestSave())
-                : firstService.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: capacityRace ? 1 : 2));
-        Task<RideshareMutationResult> second;
+        var firstTask = first(NewService(repository), race);
+        Task<RideshareMutationResult> secondTask;
         try
         {
-            await Task.WhenAny(first, pause.Entered.Task).WaitAsync(TimeSpan.FromSeconds(10));
-            if (first.IsCompleted) await first;
+            await Task.WhenAny(firstTask, pause.Entered.Task).WaitAsync(TimeSpan.FromSeconds(10));
+            if (firstTask.IsCompleted) await firstTask;
             pause.Entered.Task.IsCompleted.Should().BeTrue("the first mutation must be paused before saving");
-            var secondService = NewService(repository);
-            second = scenario switch
-            {
-                "edit-accept" => secondService.As(Caller, driver).AcceptInterestAsync(interest!.Id),
-                "accept-edit" => secondService.As(Caller, driver).UpdateOfferAsync(trip.Id, NewTripSave(seats: 1)),
-                "offer-cancel" => secondService.As(Caller, driver).CancelOfferAsync(trip.Id),
-                "request-cancel" => secondService.As(Caller, rider).CancelRequestAsync(request!.Id),
-                _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
-            };
+            secondTask = second(NewService(repository), race);
         }
         finally
         {
             pause.Resume.TrySetResult();
         }
-        var results = await Task.WhenAll(first, second);
+        var results = await Task.WhenAll(firstTask, secondTask);
         results[0].Refusal.Should().BeNull();
         await using var stored = new RideshareDbContext(options);
-        if (capacityRace)
+        if (secondRefusalKey is not null)
         {
             var offered = (await stored.Trips.SingleAsync()).SeatsOffered;
             var accepted = (await stored.Interests.ToListAsync())
                 .Where(row => row.Status == InterestStatus.Accepted).Sum(row => row.Seats);
             accepted.Should().BeLessThanOrEqualTo(offered);
             results[1].Refusal.Should().NotBeNull();
-            results[1].Refusal!.Key.Should().Be(string.Equals(scenario, "edit-accept", StringComparison.Ordinal)
-                ? "Rideshare_Error_NotEnoughSeats" : "Rideshare_Error_SeatsBelowAccepted");
+            results[1].Refusal!.Key.Should().Be(secondRefusalKey);
         }
         else
         {
             results[1].Refusal.Should().BeNull();
-            if (requestRace)
+            if (request is not null)
                 (await stored.Requests.SingleAsync()).Status.Should().Be(RequestStatus.Cancelled);
             else
                 (await stored.Trips.SingleAsync()).Status.Should().Be(TripStatus.Cancelled);
@@ -827,24 +847,16 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     }
 
     [HumansTheory]
-    [InlineData(false, 0)]
-    [InlineData(false, 1)]
-    [InlineData(false, 2)]
-    [InlineData(true, 0)]
-    [InlineData(true, 1)]
-    [InlineData(true, 2)]
-    [InlineData(false, 3)]
-    [InlineData(true, 3)]
-    public async Task PinAnswer_OtherOrUnassignedEvent_IsRefused(bool accepting, int unassignedSide)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PinAnswer_OtherEvent_IsRefused(bool accepting)
     {
         var autumn = StubAutumnEvent();
         var driver = SeedUser("Ada");
         var rider = SeedUser("Bo");
         var trip = await SeedTripAsync(driver);
         var request = await SeedRequestAsync(rider);
-        trip.EventSettingsId = unassignedSide is 1 or 3 ? null : autumn.Id;
-        request.EventSettingsId = unassignedSide is 2 or 3 ? null : EventId;
-        if (unassignedSide == 1) request.EventSettingsId = autumn.Id;
+        trip.EventSettingsId = autumn.Id;
         await Db.SaveChangesAsync();
         var interest = accepting ? await SeedInterestAsync(driver, trip.Id, requestId: request.Id) : null;
         var service = NewService();
@@ -860,28 +872,6 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         else
             (await ctx.Interests.CountAsync()).Should().Be(0);
         Notifications.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PinAnswer_UnassignedSide_IsRefused(bool unassignedTrip)
-    {
-        StubAutumnEvent();
-        var driver = SeedUser("Ada");
-        var rider = SeedUser("Bo");
-        var trip = await SeedTripAsync(driver);
-        var request = await SeedRequestAsync(rider);
-        if (unassignedTrip) trip.EventSettingsId = null;
-        else request.EventSettingsId = null;
-        await Db.SaveChangesAsync();
-        var service = NewService();
-
-        var sent = await service.As(Caller, driver).ExpressInterestAsync(trip.Id, request.Id, 0, null);
-        sent.Refusal!.Key.Should().Be("Rideshare_Error_RideUnavailable");
-
-        await using var ctx = OpenContext();
-        (await ctx.Interests.CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -1039,11 +1029,24 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             "/Rideshare/Mine", Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
-    [HumansTheory]
-    [InlineData("received")]
-    [InlineData("accepted")]
-    [InlineData("declined")]
-    public async Task InterestNotices_DeliverToResolvedSurvivor(string action)
+    [HumansFact]
+    public Task InterestReceived_ArchivedDriver_DeliversToSurvivor() => AssertDeliveredToSurvivorAsync(
+        interestFromActor: true,
+        (notices, interest, trip, _) => notices.InterestReceivedAsync(interest, trip, null));
+
+    [HumansFact]
+    public Task InterestAccepted_ArchivedRider_DeliversToSurvivor() => AssertDeliveredToSurvivorAsync(
+        interestFromActor: false,
+        (notices, interest, _, actor) => notices.InterestAcceptedAsync(interest, actor));
+
+    [HumansFact]
+    public Task InterestDeclined_ArchivedRider_DeliversToSurvivor() => AssertDeliveredToSurvivorAsync(
+        interestFromActor: false,
+        (notices, interest, _, actor) => notices.InterestDeclinedAsync(interest, actor));
+
+    private async Task AssertDeliveredToSurvivorAsync(
+        bool interestFromActor,
+        Func<RideshareService, RideshareInterest, RideshareTrip, Guid, Task> notify)
     {
         var archived = Guid.NewGuid();
         var survivor = SeedUser("Ada");
@@ -1056,17 +1059,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             Id = Guid.NewGuid(),
             TripId = trip.Id,
             Trip = trip,
-            FromUserId = string.Equals(action, "received", StringComparison.Ordinal) ? actor : archived,
-            Seats = 1
+            FromUserId = interestFromActor ? actor : archived,
+            Seats = 1,
         };
-        var notices = NewService();
 
-        switch (action)
-        {
-            case "received": await notices.InterestReceivedAsync(interest, trip, null); break;
-            case "accepted": await notices.InterestAcceptedAsync(interest, actor); break;
-            default: await notices.InterestDeclinedAsync(interest, actor); break;
-        }
+        await notify(NewService(), interest, trip, actor);
 
         var delivery = Notifications.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
         ((IReadOnlyList<Guid>)delivery[4]!).Should().Equal(survivor);
@@ -1179,10 +1176,8 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         var trip = await SeedTripAsync(driver);
         var actor = string.Equals(action, "express", StringComparison.Ordinal) ? rider : driver;
         var failure = new IOException("name lookup failed");
-        // The first lookup reads who the caller is; the name lookup after the write is the one that fails.
         Users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>())
-            .Returns(ValueTask.FromResult(await Users.GetUserInfoAsync(actor)),
-                ValueTask.FromException<Humans.Users.Contracts.UserInfo?>(failure));
+            .Returns(ValueTask.FromException<UserInfo?>(failure));
         var expectedStatus = InterestStatus.Pending;
         if (string.Equals(action, "express", StringComparison.Ordinal))
         {
@@ -1230,19 +1225,35 @@ public sealed class RideshareServiceTests : RideshareTestHarness
     }
 
     [HumansTheory]
-    [InlineData("express", false)]
-    [InlineData("accept", false)]
-    [InlineData("decline", false)]
-    [InlineData("express", true)]
-    [InlineData("accept", true)]
-    [InlineData("decline", true)]
-    public async Task InterestMutation_CompletesNotificationAfterCallerCancellation(string action, bool cancelDuringLookup)
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ExpressInterest_CallerCancelled_CompletesNotification(bool cancelDuringLookup) =>
+        AssertNotifiedAfterCancellationAsync(callerIsRider: true, InterestStatus.Pending, cancelDuringLookup,
+            (service, tripId, _, ct) => service.ExpressInterestAsync(tripId, null, 1, null, ct));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AcceptInterest_CallerCancelled_CompletesNotification(bool cancelDuringLookup) =>
+        AssertNotifiedAfterCancellationAsync(callerIsRider: false, InterestStatus.Accepted, cancelDuringLookup,
+            (service, _, interestId, ct) => service.AcceptInterestAsync(interestId!.Value, ct));
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task DeclineInterest_CallerCancelled_CompletesNotification(bool cancelDuringLookup) =>
+        AssertNotifiedAfterCancellationAsync(callerIsRider: false, InterestStatus.Declined, cancelDuringLookup,
+            (service, _, interestId, ct) => service.DeclineInterestAsync(interestId!.Value, ct));
+
+    private async Task AssertNotifiedAfterCancellationAsync(
+        bool callerIsRider, InterestStatus expectedStatus, bool cancelDuringLookup,
+        Func<IRideshareService, Guid, Guid?, CancellationToken, Task<RideshareMutationResult>> mutate)
     {
         var driver = SeedUser("Ada");
         var rider = SeedUser("Bo");
         var trip = await SeedTripAsync(driver);
-        var interestId = string.Equals(action, "express", StringComparison.Ordinal) ? (Guid?)null : (await SeedInterestAsync(rider, trip.Id)).Id;
-        var actor = string.Equals(action, "express", StringComparison.Ordinal) ? rider : driver;
+        var interestId = callerIsRider ? (Guid?)null : (await SeedInterestAsync(rider, trip.Id)).Id;
+        var actor = callerIsRider ? rider : driver;
         var actorInfo = await Users.GetUserInfoAsync(actor);
         using var cancellation = new CancellationTokenSource();
         // The first lookup reads who the caller is; the name lookup after the write is the one under test.
@@ -1252,7 +1263,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
                 ? ValueTask.FromResult(actorInfo)
                 : LookupActorAsync(call.Arg<CancellationToken>()));
 
-        async ValueTask<Humans.Users.Contracts.UserInfo?> LookupActorAsync(CancellationToken token)
+        async ValueTask<UserInfo?> LookupActorAsync(CancellationToken token)
         {
             if (cancelDuringLookup) await cancellation.CancelAsync();
             token.ThrowIfCancellationRequested();
@@ -1270,23 +1281,13 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             });
         var service = NewService();
 
-        var result = action switch
-        {
-            "express" => await service.As(Caller, rider).ExpressInterestAsync(trip.Id, null, 1, null, cancellation.Token),
-            "accept" => await service.As(Caller, driver).AcceptInterestAsync(interestId!.Value, cancellation.Token),
-            _ => await service.As(Caller, driver).DeclineInterestAsync(interestId!.Value, cancellation.Token)
-        };
+        var result = await mutate(service.As(Caller, actor), trip.Id, interestId, cancellation.Token);
 
         result.Refusal.Should().BeNull();
         cancellation.IsCancellationRequested.Should().BeTrue();
         await using var ctx = OpenContext();
         var stored = await ctx.Interests.SingleAsync();
-        stored.Status.Should().Be(action switch
-        {
-            "accept" => InterestStatus.Accepted,
-            "decline" => InterestStatus.Declined,
-            _ => InterestStatus.Pending
-        });
+        stored.Status.Should().Be(expectedStatus);
         await Notifications.Received(1).SendAsync(
             Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(), Arg.Any<NotificationPriority>(),
             Arg.Any<string>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<string?>(), Arg.Any<string?>(),
@@ -1348,12 +1349,11 @@ public sealed class RideshareServiceTests : RideshareTestHarness
 
         await using var first = OpenContext();
         var row = await first.Settings.SingleAsync();
-        row.Year.Should().Be(Year);
         row.EventSettingsId.Should().Be(EventId);
         row.DestinationLabel.Should().Be("Elsewhere");
         await AuditLog.Received(1).LogAsync(
             RideshareAuditActions.RideshareSettingsUpdated, RideshareAuditSubjectTypes.RideshareSettings, row.Id,
-            Arg.Is<string>(d => d.Contains("Elsewhere")), admin, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Elsewhere")));
 
         await service.As(Caller, admin).SaveSettingsAsync(EventId, save with { DestinationLabel = "Somewhere else" });
 
@@ -1363,28 +1363,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
         updated.DestinationLabel.Should().Be("Somewhere else");
         await AuditLog.Received(2).LogAsync(
             RideshareAuditActions.RideshareSettingsUpdated, RideshareAuditSubjectTypes.RideshareSettings, row.Id,
-            Arg.Any<string>(), admin, Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task SaveSettings_UnassignedRowSameYear_IsNotAdopted()
-    {
-        var legacy = await SeedSettingsAsync();
-        legacy.EventSettingsId = null;
-        await Db.SaveChangesAsync();
-
-        await NewService().As(Caller, SeedUser()).SaveSettingsAsync(EventId, new RideshareSettingsData(
-            "Somewhere else", 43.2, -2.4,
-            new LocalDate(Year, 7, 1), new LocalDate(Year, 7, 10),
-            new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
-
-        await using var ctx = OpenContext();
-        (await ctx.Settings.CountAsync()).Should().Be(2);
-        var row = await ctx.Settings.SingleAsync(s => s.EventSettingsId == EventId);
-        row.Id.Should().NotBe(legacy.Id);
-        (await ctx.Settings.SingleAsync(s => s.Id == legacy.Id)).EventSettingsId.Should().BeNull();
-        row.EventSettingsId.Should().Be(EventId);
-        row.DestinationLabel.Should().Be("Somewhere else");
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1425,29 +1404,6 @@ public sealed class RideshareServiceTests : RideshareTestHarness
             .Should().Be("Rideshare_Error_NotSetUp");
     }
 
-    [HumansFact]
-    public async Task GetSnapshot_IgnoresUnassignedRows_EvenWhenTheirYearMatches()
-    {
-        var settings = await SeedSettingsAsync();
-        var trip = await SeedTripAsync(SeedUser());
-        var request = await SeedRequestAsync(SeedUser());
-        settings.EventSettingsId = null;
-        trip.EventSettingsId = null;
-        request.EventSettingsId = null;
-        await Db.SaveChangesAsync();
-        var assignedTrip = await SeedTripAsync(SeedUser());
-
-        var snapshot = await NewService().GetSnapshotAsync(EventId);
-
-        snapshot.Settings.Should().BeNull();
-        snapshot.Trips.Select(t => t.Id).Should().Equal(assignedTrip.Id);
-        snapshot.Requests.Should().BeEmpty();
-        await using var ctx = OpenContext();
-        (await ctx.Settings.SingleAsync(s => s.Id == settings.Id)).EventSettingsId.Should().BeNull();
-        (await ctx.Trips.SingleAsync(t => t.Id == trip.Id)).EventSettingsId.Should().BeNull();
-        (await ctx.Requests.SingleAsync(r => r.Id == request.Id)).EventSettingsId.Should().BeNull();
-    }
-
     /// <summary>A second, later event in <see cref="RideshareTestHarness.Year"/>; the harness's event stays the earliest.</summary>
     private EventSettingsInfo StubAutumnEvent()
     {
@@ -1466,7 +1422,7 @@ public sealed class RideshareServiceTests : RideshareTestHarness
                 new LocalDate(Year, 7, 12), new LocalDate(Year, 7, 20)));
 
         (await act()).Refusal!.Key.Should().Be("Rideshare_Error_WindowOrder");
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

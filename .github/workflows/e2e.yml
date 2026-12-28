@@ -1,0 +1,84 @@
+name: E2E Tests
+
+# Daily, not per push: the suite needs a deployed site, and waiting on QA or a preview is
+# what used to pile PRs up. Runs test whatever main is deployed on QA at the time; a red
+# night opens an issue (see open-issue below).
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-qa
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: E2E
+    # The isolated Proxmox runner registers only custom labels.
+    runs-on: ${{ fromJSON(vars.E2E_RUNS_ON || '["devbox"]') }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: tests/e2e
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        # Unprivileged runners have the system libraries provisioned on the host.
+        run: |
+          if [[ $EUID == 0 ]] || sudo -n true 2>/dev/null; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+
+      - name: Run Playwright tests
+        run: npx playwright test
+        env:
+          BASE_URL: https://humans.n.burn.camp
+
+      - name: Upload test report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report/
+          retention-days: 14
+
+  # A red night is owned work: the issue is what the nightly issue drain picks up.
+  report_failure:
+    name: Report Failure
+    needs: e2e
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: nightly-red-issue
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/report-failure
+        with:
+          title: Nightly E2E tests against QA are red
+          details: >-
+            The failed tests are in the "Run Playwright tests" step of the job log, and the run keeps a
+            `playwright-report` artifact. To reproduce, run `npx playwright test` in `tests/e2e` with
+            `BASE_URL=https://humans.n.burn.camp`. The suite tests whatever main is deployed on QA, so check
+            first whether a page changed and the test was left behind.

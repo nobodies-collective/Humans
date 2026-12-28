@@ -55,7 +55,7 @@ internal sealed class ShiftManagementService(
                 ActionUrl = $"/Shifts?departmentId={rota.Rota.TeamId}",
                 Audience = resources.GetString("Shifts_Work_Coordinator", CultureInfo.CurrentUICulture)!,
                 Priority = 80,
-                PromptKeys = gaps.Select(shift => (ShiftsNotificationSources.ShiftCoverageGap.Name, ShiftsNotificationSources.Key(shift.Shift.Id))).ToList()
+                PromptKeys = gaps.Select(shift => (ShiftsNotificationSources.ShiftCoverageGap.Name, ShiftsNotificationSources.Key(shift.Shift.Id))).ToList(),
             });
         }
         return result;
@@ -99,18 +99,17 @@ internal sealed class ShiftManagementService(
 
     public async Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods)
     {
-        var actorUserId = await shiftsCaller.RequireAdminAsync();
+        await shiftsCaller.RequireAdminAsync();
         var entity = await EnsureKnobsRowAsync(eventSettingsId);
         entity.IsShiftBrowsingOpen = isShiftBrowsingOpen;
         SetSubPeriods(entity, subPeriods);
         entity.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveEventSettingsAsync(entity, EntityMutationMode.Update);
+        await repo.UpdateEventSettingsAsync(entity);
         await auditLogService.LogAsync(
             ShiftsAuditActions.ShiftSettingsUpdated, nameof(EventSettings), eventSettingsId,
             $"Shift settings saved: browsing {(isShiftBrowsingOpen ? "open" : "closed")}, "
             + $"build sub-periods start first crew {subPeriods.FirstCrew}, set-up week {subPeriods.SetupWeek}, "
-            + $"pre-event week {subPeriods.PreEventWeek}, finishing weekend {subPeriods.FinishingWeekend}.",
-            actorUserId);
+            + $"pre-event week {subPeriods.PreEventWeek}, finishing weekend {subPeriods.FinishingWeekend}.");
     }
 
     public async Task SetShiftBrowsingOpenAsync(Guid eventSettingsId, bool isOpen)
@@ -118,14 +117,14 @@ internal sealed class ShiftManagementService(
         var entity = await EnsureKnobsRowAsync(eventSettingsId);
         entity.IsShiftBrowsingOpen = isOpen;
         entity.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveEventSettingsAsync(entity, EntityMutationMode.Update);
+        await repo.UpdateEventSettingsAsync(entity);
     }
 
     public async Task<Guid> CreateRotaAsync(CreateRotaInput input, IReadOnlyList<Guid>? tagIds = null)
     {
         var rota = new Rota
         {
-            Id = input.Id ?? Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             TeamId = input.TeamId,
             EventSettingsId = input.EventSettingsId,
             Name = input.Name,
@@ -161,8 +160,7 @@ internal sealed class ShiftManagementService(
         await EnsureKnobsRowAsync(rota.EventSettingsId);
 
         rota.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveRotaAsync(rota, EntityMutationMode.Add,
-            tagIds: tagIds is { Count: > 0 } ? tagIds : null);
+        await repo.AddRotasAsync([(rota, tagIds ?? [])]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
             $"Created rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
     }
@@ -170,7 +168,7 @@ internal sealed class ShiftManagementService(
     public async Task<RotaCopyResult> CopyEventRotasAsync(
         Guid sourceEventId, CancellationToken ct = default)
     {
-        var actorUserId = await shiftsCaller.RequireAdminAsync(ct);
+        await shiftsCaller.RequireAdminAsync(ct);
         var target = await calendarResolver.GetActiveAsync(ct);
         if (target is null) return RotaCopyResult.Refused("There is no active event to copy into.");
         if (target.Id == sourceEventId) return RotaCopyResult.Refused("The source event is the active event.");
@@ -233,8 +231,7 @@ internal sealed class ShiftManagementService(
                 await auditLogService.LogAsync(
                     ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", copied.TeamId,
                     $"Copied {copied.Rotas} rotas and {copied.Shifts} shifts for {copied.TeamName} "
-                    + $"from {source.EventName} to {target.EventName}",
-                    actorUserId);
+                    + $"from {source.EventName} to {target.EventName}");
             }
         }
 
@@ -301,7 +298,7 @@ internal sealed class ShiftManagementService(
         rota.Period = input.Period;
         rota.IsVisibleToVolunteers = input.IsVisibleToVolunteers;
         rota.UpdatedAt = clock.GetCurrentInstant();
-        await repo.SaveRotaAsync(rota, EntityMutationMode.Update, tagIds: input.TagIds);
+        await repo.UpdateRotaAsync(rota, tagIds: input.TagIds);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
             $"Updated rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
 
@@ -314,7 +311,7 @@ internal sealed class ShiftManagementService(
         if (rota is null || rota.TeamId != input.SourceTeamId)
             return RotaMoveResult.Failure("Rota not found.");
 
-        var actorUserId = await shiftsCaller.RequireShiftAdminAsync();
+        await shiftsCaller.RequireShiftAdminAsync();
 
         var targetTeam = await TeamService.GetTeamAsync(input.TargetTeamId);
         if (targetTeam is null)
@@ -335,23 +332,17 @@ internal sealed class ShiftManagementService(
         await auditLogService.LogAsync(
             ShiftsAuditActions.RotaMovedToTeam, nameof(Rota), rota.Id,
             $"Moved rota '{rota.Name}' from '{oldTeamName}' to '{targetTeam.Name}'",
-            actorUserId,
             // A persisted audit discriminator matched by exact equality, so a literal: Base cannot name the entity.
             targetId: input.TargetTeamId, targetType: "Team");
 
         return RotaMoveResult.Success($"Rota '{rota.Name}' moved to {targetTeam.Name}.", targetTeam.Slug);
     }
 
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) => DeleteRotaCoreAsync(rotaId, actorUserId: null);
-
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) => DeleteRotaCoreAsync(rotaId, actorUserId);
-
-    // A null actor means the caller, who must manage the rota's department.
-    private async Task<ShiftDeletionResult> DeleteRotaCoreAsync(Guid rotaId, Guid? actorUserId)
+    public async Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId)
     {
         var rota = await repo.GetRotaAsync(rotaId, RotaReadShape.ShiftsWithSignups);
         if (rota is null) return RefuseDeletion(rotaId, "Shifts_Signup_RotaNotFound");
-        var actor = actorUserId ?? await shiftsCaller.RequireManagerAsync(rota.TeamId);
+        var actor = await shiftsCaller.RequireManagerAsync(rota.TeamId);
 
         var confirmedCount = rota.Shifts
             .SelectMany(s => s.ShiftSignups)
@@ -365,9 +356,9 @@ internal sealed class ShiftManagementService(
 
         await repo.DeleteRotaCascadeAsync(rotaId);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            $"Deleted rota '{rota.Name}' for team {rota.TeamId}.", actor);
+            $"Deleted rota '{rota.Name}' for team {rota.TeamId}.");
         foreach (var shift in rota.Shifts) await ResolveCoverageAsync(shift.Id, actor);
-        await AuditDeletedPendingSignupsAsync(removedSignups, actor, $"rota '{rota.Name}' was deleted");
+        await AuditDeletedPendingSignupsAsync(removedSignups, $"rota '{rota.Name}' was deleted");
         return new ShiftDeletionResult();
     }
 
@@ -379,12 +370,12 @@ internal sealed class ShiftManagementService(
         IReadOnlyCollection<Guid>? rotaIds = null, CancellationToken ct = default)
     {
         var rotas = await repo.GetRotaRowsAsync(rotaIds, ct);
-        return rotas.Select(rota => new ShiftAdminRota(
+        return [.. rotas.Select(rota => new ShiftAdminRota(
             ToRotaInfo(rota),
             [.. rota.Shifts.Select(s => new ShiftAdminShift(
                 ToShiftInfo(s),
                 [.. s.ShiftSignups.Select(ss => new ShiftAdminSignup(
-                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))])).ToList();
+                    ss.Id, ss.UserId, ss.SignupBlockId, ss.Status, ss.CreatedAt))]))]))];
     }
 
     public async Task<ShiftSummary?> BuildSummaryAsync(
@@ -432,14 +423,13 @@ internal sealed class ShiftManagementService(
             }
         }
 
-        // All-day rows store a 24h sentinel, so they count Shift.AllDayWindowHours instead.
         var totals = eventRotas
             .Where(r => filterRotaId is { } rid
                 ? r.Rota.Id == rid
                 : filterTeamIds is not { Count: > 0 } || filterTeamIds.Contains(r.Rota.TeamId))
             .SelectMany(r => r.Shifts.SelectMany(s => s.Signups
                 .Where(su => su.Status == SignupStatus.Confirmed)
-                .Select(su => (su.UserId, Hours: s.Shift.IsAllDay ? Shift.AllDayWindowHours : s.Shift.DurationHours))))
+                .Select(su => (su.UserId, Hours: s.Shift.WorkingHours))))
             .GroupBy(x => x.UserId)
             .Select(g => (UserId: g.Key, Hours: g.Sum(x => x.Hours), Count: g.Count()))
             .ToList();
@@ -495,24 +485,19 @@ internal sealed class ShiftManagementService(
         var settings = await calendarResolver.GetActiveAsync(cancellationToken);
         if (settings is null) return [];
 
-        var rotas = await repo.SearchVolunteerVisibleRotasAsync(
-            trimmed, settings.Id, cancellationToken);
+        var rotas = await repo.SearchRotasAsync(
+            trimmed, settings.Id, includeHidden: await shiftsCaller.IsShiftAdminAsync(cancellationToken), cancellationToken);
 
-        return rotas
+        return [.. rotas
             .Select(r => new RotaSearchHit(r.Id, r.Name, r.Name.NameMatchScore(trimmed)))
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.RotaId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
     public async Task<RotaInfo?> GetRotaAsync(Guid rotaId, CancellationToken cancellationToken = default) =>
         (await RotaRows.GetRotaRowsAsync([rotaId], cancellationToken)).SingleOrDefault()?.Rota;
-
-    internal static LocalTime AllDayShiftStartTime => Shift.AllDayWindowStart;
-
-    internal static LocalTime AllDayShiftEndTime => Shift.AllDayWindowEnd;
 
     public async Task<ShiftGenerationResult> CreateBuildStrikeShiftsAsync(ConfigureBuildStrikeStaffingInput input)
     {
@@ -572,7 +557,7 @@ internal sealed class ShiftManagementService(
                 MinVolunteers = staffing.Min,
                 MaxVolunteers = staffing.Max,
                 CreatedAt = now,
-                UpdatedAt = now
+                UpdatedAt = now,
             });
         }
 
@@ -638,7 +623,7 @@ internal sealed class ShiftManagementService(
                     MinVolunteers = input.MinVolunteers,
                     MaxVolunteers = input.MaxVolunteers,
                     CreatedAt = now,
-                    UpdatedAt = now
+                    UpdatedAt = now,
                 };
                 if (GetShiftScheduleRefusal(shift.DayOffset, shift.StartTime, shift.Duration, shift.IsAllDay, es) is { } refusal)
                     return ShiftGenerationResult.Failure(refusal);
@@ -701,13 +686,13 @@ internal sealed class ShiftManagementService(
             AdminOnly = input.AdminOnly,
             IsAllDay = input.IsAllDay,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (GetShiftScheduleRefusal(shift.DayOffset, shift.StartTime, shift.Duration, shift.IsAllDay, es) is { } scheduleRefusal)
             return ShiftMutationResult.Failure(scheduleRefusal);
 
-        await repo.SaveShiftAsync(shift, EntityMutationMode.Add);
+        await repo.AddShiftsAsync([shift]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
             $"Created shift on rota {shift.RotaId}, day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.");
         return ShiftMutationResult.Success("Shift created.", shift.Id);
@@ -744,7 +729,7 @@ internal sealed class ShiftManagementService(
         shift.AdminOnly = input.AdminOnly;
         shift.UpdatedAt = clock.GetCurrentInstant();
 
-        await repo.SaveShiftAsync(shift, EntityMutationMode.Update);
+        await repo.UpdateShiftAsync(shift);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
             $"Updated shift on rota {shift.RotaId}, day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.");
         var staffing = await repo.GetShiftAsync(shift.Id, ShiftReadShape.ShiftSignups);
@@ -768,9 +753,9 @@ internal sealed class ShiftManagementService(
 
         await repo.DeleteShiftCascadeAsync(shiftId);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            $"Deleted shift on rota {shift.RotaId}, day {shift.DayOffset}.", actorUserId);
+            $"Deleted shift on rota {shift.RotaId}, day {shift.DayOffset}.");
         await ResolveCoverageAsync(shiftId, actorUserId);
-        await AuditDeletedPendingSignupsAsync(removedSignups, actorUserId,
+        await AuditDeletedPendingSignupsAsync(removedSignups,
             $"shift in '{shift.Rota.Name}' on day {shift.DayOffset} was deleted");
         return new ShiftDeletionResult();
     }
@@ -786,7 +771,8 @@ internal sealed class ShiftManagementService(
         LocalDate? startDate = null, LocalDate? endDate = null,
         ShiftPeriod? period = null,
         BuildSubPeriod? subPeriod = null,
-        bool includeRestricted = false, CancellationToken ct = default)
+        bool includeRestricted = false,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default)
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
@@ -820,6 +806,7 @@ internal sealed class ShiftManagementService(
         var now = clock.GetCurrentInstant();
         var urgentShifts = shifts
             .Where(s => s.Shift.GetAbsoluteEnd(es) > now)
+            .Where(s => onlyDayOffsets is not { Count: > 0 } || onlyDayOffsets.Contains(s.Shift.DayOffset))
             .Select(s => ToUrgentShiftInfo(s, es, teamLookup))
             .Where(u => u.UrgencyScore > 0)
             .OrderByDescending(u => u.UrgencyScore)
@@ -876,24 +863,22 @@ internal sealed class ShiftManagementService(
                 userLookup = await UserService.GetUserInfosAsync(userIds, ct);
         }
 
-        return shifts
+        return [.. shifts
             .Select(s =>
             {
                 var row = ToUrgentShiftInfo(s, es, teamLookup);
                 var signups = includeSignups
-                    ? s.Signups
+                    ? [.. s.Signups
                         .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
                         .Select(ss =>
                         {
                             UserInfo? user = null;
                             userLookup?.TryGetValue(ss.UserId, out user);
                             return new ShiftSignupInfo(ss.UserId, user?.BurnerName ?? string.Empty, ss.Status);
-                        })
-                        .ToList()
+                        })]
                     : row.Signups;
                 return row with { Signups = signups, EarlyEntrySignupsClosed = lockedTeams.Contains(s.Rota.TeamId) };
-            })
-            .ToList();
+            })];
     }
 
     internal static ShiftInfo ToShiftInfo(Shift shift) =>
@@ -922,7 +907,7 @@ internal sealed class ShiftManagementService(
             rota.Policy,
             rota.Period,
             rota.IsVisibleToVolunteers,
-            rota.Tags.Select(t => new ShiftTagSummary(t.Id, t.Name)).ToList());
+            [.. rota.Tags.Select(t => new ShiftTagSummary(t.Id, t.Name))]);
 
     public async Task<ShiftStaffingSnapshot> GetStaffingSnapshotAsync(
         Guid eventSettingsId, Guid? departmentId = null, ShiftPeriod? period = null,
@@ -1019,6 +1004,7 @@ internal sealed class ShiftManagementService(
         Guid eventSettingsId,
         LocalDate? fromDate = null,
         LocalDate? toDate = null,
+        IReadOnlyCollection<int>? onlyDayOffsets = null,
         CancellationToken ct = default)
     {
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
@@ -1048,6 +1034,8 @@ internal sealed class ShiftManagementService(
 
             foreach (var (shift, confirmed) in row.Shifts.Where(s => !s.Shift.AdminOnly).Select(s => (s.Shift, s.ConfirmedCount)))
             {
+                if (onlyDayOffsets is { Count: > 0 } && !onlyDayOffsets.Contains(shift.DayOffset)) continue;
+
                 if (fromDate is not null || toDate is not null)
                 {
                     var shiftDate = es.GateOpeningDate.PlusDays(shift.DayOffset);
@@ -1055,7 +1043,7 @@ internal sealed class ShiftManagementService(
                     if (toDate is { } to && shiftDate > to) continue;
                 }
 
-                var hours = shift.IsAllDay ? AllDayShiftHours : (decimal)shift.DurationHours;
+                var hours = (decimal)shift.WorkingHours;
                 requested[bucketId.Value] = requested.GetValueOrDefault(bucketId.Value)
                     + hours * shift.MaxVolunteers;
 
@@ -1065,7 +1053,7 @@ internal sealed class ShiftManagementService(
         }
 
         // Display order (sub-team beside parent) lives in the view model.
-        return pieTeams
+        return [.. pieTeams
             .Where(t => requested.GetValueOrDefault(t.Id) > 0)
             .Select(t => new DepartmentCoveragePie(
                 TeamId: t.Id,
@@ -1075,8 +1063,7 @@ internal sealed class ShiftManagementService(
                     ? parent.Name
                     : null,
                 RequestedHours: requested[t.Id],
-                FilledHours: filled.GetValueOrDefault(t.Id)))
-            .ToList();
+                FilledHours: filled.GetValueOrDefault(t.Id)))];
     }
 
     public async Task<IReadOnlyList<(Guid TeamId, string TeamName)>> GetDepartmentsWithRotasAsync(
@@ -1110,12 +1097,12 @@ internal sealed class ShiftManagementService(
 
         var shifts = period is null
             ? allShifts
-            : allShifts.Where(s => s.Shift.GetShiftPeriod(es) == period.Value).ToList();
+            : [.. allShifts.Where(s => s.Shift.GetShiftPeriod(es) == period.Value)];
 
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
             var (start, end) = BuildSubPeriodClassifier.BoundsFor(subPeriod.Value, es);
-            shifts = shifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end).ToList();
+            shifts = [.. shifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end)];
         }
 
         var aggregate = ShiftStaffingAggregation.AggregateShifts(shifts, es);
@@ -1180,11 +1167,10 @@ internal sealed class ShiftManagementService(
             return new CoordinatorActivityRow(teamId, t.Name, coords, ownPending, aggregate, subgroups);
         }
 
-        return teamMeta
+        return [.. teamMeta
             .Where(team => team.Value.ParentTeamId is not { } parentId || !teamMeta.ContainsKey(parentId))
             .Select(team => BuildRow(team.Key))
-            .Where(r => r.AggregatePendingCount > 0)
-            .ToList();
+            .Where(r => r.AggregatePendingCount > 0)];
     }
 
     public async Task<IReadOnlyList<DashboardTrendPoint>> GetDashboardTrendsAsync(
@@ -1429,7 +1415,7 @@ internal sealed class ShiftManagementService(
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
             var (start, end) = BuildSubPeriodClassifier.BoundsFor(subPeriod.Value, es);
-            periodShifts = periodShifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end).ToList();
+            periodShifts = [.. periodShifts.Where(s => s.Shift.DayOffset >= start && s.Shift.DayOffset < end)];
         }
 
         // All-day shifts collapse into one bucket; others group by whole-hour duration.
@@ -1450,9 +1436,7 @@ internal sealed class ShiftManagementService(
     public async Task<IReadOnlyList<ShiftTagSummary>> GetTagsAsync(string? query = null, CancellationToken ct = default)
     {
         var tags = await repo.GetTagsAsync(query, ct);
-        return tags
-            .Select(tag => new ShiftTagSummary(tag.Id, tag.Name))
-            .ToList();
+        return [.. tags.Select(tag => new ShiftTagSummary(tag.Id, tag.Name))];
     }
 
     public async Task<ShiftTagSummary> GetOrCreateTagAsync(string name)
@@ -1483,7 +1467,7 @@ internal sealed class ShiftManagementService(
         {
             Id = Guid.NewGuid(),
             UserId = profile.UserId,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         entity.Skills = [.. profile.Skills];
@@ -1637,7 +1621,7 @@ internal sealed class ShiftManagementService(
         var now = clock.GetCurrentInstant();
         var created = new EventSettings { Id = eventSettingsId, CreatedAt = now, UpdatedAt = now };
         SetSubPeriods(created, starts ?? BuildSubPeriodStarts.Default);
-        await repo.SaveEventSettingsAsync(created, EntityMutationMode.Add);
+        await repo.AddEventSettingsAsync(created);
         return created;
     }
 
@@ -1703,16 +1687,16 @@ internal sealed class ShiftManagementService(
             RotaPeriod.Build => (es.BuildStartOffset, -1),
             RotaPeriod.Event => (0, es.EventEndOffset),
             RotaPeriod.Strike => (es.EventEndOffset + 1, es.StrikeEndOffset),
-            _ => (es.BuildStartOffset, es.StrikeEndOffset)
+            _ => (es.BuildStartOffset, es.StrikeEndOffset),
         };
 
     private async Task AuditDeletedPendingSignupsAsync(
-        IReadOnlyList<ShiftSignup> signups, Guid actorUserId, string reason)
+        IReadOnlyList<ShiftSignup> signups, string reason)
     {
         foreach (var signup in signups.Where(s => s.Status == SignupStatus.Pending))
         {
             await auditLogService.LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
-                $"shift {signup.ShiftId}: {reason}", actorUserId,
+                $"shift {signup.ShiftId}: {reason}",
                 targetId: signup.UserId, targetType: AuditSubjectTypes.User);
         }
     }
@@ -1726,8 +1710,6 @@ internal sealed class ShiftManagementService(
 
 
     private IUserService UserService => serviceProvider.GetRequiredService<IUserService>();
-
-    private static readonly decimal AllDayShiftHours = (decimal)Shift.AllDayWindowHours;
 
     /// <summary>All three periods when <paramref name="period"/> is null.</summary>
     private static List<int> BuildDayOffsetList(
@@ -1744,7 +1726,7 @@ internal sealed class ShiftManagementService(
         if (period == ShiftPeriod.Build && subPeriod is not null)
         {
             var (start, end) = BuildSubPeriodClassifier.BoundsFor(subPeriod.Value, es);
-            offsets = offsets.Where(d => d >= start && d < end).ToList();
+            offsets = [.. offsets.Where(d => d >= start && d < end)];
         }
 
         return offsets;
@@ -1833,10 +1815,9 @@ internal sealed class ShiftManagementService(
             }
         }
 
-        return departmentIds
+        return [.. departmentIds
             .Select(id => teams[id])
-            .Select(t => new ShiftSummaryTeamLink(t.Name, t.Slug))
-            .ToList();
+            .Select(t => new ShiftSummaryTeamLink(t.Name, t.Slug))];
     }
 
     // Mirrors the pie bucketing in GetDepartmentCoveragePiesAsync: non-promoted sub-teams roll into the parent,

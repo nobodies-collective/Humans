@@ -81,9 +81,7 @@ public class CampContactServiceTests : IDisposable
             Arg.Any<AuditActionDefinition>(),
             Arg.Any<string>(),
             _campId,
-            Arg.Any<string>(),
-            _senderId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansTheory]
@@ -95,7 +93,7 @@ public class CampContactServiceTests : IDisposable
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [leadId] = UserInfo.Create(new User { Id = leadId, PreferredLanguage = language }, [], [], null)
+                [leadId] = UserInfo.Create(new User { Id = leadId, PreferredLanguage = language }, [], [], null),
             });
 
         await _service.SendFacilitatedMessageAsync(
@@ -162,7 +160,7 @@ public class CampContactServiceTests : IDisposable
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [spanishLead] = UserInfo.Create(new User { Id = spanishLead, PreferredLanguage = "es" }, [], [], null)
+                [spanishLead] = UserInfo.Create(new User { Id = spanishLead, PreferredLanguage = "es" }, [], [], null),
             });
         _notificationEmitter.SendAsync(Arg.Any<NotificationSourceDefinition>(), Arg.Any<NotificationClass>(),
             Arg.Any<NotificationPriority>(), Arg.Any<string>(),
@@ -242,7 +240,7 @@ public class CampContactServiceTests : IDisposable
     {
         var failure = new InvalidOperationException("Audit unavailable");
         _auditLogService.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>()).ThrowsAsync(failure);
+            Arg.Any<string>()).ThrowsAsync(failure);
         var leadId = Guid.NewGuid();
         var send = () => _service.SendFacilitatedMessageAsync(
             _campId, "camp@example.com", "Camp", _senderId,
@@ -273,7 +271,7 @@ public class CampContactServiceTests : IDisposable
             _campId, "camp@example.com", "Camp", _senderId,
             "Alice", "alice@example.com", "Hello", false, [], "/Barrios/camp");
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP error");
 
         // Rate limit should be rolled back, so next attempt should not be rate-limited
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())

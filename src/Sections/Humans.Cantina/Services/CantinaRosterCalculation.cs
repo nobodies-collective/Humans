@@ -93,8 +93,9 @@ internal static class CantinaRosterCalculation
             people.Add(new RosterPersonDto(
                 BurnerName: ResolveBurnerName(info),
                 ArrivesOn: arrivesOnByUser.GetValueOrDefault(id, daysList.Min()),
-                NoShift: weekDays.Where(day => !daysList.Contains(day)).ToList(),
+                NoShift: [.. weekDays.Where(day => !daysList.Contains(day))],
                 DietaryPreference: profile?.DietaryPreference,
+                DietaryPreferenceOtherText: profile?.DietaryPreferenceOtherText,
                 Allergies: profile?.Allergies ?? [],
                 AllergyOtherText: profile?.AllergyOtherText,
                 Intolerances: profile?.Intolerances ?? [],
@@ -122,21 +123,18 @@ internal static class CantinaRosterCalculation
         var answered = 0;
         foreach (var profile in uniqueProfiles)
         {
-            if (string.IsNullOrEmpty(profile.DietaryPreference))
+            if (!profile.HasPreference)
                 continue;
 
             answered++;
-            // An unknown value counts as answered but matches no bucket, so the counts sum to less than
-            // totalUniqueOnSite. Which bucket it belongs in is undecided: nobodies-collective/Humans#1113.
-            if (dict.ContainsKey(profile.DietaryPreference))
-                dict[profile.DietaryPreference]++;
+            dict[profile.DietaryPreference!]++;
         }
 
         dict[UnansweredKey] = totalUniqueOnSite - answered;
         return dict;
     }
 
-    public static (IReadOnlyList<RollupItemDto> Rollup, IReadOnlyList<string> OtherEntries) BuildRollup(
+    public static (IReadOnlyList<RollupItemDto> Rollup, IReadOnlyList<RollupItemDto> OtherEntries) BuildRollup(
         IReadOnlyList<DietaryProfileInfo> uniqueProfiles,
         Func<DietaryProfileInfo, IReadOnlyList<string>> pickChips,
         Func<DietaryProfileInfo, string?> pickOtherText,
@@ -167,6 +165,8 @@ internal static class CantinaRosterCalculation
         }
 
         return (canonicalLabels.Select(label => new RollupItemDto(label, counts[label])).ToList(),
-            otherEntries.Distinct(StringComparer.Ordinal).ToList());
+            otherEntries.GroupBy(text => text, StringComparer.OrdinalIgnoreCase)
+                .Select(texts => new RollupItemDto(texts.First(), texts.Count()))
+                .OrderByDescending(item => item.Count).ToList());
     }
 }

@@ -24,7 +24,7 @@ move, and do we run out?", including the VAT the association will settle each qu
 | Feed ticket actuals in / re-project | `/Budget/Admin/TicketingBudget/{yearId}/Sync`, `/Budget/Admin/TicketingProjection/{groupId}/Update`, `/Budget/Admin/Years/{id}/EnsureTicketingGroup`, nightly `budget-ticketing-sync` job |
 | When does money move? | `/Finance/CashFlow` — served by Finance ([`Finance.md`](../../Humans.Finance/Docs/Finance.md)) |
 | Who changed what? | `/Budget/Audit/{yearId?}` |
-| Cross-section reads (Expenses, Finance, Tickets, Backdoor; Development's demo seed) | `IBudgetService`, `IBudgetDemoSeeder` (`Contracts/` folder) |
+| Cross-section reads (Expenses, Finance, Tickets, Backdoor) | `IBudgetService` (`Contracts/` folder) |
 
 ## Structure
 
@@ -57,8 +57,7 @@ The shapes imply the layered split that exists:
 - Every create/update/delete of a year, group, category, line item, or projection adds a
   `BudgetAuditEntry` that `BudgetService` audits as `BudgetChanged` once the save commits;
   the two ticketing paths add one summary entry only when the change tracker has changes,
-  audited as the ticketing sync job for the nightly run. `budget_audit_logs` is no longer
-  written.
+  audited as the ticketing sync job for the nightly run.
 - Coordinators may write line items only in a category whose `TeamId` is in their effective
   coordinator set (departments they coordinate plus active child teams), never in archived
   years, restricted or ticketing groups — `Authorization/BudgetAuthorizationHandler.cs:35`;

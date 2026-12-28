@@ -7,11 +7,13 @@ namespace Humans.Users.Services;
 internal sealed class ProfileEditorService(
     IUserManagement userService,
     IContactFieldService contactFieldService,
+    LegalNameService legalNames,
     ILogger<ProfileEditorService> logger) : IProfileEditorService
 {
     /// <summary>Refusal key for a CV payload with no entries and no "no prior experience" tick.</summary>
     internal const string BurnerCvRequiredErrorKey = "Users_Profile_BurnerCVRequired";
     internal const string InvalidLocationErrorKey = "Users_Profile_InvalidLocation";
+    internal const string LegalNameLockedErrorKey = "Users_LegalName_LockedError";
 
     private const int MaxProfilePictureUploadBytes = 20 * 1024 * 1024;
     private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -21,13 +23,13 @@ internal sealed class ProfileEditorService(
         "image/webp",
         "image/heic",
         "image/heif",
-        "image/avif"
+        "image/avif",
     };
     private static readonly Dictionary<string, string> HeifExtensionToContentType = new(StringComparer.OrdinalIgnoreCase)
     {
         [".heic"] = "image/heic",
         [".heif"] = "image/heif",
-        [".avif"] = "image/avif"
+        [".avif"] = "image/avif",
     };
 
     // Serializes each user's save so picture metadata and file writes stay ordered.
@@ -68,6 +70,12 @@ internal sealed class ProfileEditorService(
             return new(false);
         }
         userId = person.Id;
+
+        if (!LegalNameService.IsName(person, request.FirstName, request.LastName) && await legalNames.IsLockedAsync(person, ct))
+            return Refuse(new(false, ErrorKey: LegalNameLockedErrorKey));
+
+        if (LegalNameService.CheckLength(person, request.FirstName, request.LastName) is { } tooShort)
+            return Refuse(tooShort);
 
         var picture = PreparePicture(request);
         if (picture.ErrorKey is { } pictureError)

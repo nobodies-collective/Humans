@@ -87,7 +87,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
+            VotedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -245,7 +245,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             MembershipTier = MembershipTier.Colaborador,
             Motivation = "m",
             SubmittedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
-            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0)
+            UpdatedAt = Instant.FromUtc(2026, 3, 1, 12, 0),
         };
 
         await _repo.AddAsync(app);
@@ -270,10 +270,8 @@ public sealed class ApplicationRepositoryTests : IDisposable
         remaining.Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ApplicationMutation_PreservesExistingChildren(bool finalize)
+    [HumansFact]
+    public async Task FinalizeAsync_DetachedApplication_RewritesNoChildRow()
     {
         var app = SeedApp();
         app.BoardVotes.Add(new BoardVote
@@ -281,7 +279,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            VotedAt = app.SubmittedAt
+            VotedAt = app.SubmittedAt,
         });
         await _dbContext.SaveChangesAsync();
 
@@ -291,20 +289,12 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var repo = new ApplicationRepository(new TestDbContextFactory<GovernanceDbContext>(options));
         var detached = (await repo.GetByIdAsync(app.Id))!;
         var clock = new FakeClock(app.SubmittedAt + Duration.FromHours(1));
-        if (finalize)
-        {
-            detached.Approve(Guid.NewGuid(), "Approved", clock);
-            await repo.FinalizeAsync(detached);
-        }
-        else
-        {
-            detached.Withdraw(clock);
-            await repo.UpdateAsync(detached);
-        }
+        detached.Approve(Guid.NewGuid(), "Approved", clock);
+        await repo.FinalizeAsync(detached);
 
         var stored = (await repo.GetByIdAsync(app.Id))!;
-        stored.Status.Should().Be(finalize ? ApplicationStatus.Approved : ApplicationStatus.Withdrawn);
-        stored.BoardVotes.Should().HaveCount(finalize ? 0 : 1);
+        stored.Status.Should().Be(ApplicationStatus.Approved);
+        stored.BoardVotes.Should().BeEmpty();
         recorder.ModifiedChildren.Should().Be(0);
     }
 
@@ -350,19 +340,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task UpdateAsync_PersistsMutations()
-    {
-        var app = SeedApp();
-        app.Withdraw(new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-
-        await _repo.UpdateAsync(app);
-
-        var reloaded = await _dbContext.Applications.FindAsync(app.Id);
-        reloaded!.Status.Should().Be(ApplicationStatus.Withdrawn);
-    }
-
-    [HumansFact]
-    public async Task ScrubFreeTextForUserAsync_removes_the_erased_persons_prose_and_keeps_governance_records()
+    public async Task ScrubFreeTextForUserAsync_RemovesErasedProseKeepsRecords()
     {
         var erasedUserId = Guid.NewGuid();
         var otherUserId = Guid.NewGuid();
@@ -384,7 +362,16 @@ public sealed class ApplicationRepositoryTests : IDisposable
             BoardMemberUserId = erasedUserId,
             Vote = VoteChoice.Yay,
             Note = "private vote note",
-            VotedAt = clock.GetCurrentInstant()
+            VotedAt = clock.GetCurrentInstant(),
+        });
+        await _dbContext.BoardVotes.AddAsync(new BoardVote
+        {
+            Id = Guid.NewGuid(),
+            ApplicationId = ownApplication.Id,
+            BoardMemberUserId = otherUserId,
+            Vote = VoteChoice.Yay,
+            Note = "about the erased applicant",
+            VotedAt = clock.GetCurrentInstant(),
         });
         await _dbContext.SaveChangesAsync();
 
@@ -410,10 +397,14 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var vote = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == reviewedApplication.Id);
         vote.Note.Should().BeNull();
         vote.UpdatedAt.Should().Be(scrubbedAt);
+
+        var voteOnOwn = await _dbContext.BoardVotes.SingleAsync(item => item.ApplicationId == ownApplication.Id);
+        voteOnOwn.Note.Should().BeNull("it is about the erased person");
+        voteOnOwn.Vote.Should().Be(VoteChoice.Yay, "the Board's record of the decision stays");
     }
 
     [HumansFact]
-    public async Task AsociadosGauge_CountsDistinctActiveAsociadoTermsInsteadOfAllApprovals()
+    public async Task AsociadosGauge_RenewedOrExpiredTerms_CountsActivePeopleOnce()
     {
         var clock = new FakeClock(Instant.FromUtc(2026, 10, 17, 12, 0));
         var today = clock.GetCurrentInstant().InUtc().Date;
@@ -499,7 +490,7 @@ public sealed class ApplicationRepositoryTests : IDisposable
             MembershipTier = tier,
             Motivation = "m",
             SubmittedAt = submittedAt ?? Instant.FromUtc(2026, 3, 1, 12, 0),
-            UpdatedAt = submittedAt ?? Instant.FromUtc(2026, 3, 1, 12, 0)
+            UpdatedAt = submittedAt ?? Instant.FromUtc(2026, 3, 1, 12, 0),
         };
         _dbContext.Applications.Add(app);
         _dbContext.SaveChanges();

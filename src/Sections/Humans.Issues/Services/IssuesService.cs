@@ -35,7 +35,7 @@ internal sealed class IssuesService(
 {
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "image/jpeg", "image/png", "image/webp"
+        "image/jpeg", "image/png", "image/webp",
     };
 
     private const long MaxScreenshotBytes = 10 * 1024 * 1024;
@@ -131,7 +131,7 @@ internal sealed class IssuesService(
             Status = IssueStatus.Triage,
             DueDate = dueDate,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (screenshot is { Length: > 0 })
@@ -152,7 +152,7 @@ internal sealed class IssuesService(
                 "image/jpeg" => ".jpg",
                 "image/png" => ".png",
                 "image/webp" => ".webp",
-                _ => throw new InvalidOperationException($"Unexpected content type: {screenshot.ContentType}")
+                _ => throw new InvalidOperationException($"Unexpected content type: {screenshot.ContentType}"),
             };
 
             var key = $"uploads/issues/{issueId}/{Guid.NewGuid()}{ext}";
@@ -236,7 +236,7 @@ internal sealed class IssuesService(
             IssueId = issueId,
             SenderUserId = senderUserId,
             Content = content,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         var statusChangedToOpen = false;
@@ -259,13 +259,13 @@ internal sealed class IssuesService(
         if (statusChangedToOpen)
         {
             await LogAuditAsync(
-                IssuesAuditActions.IssueStatusChanged, issueId, senderUserId,
+                IssuesAuditActions.IssueStatusChanged, issueId,
                 "reopened (reporter comment on terminal)");
         }
 
         if (resolveWithComment)
         {
-            await LogAuditAsync(IssuesAuditActions.IssueStatusChanged, issueId, senderUserId,
+            await LogAuditAsync(IssuesAuditActions.IssueStatusChanged, issueId,
                 $"status: {statusBeforeResolution} → {IssueStatus.Resolved}");
         }
 
@@ -306,7 +306,7 @@ internal sealed class IssuesService(
         // In-app the reporter is their own actor, so creation goes unaudited. Here the two can differ, and the audit
         // entry is the only place the filer is written down.
         await LogAuditAsync(
-            IssuesAuditActions.IssueCreated, issue.Id, actorUserId,
+            IssuesAuditActions.IssueCreated, issue.Id,
             actorUserId == reporterUserId
                 ? "Issue filed"
                 : $"Issue filed on behalf of {reporterUserId}");
@@ -353,7 +353,7 @@ internal sealed class IssuesService(
             // The mutation is committed; finish its notices independently of the request.
             ct = CancellationToken.None;
             await LogAuditAsync(
-                IssuesAuditActions.IssueStatusChanged, issueId, actorUserId,
+                IssuesAuditActions.IssueStatusChanged, issueId,
                 $"status: {oldStatus} → {newStatus}");
             await DispatchStatusChangedNotificationAsync(issue, newStatus, actorUserId, ct);
 
@@ -406,7 +406,7 @@ internal sealed class IssuesService(
             ct = CancellationToken.None;
 
             await LogAuditAsync(
-                IssuesAuditActions.IssueAssigneeChanged, issueId, actorUserId,
+                IssuesAuditActions.IssueAssigneeChanged, issueId,
                 $"assignee: {oldName} → {newName}");
 
             await ResolveSubmittedNotificationsAsync(issue, actorUserId, ct);
@@ -457,7 +457,7 @@ internal sealed class IssuesService(
 
             await ResolveSubmittedNotificationsAsync(issue, actorUserId, CancellationToken.None);
             await LogAuditAsync(
-                IssuesAuditActions.IssueSectionChanged, issueId, actorUserId,
+                IssuesAuditActions.IssueSectionChanged, issueId,
                 $"section: {oldSection} → {nextSection}");
             return IssueMutationResult.Success();
         }, ct);
@@ -467,7 +467,6 @@ internal sealed class IssuesService(
         Guid issueId, int? githubIssueNumber, CancellationToken ct = default)
     {
         var viewer = await caller.RequireAsync(ct);
-        var actorUserId = viewer.UserId;
         return await MutateAsync(issueId, viewer, "SetGitHubIssueNumber", "Failed to link GitHub issue.", async issue =>
         {
             if (githubIssueNumber is <= 0)
@@ -483,7 +482,7 @@ internal sealed class IssuesService(
             await repo.SaveTrackedIssueAsync(issue, ct);
 
             await LogAuditAsync(
-                IssuesAuditActions.IssueGitHubLinked, issueId, actorUserId,
+                IssuesAuditActions.IssueGitHubLinked, issueId,
                 $"GitHub link: {(githubIssueNumber.HasValue ? githubIssueNumber.Value.ToString(CultureInfo.InvariantCulture) : "(cleared)")}");
 
             return IssueMutationResult.Success();
@@ -513,9 +512,9 @@ internal sealed class IssuesService(
         }
     }
 
-    private async Task LogAuditAsync(
-        AuditActionDefinition action, Guid issueId, Guid actorUserId, string description) =>
-        await audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description, actorUserId);
+    private Task LogAuditAsync(
+        AuditActionDefinition action, Guid issueId, string description) =>
+        audit.LogAsync(action, IssuesAuditSubjectTypes.Issue, issueId, description);
 
     internal const string Issues = "Issues";
     internal const string IssueComments = "IssueComments";
@@ -532,7 +531,7 @@ internal sealed class IssuesService(
 
         try
         {
-            var deleted = await repo.DeleteByIdsAsync(expired.Select(issue => issue.Id).ToList(), ct);
+            var deleted = await repo.DeleteByIdsAsync([.. expired.Select(issue => issue.Id)], ct);
             logger.LogInformation(
                 "PurgeExpiredAsync: deleted {Count} issues older than {Cutoff} (retention {Days}d)",
                 deleted, cutoff, RetentionPeriod.Days);
@@ -563,8 +562,8 @@ internal sealed class IssuesService(
             {
                 c.Content,
                 IsFromUser = c.SenderUserId == userId,
-                CreatedAt = c.CreatedAt.ToIso8601()
-            })
+                CreatedAt = c.CreatedAt.ToIso8601(),
+            }),
         }).ToList();
 
         var comments = issues
@@ -576,7 +575,7 @@ internal sealed class IssuesService(
             {
                 c.IssueId,
                 c.Content,
-                CreatedAt = c.CreatedAt.ToIso8601()
+                CreatedAt = c.CreatedAt.ToIso8601(),
             }).ToList();
 
         return [new UserDataSlice(Issues, shaped), new UserDataSlice(IssueComments, comments)];
@@ -588,7 +587,7 @@ internal sealed class IssuesService(
             [Issues] = null, // Own issues, comments and screenshots are deleted outright.
             [IssueComments] =
                 "Partially retained: comments on other people's issues remain as that issue's content, " +
-                "with authorship detached (SenderUserId nulled), per GDPR Art. 17(3)(b)."
+                "with authorship detached (SenderUserId nulled), per GDPR Art. 17(3)(b).",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -748,7 +747,7 @@ internal sealed class IssuesService(
         var person = await users.GetUserInfoAsync(userId, ct);
         if (person is not { IsActive: true, State: UserState.Active }) return false;
         var held = await roles.GetActiveForUserAsync(person.Id, ct);
-        return routing.CanHandle(section, held.Select(role => role.RoleName).ToList());
+        return routing.CanHandle(section, [.. held.Select(role => role.RoleName)]);
     }
 
     public async Task<IReadOnlyList<UserInfo>> GetAssignableUsersAsync(Guid issueId, CancellationToken ct = default)
@@ -786,7 +785,7 @@ internal sealed class IssuesService(
                 ActionUrl = $"/Issues/{issue.Id}",
                 Audience = Notice(CultureInfo.CurrentUICulture, assigned ? "Issue_Work_Assignee" : "Issue_Work_Queue"),
                 Priority = reporterReply ? 90 : 30,
-                PromptKeys = assigned ? [(IssuesNotificationSources.IssueAssignmentPrompt.Name, IssuesNotificationSources.Key(issue.Id))] : []
+                PromptKeys = assigned ? [(IssuesNotificationSources.IssueAssignmentPrompt.Name, IssuesNotificationSources.Key(issue.Id))] : [],
             });
         }
         return result;
@@ -829,7 +828,7 @@ internal sealed class IssuesService(
                 var culture = CultureInfo.GetCultureInfo(group.Key);
                 var (title, body) = content(culture);
                 await notifications.SendAsync(
-                    source, notificationClass, priority, title, group.Select(target => target.Id).ToList(), body,
+                    source, notificationClass, priority, title, [.. group.Select(target => target.Id)], body,
                     actionUrl: actionUrl,
                     actionLabel: Notice(culture, "Issue_Notice_Open"),
                     sourceKey: sourceKey,
@@ -845,7 +844,9 @@ internal sealed class IssuesService(
     public async Task<IssueDetail?> GetIssueByIdAsync(Guid id, CancellationToken ct = default)
     {
         var issue = await repo.GetByIdAsync(id, ct);
-        return issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer) ? null : new IssueDetail(
+        if (issue is null) return null;
+        var viewer = await caller.GetAsync(ct);
+        return viewer is null || !CanSee(issue, viewer) ? null : new IssueDetail(
             issue.Id,
             issue.Status,
             issue.Category,
@@ -920,12 +921,12 @@ internal sealed class IssuesService(
         if (issues.Count == 0) return [];
 
         var userIds = issues
-            .SelectMany(issue => new[] { (Guid?)issue.ReporterUserId, issue.AssigneeUserId })
+            .SelectMany(issue => new[] { issue.ReporterUserId, issue.AssigneeUserId })
             .OfType<Guid>()
             .ToHashSet();
 
         var users1 = await users.GetUserInfosAsync(userIds, ct);
-        return issues.Select(issue => new IssueListSnapshot(
+        return [.. issues.Select(issue => new IssueListSnapshot(
             issue.Id,
             issue.Status,
             issue.Category,
@@ -949,7 +950,7 @@ internal sealed class IssuesService(
             issue.AssigneeUserId.HasValue && users1.TryGetValue(issue.AssigneeUserId.Value, out var assignee)
                 ? assignee.BurnerName
                 : null,
-            issue.GitHubIssueNumber)).ToList();
+            issue.GitHubIssueNumber))];
     }
 
     public async Task<IReadOnlyList<IssueThreadEvent>> GetThreadAsync(
@@ -959,8 +960,7 @@ internal sealed class IssuesService(
         if (issue is null || await caller.GetAsync(ct) is not { } viewer || !CanSee(issue, viewer))
             throw new InvalidOperationException($"Issue {issueId} not found");
 
-        // IssueCreated is written only by the machine path, where filer and reporter can differ, so it is the one
-        // place the thread can say who actually filed it.
+        // Actor-attributed creation is the one place the thread can say who filed on another person's behalf.
         var auditEntries = await auditViewer.GetFilteredAsync(
             subjectType: IssuesAuditSubjectTypes.Issue,
             subjectId: issueId,
@@ -971,7 +971,7 @@ internal sealed class IssuesService(
                 IssuesAuditActions.IssueStatusChanged.Name,
                 IssuesAuditActions.IssueAssigneeChanged.Name,
                 IssuesAuditActions.IssueSectionChanged.Name,
-                IssuesAuditActions.IssueGitHubLinked.Name
+                IssuesAuditActions.IssueGitHubLinked.Name,
             ],
             limit: int.MaxValue,
             ct: ct);
@@ -1005,10 +1005,9 @@ internal sealed class IssuesService(
             a.Action.Name,
             a.Description));
 
-        return commentEvents
+        return [.. commentEvents
             .Concat(auditEvents)
-            .OrderBy(e => e.At)
-            .ToList();
+            .OrderBy(e => e.At)];
     }
 
     public async Task<int> GetActionableCountAsync(CancellationToken ct = default) =>
@@ -1027,11 +1026,10 @@ internal sealed class IssuesService(
         if (rows.Count == 0) return [];
 
         var users1 = await users.GetUserInfosAsync(rows.Select(r => r.UserId), ct);
-        return rows
+        return [.. rows
             .Select(r => new DistinctReporterRow(
                 r.UserId,
                 users1.TryGetValue(r.UserId, out var u) ? u.BurnerName : r.UserId.ToString(),
-                r.Count))
-            .ToList();
+                r.Count))];
     }
 }

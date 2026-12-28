@@ -127,8 +127,7 @@ internal sealed class EmailProvisioningService(
                 string.Equals(r.Email, fullEmail, StringComparison.OrdinalIgnoreCase));
             if (workspaceRow is not null && !workspaceRow.IsVerified)
             {
-                await userEmailService.MarkVerifiedAsync(
-                    userId, workspaceRow.Id, provisionedByUserId);
+                await userEmailService.MarkVerifiedAsync(userId, workspaceRow.Id);
                 rows = await userEmailService.GetUserEmailsAsync(userId);
                 workspaceRow = rows.FirstOrDefault(r =>
                     string.Equals(r.Email, fullEmail, StringComparison.OrdinalIgnoreCase));
@@ -137,7 +136,7 @@ internal sealed class EmailProvisioningService(
                 && !string.Equals((await workspaceIdentities.GetWorkspaceIdentityAsync(userId))?.Email, workspaceRow.Email,
                     StringComparison.OrdinalIgnoreCase))
             {
-                await workspaceIdentities.SetAsync(userId, workspaceRow.Email, provisionedByUserId);
+                await workspaceIdentities.SetCheckedAsync(userId, workspaceRow.Email);
             }
 
             // The account is created and linked; keep delivering credentials if the audit store is unavailable.
@@ -146,8 +145,7 @@ internal sealed class EmailProvisioningService(
                 await auditLogService.LogAsync(
                     GoogleAuditActions.WorkspaceAccountProvisioned,
                     "WorkspaceAccount", userId,
-                    $"Provisioned and linked @nobodies.team account: {fullEmail}",
-                    provisionedByUserId);
+                    $"Provisioned and linked @nobodies.team account: {fullEmail}");
             }
             catch (Exception ex)
             {
@@ -244,7 +242,7 @@ internal sealed class EmailProvisioningService(
                 'ä' => "ae",
                 'Ä' => "ae",
                 'ß' or 'ẞ' => "ss",
-                _ => null
+                _ => null,
             };
 
             if (mapped is not null)
@@ -265,7 +263,7 @@ internal sealed class EmailProvisioningService(
 
         foreach (var ch in ascii)
         {
-            if (ch > 127 || ch <= ' ' || ch == 0x7F)
+            if (ch is > (char)127 or <= ' ' or (char)0x7F)
                 return null;
         }
 

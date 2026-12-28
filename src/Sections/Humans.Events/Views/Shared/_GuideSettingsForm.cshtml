@@ -31,27 +31,34 @@
                 </p>
             }
 
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label asp-for="SubmissionOpenAt" class="form-label"></label>
-                    <input asp-for="SubmissionOpenAt" type="datetime-local" class="form-control" />
-                    <span asp-validation-for="SubmissionOpenAt" class="text-danger"></span>
+            <open-window label="New submissions" state="@Model.SubmissionState" name="SubmissionOverride" value="@Model.SubmissionOverride">
+                <div class="row">
+                    <div class="col-auto mb-3">
+                        <label asp-for="SubmissionOpenAt" class="form-label"></label>
+                        <input asp-for="SubmissionOpenAt" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="SubmissionOpenAt" class="text-danger"></span>
+                    </div>
+                    <div class="col-auto mb-3">
+                        <label asp-for="SubmissionCloseAt" class="form-label"></label>
+                        <input asp-for="SubmissionCloseAt" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="SubmissionCloseAt" class="text-danger"></span>
+                    </div>
                 </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="SubmissionCloseAt" class="form-label"></label>
-                    <input asp-for="SubmissionCloseAt" type="datetime-local" class="form-control" />
-                    <span asp-validation-for="SubmissionCloseAt" class="text-danger"></span>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <label asp-for="GuidePublishAt" class="form-label"></label>
-                    <input asp-for="GuidePublishAt" type="datetime-local" class="form-control" />
-                    <span asp-validation-for="GuidePublishAt" class="text-danger"></span>
-                </div>
+            </open-window>
+
+            <div class="mb-3">
+                <label asp-for="GuidePublishAt" class="form-label"></label>
+                <input asp-for="GuidePublishAt" type="datetime-local" class="form-control" />
+                <span asp-validation-for="GuidePublishAt" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="MaxPrintSlots" class="form-label"></label>
-                <input asp-for="MaxPrintSlots" type="number" class="form-control" style="max-width: 200px;" />
+                <div class="row">
+                    <div class="col-sm-6 col-md-3">
+                        <input asp-for="MaxPrintSlots" type="number" class="form-control" />
+                    </div>
+                </div>
                 <span asp-validation-for="MaxPrintSlots" class="text-danger"></span>
                 <div class="form-text">Use 0 for no print slot limit.</div>
             </div>

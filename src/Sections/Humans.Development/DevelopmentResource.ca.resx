@@ -274,6 +274,57 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Compositor compartit de correu escrit per persones: assumpte opcional, cos Markdown EasyMDE (&lt;code&gt;{0}&lt;/code&gt;) i destinataris de només lectura (avís i confirmació des de &lt;code&gt;{1}&lt;/code&gt;, per defecte 25). La previsualització mostra l’enviament sanejat i amb marca mitjançant &lt;code&gt;{2}&lt;/code&gt;, sense crear cap fila de sortida. «Envia’m» l’encua per a la persona connectada mitjançant &lt;code&gt;{3}&lt;/code&gt;. Tots els formularis de missatges, contactes de campament, torns, enquestes, respostes, comentaris i campanyes fan servir aquest component.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>El títol centrat d'una pàgina d'entrada (inici, sobre nosaltres, benvinguda), en lloc de &lt;code&gt;{0}&lt;/code&gt;. El seu &lt;code&gt;{1}&lt;/code&gt; és l'únic &lt;code&gt;{2}&lt;/code&gt; de la pàgina, amb la mida que fixa el component. La resta de fills (un emblema, l'entradeta, un botó) es mostren on s'escriuen.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>l'únic &lt;code&gt;{0}&lt;/code&gt; de la pàgina, mostrat on s'escriu</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: classes de Font Awesome per a una icona davant del títol, de la mateixa mida (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>Atributs de &lt;code&gt;{0}&lt;/code&gt; per a una pàgina de missatge: una icona gran de Font Awesome (&lt;code&gt;{1}&lt;/code&gt;) o un codi curt (&lt;code&gt;{2}&lt;/code&gt;) sobre el títol, que s'empetiteix a sota</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; o &lt;code&gt;{3}&lt;/code&gt;: acoloreix la icona o el codi, o el títol si no n'hi ha cap</value>
+  </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Canvia un registre d'una llista o n'afegeix un. La pàgina escriu els camps; el diàleg hi posa el marc: una acció destructiva discreta a l'esquerra, Cancel·la i un botó principal a la dreta. La seva adreça (&lt;code&gt;{0}&lt;/code&gt;) l'obre, de manera que una fila de taula fa servir &lt;code&gt;{1}&lt;/code&gt;. Per a pàgines només d'escriptori (administració): encara no s'ha decidit com funciona al mòbil.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>l'adreça del diàleg, i el registre o la tasca en text pla</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>el que va sota el títol, normalment la persona, i l'estat com a &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>un pas, escrit per la pàgina; un segon formulari és un segon pas. Sense formulari, el contingut és només de lectura</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>els botons del formulari: la pàgina escriu el principal, i &lt;code&gt;{0}&lt;/code&gt; és el text discret que obre el segon formulari</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Obert amb un enllaç, amb un segon pas destructiu</value>
+  </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Edita quan alguna cosa és oberta: l'estat, els camps de data de la pàgina i l'excepció manual. El formulari i el botó de desar continuen sent de la pàgina.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>el que s'obre, l'estat actual i el text de l'etiqueta per a un enum sense nom compartit</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>el camp enviat i el seu valor; buit vol dir que decideixen les dates</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Obert, segons les seves dates</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Pàgina de missatge amb un codi, un to, text i un botó</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Títol amb icona, entradeta i botó</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Capçalera de pàgina: un únic &lt;code&gt;{0}&lt;/code&gt;, insígnia opcional fora del títol, subtítol tènue i accions a la dreta. Tots els títols hi passen. &lt;code&gt;{1}&lt;/code&gt; aporta text senzill i &lt;code&gt;{2}&lt;/code&gt; contingut amb enllaços o Markdown sanejat. Per a icones, enllaços o sufixos &lt;code&gt;{3}&lt;/code&gt;, fes servir &lt;code&gt;{4}&lt;/code&gt;. Un estat enum va a &lt;code&gt;{5}&lt;/code&gt; dins de &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; activa la banda administrativa &lt;code&gt;{8}&lt;/code&gt;. Els altres fills són accions.</value>
   </data>
@@ -366,6 +417,9 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori si hi ha diverses instàncies en una pàgina</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — etiqueta visible sobre el camp, que també llegeixen els lectors de pantalla</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — text indicatiu del camp (per defecte «Cerca per nom…»)</value>
@@ -460,6 +514,14 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (cua tènue del valor), Subline, Severity (color de Subline), Extra (contingut sota Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Una graella de caselles de permisos: una fila per substantiu, columnes Veure, Gestionar i Admin, amb casella només on la clau està declarada. Un substantiu amb una sola clau mostra el text del seu permís; amb diverses, mostra el seu nom sobre una línia per clau. Marcar Gestionar marca Veure; desmarcar Veure desmarca Gestionar. Cada casella s'envia amb el nom de camp del model i la seva clau com a valor.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (el camp enviat), IdPrefix (manté els ids únics), Rows (de &lt;code&gt;{1}&lt;/code&gt;), els tres encapçalaments de columna</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Gestionar</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Allò que permet fer a qui el té.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — obligatori; ha de coincidir amb una política registrada de &lt;code&gt;{1}&lt;/code&gt;</value>
   </data>
@@ -853,6 +915,9 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Un registre amb el més antic primer: el que acaba de passar queda al final.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Falta l'octubre: no es distingeix un mes buit d'un que falta.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Equips amb colors d’estat: l’ambre indica tant un equip com que alguna cosa requereix atenció.</value>
   </data>
@@ -1194,6 +1259,12 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   </data>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Quatre talles ocultes en un selector requereixen un altre clic i impedeixen veure-les totes alhora.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>L’identificador d’un altre sistema no diu res. El nom diu quin compte és.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Un número sense enllaç obliga a anar-lo a buscar.</value>
   </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Un nom d’enumeració i una clau de recurs són paraules del codi, no per a qui llegeix.</value>
@@ -1564,6 +1635,9 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Marcada i desactivada</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Botons d'opció</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Opció seleccionada</value>
   </data>
@@ -1813,17 +1887,26 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Títol {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Gran ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Petit ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Peu ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Encara no hi ha cap compte. Fes servir un botó de perfil de prova a la pàgina d’accés per crear-ne un.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Negreta</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Cursiva</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Alinea a l’esquerra</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Centra</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Text en negreta.</value>
@@ -1965,5 +2048,11 @@ Segona línia (pre-wrap conserva aquest salt)</value>
   </data>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>les targetes només apareixen amb una amplada inferior a 768px; estreny la finestra a la demostració de targetes per a mòbil de /Development/Components.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>Les xifres d'estil antic de la serif de títols: 110 es llegeix «IIo».</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>un control flotant tapa la pàgina que l'envolta, no un exemple de mitja amplada.</value>
   </data>
 </root>

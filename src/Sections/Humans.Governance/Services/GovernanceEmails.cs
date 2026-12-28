@@ -42,22 +42,6 @@ internal sealed class GovernanceEmails(
             localizer["Governance_Email_TermRenewalReminder_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(tierName), WebUtility.HtmlEncode(expiresAt.ToDate()), _settings.BaseUrl],
             "term_renewal_reminder", MessageCategory.Governance));
 
-    public EmailMessage AssemblyVoteOpened(Guid userId, string toEmail, string userName, string voteTitle, LocalDateTime closesAt, bool isOfficial, string voteUrl, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
-            toEmail, userName, userId,
-            localizer["Governance_Email_AssemblyVoteOpened_Subject", voteTitle],
-            localizer["Governance_Email_AssemblyVoteOpened_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(voteTitle),
-                WebUtility.HtmlEncode(closesAt.ToDateTime()), AbsoluteUrl(voteUrl), IndicativeNote(isOfficial)],
-            "assembly_vote_opened", MessageCategory.System));
-
-    public EmailMessage AssemblyVoteReminder(Guid userId, string toEmail, string userName, string voteTitle, LocalDateTime closesAt, bool isOfficial, string voteUrl, string? culture = null)
-        => Localized(culture, () => new EmailMessage(
-            toEmail, userName, userId,
-            localizer["Governance_Email_AssemblyVoteReminder_Subject", voteTitle],
-            localizer["Governance_Email_AssemblyVoteReminder_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(voteTitle),
-                WebUtility.HtmlEncode(closesAt.ToDateTime()), AbsoluteUrl(voteUrl), IndicativeNote(isOfficial)],
-            "assembly_vote_reminder", MessageCategory.System));
-
     public EmailMessage AssemblyVoteCancelled(Guid userId, string toEmail, string userName, string voteTitle, string reason, string? culture = null)
         => Localized(culture, () => new EmailMessage(
             toEmail, userName, userId,

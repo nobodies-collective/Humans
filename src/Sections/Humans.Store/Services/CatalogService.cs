@@ -22,17 +22,13 @@ internal sealed class CatalogService(
     public async Task<IReadOnlyList<ProductDto>> GetActiveCatalogAsync(StoreEventKey key, CancellationToken ct = default)
     {
         var products = await repo.GetActiveProductsForEventAsync(key, ct);
-        return products
-            .Select(MapProduct)
-            .ToList();
+        return [.. products.Select(MapProduct)];
     }
 
     public async Task<IReadOnlyList<ProductDto>> GetAllProductsForEventAsync(StoreEventKey key, CancellationToken ct = default)
     {
         var products = await repo.GetAllProductsForEventAsync(key, ct);
-        return products
-            .Select(MapProduct)
-            .ToList();
+        return [.. products.Select(MapProduct)];
     }
 
     public async Task<ProductDto?> GetProductAsync(Guid productId, CancellationToken ct = default)
@@ -51,19 +47,21 @@ internal sealed class CatalogService(
             return CatalogSaveResult.Failure(null, refusal);
         }
 
+        if (await events.ForEventAsync(draft.EventSettingsId, ct) is not { Event: var evt })
+            return CatalogSaveResult.Failure(nameof(draft.EventSettingsId), "Choose an event.");
+
         var now = clock.GetCurrentInstant();
         var product = new Product
         {
             Id = Guid.NewGuid(),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         ApplyProductFields(product, draft);
         await repo.AddProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductCreated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Created store product '{product.Name}' for year {product.Year}",
-            actorUserId);
+            $"Created store product '{product.Name}' for {evt.EventName}");
         return CatalogSaveResult.Success(created: true);
     }
 
@@ -89,15 +87,13 @@ internal sealed class CatalogService(
         await repo.UpdateProductAsync(product, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
-            $"Updated store product '{product.Name}'",
-            actorUserId);
+            $"Updated store product '{product.Name}'");
 
         // A dedicated, queryable price-change event for the order page's audit view.
         if (oldPrice != draft.UnitPriceEur)
             await audit.LogAsync(
                 StoreAuditActions.StoreProductPriceChanged, StoreAuditSubjectTypes.Product, product.Id,
-                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"),
-                actorUserId);
+                string.Create(CultureInfo.InvariantCulture, $"Price for {product.Name} changed from {oldPrice:0.00} to {draft.UnitPriceEur:0.00}"));
         return AdminMutationResult.Success;
     }
 
@@ -114,7 +110,7 @@ internal sealed class CatalogService(
 
         var dto = new ProductDto(
             request.Id ?? Guid.Empty,
-            selected.Event.Year,
+            selected.Event.Id,
             request.Name ?? string.Empty,
             request.Description ?? string.Empty,
             request.UnitPriceEur,
@@ -124,8 +120,7 @@ internal sealed class CatalogService(
             request.IsActive,
             request.HoldedRevenueAccountNum,
             request.HoldedExpenseAccountNum,
-            request.HoldedTransferAccountNum)
-        { EventSettingsId = selected.Event.Id };
+            request.HoldedTransferAccountNum);
 
         try
         {
@@ -157,8 +152,7 @@ internal sealed class CatalogService(
 
         await audit.LogAsync(
             StoreAuditActions.StoreProductDeactivated, StoreAuditSubjectTypes.Product, productId,
-            $"Deactivated store product '{product.Name}'",
-            actorUserId);
+            $"Deactivated store product '{product.Name}'");
         return AdminMutationResult.Success;
     }
 
@@ -171,7 +165,6 @@ internal sealed class CatalogService(
 
     private static void ApplyProductFields(Product product, ProductDto draft)
     {
-        product.Year = draft.Year;
         product.EventSettingsId = draft.EventSettingsId;
         product.Name = draft.Name.Trim();
         product.Description = draft.Description;
@@ -210,12 +203,20 @@ internal sealed class CatalogService(
     {
         var chart = (await holded.GetChartAsync(ct)).Where(a => !a.Archived).ToList();
         IReadOnlyList<AccountChoice> Block(int from, int to) =>
-            chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name)).ToList();
+            [.. chart.Where(a => a.Number >= from && a.Number <= to).Select(a => new AccountChoice(a.Number, a.Name))];
         return new ProductAccountChoices(
             Block(IncomeBlockStart, IncomeBlockEnd),
             Block(CostBlockStart, CostBlockEnd),
             Block(TeamUsageBlockStart, TeamUsageBlockEnd));
     }
+
+    /// <summary>The Holded payment gateways the Store's Stripe setting may name; null when Holded can't be read.</summary>
+    public async Task<IReadOnlyList<GatewayChoice>?> GetGatewayChoicesAsync(CancellationToken ct = default) =>
+        (await holded.GetTreasuryAccountsAsync(ct))?
+            .Where(t => t.IsGateway)
+            .OrderBy(t => t.LedgerAccountNum).ThenBy(t => t.Name, StringComparer.Ordinal)
+            .Select(t => new GatewayChoice(t.Id, t.Name, t.LedgerAccountNum))
+            .ToList();
 
     public async Task<StoreSettingsDto> GetSettingsAsync(CancellationToken ct = default)
     {
@@ -229,11 +230,10 @@ internal sealed class CatalogService(
         var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var threshold = settings.SimplifiedInvoiceThresholdEur;
         var gateway = string.IsNullOrWhiteSpace(settings.StripeGatewayTreasuryId) ? null : settings.StripeGatewayTreasuryId.Trim();
+        var choices = await GetGatewayChoicesAsync(ct);
         var refusal = threshold < 0m || threshold > 9_999_999_999.99m || decimal.Round(threshold, 2) != threshold
             ? "The simplified invoice threshold must be zero or more, with no more than two decimal places."
-            : gateway is { Length: > 64 }
-                ? "The Stripe gateway treasury id must be 64 characters or fewer."
-                : null;
+            : await GetGatewayRefusalAsync(gateway, choices, ct);
         if (refusal is not null)
         {
             logger.LogWarning("Store settings save rejected for actor {ActorId}: {Reason}", actorUserId, refusal);
@@ -248,10 +248,29 @@ internal sealed class CatalogService(
         await audit.LogAsync(
             StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
             string.Create(CultureInfo.InvariantCulture,
-                $"Store settings: Stripe gateway treasury {gateway ?? "none"}, simplified invoice threshold EUR {threshold:0.00}"),
-            actorUserId);
+                $"Store settings: Stripe gateway treasury {ShowGateway(gateway, choices)}, simplified invoice threshold {threshold:0.00}"));
         return AdminMutationResult.Success;
     }
+
+    /// <summary>With Holded unreadable only the value already saved is accepted, so the other setting stays editable
+    /// and nothing unchecked, a blank included, replaces it.</summary>
+    private async Task<string?> GetGatewayRefusalAsync(
+        string? gateway, IReadOnlyList<GatewayChoice>? choices, CancellationToken ct)
+    {
+        if (choices is null)
+            return string.Equals(gateway, (await repo.GetSettingsAsync(ct)).StripeGatewayTreasuryId, StringComparison.Ordinal)
+                ? null
+                : "Holded can't be read right now, so the Stripe gateway treasury can't be changed. Nothing was saved.";
+        return gateway is null || choices.Any(c => string.Equals(c.Id, gateway, StringComparison.Ordinal))
+            ? null
+            : "That Stripe gateway treasury is not in Holded's list. Pick another. Nothing was saved.";
+    }
+
+    private static string ShowGateway(string? gateway, IReadOnlyList<GatewayChoice>? choices) =>
+        gateway is null ? "none"
+        : choices?.FirstOrDefault(c => string.Equals(c.Id, gateway, StringComparison.Ordinal)) is { } choice
+            ? $"{choice.Label} [{gateway}]"
+            : gateway;
 
     /// <summary>Sets the three accounts on many products of one event in one save. Any row naming an account the
     /// choices don't hold refuses the whole save; unchanged rows are not written.</summary>
@@ -294,8 +313,7 @@ internal sealed class CatalogService(
             await audit.LogAsync(
                 StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, product.Id,
                 $"Set accounts on store product '{product.Name}': income {Show(row.Income)}, cost {Show(row.Cost)}, "
-                    + $"dept transfers {Show(row.TeamUsage)}",
-                actorUserId);
+                    + $"dept transfers {Show(row.TeamUsage)}");
         }
         return AdminMutationResult.Success;
 
@@ -325,8 +343,7 @@ internal sealed class CatalogService(
     private const int TeamUsageBlockEnd = 62_999_999;
 
     internal static ProductDto MapProduct(Product p) =>
-        new(p.Id, p.Year, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
+        new(p.Id, p.EventSettingsId, p.Name, p.Description, p.UnitPriceEur, p.VatRatePercent,
             p.DepositAmountEur, p.OrderableUntil, p.IsActive, p.HoldedRevenueAccountNum,
-            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum)
-        { EventSettingsId = p.EventSettingsId };
+            p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum);
 }

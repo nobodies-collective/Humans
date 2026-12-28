@@ -9,7 +9,7 @@ namespace Humans.Shifts.Services;
 
 /// <summary>
 /// Pure: no I/O. Copy renders in the recipient's culture inside a <see cref="CultureScope"/>
-/// (memory/architecture/email-templates-live-in-sender.md).
+/// (src/Sections/Humans.Email/Docs/Email.md#concepts).
 /// </summary>
 internal sealed class ShiftsEmails(
     IStringLocalizer<ShiftsResource> localizer,

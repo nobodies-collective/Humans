@@ -29,6 +29,9 @@ internal sealed class TicketsAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition ParticipationBackfilled = new("ParticipationBackfilled", AuditKept.Forever);
 
+    // Written by the tickets.event-ids handover, one per participation record it stamps.
+    public static readonly AuditActionDefinition ParticipationEventStamped = new("ParticipationEventStamped", AuditKept.Forever);
+
     public static readonly AuditActionDefinition TicketSalesEventSaved = new("TicketSalesEventSaved", AuditKept.Forever);
 
     public static readonly AuditActionDefinition TicketResaleOpenSet = new("TicketResaleOpenSet", AuditKept.Forever);
@@ -85,4 +88,7 @@ internal sealed class TicketsAuditActions : AuditActionContributor
 
     /// <summary>The ticketing platform erased an event's personal data after its post-event hold.</summary>
     public static readonly AuditActionDefinition TicketEventPersonalDataErased = new("TicketEventPersonalDataErased", AuditKept.Forever);
+
+    /// <summary>The ticketing team set the attendance forecast's range by hand, or removed it.</summary>
+    public static readonly AuditActionDefinition TicketForecastOverrideSet = new("TicketForecastOverrideSet", AuditKept.Forever);
 }

@@ -2,6 +2,7 @@ using Humans.Problems.Contracts;
 using Humans.Permissions.Contracts;
 using System.Globalization;
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
@@ -16,6 +17,7 @@ using Humans.Workgroups.Authorization;
 using Humans.Workgroups.Data;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Jobs;
+using Humans.Workgroups.Models;
 using Humans.Workgroups.Services;
 using Humans.Workgroups.Services.Contributors;
 using Humans.Workgroups.ViewComponents;
@@ -27,8 +29,6 @@ using Microsoft.Extensions.Localization;
 using NodaTime;
 using Humans.Workgroups.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Workgroups;
 
 public sealed class Section :
@@ -38,7 +38,8 @@ public sealed class Section :
     ISectionChrome,
     ISectionJobs,
     ISectionMemberDashboard,
-    ISectionThingsToDo
+    ISectionThingsToDo,
+    ISearchContributor
 {
     private static readonly AdminNavItem RegisterLink =
         AdminLink<WorkgroupsAdminController>("Workgroups", nameof(WorkgroupsAdminController.Index), "fa-solid fa-people-group", PolicyNames.BoardOrAdmin);
@@ -100,6 +101,10 @@ public sealed class Section :
             [WorkgroupCommentDisposition.Rejected] = "bg-secondary",
             [WorkgroupCommentDisposition.Incorporated] = "bg-success",
             [WorkgroupCommentDisposition.Noted] = "bg-info text-dark",
+            [WorkgroupFlag.Sensitive] = "bg-secondary",
+            [WorkgroupFlag.OpenForComment] = "bg-warning text-dark",
+            [WorkgroupFlag.UpdateDue] = "bg-warning text-dark",
+            [WorkgroupFlag.RegistrationOverdue] = "bg-danger",
         });
     }
 
@@ -108,8 +113,8 @@ public sealed class Section :
         new AdminTile("workgroups.queue", "Workgroups", QueueAsync,
             Policy: PolicyNames.BoardOrAdmin, Weight: 55)
         {
-            Tools = [RegisterLink with { Label = "View register" }]
-        }
+            Tools = [RegisterLink with { Label = "View register" }],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> QueueAsync(IServiceProvider sp, CancellationToken ct)
@@ -156,12 +161,9 @@ public sealed class Section :
         if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
             return [];
 
-        var viewer = await services.GetRequiredService<IUserService>().GetUserInfoAsync(userId, ct);
-        if (viewer is null) return [];
-
         var now = services.GetRequiredService<IClock>().GetCurrentInstant();
-        var mine = await services.GetRequiredService<IWorkgroupService>().GetForMemberAsync(viewer.Id, ct);
-        var coordinated = mine.Where(w => w.CoordinatorUserIds().Contains(viewer.Id)).ToList();
+        var mine = await services.GetRequiredService<IWorkgroupService>().GetForMemberAsync(userId, ct);
+        var coordinated = mine.Where(w => w.CoordinatorUserIds().Contains(userId)).ToList();
         if (coordinated.Count == 0)
             return [];
 
@@ -193,5 +195,22 @@ public sealed class Section :
         }
 
         return entries;
+    }
+
+    IEnumerable<SearchCategory> ISearchContributor.Categories() =>
+    [
+        new("Workgroup",
+            sp => sp.GetRequiredService<IStringLocalizer<WorkgroupsResource>>()["Workgroups_Title"].Value,
+            "fa-solid fa-people-group", typeof(WorkgroupsSearchResultViewComponent), SearchRegisterAsync, Weight: 60),
+    ];
+
+    // By name only: the register shows every group's name to everyone, a sensitive one's included, but not its content.
+    private static async Task<IReadOnlyList<SearchHit>> SearchRegisterAsync(
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        _ = Guid.TryParse(query, out var id);
+        return [.. (await sp.GetRequiredService<IWorkgroupService>().GetRegisterAsync(ct))
+            .Select(g => new SearchHit(g.Id, g.Name, g.Id == id ? StringSearchExtensions.ExactNameScore : g.Name.NameMatchScore(query)))
+            .Where(h => h.Score > 0)];
     }
 }

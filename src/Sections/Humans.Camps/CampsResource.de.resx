@@ -94,7 +94,7 @@
     <value>Deine Nachricht wurde an {0} gesendet.</value>
   </data>
   <data name="Camps_Contact_RateLimited" xml:space="preserve">
-    <value>Du hast dieses Barrio kürzlich kontaktiert. Bitte warte einige Minuten.</value>
+    <value>Du hast dieses Barrio kürzlich kontaktiert. Warte einige Minuten.</value>
   </data>
   <data name="Camps_Links_Header" xml:space="preserve">
     <value>Links &amp; Kontakt</value>
@@ -109,11 +109,11 @@
     <value>Wir empfehlen, eine Website für dein Barrio hinzuzufügen.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>Dieses Barrio braucht ein Foto!</value>
+    <value>Dieses Barrio braucht ein Foto</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Über dein {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Neue Humans aufnehmen?</value></data>
-  <data name="Camps_AdultPlayspaceLabel" xml:space="preserve"><value>Adult Playspace</value></data>
+  <data name="Camps_AdultPlayspaceLabel" xml:space="preserve"><value>Playspace für Erwachsene</value></data>
   <data name="Camps_BlurbLongLabel" xml:space="preserve"><value>Vollständige Beschreibung</value></data>
   <data name="Camps_BlurbLongPlaceholder" xml:space="preserve"><value>Erzähl der Welt von deinem Camp.</value></data>
   <data name="Camps_BlurbShortLabel" xml:space="preserve"><value>Kurzbeschreibung</value></data>
@@ -158,7 +158,7 @@
   <data name="Camps_RolesCard_OpenSlot" xml:space="preserve"><value>offener Platz</value></data>
   <data name="Camps_RolesCard_OpenSlots" xml:space="preserve"><value>offene Plätze</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Suche</value></data>
-  <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Gib einen {0}-Namen ein…</value></data>
+  <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Gib den Namen eines Barrios ein…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Lead-Positionen anzeigen</value></data>
   <data name="Camps_Index_SoundZoneLabel" xml:space="preserve"><value>Soundzone</value></data>
   <data name="Camps_Index_VibeLabel" xml:space="preserve"><value>Vibe</value></data>
@@ -168,7 +168,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>Kinder willkommen?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Gesprochene Sprachen</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>z. B. Englisch, Spanisch, Deutsch</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>Markdown-Formatierung wird unterstützt</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Erwartete Humans</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>Keine Präferenz</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>Nicht sicher</value></data>
@@ -231,6 +230,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Frühen Einlass entziehen</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Frühen Einlass gewähren</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>EE gewähren</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>Diesen Human entfernen?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Dies ist ein Eintrag, damit die App weiß, wer zu welchem Camp gehört. Eine Genehmigung hier nimmt niemanden in dein Camp auf — das geschieht über den eigenen Aufnahmeprozess deines Camp.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Genehmigen</value></data>
@@ -241,7 +242,7 @@
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>Dein Camp konnte jetzt nicht angemeldet werden. Versuche es erneut oder wende dich an einen Admin, wenn das Problem weiterhin besteht.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>Für dieses Camp wurde keine Saison gefunden.</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>Camp konnte nicht aktualisiert werden.</value></data>
-  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Camp erfolgreich aktualisiert.</value></data>
+  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Camp aktualisiert.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Für Saison {0} angemeldet.</value></data>
   <data name="Camps_Flash_SeasonWithdrawn" xml:space="preserve"><value>Saison zurückgezogen.</value></data>
   <data name="Camps_Flash_SeasonFull" xml:space="preserve"><value>Saison als voll markiert.</value></data>
@@ -343,6 +344,8 @@
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>Barrio-Leitung</value></data>
   <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Freies Campen verwalten</value></data>
   <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Bearbeite die Infos und Links zur Veranstaltung und sieh private Angaben zum freien Campen ein.</value></data>
+  <data name="Camps_Permission_Manage_Title" xml:space="preserve"><value>Barrio verwalten</value></data>
+  <data name="Camps_Permission_Manage_Blurb" xml:space="preserve"><value>Angaben, Saisons und Mitglieder des Barrios bearbeiten.</value></data>
   <data name="Camps_Plans_Title" xml:space="preserve"><value>Wo campst du?</value></data>
   <data name="Camps_Plans_Named" xml:space="preserve"><value>In einem Camp</value></data>
   <data name="Camps_Plans_Free" xml:space="preserve"><value>Freies Campen</value></data>
@@ -378,7 +381,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Im Moment ist keine Veranstaltung aktiv.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Meine Antwort ändern</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Du hast dich entschieden, nicht zu antworten.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Campende</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Camps</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Melde dich an, um andere Freicamper kennenzulernen</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

@@ -1,18 +1,11 @@
 ---
-name: no-rm-rf
+name: "No recursive forced deletes"
 description: "HARD RULE. Never `rm -rf` or any recursive forced delete. `dotnet clean` for build output, `git worktree remove` for worktrees."
 ---
 
-`rm -rf` and every equivalent (`Remove-Item -Recurse -Force`, `rd /s /q`, `robocopy /MIR`, `find … -exec rm`) is never allowed, for anything. A hook blocks it; a past session destroyed files this way.
+Equivalents count (`find … -exec rm`, `Remove-Item -Recurse -Force`). A hook blocks them, even as text in a commit message: use `git commit -F`.
 
-**Build output.** Stale metadata after a rebase or branch switch (`CS0009 … PE image doesn't contain managed metadata`, corrupt `obj`): `dotnet clean Humans.slnx -v quiet`, then rebuild. Not in a cloud container, where `dotnet clean` removes the prebuilt binaries: see [`phantom-razor-errors`](phantom-razor-errors.md).
+- **Build output:** `dotnet clean Humans.slnx -v quiet`, but never in a cloud container ([why](phantom-razor-errors.md)).
+- **Worktrees:** `git worktree remove <path>`. If it fails and the folder is completely empty, `rmdir` it. Otherwise paste the error to Peter and stop: no killing processes, no retries.
 
-**Worktrees.** The only command is `git worktree remove <path> [--force]`.
-
-- It fails, for any reason: run `ls <path>`. Completely empty (no hidden entries): `rmdir <path>`, non-recursive. Anything left: paste the literal git error to Peter and stop.
-- Never follow up with a recursive delete, killing processes that may hold handles, `dotnet build-server shutdown` to release locks, retrying from another cwd, or sleep-and-retry. "In use" means something Peter cares about is touching the path.
-- `git worktree prune`, `git branch -d` and deleting the remote branch can still proceed.
-
-The hook scans the whole command string, so the literal text in a commit message trips it: pass such text with `git commit -F`.
-
-**Why:** recursive forced deletion has no undo. On 2026-05-02 an agent answered a "Permission denied" by escalating through PowerShell, killing MSBuild and retrying from other directories.
+**Why:** there is no undo, and "in use" means someone is using it.

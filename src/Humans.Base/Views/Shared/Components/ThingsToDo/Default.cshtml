@@ -1,7 +1,7 @@
 @model Humans.Base.Models.ThingsToDoViewModel
 
 <div class="card mb-4 border-primary">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+    <div class="card-header d-flex justify-content-between align-items-center">
         <h2 class="h5 mb-0">
             <i class="fa-solid fa-list-check me-2"></i>@Localizer["Todo_Title"]
         </h2>
@@ -12,10 +12,10 @@
         {
             <li class="list-group-item d-flex align-items-start py-3">
                 <div class="me-3 mt-1">
-                    <i class="fa-regular fa-circle text-muted fs-5"></i>
+                    <i class="fa-regular fa-circle text-muted"></i>
                 </div>
                 <div class="flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-start">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-2">
                         <div>
                             <strong>
                                 <i class="@item.IconClass me-1 text-primary"></i>
@@ -35,7 +35,7 @@
                         </div>
                         @if (item.ActionUrl is not null)
                         {
-                            <a href="@item.ActionUrl" class="btn btn-sm btn-outline-primary ms-3 text-nowrap">
+                            <a href="@item.ActionUrl" class="btn btn-sm btn-outline-primary ms-sm-2 text-nowrap">
                                 @item.ActionText
                             </a>
                         }

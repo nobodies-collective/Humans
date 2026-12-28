@@ -16,6 +16,7 @@ internal static class ScreenRulesGuide
     {
         ["R5"] = "Development_NotShown_ReadingWidth",
         ["R58"] = "Development_NotShown_PhoneCards",
+        ["R98"] = "Development_NotShown_FloatingControl",
     };
 
     private static readonly Lazy<IReadOnlySet<string>> CompiledExamples = new(FindExamples);

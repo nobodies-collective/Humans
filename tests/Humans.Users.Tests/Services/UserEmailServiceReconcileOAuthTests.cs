@@ -76,6 +76,28 @@ public class UserEmailServiceReconcileOAuthTests
     }
 
     [HumansFact]
+    public async Task Reconcile_UnverifiedClaim_KeepsExistingConfirmationPending()
+    {
+        var userId = Guid.NewGuid();
+        var pending = new UserEmail
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Email = "pending@example.com",
+            VerificationSentAt = _clock.GetCurrentInstant(),
+        };
+        _repository.GetUserEmailsByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns([pending]);
+
+        var result = await _service.ReconcileOAuthIdentityAsync(userId, Provider, ProviderKey, pending.Email, false);
+
+        result.Outcome.Should().Be(ReconcileOutcome.NoChange);
+        result.AffectedRowId.Should().Be(pending.Id);
+        pending.IsVerified.Should().BeFalse();
+        pending.Provider.Should().BeNull();
+        pending.VerificationSentAt.Should().Be(_clock.GetCurrentInstant());
+    }
+
+    [HumansFact]
     public async Task Reconcile_TaggedRowAtClaimEmail_ChangesNothing()
     {
         var userId = Guid.NewGuid();
@@ -100,10 +122,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _repository.DidNotReceive().ApplyUserEmailReconcilePlanAsync(
             Arg.Any<UserEmail?>(), Arg.Any<UserEmail?>(), Arg.Any<UserEmail?>(),
             Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -144,8 +163,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.GoogleEmailRenamed,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -205,8 +223,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.GoogleEmailRenamed,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -277,8 +294,7 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.UserEmailLinked,
             Arg.Any<string>(), userId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]
@@ -312,6 +328,12 @@ public class UserEmailServiceReconcileOAuthTests
         };
         _repository.GetUserEmailsByUserIdAsync(signingUserId, Arg.Any<CancellationToken>())
             .Returns(new List<UserEmail> { tagged });
+        _repository.GetUserEmailsByUserIdAsync(otherUserId, Arg.Any<CancellationToken>())
+            .Returns(new List<UserEmail>
+            {
+                blocker,
+                new() { Id = Guid.NewGuid(), UserId = otherUserId, Email = "holder-private@example.com", IsVerified = true },
+            });
         _repository.GetUserEmailsByAddressAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns([blocker]);
 
@@ -336,12 +358,11 @@ public class UserEmailServiceReconcileOAuthTests
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.OAuthRenameCollisionBlocked,
             Arg.Any<string>(), signingUserId,
-            Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), nameof(ExternalLoginService), Arg.Any<Guid?>(), Arg.Any<string?>());
         await _auditLogService.DidNotReceive().LogAsync(
             UsersAuditActions.UserEmailDisplacedByOAuthRename,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 }

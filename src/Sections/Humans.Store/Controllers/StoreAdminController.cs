@@ -1,4 +1,5 @@
 using System.Globalization;
+using Humans.Finance.Contracts;
 using Humans.Store.Contracts;
 using Humans.Store.Services;
 using Humans.Store.Services.Dtos;
@@ -35,7 +36,7 @@ internal sealed class StoreAdminController(
             EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
             EventSettingsId = key.EventSettingsId,
             Events = await events.ListAsync(),
-            Products = products
+            Products = products,
         });
     }
 
@@ -47,14 +48,10 @@ internal sealed class StoreAdminController(
     }
 
     [HttpGet("Payments")]
-    public async Task<IActionResult> Payments()
+    public async Task<IActionResult> Payments(PaymentsView show = PaymentsView.All)
     {
         var report = await storeService.GetStripeReconciliationAsync();
-        var rows = report.Rows
-            .OrderByDescending(r => r.RequiresReview)
-            .ThenByDescending(r => r.CreatedAt)
-            .ToList();
-        return View(report with { Rows = rows });
+        return View(new PaymentsViewModel(report, show));
     }
 
     [HttpGet("Transfers")]
@@ -83,26 +80,6 @@ internal sealed class StoreAdminController(
         return RedirectToAction(nameof(Transfers), new { year });
     }
 
-    [HttpGet("OrderYears")]
-    public async Task<IActionResult> OrderYears()
-    {
-        var report = await storeService.GetOrderYearRepairReportAsync();
-        return View(report);
-    }
-
-    [HttpPost("OrderYears/Repair")]
-    [Authorize(Policy = StorePolicies.Manage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RepairOrderYears()
-    {
-        var repaired = await storeService.RepairOrderYearsAsync();
-        if (repaired == 0)
-            SetInfo("No resolvable legacy order years remain.");
-        else
-            SetSuccess($"Repaired {repaired} legacy order year(s).");
-        return RedirectToAction(nameof(OrderYears));
-    }
-
     [HttpPost("Payments/RecordMissing")]
     [Authorize(Policy = StorePolicies.Manage)]
     [ValidateAntiForgeryToken]
@@ -110,9 +87,20 @@ internal sealed class StoreAdminController(
     {
         var result = await storeService.RecordMissingStripePaymentsAsync();
         if (result.RecordedCount > 0)
-            SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling €{result.TotalEur:0.00}."));
+            SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling {result.TotalEur:0.00}."));
         else
             SetInfo("No missing Stripe payments to record — Stripe and the Store ledger are already reconciled.");
+        return RedirectToAction(nameof(Payments));
+    }
+
+    [HttpPost("Payments/CheckRefunds")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CheckRefunds()
+    {
+        var result = await storeService.RecordAllStripeRefundsAsync();
+        if (result.IsProblem) SetError(result.Message);
+        else SetSuccess(result.Message);
         return RedirectToAction(nameof(Payments));
     }
 
@@ -120,7 +108,7 @@ internal sealed class StoreAdminController(
     [Authorize(Policy = StorePolicies.Manage)]
     public async Task<IActionResult> Edit()
     {
-        var key = await events.CurrentAsync();
+        var key = events.Current();
         var model = new ProductInputModel
         {
             EventSettingsId = key.EventSettingsId,
@@ -128,7 +116,7 @@ internal sealed class StoreAdminController(
             OrderableUntil = $"{key.Year}-12-31",
             IsActive = true,
             Events = await events.ListAsync(),
-            AccountChoices = await catalogService.GetAccountChoicesAsync()
+            AccountChoices = await catalogService.GetAccountChoicesAsync(),
         };
         return View("CatalogEdit", model);
     }
@@ -143,7 +131,7 @@ internal sealed class StoreAdminController(
         var model = new ProductInputModel
         {
             Id = p.Id,
-            EventSettingsId = p.EventSettingsId ?? (await events.ForRowAsync(null, p.Year)).EventSettingsId,
+            EventSettingsId = p.EventSettingsId,
             Name = p.Name,
             Description = p.Description,
             UnitPriceEur = p.UnitPriceEur,
@@ -155,7 +143,7 @@ internal sealed class StoreAdminController(
             OrderableUntil = LocalDatePattern.Iso.Format(p.OrderableUntil),
             IsActive = p.IsActive,
             Events = await events.ListAsync(),
-            AccountChoices = await catalogService.GetAccountChoicesAsync()
+            AccountChoices = await catalogService.GetAccountChoicesAsync(),
         };
         return View("CatalogEdit", model);
     }
@@ -207,7 +195,7 @@ internal sealed class StoreAdminController(
     {
         var (key, _) = await events.SelectAsync(eventSettingsId);
         var result = await catalogService.SaveAccountsAsync(
-            key, rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage)).ToList());
+            key, [.. rows.Select(r => new ProductAccounts(r.ProductId, r.Income, r.Cost, r.TeamUsage))]);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Refusal!);
@@ -232,10 +220,9 @@ internal sealed class StoreAdminController(
             EventLabel = eventName ?? key.Year.ToString(CultureInfo.InvariantCulture),
             EventSettingsId = key.EventSettingsId,
             Choices = await catalogService.GetAccountChoicesAsync(),
-            Rows = products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
+            Rows = [.. products.Select((p, i) => postedById.TryGetValue(p.Id, out var r)
                     ? new CatalogAccountsRow(i, p, r.Income, r.Cost, r.TeamUsage)
-                    : new CatalogAccountsRow(i, p, p.HoldedRevenueAccountNum, p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum))
-                .ToList()
+                    : new CatalogAccountsRow(i, p, p.HoldedRevenueAccountNum, p.HoldedExpenseAccountNum, p.HoldedTransferAccountNum))],
         };
     }
 

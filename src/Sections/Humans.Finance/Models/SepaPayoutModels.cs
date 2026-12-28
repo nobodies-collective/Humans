@@ -67,16 +67,25 @@ internal sealed record SepaPayoutSettings(decimal MaxPerTransfer, string? Unavai
     public bool IsAvailable => UnavailableReason is null;
 }
 
-/// <summary>An outgoing Sabadell line the sweep could not book: the page's "needs a human" list.</summary>
+/// <summary>An outgoing Sabadell line the sweep could not book: the page's "needs a human" list.
+/// <paramref name="ParsedAccountNum"/> is what the bank text says; <paramref name="HasStatement"/> is false when the books have
+/// no line on it, so there is no statement to open.</summary>
 internal sealed record SepaBankMovementVm(
     LocalDate Date,
     decimal Amount,
     string? Description,
     int? ParsedAccountNum,
+    bool HasStatement,
     string Reason);
 
 /// <summary>MemberName supplies native confirmation prompts; browser attribution renders Row's user IDs.</summary>
 internal sealed record SepaTransferVm(SepaPayoutTransferRow Row, string MemberName);
+
+/// <summary>A SEPA transfer's badge states.</summary>
+internal enum SepaTransferState { Generated, PartiallyBooked, Booked, ReconcilePending, Withdrawn }
+
+/// <summary>A SEPA payout file's badge states.</summary>
+internal enum SepaFileState { Cancelled, Done }
 
 /// <summary><paramref name="BatchLine"/> is the single bank line that debited the whole file, when there is
 /// one.</summary>
@@ -106,7 +115,7 @@ internal sealed record SepaPayoutFileVm(
         }
     }
 
-    public bool CanCancel => Service.CancelFileRefusal(Transfers.Select(transfer => transfer.Row).ToList()) is null;
+    public bool CanCancel => Service.CancelFileRefusal([.. Transfers.Select(transfer => transfer.Row)]) is null;
 }
 
 /// <summary>

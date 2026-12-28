@@ -45,12 +45,12 @@ instruction it followed. This skill outranks a run's own judgment about process.
 | `unattended` | the scheduled daily run: nobody is watching (see Unattended runs); combines with the forms below |
 | `--section=<Name>` | skip the selector, doctor this section (the blocked set still applies) |
 | `--budget=<duration>` | override budget (default 2.5h); wall-clock, checked between items with real `date` reads |
-| `--mutation` | run section-scoped Stryker in the Tests thread (`memory/process/stryker-concurrency-coverage.md`) |
+| `--mutation` | run section-scoped Stryker in the Tests thread (`docs/testing/mutation-testing.md`, *Required settings — `concurrency: 16`, `coverage-analysis: off`*) |
 
 Without `--mutation` there is no mutation half: a run never probes for Stryker, mentions it, or
 records it as skipped. Nothing installs a toolchain; the environment provides the SDK, `dotnet-ef`
 and reforge or it does not. **No compiler is a docs-only run, not a failed one**
-(`memory/process/section-doctor-no-sdk.md`): reading threads run, strikes stay in docs, comments and
+(*Unattended runs* below): reading threads run, strikes stay in docs, comments and
 resx, code findings queue, the run file's header and the PR body say so.
 
 ## Unattended runs
@@ -61,14 +61,17 @@ scheduled run lives here.
 - Read this file first and follow it end to end. Every phase runs except Phase 8.
 - Phase 7 completes in full: push, the PR with its `## Needs Peter` block, the PR-number backfill.
   Never merge anything.
-- Remotes: `origin` is `peterdrier/Humans`, the only PR target. `upstream` is
-  `nobodies-collective/Humans`, where most issues live; issue comments go wherever the issue is.
-  Skill issues ("When the skill is wrong") go on `peterdrier/Humans`.
+- Issue comments go wherever the issue is; a fork-era issue lives in `peterdrier/Humans`.
 - The `verify-migrations-apply` CI job is disabled and irrelevant: never a failure to fix, never
   a reason to wait.
 - The section review and the screens look go on the PR (Phases 7b and 7c), and the run stewards
   its own PR (Phase 9).
-- Never stall on a permission prompt: [`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md).
+- Never stall on a permission prompt: [dispatcher.md](../dispatcher.md#unattended-runs-never-prompt).
+- **No .NET SDK?** The run reads instead: every reading thread, and strikes in docs, comments and
+  resx. Never edit a `.cs` file. Record each compiler-dependent thread as skipped, with the reason,
+  and queue code findings with their evidence for the next run.
+- The branch is `section-doctor/<timestamp>`, which `doctor.py` parses; it wins over a host default
+  such as `claude/*`.
 
 ## Tooling
 
@@ -90,18 +93,19 @@ around.
 
 - Business functionality does not change.
 - **Chaff (`SLOP*`) warnings:** a run may burn down its section's and never adds one. Chaff is new: treat each warning as a hypothesis — verify it before fixing, and file a false positive on `peterdrier/chaff` instead of bending the code or suppressing it.
-- **Screen-rule suggestions (HUM0058-HUM0071):** a run burns down its section's, within the cap and kinds in `threads/screen-rules.md`, and never adds one.
 - No EF migrations, schema changes or data backfills — queue them. No analyzer suppressions.
   Never touch `[DontFix]`.
 - Public-surface additions need Peter; dead-surface deletion is the job (reviewer-gated).
   Retiring or weakening a guardrail — a test under `tests/**/Architecture/`, an analyzer, a
-  baseline, a ratchet — needs Peter's go on a brief (`memory/process/brief-before-retiring-guardrails.md`);
+  baseline, a ratchet — needs Peter's go ([guardrail policy](../../architecture/code-analysis.md#guardrail-policy));
   the reviewer subagent is never that go.
+- **A thread's claim about a type, interface or signature is a hypothesis.** Grep the declaration, not
+  the usage, before striking or rewriting anything on it; threads infer types from variable names.
 - Explicit tagged model on every subagent, a `thread:` marker as its first line, and a
   `doctor.py dispatch-log` entry. Never leave the branch red between commits.
 - **A run touches only:** the section's files (and callers where a play requires), the section's
   `Docs/health.md` and `Docs/debt.yml`, its own `docs/health/runs/<date>-<Section>.md`, the debt
-  ledger that owns a debt it found, and a `memory/` atom it writes. It reads no other section's run
+  ledger that owns a debt it found, and the one home a new rule goes to ([routing order](../../../memory/META.md#where-a-rule-goes)). It reads no other section's run
   files. Never `docs/architecture/maintenance-log.md`, never `docs/architecture/section-conformance.yml`
   (rows change only at Peter's direction; propose in Needs-Peter), never this skill. Scratch lives
   in `$RUNDIR`, outside the tree.
@@ -145,7 +149,7 @@ or a quoted heredoc. Environment caveats are dated per-session lines in the run 
 ### Phase 2: Select
 
 ```bash
-gh pr list --repo peterdrier/Humans --state open --limit 200 --json number,headRefName,title > "$RUNDIR/prs.json"
+gh pr list --state open --limit 200 --json number,headRefName,title > "$RUNDIR/prs.json"
 python docs/maintenance/section-doctor/select-section.py --prs "$RUNDIR/prs.json" | tee "$RUNDIR/selection.txt"
 exit "${PIPESTATUS[0]}"
 ```
@@ -245,12 +249,11 @@ not run `surface-score` or InspectCode locally.
 | History | `doctor-reader` (opus low) | main (light mode) | `threads/history.md`, over `doctor.py history <Section>` |
 | Comments | `doctor-reader` (opus low) | main (light mode) | `threads/comments.md`, over `doctor.py comments <Section>` |
 | Inbox | fetch on main + `doctor-reader` (opus low) | fetch on main; dispatch only if issues found | `threads/inbox.md` |
-| Screen rules | main (needs the SDK) | main (needs the SDK) | `threads/screen-rules.md`: lists the section's HUM0058-HUM0071 suggestions, then strikes them in Phase 4 |
 
 **Cache bypass, part of Behavior & bugs in every section with a `Caching*` decorator.** Nothing may
 go around the cache ([design-rules.md](../../architecture/design-rules.md) *Service ownership*);
 no analyzer checks this, because who injects the repository can't tell a harmless reader from a
-stale-cache bug ([`enforcer-must-see-the-bug`](../../../memory/architecture/enforcer-must-see-the-bug.md)),
+stale-cache bug ([`code-analysis.md`, *Guardrail policy*](../../architecture/code-analysis.md#guardrail-policy)),
 so this run does. Read by hand:
 
 1. Every class in the section, other than the inner service the decorator wraps, that injects the
@@ -313,7 +316,7 @@ one verdict, oldest `added:` first:
 `file:line` or a named test that decides it, cited in the log. A row saying "no test pins X" closes
 only by citing the test that now pins X as `Class.Method` — the test's name need not spell X out,
 and a test gaining an assert keeps its name
-([`test-names-one-rule`](../../../memory/code/test-names-one-rule.md)); "unlocalized in every culture" closes only by naming the
+([`design-rules.md`, *Naming*](../../architecture/design-rules.md#naming)); "unlocalized in every culture" closes only by naming the
 keys and the cultures now carrying them; "duplicated in A and B" closes only by reading both sites.
 An absence the run will act on is re-grepped on main, never taken from a thread's `unverified`
 verdict. Anything short of that is *cannot tell*, which is a normal outcome and costs nothing — an
@@ -337,8 +340,7 @@ half-reading all of them: stop at the cap, leave the remaining rows untouched, a
 
 ### Phase 4: Strike
 
-Drain the list; stopping early with strikeable items left is a failure. Screen-rule sites past
-`threads/screen-rules.md`'s cap are not strikeable this run. Rank is value order,
+Drain the list; stopping early with strikeable items left is a failure. Rank is value order,
 execution order is `cut → delete → dedup → collapse → rearch`, each green before the next; one
 item or tight cluster per commit, `doctor(<section>): <what>`, `doctor.py push` every 3–5 items.
 
@@ -351,14 +353,14 @@ no other file and no other class, and return the additions as an explicit list (
 finding generalised, before/after). It runs no git command (`rg -n` in place of `git grep`), never
 builds or tests, and returns a summary the main thread ignores in favour of `git diff`. Main
 verifies every addition against the source as it would a review finding
-(`memory/process/review-finding-triage.md`), reverts any that is not a clean instance of a listed
+(`REVIEW.md`, *Triaging findings*), reverts any that is not a clean instance of a listed
 class, and records the kept ones in the run file beside the findings they extend. Judgment strikes
 — `collapse`, `rearch`, any deletion whose safety depends on cross-file context — stay on main.
 
 **Before a strike names a symbol,** bound its blast radius with `doctor.py blast <symbol>`
 (repo-wide, word-bounded, code and docs), never by eye; a `dedup` greps the literal expression; a cut reads the whole file. A `dedup` or `collapse`
 checks the shape it collapses *into* against `docs/architecture/code-review-rules.md` and the
-section's load-bearing weirdness, and runs the linter that owns the shape (`.claude/razor-lint.sh`
+section's load-bearing weirdness, and runs the linter that owns the shape (the build's analyzers
 for views). Fix it right, reuse first, and name in the commit the `memory/` rule governing the shape
 being written.
 
@@ -366,7 +368,7 @@ being written.
 the solution build where there is none) after the last edit the commit carries; the full
 `dotnet test Humans.slnx -v quiet` before each push. A test the run adds is covered only if a CI
 job selects it: `Humans.Integration.Tests` is excluded from CI by design
-(`memory/process/integration-tests-are-not-ci-tests.md`) — a test that must run lives in
+(`docs/architecture/build.md`, *Operations*) — a test that must run lives in
 `tests/Humans.<Section>.Tests/`, and one that runs nowhere is said to run nowhere. Non-mechanical
 changes (deletions beyond plainly-dead code, structural moves) go through the reviewer gate:
 `doctor.py review-pack <Section> "<what>" --finding "<checkpoint entry>"` captures the
@@ -388,8 +390,7 @@ checked.
 greps the exact string repo-wide — abbreviations too — and fixes or enumerates every hit, and
 updates the freshness trigger in the same pass. A delete greps each removed name across `*.cs` and
 `*.md` before it commits, then re-reads the header comment of every file it cut from. A section
-doc opened at all is read end to end against the code; its Cross-Section Dependencies come from the
-`.csproj`, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
+doc opened at all is read end to end against the code, and every line `docs/sections/SECTION-TEMPLATE.md` requires stays. **One home per fact:**
 when a section doc or `data-access.md` drifts on a duplicated inventory or owner list that the code
 already states, delete the duplicate copy (or keep only the rule and a pointer) instead of refreshing
 prose that will drift again; mechanical trigger-driven doc refreshes belong to `freshness-sweep`.
@@ -421,7 +422,10 @@ header. A ledger entry is prose: no reforge figures, no counts, no line
 numbers.
 
 **Needs-Peter admission test.** An item is admitted only if *two reasonable implementers would do
-different things* **and** *the choice sits inside this section*. One obvious answer: do it. Choice
+different things*, *the choice sits inside this section* **and** *it rests on evidence*: a report, a
+log or audit entry, or a decision that blocks work in hand, named in the item. A gap found only by
+reading the code, with no sign that anyone has met it, is never a question: settle it or drop it.
+One obvious answer: do it. Choice
 in another section: that section's ledger. A finding, not a fork: the findings list. A lesson about this
 skill: never (see "When the skill is wrong").
 
@@ -447,7 +451,7 @@ writes, in this PR:
   like `changed (new)` is fine); `check-run-file` rejects a row with none of them. No cost column, no diff-size block, no line counts, no reforge score: the
   PR carries those. `doctor.py check-run-file <path> --section <X>` says what is missing.
 
-The prose gate runs inside every `doctor.py commit` (`memory/process/no-derived-aggregates-in-docs.md`):
+The prose gate runs inside every `doctor.py commit` ([`META.md`](../../../memory/META.md#writing-any-doc)):
 a typed count of the list beneath it, a parenthesised count, a total row or a count in a heading
 is printed as must-fix, and the run fixes it in its next commit; other numerals near plurals are
 printed as advisory. The gate checks; it never refuses the commit. A count is wrong the first
@@ -457,8 +461,8 @@ time the list changes.
 
 The retro questions in the run file, a paragraph each and no more: what the selector got wrong, what
 was wasted motion, what striking revealed that the assessment missed, what the target diff says.
-A durable project rule is written in this PR as its `memory/` atom plus INDEX line. Lessons about
-this skill are not Needs-Peter items and not atoms; the bar for them is below.
+A durable project rule is written in this PR, in the home `AGENTS.md`'s *When you need a rule* order
+gives it. Lessons about this skill are not Needs-Peter items and not rules; the bar for them is below.
 
 ### Phase 7: PR
 
@@ -468,7 +472,7 @@ Self-review the run's own new prose against the gates: `doctor.py prose-gate --b
 "never" and "always" is checked by hand; trace runs last, after the tree stops moving), and the
 render rule (a claim about what a page shows traces to the `.cshtml`). Then
 `doctor.py check-run-file <run file> --section <X>`, `dotnet format whitespace Humans.slnx --verify-no-changes`, the full
-test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
+test run, `doctor.py push`, and the PR against `main`:
 
 - Title `doctor(<Section>): <headline>` — something a user or reader would notice, never the
   run's bookkeeping.
@@ -487,7 +491,7 @@ test run, `doctor.py push`, and the PR against `peterdrier/Humans` `main`:
   corrected figure alone.
 - Issue comments: post each Inbox comment draft that main has re-checked against the code, one per
   issue. Each comment opens with the `<!-- section-doctor -->` marker, then
-  `section-doctor, <date>, peterdrier/Humans#<PR>:`, then the current state, then any
+  `section-doctor, <date>, nobodies-collective/Humans#<PR>:`, then the current state, then any
   close/edit/relabel recommendation. It ends with the attribution footer. `## Worked` in the run
   file names the issues commented on.
 
@@ -531,18 +535,16 @@ Contents, in order:
 Write in plain language with no run-internal numbering. Ids (`S1`, `D1`, …) are stable within
 the file.
 
-### Phase 7c: Screens (PR comment)
+### Phase 7c: Screens
 
 Reading a view does not show how its page looks or what it fails to offer. Once per run, the run
-captures the section's pages, looks at them against `docs/design/screen-rules.md`, and posts what
-it saw as one PR comment: first line `<!-- section-screens -->`, then `## Section screens`.
-Proposals only, like the section review: the run acts on none of it — no strike, no ledger row, no
-Needs-Peter item. It is not in the run file, which Phase 7 closed.
+captures the section's pages, checks them against `docs/design/screen-rules.md`, **fixes clear
+`blocker` and `fix` violations on the branch**, and posts the summary as one PR comment (`<!-- section-screens -->`, then `## Section screens`). Ask Peter (`question` card comment + `question` label, `memory/process/questions-for-peter.md`) only where judgment is needed: layout/product calls, rule conflicts, or R90 proposals. Pure `nit`s stay in the comment only.
 
 **Where.** One of two captures; `tools/look-audit/README.md` describes both.
 
-- **Local demo data,** wherever `local.sh` can run (Docker, the .NET SDK, Node): it builds this
-  branch on a throwaway database seeded with invented people, and its pictures go on the PR. A
+- **Local demo data,** wherever `local.sh` can run (Docker, the .NET SDK, Node): it opens this
+  branch's demo of invented people, and its pictures go on the PR. A
   cloud container has Docker installed but not running: start the daemon
   (`sudo service docker start`, else `sudo dockerd >/tmp/dockerd.log 2>&1 &`) and wait for
   `docker info`. This is the one time a run boots the app, and it happens inside the run: nothing
@@ -551,44 +553,44 @@ Needs-Peter item. It is not in the run file, which Phase 7 closed.
   `https://<pr>.n.burn.camp`. It shows real members, so the run looks and only words leave the
   machine (R91).
 
-A section whose `Section.cs` carries `NoDemoStory` has no invented data of its own (Budget has its
-own seed), so its pages may be empty. The comment says so in its first line.
+A page the demo has nothing for is empty. The comment says so in its first line.
 
 The capture tooling is installed once, in `tools/look-audit`: `npm install`, then
 `npx playwright install chromium`. Nothing else is installed to get a capture.
 
 **When.** A local capture runs as soon as the PR is up. A run that falls back to the preview
 waits for it: it deploys after the PR's checks pass and no PR event announces it, so the run arms
-one background watcher (`memory/process/ci-events-not-polling.md`) and looks when it reports:
+one background watcher (`.claude/steward.md`, *CI and GitHub traps*) and looks when it reports:
 
 ```bash
 PR=<n>
 for i in $(seq 60); do
-  head=$(gh pr view $PR -R peterdrier/Humans --json headRefOid --jq .headRefOid)
+  head=$(gh pr view $PR --json headRefOid --jq .headRefOid)
   commit=$(curl -fsS -m 10 "https://$PR.n.burn.camp/api/version" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
   [ -n "$commit" ] && [ "${head#"$commit"}" != "$head" ] && { echo "preview up at $commit"; exit 0; }
-  gh pr checks $PR -R peterdrier/Humans --json name,bucket --jq '.[] | select(.name == "deploy") | .bucket' \
-    | grep -qE 'skipping|fail|cancel' && { echo "no preview: deploy did not run"; exit 0; }
+  gh pr checks $PR --json name,bucket --jq '.[] | select(.name == "Build Image") | .bucket' \
+    | grep -qE 'skipping|fail|cancel' && { echo "no preview: no image was built"; exit 0; }
   sleep 60
 done
 echo "no preview: gave up after an hour"
 ```
 
-No capture is one line under the marker, with the reason: `deploy` did not run (a docs-only PR
-builds no image), the watcher gave up, or the tooling would not install.
+No capture is one line under the marker, with the reason: no image was built (a docs-only PR
+builds none), the watcher gave up, or the tooling would not install.
 
 **Which screens.** The section's GET pages from the section review's public surface, kept only
 where `tools/look-audit/route-review.json` marks the route `safe`. A route it marks unsafe or
-does not list is never visited. A route with a parameter takes its value from a link on a page of
-this section already captured; with none, it is not visited. Machine routes are not screens. Each
-page is captured as the least-privileged dev-login persona that reaches it: `volunteer` for
-member pages, the role's persona behind a role, `admin` for the admin shell.
+does not list is never visited. A route with a parameter goes by its action (`<name>=Team/Details`)
+on local demo data; on the preview it takes its value from a link on a page of this section already
+captured, and with none it is not visited. Machine routes are not screens. Each page is captured as
+the least-privileged persona that reaches it: `volunteer` for member pages, the role's persona
+behind a role, `admin` for the admin shell.
 
 **Capture.** `doctor.py mark phase7c screens`, then one call, a group of pages per persona:
 
 ```bash
 # local demo data, from the repo root
-tools/look-audit/local.sh doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
+tools/look-audit/local.sh doctor-<Section> <persona> <name>=<page> ... [<persona> <name>=<page> ...]
 # the preview, from tools/look-audit
 MSYS_NO_PATHCONV=1 LOOK_AUDIT_BASE_URL=https://<pr>.n.burn.camp \
   node shoot.mjs doctor-<Section> <persona> <name>=<path> ... [<persona> <name>=<path> ...]
@@ -602,15 +604,22 @@ each, split in route order. The prompt lists, per screen, its route, persona, th
 of its images and of the view file behind it, plus `index.md`, and says which capture it is. Main
 opens the image behind each `blocker` and drops what it cannot see there.
 
-**Post.** After a local capture, `tools/look-audit/publish.sh <pr> doctor-<Section>` first: the
-pictures, in their own comment. Then the `<!-- section-screens -->` comment, in order:
+**Fix, then post.** For clear `blocker` and `fix` rule breaks that do not change business
+functionality or require a product call, fix them on the branch (`doctor.py commit`, `doctor.py push`),
+re-capture on local demo data to verify (at most one re-check round; never make layout-changing fixes
+without a local capture), and re-run `tools/look-audit/publish.sh <pr> doctor-<Section> <picks>`,
+naming at most six images of the screens it fixed, so the PR shows the fixed images. Then post the `<!-- section-screens -->` comment, in order:
 
-1. one line: local demo data (pictures in the comment above; "no demo story, pages may be empty"
-   where that holds), or the preview (no pictures, and why the capture was not local);
-2. the findings, numbered, most serious first, each with its screen, width and rule number;
+1. one line: local demo data (pictures in the comment above; which pages the demo
+   has nothing for), or the preview (no pictures, and why the capture was not local);
+2. the findings, numbered, most serious first — each with its screen, width, rule number, and status (`fixed`, `asked`, or `nit`);
 3. not covered by the rules: gaps seen on several screens that no screen rule covers, each one
    sentence Peter can accept or decline (R90);
 4. every route not looked at, with why.
+
+For any finding that needs a design/product decision and any R90 proposal, post one standalone
+`question` card comment on the PR and ensure the PR carries the `question` label
+(`memory/process/questions-for-peter.md`).
 
 **The preview shows real members.** Its images are never committed, attached or uploaded
 (`publish.sh` refuses them), and the comment never quotes a name, email, phone number or address:
@@ -626,17 +635,16 @@ the Resume grep gate. Unattended runs skip this; unanswered items carry forward,
 
 Stop working; the worktree stays until the PR is merged or closed, and everything a later session
 needs is derivable from the branch name and the run file. The session that opened the PR tends
-it, under `.claude/steward.md` and `memory/process/review-round-budget.md`; never hand it off.
+it, under `.claude/steward.md`; never hand it off.
 Phase 7c runs here: at once on local demo data, or when its preview watcher reports.
 
 An unattended run adds these limits, lower than the round budget:
 
-- Once the PR is up, subscribe to its activity, post `@codex review` once and note the creation
-  time.
+- Once the PR is up, subscribe to its activity and note the creation time.
 - On each wake read the real `date`. Stop at whichever comes first: three hours after PR creation,
   three Codex review rounds handled, or the PR merged or closed. A round is one Codex review and
-  the fix push answering it. Never re-request `@codex review` after a fix push
-  (`memory/process/pr-review-feedback-handling.md`). To stop: unsubscribe, post one PR comment listing what is still open (also added to the
+  the fix push answering it. Leave review requests to T3 (`REVIEW.md`, *Answering findings*).
+  To stop, unsubscribe, post one PR comment listing what is still open (also added to the
   run file's `## Needs Peter`), and end. A quiet PR simply ends at the deadline; nothing is
   scheduled to reach it.
 - Fix only what this run's own diff caused: a finding on a line the run changed, or a CI failure
@@ -648,7 +656,7 @@ fixing the reported line; every push is `doctor.py push` followed by a check tha
 advanced; a thread is resolved only after
 `doctor.py resolve-check <sha>` passes for the commit the reply cites and the named line reads as
 claimed. At the round cap, unfixed findings are listed in the cap comment and the run file's
-`## Needs Peter`, never resolved. No scheduled self check-ins (`memory/process/no-scheduled-pr-checkins.md`).
+`## Needs Peter`, never resolved. No scheduled self check-ins (`.claude/steward.md`, *Who decides*).
 Teardown is `git worktree remove` when the PR is terminal, locally only; a cloud run has nothing to
 tear down.
 
@@ -667,7 +675,7 @@ with each other or with concurrent runs. No new assessment or strike work.
 
 ## When the skill is wrong
 
-A run files an issue on `peterdrier/Humans` about this skill only when one of these happened on
+A run files an issue about this skill only when one of these happened on
 this run: a script crashed or returned wrong output; two of the skill's rules contradicted each
 other on a real decision; a gate refused a change the run could show was correct. **At most two
 per run.** Before filing, search open issues for the script or rule by name and cite the match in

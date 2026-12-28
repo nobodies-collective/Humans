@@ -83,6 +83,24 @@ public sealed class SanitizedMarkdownRendererTests
         html.Should().Contain("https://example.com/poster.png");
     }
 
+    [HumansTheory]
+    [Xunit.InlineData("/uploads/teams/1b2c/kitchen-setup-3f.jpg", true)]
+    [Xunit.InlineData("/uploads/../Account/Logout", false)]
+    [Xunit.InlineData("/uploads/%2e%2e/Account/x.png", false)]
+    [Xunit.InlineData("/Account/Logout?x=/uploads/a/b.png", false)]
+    [Xunit.InlineData("//evil.example/uploads/a/b.png", false)]
+    [Xunit.InlineData("/uploads/teams/1b2c/page.svg", false)]
+    public void Render_LocalImage_OnlyUploadedPictures(string url, bool allowed)
+    {
+        var html = SanitizedMarkdownRenderer.Render($"![poster]({url})", allowUploadedImages: true);
+
+        html.Contains("src=", StringComparison.Ordinal).Should().Be(allowed);
+    }
+
+    [HumansFact]
+    public void Render_UploadedImageByDefault_IsStripped() =>
+        SanitizedMarkdownRenderer.Render("![poster](/uploads/teams/1b2c/kitchen.jpg)").Should().NotContain("src=");
+
     [HumansFact]
     public void Render_HttpImage_IsStripped()
     {

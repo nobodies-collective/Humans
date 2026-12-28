@@ -1,6 +1,7 @@
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
+using Humans.Preapprovals.Models;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Preapprovals.Authorization;
@@ -17,8 +18,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Preapprovals.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Preapprovals;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISectionPolicies
@@ -28,8 +27,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<PreapprovalsAdminController>("Programs", nameof(PreapprovalsAdminController.Index), "fa-solid fa-stamp", PreapprovalsPolicies.Manage)
-        ])
+            AdminLink<PreapprovalsAdminController>("Programs", nameof(PreapprovalsAdminController.Index), "fa-solid fa-stamp", PreapprovalsPolicies.Manage),
+        ]),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -67,6 +66,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionJobs, ISect
 
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
+            [ProgramIntake.Accepting] = "bg-success",
             [GrantStatus.Applied] = "bg-warning text-dark",
             [GrantStatus.Open] = "bg-primary",
             [GrantStatus.Claimed] = "bg-info text-dark",

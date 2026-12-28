@@ -10,12 +10,12 @@
 
 <page-header title="Stripe transactions" />
 <form method="get" asp-action="Transactions" class="row g-2 align-items-end mb-3">
-    <div class="col-md-4">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="q">Search</label>
-        <input id="q" name="q" value="@f.Q" class="form-control form-control-sm"
+        <input id="q" name="q" value="@f.Q" class="form-control form-control-sm" size="50"
                placeholder="name, email, order id, description, ch_/pi_/po_/txn_ id" />
     </div>
-    <div class="col-md-2">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="account">Account</label>
         <select id="account" name="account" class="form-select form-select-sm">
             <option value="">Any</option>
@@ -32,7 +32,7 @@
             }
         </select>
     </div>
-    <div class="col-md-2">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="type">Type</label>
         <select id="type" name="type" class="form-select form-select-sm">
             <option value="">Any</option>
@@ -53,7 +53,7 @@
     {
         <input type="hidden" name="payout" value="@f.Payout" />
     }
-    <div class="col-md-3">
+    <div class="col-auto">
         <button type="submit" class="btn btn-sm btn-primary">Filter</button>
         <a asp-action="Transactions" class="btn btn-sm btn-link">Clear</a>
     </div>
@@ -95,6 +95,7 @@
         .Template("Available", t => new HtmlContentBuilder().Append(t.AvailableOn.ToDate()), o => o.Css("text-nowrap small"), sortBy: t => t.AvailableOn)
         .Template("Payout", payoutCell, o => o.Css("small"), sortBy: t => t.PayoutId)
         .Css("align-middle")
+        .Empty("No transactions to show. A sync mirrors them from Stripe; filters narrow the list.")
         .Build();
 }
 <partial name="_Table" model="transactionsTable" />

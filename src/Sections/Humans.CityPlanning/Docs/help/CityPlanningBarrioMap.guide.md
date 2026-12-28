@@ -1,6 +1,6 @@
 ## Barrio Placement Map
 
-The barrio placement map is the interactive editor where camp leads draw their barrio's footprint on the festival site. Each camp gets one polygon per year.
+The barrio placement map is the interactive editor where camp leads draw their barrio's footprint on the festival site. Each camp gets one polygon per event.
 
 ### Placement Phase
 
@@ -43,8 +43,8 @@ The Admin panel provides:
 
 - **Limit zone** — upload a GeoJSON outline of the site boundary (for visual reference)
 - **Official zones** — upload a GeoJSON layer of pre-defined zones (for visual reference)
-- **Containers** — manage shipping containers for each barrio
-- **Export** — download the year's polygons as a GeoJSON file
+- **Containers** — **All containers** opens the inventory (numbers, owners, photos); **Event placement** manages one event's containers on the map and prints the placement sheets
+- **Export** — download the event's polygons as a GeoJSON file
 
 ### What Happens Automatically
 

@@ -1,0 +1,18 @@
+@model Humans.Surveys.Services.SurveySearchRow
+
+<a href="@Model.Path" class="list-group-item list-group-item-action">
+    <div class="d-flex align-items-start gap-3">
+        <i class="fa-solid fa-square-poll-vertical fa-fw text-muted" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+            <strong>@Model.Title</strong>
+            @if (Model.Status is { } status)
+            {
+                <status-badge value="@status" localizer="@Localizer" class="ms-1" />
+            }
+            else
+            {
+                <div class="small text-muted">@Localizer["Surveys_Todo_Title"]</div>
+            }
+        </div>
+    </div>
+</a>

@@ -1,10 +1,12 @@
 using Humans.Base.Authorization;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
 using Humans.Consent.Data;
 using Humans.Consent.Domain;
 using Humans.Consent.Services;
+using Humans.LLMs.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
@@ -20,6 +22,8 @@ public sealed class ConsentReviewQueueServiceTests
     private readonly IConsentReviewRepository _reviewRepository = Substitute.For<IConsentReviewRepository>();
     private readonly ConsentReviewService _consentWrite;
     private readonly IConsentService _consentService = Substitute.For<IConsentService>();
+    private readonly IHoldNameRepository _holdNames = Substitute.For<IHoldNameRepository>();
+    private readonly INameCheckRepository _nameChecks = Substitute.For<INameCheckRepository>();
     private readonly Dictionary<Guid, ConsentReviewInfo> _reviews = [];
 
     public ConsentReviewQueueServiceTests()
@@ -31,9 +35,12 @@ public sealed class ConsentReviewQueueServiceTests
                 UserFixtures.Profile(createdAt: Instant.FromUnixTimeSeconds(1)))));
         _consentService.GetConsentReviewsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => _reviews);
+        _holdNames.GetAllAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldName { Id = Guid.NewGuid(), Name = "Zelda Quux" }]);
+        _nameChecks.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
     }
 
-    private void Review(Guid userId, ConsentCheckStatus? status = null, bool isApproved = false, Instant? rejectedAt = null) =>
+    private void Review(Guid userId, ConsentCheckStatus? status, bool isApproved = false, Instant? rejectedAt = null) =>
         _reviews[userId] = ConsentReviewInfo.None() with
         {
             Status = status,
@@ -44,12 +51,19 @@ public sealed class ConsentReviewQueueServiceTests
     private readonly FakeCurrentUserContext _caller = new();
     private bool _callerIsAdmin = true;
 
+    private HoldListService HoldList() => new(_holdNames, TestConsentCaller.Create(_caller, () => _callerIsAdmin),
+        Substitute.For<IAuditLogService>(), _userService, new FakeClock(Instant.FromUnixTimeSeconds(1)));
+
     private ConsentReviewQueueService BuildSut() =>
         new(
             _userService,
             _consentService,
             _consentWrite,
             TestConsentCaller.Create(_caller, () => _callerIsAdmin),
+            HoldList(),
+            new NameCheckService(_nameChecks, _userService, HoldList(), Substitute.For<ILLMsService>(),
+                Substitute.For<IAuditLogService>(), TestConsentCaller.Create(_caller, () => _callerIsAdmin), Substitute.For<ICronRunNow>(),
+                new FakeClock(Instant.FromUnixTimeSeconds(1)), NullLogger<NameCheckService>.Instance),
             NullLogger<ConsentReviewQueueService>.Instance);
 
     [HumansFact]
@@ -165,7 +179,7 @@ public sealed class ConsentReviewQueueServiceTests
         var act = () => BuildSut().FlagAsync(Guid.NewGuid(), "notes");
 
         await act.Should().ThrowAsync<AccessDeniedException>();
-        await _reviewRepository.DidNotReceiveWithAnyArgs().UpsertAsync(default!, default);
+        await _reviewRepository.DidNotReceiveWithAnyArgs().UpsertAsync(default!);
     }
 
     [HumansFact]
@@ -188,7 +202,7 @@ public sealed class ConsentReviewQueueServiceTests
             createdAt: now), burnerName: "Burner", firstName: "In", lastName: "Pending");
         var rejected = MakeUserInfo(rejectedId, UserFixtures.Profile(
             createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Rejected") with
-        { State = UserState.Rejected };
+        { State = UserState.Rejected, };
         Review(rejectedId, ConsentCheckStatus.Flagged, rejectedAt: now);
         var unselected = MakeUserInfo(unselectedId, UserFixtures.Profile(
             createdAt: now), burnerName: "Burner", firstName: "Out", lastName: "Unselected");
@@ -215,6 +229,70 @@ public sealed class ConsentReviewQueueServiceTests
         }
     }
 
+    [HumansFact]
+    public async Task GetReviewQueueAsync_SuspiciousName_IsMarkedFirst()
+    {
+        // A reviewer is not an Admin: the mark must reach them without the hold list opening to them.
+        _callerIsAdmin = false;
+        var plain = Person("Ana", "Blorp", joined: 1);
+        var held = Person("Zelda", "Quux", joined: 2);
+        var hinted = Person("Purple", "Toaster", joined: 3);
+        StubNameChecks(hinted, "Reads like an object");
+        StubReviewQueueDependencies([plain, hinted, held]);
+
+        var data = await BuildSut().GetReviewQueueAsync();
+
+        data.Pending.Select(u => u.Id).Should().Equal(held.Id, hinted.Id, plain.Id);
+        data.NameMarks.Should().Equal(new Dictionary<Guid, NameMark>
+        {
+            [held.Id] = new(NameConcern.HoldList),
+            [hinted.Id] = new(NameConcern.AiHint, "Reads like an object"),
+        });
+        _reviewRepository.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task GetNameCheckAsync_CoversClearedButNotRejectedOrFake()
+    {
+        var cleared = Person("Daffy", "Duck", joined: 1);
+        Review(cleared.Id, ConsentCheckStatus.Cleared, isApproved: true);
+        StubReviewQueueDependencies(
+        [
+            cleared,
+            Person("Daffy", "Duck", joined: 1) with { State = UserState.Rejected },
+            Person("Daffy", "Duck", joined: 1) with { IsFake = true },
+            Person("Ana", "Blorp", joined: 1),
+        ]);
+
+        var rows = await BuildSut().GetNameCheckAsync();
+
+        rows.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            UserId = cleared.Id,
+            Mark = new NameMark(NameConcern.Fictional),
+            Status = ConsentCheckStatus.Cleared,
+        });
+    }
+
+    [HumansFact]
+    public async Task GetNameCheckAsync_RenamedSinceTheHint_IsNotListed()
+    {
+        var renamed = Person("Ana", "Blorp", joined: 1);
+        _nameChecks.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+            [new NameCheck { UserId = renamed.Id, Name = "Purple Toaster", Reason = "Reads like an object" }]);
+        StubReviewQueueDependencies([renamed]);
+
+        (await BuildSut().GetNameCheckAsync()).Should().BeEmpty();
+    }
+
+    private void StubNameChecks(UserInfo person, string reason) =>
+        _nameChecks.GetAllAsync(Arg.Any<CancellationToken>()).Returns(
+            [new NameCheck { UserId = person.Id, Name = person.FullName, Reason = reason }]);
+
+    private static UserInfo Person(string firstName, string lastName, long joined) =>
+        MakeUserInfo(Guid.NewGuid(), UserFixtures.Profile(createdAt: Instant.FromUnixTimeSeconds(joined)),
+            burnerName: "Burner", firstName: firstName, lastName: lastName);
+
     private void StubReviewQueueDependencies(IReadOnlyCollection<UserInfo> users)
     {
         _userService.GetAllUserInfosAsync(Arg.Any<CancellationToken>())
@@ -223,7 +301,7 @@ public sealed class ConsentReviewQueueServiceTests
             .Returns(new ConsentProgress(0, []));
     }
 
-    private static UserInfo ToUserInfo(User user, ProfileInfo profile, string burnerName = "", string firstName = "", string lastName = "")
+    private static UserInfo ToUserInfo(User user, ProfileInfo profile, string burnerName, string firstName, string lastName)
     {
         user.BurnerName = burnerName;
         user.FirstName = firstName;

@@ -24,17 +24,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
     <ProjectReference Include="..\Humans.Audit\Humans.Audit.csproj" />
-    <!-- Event.cshtml renders <vc:audit-log>. AuditLog reaches back only to
-         Humans.Users.Contracts, never to this project — no cycle. -->
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!--
-      No AspNetCore package here: those ship with no PackageVersion on purpose and would
-      fail the build with NU1010 under Central Package Management. Everything ASP.NET the
-      section touches arrives through the framework reference Sdk.Razor already adds.
-    -->
     <PackageReference Include="Ical.Net" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />

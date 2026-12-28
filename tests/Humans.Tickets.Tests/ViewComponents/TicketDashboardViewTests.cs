@@ -33,7 +33,7 @@ public class TicketDashboardViewTests
     {
         var html = await RenderAsync("Index", new TicketDashboardViewModel
         {
-            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m }
+            Stats = new TicketDashboardStats { TicketsSold = 1, Revenue = 120m },
         });
 
         Assert.Contains("All-event sales", html, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public class TicketDashboardViewTests
         {
             new("Aaron void", null, TicketAttendeeStatus.Void, null),
             new("Zoe active", null, TicketAttendeeStatus.Valid, null),
-            new("alpha active", null, TicketAttendeeStatus.Valid, null)
+            new("alpha active", null, TicketAttendeeStatus.Valid, null),
         };
         object model = holdingsCard ? new TicketHoldingsViewModel(Guid.NewGuid(), ProfileCardViewMode.Self, 1, stubs) : stubs;
         var component = holdingsCard ? "TicketHoldings" : "MyTicketStubs";
@@ -77,9 +77,9 @@ public class TicketDashboardViewTests
                 FeesByPaymentMethod =
                 [
                     new() { PaymentMethod = "Lower fees", TotalStripeFees = 2m },
-                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m }
-                ]
-            }
+                    new() { PaymentMethod = "Higher fees", TotalStripeFees = 20m },
+                ],
+            },
         });
 
         var higher = html.IndexOf("Higher fees", StringComparison.Ordinal);
@@ -148,10 +148,10 @@ public class TicketDashboardViewTests
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
     public async Task GuestOrders_Amount_UsesUiCulture(string culture)
     {
-        var expected = $"{1234.5m.ToString("N2", CultureInfo.GetCultureInfo(culture))} USD";
+        var expected = 1234.5m.ToString("N2", CultureInfo.GetCultureInfo(culture));
         var orders = new List<UserTicketOrderSummary>
         {
-            new("Buyer", Instant.FromUtc(2026, 7, 1, 12, 0), 2, 1234.5m, "USD"),
+            new("Buyer", Instant.FromUtc(2026, 7, 1, 12, 0), 2, 1234.5m),
         };
         var html = await RenderAsync("GuestTicketOrders", orders, culture,
             "/Views/Shared/Components/GuestTicketOrders/Default.cshtml");

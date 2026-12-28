@@ -23,7 +23,7 @@ internal sealed class MailerLiteAdminController(
     ICommunicationPreferenceService prefs,
     ILogger<MailerLiteAdminController> logger) : HumansControllerBase(users)
 {
-    private readonly IReadOnlyList<IMailerLiteAudience> _audiences = audiences.ToList();
+    private readonly IReadOnlyList<IMailerLiteAudience> _audiences = [.. audiences];
     private readonly IUserService _users = users;
 
     [HttpGet("")]
@@ -165,17 +165,17 @@ internal sealed class MailerLiteAdminController(
         try
         {
             var result = await audienceSync.SyncAsync(audience);
-            TempData["Banner"] = $"{audience.DisplayName}: {result.FormatSummary()}";
+            SetSuccess($"{audience.DisplayName}: {result.FormatSummary()}");
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException)
         {
             logger.LogError(ex, "Audience sync failed for {Audience}", key);
-            TempData["Banner"] = $"{audience.DisplayName}: sync failed — {ex.Message}";
+            SetError($"{audience.DisplayName}: sync failed — {ex.Message}");
         }
         catch (TaskCanceledException)
         {
             logger.LogWarning("Audience sync timed out for {Audience}", key);
-            TempData["Banner"] = $"{audience.DisplayName}: sync timed out. Try again shortly.";
+            SetError($"{audience.DisplayName}: sync timed out. Try again shortly.");
         }
         return RedirectToAction(nameof(Index));
     }
@@ -193,12 +193,13 @@ internal sealed class MailerLiteAdminController(
             var banner = $"Push All: {results.Count}/{_audiences.Count} audiences synced — " +
                 AudienceSyncResult.FormatSummary(results);
             if (failed > 0) banner += $" {failed} audience(s) failed — see logs.";
-            TempData["Banner"] = banner;
+            if (failed > 0) SetError(banner);
+            else SetSuccess(banner);
         }
         catch (TaskCanceledException)
         {
             logger.LogWarning("Push All timed out");
-            TempData["Banner"] = "Push All timed out. Some audiences may have synced; try again shortly.";
+            SetError("Push All timed out. Some audiences may have synced; try again shortly.");
         }
         return RedirectToAction(nameof(Index));
     }
@@ -210,17 +211,17 @@ internal sealed class MailerLiteAdminController(
         try
         {
             await ml.RefreshAsync();
-            TempData["Banner"] = "MailerLite cache refreshed.";
+            SetSuccess("MailerLite cache refreshed.");
         }
         catch (HttpRequestException ex)
         {
             logger.LogWarning("MailerLite refresh failed: {StatusCode} {Message}", ex.StatusCode, ex.Message);
-            TempData["Banner"] = "Refresh failed: " + FormatMailerLiteError(ex);
+            SetError("Refresh failed: " + FormatMailerLiteError(ex));
         }
         catch (TaskCanceledException)
         {
             logger.LogWarning("MailerLite refresh timed out");
-            TempData["Banner"] = "Refresh failed: MailerLite request timed out. Try again shortly.";
+            SetError("Refresh failed: MailerLite request timed out. Try again shortly.");
         }
         return RedirectToAction(nameof(Index));
     }
@@ -244,14 +245,15 @@ internal sealed class MailerLiteAdminController(
             return BadRequest(ModelState);
         }
 
-        var fresh = await import.BuildPlanAsync();
+        if (await TryBuildPlanAsync() is not { } fresh)
+            return RedirectToAction(nameof(Index));
 
         if (TempData["PlanCountsSnapshot"] is string snapshotJson)
         {
             var snapshot = JsonSerializer.Deserialize<ImportPlanCounts>(snapshotJson);
             if (snapshot is not null && fresh.Counts.DriftedMoreThanTenPercentFrom(snapshot))
             {
-                TempData["Banner"] = "Plan changed since preview — review and re-confirm.";
+                SetError("Plan changed since preview — review and re-confirm.");
                 return RedirectToAction(nameof(Import));
             }
         }
@@ -259,18 +261,39 @@ internal sealed class MailerLiteAdminController(
         // The plan build may be abandoned; the apply writes to MailerLite and must not be torn in half by the
         // admin navigating away.
         var result = await import.ApplyAsync(fresh, maxPerOutcome);
-        TempData["Banner"] = result.FormatSummary();
+        SetSuccess(result.FormatSummary());
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("Import")]
     public async Task<IActionResult> Import()
     {
-        var plan = await import.BuildPlanAsync();
+        if (await TryBuildPlanAsync() is not { } plan)
+            return RedirectToAction(nameof(Index));
 
         // Snapshot counts in TempData for the >10% delta check on Commit.
         TempData["PlanCountsSnapshot"] = JsonSerializer.Serialize(plan.Counts);
 
         return View("~/Views/MailerLite/Admin/Import.cshtml", plan);
+    }
+
+    /// <summary>Null when MailerLite can't be read, with the reason in the error message.</summary>
+    private async Task<ImportPlan?> TryBuildPlanAsync()
+    {
+        try
+        {
+            return await import.BuildPlanAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning("MailerLite import plan failed: {StatusCode} {Message}", ex.StatusCode, ex.Message);
+            SetError("Import unavailable: " + FormatMailerLiteError(ex));
+        }
+        catch (TaskCanceledException)
+        {
+            logger.LogWarning("MailerLite import plan timed out");
+            SetError("Import unavailable: MailerLite request timed out. Try again shortly.");
+        }
+        return null;
     }
 }

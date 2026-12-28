@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
+using Humans.Base.Models;
 using Humans.CityPlanning.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
@@ -44,29 +45,26 @@ internal sealed class CityPlanningService(
         Action<CityPlanningSettings, Instant> mutate,
         AuditActionDefinition action,
         string description,
-        Guid userId,
         CancellationToken cancellationToken)
     {
+        await caller.RequireMapAdminAsync(cancellationToken);
         var scope = await ResolveEventAsync(null, cancellationToken)
             ?? throw new InvalidOperationException("No active event: city planning has no event to write to.");
         var now = clock.GetCurrentInstant();
 
         var settingsId = await repo.MutateSettingsAsync(
-            scope.Key, s => mutate(s, now), now, CancellationToken.None);
+            scope.Event.Id, s => mutate(s, now), now, CancellationToken.None);
 
         await auditLog.LogAsync(
-            action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}", userId);
+            action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}");
     }
-
-
-
 
     /// <summary>A map admin, or a lead while <see cref="CanUserEditAsync"/> allows.</summary>
     public async Task<CampPolygonSaveResult> SaveCampPolygonAsync(
         Guid campSeasonId, string geoJson, double areaSqm,
         string? note = null, CancellationToken cancellationToken = default)
     {
-        var userId = await caller.RequireUserIdAsync(cancellationToken);
+        var userId = caller.RequireUserId();
         if (!await caller.IsMapAdminAsync(cancellationToken) && !await CanUserEditAsync(userId, campSeasonId, cancellationToken))
             throw new AccessDeniedException("Only a map admin or the camp's lead during placement does this.");
         return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, userId, note ?? "Saved", cancellationToken);
@@ -109,7 +107,7 @@ internal sealed class CityPlanningService(
 
 
 
-    public Task OpenPlacementAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task OpenPlacementAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, now) =>
             {
@@ -118,10 +116,9 @@ internal sealed class CityPlanningService(
             },
             CityPlanningAuditActions.CityPlanningPlacementOpened,
             "Forced barrio placement open (manual override of the schedule)",
-            userId,
             cancellationToken);
 
-    public Task ClosePlacementAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task ClosePlacementAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, now) =>
             {
@@ -130,18 +127,16 @@ internal sealed class CityPlanningService(
             },
             CityPlanningAuditActions.CityPlanningPlacementClosed,
             "Forced barrio placement closed (manual override of the schedule)",
-            userId,
             cancellationToken);
 
-    public Task ClearPlacementOverrideAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task ClearPlacementOverrideAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, _) => s.PlacementOverride = null,
             CityPlanningAuditActions.CityPlanningPlacementOverrideCleared,
             "Cleared the barrio placement override — placement follows the schedule",
-            userId,
             cancellationToken);
 
-    public Task OpenContainerPlacementAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task OpenContainerPlacementAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, now) =>
             {
@@ -150,10 +145,9 @@ internal sealed class CityPlanningService(
             },
             CityPlanningAuditActions.CityPlanningContainerPlacementOpened,
             "Opened container placement",
-            userId,
             cancellationToken);
 
-    public Task CloseContainerPlacementAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task CloseContainerPlacementAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, now) =>
             {
@@ -162,18 +156,17 @@ internal sealed class CityPlanningService(
             },
             CityPlanningAuditActions.CityPlanningContainerPlacementClosed,
             "Closed container placement",
-            userId,
             cancellationToken);
 
     public Task<CityPlanningUpdateResult> UpdateLimitZoneFromUploadAsync(
-        IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
-        UploadGeoJsonAsync(file, userId,
+        IFormFile? file, CancellationToken cancellationToken = default) =>
+        UploadGeoJsonAsync(file,
             (s, geoJson) => s.LimitZoneGeoJson = geoJson,
             CityPlanningAuditActions.CityPlanningLimitZoneUpdated,
             "Uploaded the site boundary", cancellationToken);
 
     private async Task<CityPlanningUpdateResult> UploadGeoJsonAsync(
-        IFormFile? file, Guid userId,
+        IFormFile? file,
         Action<CityPlanningSettings, string> mutate,
         AuditActionDefinition action, string description,
         CancellationToken cancellationToken)
@@ -192,31 +185,29 @@ internal sealed class CityPlanningService(
                 return new(false, "InvalidGeoJson");
         }
 
-        await ChangeSettingsAsync((s, _) => mutate(s, geoJson), action, description, userId, cancellationToken);
+        await ChangeSettingsAsync((s, _) => mutate(s, geoJson), action, description, cancellationToken);
         return new(true);
     }
 
-    public Task DeleteLimitZoneAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task DeleteLimitZoneAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, _) => s.LimitZoneGeoJson = null,
             CityPlanningAuditActions.CityPlanningLimitZoneDeleted,
             "Deleted the site boundary",
-            userId,
             cancellationToken);
 
     public Task<CityPlanningUpdateResult> UpdateOfficialZonesFromUploadAsync(
-        IFormFile? file, Guid userId, CancellationToken cancellationToken = default) =>
-        UploadGeoJsonAsync(file, userId,
+        IFormFile? file, CancellationToken cancellationToken = default) =>
+        UploadGeoJsonAsync(file,
             (s, geoJson) => s.OfficialZonesGeoJson = geoJson,
             CityPlanningAuditActions.CityPlanningOfficialZonesUpdated,
             "Uploaded the official zones", cancellationToken);
 
-    public Task DeleteOfficialZonesAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public Task DeleteOfficialZonesAsync(CancellationToken cancellationToken = default) =>
         ChangeSettingsAsync(
             (s, _) => s.OfficialZonesGeoJson = null,
             CityPlanningAuditActions.CityPlanningOfficialZonesDeleted,
             "Deleted the official zones",
-            userId,
             cancellationToken);
 
     /// <summary>Furthest a schedule day may sit from gate opening, either side.</summary>
@@ -224,11 +215,11 @@ internal sealed class CityPlanningService(
 
     /// <summary>
     /// Null clears that marker. The days must run open ≤ close ≤ changeable-until, and a changeable-until day needs a
-    /// closing day.
+    /// closing day. Only what changed is written and audited.
     /// </summary>
     public async Task<CityPlanningUpdateResult> UpdatePlacementScheduleAsync(
-        int? opensOffset, int? closesOffset, int? changeableUntilOffset,
-        Guid userId, CancellationToken cancellationToken = default)
+        int? opensOffset, int? closesOffset, int? changeableUntilOffset, bool? placementOverride,
+        CancellationToken cancellationToken = default)
     {
         if (new[] { opensOffset, closesOffset, changeableUntilOffset }
             .Any(o => o is { } days && (days < -MaxPlacementOffsetDays || days > MaxPlacementOffsetDays)))
@@ -243,18 +234,30 @@ internal sealed class CityPlanningService(
                 return new CityPlanningUpdateResult(false, "ChangeableBeforeCloses");
         }
 
-        await ChangeSettingsAsync(
-            (s, _) =>
-            {
-                s.PlacementOpensOffset = opensOffset;
-                s.PlacementClosesOffset = closesOffset;
-                s.PlacementChangeableUntilOffset = changeableUntilOffset;
-            },
-            CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
-            $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
-            $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
-            userId,
-            cancellationToken);
+        var current = await GetSettingsAsync(cancellationToken: cancellationToken);
+        var overrideChanged = current?.PlacementOverride != placementOverride;
+        var datesChanged = (current?.PlacementOpensOffset, current?.PlacementClosesOffset, current?.PlacementChangeableUntilOffset)
+            != (opensOffset, closesOffset, changeableUntilOffset);
+
+        // An override is set before the dates change and cleared after, so half-saved settings never open placement.
+        if (overrideChanged && placementOverride is { } forced)
+            await (forced ? OpenPlacementAsync(cancellationToken) : ClosePlacementAsync(cancellationToken));
+        if (datesChanged)
+        {
+            await ChangeSettingsAsync(
+                (s, _) =>
+                {
+                    s.PlacementOpensOffset = opensOffset;
+                    s.PlacementClosesOffset = closesOffset;
+                    s.PlacementChangeableUntilOffset = changeableUntilOffset;
+                },
+                CityPlanningAuditActions.CityPlanningPlacementDatesUpdated,
+                $"Set the barrio placement schedule (days from gate opening): opens {FormatOffset(opensOffset)}, " +
+                $"closes {FormatOffset(closesOffset)}, changeable until {FormatOffset(changeableUntilOffset)}",
+                cancellationToken);
+        }
+        if (overrideChanged && placementOverride is null)
+            await ClearPlacementOverrideAsync(cancellationToken);
         return new CityPlanningUpdateResult(true);
     }
 
@@ -270,7 +273,7 @@ internal sealed class CityPlanningService(
 
         var polygons = await repo.GetPolygonsByCampSeasonIdsAsync(seasonIds, cancellationToken);
 
-        return polygons
+        return [.. polygons
             .Select(p =>
             {
                 var data = displayData[p.CampSeasonId];
@@ -283,8 +286,7 @@ internal sealed class CityPlanningService(
                     p.AreaSqm,
                     data.SoundZone,
                     SpaceSizeToSqm(data.SpaceRequirement));
-            })
-            .ToList();
+            })];
     }
 
     public async Task<List<CampSeasonSummaryDto>> GetCampSeasonsWithoutCampPolygonAsync(
@@ -296,12 +298,11 @@ internal sealed class CityPlanningService(
         var polygonSeasonIds = await repo.GetCampSeasonIdsWithPolygonAsync(seasonIds, cancellationToken);
         var polygonSeasonIdSet = new HashSet<Guid>(polygonSeasonIds);
 
-        return displayData
+        return [.. displayData
             .Where(kvp => !polygonSeasonIdSet.Contains(kvp.Key))
             .Select(kvp => new CampSeasonSummaryDto(
                 kvp.Key, kvp.Value.Name, kvp.Value.CampSlug,
-                SpaceSizeToSqm(kvp.Value.SpaceRequirement), kvp.Value.SoundZone))
-            .ToList();
+                SpaceSizeToSqm(kvp.Value.SpaceRequirement), kvp.Value.SoundZone))];
     }
 
     private async Task<Dictionary<Guid, (string Name, string CampSlug, SoundZone? SoundZone, SpaceSize? SpaceRequirement, Guid CampId)>> BuildSeasonDisplayDataAsync(
@@ -328,7 +329,7 @@ internal sealed class CityPlanningService(
         SpaceSize.Sqm1800 => 1800,
         SpaceSize.Sqm2200 => 2200,
         SpaceSize.Sqm2800 => 2800,
-        _ => null
+        _ => null,
     };
 
     /// <summary>The schedule counts from <paramref name="evt"/>'s gate opening.</summary>
@@ -372,21 +373,19 @@ internal sealed class CityPlanningService(
         LocalDate? changeableUntilOn,
         EventSettingsInfo evt)
     {
-        if (placementOverride is { } forced)
-            return forced ? BarrioPlacementState.Open : BarrioPlacementState.Closed;
-
-        if (opensOn is not { } opens)
+        if (placementOverride is null && opensOn is null)
             return BarrioPlacementState.Closed;
 
-        var today = clock.TodayIn(evt.TimeZone);
-
-        if (today < opens)
-            return BarrioPlacementState.Closed;
-        if (closesOn is not { } closes || today <= closes)
+        var now = clock.GetCurrentInstant();
+        var window = new OpenWindow(StartOf(opensOn), StartOf(closesOn?.PlusDays(1)), placementOverride);
+        if (window.IsOpenAt(now))
             return BarrioPlacementState.Open;
-        if (changeableUntilOn is { } until && today <= until)
-            return BarrioPlacementState.Changeable;
-        return BarrioPlacementState.Closed;
+
+        return placementOverride is null && now >= window.ClosesAt && now < StartOf(changeableUntilOn?.PlusDays(1))
+            ? BarrioPlacementState.Changeable
+            : BarrioPlacementState.Closed;
+
+        Instant? StartOf(LocalDate? day) => day?.AtStartOfDayInZone(evt.TimeZone).ToInstant();
     }
 
     public async Task<List<CampPolygonHistoryEntryDto>> GetCampPolygonHistoryAsync(
@@ -401,7 +400,7 @@ internal sealed class CityPlanningService(
         var userIds = rows.Select(r => r.ModifiedByUserId);
         var users = await userService.GetUserInfosAsync(userIds, cancellationToken);
 
-        return rows.Select(h =>
+        return [.. rows.Select(h =>
         {
             var displayName = users.TryGetValue(h.ModifiedByUserId, out var user) && !string.IsNullOrEmpty(user.BurnerName)
                 ? user.BurnerName
@@ -414,7 +413,7 @@ internal sealed class CityPlanningService(
                 h.AreaSqm,
                 h.Note,
                 h.GeoJson);
-        }).ToList();
+        })];
     }
 
     public Task<bool> IsCityPlanningTeamMemberAsync(
@@ -426,7 +425,7 @@ internal sealed class CityPlanningService(
         Guid userId, Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
         var camps = await campService.GetCampsForEventAsync(eventSettingsId, cancellationToken);
-        return camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null).ToList();
+        return [.. camps.Where(camp => LeadSeasonOf(camp, userId, eventSettingsId) is not null)];
     }
 
     internal static CampSeasonInfo? LeadSeasonOf(CampInfo camp, Guid userId, Guid eventSettingsId) =>
@@ -462,68 +461,28 @@ internal sealed class CityPlanningService(
         if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } scope)
             return null;
 
-        var settings = await repo.GetSettingsAsync(scope.Key, cancellationToken)
-            ?? new CityPlanningSettings { Id = Guid.Empty, Year = scope.Event.Year };
+        var settings = await repo.GetSettingsAsync(scope.Event.Id, cancellationToken)
+            ?? new CityPlanningSettings { Id = Guid.Empty, EventSettingsId = scope.Event.Id };
         return ToDto(settings, scope.Event);
     }
 
     public async Task<bool> IsContainerPlacementOpenAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
-        && (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.IsContainerPlacementOpen == true;
-
-    public async Task<string?> GetLegacyRegistrationInfoAsync(
-        Guid eventSettingsId, CancellationToken cancellationToken = default) =>
-        await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
-            ? (await repo.GetSettingsAsync(scope.Key, cancellationToken))?.RegistrationInfo
-            : null;
+        && (await repo.GetSettingsAsync(scope.Event.Id, cancellationToken))?.IsContainerPlacementOpen == true;
 
     /// <summary>
-    /// <paramref name="eventSettingsId"/>, or the active event when null, with the key to its settings row. Null when
-    /// there is no such event.
+    /// <paramref name="eventSettingsId"/>, or the active event when null. Null when there is no such event.
     /// </summary>
     private async Task<EventScope?> ResolveEventAsync(Guid? eventSettingsId, CancellationToken ct)
     {
         var evt = eventSettingsId is { } id
             ? await settingsService.GetEventSettingsByIdAsync(id, ct)
             : settingsService.GetActiveEventSettings();
-        if (evt is null) return null;
-
-        var owner = PickEventForYear(await settingsService.GetAllEventSettingsAsync(ct), evt.Year);
-        return new EventScope(evt, new CityPlanningEventKey(evt.Id, evt.Year, owner?.Id == evt.Id));
+        return evt is null ? null : new EventScope(evt);
     }
 
-    /// <summary>
-    /// The event an unstamped row of <paramref name="year"/> belongs to: the earliest of that year by gate opening,
-    /// deleted ones aside. Null when the year has no event; such rows stay unstamped.
-    /// </summary>
-    internal static EventSettingsInfo? PickEventForYear(IReadOnlyList<EventSettingsInfo> events, int year) =>
-        events
-            .Where(e => e.Year == year && e.Status != EventSettingsStatus.Deleted)
-            .OrderBy(e => e.GateOpeningDate)
-            .FirstOrDefault();
-
-    /// <summary>Unstamped settings rows and the event each will get; rows of a year with no event are left out.</summary>
-    public async Task<IReadOnlyList<(Guid Id, int Year, EventSettingsInfo Event)>> GetEventIdPlanAsync(
-        CancellationToken ct = default)
-    {
-        var events = await settingsService.GetAllEventSettingsAsync(ct);
-        return [.. (await repo.GetUnstampedSettingsAsync(ct))
-            .Select(r => (r.Id, r.Year, Event: PickEventForYear(events, r.Year)))
-            .Where(r => r.Event is not null)
-            .Select(r => (r.Id, r.Year, r.Event!))];
-    }
-
-    public async Task<int> StampEventIdsAsync(CancellationToken ct = default)
-    {
-        var eventByYear = (await GetEventIdPlanAsync(ct))
-            .Select(p => (p.Year, p.Event.Id))
-            .Distinct()
-            .ToDictionary(p => p.Year, p => p.Id);
-        return await repo.StampEventIdsAsync(eventByYear, ct);
-    }
-
-    private sealed record EventScope(EventSettingsInfo Event, CityPlanningEventKey Key);
+    private sealed record EventScope(EventSettingsInfo Event);
 
     /// <summary>Of <paramref name="eventSettingsId"/>, or the active event when null; null when there is no such event.</summary>
     public async Task<string?> ExportAsGeoJsonAsync(Guid? eventSettingsId, CancellationToken cancellationToken = default)
@@ -550,8 +509,8 @@ internal sealed class CityPlanningService(
                     campSlug = data.CampSlug,
                     year = evt.Year,
                     eventName = evt.EventName,
-                    areaSqm = p.AreaSqm
-                }
+                    areaSqm = p.AreaSqm,
+                },
             };
         }).ToList();
 

@@ -109,7 +109,7 @@
     <value>Recomanem molt afegir un web per al teu barri perquè els visitants et puguin conèixer millor.</value>
   </data>
   <data name="Camps_Card_NeedsPhoto" xml:space="preserve">
-    <value>Aquest barri necessita una foto!</value>
+    <value>Aquest barri necessita una foto</value>
   </data>
   <data name="Camps_AboutHeading" xml:space="preserve"><value>Sobre el teu {0}</value></data>
   <data name="Camps_AcceptingMembersLabel" xml:space="preserve"><value>Acceptes nous humans?</value></data>
@@ -168,7 +168,6 @@
   <data name="Camps_KidsWelcomeLabel" xml:space="preserve"><value>Nens benvinguts?</value></data>
   <data name="Camps_LanguagesLabel" xml:space="preserve"><value>Idiomes parlats</value></data>
   <data name="Camps_LanguagesPlaceholder" xml:space="preserve"><value>p. ex. anglès, espanyol, alemany</value></data>
-  <data name="Camps_MarkdownSupported" xml:space="preserve"><value>S'admet el format Markdown</value></data>
   <data name="Camps_MemberCountLabel" xml:space="preserve"><value>Humans previstos</value></data>
   <data name="Camps_NoPreference" xml:space="preserve"><value>Sense preferència</value></data>
   <data name="Camps_NotSure" xml:space="preserve"><value>No n'estic segur</value></data>
@@ -231,6 +230,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Revoca l'entrada anticipada</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Concedeix l'entrada anticipada</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>Concedeix EE</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>Vols eliminar aquest human?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Aquest és un registre perquè l'aplicació sàpiga qui pertany a cada barri. Aprovar aquí no admet ningú al teu barri; això es fa mitjançant el procés propi del teu barri.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Aprova</value></data>
@@ -241,7 +242,7 @@
   <data name="Camps_Flash_RegistrationFailed" xml:space="preserve"><value>No hem pogut registrar el teu campament ara. Torna-ho a provar o contacta amb un administrador si el problema continua.</value></data>
   <data name="Camps_Flash_NoSeason" xml:space="preserve"><value>No s'ha trobat cap temporada per a aquest campament.</value></data>
   <data name="Camps_Flash_UpdateFailed" xml:space="preserve"><value>No s'ha pogut actualitzar el campament.</value></data>
-  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Campament actualitzat correctament.</value></data>
+  <data name="Camps_Flash_Updated" xml:space="preserve"><value>Campament actualitzat.</value></data>
   <data name="Camps_Flash_OptedIn" xml:space="preserve"><value>Inscrit a la temporada {0}.</value></data>
   <data name="Camps_Flash_SeasonWithdrawn" xml:space="preserve"><value>Temporada retirada.</value></data>
   <data name="Camps_Flash_SeasonFull" xml:space="preserve"><value>Temporada marcada com a plena.</value></data>
@@ -343,6 +344,8 @@
   <data name="Camps_Meter_AudienceCampLeads" xml:space="preserve"><value>responsables de barri</value></data>
   <data name="Camps_FreeCampingPermission_Title" xml:space="preserve"><value>Gestiona l’acampada lliure</value></data>
   <data name="Camps_FreeCampingPermission_Blurb" xml:space="preserve"><value>Edita els recursos de l’esdeveniment i consulta les declaracions privades d’acampada lliure.</value></data>
+  <data name="Camps_Permission_Manage_Title" xml:space="preserve"><value>Gestiona el barri</value></data>
+  <data name="Camps_Permission_Manage_Blurb" xml:space="preserve"><value>Edita les dades, les temporades i els membres del barri.</value></data>
   <data name="Camps_Plans_Title" xml:space="preserve"><value>On acamparàs?</value></data>
   <data name="Camps_Plans_Named" xml:space="preserve"><value>Amb un barri</value></data>
   <data name="Camps_Plans_Free" xml:space="preserve"><value>Acampada lliure</value></data>
@@ -378,7 +381,6 @@
   <data name="Camps_Plans_NoEvent" xml:space="preserve"><value>Ara mateix no hi ha cap esdeveniment actiu.</value></data>
   <data name="Camps_Plans_Change" xml:space="preserve"><value>Canvia la meva resposta</value></data>
   <data name="Camps_Plans_Hidden" xml:space="preserve"><value>Has triat no respondre.</value></data>
-  <data name="Camps_Plans_People" xml:space="preserve"><value>Persones que acampen</value></data>
   <data name="Camps_Search_Category" xml:space="preserve"><value>Barris</value></data>
   <data name="Camps_Plans_SignIn" xml:space="preserve"><value>Inicia sessió per conèixer altres persones d’acampada lliure</value></data>
   <data name="Camps_Gallery_PlansDescription" xml:space="preserve">

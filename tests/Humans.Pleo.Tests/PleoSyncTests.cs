@@ -85,7 +85,7 @@ public sealed class PleoSyncTests
         string currency, long minors, decimal expected, int decimals)
     {
         _entries = [Entry("currency-entry", minors: minors, currency: currency)];
-        _client.ListReceiptsAsync("currency-entry").Returns(Array.Empty<PleoReceiptWire>());
+        _client.ListReceiptsAsync("currency-entry").Returns([]);
         await SyncAsync();
 
         var page = await _service.GetEntriesPageAsync(new PleoEntriesFilter(null, null, null, false, false));
@@ -377,7 +377,7 @@ public sealed class PleoSyncTests
         var actor = Guid.NewGuid();
         (await _service.LinkCategoryAsync(LaCantinaCategory, LaCantinaRow, actor)).Should().BeNull();
         await _audit.Received(1).LogAsync(PleoAuditActions.PleoCategoryLinked, "PleoCategory", LaCantinaRow,
-            Arg.Is<string>(d => d.Contains(LaCantinaCategory, StringComparison.Ordinal)), actor);
+            Arg.Is<string>(d => d.Contains(LaCantinaCategory, StringComparison.Ordinal)));
 
         _entries = [Entry("a"), Entry("b")];
         await SyncAsync();
@@ -484,31 +484,23 @@ public sealed class PleoSyncTests
         state.LastError.Should().Contain("403");
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Sync_CategoryFetchFails_StillMirrorsEntries(bool unexpected)
+    [HumansFact]
+    public async Task Sync_CategoryFetchFails_LeavesMirror()
     {
-        var before = await _repo.GetCategoriesAsync();
-        Exception failure = unexpected
-            ? new InvalidOperationException("Unexpected category failure")
-            : new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden");
-        _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(
-            _ => throw failure);
         _entries = [Entry("a")];
+        await SyncAsync();
+        var categories = await _repo.GetCategoriesAsync();
+        _client.SearchCategoriesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<PleoCategoryWire>>(
+            _ => throw new PleoPermanentException("Pleo bookkeeping-categories:search: 403 Forbidden"));
+        _entries = [];
 
-        (await SyncAsync()).Should().Be(PleoSyncOutcome.SyncedWithoutCategories);
+        await _service.Invoking(s => s.SyncAsync()).Should().ThrowAsync<PleoPermanentException>();
 
         (await _repo.GetEntriesAsync()).Should().ContainSingle();
-        (await _repo.GetCategoriesAsync()).Should().BeEquivalentTo(before);
+        (await _repo.GetCategoriesAsync()).Should().BeEquivalentTo(categories);
         var state = await _repo.GetSyncStateAsync();
-        state!.SyncStatus.Should().Be(Domain.PleoSyncStatus.Idle);
-        state.LastError.Should().Contain(failure.Message);
-        var entry = _logger.Entries.Should().ContainSingle(log =>
-            log.Message.StartsWith("Pleo category fetch failed", StringComparison.Ordinal)).Subject;
-        entry.Level.Should().Be(unexpected ? LogLevel.Error : LogLevel.Warning);
-        entry.Exception.Should().BeSameAs(unexpected ? failure : null);
-        if (!unexpected) entry.Message.Should().Contain(failure.Message);
+        state!.SyncStatus.Should().Be(Domain.PleoSyncStatus.Error);
+        state.LastError.Should().Contain("bookkeeping-categories");
     }
 
     [HumansTheory]
@@ -590,13 +582,13 @@ public sealed class PleoSyncTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test")),
         };
         var controller = new PleoController(
             Substitute.For<IUserService>(), _service)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
 
         var result = await controller.Link(null, LaCantinaRow);
@@ -630,9 +622,9 @@ public sealed class PleoSyncTests
         (await _service.AddCategoryAsync("dept - kitchen", "62900114", actor)).Should().Contain("already a category");
 
         await _audit.Received(1).LogAsync(PleoAuditActions.PleoCategoryUnlinked, "PleoCategory", LaCantinaRow,
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
         await _audit.Received(1).LogAsync(PleoAuditActions.PleoCategoryAdded, "PleoCategory", Arg.Any<Guid>(),
-            Arg.Any<string>(), actor);
+            Arg.Any<string>());
     }
 
     [HumansFact]

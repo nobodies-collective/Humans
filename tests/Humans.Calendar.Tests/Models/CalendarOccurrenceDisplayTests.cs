@@ -39,10 +39,7 @@ public sealed class CalendarOccurrenceDisplayTests
     public void TimeLabelFor_AllDayEvent_SaysAllDay()
     {
         var madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
-        var occurrence = Occurrence(
-            Instant.FromUtc(2026, 5, 31, 22, 0),
-            Instant.FromUtc(2026, 6, 3, 22, 0),
-            isAllDay: true);
+        var occurrence = AllDayOccurrence(new LocalDate(2026, 6, 1), new LocalDate(2026, 6, 4));
 
         occurrence.TimeLabelFor(new LocalDate(2026, 6, 1), madrid)
             .Should().Be(OccurrenceTimeLabel.AllDay);
@@ -75,50 +72,14 @@ public sealed class CalendarOccurrenceDisplayTests
         occurrence.ShouldHideTimeLabel(madrid).Should().BeTrue();
     }
 
-    // A 3-day all-day event is stored half-open: 1 Jun 00:00 .. 4 Jun 00:00 local. The
-    // display layer must recover 1–3 Jun inclusive. Off by one here and the last day of
-    // every all-day event either disappears or a spurious day appears — and List.cshtml
-    // and Team.cshtml now both drive their day expansion off exactly this pair.
     [HumansFact]
     public void EndLocalDate_AllDay_IsInclusiveEndDate()
     {
         var madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
-        var occurrence = Occurrence(
-            new LocalDate(2026, 6, 1).AtMidnight().InZoneLeniently(madrid).ToInstant(),
-            new LocalDate(2026, 6, 4).AtMidnight().InZoneLeniently(madrid).ToInstant(),
-            isAllDay: true);
+        var occurrence = AllDayOccurrence(new LocalDate(2026, 6, 1), new LocalDate(2026, 6, 4));
 
         occurrence.StartLocalDate(madrid).Should().Be(new LocalDate(2026, 6, 1));
         occurrence.EndLocalDate(madrid).Should().Be(new LocalDate(2026, 6, 3));
-        occurrence.ShouldHideTimeLabel(madrid).Should().BeTrue();
-    }
-
-    // Spring-forward: 29 Mar 2026 is 23 hours long in Madrid. The inclusive end must still
-    // be the 29th, not the 28th — subtracting a fixed 24h instead of a tick would fail this.
-    [HumansFact]
-    public void EndLocalDate_AllDayAcrossDst_IsInclusive()
-    {
-        var madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
-        var occurrence = Occurrence(
-            new LocalDate(2026, 3, 28).AtMidnight().InZoneLeniently(madrid).ToInstant(),
-            new LocalDate(2026, 3, 30).AtMidnight().InZoneLeniently(madrid).ToInstant(),
-            isAllDay: true);
-
-        occurrence.EndLocalDate(madrid).Should().Be(new LocalDate(2026, 3, 29));
-    }
-
-    // Legacy single-day all-day rows predate the exclusive-end convention and carry a null
-    // end. They must collapse to their start date, not to "no end".
-    [HumansFact]
-    public void EndLocalDate_AllDayNullEnd_IsStartDate()
-    {
-        var madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
-        var occurrence = Occurrence(
-            new LocalDate(2026, 6, 1).AtMidnight().InZoneLeniently(madrid).ToInstant(),
-            end: null,
-            isAllDay: true);
-
-        occurrence.EndLocalDate(madrid).Should().Be(new LocalDate(2026, 6, 1));
         occurrence.ShouldHideTimeLabel(madrid).Should().BeTrue();
     }
 
@@ -132,11 +93,17 @@ public sealed class CalendarOccurrenceDisplayTests
         contributed.IsCommunityContribution().Should().BeTrue();
     }
 
-    private static CalendarOccurrence Occurrence(Instant start, Instant? end, bool isAllDay = false) => new(
+    private static CalendarOccurrence AllDayOccurrence(LocalDate start, LocalDate endExclusive) => new(
+        EventId: Guid.NewGuid(), OccurrenceStartUtc: null, OccurrenceEndUtc: null,
+        IsAllDay: true, Title: "Calendar event", Description: null, Location: null,
+        LocationUrl: null, OwningTeamName: "Calendar team", IsRecurring: false,
+        OriginalOccurrenceStartUtc: null, StartDate: start, EndDateExclusive: endExclusive);
+
+    private static CalendarOccurrence Occurrence(Instant start, Instant? end) => new(
         EventId: Guid.NewGuid(),
         OccurrenceStartUtc: start,
         OccurrenceEndUtc: end,
-        IsAllDay: isAllDay,
+        IsAllDay: false,
         Title: "Calendar event",
         Description: null,
         Location: null,

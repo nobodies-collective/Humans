@@ -150,7 +150,7 @@ public class EmailOutboxProcessorTests : IDisposable
         var settings = Options.Create(new EmailSettings { SmtpHost = "smtp.example.com" });
         var transport = new SmtpEmailTransport(settings, NullLogger<SmtpEmailTransport>.Instance)
         {
-            CreateClient = () => smtp
+            CreateClient = () => smtp,
         };
         var processor = WithoutThrottle(new EmailOutboxProcessor(
             _repo, _outboxService, transport, _meters, _clock, settings,
@@ -229,25 +229,61 @@ public class EmailOutboxProcessorTests : IDisposable
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task ProcessQueuedAsync_CrashRecovery()
+    public async Task ProcessQueuedAsync_InterruptedSend_FailsWithoutResending()
     {
-        // Message picked up 6 minutes ago but never completed (simulates crash)
+        // Picked up 6 minutes ago with no outcome: the relay may have it.
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         message.PickedUpAt = _clock.GetCurrentInstant() - Duration.FromMinutes(6);
         await _dbContext.SaveChangesAsync();
 
         await _job.ProcessQueuedAsync();
+        await _job.ProcessQueuedAsync();
 
-        await _transport.Received(1).SendAsync(
-            message.RecipientEmail,
-            Arg.Any<string?>(),
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
-            Arg.Any<string?>(), Arg.Any<IDictionary<string, string>?>(),
-            Arg.Any<CancellationToken>());
-
+        _transport.ReceivedCalls().Should().BeEmpty();
         var updated = await FreshQuery().SingleAsync();
-        updated.Status.Should().Be(EmailOutboxStatus.Sent);
-        updated.SentAt.Should().Be(_clock.GetCurrentInstant());
+        updated.Status.Should().Be(EmailOutboxStatus.Failed);
+        updated.LastError.Should().Be(EmailOutboxProcessor.InterruptedError);
+
+        await _repo.RetryAsync(message.Id);
+        await _job.ProcessQueuedAsync();
+        (await FreshQuery().SingleAsync()).Status.Should().Be(EmailOutboxStatus.Sent);
+    }
+
+    [HumansFact(Timeout = 10000)]
+    public async Task ProcessQueuedAsync_SentSaveFails_NeverSendsAgain()
+    {
+        await SeedMessageAsync(EmailOutboxStatus.Queued);
+        _clock.Advance(Duration.FromSeconds(1));
+        var second = await SeedMessageAsync(EmailOutboxStatus.Queued);
+        var options = new DbContextOptionsBuilder<EmailDbContext>(_options).AddInterceptors(new FailedSentSave()).Options;
+        var processor = WithoutThrottle(new EmailOutboxProcessor(
+            new EmailOutboxRepository(new TestDbContextFactory<EmailDbContext>(options)), _outboxService, _transport,
+            _meters, _clock, _settings, NullLogger<EmailOutboxProcessor>.Instance));
+
+        (await Record.ExceptionAsync(() => processor.ProcessQueuedAsync())).Should().BeOfType<DbUpdateException>();
+        _clock.Advance(Duration.FromMinutes(6));
+        await _job.ProcessQueuedAsync();
+
+        // One send each: the first is not repeated, and the second, never started, still goes out.
+        _transport.ReceivedCalls().Should().HaveCount(2);
+        (await FreshQuery().SingleAsync(m => m.Id == second.Id)).Status.Should().Be(EmailOutboxStatus.Sent);
+    }
+
+    private static IEmailOutboxRepository SubstituteRepo()
+    {
+        var repo = Substitute.For<IEmailOutboxRepository>();
+        repo.FailInterruptedAsync(default, default, default!).ReturnsForAnyArgs([]);
+        repo.MarkPickedUpAsync(default, default).ReturnsForAnyArgs(true);
+        return repo;
+    }
+
+    private sealed class FailedSentSave : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            eventData.Context!.ChangeTracker.Entries<EmailOutboxMessage>().Any(e => e.Entity.Status == EmailOutboxStatus.Sent)
+                ? throw new DbUpdateException("Database unavailable")
+                : ValueTask.FromResult(result);
     }
 
     [HumansFact]
@@ -345,8 +381,8 @@ public class EmailOutboxProcessorTests : IDisposable
         using var shutdown = new CancellationTokenSource();
         var failure = new OperationCanceledException("Outcome save timed out");
         var smtpFailure = new IOException("SMTP rejected the message");
-        var repo = Substitute.For<IEmailOutboxRepository>();
-        repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), shutdown.Token)
+        var repo = SubstituteRepo();
+        repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), shutdown.Token)
             .Returns([message]);
         async Task<bool> FailSaveAsync()
         {
@@ -397,8 +433,8 @@ public class EmailOutboxProcessorTests : IDisposable
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         using var shutdown = new CancellationTokenSource();
         var failure = new OperationCanceledException(shutdown.Token);
-        var repo = Substitute.For<IEmailOutboxRepository>();
-        repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), shutdown.Token)
+        var repo = SubstituteRepo();
+        repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), shutdown.Token)
             .Returns([message]);
         var processor = WithoutThrottle(new EmailOutboxProcessor(
             repo, _outboxService, _transport, _meters, _clock, _settings,
@@ -430,15 +466,17 @@ public class EmailOutboxProcessorTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ProcessQueuedAsync_CancelledAfterPickup_StartsNoDeliveryAttempt()
+    public async Task ProcessQueuedAsync_CancelledAfterBatchRead_StartsNoDeliveryAttempt()
     {
         var message = await SeedMessageAsync(EmailOutboxStatus.Queued);
         using var cancellation = new CancellationTokenSource();
-        var repo = Substitute.For<IEmailOutboxRepository>();
-        repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([message]);
-        repo.MarkPickedUpAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns(_ => cancellation.CancelAsync());
+        var repo = SubstituteRepo();
+        repo.GetProcessingBatchAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(async _ =>
+            {
+                await cancellation.CancelAsync();
+                return [message];
+            });
         var processor = WithoutThrottle(new EmailOutboxProcessor(
             repo, _outboxService, _transport, _meters, _clock, _settings,
             NullLogger<EmailOutboxProcessor>.Instance));
@@ -543,12 +581,12 @@ public class EmailOutboxProcessorTests : IDisposable
             HtmlBody = "<p>Hello</p>",
             TemplateName = "test_template",
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10)
+            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10),
         };
 
-        var repo = Substitute.For<IEmailOutboxRepository>();
+        var repo = SubstituteRepo();
         repo.GetProcessingBatchAsync(
-                Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+                Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns([message]);
         repo.MarkSentAsync(message.Id, Arg.Any<Instant>(), Arg.Any<CancellationToken>()).Returns(true);
         repo.IncrementDailySendCountAsync(
@@ -573,9 +611,9 @@ public class EmailOutboxProcessorTests : IDisposable
         // pushes later messages in the same batch past midnight. Each outcome must
         // be tallied under the day it actually landed on, not the batch's start
         // day.
-        var clock = new FakeClock(Instant.FromUtc(2026, 3, 14, 23, 59, 0))
+        var clock = new FakeClock(Instant.FromUtc(2026, 3, 14, 23, 58, 20))
         {
-            AutoAdvance = Duration.FromSeconds(40)
+            AutoAdvance = Duration.FromSeconds(40),
         };
         var outboxService = new EmailOutboxService(_repo, _settingsStore, _settings, clock, Substitute.For<IAuditLogService>(),
             Substitute.For<IUserService>(), new FakeCurrentUserContext());
@@ -591,7 +629,7 @@ public class EmailOutboxProcessorTests : IDisposable
             HtmlBody = "<p>Hi</p>",
             TemplateName = "test_template",
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0)
+            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0),
         };
         var message2 = new EmailOutboxMessage
         {
@@ -601,7 +639,7 @@ public class EmailOutboxProcessorTests : IDisposable
             HtmlBody = "<p>Hi</p>",
             TemplateName = "test_template",
             Status = EmailOutboxStatus.Queued,
-            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0)
+            CreatedAt = Instant.FromUtc(2026, 3, 14, 23, 0, 0),
         };
         await _dbContext.EmailOutboxMessages.AddRangeAsync(
             [message1, message2]);
@@ -699,7 +737,7 @@ public class EmailOutboxProcessorTests : IDisposable
             TemplateName = "test_template",
             ReplyTo = "reply@example.com",
             Status = status,
-            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10)
+            CreatedAt = _clock.GetCurrentInstant() - Duration.FromMinutes(10),
         };
 
         _dbContext.EmailOutboxMessages.Add(message);

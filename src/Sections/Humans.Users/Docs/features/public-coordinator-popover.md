@@ -44,4 +44,4 @@ Resolves [nobodies-collective/Humans#771](https://github.com/nobodies-collective
 
 ## Functional contract
 
-[Users: people discovery](../Users.md#people-discovery) owns the public endpoint's gate, reduced fields and component opt-in. The shared hover/focus request behavior is documented in [Users' profile invariants](../Users.md#invariants). [Teams](../../../Humans.Teams/Docs/Teams.md) owns public-page and coordinator-publication settings.
+If a popover fails to load, hovering again retries it, except after a 404; an expired session never puts the sign-in page inside a popover. [Teams](../../../Humans.Teams/Docs/Teams.md) owns public-page and coordinator-publication settings.

@@ -41,9 +41,7 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
-
-            var model = await _pageBuilder.BuildIndexAsync(userId);
+            var model = await _pageBuilder.BuildIndexAsync(CurrentUserId);
             return View(model);
         }
         catch (Exception ex)
@@ -54,7 +52,7 @@ internal sealed class ExpensesController(
             {
                 Reports = [],
                 HasActiveYear = false,
-                HasIban = false
+                HasIban = false,
             });
         }
     }
@@ -66,8 +64,6 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is not { } userId) return NotFound();
-
             var accounts = await BuildAccountOptionsAsync();
             if (accounts.Count == 0)
             {
@@ -78,10 +74,10 @@ internal sealed class ExpensesController(
             var model = new ExpenseNewViewModel
             {
                 Accounts = accounts,
-                SubmitterUserId = userId,
+                SubmitterUserId = CurrentUserId,
                 PreapprovalGrantId = grant,
             };
-            await PopulateGrantOptionsAsync(model, userId);
+            await PopulateGrantOptionsAsync(model, CurrentUserId);
             // The grant's label is the project name, which is what the Subject asks for.
             model.Note = model.Grants.FirstOrDefault(g => g.Id == grant)?.Label;
             return View(model);
@@ -98,13 +94,11 @@ internal sealed class ExpensesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> New(ExpenseNewViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         // Blank means "me": the picker renders only for finance admins, and clearing its search clears the hidden id.
         var submitterUserId = model.SubmitterUserId is { } picked && picked != Guid.Empty
             ? picked
-            : userId;
-        if (submitterUserId != userId && !await IsFinanceAdminAsync()) return Forbid();
+            : CurrentUserId;
+        if (submitterUserId != CurrentUserId && !await IsFinanceAdminAsync()) return Forbid();
 
         // A pre-approval brings its own account, so the account field is not required with one.
         if (model.PreapprovalGrantId is not null) ModelState.Remove(nameof(model.HoldedAccountNumber));
@@ -112,7 +106,7 @@ internal sealed class ExpensesController(
         if (!ModelState.IsValid)
         {
             model.Accounts = await BuildAccountOptionsAsync();
-            await PopulateGrantOptionsAsync(model, userId);
+            await PopulateGrantOptionsAsync(model, CurrentUserId);
             return View(model);
         }
 
@@ -148,7 +142,7 @@ internal sealed class ExpensesController(
         }
 
         model.Accounts = await BuildAccountOptionsAsync();
-        await PopulateGrantOptionsAsync(model, userId);
+        await PopulateGrantOptionsAsync(model, CurrentUserId);
         return View(model);
     }
 
@@ -189,7 +183,7 @@ internal sealed class ExpensesController(
             var decisions = await ResolveDecisionsAsync(report);
             // Anyone who may view the report sees all of it, payment state included; only the raw IBAN is withheld.
             var timeline = await service.GetHoldedTimelineAsync(report.Id);
-            var creditor = await GetCreditorBindingViewAsync(report.SubmitterUserId, isFinanceAdmin);
+            var creditor = isFinanceAdmin ? await finance.GetCreditorContactByUserAsync(report.SubmitterUserId) : null;
             var grant = report.PreapprovalGrantId is { } grantId
                 ? await PreapprovalGrantQueries.GetGrantAsync(preapprovals, grantId)
                 : null;
@@ -217,12 +211,9 @@ internal sealed class ExpensesController(
                 MaskedIban = iban.MaskedIban,
                 HoldedTimeline = timeline,
                 CanRequeueHoldedPush = await AllowsAsync(report, ExpenseReportOperation.RequeueHoldedPush),
-                CanBindCreditor = isFinanceAdmin,
-                BoundAccountNum = creditor.BoundAccountNum,
-                BoundAccountName = creditor.BoundAccountName,
-                HasCreditorContact = creditor.HasContact,
-                CreditorAccounts = creditor.Accounts,
-                CreditorAccountsUnavailable = creditor.Unavailable,
+                ShowHoldedAccount = isFinanceAdmin,
+                HoldedAccountNum = creditor?.SupplierAccountNum,
+                HasHoldedContact = creditor is not null,
                 CanApprove = decisions.Approve,
                 CanFinanceReject = decisions.FinanceReject,
                 CanEndorse = decisions.Endorse,
@@ -327,7 +318,7 @@ internal sealed class ExpensesController(
         {
             null => View("NewLineChoice", model),
             ExpenseLineType.NoReceipt => View("NewNoReceiptLine", model),
-            _ => View(model)
+            _ => View(model),
         };
     }
 
@@ -446,10 +437,9 @@ internal sealed class ExpensesController(
         {
             Report = report,
             InvoiceLine = invoiceLine,
-            Proofs = report.Lines
+            Proofs = [.. report.Lines
                 .Where(l => l.ParentLineId == lineId)
-                .OrderBy(l => l.SortOrder)
-                .ToList(),
+                .OrderBy(l => l.SortOrder)],
             CanEditLines = canEditLines,
         });
     }
@@ -623,8 +613,6 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is null) return NotFound();
-
             var owningReport = await service.GetReportOwningAttachmentAsync(attachmentId);
             if (owningReport is null) return NotFound();
 
@@ -726,8 +714,6 @@ internal sealed class ExpensesController(
     {
         try
         {
-            if (GetCurrentUserId() is null) return NotFound();
-
             var reports = await service.GetVisibleReviewQueueAsync();
             var canReadTotals = (await authService.AuthorizeAsync(User, FinancePolicies.Read)).Succeeded;
             return View(await _pageBuilder.BuildReviewAsync(reports, await IsFinanceAdminAsync(), canReadTotals));
@@ -797,25 +783,6 @@ internal sealed class ExpensesController(
         return RedirectToAction(nameof(Detail), new { id });
     }
 
-    /// <summary>
-    /// Lets a finance admin bind the submitter before approval, so the push reuses the right 400000xx instead of
-    /// minting a duplicate. Empty for everyone else.
-    /// </summary>
-    private async Task<(int? BoundAccountNum, string? BoundAccountName, bool HasContact,
-        IReadOnlyList<CreditorAccountRow> Accounts, string? Unavailable)> GetCreditorBindingViewAsync(
-        Guid submitterUserId, bool isFinanceAdmin)
-    {
-        if (!isFinanceAdmin) return (null, null, false, [], null);
-
-        var binding = await finance.GetCreditorContactByUserAsync(submitterUserId);
-        var (rows, _, unavailable) = await finance.ListCreditorAccountsAsync();
-        var accounts = rows.OrderBy(a => a.SupplierAccountNum).ToList();
-
-        // The row Finance placed the binding on, through Holded's contact: the binding's stored number can be stale.
-        var bound = accounts.FirstOrDefault(a => a.Bindings.Any(b => b.UserId == submitterUserId));
-        return (bound?.SupplierAccountNum, bound?.Name, binding is not null, accounts, unavailable);
-    }
-
     /// <summary>The authorization handler owns the actor matrix and each decision's status gate.</summary>
     private async Task<(bool Approve, bool FinanceReject, bool Endorse, bool CoordinatorReject)>
         ResolveDecisionsAsync(ExpenseReportDto report)
@@ -831,8 +798,6 @@ internal sealed class ExpensesController(
     private async Task<(IActionResult? ErrorResult, Guid UserId, ExpenseReportDto Report)>
         RequireReportAsync(Guid id, ExpenseReportOperation? operation = null)
     {
-        if (GetCurrentUserId() is not { } userId) return (NotFound(), Guid.Empty, null!);
-
         ExpenseReportDto? report;
         try
         {
@@ -841,14 +806,14 @@ internal sealed class ExpensesController(
         catch (AccessDeniedException)
         {
             // 404 like a miss, so another member's private report is not shown to exist.
-            logger.LogWarning("Expense report {ReportId} refused to user {UserId}: may not view", id, userId);
+            logger.LogWarning("Expense report {ReportId} refused to user {UserId}: may not view", id, CurrentUserId);
             report = null;
         }
         if (report is null) return (NotFound(), Guid.Empty, null!);
         if (operation is { } required && !await AllowsAsync(report, required))
             return (Forbid(), Guid.Empty, null!);
 
-        return (null, userId, report);
+        return (null, CurrentUserId, report);
     }
 
     private async Task<bool> AllowsAsync(ExpenseReportDto report, ExpenseReportOperation operation) =>
@@ -861,7 +826,7 @@ internal sealed class ExpensesController(
     private async Task PopulateEditModelAsync(ExpenseEditViewModel model, ExpenseReportDto report)
     {
         model.Report = report;
-        model.Accounts = await BuildAccountOptionsAsync();
+        model.Accounts = await BuildAccountOptionsAsync(report.SubmittedAt is null ? null : report.HoldedAccountNumber);
         // The submitter's grants, not the viewer's: an admin editing on their behalf swaps between the member's own.
         // The one the report holds stays listed in any state.
         model.Grants = await ListGrantOptionsAsync(report.SubmitterUserId, report.PreapprovalGrantId);
@@ -869,15 +834,16 @@ internal sealed class ExpensesController(
     }
 
     /// <summary>Budget-category accounts first. The service refuses a cross-year rebooking, so one list serves the new
-    /// form, the edit form and the approval override.</summary>
-    private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync()
+    /// form, the edit form and the approval override. <paramref name="keepAccount"/> stays listed once inactive: a
+    /// submitted report keeps its account after its year closes.</summary>
+    private async Task<IReadOnlyList<ExpenseAccountOption>> BuildAccountOptionsAsync(int? keepAccount = null)
     {
-        var accounts = await finance.ListExpenseAccountsAsync(activeOnly: true);
-        return accounts
+        var accounts = await finance.ListExpenseAccountsAsync(activeOnly: keepAccount is null);
+        return [.. accounts
+            .Where(a => a.IsActive || a.AccountNum == keepAccount)
             .OrderByDescending(a => a.IsBudgetCategory)
             .ThenBy(a => a.Label, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(a => a.AccountNum)
-            .ToList();
+            .ThenBy(a => a.AccountNum)];
     }
 
     private string? GetErrorMessage(ExpenseError? error)

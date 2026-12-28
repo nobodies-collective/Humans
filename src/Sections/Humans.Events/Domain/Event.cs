@@ -42,9 +42,6 @@ internal sealed class Event
     /// <summary>For print guide selection: 1 = highest, null = unranked.</summary>
     public int? PriorityRank { get; set; }
     public EventStatus Status { get; set; }
-
-    /// <summary>Never shown to the submitter.</summary>
-    public string? AdminNotes { get; set; }
     public Instant SubmittedAt { get; set; }
     public Instant LastUpdatedAt { get; set; }
 
@@ -166,7 +163,7 @@ internal sealed class Event
             EventModerationActionType.Approved => EventStatus.Approved,
             EventModerationActionType.Rejected => EventStatus.Rejected,
             EventModerationActionType.ResubmitRequested => EventStatus.ResubmitRequested,
-            _ => throw new ArgumentOutOfRangeException(nameof(actionType))
+            _ => throw new ArgumentOutOfRangeException(nameof(actionType)),
         };
         LastUpdatedAt = clock.GetCurrentInstant();
     }

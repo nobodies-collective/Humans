@@ -1,0 +1,180 @@
+name: PR Labels
+
+# Labels only: nothing here merges, and GitHub auto-merge stays off.
+#
+# DB Label: `db` while the PR adds or changes an EF migration. Reads the file list only.
+#
+# Auto-Merge Label (trial from 2026-12-02): every PR gets exactly one label, "auto-merge: yes" or
+# "auto-merge: no", so Peter can judge the call before anything merges itself. The trial uses
+# changed files and, for same-repository debt branches, a review of this exact revision by a
+# login in vars.DEBT_REVIEWERS (default peterdrier).
+# Its docs rule is deliberately stricter than plan.py's editorial filter. No label confers merge
+# authority.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  db_label:
+    name: DB Label
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-labels-db-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Check for migration files in PR diff
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+              per_page: 100
+            });
+
+            const sectionMigrationsRe = /^src\/Sections\/[^/]+\/Data\/Migrations\//;
+            const hasMigration = files.some(f =>
+              f.status !== 'removed' &&
+              (f.filename.startsWith('src/Humans.Web/Migrations/') || sectionMigrationsRe.test(f.filename))
+            );
+
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+            const hasLabel = labels.includes('db');
+
+            if (hasMigration && !hasLabel) {
+              core.info('Migration files found — adding db label');
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                labels: ['db']
+              });
+            } else if (!hasMigration && hasLabel) {
+              core.info('No migration files — removing db label');
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                name: 'db'
+              });
+            } else {
+              core.info(`No change needed (migrations: ${hasMigration}, label: ${hasLabel})`);
+            }
+
+  auto_merge_label:
+    name: Auto-Merge Label
+    # On comments, only a Debt review report on a PR can change the call.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && startsWith(github.event.comment.body, '## Debt review'))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-labels-auto-merge-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          # Comma-separated logins whose Debt review comments count. The repository owner
+          # is an organization upstream, so the owner's login cannot stand in for a reviewer.
+          DEBT_REVIEWERS: ${{ vars.DEBT_REVIEWERS }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const reviewers = new Set((process.env.DEBT_REVIEWERS || 'peterdrier').split(',').map(s => s.trim()).filter(Boolean));
+            const YES = 'auto-merge: yes';
+            const NO = 'auto-merge: no';
+            const pull_number = context.payload.pull_request?.number ?? context.payload.issue.number;
+            const pr = (await github.rest.pulls.get({ owner, repo, pull_number })).data;
+            const files = await github.paginate(github.rest.pulls.listFiles,
+              { owner, repo, pull_number, per_page: 100 });
+            const paths = files.flatMap(f => f.previous_filename ? [f.filename, f.previous_filename] : [f.filename]);
+
+            // Money, sign-in and personal-data sections, with their test projects.
+            const guarded = 'Finance|Holded|Pleo|Stripe|Budget|Expenses|Grants|Store|Tickets|BoxOffice'
+              + '|Pretix|HiEvents|TicketTailor|LowIncome|Auth|Backdoor|Users|Onboarding|Gdpr|Consent|Preapprovals';
+            const never = [
+              /(^|\/)Migrations\//,
+              /^\.github\//,
+              /(^|\/)deploy\//,
+              new RegExp(`^src/Sections/Humans\\.(${guarded})(\\.Contracts)?/`),
+              new RegExp(`^tests/Humans\\.(${guarded})\\.Tests/`),
+              /^docs\/architecture\/peters-[^/]*rules\.md$/,
+            ];
+
+            const image = /\.(png|jpe?g|gif|svg|webp|ico)$/i;
+            const isDocs = p => /^([^/]+\.md|docs\/.+\.md)$/.test(p)
+              && !/^((AGENTS|CLAUDE|CODEX|GEMINI|REVIEW)\.md$|docs\/(guide\/|features\/|scripts\/|maintenance\/|architecture\/|design\/screen-rules\.md$))/.test(p);
+            const isDependency = p => /^(Directory\.Packages\.props|\.config\/dotnet-tools\.json|(tests\/e2e|tools\/look-audit)\/package(-lock)?\.json)$/.test(p);
+            const isTest = p => /^tests\/(Humans\.[^/]+\.Tests|e2e)\/.+/.test(p)
+              && !/^tests\/Humans\.Analyzers\.Tests\/|\/Architecture\/|ArchitectureTests\.cs$/.test(p)
+              && !/\.csproj$|\/package(-lock)?\.json$/.test(p);
+            const isAsset = p => image.test(p) || /^src\/Humans\.Web\/wwwroot\/img\/logo-library\/[^/]+\/.+/.test(p);
+
+            async function debtReviewSaysMerge() {
+              const comments = await github.paginate(github.rest.issues.listComments,
+                { owner, repo, issue_number: pull_number, per_page: 100 });
+              const reviews = comments.filter(c => reviewers.has(c.user?.login)
+                && c.body?.startsWith('## Debt review'));
+              const latest = reviews.at(-1);
+              if (!latest || pr.draft || !/^[0-9a-f]{40}$/.test(pr.head.sha)) return false;
+              // Parse a fixed, unquoted header block. Treat repeated fields as ambiguous.
+              const lines = latest.body.replace(/\r\n/g, '\n').split('\n');
+              return lines[0] === '## Debt review'
+                && lines[1] === `Reviewed-Head = ${pr.head.sha}`
+                && lines[2] === 'Recommendation = merge'
+                && !lines.slice(3).some(s => /^\s*(Reviewed-Head|Recommendation)\b/i.test(s));
+            }
+
+            async function decide() {
+              if (paths.length === 0) return 'no changed files';
+              // The files API stops at 3,000; a partial list cannot prove anything safe.
+              if (files.length !== pr.changed_files) return `incomplete file list (${files.length} of ${pr.changed_files})`;
+              const blocked = paths.find(p => never.some(re => re.test(p)));
+              if (blocked) return `never list: ${blocked}`;
+              // Check debt before the docs shortcut, even for pure prose.
+              const sameRepo = pr.head.repo?.full_name === `${owner}/${repo}`;
+              if (sameRepo && /^codex\/daily-debt\//.test(pr.head.ref)) {
+                return (await debtReviewSaysMerge()) ? null : 'no clear owner merge recommendation for this head';
+              }
+              const all = test => paths.every(test);
+              if (all(isDocs)) return null;
+              const depsBranch = pr.user.login === 'dependabot[bot]' || (sameRepo && /^deps\/weekly-/.test(pr.head.ref));
+              if (depsBranch && all(isDependency)) return null;
+              // Other kinds retain their file and author checks.
+              if (all(isTest)) {
+                const added = files.reduce((n, f) => n + f.additions, 0);
+                const removed = files.reduce((n, f) => n + f.deletions, 0);
+                return removed > added ? null : `tests only, but adds ${added} lines and removes ${removed}`;
+              }
+              if (all(isAsset)) return null;
+              return 'files outside any auto-merge kind';
+            }
+
+            const reason = await decide();
+            const want = reason ? NO : YES;
+            const drop = reason ? YES : NO;
+            core.info(`PR #${pull_number}: ${want}${reason ? ` (${reason})` : ''}`);
+
+            const have = pr.labels.map(l => l.name);
+            if (!have.includes(want)) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name: want });
+              } catch {
+                await github.rest.issues.createLabel({ owner, repo, name: want,
+                  color: reason ? 'd4c5f9' : '0e8a16',
+                  description: 'Trial: what the agent would let merge itself (labels only)' });
+              }
+              await github.rest.issues.addLabels({ owner, repo, issue_number: pull_number, labels: [want] });
+            }
+            if (have.includes(drop)) {
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: pull_number, name: drop });
+            }

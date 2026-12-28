@@ -4,7 +4,7 @@
 
 You are running unattended, overnight, on a dedicated throwaway clone with no
 human watching. Nobody will answer a question tonight. Peter's standing
-answers are in `memory/process/debt-sweep-standing-policy.md` (D1–D13) — read
+answers are in `.claude/skills/debt-sweep/SKILL.md`, *Standing policy (D1–D14)* — read
 it first; it decides what is pre-approved, what closes outright and what is
 not debt. Where it and the rules below still leave a change unsafe, don't do
 it, and say why in your final message instead.
@@ -178,9 +178,10 @@ These come straight from this repo's own rules
   migrations end up interleaved with what's already on `main` mid-chain, stop
   — `memory/architecture/no-hand-edited-migrations.md` — do not attempt
   surgery.
-- **Update `Docs/<Section>.md`** for any section whose behavior you changed,
-  in the same commit — a behavior change without an invariant-doc update is
-  documentation drift.
+- **Edit `Docs/<Section>.md`** only when your change made a statement in it false,
+  or added a rule a member would notice; then in the same commit. Correct the
+  statement, never append to it: no helpers, error messages or "remains unchanged"
+  ([the bar](../../docs/sections/SECTION-TEMPLATE.md#the-invariant-bar)).
 - **No data backfills, no manual DB writes** — bulk data fixes belong behind
   an admin review/confirm UX, not a migration or a script.
 - **New public surface needs a reason you can defend**, not just an "in case
@@ -207,7 +208,7 @@ These come straight from this repo's own rules
   code that keeps a client working despite a malformed admin setting
   ([`no-invented-validation`](../../memory/code/no-invented-validation.md)), and
   tests that cancel a read to prove the token reaches it
-  ([`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)).
+  ([`design-rules.md`, *Cancellation*](../../docs/architecture/design-rules.md#cancellation)).
 
 ## Production-code priorities
 
@@ -293,7 +294,7 @@ interfaces; section ownership still applies to every candidate.
   string. Run resource parity once for the batch, plus affected section tests.
 - Cancellation changes require inspecting token origin and call semantics
   at every site. Read-only calls and external mutations follow different
-  rules (`memory/architecture/cancellation-token-propagation.md`); never
+  rules (`docs/architecture/design-rules.md`, *Cancellation*); never
   blanket-forward or blanket-detach tokens across unlike boundaries.
 - Keep migrations, authorization changes, public-contract changes, complex
   behavior changes, and candidates needing approval or deeper investigation

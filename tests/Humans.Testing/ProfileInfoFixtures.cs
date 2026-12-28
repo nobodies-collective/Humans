@@ -26,7 +26,6 @@ public static class UserFixtures
         UserInfoFixtures.FromUser(new User { Id = userId, PreferredLanguage = "en", BurnerName = displayName }, [], profile ?? Profile());
 
     public static ProfileInfo Profile(
-        Guid? id = null,
         string? city = null,
         string? countryCode = null,
         double? latitude = null,
@@ -42,7 +41,6 @@ public static class UserFixtures
         string? profilePictureContentType = null,
         Instant? createdAt = null,
         Instant? updatedAt = null,
-        string? adminNotes = null,
         string? contributionInterests = null,
         string? boardNotes = null,
         bool noPriorBurnExperience = false,
@@ -50,7 +48,6 @@ public static class UserFixtures
         IReadOnlyList<ProfileLanguageInfo>? languages = null,
         IReadOnlyList<VolunteerHistoryInfo>? volunteerHistory = null) =>
         new(
-            Id: id ?? Guid.NewGuid(),
             City: city,
             CountryCode: countryCode,
             Latitude: latitude,
@@ -69,7 +66,6 @@ public static class UserFixtures
             ProfilePictureFileKey: null,
             CreatedAt: createdAt ?? DefaultInstant,
             UpdatedAt: updatedAt ?? createdAt ?? DefaultInstant,
-            AdminNotes: adminNotes,
             ContributionInterests: contributionInterests,
             BoardNotes: boardNotes,
             NoPriorBurnExperience: noPriorBurnExperience,

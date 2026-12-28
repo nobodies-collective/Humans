@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using AwesomeAssertions;
@@ -216,7 +217,7 @@ public class DevLoginControllerTests
         return ctrl;
     }
 
-    private static readonly RoleCatalog Catalog = new RoleCatalog(new RoleDefinition[]
+    private static readonly RoleCatalog Catalog = new(new RoleDefinition[]
         {
             new(RoleNames.Admin, "Admin", "", ""),
             new(RoleNames.Board, "Board", "", ""),
@@ -241,6 +242,7 @@ public class DevLoginControllerTests
         Substitute.For<IConsentSubmission>(),
         Substitute.For<IConsentService>(),
         Substitute.For<IHumanLifecycleService>(),
+        Substitute.For<ISystemCallerScope>(),
         new FakeClock(Instant.FromUtc(2026, 8, 16, 12, 0)),
         Options.Create(new CityPlanningOptions()),
         Catalog,

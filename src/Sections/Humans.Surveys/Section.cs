@@ -1,6 +1,7 @@
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -10,9 +11,11 @@ using Humans.Permissions.Contracts;
 using Humans.Surveys.Authorization;
 using Humans.Surveys.Contracts;
 using Humans.Surveys.Data;
+using Humans.Surveys.Models;
 using Humans.Surveys.Jobs;
 using Humans.Surveys.Services;
 using Humans.Surveys.Services.WordingCheck;
+using Humans.Surveys.ViewComponents;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -21,12 +24,10 @@ using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Surveys.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Surveys;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISectionPolicies, ISectionJobs,
-    ISectionThingsToDo, ISectionPermissions
+    ISectionThingsToDo, ISectionPermissions, ISearchContributor
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -37,12 +38,12 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(SurveysPermissions.Run, "Surveys_Permission_Run_Title", "Surveys_Permission_Run_Blurb",
+        new(SurveysPermissions.Manage, "Surveys_Permission_Manage_Title", "Surveys_Permission_Manage_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
-            typeof(SurveysResource)),
-        new(SurveysPermissions.Results, "Surveys_Permission_Results_Title", "Surveys_Permission_Results_Blurb",
+            typeof(SurveysResource), Noun: "Surveys_Admin_Index_Title"),
+        new(SurveysPermissions.View, "Surveys_Permission_View_Title", "Surveys_Permission_View_Blurb",
             [SurveysPermissions.WorkgroupKind], TopLevelOnly: false, AdminRoles: [SurveysRoles.SurveysAdmin],
-            typeof(SurveysResource)),
+            typeof(SurveysResource), Noun: "Surveys_Admin_Index_Title"),
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -55,6 +56,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             [SurveyStatus.Open] = "bg-success",
             [SurveyStatus.Closed] = "bg-secondary",
             [SurveyStatus.PendingApproval] = "bg-info text-dark",
+            [SurveyOptionState.NoLongerAvailable] = "bg-warning text-dark",
         });
         services.AddSectionDbContext<SurveysDbContext>(sentinelTable: "surveys");
 
@@ -80,6 +82,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
         services.AddScoped<IEmailPreviewContributor, SurveysEmailPreviews>();
 
         services.AddScoped<SurveysCaller>();
+        services.AddScoped<SurveySearch>();
         services.AddScoped<IAuthorizationHandler, SurveyAuthorizationHandler>();
     }
 
@@ -98,8 +101,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             // so a Board gate would leave authors with a page they may use and no way to reach it.
             AdminLink<SurveyAdminController>("Surveys", nameof(SurveyAdminController.Index), "fa-solid fa-square-poll-vertical", PolicyNames.AppAccess),
             AdminLink<SurveyAdminController>("Approvals", nameof(SurveyAdminController.Queue), "fa-solid fa-square-poll-vertical", SurveysPolicies.Read,
-                pillCount: PillCounts.PendingApprovalQueueAsync)
-        ])
+                pillCount: PillCounts.PendingApprovalQueueAsync),
+        ]),
     ];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
@@ -121,20 +124,34 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionAdminNav, ISec
             .GetUnansweredAsync(userId, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, ct);
         var localizer = services.GetRequiredService<IStringLocalizer<SurveysResource>>();
 
-        return surveys
+        return [.. surveys
             .Select(s => new ThingsToDoEntry(
                 $"survey-{s.SurveyId}",
                 localizer["Surveys_Todo_Title"].Value,
                 "fa-solid fa-square-poll-vertical",
-                RawHref: s.Link.InvitationToken is { } token
-                    ? $"/Survey/Answer?t={Uri.EscapeDataString(token)}"
-                    : $"/Survey/{Uri.EscapeDataString(s.Link.PublicSlug!)}",
+                RawHref: s.Link.Path,
                 Weight: 30)
             {
                 Description = localizer["Surveys_Todo_Pending", s.Title].Value,
                 ActionText = localizer["Surveys_Todo_Action"].Value,
-            })
-            .ToList();
+            })];
+    }
+
+    IEnumerable<SearchCategory> ISearchContributor.Categories() =>
+    [
+        new("Survey",
+            sp => sp.GetRequiredService<IStringLocalizer<SurveysResource>>()["Surveys_Admin_Index_Title"].Value,
+            "fa-solid fa-square-poll-vertical", typeof(SurveysSearchResultViewComponent), SearchSurveysAsync, Weight: 70),
+    ];
+
+    private static async Task<IReadOnlyList<SearchHit>> SearchSurveysAsync(
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        _ = Guid.TryParse(query, out var id);
+        return [.. (await sp.GetRequiredService<SurveySearch>().GetRowsAsync(ct))
+            .Select(s => new SearchHit(s.Key, s.Value.Title,
+                s.Key == id ? StringSearchExtensions.ExactNameScore : s.Value.Title.NameMatchScore(query)))
+            .Where(h => h.Score > 0)];
     }
 }
 

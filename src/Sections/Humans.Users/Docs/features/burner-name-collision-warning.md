@@ -33,6 +33,8 @@ Burner names need not be unique. The profile editor offers a non-blocking nudge 
   profiles and tombstones and accounts without profiles.
 - The count is **uncapped** — it reports the true number of collisions, never
   a clamped subset.
+- Typing again hides the old warning at once, and a late answer for the previous
+  name is ignored.
 - The warning is best-effort: transient fetch failures are swallowed and never
   block editing or saving.
 
@@ -49,4 +51,4 @@ client-supplied id
 
 ## Functional contract
 
-[Users: people discovery](../Users.md#people-discovery) owns exact-name matching, the count endpoint and response, cache eligibility and editor request ordering. [Picker details](profile-search-detail.md) describe the related disambiguation journey.
+[Picker details](profile-search-detail.md) describe the related disambiguation journey.

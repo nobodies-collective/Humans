@@ -63,7 +63,7 @@ public sealed class TeamsMcpToolTests
     private void Manages(params TeamInfo[] teams)
     {
         _permissions.GetOwnersAsync(TeamsPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns(teams.Select(t => TeamOwner.Of(t.Id)).ToList());
+            .Returns([.. teams.Select(t => TeamOwner.Of(t.Id))]);
         foreach (var team in teams)
             _permissions.HasAsync(TeamsPermissions.Manage, TeamOwner.Of(team.Id), Arg.Any<CancellationToken>()).Returns(true);
     }
@@ -158,7 +158,7 @@ public sealed class TeamsMcpToolTests
         Seed(own, sibling);
         Manages(own);
         await Assert.ThrowsAsync<McpException>(() => Writes().ManageAsync(Context(), TeamManageAction.Page, sibling.Slug, content: "Changed"));
-        await _teams.DidNotReceiveWithAnyArgs().UpdateTeamPageContentAsync(default, default, default!, default, default, default);
+        await _teams.DidNotReceiveWithAnyArgs().UpdateTeamPageContentAsync(default, default, default!, default, default);
     }
 
     [HumansFact]
@@ -167,7 +167,7 @@ public sealed class TeamsMcpToolTests
         var team = Team("team") with { IsPublicPage = true, CallsToAction = [new() { Text = "Join", Url = "/Teams/team/Join", Style = CallToActionStyle.Primary }] };
         Seed(team);
         Manages(team);
-        _teams.UpdateTeamPageContentAsync(default, default, default!, default, default, default).ReturnsForAnyArgs(TeamPageUpdateResult.Success());
+        _teams.UpdateTeamPageContentAsync(default, default, default!, default, default).ReturnsForAnyArgs(TeamPageUpdateResult.Success());
         await Writes().ManageAsync(Context(), TeamManageAction.Page, team.Slug, content: "New Markdown");
         await _teams.Received().UpdateTeamPageContentAsync(team.Id, "New Markdown",
             Arg.Is<IReadOnlyList<TeamPageCallToActionInput>>(links => links.Count == 1 && links[0].Text == "Join"),
@@ -180,7 +180,7 @@ public sealed class TeamsMcpToolTests
         var team = Team("team") with { PageContent = "Existing content", CallsToAction = [new() { Text = "Join", Url = "/join" }] };
         Seed(team);
         Manages(team);
-        _teams.UpdateTeamPageContentAsync(default, default, default!, default, default, default).ReturnsForAnyArgs(TeamPageUpdateResult.Success());
+        _teams.UpdateTeamPageContentAsync(default, default, default!, default, default).ReturnsForAnyArgs(TeamPageUpdateResult.Success());
         await Writes().ManageAsync(Context(), TeamManageAction.Page, team.Slug, links: []);
         await _teams.Received().UpdateTeamPageContentAsync(team.Id, "Existing content",
             Arg.Is<IReadOnlyList<TeamPageCallToActionInput>>(links => links.Count == 0), false, true, Arg.Any<CancellationToken>());
@@ -192,7 +192,7 @@ public sealed class TeamsMcpToolTests
         var team = Team("team");
         Seed(team);
         Manages(team);
-        _teams.UpdateTeamPageContentAsync(default, default, default!, default, default, default)
+        _teams.UpdateTeamPageContentAsync(default, default, default!, default, default)
             .ReturnsForAnyArgs(TeamPageUpdateResult.Failed("Unsafe URL"));
         var error = await Assert.ThrowsAsync<McpException>(() => Writes().ManageAsync(Context(), TeamManageAction.Page, team.Slug,
             links: [new("Unsafe", "javascript:alert(1)")]));
@@ -206,7 +206,7 @@ public sealed class TeamsMcpToolTests
         Seed(team);
         Manages(team);
         await Assert.ThrowsAsync<McpException>(() => Writes().ManageAsync(Context(), TeamManageAction.Page, team.Slug, content: new string('x', 50001)));
-        await _teams.DidNotReceiveWithAnyArgs().UpdateTeamPageContentAsync(default, default, default!, default, default, default);
+        await _teams.DidNotReceiveWithAnyArgs().UpdateTeamPageContentAsync(default, default, default!, default, default);
     }
 
     [HumansTheory]
@@ -241,7 +241,7 @@ public sealed class TeamsMcpToolTests
         _teams.CreateTeamWithGoogleGroupAsync(default!, default, default).ReturnsForAnyArgs(new TeamUpdateResult(ErrorMessage: "Invalid parent"));
         var error = await Assert.ThrowsAsync<McpException>(() => Writes().ManageAsync(Context(TeamsRoles.TeamsAdmin), TeamManageAction.Add, name: "Project"));
         error.Message.Should().Be("Invalid parent");
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
     [HumansFact]
     public async Task Manage_EditDescription_PreservesSettings()

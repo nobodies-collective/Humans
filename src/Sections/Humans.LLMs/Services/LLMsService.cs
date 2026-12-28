@@ -9,7 +9,6 @@ using Humans.LLMs.Domain;
 using Humans.LLMs.Models;
 using Humans.LLMs.Services.Anthropic;
 using Humans.Settings.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.Extensions.Options;
 using NodaTime;
 
@@ -24,7 +23,6 @@ internal sealed class LLMsService(
     ISettingsService settings,
     IAuditLogService auditLog,
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles,
     ILogger<LLMsService> logger) : ILLMsService, ILLMsCallLogService
 {
@@ -48,7 +46,7 @@ internal sealed class LLMsService(
                 var evt = chunk with
                 {
                     Final = chunk.Final is { } completed ? completed with { Model = request.Model } : null,
-                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null
+                    Usage = chunk.Usage is { } usage ? usage with { Model = request.Model } : null,
                 };
                 latest = evt.Final ?? evt.Usage ?? latest;
                 if (evt.Final is not null)
@@ -127,7 +125,7 @@ internal sealed class LLMsService(
         return new LLMsDashboard(
             KeyConfigured: keyConfigured,
             Default: current,
-            Families: LLMModelCatalog.CurrentModels.ToList(),
+            Families: [.. LLMModelCatalog.CurrentModels],
             OutOfCredit: await IsOutOfCreditAsync(ct),
             Callers: callers,
             Days: days,
@@ -165,7 +163,7 @@ internal sealed class LLMsService(
 
     public async Task<bool> SetDefaultAsync(string family, string effort, CancellationToken ct = default)
     {
-        var actorUserId = await RequireAdminAsync(ct);
+        await RequireAdminAsync(ct);
         if (LLMModelCatalog.FindCurrent(family)?.Efforts.Contains(effort, StringComparer.Ordinal) != true)
             return false;
         var previous = await GetDefaultAsync(ct);
@@ -176,17 +174,16 @@ internal sealed class LLMsService(
         await settings.SetValueAsync(SettingKeys.LLMsDefaultModel, family, ct);
         await settings.SetValueAsync(SettingKeys.LLMsDefaultEffort, effort, ct);
         await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
-            $"Default model changed from {previous.Family} at {previous.PickedEffort} effort to {family} at {effort} effort", actorUserId);
+            $"Default model changed from {previous.Family} at {previous.PickedEffort} effort to {family} at {effort} effort");
         return true;
     }
 
     private const string AuditSubjectType = "LLMsSettings";
 
-    /// <summary>The signed-in Admin, checked on the survivor of a merged-away cookie.</summary>
+    /// <summary>The signed-in Admin.</summary>
     private async Task<Guid> RequireAdminAsync(CancellationToken ct)
     {
         var userId = caller.RequireUserId();
-        userId = (await users.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await roles.IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin does this.");
         return userId;

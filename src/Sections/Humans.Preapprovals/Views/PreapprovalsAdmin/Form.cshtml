@@ -25,7 +25,7 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
-                    <label asp-for="Kind" class="form-label">Kind</label>
+                    <label asp-for="Kind" for="pre-kind" class="form-label">Kind</label>
                     <select asp-for="Kind" class="form-select" id="pre-kind" disabled="@Model.KindLocked">
                         <option value="@ProgramKind.FixedPerPerson">Fixed amount per person</option>
                         <option value="@ProgramKind.PerGrantAmount">Amount set per grant</option>
@@ -38,34 +38,30 @@
                 </div>
                 <div class="col-md-4" id="pre-per-person">
                     <label asp-for="PerPersonAmount" class="form-label">Per-person amount</label>
-                    <div class="input-group">
-                        <input asp-for="PerPersonAmount" type="number" step="0.01" min="0.01" class="form-control" />
-                        <span class="input-group-text">€</span>
-                    </div>
+                    <input asp-for="PerPersonAmount" type="number" step="0.01" min="0.01" class="form-control" />
                     <span asp-validation-for="PerPersonAmount" class="text-danger"></span>
                 </div>
                 <div class="col-md-4">
                     <label asp-for="TotalCeiling" class="form-label">Total ceiling</label>
-                    <div class="input-group">
-                        <input asp-for="TotalCeiling" type="number" step="0.01" min="0.01" class="form-control" />
-                        <span class="input-group-text">€</span>
-                    </div>
+                    <input asp-for="TotalCeiling" type="number" step="0.01" min="0.01" class="form-control" />
                     <div class="form-text">Empty for no ceiling.</div>
                     <span asp-validation-for="TotalCeiling" class="text-danger"></span>
                 </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="HoldedAccountNumber" class="form-label">Expense account</label>
-                <select asp-for="HoldedAccountNumber" class="form-select" style="max-width: 480px;">
-                    <option value="">— choose —</option>
-                    @foreach (var a in Model.Accounts.OrderBy(a => a.AccountNum))
-                    {
-                        <option value="@a.AccountNum">@a.AccountNum — @a.Label</option>
-                    }
-                </select>
-                <div class="form-text">Every report filed against this program books to this account.</div>
-                <span asp-validation-for="HoldedAccountNumber" class="text-danger"></span>
+            <div class="row mb-3">
+                <div class="col-md-8">
+                    <label asp-for="HoldedAccountNumber" class="form-label">Expense account</label>
+                    <select asp-for="HoldedAccountNumber" class="form-select">
+                        <option value="">— choose —</option>
+                        @foreach (var a in Model.Accounts.OrderBy(a => a.AccountNum))
+                        {
+                            <option value="@a.AccountNum">@a.AccountNum — @a.Label</option>
+                        }
+                    </select>
+                    <div class="form-text">Every report filed against this program books to this account.</div>
+                    <span asp-validation-for="HoldedAccountNumber" class="text-danger"></span>
+                </div>
             </div>
 
             <div class="row g-3 mb-3">
@@ -91,9 +87,8 @@
             </div>
 
             <div class="mb-3">
-                <label for="human-search-manager" class="form-label">Managers</label>
-                <div class="d-flex gap-2 mb-2">
-                    <vc:human-search field-name="managerPick" scope="Name" placeholder="Search for a person" instance-key="manager" />
+                <div class="d-flex align-items-end gap-2 mb-2">
+                    <vc:human-search field-name="managerPick" label="Managers" scope="Name" placeholder="Search for a person" instance-key="manager" />
                     <button type="button" class="btn btn-outline-primary" id="pre-add-manager">Add</button>
                 </div>
                 <ul class="list-group" id="pre-managers">

@@ -9,11 +9,11 @@ namespace Humans.Issues.Data;
 
 internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factory) : SectionRepository<IssuesDbContext>(factory), IIssuesRepository
 {
-    public async Task AddIssueAsync(Issue issue, CancellationToken ct = default) =>
-        await InsertAsync(issue, ct);
+    public Task AddIssueAsync(Issue issue, CancellationToken ct = default) =>
+        InsertAsync(issue, ct);
 
-    public async Task<Issue?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        await RunAsync(db => db.Issues
+    public Task<Issue?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        RunAsync(db => db.Issues
             .AsNoTracking()
             .Include(i => i.Comments)
             .FirstOrDefaultAsync(i => i.Id == id, ct), ct);
@@ -109,7 +109,7 @@ internal sealed class IssuesRepository(IDbContextFactory<IssuesDbContext> factor
             .ToListAsync(ct);
 
         // DisplayName left blank — the service stitches it.
-        return rows.Select(r => new DistinctReporterRow(r.UserId, string.Empty, r.Count)).ToList();
+        return [.. rows.Select(r => new DistinctReporterRow(r.UserId, string.Empty, r.Count))];
     }
 
     public async Task<IReadOnlyList<Issue>> GetForUserExportAsync(Guid userId, CancellationToken ct = default) =>

@@ -67,7 +67,7 @@
     <value>Esamina &amp; Acconsenti</value>
   </data>
   <data name="Consent_PendingCount" xml:space="preserve">
-    <value>{0} documento/i richiedono il Suo consenso. La preghiamo di esaminare e acconsentire per mantenere attiva la Sua iscrizione.</value>
+    <value>{0} documento/i richiedono il Suo consenso. Esamini e acconsenta per mantenere attiva la Sua iscrizione.</value>
     <comment>{0} = pending document count</comment>
   </data>
   <data name="Consent_AllConsented" xml:space="preserve">
@@ -126,7 +126,7 @@
     <comment>{0} = document name</comment>
   </data>
   <data name="Consent_SubmitError" xml:space="preserve">
-    <value>Si è verificato un errore durante la registrazione del consenso. Per favore, riprovi.</value>
+    <value>Si è verificato un errore durante la registrazione del consenso. Riprovi.</value>
   </data>
   <data name="Consent_StubProfile_AddName" xml:space="preserve">
     <value>Aggiunga il Suo nome legale prima di firmare i consensi.</value>
@@ -374,9 +374,7 @@
   <data name="Consent_Queue_ReviewLink" xml:space="preserve"><value>Rivedi</value></data>
   <data name="Consent_Queue_SelectRowLabel" xml:space="preserve"><value>Seleziona {0}</value></data>
   <data name="Consent_Meter_ReviewsPending" xml:space="preserve"><value>Revisioni del consenso in sospeso</value></data>
-  <data name="Consent_Meter_OnboardingProfilesPending" xml:space="preserve"><value>Profili di iscrizione in sospeso</value></data>
   <data name="Consent_Meter_AudienceConsentAdmin" xml:space="preserve"><value>amministratori del consenso</value></data>
-  <data name="Consent_Meter_AudienceBoard" xml:space="preserve"><value>il Consiglio</value></data>
   <data name="Consent_Dashboard_AgreementSingular" xml:space="preserve">
     <value>accordo da rivedere</value>
   </data>

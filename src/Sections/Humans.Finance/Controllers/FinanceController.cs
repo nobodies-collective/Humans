@@ -1,9 +1,9 @@
+using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using System.Globalization;
 using System.Text;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
-using Humans.Finance.Jobs;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
@@ -27,10 +27,10 @@ internal sealed class FinanceController(
     IExpenseReportService expenseReports,
     CashFlowService cashFlow,
     FinanceOverviewService overview,
+    FinanceTodoService todo,
     PleoBooking pleoBooking,
     PleoBookingRunner pleoRunner,
     SepaBookingRunner sepaRunner,
-    ICronRunNow cron,
     ILogger<FinanceController> logger) : HumansControllerBase(userService)
 {
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -38,8 +38,51 @@ internal sealed class FinanceController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is null) return Challenge();
         return View(await overview.GetAsync());
+    }
+
+    /// <summary>Mirrors only; every item is fixed on the page it links to.</summary>
+    [HttpGet("ToDo")]
+    public async Task<IActionResult> ToDo(int? year)
+    {
+        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        return View(await todo.GetAsync(year));
+    }
+
+    /// <summary>The amount is parsed invariantly, not model-bound, so "466,70" is refused rather than read as 46670.</summary>
+    [HttpPost("ToDo/Items")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddToDoItem(string? text, string? amount, int? year)
+    {
+        decimal? parsed = null;
+        if (!string.IsNullOrWhiteSpace(amount))
+        {
+            if (!decimal.TryParse(amount.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out var value))
+            {
+                SetError("Write the amount with a dot for decimals and no thousands separator, for example 1234.56.");
+                return RedirectToAction(nameof(ToDo), new { year });
+            }
+            parsed = value;
+        }
+        if (await todo.AddManualItemAsync(text ?? "", parsed) is { } refusal)
+            SetError(refusal);
+        else
+            SetSuccess("Item added.");
+        return RedirectToAction(nameof(ToDo), new { year });
+    }
+
+    [HttpPost("ToDo/Items/{id:guid}/Done")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkToDoItemDone(Guid id, int? year)
+    {
+        if (await todo.MarkManualItemDoneAsync(id))
+            SetSuccess("Marked done.");
+        else
+            SetError("That item is already done.");
+        return RedirectToAction(nameof(ToDo), new { year });
     }
 
     [HttpGet("TaxForms")]
@@ -64,24 +107,23 @@ internal sealed class FinanceController(
     [HttpPost("Pleo/Book")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult BookPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Book, batch);
+    public Task<IActionResult> BookPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Book, batch);
 
     [HttpPost("Pleo/Receipts")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult AttachPleoReceipts() => StartPleoRun(PleoRunKind.Receipts, "all");
+    public Task<IActionResult> AttachPleoReceipts() => StartPleoRun(PleoRunKind.Receipts, "all");
 
     [HttpPost("Pleo/Corrections")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult CorrectPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Corrections, batch);
+    public Task<IActionResult> CorrectPleo([BindRequired] string batch) => StartPleoRun(PleoRunKind.Corrections, batch);
 
-    private IActionResult StartPleoRun(PleoRunKind kind, string batch)
+    private async Task<IActionResult> StartPleoRun(PleoRunKind kind, string batch)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         int? limit = batch switch { "1" => 1, "10" => 10, "50" => 50, "all" => null, _ => 0 };
         if (!ModelState.IsValid || limit == 0) return BadRequest();
-        if (pleoRunner.TryStart(kind, limit, actorUserId))
+        if (await pleoRunner.TryStartAsync(kind, limit))
             SetSuccess("Started.");
         else
             SetError("A Pleo run is already going; nothing more was started.");
@@ -125,7 +167,7 @@ internal sealed class FinanceController(
             {
                 mode = Enum.IsDefined(mode) ? mode : StatementMode.Standard,
                 report = Enum.IsDefined(report) ? report : StatementReport.Balance,
-                period
+                period,
             });
         }
         int? year = null;
@@ -169,7 +211,7 @@ internal sealed class FinanceController(
     {
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", GetCurrentUserId());
+            logger.LogWarning("Rejected malformed Holded provisioning form for actor {ActorUserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
         var n = await holdedConnector.ProvisionAsync(blockStart, addAll);
@@ -184,7 +226,6 @@ internal sealed class FinanceController(
     [HttpGet("Creditors")]
     public async Task<IActionResult> Creditors(string? sort, string? dir)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         var (rows, unresolved, unavailable) = await finance.ListCreditorAccountsAsync();
         var recon = await finance.GetExpenseReconAsync(null);
 
@@ -201,11 +242,9 @@ internal sealed class FinanceController(
         var vms = rows
             .Select(r => new CreditorAccountRowVm(
                 r.SupplierAccountNum, r.Name, r.Balance is { } bal ? -bal : null,
-                r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
+                [.. r.Bindings.OrderBy(b => b.CreatedAt).Select(b => new CreditorBindingVm(
                     b.UserId,
-                    names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
-                    b.Source.ToString(),
-                    b.SupplierAccountNum is { } stored && stored != r.SupplierAccountNum ? stored : null)).ToList(),
+                    names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString()))],
                 r.IbanMasked,
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
@@ -221,8 +260,7 @@ internal sealed class FinanceController(
             .OrderBy(b => b.CreatedAt)
             .Select(b => new CreditorBindingVm(
                 b.UserId,
-                names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString(),
-                b.Source.ToString()))
+                names.TryGetValue(b.UserId, out var nm) ? nm : b.UserId.ToString()))
             .ToList();
 
         return View(new CreditorsPageVm(
@@ -262,10 +300,9 @@ internal sealed class FinanceController(
     public async Task<IActionResult> ReviewSepa(
         int[] selected, Dictionary<int, string> amounts, string maxPerTransfer)
     {
-        if (GetCurrentUserId() is not { } viewerUserId) return Challenge();
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", viewerUserId);
+            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
@@ -297,7 +334,7 @@ internal sealed class FinanceController(
     {
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", GetCurrentUserId());
+            logger.LogWarning("Rejected malformed SEPA payout selection for actor {ActorUserId}", CurrentUserId);
             return BadRequest(ModelState);
         }
         if (ParseSepaForm(selected, amounts, maxPerTransfer) is not (var picked, var cap))
@@ -364,9 +401,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
                 g.First().FileName,
                 g.First().GeneratedAt,
                 g.First().GeneratedByUserId,
-                g.OrderBy(r => r.SupplierAccountNum)
-                 .Select(r => new SepaTransferVm(r, Name(r.UserId)))
-                 .ToList(),
+                [.. g.OrderBy(r => r.SupplierAccountNum).Select(r => new SepaTransferVm(r, Name(r.UserId)))],
                 g.First().BatchLine))
             .OrderByDescending(f => f.GeneratedAt)
             .ToList();
@@ -382,10 +417,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid transferId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookTransfer(transferId, bankMovementId, days, actorUserId));
+        StartSepaBooking(await sepaRunner.TryBookTransferAsync(transferId, bankMovementId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -444,10 +478,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         [BindRequired] Guid fileId, [BindRequired] string bankMovementId,
         int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookFile(fileId, bankMovementId, days, actorUserId));
+        StartSepaBooking(await sepaRunner.TryBookFileAsync(fileId, bankMovementId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -458,10 +491,9 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> BookSepaFileMatches(
         [BindRequired] Guid fileId, int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     {
-        if (GetCurrentUserId() is not { } actorUserId) return Challenge();
         if (!ModelState.IsValid) return MalformedMutation();
 
-        StartSepaBooking(sepaRunner.TryBookFileMatches(fileId, days, actorUserId));
+        StartSepaBooking(await sepaRunner.TryBookFileMatchesAsync(fileId, days, CurrentUserId));
         return RedirectToAction(nameof(Sepa), new { days });
     }
 
@@ -474,7 +506,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     private BadRequestObjectResult MalformedMutation()
     {
         logger.LogWarning("Rejected malformed Finance {Action} form for actor {ActorUserId}",
-            ControllerContext.ActionDescriptor.ActionName, GetCurrentUserId());
+            ControllerContext.ActionDescriptor.ActionName, CurrentUserId);
         return BadRequest(ModelState);
     }
 
@@ -494,13 +526,12 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         var ordered = string.Equals(sortDir, "desc", StringComparison.Ordinal)
             ? rows.OrderByDescending(key)
             : rows.OrderBy(key);
-        return ordered.ThenBy(r => r.SupplierAccountNum).ToList();
+        return [.. ordered.ThenBy(r => r.SupplierAccountNum)];
     }
 
     [HttpGet("Creditors/{accountNum:int}")]
     public async Task<IActionResult> CreditorStatement(int accountNum)
     {
-        if (GetCurrentUserId() is null) return Challenge();
         var ledger = await finance.GetCreditorLedgerAsync(accountNum);
         if (ledger is null) return NotFound();
 
@@ -512,8 +543,10 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             .ThenBy(r => r.Line.Line)
             .ToList();
         var recon = await finance.GetExpenseReconAsync(null);
+        var (accounts, _, _) = await finance.ListCreditorAccountsAsync();
+        var members = accounts.Where(a => a.SupplierAccountNum == accountNum).SelectMany(a => a.Bindings).Select(b => b.UserId).ToHashSet();
         var reports = CreditorStatementVm.ReportsFor(
-            await expenseReports.GetReviewQueueAsync(), recon, accountNum);
+            await expenseReports.GetReviewQueueAsync(), recon, accountNum, members);
         var (transfers, _) = await finance.GetSepaTransfersAsync();
         var sepa = transfers
             .Where(t => t.SupplierAccountNum == accountNum)
@@ -539,7 +572,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             else
                 groups.Add([line]);
         }
-        return groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName))).ToList();
+        return [.. groups.Select(g => new CreditorStatementLineVm(g, StatementDescription(g, memberName)))];
     }
 
     private static bool IsPayment(CreditorLedgerLine line) =>
@@ -557,48 +590,31 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
         return group.Count > 1 ? $"{description} ({group.Count} purchases)" : description;
     }
 
-    [HttpPost("Creditors/Bind")]
+    [HttpPost("Creditors/Link")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> BindCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum, string? returnUrl)
+    public async Task<IActionResult> LinkCreditor([BindRequired] Guid userId, [BindRequired] int supplierAccountNum)
     {
         if (!ModelState.IsValid) return MalformedMutation();
         var result = await holdedConnector.SetCreditorContactAsync(userId, supplierAccountNum);
-        if (result.Succeeded)
-            SetSuccess($"Bound member to creditor account {supplierAccountNum}.");
+        if (result.ErrorMessage is { } error)
+            SetError(error);
         else
-            SetError(result.ErrorMessage ?? $"Could not bind account {supplierAccountNum}.");
-
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
+            SetSuccess($"Linked the member to Holded account {supplierAccountNum}.");
         return RedirectToAction(nameof(Creditors));
     }
 
-    /// <summary>Runs the nightly creditor link check now, off the request.</summary>
-    [HttpPost("Creditors/LinkCheck")]
-    [Authorize(Policy = FinancePolicies.Manage)]
+    [HttpPost("Creditors/Unlink")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
     [ValidateAntiForgeryToken]
-    public IActionResult RunCreditorLinkCheck()
-    {
-        if (GetCurrentUserId() is null) return Challenge();
-        cron.Run<CreditorLinkCheckJob>(CreditorLinkCheckJob.JobId, (job, ct) => job.ExecuteAsync(ct));
-        SetSuccess("Link check started. Reload in a minute to see what it flagged; updates and drift are in the audit log.");
-        return RedirectToAction(nameof(Creditors));
-    }
-
-    [HttpPost("Creditors/Unbind")]
-    [Authorize(Policy = FinancePolicies.Manage)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnbindCreditor([BindRequired] Guid userId, string? returnUrl)
+    public async Task<IActionResult> UnlinkCreditor([BindRequired] Guid userId)
     {
         if (!ModelState.IsValid) return MalformedMutation();
-        if (await holdedConnector.ClearCreditorContactAsync(userId))
-            SetSuccess("Cleared the member's creditor account binding.");
+        var result = await holdedConnector.ClearCreditorContactAsync(userId);
+        if (result.ErrorMessage is { } error)
+            SetError(error);
         else
-            SetError("That member has no creditor account binding to clear.");
-
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
+            SetSuccess("Unlinked the member from their Holded account.");
         return RedirectToAction(nameof(Creditors));
     }
 

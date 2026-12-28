@@ -63,11 +63,9 @@ public class BackfillsTests
         var rows = await Service.ApplyAsync(Key, _actorId);
 
         rows.Should().Be(2);
-        _backfills.LastActor.Should().Be(_actorId);
         await _audit.Received(1).LogAsync(
             DebugAuditActions.BackfillApplied, "DataMigration", Guid.Empty,
-            Arg.Is<string>(s => s.Contains(Key) && s.Contains("2 row(s)")),
-            _actorId);
+            Arg.Is<string>(s => s.Contains(Key) && s.Contains("2 row(s)")));
     }
 
     [HumansFact]
@@ -111,15 +109,6 @@ public class BackfillsTests
             .Which.Model.Should().BeAssignableTo<IReadOnlyList<BackfillReport>>().Which;
         reports.Select(report => report.Backfill.Key).Should().Equal("zz.alpha", "aa.fake", Key);
         reports.Should().ContainSingle(r => string.Equals(r.Backfill.Key, Key, StringComparison.Ordinal) && r.Status.Pending == 2);
-    }
-
-    [HumansFact]
-    public async Task Apply_NoActor_IsRefused()
-    {
-        (await Controller(actorId: null).Apply(Key)).Should().BeOfType<UnauthorizedResult>();
-
-        _backfills.ApplyCalls.Should().Be(0);
-        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -176,7 +165,7 @@ public class BackfillsTests
             .Single(e => string.Equals(e.RoutePattern.RawText, "/api/backfills", StringComparison.Ordinal));
     }
 
-    private BackfillsController Controller(Guid? actorId, IUserService? users = null)
+    private BackfillsController Controller(Guid? actorId)
     {
         var claims = actorId is { } id ? [new Claim(ClaimTypes.NameIdentifier, id.ToString())] : Array.Empty<Claim>();
         var http = new DefaultHttpContext
@@ -184,13 +173,10 @@ public class BackfillsTests
             User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test")),
             RequestServices = _services,
         };
-        if (users is null)
-        {
-            users = Substitute.For<IUserService>();
-            if (actorId is { } knownId)
-                users.GetUserInfoAsync(knownId, Arg.Any<CancellationToken>())
-                    .Returns(UserInfo.Create(new User { Id = knownId }, [], [], null));
-        }
+        var users = Substitute.For<IUserService>();
+        if (actorId is { } knownId)
+            users.GetUserInfoAsync(knownId, Arg.Any<CancellationToken>())
+                .Returns(UserInfo.Create(new User { Id = knownId }, [], [], null));
         return new BackfillsController(users, Service)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -203,7 +189,6 @@ public class BackfillsTests
     private sealed class FakeBackfills(List<string> pending) : ISectionBackfills
     {
         public int ApplyCalls { get; private set; }
-        public Guid? LastActor { get; private set; }
         public IReadOnlyList<Backfill> Additional { get; set; } = [];
 
         public IEnumerable<Backfill> Backfills() =>
@@ -211,10 +196,9 @@ public class BackfillsTests
             new(Key, "Fake", "Copy the fake rows", "Nothing",
                 (_, _) => Task.FromResult(new BackfillStatus(
                     ["Email"], [.. pending.Select(p => (IReadOnlyList<string>)[p])])),
-                (_, actor, _) =>
+                (_, _) =>
                 {
                     ApplyCalls++;
-                    LastActor = actor;
                     var written = pending.Count;
                     pending.Clear();
                     return Task.FromResult(written);

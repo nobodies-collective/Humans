@@ -22,12 +22,14 @@ public sealed class SectionServiceResolutionTests
     {
         await using var factory = new NoDatabaseFactory();
         var provider = factory.Services;
+        var registrations = factory.Registrations.Where(IsHumansService).ToList();
+        registrations.Should().NotBeEmpty("the host registers the sections' services; none found means nothing is resolved");
         var current = "(none)";
         var failures = new List<string>();
         var worker = new Thread(() =>
         {
             using var scope = provider.CreateScope();
-            foreach (var d in factory.Registrations.Where(IsHumansService))
+            foreach (var d in registrations)
             {
                 current = Describe(d);
                 try
@@ -88,7 +90,7 @@ public sealed class NoDatabaseFactory : WebApplicationFactory<Program>
             services.RemoveAll<IHostedService>();
             // Key storage is the system DbContext; antiforgery and auth cookies need a provider that works without it.
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
-            Registrations = services.ToList();
+            Registrations = [.. services];
         });
     }
 }

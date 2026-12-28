@@ -11,18 +11,17 @@ This is not a correctness review. It checks whether the change added durable sur
 ## Inputs
 
 `$ARGUMENTS` can be:
-- `PR <number>` - review an existing PR on `peterdrier/Humans`
+- `PR <number>` - review an existing PR
 - Empty - review the current branch against `origin/main`
 
 ## Steps
 
 1. Read:
-   - `CLAUDE.md` reuse-first section
+   - `AGENTS.md`, *Taste*
    - `memory/process/reuse-first-change-discipline.md`
-   - `memory/architecture/interface-method-additions-are-debt.md`
    - `docs/architecture/reuse-review-rules.md`
 2. Fetch the diff:
-   - PR: `gh pr diff <number> --repo peterdrier/Humans`
+   - PR: `gh pr diff <number>`
    - Local: `git diff --find-renames origin/main...HEAD`
 3. Build a surface inventory:
    - new files

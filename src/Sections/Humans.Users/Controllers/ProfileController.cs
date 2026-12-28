@@ -31,6 +31,7 @@ internal sealed class ProfileController(
     IStringLocalizer<UsersResource> localizer,
     IStringLocalizer<SharedResource> sharedLocalizer,
     IConsentService consentService,
+    LegalNameService legalNames,
     MedicalConditionsService medicalConditions) : HumansControllerBase(userService)
 {
     private readonly IUserManagement _userService = userService;
@@ -62,12 +63,10 @@ internal sealed class ProfileController(
         if (info is null)
             return null;
 
-        var profile = info.Profile;
         var pendingConsentCount = (await consentService.GetConsentProgressAsync(info.Id)).PendingCount;
 
         var viewModel = new ProfileViewModel
         {
-            Id = profile?.Id ?? Guid.Empty,
             UserId = info.Id,
             HasPendingConsents = pendingConsentCount > 0,
             PendingConsentCount = pendingConsentCount,
@@ -89,6 +88,7 @@ internal sealed class ProfileController(
         if (info is null) return NotFound();
 
         var viewModel = ProfileEditViewModelBuilder.Build(info, preview);
+        viewModel.LegalNameLocked = await legalNames.IsLockedAsync(info);
 
         ViewData["GoogleMapsApiKey"] = configuration.GetOptionalSetting(configRegistry, "GoogleMaps:ApiKey", "Google Maps", isSensitive: true, importance: ConfigurationImportance.Recommended);
         return View(viewModel);
@@ -106,6 +106,7 @@ internal sealed class ProfileController(
         model.HasCustomProfilePicture = user.Profile?.HasCustomPicture == true;
         model.ContactFields = ProfileEditViewModelBuilder.BuildLegacyContactFields(user.Profile);
         model.IsInitialSetup = user.NeedsProfileSetup;
+        model.LegalNameLocked = await legalNames.IsLockedAsync(user);
 
         if (!ModelState.IsValid)
         {
@@ -190,6 +191,14 @@ internal sealed class ProfileController(
             ? sharedLocalizer[errorKey, localizer[labelKey].Value].Value
             : errorKey is not null ? localizer[errorKey].Value : sharedLocalizer["Common_Error"].Value;
         ModelState.AddModelError(field, message);
+        if (string.Equals(errorKey, ProfileEditorService.LegalNameLockedErrorKey, StringComparison.Ordinal)
+            && await GetCurrentUserInfoAsync() is { } person)
+        {
+            // Locked while the form was open: show the real name, or the form could never be saved.
+            model.LegalNameLocked = true;
+            model.FirstName = person.FirstName ?? string.Empty;
+            model.LastName = person.LastName ?? string.Empty;
+        }
         model.ShowPrivateFirst = string.IsNullOrEmpty(model.FirstName)
             && string.IsNullOrEmpty(model.LastName)
             && string.IsNullOrEmpty(model.EmergencyContactName);
@@ -199,7 +208,7 @@ internal sealed class ProfileController(
 
     private static IReadOnlyList<ContactFieldEditDto> BuildContactFields(ProfileViewModel model)
     {
-        return model.EditableContactFields
+        return [.. model.EditableContactFields
             .Where(cf => !string.IsNullOrWhiteSpace(cf.Value))
             .Select((cf, index) => new ContactFieldEditDto(
                 cf.Id,
@@ -208,8 +217,7 @@ internal sealed class ProfileController(
                 cf.Value,
                 cf.Visibility,
                 index
-            ))
-            .ToList();
+            ))];
     }
 
     private async Task<(byte[]? Data, string? ContentType, string? FileName)> ReadProfilePictureUploadAsync(ProfileViewModel model)
@@ -221,18 +229,56 @@ internal sealed class ProfileController(
         return (uploadStream.ToArray(), upload.ContentType, upload.FileName);
     }
 
+    [HttpGet("Me/LegalName")]
+    [AllowBeforeActiveMembership]
+    public async Task<IActionResult> LegalName()
+    {
+        var info = await GetCurrentUserInfoAsync();
+        if (info is null)
+            return NotFound();
+        if (!await legalNames.IsLockedAsync(info))
+            return RedirectToAction(nameof(Edit));
+
+        var pending = await legalNames.GetRequestAsync(info.Id);
+        return View(new LegalNameChangeViewModel
+        {
+            CurrentName = info.FullName,
+            RequestedName = pending is null ? null : $"{pending.FirstName} {pending.LastName}",
+        });
+    }
+
+    [HttpPost("Me/LegalName")]
+    [ValidateAntiForgeryToken]
+    [AllowBeforeActiveMembership]
+    public async Task<IActionResult> LegalName(
+        [Bind(nameof(LegalNameChangeViewModel.FirstName), nameof(LegalNameChangeViewModel.LastName))] LegalNameChangeViewModel model)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await legalNames.RequestChangeAsync(model.FirstName, model.LastName);
+            if (result.Succeeded)
+                return RedirectToAction(nameof(LegalName));
+            if (result.ErrorKey is null)
+                return RedirectToAction(nameof(Edit));
+            ModelState.AddModelError(result.ErrorField!, sharedLocalizer[result.ErrorKey].Value);
+        }
+
+        var info = await GetCurrentUserInfoAsync();
+        if (info is null)
+            return NotFound();
+        model.CurrentName = info.FullName;
+        return View(model);
+    }
+
     // GDPR Art. 9 data: owner-only here; anyone else goes through ProfileViewController.RevealMedical.
     [HttpGet("Me/Medical")]
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Medical()
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         return View(new MedicalViewModel
         {
-            MedicalConditions = await medicalConditions.GetOwnAsync(userId),
-            UserId = userId,
+            MedicalConditions = await medicalConditions.GetOwnAsync(CurrentUserId),
+            UserId = CurrentUserId,
         });
     }
 
@@ -241,17 +287,14 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> Medical([Bind(nameof(MedicalViewModel.MedicalConditions))] MedicalViewModel model)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         try
         {
             // From the principal, so the reveal list on a re-rendered form is always the member's own.
-            model.UserId = userId;
+            model.UserId = CurrentUserId;
             if (!ModelState.IsValid)
                 return View(model);
 
-            await _userService.SaveMedicalConditionsAsync(userId,
+            await _userService.SaveMedicalConditionsAsync(CurrentUserId,
                 string.IsNullOrWhiteSpace(model.MedicalConditions) ? null : model.MedicalConditions.Trim());
             SetSuccess(localizer["Users_Medical_Saved"].Value);
             return RedirectToAction(nameof(Index));
@@ -270,16 +313,13 @@ internal sealed class ProfileController(
     [AllowBeforeActiveMembership]
     public async Task<IActionResult> SetHighContrast(string? value, string? returnUrl)
     {
-        if (GetCurrentUserId() is not { } userId)
-            return NotFound();
-
         bool? highContrast = value switch
         {
             "on" => true,
             "off" => false,
             _ => null,
         };
-        await _userService.SetHighContrastAsync(userId, highContrast);
+        await _userService.SetHighContrastAsync(CurrentUserId, highContrast);
 
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Me));
     }

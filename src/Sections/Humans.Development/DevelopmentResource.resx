@@ -274,6 +274,57 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Shared human-composed-email component: optional subject field, an EasyMDE Markdown body (&lt;code&gt;{0}&lt;/code&gt;), a read-only "To:" line (warning + confirm-on-submit at or above &lt;code&gt;{1}&lt;/code&gt;, default 25), a "Preview" button showing the exact branded, sanitized send via &lt;code&gt;{2}&lt;/code&gt; (no outbox row is created), and a "Send to me" button that queues that send to the signed-in human via &lt;code&gt;{3}&lt;/code&gt;. Every compose form — profile message, camp contact, rota messages, survey invitation, feedback reply, issue comment, campaign — renders through this one component.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>The centred title of a landing page (home, about, welcome), in place of &lt;code&gt;{0}&lt;/code&gt;. Its &lt;code&gt;{1}&lt;/code&gt; is the page's single &lt;code&gt;{2}&lt;/code&gt;, sized by the component. Every other child (a mark, the lead, a button) renders where it is written.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>the page's single &lt;code&gt;{0}&lt;/code&gt;, rendered where it is written</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: Font Awesome classes for an icon before the title, sized with it (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; attributes for a message page: a big Font Awesome icon (&lt;code&gt;{1}&lt;/code&gt;) or a short code (&lt;code&gt;{2}&lt;/code&gt;) above the title, which steps down under it</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; or &lt;code&gt;{3}&lt;/code&gt;: colours the icon or code, or the title when there is neither</value>
+  </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Changes one record of a list, or adds one. The page writes the fields; the dialog brings the frame: a quiet destructive action at the left, Cancel, and one main button at the right. Its address (&lt;code&gt;{0}&lt;/code&gt;) opens it, so a table row takes &lt;code&gt;{1}&lt;/code&gt;. For desktop-only (admin) pages: how it works on a phone is not decided.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>the dialog's address, and the record or the task as plain text</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>what stands under the title, typically the person, and the state as a &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>one step, written by the page; a second form is a second step. With no form, the content is read-only</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>the form's buttons: the page writes the main one, and &lt;code&gt;{0}&lt;/code&gt; is the quiet text that opens the second form</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Opened by a link, with a destructive second step</value>
+  </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Edits when something is open: its state, the page's own date fields, then the override. The form and its save button stay the page's.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>what opens, its state now, and the badge text of an enum with no shared name</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>the posted field and its value; empty means the dates decide</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Open, following its dates</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Message page with a code, a tone, text and a button</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Title with an icon, a lead and a button</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>The page title band: exactly one &lt;code&gt;{0}&lt;/code&gt;, an optional badge beside it (outside the heading), an optional muted subtitle, and a right-aligned actions area. Every page title goes through it. Plain subtitle: the &lt;code&gt;{1}&lt;/code&gt; attribute. A subtitle with markup (links, sanitized markdown): a nested &lt;code&gt;{2}&lt;/code&gt;. A title with an icon, link or &lt;code&gt;{3}&lt;/code&gt; suffix: a nested &lt;code&gt;{4}&lt;/code&gt;. An enum status: a &lt;code&gt;{5}&lt;/code&gt; inside &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; renders the admin-shell &lt;code&gt;{8}&lt;/code&gt; band. Every other child is an action.</value>
   </data>
@@ -366,6 +417,9 @@ Line two (pre-wrap keeps this break)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — required when multiple instances render on the same page</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — visible label above the box, also read out by screen readers</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — input placeholder (default "Search by name…")</value>
@@ -460,6 +514,14 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (de-emphasised tail of the value), Subline, Severity (colours the subline), Extra (markup under the subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>A grid of permission checkboxes: one row per noun, columns View, Manage and Admin, a checkbox only where the key is declared. A noun with one key shows that permission's own text; a noun with several shows its name over a line per key. Ticking Manage ticks View; unticking View unticks Manage. Every checkbox posts under the model's field name with its key as the value.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (the posted field), IdPrefix (keeps ids unique), Rows (from &lt;code&gt;{1}&lt;/code&gt;), the three column headings</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Manage</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>What holding it lets a person do.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — required; must match a registered policy name from &lt;code&gt;{1}&lt;/code&gt;</value>
   </data>
@@ -853,6 +915,9 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>A log oldest first: what just happened is at the bottom.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>October is left out: nobody can tell an empty month from a missing one.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Teams coloured like states: amber now means both a team and needs attention.</value>
   </data>
@@ -1194,6 +1259,12 @@ Line two (pre-wrap keeps this break)</value>
   </data>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Four sizes hidden in a select: one more click, and the choices cannot be seen at once.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>An outside system's id says nothing. The name says which account it is.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>A bare number sends the reader off to look it up.</value>
   </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>An enum name and a resource key on screen: words for the code, not for the reader.</value>
@@ -1564,6 +1635,9 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Disabled checked</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Radio buttons</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Selected radio</value>
   </data>
@@ -1813,17 +1887,26 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Heading {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Large ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Regular ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Small ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Caption ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>No accounts yet. Use a persona button on the sign-in page to create one.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Italic</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Align left</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Align centre</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Bold text.</value>
@@ -1965,5 +2048,11 @@ Line two (pre-wrap keeps this break)</value>
   </data>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>the cards appear only below 768px wide; narrow the window on the phone-cards demo in /Development/Components.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>The display serif's old-style figures: 110 reads as "IIo".</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>a floating control covers the page around it, not a half-width example.</value>
   </data>
 </root>

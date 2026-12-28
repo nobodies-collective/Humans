@@ -6,9 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Nobodies Collective — gate admissions terminal" />
     <title>@ViewData["Title"] · Gate</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/5.3.9/css/bootstrap.min.css">
-    <link rel="stylesheet" href="~/lib/font-awesome/6.7.2/css/all.min.css">
-    <link rel="stylesheet" href="~/lib/google-fonts/2026-12-11/humans.css">
+    <script type="importmap" asp-importmap="Humans.Base.Helpers.FrontEndLibraries.ImportMap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/lib/font-awesome/css/all.min.css">
+    <link rel="stylesheet" href="~/lib/google-fonts/humans.css">
     <link rel="icon" href="~/favicon.ico" sizes="any">
     <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
@@ -20,7 +21,7 @@
         @RenderBody()
     </main>
 
-    <script src="~/lib/bootstrap/5.3.9/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

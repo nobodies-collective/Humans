@@ -50,6 +50,8 @@ Inspect the download and deletion controls at `/Consent/MyData`. For an existing
 
 Use the authorized culture fixtures or the approved language selector for en, es, de, it, fr, ca and nl. Check profile, consent and team labels, including accessible text. Record missing translations and raw keys. Restore preferences only within the agreed action scope.
 
+While signed in, the stored language wins over `Accept-Language` and a hand-set culture cookie, so every culture looks English. Scrape the page's `__RequestVerificationToken`, `POST /Language/SetLanguage` with it and the culture code, then load the page again with the same cookies. Don't follow the redirect (`curl -L` gives a harmless 405).
+
 ## Report
 
 For each case record PASS, FAIL or SKIP, the approved environment, role, expected result and observed route and state. Explain skips and exclude them from passes. Use redacted evidence only.

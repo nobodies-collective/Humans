@@ -62,8 +62,8 @@
   <data name="Users_Profile_LegalName" xml:space="preserve">
     <value>Nom legal</value>
   </data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>només visible per a tu i la junta</value>
+  <data name="Users_Profile_NotShownPublicly" xml:space="preserve">
+    <value>No es mostra públicament.</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telèfon</value>
@@ -105,10 +105,10 @@
     <value>Idiomes parlats</value>
   </data>
   <data name="Users_Profile_EnterEmail" xml:space="preserve">
-    <value>Si us plau, introdueix una adreça de correu electrònic.</value>
+    <value>Introdueix una adreça de correu electrònic.</value>
   </data>
   <data name="Users_Profile_VerificationSent" xml:space="preserve">
-    <value>Correu de verificació enviat a {0}. Si us plau, revisa la teva safata d'entrada.</value>
+    <value>Correu de verificació enviat a {0}. Revisa la teva safata d'entrada.</value>
     <comment>{0} = email address</comment>
   </data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve">
@@ -161,7 +161,7 @@
     <value>No tinc experiència prèvia en burns</value>
   </data>
   <data name="Users_Profile_BurnerCVRequired" xml:space="preserve">
-    <value>Si us plau, afegeix almenys una entrada de Burner CV o marca la casella de 'sense experiència prèvia en burns'.</value>
+    <value>Afegeix almenys una entrada de Burner CV o marca la casella de 'sense experiència prèvia en burns'.</value>
   </data>
   <data name="Users_Profile_LegalFirstNames" xml:space="preserve">
     <value>Nom(s) legal(s)</value>
@@ -205,10 +205,10 @@
     <value>El teu burner name sembla coincidir amb el teu nom legal. Considera fer servir un nom diferent per protegir la teva privacitat — aquest nom és visible per a tots els humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Hi ha 1 human més amb el nom '{1}' — assegura't que puguem distingir quin ets tu!</value>
+    <value>Hi ha 1 human més amb el nom '{1}' — assegura't que puguem distingir quin ets tu.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Hi ha {0} humans més amb el nom '{1}' — assegura't que puguem distingir quin ets tu!</value>
+    <value>Hi ha {0} humans més amb el nom '{1}' — assegura't que puguem distingir quin ets tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Necessari per a documents oficials i signatures.</value>
@@ -388,7 +388,7 @@
     <value>Coordinadors + Junta</value>
   </data>
   <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve">
-    <value>Només junta</value>
+    <value>Junta + administradors</value>
   </data>
   <data name="Users_Emails_ConfirmRemove" xml:space="preserve">
     <value>Segur que vols eliminar aquest correu?</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>Gestionant correus de {0}</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Aquest compte encara no té cap adreça de correu. El titular o un administrador n'hi pot afegir una.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>Correu</value>
@@ -590,9 +593,6 @@
   <data name="Users_AdminHuman_UserId" xml:space="preserve">
     <value>ID d'usuari</value>
   </data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve">
-    <value>Notes de la junta</value>
-  </data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve">
     <value>Aquest membre pot sol·licitar veure aquestes notes segons el RGPD.</value>
   </data>
@@ -639,7 +639,7 @@
   <data name="Enum_ContactFieldType_Telegram" xml:space="preserve"><value>Telegram</value></data>
   <data name="Enum_ContactFieldType_WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
   <data name="Enum_ContactFieldVisibility_AllActiveProfiles" xml:space="preserve"><value>Tots els humans actius</value></data>
-  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Només la junta</value></data>
+  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>La junta i els administradors</value></data>
   <data name="Enum_ContactFieldVisibility_CoordinatorsAndBoard" xml:space="preserve"><value>Coordinadors + Junta</value></data>
   <data name="Enum_ContactFieldVisibility_MyTeams" xml:space="preserve"><value>Els meus equips (+ coordinadors i junta)</value></data>
   <data name="Enum_LanguageProficiency_Basic" xml:space="preserve"><value>Bàsic</value></data>
@@ -654,7 +654,7 @@
 &lt;p&gt;Hola {0},&lt;/p&gt;
 &lt;p&gt;El teu accés ha estat suspès temporalment.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Motiu:&lt;/strong&gt; {1}&lt;/p&gt;
-&lt;p&gt;Per restaurar el teu accés, si us plau fes l’acció requerida:&lt;/p&gt;
+&lt;p&gt;Per restaurar el teu accés, fes l’acció requerida:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisa els requisits de consentiment pendents&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetes que coincideixin amb el treball que t'agrada. Els torns coincidents es ressaltaran amb una estrella.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminacions de comptes pendents</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>administradors</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Vols afegir {0} al teu compte?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirma aquesta adreça</value></data>
@@ -898,4 +896,21 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Equip d’exemple</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Canvia el nom</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Actualment tenim el teu nom legal com a</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Els canvis necessiten aprovació.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Pendent d'aprovació: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Envia la sol·licitud</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Canviar el teu nom legal necessita aprovació.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>El teu nom legal ha canviat</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Hem aprovat el canvi que vas demanar.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>S'ha rebutjat el canvi del teu nom legal</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>El teu nom legal continua com estava.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Has de corregir el teu nom legal</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>El teu nom legal no sembla correcte. Escriu el teu nom tal com apareix al teu document d'identitat.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Has de corregir el teu nom legal&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;El teu nom legal no sembla correcte. Escriu el teu nom tal com apareix al teu document d'identitat.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Canvia el nom&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;L'equip de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

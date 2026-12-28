@@ -55,12 +55,12 @@ public class HasTicketAudienceTests
     }
 
     private static IReadOnlyList<TicketOrderInfo> OrdersForTicketHolders(IEnumerable<Guid> userIds) =>
-        userIds.Select(userId => new TicketOrderInfo(
+        [.. userIds.Select(userId => new TicketOrderInfo(
             Id: Guid.NewGuid(),
             BuyerEmail: null,
             TotalAmount: 0m,
             PaymentStatus: TicketPaymentStatus.Paid,
-            VendorEventId: "ev_test",
+            EventSettingsId: null,
             PurchasedAt: Instant.FromUtc(2026, 1, 1, 0, 0),
             MatchedUserId: null,
             IsCurrentEvent: true,
@@ -70,5 +70,5 @@ public class HasTicketAudienceTests
                 AttendeeEmail: null,
                 TicketTypeName: null,
                 Status: TicketAttendeeStatus.Valid,
-                MatchedUserId: userId)])).ToList();
+                MatchedUserId: userId)]))];
 }

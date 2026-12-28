@@ -79,7 +79,7 @@ public class SepaPaymentFileBuilderTests
         var request = Request(Ana()) with
         {
             CreatedAt = Instant.FromUtc(2026, 8, 24, 22, 30),
-            CreationTimeZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"]
+            CreationTimeZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"],
         };
 
         var creationTime = Parse(SepaPaymentFileBuilder.Build(request))
@@ -236,7 +236,7 @@ public class SepaPaymentFileBuilderTests
     {
         var act = () => SepaPaymentFileBuilder.Build(Request(Ana(), Bo(50.01m)));
 
-        act.Should().Throw<SepaPaymentFileException>().WithMessage("*50.00 EUR per-transfer cap*");
+        act.Should().Throw<SepaPaymentFileException>().WithMessage("*50.00 per-transfer cap*");
     }
 
     [HumansFact]

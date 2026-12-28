@@ -49,32 +49,11 @@
   <data name="Notifications_Popup_Title" xml:space="preserve">
     <value>Notifiche</value>
   </data>
-  <data name="Notifications_Popup_NeedAction" xml:space="preserve">
-    <value>richiedono azione</value>
-  </data>
   <data name="Notifications_Popup_Close" xml:space="preserve">
     <value>Chiudi notifiche</value>
   </data>
-  <data name="Notifications_Popup_CaughtUp" xml:space="preserve">
-    <value>Sei in pari.</value>
-  </data>
   <data name="Notifications_Popup_NoUnread" xml:space="preserve">
     <value>Nessuna notifica non letta.</value>
-  </data>
-  <data name="Notifications_Section_NeedsAttention" xml:space="preserve">
-    <value>Richiede la tua attenzione</value>
-  </data>
-  <data name="Notifications_Section_Recent" xml:space="preserve">
-    <value>Recenti</value>
-  </data>
-  <data name="Notifications_Section_Informational" xml:space="preserve">
-    <value>Informativi</value>
-  </data>
-  <data name="Notifications_Section_Resolved" xml:space="preserve">
-    <value>Risolte</value>
-  </data>
-  <data name="Notifications_Section_WorkQueues" xml:space="preserve">
-    <value>Code di lavoro</value>
   </data>
   <data name="Notifications_MarkAllRead" xml:space="preserve">
     <value>Segna tutto come letto</value>
@@ -91,29 +70,11 @@
   <data name="Notifications_Filter_All" xml:space="preserve">
     <value>Tutte</value>
   </data>
-  <data name="Notifications_Filter_NeedsAction" xml:space="preserve">
-    <value>Azione necessaria</value>
-  </data>
-  <data name="Notifications_Filter_Shifts" xml:space="preserve">
-    <value>Turni</value>
-  </data>
-  <data name="Notifications_Filter_Approvals" xml:space="preserve">
-    <value>Approvazioni</value>
-  </data>
-  <data name="Notifications_Filter_Resolved" xml:space="preserve">
-    <value>Risolte</value>
-  </data>
   <data name="Notifications_Tab_Unread" xml:space="preserve">
     <value>Non lette</value>
   </data>
-  <data name="Notifications_Tab_All" xml:space="preserve">
-    <value>Tutte</value>
-  </data>
   <data name="Notifications_Inbox_Title" xml:space="preserve">
     <value>Notifiche</value>
-  </data>
-  <data name="Notifications_HandledBy" xml:space="preserve">
-    <value>Gestito da {0}, {1}</value>
   </data>
   <data name="Notifications_DefaultActionLabel" xml:space="preserve">
     <value>Vedi →</value>
@@ -130,31 +91,9 @@
   <data name="Notifications_TimeAgo_Days" xml:space="preserve">
     <value>{0}g fa</value>
   </data>
-  <data name="Notifications_Bulk_Selected" xml:space="preserve">
-    <value>{0} selezionati</value>
-  </data>
-  <data name="Notifications_SelectNotification" xml:space="preserve"><value>Seleziona notifica</value></data>
-  <data name="Notifications_Bulk_Resolve" xml:space="preserve">
-    <value>Risolvi selezionati</value>
-  </data>
-  <data name="Notifications_Bulk_Dismiss" xml:space="preserve">
-    <value>Ignora selezionati</value>
-  </data>
   <data name="Notifications_Popup_LoadError" xml:space="preserve"><value>Impossibile caricare le notifiche. Riprova.</value></data>
   <data name="Notifications_SentTo" xml:space="preserve">
     <value>Per {0}</value>
-  </data>
-  <data name="Notifications_Audience_Admin" xml:space="preserve">
-    <value>amministratori</value>
-  </data>
-  <data name="Notifications_Audience_Board" xml:space="preserve">
-    <value>il Consiglio</value>
-  </data>
-  <data name="Notifications_Audience_ConsentAdmin" xml:space="preserve">
-    <value>amministratori del consenso</value>
-  </data>
-  <data name="Notifications_Audience_ShiftsAdmin" xml:space="preserve">
-    <value>amministratori dei turni</value>
   </data>
   <data name="Notifications_MyWork" xml:space="preserve"><value>Le mie attività</value></data>
   <data name="Notifications_History" xml:space="preserve"><value>Cronologia</value></data>

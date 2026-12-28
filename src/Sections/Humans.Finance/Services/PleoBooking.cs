@@ -17,7 +17,7 @@ namespace Humans.Finance.Services;
 internal sealed record PleoSnapshot(
     IReadOnlyList<PleoEntryInfo> Entries,
     IReadOnlyList<HoldedLedgerLineInfo> PleoLines,
-    IReadOnlySet<int> SabadellEntries,
+    IReadOnlySet<string> SabadellEntries,
     IReadOnlyList<HoldedChartAccountInfo> Chart,
     IReadOnlyList<HoldedPurchaseDocInfo> Purchases,
     IReadOnlyList<HoldedLedgerLineInfo> ExpenseLines,
@@ -68,7 +68,7 @@ internal sealed partial class PleoBooking(
     /// <summary><see cref="IHoldedWrite.PayPurchaseDocumentAsync"/>'s ref for a payment Holded took without an id.</summary>
     private const string UnconfirmedRef = "unconfirmed:";
 
-    private const string AuditSubjectType = "PleoEntry";
+    internal const string AuditSubjectType = "PleoEntry";
     private const string JobName = "pleo-booking";
 
     private DateTimeZone OrgZone => orgTimeZone.Zone;
@@ -91,7 +91,7 @@ internal sealed partial class PleoBooking(
 
     /// <summary>Wallet-moving spend: everything settled but loads and out-of-pocket (which never touched the wallet
     /// and goes through expense claims).</summary>
-    internal static bool IsSpend(PleoEntryInfo e) =>
+    private static bool IsSpend(PleoEntryInfo e) =>
         IsCompleted(e) && e.Family is not ("WALLET" or "OUT_OF_POCKET");
 
     internal static bool IsTopUp(PleoEntryInfo e) =>
@@ -114,7 +114,7 @@ internal sealed partial class PleoBooking(
 
     private static LocalDate OrgDate(Instant i, DateTimeZone zone) => i.InZone(zone).Date;
 
-    // ── What is written to Holded: plain, Spanish / English ─────────────────────────────────────────────────
+    // What is written to Holded: plain, Spanish / English.
 
     private static string Merchant(PleoEntryInfo e) => string.IsNullOrWhiteSpace(e.MerchantName) ? "—" : e.MerchantName.Trim();
 
@@ -123,11 +123,11 @@ internal sealed partial class PleoBooking(
         : string.Equals(e.Family, "PLEO_INVOICE", StringComparison.Ordinal) ? "Suscripción Pleo / Pleo subscription"
         : Merchant(e);
 
-    internal static string DocDescription(PleoEntryInfo e) =>
+    private static string DocDescription(PleoEntryInfo e) =>
         e.AmountEur > 0m ? $"Pleo {e.Id}: devolución con tarjeta Pleo / Pleo card refund, {Merchant(e)}"
         : $"Pleo {e.Id}: pago con tarjeta Pleo / Pleo card payment, {Merchant(e)}";
 
-    internal static string? DocNotes(PleoEntryInfo e)
+    private static string? DocNotes(PleoEntryInfo e)
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(e.Note)) parts.Add($"Nota / note: {e.Note.Trim()}");
@@ -142,8 +142,6 @@ internal sealed partial class PleoBooking(
         _ when contentType.StartsWith("image/", StringComparison.Ordinal) => "." + contentType["image/".Length..],
         _ => ".bin",
     };
-
-    // ── Classification ─────────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Classifies the Pleo mirror against Holded. A spend entry is in Holded when a purchase is numbered
@@ -166,7 +164,7 @@ internal sealed partial class PleoBooking(
             return new PleoPurchaseRef(d.Id, d.DocNumber, d.IsApproved, d.PaymentsPending, d.HoldedUrl);
         }, StringComparer.Ordinal);
         var duplicates = docGroups.Where(g => g.Value.Count > 1)
-            .Select(g => new PleoDuplicate(g.Key, g.Value.Select(d => d.HoldedUrl).ToList()))
+            .Select(g => new PleoDuplicate(g.Key, [.. g.Value.Select(d => d.HoldedUrl)]))
             .ToList();
 
         var namedOnPleo = new HashSet<string>(StringComparer.Ordinal);
@@ -175,7 +173,7 @@ internal sealed partial class PleoBooking(
         foreach (var l in s.PleoLines)
         {
             if (PleoIdOf(l.Description) is { } id) namedOnPleo.Add(id);
-            else if (l.Debit > 0m && s.SabadellEntries.Contains(l.EntryNumber)) topUpLines.Add(l);
+            else if (l.Debit > 0m && s.SabadellEntries.Contains(l.EntryKey())) topUpLines.Add(l);
             else unattributed.Add(l);
         }
 
@@ -215,8 +213,7 @@ internal sealed partial class PleoBooking(
         var uploaded = s.Uploads.GroupBy(u => u.PleoEntryId, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(u => u.ReceiptId).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         var waiting = spend.Where(r => r.Purchase is not null)
-            .Select(r => new PleoReceiptsWaiting(r, (r.Entry.ReceiptIds ?? [])
-                .Where(id => !uploaded.TryGetValue(r.Entry.Id, out var done) || !done.Contains(id)).ToList()))
+            .Select(r => new PleoReceiptsWaiting(r, [.. (r.Entry.ReceiptIds ?? []).Where(id => !uploaded.TryGetValue(r.Entry.Id, out var done) || !done.Contains(id))]))
             .Where(w => w.ReceiptIds.Count > 0)
             .ToList();
 
@@ -342,8 +339,6 @@ internal sealed partial class PleoBooking(
         return list;
     }
 
-    // ── Reads ──────────────────────────────────────────────────────────────────────────────────────────────
-
     public async Task<PleoReconcileVm> GetReconcileAsync(CancellationToken ct = default)
     {
         var snapshot = await LoadAsync(ct);
@@ -374,15 +369,21 @@ internal sealed partial class PleoBooking(
     /// <summary>Blank clears a value, which switches Pleo booking off. Audited.</summary>
     public async Task SaveSettingsAsync(string? contactId, string? treasuryId, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
         var settings = await repo.GetSettingsAsync(ct);
         settings.PleoHoldedContactId = Clean(contactId);
         settings.PleoHoldedTreasuryId = Clean(treasuryId);
+        var contact = (await holded.GetContactsAsync(ct)).Contacts
+            .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))?.Name;
+        var treasury = (await holded.GetTreasuryAccountsAsync(ct))?
+            .FirstOrDefault(t => string.Equals(t.Id, settings.PleoHoldedTreasuryId, StringComparison.Ordinal))?.Name;
+        // The names are read first: nothing that can fail stands between the save and its audit entry.
         await repo.SaveSettingsAsync(settings, ct);
         await audit.LogAsync(FinanceAuditActions.FinancePleoSettingsUpdated, "FinanceSettings", Guid.Empty,
-            $"Pleo booking: Holded contact {settings.PleoHoldedContactId ?? "unset"}, treasury {settings.PleoHoldedTreasuryId ?? "unset"}",
-            actorUserId);
+            $"Pleo booking: Holded contact {Named(settings.PleoHoldedContactId, contact)}, treasury {Named(settings.PleoHoldedTreasuryId, treasury)}");
+
+        static string Named(string? id, string? name) => id is null ? "unset" : name is null ? id : $"{name} [{id}]";
     }
 
     private string? NotConfigured(FinanceSettings settings)
@@ -399,7 +400,7 @@ internal sealed partial class PleoBooking(
         var today = OrgDate(clock.GetCurrentInstant(), OrgZone);
         var entries = await pleo.GetSettledEntriesAsync(Inception, today, ct);
         var pleoLines = await holded.GetLedgerLinesAsync(PleoTreasury, ct);
-        var sabadell = (await holded.GetLedgerLinesAsync(SabadellTreasury, ct)).Select(l => l.EntryNumber).ToHashSet();
+        var sabadell = (await holded.GetLedgerLinesAsync(SabadellTreasury, ct)).Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
         var chart = await holded.GetChartAsync(ct);
         var purchases = (await holded.GetPurchaseDocumentsAsync(ct)).Docs
             .Where(d => d.DocNumber.StartsWith(NumberPrefix, StringComparison.Ordinal))
@@ -411,11 +412,9 @@ internal sealed partial class PleoBooking(
             await repo.GetPleoBookingClaimsAsync(ct), await repo.GetPleoReceiptUploadsAsync(ct));
     }
 
-    // ── Runs ───────────────────────────────────────────────────────────────────────────────────────────────
-
     /// <summary>Refused, nothing posted, while another run of any kind holds the gate, the settings are missing, or
     /// a Holded sync is running.</summary>
-    internal async Task<PleoBookingRunVm> RunAsync(PleoRunKind kind, int? limit, Guid? actorUserId, CancellationToken ct)
+    internal async Task<PleoBookingRunVm> RunAsync(PleoRunKind kind, int? limit, CancellationToken ct)
     {
         var started = clock.GetCurrentInstant();
         if (!await Gate.WaitAsync(0, ct))
@@ -429,22 +428,22 @@ internal sealed partial class PleoBooking(
 
             void Progress(int? total = null)
             {
-                run = run with { Total = total ?? run.Total, Lines = lines.ToList() };
+                run = run with { Total = total ?? run.Total, Lines = [.. lines] };
                 state.Publish(run);
             }
 
-            var refused = await RunUnderGateAsync(kind, limit, actorUserId, lines, Progress, ct);
-            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = lines.ToList(), Refused = refused };
+            var refused = await RunUnderGateAsync(kind, limit, lines, Progress, ct);
+            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = [.. lines], Refused = refused };
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
             logger.LogError(ex, "Pleo {Kind} run could not read Holded", kind);
-            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = lines.ToList(), Refused = "Holded could not be read: " + ex.Message };
+            run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = [.. lines], Refused = "Holded could not be read: " + ex.Message };
         }
         finally
         {
             if (run.IsRunning)
-                run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = lines.ToList(), Refused = "Stopped unexpectedly; see the log." };
+                run = run with { FinishedAt = clock.GetCurrentInstant(), Lines = [.. lines], Refused = "Stopped unexpectedly; see the log." };
             state.Publish(run);
             Gate.Release();
         }
@@ -452,7 +451,7 @@ internal sealed partial class PleoBooking(
     }
 
     private async Task<string?> RunUnderGateAsync(
-        PleoRunKind kind, int? limit, Guid? actor, List<PleoBookingLine> lines, Action<int?> progress, CancellationToken ct)
+        PleoRunKind kind, int? limit, List<PleoBookingLine> lines, Action<int?> progress, CancellationToken ct)
     {
         var settings = await repo.GetSettingsAsync(ct);
         if (NotConfigured(settings) is { } missing) return missing + " Nothing was done.";
@@ -472,9 +471,9 @@ internal sealed partial class PleoBooking(
         var view = Classify(await LoadAsync(ct), OrgZone);
         var refused = kind switch
         {
-            PleoRunKind.Book => await BookRowsAsync(view, settings, limit, actor, lines, progress),
-            PleoRunKind.Receipts => await AttachWaitingAsync(view, actor, lines, progress),
-            _ => await CorrectAsync(view, limit, actor, lines, progress),
+            PleoRunKind.Book => await BookRowsAsync(view, settings, limit, lines, progress),
+            PleoRunKind.Receipts => await AttachWaitingAsync(view, lines, progress),
+            _ => await CorrectAsync(view, limit, lines, progress),
         };
 
         // Re-read so the page shows what landed; a failure here changes nothing that was posted.
@@ -483,6 +482,13 @@ internal sealed partial class PleoBooking(
             if (kind == PleoRunKind.Corrections) await holded.SyncLedgerAsync(full: false, CancellationToken.None);
             else await holded.SyncPurchaseDocumentsAsync(CancellationToken.None);
             await holded.SyncAccountLedgerAsync(PleoTreasury, CancellationToken.None);
+            // A card payment is booked on its own date, often before the nightly ledger window. The nightly balance check
+            // then fetches the expense side, but the purchase and its payment cancel out on the supplier account.
+            // Not only after a booking: pressing Book again repairs a re-read that failed or was skipped.
+            if (kind == PleoRunKind.Book && (await holded.GetContactsAsync(CancellationToken.None)).Contacts
+                    .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
+                    ?.SupplierAccountNum is { } supplier)
+                await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
@@ -492,7 +498,7 @@ internal sealed partial class PleoBooking(
     }
 
     private async Task<string?> BookRowsAsync(
-        PleoLedgerView view, FinanceSettings settings, int? limit, Guid? actor, List<PleoBookingLine> lines,
+        PleoLedgerView view, FinanceSettings settings, int? limit, List<PleoBookingLine> lines,
         Action<int?> progress)
     {
         var batch = view.Spend.Where(r => r.State is PleoSpendState.Ready or PleoSpendState.Unfinished)
@@ -519,7 +525,7 @@ internal sealed partial class PleoBooking(
             await AuditAsync(FinanceAuditActions.PleoEntryBooked,
                 $"Pleo {row.Entry.Id} ({row.Entry.MerchantName}, {row.Date.ToInvariantDate()}): purchase {Number(row.Entry.Id)} "
                 + string.Create(CultureInfo.InvariantCulture, $"on {row.Account} for {row.Amount.ToEuro()}, paid from {PleoTreasury}, {line.Receipts} receipt(s) — ")
-                + $"{line.Outcome}{(line.Error is null ? "" : ": " + line.Error)}", actor);
+                + $"{line.Outcome}{(line.Error is null ? "" : ": " + line.Error)}");
             progress(null);
             if (stop) return "Stopped: Holded did not answer.";
         }
@@ -673,7 +679,7 @@ internal sealed partial class PleoBooking(
         }, CancellationToken.None);
 
     private async Task<string?> AttachWaitingAsync(
-        PleoLedgerView view, Guid? actor, List<PleoBookingLine> lines, Action<int?> progress)
+        PleoLedgerView view, List<PleoBookingLine> lines, Action<int?> progress)
     {
         progress(view.ReceiptsWaiting.Count);
         var uploads = (await repo.GetPleoReceiptUploadsAsync(CancellationToken.None))
@@ -700,7 +706,7 @@ internal sealed partial class PleoBooking(
             if (line.Receipts > 0 || line.Outcome == PleoBookingOutcome.Unconfirmed)
                 await AuditAsync(FinanceAuditActions.PleoReceiptAttached,
                 $"Pleo {row.Entry.Id} ({row.Entry.MerchantName}): {line.Receipts} receipt(s) attached to purchase "
-                    + $"{row.Purchase!.Number}{(line.Error is null ? "" : " — " + line.Error)}", actor);
+                    + $"{row.Purchase!.Number}{(line.Error is null ? "" : " — " + line.Error)}");
             progress(null);
             if (stop) return "Stopped: Holded did not answer.";
         }
@@ -708,7 +714,7 @@ internal sealed partial class PleoBooking(
     }
 
     private async Task<string?> CorrectAsync(
-        PleoLedgerView view, int? limit, Guid? actor, List<PleoBookingLine> lines, Action<int?> progress)
+        PleoLedgerView view, int? limit, List<PleoBookingLine> lines, Action<int?> progress)
     {
         var batch = view.Changes.Where(c => c.Corrections.Count > 0)
             // arch:db-sort-ok oldest-settled correction batch selector
@@ -742,7 +748,7 @@ internal sealed partial class PleoBooking(
                 lines.Add(line);
                 await AuditAsync(FinanceAuditActions.PleoCorrectionPosted,
                 $"{c.Description}: Dr {c.Debit} / Cr {c.Credit} {c.Amount.ToEuro()} — {line.Outcome}"
-                    + (line.Error is null ? "" : ": " + line.Error), actor);
+                    + (line.Error is null ? "" : ": " + line.Error));
                 progress(null);
                 if (stop) return "Stopped: Holded did not answer.";
 
@@ -754,8 +760,6 @@ internal sealed partial class PleoBooking(
         return null;
     }
 
-    private Task AuditAsync(AuditActionDefinition action, string text, Guid? actor) =>
-        actor is { } a
-            ? audit.LogAsync(action, AuditSubjectType, Guid.Empty, text, a)
-            : audit.LogAsync(action, AuditSubjectType, Guid.Empty, text, JobName);
+    private Task AuditAsync(AuditActionDefinition action, string text) =>
+        audit.LogAsync(action, AuditSubjectType, Guid.Empty, text, JobName);
 }

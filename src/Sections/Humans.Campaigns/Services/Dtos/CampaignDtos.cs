@@ -6,7 +6,6 @@ namespace Humans.Campaigns.Services.Dtos;
 internal sealed record CampaignDetailStatsDto(
     int TotalCodes,
     int AvailableCodes,
-    int CodesRedeemed,
     int TotalGrants);
 
 internal sealed record CampaignDetailPageDto(
@@ -35,8 +34,7 @@ internal sealed record CampaignGrantSummary(
     string CampaignTitle,
     string Code,
     Guid UserId,
-    Instant AssignedAt,
-    Instant? RedeemedAt);
+    Instant AssignedAt);
 
 internal sealed record CampaignAdminSummary(
     Guid Id,

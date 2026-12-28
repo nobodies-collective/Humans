@@ -1,6 +1,6 @@
 # Auth — Authorization
 
-`Humans.Auth` is a horizontal (cross-cutting) section — see `docs/architecture/peters-hard-rules.md`. It owns the system-role resource handler consumed by its own `SystemRolesController` (`AddRole`/`RevokeRole`), and serves the system-role admin pages at their stable `/Users/Admin/...` URLs.
+`Humans.Auth` is a horizontal (cross-cutting) section — see `docs/architecture/peters-hard-rules.md`. It owns the system-role resource handler consumed by its own `SystemRolesController` (`AddRole`/`RevokeRole`), and serves the system-role admin pages under `/Auth/Admin/...`.
 
 ## Controllers
 

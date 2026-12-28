@@ -204,7 +204,6 @@ internal sealed record TaskPageViewModel(
     MyPlace? Place,
     IReadOnlyList<RequestRow> Requests);
 
-/// <summary>What the status form posts.</summary>
 internal sealed class StatusForm
 {
     [BindRequired]

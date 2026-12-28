@@ -31,8 +31,6 @@ internal sealed class CachingShiftService(
     // The copy's skip rule reads cached rows, so a second copy must wait until the first one's refresh lands.
     private readonly TrackedLock _copyLock = new("Shifts.EventCopy");
 
-    // ── Rows ────────────────────────────────────────────────────────────
-
     public async Task<IReadOnlyList<ShiftAdminRota>> GetRotaRowsAsync(
         IReadOnlyCollection<Guid>? rotaIds = null, CancellationToken ct = default)
     {
@@ -111,8 +109,6 @@ internal sealed class CachingShiftService(
     private IEnumerable<Guid> RotasWhere(Func<ShiftAdminRota, bool> match) =>
         Values.Where(match).Select(r => r.Rota.Id);
 
-    // ── Rota and shift writes ───────────────────────────────────────────
-
     public async Task<Guid> CreateRotaAsync(CreateRotaInput input, IReadOnlyList<Guid>? tagIds = null)
     {
         Guid? created = null;
@@ -143,9 +139,6 @@ internal sealed class CachingShiftService(
     public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId) =>
         WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId)), () => [rotaId]);
 
-    public Task<ShiftDeletionResult> DeleteRotaAsync(Guid rotaId, Guid actorUserId) =>
-        WriteAsync(() => MgmtAsync(m => m.DeleteRotaAsync(rotaId, actorUserId)), () => [rotaId]);
-
     public Task<ShiftGenerationResult> CreateBuildStrikeShiftsAsync(ConfigureBuildStrikeStaffingInput input) =>
         WriteAsync(() => MgmtAsync(m => m.CreateBuildStrikeShiftsAsync(input)), () => [input.RotaId]);
 
@@ -164,31 +157,14 @@ internal sealed class CachingShiftService(
     public Task<ShiftDeletionResult> DeleteShiftAsync(Guid shiftId) =>
         WriteAsync(() => MgmtAsync(m => m.DeleteShiftAsync(shiftId)), () => RotaOfShift(shiftId));
 
-    // ── Signup writes ───────────────────────────────────────────────────
-
     public Task<SignupResult> SignUpAsync(Guid shiftId) =>
         WriteAsync(() => SignupsAsync(s => s.SignUpAsync(shiftId)), () => RotaOfShift(shiftId));
 
     public Task<SignupResult> SignUpRangeAsync(Guid rotaId, int startDayOffset, int endDayOffset) =>
         WriteAsync(() => SignupsAsync(s => s.SignUpRangeAsync(rotaId, startDayOffset, endDayOffset)), () => [rotaId]);
 
-    public Task<SignupResult> SignUpAsync(
-        Guid userId, Guid shiftId, Guid? actorUserId = null,
-        ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
-        WriteAsync(() => SignupsAsync(s => s.SignUpAsync(userId, shiftId, actorUserId, flags)), () => RotaOfShift(shiftId));
-
-    public Task<SignupResult> SignUpRangeAsync(
-        Guid userId, Guid rotaId, int startDayOffset, int endDayOffset, Guid? actorUserId = null,
-        ShiftSignupRequestFlags flags = ShiftSignupRequestFlags.None) =>
-        WriteAsync(
-            () => SignupsAsync(s => s.SignUpRangeAsync(userId, rotaId, startDayOffset, endDayOffset, actorUserId, flags)),
-            () => [rotaId]);
-
     public Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId) =>
         WriteAsync(() => SignupsAsync(s => s.VoluntellAsync(userId, shiftId)), () => RotaOfShift(shiftId));
-
-    Task<SignupResult> IShiftSignupSeeding.VoluntellAsync(Guid userId, Guid shiftId, Guid enrollerUserId) =>
-        WriteAsync(() => SignupsAsync(s => s.VoluntellAsync(userId, shiftId, enrollerUserId)), () => RotaOfShift(shiftId));
 
     public Task<SignupResult> VoluntellRangeAsync(
         Guid userId, Guid rotaId, int startDayOffset, int endDayOffset) =>
@@ -208,14 +184,8 @@ internal sealed class CachingShiftService(
     public Task<SignupResult> RefuseAsync(Guid signupId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reason)), () => RotaOfSignup(signupId));
 
-    Task<SignupResult> IShiftSignupSeeding.RefuseAsync(Guid signupId, Guid reviewerUserId, string? reason) =>
-        WriteAsync(() => SignupsAsync(s => s.RefuseAsync(signupId, reviewerUserId, reason)), () => RotaOfSignup(signupId));
-
     public Task<SignupResult> BailAsync(Guid signupId, string? reason) =>
         WriteAsync(() => SignupsAsync(s => s.BailAsync(signupId, reason)), () => RotaOfSignup(signupId));
-
-    public Task<SignupResult> BailAsync(Guid signupId, Guid actorUserId, string? reason) =>
-        WriteAsync(() => SignupsAsync(s => s.BailAsync(signupId, actorUserId, reason)), () => RotaOfSignup(signupId));
 
     public Task<SignupResult> MarkNoShowAsync(Guid signupId) =>
         WriteAsync(() => SignupsAsync(s => s.MarkNoShowAsync(signupId)), () => RotaOfSignup(signupId));
@@ -249,8 +219,6 @@ internal sealed class CachingShiftService(
                 await inner.ReassignAsync(mergedFromUserId, mergedToUserId, actorUserId, now, ct);
         }, AllRotas);
 
-    // ── Writes that don't change rotas, shifts or signups ───────────────
-
     public Task SaveKnobsAsync(Guid eventSettingsId, bool isShiftBrowsingOpen, BuildSubPeriodStarts subPeriods) =>
         MgmtAsync(m => m.SaveKnobsAsync(eventSettingsId, isShiftBrowsingOpen, subPeriods));
 
@@ -265,8 +233,6 @@ internal sealed class CachingShiftService(
 
     public Task<ShiftTagSummary> GetOrCreateTagAsync(string name) =>
         MgmtAsync(m => m.GetOrCreateTagAsync(name));
-
-    // ── User views ──────────────────────────────────────────────────────
 
     public async ValueTask<ShiftUserView> GetUserAsync(Guid userId, CancellationToken ct = default) =>
         (await GetUsersAsync([userId], ct))[userId];
@@ -285,8 +251,6 @@ internal sealed class CachingShiftService(
     async ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>> IShiftView.GetUsersAsync(
         IEnumerable<Guid> userIds, CancellationToken ct) =>
         (await GetUsersAsync(userIds, ct)).ToSummaries();
-
-    // ── Reads, passed through to the inner services ──
 
     public Task<bool> CanApproveSignupsAsync(Guid departmentTeamId, CancellationToken ct = default) =>
         MgmtAsync(m => m.CanApproveSignupsAsync(departmentTeamId, ct));
@@ -324,9 +288,10 @@ internal sealed class CachingShiftService(
     public Task<IReadOnlyList<UrgentShiftInfo>> GetUrgentShiftsAsync(
         Guid eventSettingsId, int? limit = null, Guid? departmentId = null,
         LocalDate? startDate = null, LocalDate? endDate = null, ShiftPeriod? period = null,
-        BuildSubPeriod? subPeriod = null, bool includeRestricted = false, CancellationToken ct = default) =>
+        BuildSubPeriod? subPeriod = null, bool includeRestricted = false,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default) =>
         MgmtAsync(m => m.GetUrgentShiftsAsync(
-            eventSettingsId, limit, departmentId, startDate, endDate, period, subPeriod, includeRestricted, ct));
+            eventSettingsId, limit, departmentId, startDate, endDate, period, subPeriod, includeRestricted, onlyDayOffsets, ct));
 
     public Task<ShiftStaffingSnapshot> GetStaffingSnapshotAsync(
         Guid eventSettingsId, Guid? departmentId = null, ShiftPeriod? period = null,
@@ -355,8 +320,9 @@ internal sealed class CachingShiftService(
         MgmtAsync(m => m.GetShiftByIdAsync(shiftId, ct));
 
     public Task<IReadOnlyList<DepartmentCoveragePie>> GetDepartmentCoveragePiesAsync(
-        Guid eventSettingsId, LocalDate? fromDate = null, LocalDate? toDate = null, CancellationToken ct = default) =>
-        MgmtAsync(m => m.GetDepartmentCoveragePiesAsync(eventSettingsId, fromDate, toDate, ct));
+        Guid eventSettingsId, LocalDate? fromDate = null, LocalDate? toDate = null,
+        IReadOnlyCollection<int>? onlyDayOffsets = null, CancellationToken ct = default) =>
+        MgmtAsync(m => m.GetDepartmentCoveragePiesAsync(eventSettingsId, fromDate, toDate, onlyDayOffsets, ct));
 
     public Task<DashboardOverview> GetDashboardOverviewAsync(
         Guid eventSettingsId, ShiftPeriod? period = null, BuildSubPeriod? subPeriod = null, CancellationToken ct = default) =>
@@ -408,8 +374,6 @@ internal sealed class CachingShiftService(
             await s.NotifyShiftsReadyAsync(copied, eventName);
             return true;
         });
-
-    // ── Inner access ────────────────────────────────────────────────────
 
     private Task<T> MgmtAsync<T>(Func<IShiftManagement, Task<T>> call) => WithInnerAsync(call);
 

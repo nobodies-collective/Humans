@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>Its owner can no longer hold a key, so every request with it is refused.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Active</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Rotate</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>Rotate the key “{0}”? The current key stops working at once, and you get a new one to copy.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Revoke</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>Revoke the key “{0}”? Anything using it stops working at once. This cannot be undone.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>Revoke the connection to “{0}”? It loses access at once, until you connect it again.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>No keys yet.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>A key acts as you: every request made with it is recorded as yours, and it reaches only what you can reach yourself. Send it in the X-Api-Key header.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Keys for anyone other than Admin and Board expire after {0} days. Rotate a key to renew it.</value></data>

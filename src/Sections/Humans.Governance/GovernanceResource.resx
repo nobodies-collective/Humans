@@ -36,10 +36,8 @@
   <!-- Common / Shared          -->
   <!-- ======================== -->
   <data name="Governance_Title" xml:space="preserve"><value>Governance</value></data>
-  <data name="Governance_Application_Title" xml:space="preserve"><value>Governance Application</value></data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve"><value>Application Details</value></data>
   <data name="Governance_NotYetApplied" xml:space="preserve"><value>Not Yet Applied</value></data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve"><value>Asociados are the formal voting members of Nobodies Collective. As an asociado, you can attend general assemblies, vote on collective decisions, and participate in elections.</value></data>
   <data name="Governance_Optional" xml:space="preserve"><value>This is optional. Most humans don't need to become asociados. You already have access to resources once you've completed your profile and consents.</value></data>
   <data name="Governance_ApplyButton" xml:space="preserve"><value>Apply to Become an Asociado</value></data>
   <data name="Governance_ColaboradorCanApply" xml:space="preserve"><value>Colaboradores may also apply for Asociado status if they wish to participate in governance.</value></data>
@@ -49,10 +47,10 @@
   <data name="Governance_Resolved" xml:space="preserve"><value>Resolved</value></data>
   <data name="Governance_UnderReviewMessage" xml:space="preserve"><value>Your application is being reviewed. We'll notify you by email once a decision is made.</value></data>
   <data name="Governance_ApprovedMessageColaborador" xml:space="preserve"><value>You are an approved Colaborador of Nobodies Collective.</value></data>
-  <data name="Governance_ApprovedMessageAsociado" xml:space="preserve"><value>Welcome! You are now an Asociado of Nobodies Collective.</value></data>
+  <data name="Governance_ApprovedMessageAsociado" xml:space="preserve"><value>Welcome. You are now an Asociado of Nobodies Collective.</value></data>
   <data name="Governance_Tier" xml:space="preserve"><value>Tier</value></data>
   <data name="Governance_TermExpiry" xml:space="preserve"><value>Term expires</value></data>
-  <data name="Governance_RejectedMessage" xml:space="preserve"><value>Your application was not approved. If you have questions, please contact the board.</value></data>
+  <data name="Governance_RejectedMessage" xml:space="preserve"><value>Your application was not approved. If you have questions, contact the board.</value></data>
   <data name="Governance_WhatIsAsociado" xml:space="preserve"><value>What is an Asociado?</value></data>
   <data name="Governance_AsociadoLawDescription" xml:space="preserve"><value>Asociados are the formal voting members of the association under Spanish law.</value></data>
   <data name="Governance_AsociadoCanDo" xml:space="preserve"><value>As an asociado you can:</value></data>
@@ -63,7 +61,7 @@
   <data name="Governance_WhoShouldApplyDescription" xml:space="preserve"><value>Governance membership is intended for humans in leadership roles:</value></data>
   <data name="Governance_CampLeads" xml:space="preserve"><value>Camp leads and coordinators</value></data>
   <data name="Governance_MetaVolunteers" xml:space="preserve"><value>Meta volunteers and team leads</value></data>
-  <data name="Governance_LongTermMembers" xml:space="preserve"><value>Long-term committed community members</value></data>
+  <data name="Governance_LongTermMembers" xml:space="preserve"><value>Humans with a long-term commitment to the community</value></data>
   <data name="Governance_BoardReviews" xml:space="preserve"><value>The board reviews applications based on community involvement and alignment with the collective's mission.</value></data>
   <data name="Governance_NoteNotRequired" xml:space="preserve"><value>Note: You don't need to be an asociado to access resources or participate in events.</value></data>
   <data name="Governance_Statutes" xml:space="preserve"><value>Statutes</value></data>
@@ -73,7 +71,7 @@
   <data name="Governance_MyApplications_Title" xml:space="preserve"><value>My Applications</value></data>
   <data name="Governance_Create_NewApplication" xml:space="preserve"><value>New Application</value></data>
   <data name="Governance_Create_Lead" xml:space="preserve"><value>Colaboradores and Asociados take on governance responsibilities. Choose the tier that best fits your involvement level.</value></data>
-  <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve"><value>Please share your motivation for joining...</value></data>
+  <data name="Governance_Create_MotivationPlaceholder" xml:space="preserve"><value>Share your motivation for joining...</value></data>
   <data name="Governance_Create_MotivationHelp" xml:space="preserve"><value>Minimum 50 characters. Tell us about yourself and why you want to be part of the collective.</value></data>
   <data name="Governance_Create_AdditionalInfoPlaceholder" xml:space="preserve"><value>Any additional information you'd like to share...</value></data>
   <data name="Governance_Create_AdditionalInfoHelp" xml:space="preserve"><value>Optional. Include any relevant skills, experience, or how you heard about us.</value></data>
@@ -100,7 +98,7 @@
   <data name="Governance_ApplicationDetail_NoHistory" xml:space="preserve"><value>No history available.</value></data>
   <data name="Governance_ApplicationDetail_By" xml:space="preserve"><value>by</value></data>
   <data name="Governance_ApplicationDetail_BackToApplications" xml:space="preserve"><value>Back to Applications</value></data>
-  <data name="Governance_AdminApplications_Title" xml:space="preserve"><value>Asociado Applications</value></data>
+  <data name="Governance_AdminApplications_Title" xml:space="preserve"><value>Applications</value></data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve"><value>Review Application</value></data>
   <data name="Governance_AdminAppDetail_ApplicationReview" xml:space="preserve"><value>Application Review</value></data>
   <data name="Governance_AdminAppDetail_Motivation" xml:space="preserve"><value>Motivation</value></data>
@@ -112,7 +110,6 @@
   <data name="Governance_BoardVoting_Tier" xml:space="preserve"><value>Tier</value></data>
   <data name="Governance_BoardVoting_Details" xml:space="preserve"><value>Details</value></data>
   <data name="Governance_BoardVoting_Vote" xml:space="preserve"><value>Vote</value></data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve"><value>Note</value></data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve"><value>Date</value></data>
   <data name="Governance_BoardVoting_CastVote" xml:space="preserve"><value>Cast Your Vote</value></data>
   <data name="Governance_BoardVoting_YourVote" xml:space="preserve"><value>Your Vote</value></data>
@@ -142,10 +139,7 @@
   <data name="Governance_Votes_Status_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
   <data name="Governance_Votes_Kind_YesNo" xml:space="preserve"><value>Yes/No</value></data>
   <data name="Governance_Votes_Kind_RankedChoice" xml:space="preserve"><value>Ranked choice</value></data>
-  <data name="Governance_Votes_ClosesAt" xml:space="preserve"><value>Closes {0}</value><comment>{0} = closing date/time</comment></data>
   <data name="Governance_Votes_ClosedAt" xml:space="preserve"><value>Closed {0}</value><comment>{0} = closing date/time</comment></data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve"><value>You are on the official roster.</value></data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve"><value>You are on the indicative roster.</value></data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve"><value>Not on the roster</value></data>
   <data name="Governance_Votes_BallotIn" xml:space="preserve"><value>Your ballot is in</value></data>
   <data name="Governance_Votes_BallotNotIn" xml:space="preserve"><value>You haven't voted yet</value></data>
@@ -154,18 +148,18 @@
   <data name="Governance_Votes_ViewResults" xml:space="preserve"><value>View results</value></data>
   <data name="Governance_Votes_MoreInfo" xml:space="preserve"><value>More information</value></data>
   <data name="Governance_Votes_OfficialTextHeading" xml:space="preserve"><value>Official text</value></data>
-  <data name="Governance_Votes_TranslationNotice" xml:space="preserve"><value>This is shown as a translation. The text in {0} is the binding version.</value><comment>{0} = culture code of the binding text</comment></data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve"><value>Cast your ballot</value></data>
+  <data name="Governance_Votes_TranslationNotice" xml:space="preserve"><value>This is shown as a translation. The text in {0} is the binding version.</value><comment>{0} = language name of the binding text</comment></data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Governance_Votes_Choice_No" xml:space="preserve"><value>No</value></data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve"><value>Abstain</value></data>
   <data name="Governance_Votes_Choice_Ranked" xml:space="preserve"><value>Ranked</value></data>
+  <data name="Governance_Votes_ChoiceShredded" xml:space="preserve"><value>You voted. What you chose is no longer kept.</value></data>
   <data name="Governance_Votes_RankOptions" xml:space="preserve"><value>Rank the options</value></data>
   <data name="Governance_Votes_AbstainOption" xml:space="preserve"><value>Abstain</value></data>
   <data name="Governance_Votes_RankedOptionHeader" xml:space="preserve"><value>Option</value></data>
   <data name="Governance_Votes_RankedRankHeader" xml:space="preserve"><value>Rank</value></data>
+  <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No candidates in this election. The Board adds them before voting opens.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve"><value>Unranked</value></data>
-  <data name="Governance_Votes_Submit" xml:space="preserve"><value>Submit ballot</value></data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve"><value>This vote elects 1 person.</value></data>
   <data name="Governance_Votes_SingleCandidate" xml:space="preserve"><value>{0} is the only candidate. Yes is a vote for them, No a vote against.</value></data>
   <data name="Governance_Votes_ElectsMany" xml:space="preserve"><value>This vote fills {0} seats. Rank everyone you would accept: up to {0} of them are elected.</value></data>
@@ -202,20 +196,14 @@
   <data name="Governance_Votes_TotalRevisionsLabel" xml:space="preserve"><value>Total revisions</value></data>
   <data name="Governance_Votes_LastBallotAtLabel" xml:space="preserve"><value>Last ballot</value></data>
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve"><value>No ballots yet</value></data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve"><value>Closing time</value></data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve"><value>This vote was cancelled.</value></data>
   <data name="Governance_Votes_CancelReasonLabel" xml:space="preserve"><value>Reason</value></data>
   <data name="Governance_Votes_BallotRecorded" xml:space="preserve"><value>Your ballot has been recorded.</value></data>
   <data name="Governance_Votes_BallotVoteNotOpen" xml:space="preserve"><value>This vote is not open for ballots.</value></data>
   <data name="Governance_Votes_BallotInvalid" xml:space="preserve"><value>That ballot could not be recorded. Check your rankings and try again.</value></data>
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve"><value>Results</value></data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve"><value>Official text as adopted</value></data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve"><value>Official text voted on</value></data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve"><value>Official result</value></data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve"><value>Indicative result (not counted in the official outcome)</value></data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve"><value>Required majority</value></data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve"><value>Simple majority</value></data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve"><value>Two-thirds majority</value></data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve"><value>Verdict</value></data>
   <data name="Governance_Votes_Verdict_Passed" xml:space="preserve"><value>Passed</value></data>
   <data name="Governance_Votes_Verdict_Failed" xml:space="preserve"><value>Failed</value></data>
@@ -223,36 +211,25 @@
   <data name="Governance_Votes_TieNotice" xml:space="preserve"><value>Under statutes Art. 10.2, the President of the Board casts the deciding vote on a tie, and the Secretary records it in the acta.</value></data>
   <data name="Governance_Votes_Method_YesNo" xml:space="preserve"><value>Yes/No majority</value></data>
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve"><value>Instant-runoff</value></data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve"><value>Rounds</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve"><value>Round</value></data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve"><value>Exhausted ballots</value></data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve"><value>Eliminated: {0}</value><comment>{0} = option label</comment></data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve"><value>Winner: {0}</value><comment>{0} = option label</comment></data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve"><value>Ties for elimination are broken by fewest votes in the previous round, then by the order the options were authored.</value></data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve"><value>No option held a majority of continuing ballots.</value></data>
   <data name="Governance_Votes_Note_DecidingRoundLevel" xml:space="preserve"><value>The deciding round was level; under statutes Art. 10.2 the tie is resolved by the President's casting vote, recorded in the acta.</value></data>
   <data name="Governance_Votes_Note_TieBrokenByPreviousRound" xml:space="preserve"><value>Round {0}: {1} options tied for elimination; broken by fewest votes in the previous round.</value><comment>{0} = round number, {1} = how many options were tied</comment></data>
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve"><value>Round {0}: {1} options tied for elimination; broken by authored option order.</value><comment>{0} = round number, {1} = how many options were tied</comment></data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve"><value>Tie-break notes</value></data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve"><value>Minutes text (acta)</value></data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve"><value>Select and copy this text for the minutes.</value></data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve"><value>Early views</value></data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve"><value>Nobody looked at the tally before close.</value></data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve"><value>Viewed by</value></data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve"><value>When</value></data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve"><value>Vote</value></data>
   <data name="Governance_Votes_MethodLabel" xml:space="preserve"><value>Method</value></data>
   <data name="Governance_Votes_BallotsCastLabel" xml:space="preserve"><value>Ballots cast</value></data>
   <data name="Governance_Votes_EliminatedHeader" xml:space="preserve"><value>Eliminated</value></data>
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve"><value>Winner</value></data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve"><value>Download CSV</value></data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve"><value>Each option needs a different rank. Two options were given the same one, so the ballot was not recorded.</value></data>
   <data name="Governance_Create_MotivationLabel" xml:space="preserve"><value>Why do you want to join?</value></data>
   <data name="Governance_Create_AdditionalInfoLabel" xml:space="preserve"><value>Additional information (optional)</value></data>
-  <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve"><value>Welcome to the association!</value></data>
-  <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve"><value>&lt;h2&gt;Your Application Has Been Approved!&lt;/h2&gt;
+  <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve"><value>Welcome to the association</value></data>
+  <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve"><value>&lt;h2&gt;Your application has been approved&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
-&lt;p&gt;We're delighted to inform you that your {1} application has been approved. Welcome to the association!&lt;/p&gt;
+&lt;p&gt;We're delighted to inform you that your {1} application has been approved. Welcome to the association.&lt;/p&gt;
 &lt;p&gt;You can now access your profile and explore teams:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;View Your Profile&lt;/a&gt;&lt;/li&gt;
@@ -260,37 +237,22 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Review Legal Documents&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;If you have any questions, don't hesitate to reach out.&lt;/p&gt;
-&lt;p&gt;Welcome aboard!&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier, {2} = base URL</comment></data>
+&lt;p&gt;Welcome aboard,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier, {2} = base URL</comment></data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve"><value>Regarding Your Membership Application</value></data>
   <data name="Governance_Email_ApplicationRejected_Body" xml:space="preserve"><value>&lt;h2&gt;Application Update&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
 &lt;p&gt;Thank you for your interest in joining us. After careful review, we regret to inform you that we are unable to approve your {1} application at this time.&lt;/p&gt;
 {2}
-&lt;p&gt;If you have any questions or would like to discuss this decision, please contact us at &lt;a href="mailto:{3}"&gt;{3}&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;If you have any questions or would like to discuss this decision, contact us at &lt;a href="mailto:{3}"&gt;{3}&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Best regards,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier, {2} = reason HTML (or empty), {3} = admin email</comment></data>
   <data name="Governance_Email_TermRenewalReminder_Subject" xml:space="preserve"><value>Your {0} Membership Term Is Expiring Soon</value><comment>{0} = tier name</comment></data>
   <data name="Governance_Email_TermRenewalReminder_Body" xml:space="preserve"><value>&lt;h2&gt;Membership Term Renewal&lt;/h2&gt;
 &lt;p&gt;Dear {0},&lt;/p&gt;
 &lt;p&gt;Your &lt;strong&gt;{1}&lt;/strong&gt; term is expiring on &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-&lt;p&gt;If you would like to continue as a {1}, please submit a renewal application before your term ends.&lt;/p&gt;
+&lt;p&gt;If you would like to continue as a {1}, submit a renewal application before your term ends.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Submit Renewal Application&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;If you do not renew, you will remain an active human but will no longer have {1}-level access.&lt;/p&gt;
-&lt;p&gt;Thank you for your continued involvement!&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment></data>
-  <data name="Governance_Email_AssemblyVoteOpened_Subject" xml:space="preserve"><value>A vote is open: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteOpened_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Hi {0},&lt;/p&gt;
-&lt;p&gt;A vote is open in the General Assembly. It closes on &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Cast your ballot&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Subject" xml:space="preserve"><value>Vote closing soon: {0}</value><comment>{0} = vote title</comment></data>
-  <data name="Governance_Email_AssemblyVoteReminder_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
-&lt;p&gt;Hi {0},&lt;/p&gt;
-&lt;p&gt;The vote &lt;strong&gt;{1}&lt;/strong&gt; closes in about 24 hours and you have not voted yet.&lt;/p&gt;
-&lt;p&gt;It closes on &lt;strong&gt;{2}&lt;/strong&gt;.&lt;/p&gt;
-{4}
-&lt;p&gt;&lt;a href="{3}"&gt;Cast your ballot&lt;/a&gt;&lt;/p&gt;
-&lt;p&gt;Thank you,&lt;br/&gt;The Nobodies Collective&lt;/p&gt;</value><comment>{0} = user name, {1} = vote title, {2} = closing time, {3} = vote URL, {4} = indicative-ballot note HTML, empty when official</comment></data>
+&lt;p&gt;Thank you for your continued involvement,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Vote cancelled: {0}</value><comment>{0} = vote title</comment></data>
   <data name="Governance_Email_AssemblyVoteCancelled_Body" xml:space="preserve"><value>&lt;h2&gt;{1}&lt;/h2&gt;
 &lt;p&gt;Hi {0},&lt;/p&gt;
@@ -300,14 +262,13 @@
   <data name="Governance_Email_AssemblyVote_IndicativeNote" xml:space="preserve"><value>&lt;p&gt;&lt;em&gt;Your ballot is indicative and will not be counted in the official result.&lt;/em&gt;&lt;/p&gt;</value></data>
   <data name="Governance_Email_ReasonLine" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;Reason:&lt;/strong&gt; {0}&lt;/p&gt;</value><comment>{0} = reason text (HTML-encoded by caller)</comment></data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>Your {0} application has been approved</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Congratulations! Your {0} application has been approved.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Congratulations, your {0} application has been approved.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>Your {0} application was not approved</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>Your {0} application was not approved.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>View application</value></data>
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Your {0} term expires {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Submit a renewal application to maintain your membership tier.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Renew →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>The note must be 4,000 characters or fewer. Your vote was not changed.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>The decision note must be 4,000 characters or fewer. The application was not finalized.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>A decision note is required to reject an application. The application was not finalized.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Board members</value></data>
@@ -327,7 +288,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} is already on the Board.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} is not on the Board.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Needs a decision</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Nothing is open for a decision right now.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>All votes</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vote</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Tier applications awaiting your vote: {0}</value><comment>{0} = number of applications</comment></data>
@@ -336,15 +296,24 @@
   <data name="Governance_Application_AsociadoQuestionsHeader" xml:space="preserve"><value>Additional questions for Asociado applicants</value></data>
   <data name="Governance_Application_SignificantContribution" xml:space="preserve"><value>What has been your most significant contribution to Elsewhere?</value></data>
   <data name="Governance_Application_SignificantContributionPlaceholder" xml:space="preserve"><value>If you can't think of any, but have significantly contributed to another Burn, tell us about that.</value></data>
-  <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve"><value>Please describe your most significant contribution for an Asociado application.</value></data>
+  <data name="Governance_Application_SignificantContributionRequired" xml:space="preserve"><value>Describe your most significant contribution for an Asociado application.</value></data>
+  <data name="Governance_Application_AsociadoCriteria" xml:space="preserve"><value>Which membership criteria do you meet?</value></data>
+  <data name="Governance_Application_AsociadoCriteriaHelp" xml:space="preserve"><value>The membership policy asks for at least one. Tick every one that applies; the Board sees what you ticked when it votes. An Event is an Elsewhere or Nobodies Collective event, or one of their predecessors, in the last three years.</value></data>
+  <data name="Governance_Application_AsociadoCriteriaRequired" xml:space="preserve"><value>Tick at least one membership criterion you meet.</value></data>
+  <data name="Governance_ApplicationDetail_AsociadoCriteria" xml:space="preserve"><value>Membership criteria met</value></data>
+  <data name="Governance_AsociadoCriteria_OriginalElector" xml:space="preserve"><value>I was an Original Elector in the January 2026 Nobodies Collective Board (Junta Directiva) election.</value></data>
+  <data name="Governance_AsociadoCriteria_EventLead" xml:space="preserve"><value>I have served as a Spanish Burn Lead or Barrio Lead at one or more Events, through to the Event's satisfactory completion.</value></data>
+  <data name="Governance_AsociadoCriteria_VolunteerAndBurnContributor" xml:space="preserve"><value>I have served as a Spanish Burn Volunteer at two or more Events, and contributed to at least one other burn in a meaningful coordination, leadership, operational or expert role.</value></data>
+  <data name="Governance_AsociadoCriteria_RepeatAttendeeAndBurnLead" xml:space="preserve"><value>I have attended three or more Events, and served as a Lead at another burn.</value></data>
+  <data name="Governance_AsociadoCriteria_SustainedRole" xml:space="preserve"><value>I have served in a defined coordination, leadership, governance or expert role for the Association or a Barrio for at least three consecutive months, preparing for or supporting an upcoming Event.</value></data>
   <data name="Governance_Application_RoleUnderstanding" xml:space="preserve"><value>In your own words, what do you understand the role of an associado to be, and why do you want that responsibility?</value></data>
   <data name="Governance_Application_RoleUnderstandingPlaceholder" xml:space="preserve"><value>Tell us what this role means to you and why you're ready for it.</value></data>
-  <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve"><value>Please describe your understanding of the asociado role.</value></data>
+  <data name="Governance_Application_RoleUnderstandingRequired" xml:space="preserve"><value>Describe your understanding of the asociado role.</value></data>
   <data name="Governance_Application_AlreadyPending" xml:space="preserve"><value>You already have a pending application.</value></data>
-  <data name="Governance_Application_InvalidTier" xml:space="preserve"><value>Please select Colaborador or Asociado for your application.</value></data>
+  <data name="Governance_Application_InvalidTier" xml:space="preserve"><value>Select Colaborador or Asociado for your application.</value></data>
   <data name="Governance_Application_ConfirmAccuracy" xml:space="preserve"><value>You must confirm the accuracy of your information.</value></data>
-  <data name="Governance_Application_Submitted" xml:space="preserve"><value>Your application has been submitted successfully!</value></data>
-  <data name="Governance_Application_SubmitError" xml:space="preserve"><value>Something went wrong while submitting your application. Please try again.</value></data>
+  <data name="Governance_Application_Submitted" xml:space="preserve"><value>Your application has been submitted.</value></data>
+  <data name="Governance_Application_SubmitError" xml:space="preserve"><value>Something went wrong while submitting your application. Try again.</value></data>
   <data name="Governance_Application_CannotWithdraw" xml:space="preserve"><value>This application cannot be withdrawn.</value></data>
   <data name="Governance_Application_Withdrawn" xml:space="preserve"><value>Your application has been withdrawn.</value></data>
   <data name="Governance_Application_MotivationLength" xml:space="preserve"><value>Motivation must contain between 50 and 2000 characters.</value></data>
@@ -468,7 +437,6 @@
   <data name="Governance_BoardVoting_ProfileSummary" xml:space="preserve"><value>Profile Summary</value></data>
   <data name="Governance_BoardVoting_LegalName" xml:space="preserve"><value>Legal Name</value></data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve"><value>Application Motivation</value></data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve"><value>Optional notes...</value></data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Voting is open</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vote now</value></data>
   <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Review your votes</value></data>
@@ -505,7 +473,6 @@
   <data name="Governance_Votes_ItemHeader" xml:space="preserve"><value>Item</value></data>
   <data name="Governance_Votes_YourBallotHeader" xml:space="preserve"><value>Your ballot</value></data>
   <data name="Governance_Votes_TurnoutHeader" xml:space="preserve"><value>Turnout</value></data>
-  <data name="Governance_Votes_OtherVotesHeading" xml:space="preserve"><value>Other votes</value></data>
   <data name="Governance_Results_In" xml:space="preserve"><value>Results are in</value></data>
   <data name="Governance_Results_VotingClosed" xml:space="preserve"><value>voting closed</value></data>
   <data name="Governance_Results_See" xml:space="preserve"><value>See results</value></data>
@@ -544,7 +511,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Cast your vote</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>eligible voters</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renew {0} status</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>members nearing renewal</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans nearing renewal</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>The member’s Colaborador/Asociado tier badge beside their name on the dashboard. A Board seat takes precedence. Volunteers without a Board seat have no badge, so this example may be empty.</value>
   </data>

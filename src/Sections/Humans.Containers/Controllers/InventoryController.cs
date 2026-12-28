@@ -3,6 +3,7 @@ using Humans.Base.Controllers;
 using Humans.Containers.Contracts;
 using Humans.Containers.Services;
 using Humans.Users.Contracts;
+using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -71,13 +72,14 @@ internal sealed class InventoryController(
     private async Task<IActionResult> EditorAsync(ContainerDto? container, string? owner = null)
     {
         var options = await containers.GetOwnersAsync(container);
-        return View(nameof(Edit), new InventoryEditor(container, owner, options
-            .OrderBy(o => o.IsDepartment).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList()));
+        return View(nameof(Edit), new InventoryEditor(container, owner, [.. options
+            .OrderBy(o => o.IsDepartment).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)]));
     }
 }
 
 internal sealed record InventoryEditor(ContainerDto? Container, string? Owner, IReadOnlyList<InventoryOwner> Options);
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class InventoryForm : ContainerFormModel
 {
     public string? Owner { get; set; }

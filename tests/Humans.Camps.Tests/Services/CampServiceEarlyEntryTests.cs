@@ -14,6 +14,7 @@ namespace Humans.Camps.Tests.Services;
 
 public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 {
+    private static readonly EventSettingsInfo SeasonEvent = BurnFixtures.Burn();
     private readonly CampService _service;
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
@@ -30,7 +31,8 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         var settingsService = Substitute.For<ISettingsService>();
         settingsService.GetActiveEventSettings()
-            .Returns(BurnFixtures.Burn(year: 2026));
+            .Returns(SeasonEvent);
+        settingsService.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([SeasonEvent]);
 
         _service = new CampService(
             repo,
@@ -92,7 +94,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampSeasonEeSlotCountChanged,
             nameof(CampSeason), season.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             camp.Id, nameof(Camp));
     }
 
@@ -125,7 +127,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         {
             CampsDb.CampSettings.Add(new CampSettings
             {
-                Id = Guid.Parse("00000000-0000-0000-0010-000000000001")
+                Id = Guid.Parse("00000000-0000-0000-0010-000000000001"),
             });
             await SaveAllAsync();
         }
@@ -136,7 +138,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         var camp = new Camp
         {
             Id = Guid.NewGuid(),
-            Slug = $"camp-{Guid.NewGuid():N}".Substring(0, 12),
+            Slug = $"camp-{Guid.NewGuid():N}"[..12],
             ContactEmail = "test@camp.com",
             ContactPhone = "+34600000000",
             CreatedByUserId = Guid.NewGuid(),
@@ -147,8 +149,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         {
             Id = Guid.NewGuid(),
             CampId = camp.Id,
-            Year = 2026,
-            EventSettingsId = Guid.NewGuid(),
+            EventSettingsId = SeasonEvent.Id,
             Status = CampSeasonStatus.Active,
             Name = "Test Camp",
             EeSlotCount = initialEeSlotCount,
@@ -226,7 +227,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampEarlyEntryGranted,
             nameof(CampMember), member.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             camp.Id, nameof(Camp));
     }
 
@@ -247,7 +248,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.Received(1).LogAsync(
             CampsAuditActions.CampEarlyEntryRevoked,
             nameof(CampMember), member.Id,
-            Arg.Any<string>(), actor,
+            Arg.Any<string>(),
             camp.Id, nameof(Camp));
     }
 
@@ -270,7 +271,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampEarlyEntryGranted,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -312,7 +313,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampEarlyEntryGranted,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -370,7 +371,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
     private void SetUserParticipation(Guid userId, Guid? eventSettingsId, ParticipationStatus status) =>
         _tickets.GetParticipationsAsync(userId, Arg.Any<CancellationToken>())
             .Returns([new EventParticipationInfo(
-                userId, eventSettingsId, 2026, status, ParticipationSource.TicketSync, null, null)]);
+                userId, eventSettingsId.GetValueOrDefault(), status, ParticipationSource.TicketSync, null, null)]);
 
     [HumansFact]
     public async Task SetEarlyEntryAsync_RevokeAfterAttending_ReturnsAlreadyEntered()
@@ -391,7 +392,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         await AuditLog.DidNotReceive().LogAsync(
             CampsAuditActions.CampEarlyEntryRevoked,
             Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 

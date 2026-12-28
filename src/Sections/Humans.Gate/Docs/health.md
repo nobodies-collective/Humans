@@ -71,9 +71,9 @@ and the PIN throttle. No caching decorator, no resx.
 
 ### Seams
 
-- **Ticket Tailor scanning**: kept until the 2027 ticketing is live; then the vendor lookup and the
-  vendor check-in undo refusal go.
-- **Demo story**: none yet (`Section.cs` carries `NoDemoStory`).
+- **Old Ticket Tailor scans**: still counted in the arrivals report, and an undo is refused when the
+  vendor has the check-in too. Both go once no such scan is left.
+- **Demo data**: `tests/Humans.DemoData` has no gate scenes yet.
 
 ### Deliberately not done
 
@@ -86,7 +86,7 @@ and the PIN throttle. No caching decorator, no resx.
   Humans.
 - No event column on scans: a scan belongs to the event its ticket belongs to.
 - No FK or navigation to other sections' tables.
-- No Postgres-backed race test for the dedupe index (`memory/process/ef-inmemory-is-fine.md`).
+- No Postgres-backed race test for the dedupe index (`docs/architecture/code-analysis.md`, *Test style*).
 
 ### Load-bearing weirdness
 

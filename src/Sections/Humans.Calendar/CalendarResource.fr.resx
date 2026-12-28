@@ -78,15 +78,14 @@
   <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Modifier cette occurrence</value></data>
   <data name="Calendar_End" xml:space="preserve"><value>Fin</value></data>
   <data name="Calendar_EndDate" xml:space="preserve"><value>Date de fin</value></data>
-  <data name="Calendar_EndDateHelp" xml:space="preserve"><value>Incluse — laissez vide pour un événement d'une seule journée.</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>La date de début est obligatoire.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>La date de fin doit être postérieure ou égale à la date de début.</value></data>
   <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Fuseau horaire IANA inconnu.</value></data>
   <data name="Calendar_StartRequired" xml:space="preserve"><value>L'heure de début est obligatoire.</value></data>
   <data name="Calendar_EndBeforeStart" xml:space="preserve"><value>La fin doit être postérieure ou égale au début.</value></data>
   <data name="Calendar_SaveFailed" xml:space="preserve"><value>Impossible d'enregistrer l'événement du calendrier.</value></data>
-  <data name="Calendar_InvalidTimedRecurrence" xml:space="preserve"><value>Utilisez une règle de récurrence valide.</value></data>
-  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Saisissez un titre et une plage horaire valide. Indiquez ensemble la règle de récurrence et le fuseau horaire.</value></data>
+  <data name="Calendar_InvalidTimedRecurrence" xml:space="preserve"><value>Utilise une règle de récurrence valide.</value></data>
+  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Saisis un titre et une plage horaire valide. Indique ensemble la règle de récurrence et le fuseau horaire.</value></data>
   <data name="Calendar_EventTitle" xml:space="preserve"><value>Événement</value></data>
   <data name="Calendar_FirstStart" xml:space="preserve"><value>Premier début</value></data>
   <data name="Calendar_FormTitle" xml:space="preserve"><value>Titre</value></data>
@@ -98,7 +97,7 @@
   <data name="Calendar_NoEventsInRange" xml:space="preserve"><value>Aucun événement dans la plage sélectionnée.</value></data>
   <data name="Calendar_OverrideDescription" xml:space="preserve"><value>Remplacer la description</value></data>
   <data name="Calendar_OverrideEnd" xml:space="preserve"><value>Remplacer la fin</value></data>
-  <data name="Calendar_OverrideInstructions" xml:space="preserve"><value>Remplacez uniquement cette occurrence de l'événement récurrent. Laissez un champ vide pour hériter de la valeur de l'événement parent.</value></data>
+  <data name="Calendar_OverrideInstructions" xml:space="preserve"><value>Remplace uniquement cette occurrence de l'événement récurrent. Laisse un champ vide pour hériter de la valeur de l'événement parent.</value></data>
   <data name="Calendar_OverrideLocation" xml:space="preserve"><value>Remplacer le lieu</value></data>
   <data name="Calendar_OverrideLocationUrl" xml:space="preserve"><value>Remplacer l'URL du lieu</value></data>
   <data name="Calendar_OverrideStart" xml:space="preserve"><value>Remplacer le début</value></data>
@@ -109,7 +108,7 @@
   <data name="Calendar_TimeZoneLabel" xml:space="preserve"><value>Fuseau horaire</value></data>
   <data name="Calendar_RecurrenceTimezoneNote" xml:space="preserve"><value>Fuseau horaire : {0}</value></data>
   <data name="Calendar_RRule" xml:space="preserve"><value>RRULE</value></data>
-  <data name="Calendar_RRuleHelpPrefix" xml:space="preserve"><value>RRULE RFC 5545. Laissez vide pour un événement unique. Exemple :</value></data>
+  <data name="Calendar_RRuleHelpPrefix" xml:space="preserve"><value>RRULE RFC 5545. Laisse vide pour un événement unique. Exemple :</value></data>
   <data name="Calendar_Repeats" xml:space="preserve"><value>Répétition</value></data>
   <data name="Calendar_RepeatNone" xml:space="preserve"><value>Ne se répète pas</value></data>
   <data name="Calendar_RepeatDaily" xml:space="preserve"><value>Tous les jours</value></data>
@@ -147,19 +146,19 @@
   <data name="Calendar_ViewList" xml:space="preserve"><value>Liste</value></data>
   <data name="Calendar_Yes" xml:space="preserve"><value>Oui</value></data>
   <data name="Calendar_InvalidOccurrenceOverride" xml:space="preserve">
-    <value>Saisissez une plage de dates ou d’heures valide pour cette occurrence.</value>
+    <value>Saisis une plage de dates ou d’heures valide pour cette occurrence.</value>
   </data>
   <data name="Calendar_InvalidAllDayEvent" xml:space="preserve">
-    <value>Saisissez un titre et une plage de dates valide sans heures.</value>
+    <value>Saisis un titre et une plage de dates valide sans heures.</value>
   </data>
   <data name="Calendar_InvalidAllDayRecurrence" xml:space="preserve">
-    <value>Utilisez une règle de récurrence valide sans heures, avec UNTIL au format YYYYMMDD.</value>
+    <value>Utilise une règle de récurrence valide sans heures, avec UNTIL au format YYYYMMDD.</value>
   </data>
   <data name="Calendar_CannotChangeEventType" xml:space="preserve">
-    <value>Cette série contient des occurrences modifiées. Conservez son type journée entière ou avec horaires, ou créez une nouvelle série.</value>
+    <value>Cette série contient des occurrences modifiées. Conserve son type journée entière ou avec horaires, ou crée une nouvelle série.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>Flux iCal</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonne-toi à tes créneaux et événements enregistrés dans ton application de calendrier :</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonne-toi à tes créneaux, événements enregistrés et réunions dans ton application de calendrier :</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Copier</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Cela invalidera l'URL actuelle. Continuer ?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Régénérer l'URL</value></data>
@@ -172,7 +171,7 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Heure de début</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>Heure de fin</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>La fin est obligatoire.</value></data>
-  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vue d’administration du flux iCal personnel : les mêmes éléments que ceux sérialisés par &lt;code&gt;{0}&lt;/code&gt; (inscriptions aux créneaux, événements favoris et réunions des groupes de travail actifs de la personne). N’affiche jamais l’URL secrète du flux.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vue d’administration du flux iCal personnel : les mêmes éléments que ceux sérialisés par &lt;code&gt;{0}&lt;/code&gt;. N’affiche jamais l’URL secrète du flux.</value></data>
   <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>Le lieu d’un élément du calendrier, lié à l’URL de sa réunion ; en l’absence de texte, le nom d’hôte de l’URL est affiché. Utilisé dans l’agenda, les pages d’événements et la page du groupe de travail.</value></data>
   <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>lien de réunion http(s) absolu, validé par son propriétaire</value></data>
   <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Salle 1</value></data>

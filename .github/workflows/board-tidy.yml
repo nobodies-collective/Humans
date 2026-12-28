@@ -1,4 +1,4 @@
-name: Board tidy
+name: Board Tidy
 
 # Twice-weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
 # by Claude, following .claude/board-tidy-prompt.md. It may move Status, add missing issues,
@@ -12,9 +12,10 @@ name: Board tidy
 # X-MCP-Tools to the tools it needs. The MCP tokens sit in a config file outside the checkout.
 # A dry run allows no write tool and sets the server read-only.
 #
-# Secrets (fine-grained PATs of a bot account; each token is tied to one owner):
+# Secrets:
 #   CLAUDE_CODE_OAUTH_TOKEN — the same one claude-review.yml uses.
-#   BOARD_TIDY_TOKEN — owner nobodies-collective. Organization: Projects read/write.
+#   BOARD_TIDY_APP_PRIVATE_KEY — private key for the nobodies-collective GitHub App
+#     `humans-board-tidy` (Client ID Iv23liNOIR5ESiKjV5tp). Organization: Projects read/write.
 #     Repository nobodies-collective/Humans: Issues read/write, Pull requests read.
 #   BOARD_TIDY_FORK_TOKEN (optional) — owner peterdrier. Repository peterdrier/Humans: Issues
 #     read/write. Without it, questions on peterdrier/Humans issues go to the report instead.
@@ -41,6 +42,7 @@ concurrency:
 
 jobs:
   tidy:
+    name: Tidy
     # The fork syncs this file too; only the org repo owns the board.
     if: github.repository == 'nobodies-collective/Humans'
     runs-on: ubuntu-latest
@@ -50,15 +52,22 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Mint GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: Iv23liNOIR5ESiKjV5tp
+          private-key: ${{ secrets.BOARD_TIDY_APP_PRIVATE_KEY }}
+
       - name: Fetch board data
         env:
-          GH_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: .claude/board-tidy-fetch.sh .
 
       - name: Configure MCP and prompt
         id: setup
         env:
-          ORG_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+          ORG_TOKEN: ${{ steps.app-token.outputs.token }}
           FORK_TOKEN: ${{ secrets.BOARD_TIDY_FORK_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run == true }}
         run: |
@@ -108,7 +117,7 @@ jobs:
 
             ${{ steps.setup.outputs.body }}
           claude_args: |
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --max-turns 150
             --permission-mode default
             --settings .claude/board-tidy-settings.json

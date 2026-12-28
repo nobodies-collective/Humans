@@ -345,8 +345,10 @@ namespace Humans.Camps.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<Guid?>("EventSettingsId")
-                        .HasColumnType("uuid");
+                    b.Property<Guid>("EventSettingsId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
                     b.Property<string>("HasPerformanceSpace")
                         .IsRequired()
@@ -420,17 +422,12 @@ namespace Humans.Camps.Data.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
-                    b.Property<int>("Year")
-                        .HasColumnType("integer");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Status");
 
                     b.HasIndex("CampId", "EventSettingsId")
                         .IsUnique();
-
-                    b.HasIndex("CampId", "Year");
 
                     b.ToTable("camp_seasons", (string)null);
                 });

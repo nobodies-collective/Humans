@@ -186,7 +186,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         (await Db.Settings.AsNoTracking().SingleAsync()).RootDriveFolderId.Should().Be("another-root");
         Settings.ReceivedCalls().Should().BeEmpty("saved section state must not read or write the legacy key");
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
-            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root", actor);
+            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root");
     }
 
     [HumansTheory]
@@ -209,25 +209,27 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         (await NewService().GetRootDriveFolderIdAsync()).Should().Be("0AFLHTK5u0wymUk9PVA");
     }
 
-    [HumansTheory]
-    [InlineData("role")]
-    [InlineData("send")]
-    [InlineData("member")]
-    public async Task Apply_EmailFailureDoesNotFailTheSavedApplication(string failure)
+    [HumansFact]
+    public Task Apply_RoleLookupFailure_KeepsSavedApplication() => AssertApplicationKeptAsync(
+        unavailable => Roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
+            .ThrowsAsync(unavailable));
+
+    [HumansFact]
+    public Task Apply_SendFailure_KeepsSavedApplication() => AssertApplicationKeptAsync(
+        unavailable => Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(unavailable));
+
+    [HumansFact]
+    public Task Apply_MemberLookupFailure_KeepsSavedApplication() => AssertApplicationKeptAsync(
+        unavailable => Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(unavailable)));
+
+    private async Task AssertApplicationKeptAsync(Action<InvalidOperationException> breakEmail)
     {
         var boardMember = SeedUser();
         Roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
             .Returns([boardMember]);
-        var unavailable = new InvalidOperationException("Email recipient lookup unavailable");
-        if (string.Equals(failure, "role", StringComparison.Ordinal))
-            Roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
-                .ThrowsAsync(unavailable);
-        else if (string.Equals(failure, "send", StringComparison.Ordinal))
-            Email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
-                .ThrowsAsync(unavailable);
-        else
-            Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
-                .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(unavailable));
+        breakEmail(new InvalidOperationException("Email recipient lookup unavailable"));
 
         var id = (await NewService().As(Caller, SeedUser()).ApplyAsync(new WorkgroupApplication(
             "New group", "Purpose", "A report", WorkgroupDeliverableKind.Report,
@@ -293,7 +295,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
 
     [HumansTheory]
     [InlineData("apply", "研究组")]
-    [InlineData("existing", "é")]
+    [InlineData("existing", "Группа")]
     [InlineData("rename", "🛠️")]
     public async Task Names_NoAsciiSlugCharacters_ReserveFallback(string path, string name)
     {

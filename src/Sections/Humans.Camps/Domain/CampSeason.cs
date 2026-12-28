@@ -11,13 +11,8 @@ internal sealed class CampSeason
     public Guid CampId { get; init; }
     public Camp Camp { get; set; } = null!;
 
-    public int Year { get; init; }
-
-    /// <summary>
-    /// Settings' event row this season belongs to, stamped on creation. Unassigned legacy seasons retain null;
-    /// their year does not confer event ownership.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    /// <summary>Settings' event row this season belongs to.</summary>
+    public Guid EventSettingsId { get; set; }
     public string Name { get; set; } = string.Empty;
     public LocalDate? NameLockDate { get; set; }
     public Instant? NameLockedAt { get; set; }
@@ -60,18 +55,18 @@ internal sealed class CampSeason
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
 
-    public CampSeason CreatePendingRenewal(Guid id, int year, Instant now) =>
-        CreateRenewal(id, year, CampSeasonStatus.Pending, now);
+    public CampSeason CreatePendingRenewal(Guid id, Guid eventSettingsId, Instant now) =>
+        CreateRenewal(id, eventSettingsId, CampSeasonStatus.Pending, now);
 
-    public CampSeason CreateApprovedRenewal(Guid id, int year, Instant now) =>
-        CreateRenewal(id, year, CampSeasonStatus.Active, now);
+    public CampSeason CreateApprovedRenewal(Guid id, Guid eventSettingsId, Instant now) =>
+        CreateRenewal(id, eventSettingsId, CampSeasonStatus.Active, now);
 
-    private CampSeason CreateRenewal(Guid id, int year, CampSeasonStatus status, Instant now) =>
+    private CampSeason CreateRenewal(Guid id, Guid eventSettingsId, CampSeasonStatus status, Instant now) =>
         new()
         {
             Id = id,
             CampId = CampId,
-            Year = year,
+            EventSettingsId = eventSettingsId,
             Name = Name,
             Status = status,
             BlurbLong = BlurbLong,
@@ -90,7 +85,7 @@ internal sealed class CampSeason
             SoundZone = SoundZone,
             ElectricalGrid = ElectricalGrid,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
     public void Approve(Guid reviewedByUserId, string? notes, Instant now)
@@ -125,7 +120,7 @@ internal sealed class CampSeason
 
     public void Withdraw(Instant now)
     {
-        if (Status != CampSeasonStatus.Pending && Status != CampSeasonStatus.Active)
+        if (Status is not CampSeasonStatus.Pending and not CampSeasonStatus.Active)
         {
             throw InvalidTransition("withdraw");
         }
@@ -136,7 +131,7 @@ internal sealed class CampSeason
 
     public CampSeasonStatus Reactivate(Instant now)
     {
-        if (Status != CampSeasonStatus.Full && Status != CampSeasonStatus.Withdrawn)
+        if (Status is not CampSeasonStatus.Full and not CampSeasonStatus.Withdrawn)
         {
             throw InvalidTransition("reactivate");
         }

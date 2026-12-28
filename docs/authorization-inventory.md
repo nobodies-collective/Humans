@@ -8,6 +8,8 @@ The `Source` column reflects the constant referenced in the attribute as it appe
 
 **Authenticated by default.** `AddHumansAuthorizationPolicies` sets a `FallbackPolicy` of `RequireAuthenticatedUser`, so every endpoint without its own authorization metadata (health checks, hubs, minimal APIs) needs a signed-in user, and `HumansControllerBase` / `ApiControllerBase` carry `[Authorize]`, which every descendant inherits. A public surface says so with `[AllowAnonymous]` or `.AllowAnonymous()`; `EndpointAuthorizationTests` pins the full list of anonymous controllers and actions. A row below reading "no class-level `[Authorize]`" therefore means authenticated-by-default, not open.
 
+**Token-checked by default.** A global `AutoValidateAntiforgeryTokenAttribute` refuses every MVC write (any method but GET, HEAD, OPTIONS, TRACE) without an antiforgery token; page scripts send it through `Humans.postJson` / `Humans.postForm`. `AntiforgeryRequestTests` pins the exemptions: the vendor webhooks, one-click unsubscribe, the key-authed Backdoor writes and the error page. `/mcp`, the OAuth token exchange and `/api/client-metrics` are not MVC, so the filter never sees them, and they never act on the cookie. The map's live hub does, but the cookie is `SameSite=Lax`, so another site's script cannot send it.
+
 ---
 
 ## Per-Section Inventories
@@ -237,11 +239,11 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | Controller | Action | Guard |
 |---|---|---|
 | `ShiftAdminController` | All non-public actions | Coordinator-of-department check via `ResolveDepartmentManagementAsync` → `HumansTeamControllerBase.ResolveDepartmentAccessAsync` (resource-based) |
-| `TeamAdminController` | Most non-public actions | Team-management check via `HumansTeamControllerBase.ResolveTeamManagementAsync` (`TeamPermissionRequirements.Manage` on `TeamOwner.Of(team.Id)`, Permissions' `PermissionRequirement`); `AuthorizationService.AuthorizeAsync(User, TeamsPolicies.Manage)` gates the role-management toggle (`Roles`, `EditRole`, `ToggleManagement`) |
-| `TeamAdminController` | `EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | EE-management check via `ResolveEarlyEntryManagementAsync` → `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (Admin, TeamsAdmin and EarlyEntryAdmin on any team; `Teams.EarlyEntry` holders on the team or its department) |
+| `TeamAdminController` | Most non-public actions | Team-management check via `HumansTeamControllerBase.ResolveTeamManagementAsync` (`TeamPermissionRequirements.Manage` on `TeamOwner.Of(team.Id)`, Permissions' `PermissionRequirement`) |
+| `TeamAdminController` | `EarlyEntry` / `EarlyEntry/Add` / `EarlyEntry/Edit` / `EarlyEntry/Remove` / `EarlyEntry/LookupTicket` | EE-management check via `ResolveEarlyEntryManagementAsync` → `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (Admin, TeamsAdmin and EarlyEntryAdmin on any team; `EarlyEntry.Manage` holders on the team or its department) |
 | `BudgetController` | `Index`, `Summary`, `CategoryDetail`, line-item CRUD | `authService.AuthorizeAsync(User, FinancePolicies.Manage)` and `authService.AuthorizeAsync(User, category, BudgetOperationRequirement.{View, Edit})` |
-| `CampController` | All management actions | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage)` via `HumansCampControllerBase` |
-| `ContainerController` | All non-public actions | `_authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.{Manage, Place})` (resource-based) |
+| `CampController` | All management actions | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.Manage)` via `HumansCampControllerBase`; `Manage` is the `Camp.Manage` permission on the camp (its leads; CampsAdmin and Admin on every camp) |
+| `ContainerController` | `Index` | `authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.{Manage, Place})` (resource-based). `Create`, `Edit` and `Delete` are checked in Containers' service by `ContainersCaller` |
 | `EventsController` | Barrio-event submit/create/edit/update/withdraw | `_authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.SubmitEvent)` via `HumansCampControllerBase.ResolveCampEventManagementAsync` (resource-based); plus owner-or-`EventsRoles.IsEventsAdmin` gate on Edit/Update endpoints |
 | `ExpensesController` | Every report action (View, Edit + line CRUD, Submit, Withdraw, Endorse, CoordinatorReject, DeclineLine, Approve, FinanceReject, RequeueHoldedPush, SetIban, ViewLines) | `authService.AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(ExpenseReportOperation.X))` (resource-based) |
 | `TeamController` | `EditTeam` (POST) `IsSensitive` flag | `authorizationService.AuthorizeAsync(User, PolicyNames.AdminOnly)` — non-Admin posts leave `IsSensitive` unchanged |
@@ -250,7 +252,7 @@ These actions rely on `if` checks + early return/forbid instead of `[Authorize(P
 | `RolesController` | `Owner`, `Add`, `Edit`, `Delete` (and the service on `Assign`/`Unassign`) | `IRoleManagementService.CanManageAsync(owner, userId)`: Admin, RolesAdmin, or a coordinator of the owner or an ancestor; only Admin and RolesAdmin touch a coordinator role |
 | `TasksController` | Every read and write | `TasksAccess` (built from `IPermissionService.GetOwnersAsync(userId, Tasks.Manage)` and `TasksPolicies.Read`): hidden tasks filtered, writes need `Tasks.Manage` on the task's team |
 | `IssuesController` | All mutating actions | `_authorization.AuthorizeAsync(User, issue, IssuesOperationRequirement.Handle)` (resource-based) |
-| `CityPlanningController` / `CityPlanningApiController` | All actions except `Index`/`GetState` | `authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)` and lead-of-camp checks; polygon save asks the map-admin policy, else `CanUserEditAsync`; the container-placement endpoints authorize `ContainerOperationRequirement.Place` |
+| `CityPlanningController` / `CityPlanningApiController` | All actions except `Index`/`GetState` | `authorizationService.AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)` and lead-of-camp checks; polygon save asks the map-admin policy, else `CanUserEditAsync`; the container map page authorizes `ContainerOperationRequirement.Place`; placement writes are checked in Containers' service by `ContainersCaller` |
 | `GovernanceBoardVotingController` | `Detail` | `RoleChecks.IsAdmin(User)` drives the admin view-model flag (Finalize affordance) — the `Finalize` POST itself is attribute-gated `AdminOnly` |
 | `SystemRolesController.AddRole/RevokeRole` (`src/Sections/Humans.Auth`) | After `[Authorize(Policy)]` attribute | `authorizationService.AuthorizeAsync(User, roleName, PolicyNames.SystemRoleManage)` enforces the role-list filter |
 | `ProfileEmailsController` email-edit endpoints | After class-level `[Authorize]` | `_authorizationService.AuthorizeAsync(User, userId, UserEmailOperations.Edit)` (resource-based) |
@@ -391,11 +393,11 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 | `src/Sections/Humans.Camps/Contracts/HumansCampControllerBase.cs` | 81 | `AuthorizeAsync(User, camp, CampOperationRequirement.SubmitEvent)` |
 | `src/Sections/Humans.Camps/Controllers/CampController.cs` | 46 | `AuthorizeAsync(User, CampsPolicies.Read)` (`Index`) |
 | `src/Sections/Humans.CityPlanning/Controllers/CityPlanningController.cs` | 26 | `AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)` (map-admin gate) |
-| `src/Sections/Humans.CityPlanning/Controllers/CityPlanningController.cs` | 296 | `AuthorizeAsync(User, new ContainerAuthorizationTarget(userCamp.Id) { Year = year }, ContainerOperationRequirement.Place)` (a camp lead with no map-admin policy opens the map for their own camp) |
+| `src/Sections/Humans.CityPlanning/Controllers/CityPlanningController.cs` | 285–286 | `AuthorizeAsync(User, new ContainerAuthorizationTarget(userCamp.Id) { EventSettingsId = eventId }, ContainerOperationRequirement.Place)` (a camp lead with no map-admin policy opens the map for their own camp) |
 | `src/Sections/Humans.CityPlanning/Controllers/CityPlanningApiController.cs` | 31 | `AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)` (map-admin gate) |
-| `src/Sections/Humans.CityPlanning/Controllers/CityPlanningApiController.cs` | 182, 218 | `AuthorizeAsync(User, ContainerAuthorizationTarget.For(container, year), ContainerOperationRequirement.Place)` (per-container `canEdit` flag in the listing; the private `RequireContainerPlacementAsync` helper gates container placement save, notes, clear) |
+| `src/Sections/Humans.CityPlanning/Controllers/CityPlanningApiController.cs` | 163–164 | `AuthorizeAsync(User, ContainerAuthorizationTarget.For(c, eventId), ContainerOperationRequirement.Place)` (per-container `canEdit` flag in the listing). Containers checks placement writes in its service through `ContainersCaller` |
 | `src/Sections/Humans.CityPlanning/ViewComponents/CampPlacementPhaseViewComponent.cs` | 37 | `AuthorizeAsync(UserClaimsPrincipal, PolicyNames.CityPlanningMapAdmin)` |
-| `src/Sections/Humans.Containers/Controllers/ContainerController.cs` | 28 | `AuthorizeAsync(User, target, requirement)` (private `AuthorizeAsync` helper, called from every `Manage`/`Place` gate in the controller at 37, 40, 91, 149, including `GetAuthorizedContainerAsync`) |
+| `src/Sections/Humans.Containers/Controllers/ContainerController.cs` | 25–26 | `AuthorizeAsync(User, target, requirement)` (camp inventory `Manage` gate and its `Place` display flag). Containers checks inventory and placement writes in its service through `ContainersCaller` |
 | `src/Sections/Humans.Email/ViewComponents/OutboxCardViewComponent.cs` / `CommunicationPreferencesCardViewComponent.cs` | 19 / 14 | `AuthorizeAsync(UserClaimsPrincipal, UsersPolicies.Read)` (admin view mode only) |
 | `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 805 | `AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(operation))` (private `AllowsAsync`: every report write, the per-action gate via the report resolver, and the Detail page's affordances; `View` itself is enforced by `IExpenseReportService`'s reads) |
 | `src/Sections/Humans.Expenses/Controllers/ExpensesController.cs` | 809 | `AuthorizeAsync(User, FinancePolicies.Manage)` (private `IsFinanceAdminAsync`: the Review page's finance columns, the creditor card, New-report member picker) |
@@ -426,7 +428,6 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 | `src/Sections/Humans.Teams/Contracts/HumansTeamControllerBase.cs` | 59 | `AuthorizeAsync(User, TeamOwner.Of(team.Id), TeamPermissionRequirements.EarlyEntry)` (`ResolveEarlyEntryManagementAsync`) |
 | `src/Sections/Humans.Teams/Controllers/TeamController.cs` | 153 | `AuthorizeAsync(User, TeamOwner.Of(teamInfo.Id), TeamPermissionRequirements.EarlyEntry)` (drives the `CanManageEarlyEntry` flag on team details) |
 | `src/Sections/Humans.Teams/Controllers/TeamController.cs` | 589 | `AuthorizeAsync(User, PolicyNames.AdminOnly)` (`EditTeam` POST: `IsSensitive` leave-unchanged guard for non-Admin editors) |
-| `src/Sections/Humans.Teams/Controllers/TeamAdminController.cs` | 285, 387, 451 | `AuthorizeAsync(User, TeamsPolicies.Manage)` (role-management toggle: `Roles`, `EditRole`, `ToggleManagement`) |
 | `src/Sections/Humans.Tickets/ViewComponents/OnsiteChipViewComponent.cs` | 24 | `AuthorizeAsync(UserClaimsPrincipal, TicketsPolicies.Read)` (onsite-chip visibility gate for a non-self viewer) |
 | `src/Sections/Humans.Users/Controllers/ProfileEmailsController.cs` | 92, 109, 143, 170, 202, 227, 272, 308, 339, 357, 477, 495, 526 | `AuthorizeAsync(User, userId, UserEmailOperations.Edit)` (the email-edit endpoints) |
 | `src/Sections/Humans.Users/Controllers/ProfileEmailsController.cs` | 286 | `AuthorizeAsync(User, id, UserEmailOperations.View)` (`AdminEmails`; admits Board read-only) |
@@ -453,7 +454,7 @@ The only authorization files left in `src/Humans.Web/` are `Authorization/Author
 
 ### Roles
 
-Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`; six carry a former name (`HumanAdmin`, `CampAdmin`, `TicketAdmin`, `VolunteerCoordinator`, `EETeamAdmin`, `ConsentCoordinator`) that the `auth.role-renames` backfill retires.
+Only `Admin` and `Board` are `RoleNames` constants in Base. Every other role is a `<Section>Roles` constant in its owning section's Contracts, declared through `ISectionRoles` and composed into Auth's `RoleCatalog`.
 
 | Role | Stored value |
 |---|---|

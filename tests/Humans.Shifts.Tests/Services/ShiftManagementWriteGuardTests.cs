@@ -174,11 +174,11 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
         Caller.AsNobody();
         var seeding = (IShiftSeeding)_service;
-        var rotaId = Guid.NewGuid();
 
-        (await seeding.CreateRotaAsync(new(team.Id, es.Id, "Demo", ShiftPriority.Normal,
-            SignupPolicy.RequireApproval, RotaPeriod.Event, true, rotaId))).Should().Be(rotaId);
+        var rotaId = await seeding.CreateRotaAsync(new(team.Id, es.Id, "Gate", ShiftPriority.Normal,
+            SignupPolicy.RequireApproval, RotaPeriod.Event, true));
         var rota = await ShiftsDb.Rotas.AsNoTracking().SingleAsync();
+        rota.Id.Should().Be(rotaId);
         (await seeding.CreateShiftAsync(NewShiftInput(rota, 0))).Succeeded.Should().BeTrue();
 
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
@@ -289,7 +289,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         ShiftsDb.Rotas.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)), actor);
+            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)));
     }
 
     [HumansFact]
@@ -304,7 +304,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         ShiftsDb.Shifts.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)), actor);
+            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)));
     }
 
     [HumansTheory]
@@ -320,7 +320,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            ShiftTagId = oldTag.Id
+            ShiftTagId = oldTag.Id,
         });
         await ShiftsDb.SaveChangesAsync();
 
@@ -330,7 +330,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var saved = await ShiftsDb.VolunteerTagPreferences.AsNoTracking()
             .Where(p => p.UserId == userId).Select(p => p.ShiftTagId)
             .ToListAsync();
-        saved.Should().Equal(clear ? [] : new[] { newTag.Id });
+        saved.Should().Equal(clear ? [] : [newTag.Id]);
     }
 
     [HumansTheory]
@@ -345,7 +345,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            ShiftTagId = tag.Id
+            ShiftTagId = tag.Id,
         });
         await ShiftsDb.SaveChangesAsync();
 
@@ -361,12 +361,12 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task CanApproveSignups_IsShiftsApproveOnTheTeam(bool holds)
+    public async Task CanApproveSignups_IsShiftsManageOnTheTeam(bool holds)
     {
         using var cancellation = new CancellationTokenSource();
         var userId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
-        _permissions.HoldsAsync(userId, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
+        _permissions.HoldsAsync(userId, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, teamId), cancellation.Token)
             .Returns(holds);
 
         Caller.AsUser(userId);
@@ -502,7 +502,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             : service.UpdateRotaAsync(EditOf(rota, "Renamed", [tag.Id]));
 
         await write.Should().ThrowAsync<IOException>();
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        AuditLog.ReceivedCalls().Should().BeEmpty();
         await using var db = await ShiftsDbFactory.CreateDbContextAsync();
         var saved = await db.Rotas.AsNoTracking().Include(r => r.Tags).SingleOrDefaultAsync(r => r.Id == rota.Id);
         if (create) saved.Should().BeNull();
@@ -667,8 +667,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Be("Rota is already in this team.");
         await AuditLog.DidNotReceive().LogAsync(
-            ShiftsAuditActions.RotaMovedToTeam, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            ShiftsAuditActions.RotaMovedToTeam, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -744,8 +743,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         (await ShiftsDb.ShiftSignups.AsNoTracking().AnyAsync(s => s.ShiftId == shift.Id)).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), pending.Id,
             Arg.Is<string>(text => text.Contains(rota.Name, StringComparison.Ordinal)
-                && text.Contains("deleted", StringComparison.Ordinal)),
-            actorUserId, alice.Id, "User");
+                && text.Contains("deleted", StringComparison.Ordinal)), alice.Id, "User");
         AuditLog.ReceivedCalls().Where(call => Equals(call.GetArguments()[0], ShiftsAuditActions.ShiftSignupCancelled))
             .Should().ContainSingle();
     }
@@ -765,7 +763,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         preview.Succeeded.Should().BeTrue();
         preview.Message.Should().Contain("Would create 2");
         ShiftsDb.Shifts.Should().BeEmpty();
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -805,7 +803,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             new ConfigureBuildStrikeStaffingInput(rota.Id, rota.TeamId,
             [
                 new DayStaffingInput(-3, 1, 2),
-                new DayStaffingInput(-2, 5, 4)
+                new DayStaffingInput(-2, 5, 4),
             ]));
 
         result.Succeeded.Should().BeFalse();
@@ -931,7 +929,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeTrue();
         result.Message.Should().Contain("Created 0");
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(1);
-        await AuditLog.DidNotReceiveWithAnyArgs().LogAsync(default!, default!, default, default!);
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -945,7 +943,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             new ConfigureBuildStrikeStaffingInput(rota.Id, rota.TeamId,
             [
                 new DayStaffingInput(-3, 9, 9),
-                new DayStaffingInput(-2, 1, 2)
+                new DayStaffingInput(-2, 1, 2),
             ]));
 
         result.Succeeded.Should().BeTrue();
@@ -965,7 +963,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             new ConfigureBuildStrikeStaffingInput(rota.Id, rota.TeamId,
             [
                 new DayStaffingInput(-3, 1, 2),
-                new DayStaffingInput(-3, 7, 8)
+                new DayStaffingInput(-3, 7, 8),
             ]));
 
         result.Succeeded.Should().BeTrue();
@@ -1056,13 +1054,13 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var succeeded = action switch
         {
             "create" => (await _service.CreateShiftAsync(NewShiftInput(rota, 0) with
-            { MinVolunteers = minimum, MaxVolunteers = maximum })).Succeeded,
+            { MinVolunteers = minimum, MaxVolunteers = maximum, })).Succeeded,
             "update" => (await _service.UpdateShiftAsync(NewUpdateInput(original!, rota.TeamId, 0) with
-            { MinVolunteers = minimum, MaxVolunteers = maximum })).Succeeded,
+            { MinVolunteers = minimum, MaxVolunteers = maximum, })).Succeeded,
             "event" => (await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
                 rota.Id, rota.TeamId, 0, 0, [new ShiftTimeSlotInput(new LocalTime(8, 0), 4)], minimum, maximum))).Succeeded,
             _ => (await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
-                rota.Id, rota.TeamId, [new DayStaffingInput(-3, minimum, maximum)]))).Succeeded
+                rota.Id, rota.TeamId, [new DayStaffingInput(-3, minimum, maximum)]))).Succeeded,
         };
 
         succeeded.Should().BeFalse();
@@ -1101,9 +1099,9 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             "create" => (await _service.CreateShiftAsync(NewShiftInput(rota, 0) with { DurationHours = hours })).Succeeded,
             "update" => (await _service.UpdateShiftAsync(NewUpdateInput(original!, rota.TeamId, 0) with
-            { DurationHours = hours, Description = "Attempted invalid edit" })).Succeeded,
+            { DurationHours = hours, Description = "Attempted invalid edit", })).Succeeded,
             _ => (await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(rota.Id, rota.TeamId, 0, 0,
-                [new ShiftTimeSlotInput(new LocalTime(8, 0), 4), new ShiftTimeSlotInput(new LocalTime(14, 0), hours)], 1, 2))).Succeeded
+                [new ShiftTimeSlotInput(new LocalTime(8, 0), 4), new ShiftTimeSlotInput(new LocalTime(14, 0), hours)], 1, 2))).Succeeded,
         };
 
         succeeded.Should().BeFalse();
@@ -1150,9 +1148,9 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         {
             "create" => (await _service.CreateShiftAsync(NewShiftInput(rota, 0) with { DurationHours = hours })).Succeeded,
             "update" => (await _service.UpdateShiftAsync(NewUpdateInput(original!, rota.TeamId, 0) with
-            { DurationHours = hours, Description = "Changed schedule" })).Succeeded,
+            { DurationHours = hours, Description = "Changed schedule", })).Succeeded,
             _ => (await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(rota.Id, rota.TeamId, 0, 0,
-                [new ShiftTimeSlotInput(new LocalTime(8, 0), 4), new ShiftTimeSlotInput(new LocalTime(8, 0), hours)], 1, 2))).Succeeded
+                [new ShiftTimeSlotInput(new LocalTime(8, 0), 4), new ShiftTimeSlotInput(new LocalTime(8, 0), hours)], 1, 2))).Succeeded,
         };
 
         succeeded.Should().Be(expectedSuccess);
@@ -1195,7 +1193,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         var result = update
             ? await _service.UpdateShiftAsync(NewUpdateInput(shift!, rota.TeamId, -3) with
-            { DurationHours = hours, Description = "Attempted invalid edit" })
+            { DurationHours = hours, Description = "Attempted invalid edit", })
             : await _service.CreateShiftAsync(NewShiftInput(rota, -3) with { IsAllDay = true, DurationHours = hours });
 
         result.Succeeded.Should().BeFalse();
@@ -1239,7 +1237,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await SaveAllAsync();
 
         var result = await _service.CreateShiftAsync(NewShiftInput(rota, 0) with
-        { MinVolunteers = 0, MaxVolunteers = 1, DurationHours = hours });
+        { MinVolunteers = 0, MaxVolunteers = 1, DurationHours = hours, });
 
         result.Succeeded.Should().BeTrue();
         var shift = await ShiftsDb.Shifts.SingleAsync();
@@ -1265,7 +1263,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         }
 
         (await ShiftsDb.Shifts.AsNoTracking().Select(s => s.DayOffset).ToListAsync())
-            .Should().BeEquivalentTo(new[] { firstDay, lastDay });
+            .Should().BeEquivalentTo([firstDay, lastDay]);
     }
 
     [HumansTheory]
@@ -1298,7 +1296,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var result = await _service.CreateShiftAsync(NewShiftInput(rota, -3) with
         {
             MinVolunteers = 6,
-            MaxVolunteers = 5
+            MaxVolunteers = 5,
         });
 
         result.Succeeded.Should().BeFalse();
@@ -1315,7 +1313,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var result = await _service.CreateShiftAsync(NewShiftInput(rota, -3) with
         {
             MinVolunteers = 5,
-            MaxVolunteers = 5
+            MaxVolunteers = 5,
         });
 
         result.Succeeded.Should().BeTrue();
@@ -1378,7 +1376,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
 
     private EventSettings SeedEventSettings(bool isActive = true)
@@ -1418,7 +1416,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             SystemTeamType = systemTeamType,
             ParentTeamId = parentTeamId,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
         return team;
@@ -1429,7 +1427,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         var tag = new ShiftTag
         {
             Id = Guid.NewGuid(),
-            Name = name
+            Name = name,
         };
         ShiftsDb.ShiftTags.Add(tag);
         return tag;
@@ -1447,7 +1445,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
@@ -1462,7 +1460,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             UserId = userId,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
     }
 

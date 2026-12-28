@@ -1,3 +1,4 @@
+@using Humans.Consent.Services
 @model ConsentReviewQueueIndexViewModel
 @{
     ViewData["Title"] = Localizer["Consent_Queue_Title"].Value;
@@ -7,13 +8,14 @@
 }
 
 <page-header title="@(Localizer["Consent_Queue_Title"].Value)">
+    <a asp-action="Names" class="btn btn-outline-secondary">Name check</a>
     <vc:access-matrix section="ConsentReview" />
 </page-header>
 
 
 @if (Model.PendingReviews.Count == 0 && Model.FlaggedReviews.Count == 0)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" role="status">
         @Localizer["Consent_Queue_NoPending"]
     </div>
 }
@@ -25,7 +27,7 @@
         {
             <h4 class="mt-4 mb-3">
                 @Localizer["Consent_Queue_PendingSection"]
-                <span class="badge bg-warning">@Model.PendingReviews.Count</span>
+                <span class="badge bg-warning text-dark">@Model.PendingReviews.Count</span>
             </h4>
 
             <div class="list-group mb-4">
@@ -34,7 +36,7 @@
                     var hasLegalName = !string.IsNullOrWhiteSpace(item.LegalName);
                     <div class="list-group-item">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center me-3">
                                 @if (hasLegalName)
                                 {
                                     <input class="form-check-input me-3" type="checkbox" name="selectedUserIds"
@@ -48,20 +50,21 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
+                                    <status-badge value="@item.NameMark?.Concern" text="@item.NameMark?.Concern.Label()" class="mx-2" />
+                                    <small class="text-muted">@item.NameMark?.Reason</small>
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
                                     <small class="ms-2 text-muted">@item.Email</small>
                                 }
                             </div>
-                            <div class="text-end">
+                            <div class="text-end flex-shrink-0">
                                 <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
-                                    <span class="badge @(allSigned ? "bg-success" : "bg-secondary")">
-                                        <i class="fa-solid fa-file-signature me-1"></i>@item.ConsentCount/@item.RequiredConsentCount
-                                    </span>
+                                    <i class="fa-solid fa-file-signature text-muted me-1" aria-hidden="true"></i>
+                                    <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Incomplete)" text="@($"{item.ConsentCount}/{item.RequiredConsentCount}")" />
                                 }
                                 <br />
                                 <small class="text-muted">@item.ProfileCreatedAt.ToDate()</small>
@@ -88,7 +91,7 @@
                     var hasLegalName = !string.IsNullOrWhiteSpace(item.LegalName);
                     <div class="list-group-item list-group-item-danger">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div class="d-flex align-items-center">
+                            <div class="d-flex align-items-center me-3">
                                 @if (hasLegalName)
                                 {
                                     <input class="form-check-input me-3" type="checkbox" name="selectedUserIds"
@@ -102,21 +105,22 @@
                                 @if (hasLegalName)
                                 {
                                     <span class="ms-2 text-muted"> - @item.LegalName</span>
+                                    <status-badge value="@item.NameMark?.Concern" text="@item.NameMark?.Concern.Label()" class="mx-2" />
+                                    <small class="text-muted">@item.NameMark?.Reason</small>
                                 }
                                 else if (!string.IsNullOrWhiteSpace(item.Email))
                                 {
                                     <small class="ms-2 text-muted">@item.Email</small>
                                 }
                             </div>
-                            <div class="text-end">
+                            <div class="text-end flex-shrink-0">
                                 <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.NameBadge" user-id="@item.UserId" view-mode="@ProfileCardViewMode.Admin" />
-                                <span class="badge bg-danger">@Localizer["Consent_Queue_FlaggedBadge"]</span>
+                                <status-badge value="ConsentCheckStatus.Flagged" text="@(Localizer["Consent_Queue_FlaggedBadge"].Value)" />
                                 @if (item.RequiredConsentCount > 0)
                                 {
                                     var allSigned = item.ConsentCount >= item.RequiredConsentCount;
-                                    <span class="badge @(allSigned ? "bg-success" : "bg-secondary")">
-                                        <i class="fa-solid fa-file-signature me-1"></i>@item.ConsentCount/@item.RequiredConsentCount
-                                    </span>
+                                    <i class="fa-solid fa-file-signature text-muted me-1" aria-hidden="true"></i>
+                                    <status-badge value="@(allSigned ? SigningProgress.Complete : SigningProgress.Incomplete)" text="@($"{item.ConsentCount}/{item.RequiredConsentCount}")" />
                                 }
                                 <br />
                                 <small class="text-muted">@item.ProfileCreatedAt.ToDate()</small>

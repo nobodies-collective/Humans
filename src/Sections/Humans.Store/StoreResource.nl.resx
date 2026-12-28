@@ -42,9 +42,14 @@
   </resheader>
   <data name="Enum_OrderCounterpartyType_Camp" xml:space="preserve"><value>Kamp</value></data>
   <data name="Enum_OrderCounterpartyType_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Enum_BalanceState_ToPay" xml:space="preserve"><value>Te betalen</value></data>
+  <data name="Enum_BalanceState_ToRefund" xml:space="preserve"><value>Terug te betalen</value></data>
   <data name="Store_AdminCatalog" xml:space="preserve"><value>Catalogus</value></data>
   <data name="Store_AdminPayments" xml:space="preserve"><value>Betalingen</value></data>
   <data name="Store_AdminSummary" xml:space="preserve"><value>Overzicht</value></data>
+  <data name="Store_CampsHeading" xml:space="preserve"><value>Kampen</value></data>
+  <data name="Store_TeamsHeading" xml:space="preserve"><value>Teams</value></data>
+  <data name="Store_WithoutOrder" xml:space="preserve"><value>Zonder bestelling ({0})</value></data>
   <data name="Store_CatalogHeading" xml:space="preserve"><value>Catalogus ({0})</value></data>
   <data name="Store_ColBalance" xml:space="preserve"><value>Saldo</value></data>
   <data name="Store_ColDeposit" xml:space="preserve"><value>Borg</value></data>
@@ -56,13 +61,11 @@
   <data name="Store_ColOrderBy" xml:space="preserve"><value>Bestellen vóór</value></data>
   <data name="Store_ColState" xml:space="preserve"><value>Status</value></data>
   <data name="Store_ColUnitPrice" xml:space="preserve"><value>Stukprijs (incl. btw)</value></data>
-  <data name="Store_CreateOrder" xml:space="preserve"><value>Bestelling aanmaken</value></data>
-  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Deze bestelling met saldo nul verwijderen? Dit kan niet ongedaan worden gemaakt.</value></data>
+  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>De bestelling van {0} verwijderen? Dit kan niet ongedaan worden gemaakt.</value></data>
   <data name="Store_DeleteOrderTitle" xml:space="preserve"><value>Verwijderen (saldo nul)</value></data>
   <data name="Store_NoCounterpartiesAlert" xml:space="preserve"><value>Je leidt dit jaar geen kampen en coördineert geen afdelingen met een actief seizoen. De catalogus hieronder is alleen-lezen.</value></data>
   <data name="Store_NoOrders" xml:space="preserve"><value>Nog geen bestellingen.</value></data>
   <data name="Store_NoProducts" xml:space="preserve"><value>Er zijn geen actieve producten voor {0}.</value></data>
-  <data name="Store_OpenOrder" xml:space="preserve"><value>Openen</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Bestelling starten</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Winkel</value></data>
   <data name="Store_CheckoutFailed" xml:space="preserve"><value>Het afrekenen via Stripe kon niet worden gestart. Probeer het opnieuw of neem contact op met een beheerder.</value></data>
@@ -87,7 +90,7 @@
   <data name="Store_RecordPaymentValueDate" xml:space="preserve"><value>Valutadatum</value></data>
   <data name="Enum_PaymentMethod_DepositReturn" xml:space="preserve"><value>Borgteruggave</value></data>
   <data name="Enum_PaymentMethod_Refund" xml:space="preserve"><value>Terugbetaling</value></data>
-  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Bedrag (EUR)</value></data>
+  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Bedrag</value></data>
   <data name="Store_RecordPaymentRef" xml:space="preserve"><value>Referentie</value></data>
   <data name="Store_RecordPaymentRefHint" xml:space="preserve"><value>Holded-bankmutatie-ID of Stripe-terugbetalings-ID</value></data>
   <data name="Store_RecordPaymentNotes" xml:space="preserve"><value>Notities</value></data>
@@ -96,7 +99,7 @@
   <data name="Enum_OrderState_InvoiceIssued" xml:space="preserve"><value>Factuur aangemaakt</value></data>
   <data name="Enum_PaymentMethod_Stripe" xml:space="preserve"><value>Stripe</value></data><data name="Enum_PaymentMethod_BankTransfer" xml:space="preserve"><value>Bankoverschrijving</value></data><data name="Enum_PaymentMethod_Manual" xml:space="preserve"><value>Handmatig</value></data>
   <data name="Enum_PaymentStatus_Paid" xml:space="preserve"><value>Betaald</value></data><data name="Enum_PaymentStatus_Pending" xml:space="preserve"><value>In afwachting van afwikkeling</value></data><data name="Enum_PaymentStatus_Failed" xml:space="preserve"><value>Mislukt</value></data>
-  <data name="Store_AddLine" xml:space="preserve"><value>Regel toevoegen</value></data><data name="Store_AmountToPay" xml:space="preserve"><value>Te betalen bedrag (EUR)</value></data><data name="Store_BalanceOwed" xml:space="preserve"><value>Openstaand saldo</value></data><data name="Store_ChooseProduct" xml:space="preserve"><value>Kies een product…</value></data>
+  <data name="Store_AddLine" xml:space="preserve"><value>Regel toevoegen</value></data><data name="Store_AmountToPay" xml:space="preserve"><value>Te betalen bedrag</value></data><data name="Store_BalanceOwed" xml:space="preserve"><value>Openstaand saldo</value></data><data name="Store_ChooseProduct" xml:space="preserve"><value>Kies een product…</value></data>
   <data name="Store_ColAddress" xml:space="preserve"><value>Adres</value></data><data name="Store_ColAmount" xml:space="preserve"><value>Bedrag</value></data><data name="Store_ColCountry" xml:space="preserve"><value>Land</value></data><data name="Store_ColDate" xml:space="preserve"><value>Datum</value></data><data name="Store_ColEmail" xml:space="preserve"><value>E-mail</value></data><data name="Store_ColLineTotal" xml:space="preserve"><value>Regeltotaal (incl. btw &amp; borg)</value></data><data name="Store_ColMethod" xml:space="preserve"><value>Methode</value></data><data name="Store_ColProduct" xml:space="preserve"><value>Product</value></data><data name="Store_ColQty" xml:space="preserve"><value>Aantal</value></data><data name="Store_ColReference" xml:space="preserve"><value>Referentie</value></data><data name="Store_ColStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Store_CounterpartyForInvoice" xml:space="preserve"><value>Wederpartij (voor factuur)</value></data><data name="Store_Delete" xml:space="preserve"><value>Verwijderen</value></data><data name="Store_IssueInvoice" xml:space="preserve"><value>Factuur aanmaken</value></data><data name="Store_IssueInvoiceConfirm" xml:space="preserve"><value>De factuur voor deze bestelling in Holded aanmaken? De prijzen worden vastgezet op de catalogus van vandaag en de bestelling kan nooit opnieuw worden gefactureerd.</value></data>
   <data name="Store_LinesSubtotal" xml:space="preserve"><value>Subtotaal regels</value></data><data name="Store_NoLines" xml:space="preserve"><value>Nog geen regels in deze bestelling.</value></data><data name="Store_NoPayments" xml:space="preserve"><value>Nog geen betalingen geregistreerd.</value></data>  <data name="Store_NonBillable" xml:space="preserve"><value>Niet factureerbaar.</value></data><data name="Store_NonBillableText" xml:space="preserve"><value>Teambestellingen tellen alleen mee voor de leverancierstotalen — geen factuur, geen betaling.</value></data><data name="Store_Order" xml:space="preserve"><value>Bestelling</value></data><data name="Store_OrderTitle" xml:space="preserve"><value>Winkelbestelling — {0}</value></data><data name="Store_Payments" xml:space="preserve"><value>Betalingen</value></data>
@@ -107,8 +110,7 @@
   <data name="Store_DepositsReturned" xml:space="preserve"><value>Teruggegeven borg</value></data>
   <data name="Store_RefundAmount" xml:space="preserve"><value>Terug te betalen bedrag</value></data>
   <data name="Store_ColAction" xml:space="preserve"><value>Actie</value></data>
-  <data name="Store_OrderYearUnresolved" xml:space="preserve"><value>Het besteljaar kon niet worden bepaald. Neem contact op met het winkelteam voordat je producten toevoegt.</value></data>
-  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dit product hoort bij een ander jaar dan de bestelling.</value></data>
+  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dit product hoort bij een ander evenement dan de bestelling.</value></data>
   <data name="Store_QuantityPositive" xml:space="preserve"><value>Aantal moet groter zijn dan nul.</value></data>
   <data name="Store_OrderMissing" xml:space="preserve"><value>Deze bestelling bestaat niet meer.</value></data>
   <data name="Store_OrderLinesFrozen" xml:space="preserve"><value>Regels van een gefactureerde bestelling kunnen niet worden gewijzigd.</value></data>
@@ -118,7 +120,7 @@
   <data name="Store_LineWrongOrder" xml:space="preserve"><value>Deze regel hoort niet bij deze bestelling.</value></data>
   <data name="Store_CheckoutUnconfigured" xml:space="preserve"><value>Stripe Checkout is niet geconfigureerd. Neem contact op met een beheerder.</value></data>
   <data name="Store_PaymentPositive" xml:space="preserve"><value>Het betaalbedrag moet groter zijn dan nul.</value></data>
-  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Het betaalbedrag mag niet hoger zijn dan het openstaande saldo (EUR {0:0.00}).</value></data>
+  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Het betaalbedrag mag niet hoger zijn dan het openstaande saldo ({0:0.00}).</value></data>
   <data name="Store_PaymentPending" xml:space="preserve"><value>Er is een betaling voor deze bestelling in afwachting van afwikkeling. Wacht tot deze is verwerkt of mislukt voordat je opnieuw betaalt.</value></data>
   <data name="Store_CampSeasonMissing" xml:space="preserve"><value>Dit kampseizoen bestaat niet meer.</value></data>
   <data name="Store_CampOrderExists" xml:space="preserve"><value>Dit kampseizoen heeft al een winkelbestelling.</value></data>
@@ -132,7 +134,7 @@
   <data name="Store_UnknownCounterparty" xml:space="preserve"><value>(onbekend)</value></data>
   <data name="Store_CheckoutCampOrder" xml:space="preserve"><value>Kampbestelling</value></data>
   <data name="Store_PaymentPrecision" xml:space="preserve"><value>Voer een bedrag in met maximaal twee decimalen.</value></data>
-  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Het betaalbedrag mag niet hoger zijn dan {0:0.00} EUR per betaling. Betaal het resterende saldo met een volgende betaling.</value></data>
+  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Het betaalbedrag mag niet hoger zijn dan {0:0.00} per betaling. Betaal het resterende saldo met een volgende betaling.</value></data>
   <data name="Store_HistoryTitle" xml:space="preserve"><value>Bestelgeschiedenis</value></data>
   <data name="Store_NoHistory" xml:space="preserve"><value>Nog niets vastgelegd voor deze bestelling.</value></data>
   <data name="Store_ColWho" xml:space="preserve"><value>Wie</value></data>

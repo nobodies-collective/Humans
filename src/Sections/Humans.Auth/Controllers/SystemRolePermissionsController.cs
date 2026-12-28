@@ -50,7 +50,8 @@ internal sealed class SystemRolePermissionsController(
                 var localizer = localizers.Create(p.Resource);
                 return new PermissionChoice(
                     p.Key, localizer[p.Title].Value, localizer[p.Blurb].Value,
-                    p.OwnerKinds.Count == 0 ? "System-wide" : string.Join(", ", p.OwnerKinds));
+                    p.OwnerKinds.Count == 0 ? "System-wide" : string.Join(", ", p.OwnerKinds),
+                    p.Noun is { } noun ? localizer[noun].Value : null);
             })
             .ToList();
 

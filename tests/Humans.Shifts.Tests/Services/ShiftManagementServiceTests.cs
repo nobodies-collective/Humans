@@ -15,6 +15,7 @@ using Humans.Shifts.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
+using Xunit;
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Users.Contracts;
@@ -104,7 +105,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         await SaveAllAsync();
@@ -131,7 +132,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             new(-3, 2, 5),
             new(-2, 2, 5),
-            new(-1, 2, 5)
+            new(-1, 2, 5),
         };
 
         var result = await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -284,7 +285,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             new(-3, 1, 3),
             new(-2, 4, 8),
-            new(-1, 2, 6)
+            new(-1, 2, 6),
         };
 
         var result = await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -315,7 +316,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         var staffing = new List<DayStaffingInput>
         {
-            new(0, 2, 5)
+            new(0, 2, 5),
         };
 
         var result = await _service.CreateBuildStrikeShiftsAsync(new ConfigureBuildStrikeStaffingInput(
@@ -337,7 +338,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var timeSlots = new List<ShiftTimeSlotInput>
         {
             new(new LocalTime(8, 0), 4),
-            new(new LocalTime(14, 0), 4)
+            new(new LocalTime(14, 0), 4),
         };
 
         var result = await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
@@ -371,7 +372,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         var timeSlots = new List<ShiftTimeSlotInput>
         {
-            new(new LocalTime(8, 0), 4)
+            new(new LocalTime(8, 0), 4),
         };
 
         var result = await _service.GenerateEventShiftsAsync(new GenerateEventShiftsInput(
@@ -467,10 +468,10 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedShift(otherRota, dayOffset: -1);
         var viewer = Guid.NewGuid();
         if (viewerKind is "coordinator")
-            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Manage, new Owner(TeamOwner.Kind, rota.TeamId), Arg.Any<CancellationToken>())
                 .Returns(true);
         if (viewerKind is "admin")
-            _permissions.HoldsAsync(viewer, ShiftsPermissions.Approve, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
+            _permissions.HoldsAsync(viewer, ShiftsPermissions.Manage, Arg.Any<Owner>(), Arg.Any<CancellationToken>())
                 .Returns(true);
         await SaveAllAsync();
         CallerHoldsAll = false;
@@ -568,7 +569,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var promotedSubTeam = new Team
         {
@@ -579,7 +580,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(unpromotedSubTeam);
         TeamsDb.Teams.Add(promotedSubTeam);
@@ -595,7 +596,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         var promotedRota = new Rota
         {
@@ -608,7 +609,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(unpromotedRota);
         ShiftsDb.Rotas.Add(promotedRota);
@@ -624,7 +625,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         results.Select(r => r.Shift.RotaId).Should().BeEquivalentTo([
             parentRota.Id,
-            unpromotedRota.Id
+            unpromotedRota.Id,
         ]);
     }
 
@@ -646,7 +647,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(promotedSubTeam);
 
@@ -661,7 +662,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(promotedRota);
 
@@ -694,7 +695,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var promotedSubTeam = new Team
         {
@@ -705,7 +706,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             ParentTeamId = parentTeamId,
             IsPromotedToDirectory = true,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(unpromotedSubTeam);
         TeamsDb.Teams.Add(promotedSubTeam);
@@ -721,7 +722,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         var promotedRota = new Rota
         {
@@ -734,7 +735,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(unpromotedRota);
         ShiftsDb.Rotas.Add(promotedRota);
@@ -748,7 +749,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
 
         results.Select(r => r.Shift.RotaId).Should().BeEquivalentTo([
             parentRota.Id,
-            unpromotedRota.Id
+            unpromotedRota.Id,
         ]);
     }
 
@@ -764,7 +765,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Shifts.Add(shift);
         return shift;
@@ -779,7 +780,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UserId = user.Id,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.ShiftSignups.Add(signup);
     }
@@ -792,7 +793,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var exact = new Rota { Id = Guid.NewGuid(), Name = "Kitchen" };
         var candidates = new[] { new Rota { Id = Guid.NewGuid(), Name = "A Kitchen" }, exact };
         var repo = Substitute.For<IShiftManagementRepository>();
-        repo.SearchVolunteerVisibleRotasAsync("Kitchen", settings.Id, Arg.Any<CancellationToken>())
+        repo.SearchRotasAsync("Kitchen", settings.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(candidates);
         var service = new ShiftManagementService(repo, AuditLog,
             TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
@@ -802,6 +803,27 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         var results = await service.SearchAsync("Kitchen", 1);
 
         results.Should().ContainSingle().Which.RotaId.Should().Be(exact.Id);
+    }
+
+    [HumansTheory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task SearchAsync_Caller_OnlyShiftAdminsSearchHidden(bool signedIn, bool isAdmin, bool includeHidden)
+    {
+        var (settings, _) = SeedRotaScenario(RotaPeriod.Event);
+        await SaveAllAsync();
+        if (!signedIn) Caller.AsNobody();
+        var repo = Substitute.For<IShiftManagementRepository>();
+        repo.SearchRotasAsync("Kitchen", settings.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
+        var service = new ShiftManagementService(repo, AuditLog,
+            TestShiftsCaller.Create(Caller, _permissions, () => isAdmin),
+            new ServiceLocatorBuilder().Build(), NewCalendarResolver(),
+            Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
+
+        await service.SearchAsync("Kitchen", int.MaxValue);
+
+        await repo.Received(1).SearchRotasAsync("Kitchen", settings.Id, includeHidden, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -893,7 +915,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -907,7 +929,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             Policy = SignupPolicy.Public,
             Period = period,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -933,7 +955,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             MaxVolunteers = 1,
             AdminOnly = false,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         }).ToList();
         ShiftsDb.Shifts.AddRange(shifts);
 
@@ -948,7 +970,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
                 ShiftId = shifts[i].Id,
                 Status = SignupStatus.Confirmed,
                 CreatedAt = TestNow,
-                UpdatedAt = TestNow
+                UpdatedAt = TestNow,
             });
         }
 
@@ -1030,8 +1052,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         saved.SubPeriodFinishingWeekendStart.Should().Be(-3);
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSettingsUpdated, nameof(EventSettings), eventId,
-            Arg.Is<string>(d => d.Contains("first crew -28") && d.Contains("finishing weekend -3")),
-            ActorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("first crew -28") && d.Contains("finishing weekend -3")));
     }
 
     [HumansFact]
@@ -1079,7 +1100,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         SeedSignup(shift, user, SignupStatus.Confirmed);
         await SaveAllAsync();
 
-        var result = await _service.DeleteRotaAsync(rota.Id, Guid.NewGuid());
+        var result = await _service.DeleteRotaAsync(rota.Id);
         result.ErrorKey.Should().Be("Shifts_Delete_ConfirmedSignups");
         result.ConfirmedSignups.Should().Be(1);
         (await ShiftsDb.Rotas.FindAsync(rota.Id)).Should().NotBeNull();
@@ -1099,7 +1120,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UserId = user1.Id,
             Status = SignupStatus.Pending,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         var pending2 = new ShiftSignup
         {
@@ -1108,13 +1129,13 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             UserId = user2.Id,
             Status = SignupStatus.Pending,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         await ShiftsDb.ShiftSignups.AddRangeAsync(pending1, pending2);
         await SaveAllAsync();
 
         var actorUserId = Guid.NewGuid();
-        await _service.DeleteRotaAsync(rota.Id, actorUserId);
+        await _service.As(Caller, actorUserId).DeleteRotaAsync(rota.Id);
 
         // AsNoTracking: the test's context still tracks the seeded rota and signups.
         (await ShiftsDb.Rotas.AsNoTracking()
@@ -1129,8 +1150,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         {
             await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), removed.Id,
                 Arg.Is<string>(text => text.Contains(rota.Name, StringComparison.Ordinal)
-                    && text.Contains("deleted", StringComparison.Ordinal)),
-                actorUserId, removed.UserId, "User");
+                    && text.Contains("deleted", StringComparison.Ordinal)), removed.UserId, "User");
         }
     }
 
@@ -1168,7 +1188,6 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             nameof(Rota),
             rota.Id,
             Arg.Any<string>(),
-            actorUserId,
             targetTeamId,
             nameof(Team));
     }

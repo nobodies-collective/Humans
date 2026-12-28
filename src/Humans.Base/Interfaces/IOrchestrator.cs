@@ -8,6 +8,6 @@ namespace Humans.Base.Interfaces;
 /// an orchestrator is defined not to have. A service is one or the other,
 /// never both (HUM0027). Orchestrators may not inject any
 /// <c>I*Repository</c> or section DbContext (HUM0026). See
-/// <c>memory/architecture/orchestrator-marker.md</c>.
+/// <c>docs/architecture/design-rules.md#crosscuts-orchestrators-and-fan-out</c>.
 /// </summary>
 public interface IOrchestrator;

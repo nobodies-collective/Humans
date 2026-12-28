@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Sonnet",
+  "version": "5.6",
+  "effort": "medium",
+  "brief": "v1",
+  "notes": { "en": "Aimed for a solid gold anatomy on Leonardo's proportions, with both poses outlined limb by limb and the muscle, hair and face etching layered so it thins away at small sizes. Still weak: the thumbs are stubby hooks, the shoulders are crowded where the raised and level arms meet, the muscle lines read more diagrammatic than engraved, and at 38px and below the thin frame and limbs look faint." }
+}

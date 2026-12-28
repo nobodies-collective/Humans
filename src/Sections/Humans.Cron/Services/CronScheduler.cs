@@ -24,9 +24,8 @@ internal sealed class CronScheduler(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var caller = systemCaller.Enter(nameof(CronScheduler));
-        // One cutoff for catch-up and the schedule, so a due time during start-up falls to exactly one of them.
+        await CloseInterruptedRunsAsync(stoppingToken);
         var cutoff = clock.GetCurrentInstant();
-        await StartUpAsync(cutoff, stoppingToken);
 
         var next = jobs.Scheduled
             .Select(j => (Job: j, At: j.NextAfter(cutoff)))
@@ -64,23 +63,17 @@ internal sealed class CronScheduler(
         await runner.WaitForRunsAsync(cancellationToken);
     }
 
-    /// <summary>Closes runs a previous process died in, then runs once each job whose schedule fell due while it was down.</summary>
-    private async Task StartUpAsync(Instant cutoff, CancellationToken ct)
+    private async Task CloseInterruptedRunsAsync(CancellationToken ct)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var cron = scope.ServiceProvider.GetRequiredService<ICronService>();
             await cron.CloseInterruptedRunsAsync(ct);
-            foreach (var job in await cron.GetMissedAsync(cutoff, ct))
-            {
-                logger.LogInformation("Cron job {JobId} fell due while the app was down; running it now", job.Id);
-                runner.TryStart(job, CronRunTrigger.CatchUp);
-            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            logger.LogError(ex, "Cron could not catch up on missed runs; the schedule carries on");
+            logger.LogError(ex, "Cron could not mark unfinished runs as interrupted");
         }
     }
 }

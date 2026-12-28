@@ -14,8 +14,7 @@
 @using Microsoft.AspNetCore.Html
 @using Humans.Base.Models.Tables
 @using Humans.Base.ViewComponents
-@* Every string these views render is a Surveys_* key carved into the section's own set;
-   no Common_* key survives here, so there is deliberately no SharedLocalizer binding. *@
 @inject IStringLocalizer<SurveysResource> Localizer
+@inject IStringLocalizer<SharedResource> SharedLocalizer
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @addTagHelper *, Humans.Base

@@ -3,6 +3,7 @@ using System.Globalization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Interfaces.Caching;
 using Humans.Holded.Contracts;
 using Humans.Holded.Services;
 using Humans.Holded.Data;
@@ -12,8 +13,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Holded.Controllers;
 using Humans.Audit.Contracts;
-
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Holded sync, never from demo stories.")]
+using Humans.Base.Models.Tables;
+using Humans.Holded.Models;
 
 namespace Humans.Holded;
 
@@ -23,6 +24,15 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 {
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [HoldedConnectionState.NotConfigured] = "bg-secondary",
+            [HoldedConnectionState.Configured] = "bg-secondary",
+            [HoldedConnectionState.Unreachable] = "bg-warning text-dark",
+            [HoldedConnectionState.Connected] = "bg-success",
+            [HoldedMirrorState.Agrees] = "bg-success",
+        });
+
         services.AddSingleton<IAuditActionContributor, HoldedAuditActions>();
         // The sentinel must prove this baseline ran. holded_ledger_lines can't: the old root chain and Finance's
         // pre-split model both created it. holded_accounts is created by this baseline alone. Sections migrate in
@@ -51,6 +61,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             client.Timeout = TimeSpan.FromSeconds(30);
         });
 
+        services.AddSingleton<HoldedTreasuryAccounts>();
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<HoldedTreasuryAccounts>());
+
         services.AddScoped<IHoldedMirrorRepository, Repository>();
         services.AddScoped<Service>();
         services.AddScoped<IHoldedService>(sp => sp.GetRequiredService<Service>());
@@ -73,8 +86,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             AdminLink<HoldedController>("Summary", nameof(HoldedController.Index), "fa-solid fa-book", FinancePolicies.Read),
             AdminLink<HoldedController>("Accounts", nameof(HoldedController.Accounts), "fa-solid fa-list-ol", FinancePolicies.Read),
             AdminLink<HoldedController>("Purchases", nameof(HoldedController.Purchases), "fa-solid fa-file-invoice", FinancePolicies.Read),
-            AdminLink<HoldedController>("API calls", nameof(HoldedController.Calls), "fa-solid fa-tower-broadcast", FinancePolicies.Read)
-        ])
+            AdminLink<HoldedController>("API calls", nameof(HoldedController.Calls), "fa-solid fa-tower-broadcast", FinancePolicies.Read),
+        ]),
     ];
 
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
@@ -82,7 +95,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         configuration.GetOptionalSetting(registry, "Holded:BaseUrl", "Holded");
         configuration.GetOptionalSetting(registry, "Holded:MonthlyCallBudget", "Holded");
         registry.RegisterEnvironmentVariable("HOLDED_API_KEY_V2", "Holded", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: HoldedCredentials.ApiKey);
     }
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)

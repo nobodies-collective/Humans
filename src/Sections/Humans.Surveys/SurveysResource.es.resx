@@ -109,10 +109,6 @@
   <data name="Enum_SurveyStatus_Open" xml:space="preserve"><value>Abierta</value></data>
   <data name="Enum_SurveyStatus_Closed" xml:space="preserve"><value>Cerrada</value></data>
   <data name="Enum_SurveyStatus_PendingApproval" xml:space="preserve"><value>Pendiente de aprobación</value></data>
-  <data name="Surveys_Admin_Queue_Title" xml:space="preserve"><value>Aprobaciones de encuestas</value></data>
-  <data name="Surveys_Admin_Queue_Empty" xml:space="preserve"><value>No hay nada pendiente de aprobación.</value></data>
-  <data name="Surveys_Admin_Queue_Author" xml:space="preserve"><value>Autor</value></data>
-  <data name="Surveys_Admin_Queue_Submitted" xml:space="preserve"><value>Enviada</value></data>
   <data name="Surveys_Admin_Queue_ApproveAndSend" xml:space="preserve"><value>Aprobar y enviar</value></data>
   <data name="Surveys_Admin_Queue_Reject" xml:space="preserve"><value>Rechazar</value></data>
   <data name="Surveys_Admin_Queue_RejectNoteLabel" xml:space="preserve"><value>Nota para el autor</value></data>
@@ -310,7 +306,7 @@
     <value>La audiencia «Conectado desde» requiere una fecha límite.</value>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Subject" xml:space="preserve">
-    <value>Por favor, completa: {0}</value>
+    <value>Encuesta por completar: {0}</value>
     <comment>{0} = survey title</comment>
   </data>
   <data name="Surveys_Email_SurveyInvitation_Body" xml:space="preserve">
@@ -338,7 +334,7 @@
 &lt;p&gt;Gracias,&lt;br/&gt;Nobodies Collective&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = survey title, {2} = answer URL, {3} = personal-link notice HTML</comment>
   </data>
-  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Este enlace es personal — por favor, no lo reenvíes.</value></data>
+  <data name="Surveys_Email_PersonalLink" xml:space="preserve"><value>Este enlace es personal. No lo reenvíes.</value></data>
   <data name="Surveys_Email_ShareLink" xml:space="preserve"><value>Para compartir esta encuesta con otras personas, envíales este enlace: &lt;a href="{0}"&gt;{0}&lt;/a&gt;</value><comment>{0} = shareable survey URL</comment></data>
   <data name="Surveys_Admin_Builder_InvitationRecipients" xml:space="preserve"><value>Todas las personas a las que se envíe esta encuesta (se eligen al enviarla)</value></data>
   <data name="Surveys_Created" xml:space="preserve"><value>Encuesta creada.</value></data>
@@ -357,7 +353,7 @@
   <data name="Surveys_PreviewPageNotice" xml:space="preserve"><value>Las respuestas y la actividad no se guardan. Se muestran las preguntas condicionales para poder revisarlas.</value></data>
   <data name="Surveys_PreviewThankYouNotice" xml:space="preserve"><value>No se ha enviado ninguna respuesta.</value></data>
   <data name="Surveys_EmailPreviewTitle" xml:space="preserve"><value>Vista previa del correo de la encuesta</value></data>
-  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Esta es la invitación que se enviaría a la persona que tiene la sesión iniciada.</value></data>
+  <data name="Surveys_EmailPreviewDescription" xml:space="preserve"><value>Esta es la invitación tal como la recibirías tú.</value></data>
   <data name="Surveys_EmailPreviewTo" xml:space="preserve"><value>Para:</value></data>
   <data name="Surveys_EmailPreviewSubject" xml:space="preserve"><value>Asunto:</value></data>
   <data name="Surveys_EmailPreviewFrameTitle" xml:space="preserve"><value>Vista previa del correo de invitación a la encuesta</value></data>
@@ -486,15 +482,15 @@
   <data name="Surveys_Translate_Option" xml:space="preserve"><value>Opción</value></data>
   <data name="Surveys_Translate_NothingYet" xml:space="preserve"><value>Aún no hay nada que traducir. Escribe primero la encuesta.</value></data>
   <data name="Surveys_Translate_Footer" xml:space="preserve"><value>Escribe la encuesta en {0} y revísala antes de traducirla. Si cambias un texto en {0}, se borran sus traducciones, para que nunca describan palabras que ya no están. Un idioma en blanco muestra el texto en {0}.</value></data>
-  <data name="Surveys_Permission_Run_Title" xml:space="preserve"><value>Gestionar las encuestas del grupo de trabajo</value></data>
-  <data name="Surveys_Permission_Run_Blurb" xml:space="preserve"><value>Crear, editar y enviar encuestas hechas para este grupo de trabajo.</value></data>
-  <data name="Surveys_Permission_Results_Title" xml:space="preserve"><value>Ver los resultados de las encuestas del grupo de trabajo</value></data>
-  <data name="Surveys_Permission_Results_Blurb" xml:space="preserve"><value>Leer y exportar los resultados de las encuestas de este grupo de trabajo cuando se cierran.</value></data>
-  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Solo un miembro del grupo de trabajo puede crear una encuesta para él.</value></data>
+  <data name="Surveys_Permission_Manage_Title" xml:space="preserve"><value>Gestionar las encuestas del grupo de trabajo</value></data>
+  <data name="Surveys_Permission_Manage_Blurb" xml:space="preserve"><value>Crear, editar y enviar encuestas hechas para este grupo de trabajo, y exportar sus resultados cuando se cierran.</value></data>
+  <data name="Surveys_Permission_View_Title" xml:space="preserve"><value>Ver las encuestas del grupo de trabajo</value></data>
+  <data name="Surveys_Permission_View_Blurb" xml:space="preserve"><value>Ver las encuestas de este grupo de trabajo y leer sus resultados cuando se cierran.</value></data>
+  <data name="Surveys_Validation_MadeForNotMember" xml:space="preserve"><value>Solo quien coordina el grupo de trabajo puede crear una encuesta para él.</value></data>
   <data name="Surveys_Validation_MadeForRemove" xml:space="preserve"><value>Solo un administrador de encuestas puede sacar una encuesta de su grupo de trabajo.</value></data>
   <data name="Surveys_Admin_Builder_MadeFor" xml:space="preserve"><value>Hecha para</value></data>
   <data name="Surveys_Admin_Builder_MadeForNone" xml:space="preserve"><value>Ningún grupo de trabajo</value></data>
-  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>El grupo de trabajo es dueño de la encuesta: sus miembros pueden editarla y sus coordinadores ven los resultados.</value></data>
+  <data name="Surveys_Admin_Builder_MadeForHelp" xml:space="preserve"><value>El grupo de trabajo es dueño de la encuesta: sus coordinadores pueden editarla, y sus miembros la ven junto con sus resultados.</value></data>
   <data name="Surveys_Admin_Builder_ShareResults" xml:space="preserve"><value>Compartir los resultados públicamente al terminar</value></data>
   <data name="Surveys_Admin_Builder_ShareResultsHelp" xml:space="preserve"><value>Cuando la encuesta se cierra, cualquiera puede ver los totales. Las respuestas escritas y los nombres siguen ocultos.</value></data>
   <data name="Surveys_Admin_Index_ColumnMadeFor" xml:space="preserve"><value>Hecha para</value></data>

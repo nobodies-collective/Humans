@@ -13,6 +13,6 @@ internal sealed class IssuesAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition IssueGitHubLinked = new("IssueGitHubLinked", AuditKept.Forever);
 
-    // Machine API only, where the filer and the reporter can differ. In-app creation is recorded on the issue row.
+    // Actor-attributed creation, where filer and reporter can differ. In-app creation is recorded on the issue row.
     public static readonly AuditActionDefinition IssueCreated = new("IssueCreated", AuditKept.Forever);
 }

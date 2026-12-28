@@ -74,12 +74,11 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Endorse this expense report?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>File your first report</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Finance Admin Decision</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>For member</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>On behalf of</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Leave this as yourself to file your own report. Choose someone else and the report belongs to them — it is paid to their IBAN and appears on their expenses page.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Enter {0}'s full IBAN without spaces. Leave empty to remove.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Enter {0}'s full IBAN without spaces.</value></data>
   <data name="Expenses_IbanOnBehalf" xml:space="preserve"><value>You are setting the payment IBAN of {0}. This changes their profile, not yours, and this report will be paid to the account you enter here.</value></data>
-  <data name="Expenses_IbanStoredForMember" xml:space="preserve"><value>The IBAN is stored securely and only accessible to FinanceAdmin in the context of {0}'s expense reports.</value></data>
   <data name="Expenses_IouHeader" xml:space="preserve"><value>What the collective owes you</value></data>
   <data name="Expenses_IouOwed" xml:space="preserve"><value>Owed to you (Holded balance)</value></data>
   <data name="Expenses_LedgerColItem" xml:space="preserve"><value>Item</value></data>
@@ -112,7 +111,7 @@
 &lt;p&gt;&lt;a href="{3}"&gt;View your expense report&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Expenses_Email_Approved_Subject" xml:space="preserve"><value>Your expense report has been approved</value></data>
   <data name="Expenses_Flash_LoadIndexFailed" xml:space="preserve"><value>Failed to load expense reports.</value></data>
-  <data name="Expenses_Flash_NoActiveYearCategories" xml:space="preserve"><value>No active budget year with categories exists. Please contact a FinanceAdmin.</value></data>
+  <data name="Expenses_Flash_NoActiveYearCategories" xml:space="preserve"><value>No active budget year with categories exists. Contact a FinanceAdmin.</value></data>
   <data name="Expenses_Flash_LoadFormFailed" xml:space="preserve"><value>Failed to load the form.</value></data>
   <data name="Expenses_Flash_DraftCreated" xml:space="preserve"><value>Draft created.</value></data>
   <data name="Expenses_Flash_CreateFailed" xml:space="preserve"><value>Failed to create draft.</value></data>
@@ -139,7 +138,7 @@
   <data name="Expenses_Flash_ReceiptAdded" xml:space="preserve"><value>Receipt added.</value></data>
   <data name="Expenses_Flash_InvoiceAdded" xml:space="preserve"><value>Invoice added. Now add the receipts behind it.</value></data>
   <data name="Expenses_Flash_LineAdded" xml:space="preserve"><value>Line added.</value></data>
-  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Please select a file.</value></data>
+  <data name="Expenses_Flash_SelectFile" xml:space="preserve"><value>Select a file.</value></data>
   <data name="Expenses_Flash_AttachmentRemoved" xml:space="preserve"><value>Attachment removed.</value></data>
   <data name="Expenses_Flash_LoadIbanFailed" xml:space="preserve"><value>Failed to load IBAN form.</value></data>
   <data name="Expenses_Flash_InvalidMaximum" xml:space="preserve"><value>Enter the maximum as an amount from 0.01 to 1000000, with a dot for decimals, like 250.00.</value></data>
@@ -178,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>What did you buy?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>e.g. Build crew labour, invoice 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>e.g. Timber for the shade structure</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Amount (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Amount</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>The invoice (PDF or photo)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>The receipt (photo or PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Save &amp; add receipts</value></data>
@@ -225,7 +224,7 @@
   <data name="Expenses_RemoveLineConfirm" xml:space="preserve"><value>Remove this line and its file?</value></data>
   <data name="Expenses_TravelLineReadOnly" xml:space="preserve"><value>Travel lines are computed from their inputs and cannot be edited. Remove the line from the report and add it again to change it.</value></data>
   <data name="Expenses_Upload" xml:space="preserve"><value>Upload</value></data>
-  <data name="Expenses_CurrentIban" xml:space="preserve"><value>Current IBAN</value></data><data name="Expenses_Iban" xml:space="preserve"><value>IBAN</value></data><data name="Expenses_IbanEnter" xml:space="preserve"><value>Enter your full IBAN without spaces.</value></data><data name="Expenses_IbanEnterOrRemove" xml:space="preserve"><value>Enter your full IBAN without spaces. Leave empty to remove.</value></data><data name="Expenses_IbanPrivacy" xml:space="preserve"><value>Your IBAN is used to process reimbursement transfers via SEPA. It is never shown to other humans.</value></data><data name="Expenses_IbanStored" xml:space="preserve"><value>Your IBAN is stored securely and only accessible to FinanceAdmin in the context of your expense reports.</value></data><data name="Expenses_NewIban" xml:space="preserve"><value>New IBAN</value></data><data name="Expenses_NewIbanOrRemove" xml:space="preserve"><value>New IBAN (or leave empty to remove)</value></data><data name="Expenses_PaymentIban" xml:space="preserve"><value>Payment IBAN</value></data>
+  <data name="Expenses_CurrentIban" xml:space="preserve"><value>Current IBAN</value></data><data name="Expenses_Iban" xml:space="preserve"><value>IBAN</value></data><data name="Expenses_IbanEnter" xml:space="preserve"><value>Enter your full IBAN without spaces.</value></data><data name="Expenses_IbanEnterOrRemove" xml:space="preserve"><value>Enter your full IBAN without spaces. Leave empty to remove.</value></data><data name="Expenses_IbanPrivacy" xml:space="preserve"><value>Your IBAN is used to process reimbursement transfers via SEPA.</value></data><data name="Expenses_NewIban" xml:space="preserve"><value>New IBAN</value></data><data name="Expenses_NewIbanOrRemove" xml:space="preserve"><value>New IBAN (or leave empty to remove)</value></data><data name="Expenses_PaymentIban" xml:space="preserve"><value>Payment IBAN</value></data>
   <data name="Expenses_Flash_AddLineFailed" xml:space="preserve"><value>Failed to add line.</value></data>
   <data name="Expenses_Flash_RemoveAttachmentFailed" xml:space="preserve"><value>Failed to remove attachment.</value></data>
   <data name="Expenses_Save" xml:space="preserve"><value>Save</value></data>
@@ -274,10 +273,10 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Submitted &amp; approved</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registered in Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} owed to you</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} owed to the member</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} owed to the submitter</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Includes {0} other (fronted / adjustments in Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Paid {0} — balance €0</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Paid {0} on {1} — balance €0</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Paid {0} — balance 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Paid {0} on {1} — balance 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>Awaiting payment</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Ready to submit?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Make sure all lines have an attachment and your IBAN is set.</value></data>
@@ -350,4 +349,7 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>This goes to the accountant with the booking. Say what was paid for, when, and why there is no receipt.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>No receipt: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Say why there is no receipt.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
+  <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Self-endorsed</value></data>
+  <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>Endorsed by the person who submitted it</value></data>
 </root>

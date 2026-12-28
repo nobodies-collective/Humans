@@ -1,4 +1,3 @@
-@using System.Globalization
 @model IReadOnlyList<UserTicketOrderSummary>
 
 <div class="row justify-content-center mb-5">
@@ -13,13 +12,12 @@
                 </div>
                 @if (Model.Count > 0)
                 {
-                    Func<UserTicketOrderSummary, IHtmlContent> amountCell =
-                        r => new HtmlString($"{Html.Encode(r.TotalAmount.ToString("N2", CultureInfo.CurrentUICulture))} {Html.Encode(r.Currency)}");
                     var ticketsTable = TableModel.For(Model)
                         .Column(SharedLocalizer["Guest_TicketsHeader_Purchased"].Value, r => r.PurchasedAt.ToDate(), c => c.Css("text-nowrap"))
                         .Column(SharedLocalizer["Guest_TicketsHeader_Buyer"].Value, r => r.BuyerName)
                         .Column(SharedLocalizer["Guest_TicketsHeader_Tickets"].Value, r => r.AttendeeCount, c => c.Number())
-                        .Template(SharedLocalizer["Guest_TicketsHeader_Amount"].Value, amountCell, c => c.Css("text-nowrap").End())
+                        .Column(SharedLocalizer["Guest_TicketsHeader_Amount"].Value, r => r.TotalAmount, c => c.Currency())
+                        .Empty(SharedLocalizer["Guest_TicketsConfirmed"].Value)
                         .Build();
                     <partial name="_Table" model="ticketsTable" />
                 }

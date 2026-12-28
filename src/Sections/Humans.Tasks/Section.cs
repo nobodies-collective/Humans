@@ -1,7 +1,6 @@
 using Humans.Notifications.Contracts;
-using Humans.Base.Authorization;
 using Humans.Audit.Contracts;
-using Humans.Base.Demo;
+using Humans.Base.Extensions;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -15,7 +14,6 @@ using Humans.Tasks.Domain;
 using Humans.Tasks.Mcp;
 using Humans.Tasks.Models;
 using Humans.Tasks.Services;
-using Humans.Tasks.Services.Demo;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +25,7 @@ using Humans.Tasks.Controllers;
 namespace Humans.Tasks;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies, ISectionPermissions,
-    ISectionThingsToDo, ISectionChrome, ITeamTasksPart
+    ISectionThingsToDo, ISectionChrome, ITeamTasksPart, ISearchContributor
 {
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
         [new(ChromeSlots.WidgetGallery, typeof(ViewComponents.TasksGalleryViewComponent))];
@@ -82,8 +80,6 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
         services.AddSingleton<ITaskRepository, TaskRepository>();   // IDbContextFactory => Singleton-safe
 
-        services.AddDemoStory<TasksDemoStory>(configuration);
-
         services.AddScoped<IAuthorizationHandler, TasksManagerHandler>();
         services.AddScoped<TasksMcpKit>();
         services.AddMcpServer().WithTools<TasksTool>().WithTools<TaskMemberTool>().WithTools<TaskManagerTool>();
@@ -94,7 +90,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddScoped<TaskService>();
         services.AddScoped<INotificationMeterContributor>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskService>(sp => sp.GetRequiredService<TaskService>());
-        services.AddScoped<ITaskSeeding>(sp => sp.GetRequiredService<TaskService>());
+        services.AddScoped<ITaskRead>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<ITaskWrite>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<TaskService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<TaskService>());
@@ -107,19 +103,12 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(
         IServiceProvider services, CancellationToken ct)
     {
-        if (services.GetRequiredService<ICurrentUserContext>().UserId is not { } userId)
+        var tasks = services.GetRequiredService<ITaskService>();
+        if (await tasks.GetAccessAsync(ct) is not { ManagedTeamIds.Count: > 0 } access)
             return [];
 
-        var managed = (await services.GetRequiredService<IPermissionService>()
-                .GetOwnersAsync(TasksPermissions.Manage, ct))
-            .Where(o => string.Equals(o.Kind, TeamOwner.Kind, StringComparison.Ordinal))
-            .Select(o => o.Id)
-            .ToHashSet();
-        if (managed.Count == 0)
-            return [];
-
-        var waiting = (await services.GetRequiredService<ITaskService>().GetTasksAsync(ct))
-            .Where(t => managed.Contains(t.Owner.Id))
+        var waiting = (await tasks.GetTasksAsync(ct))
+            .Where(access.Manages)
             .GroupBy(t => t.Owner.Id)
             .Select(g => (TeamId: g.Key, g.First().TeamName, g.First().TeamSlug, Count: g.Sum(t => t.WaitingRequests.Count())))
             .Where(t => t.Count > 0)
@@ -136,5 +125,31 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             Description = localizer["Tasks_Todo_Requests_Description", t.TeamName, t.Count].Value,
             ActionText = localizer["Tasks_Todo_Requests_Action"].Value,
         });
+    }
+
+    IEnumerable<SearchCategory> ISearchContributor.Categories() =>
+    [
+        new("Task",
+            sp => sp.GetRequiredService<IStringLocalizer<TasksResource>>()["Tasks_List_Title"].Value,
+            "fa-solid fa-list-check", typeof(ViewComponents.TasksSearchResultViewComponent), SearchTasksAsync, Weight: 50),
+    ];
+
+    // The tasks the lists show by default. A hidden one is never found by its title, whoever searches; its id finds it
+    // only for those who may see it.
+    private static async Task<IReadOnlyList<SearchHit>> SearchTasksAsync(
+        IServiceProvider sp, string query, CancellationToken ct)
+    {
+        var tasks = sp.GetRequiredService<ITaskService>();
+        if (Guid.TryParse(query, out var id))
+        {
+            return await tasks.GetTaskAsync(id, ct) is { } task
+                ? [new(task.Id, task.Title, StringSearchExtensions.ExactNameScore)]
+                : [];
+        }
+
+        return [.. tasks.Listed(await tasks.GetTasksAsync(ct))
+            .Where(t => !t.IsEffectivelyHidden)
+            .Select(t => new SearchHit(t.Id, t.Title, t.Title.NameMatchScore(query)))
+            .Where(h => h.Score > 0)];
     }
 }

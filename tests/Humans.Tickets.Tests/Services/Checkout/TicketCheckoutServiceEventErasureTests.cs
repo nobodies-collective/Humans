@@ -12,46 +12,46 @@ public sealed class TicketCheckoutServiceEventErasureTests : CheckoutServiceFixt
     [HumansFact]
     public async Task EraseHeldEventData_HoldPassed_ErasesOnceWithAudit()
     {
-        _ticketing.PlatformEventRef = "nowhere2027";
-        _clock.Reset(HoldPassed);
+        Ticketing.PlatformEventRef = "nowhere2027";
+        Clock.Reset(HoldPassed);
 
-        (await _service.EraseHeldEventDataAsync()).Should().Be(1);
-        (await _service.EraseHeldEventDataAsync()).Should().Be(0);
+        (await Service.EraseHeldEventDataAsync()).Should().Be(1);
+        (await Service.EraseHeldEventDataAsync()).Should().Be(0);
 
-        await _platform.Received(1).EraseEventPersonalDataAsync("nowhere2027", Arg.Any<CancellationToken>());
-        _repo.Settings.Single().PersonalDataErasedAt.Should().Be(HoldPassed);
-        await _audit.Received(1).LogAsync(TicketsAuditActions.TicketEventPersonalDataErased, Arg.Any<string>(), _ticketing.Id,
+        await Platform.Received(1).EraseEventPersonalDataAsync("nowhere2027", Arg.Any<CancellationToken>());
+        Repo.Settings.Single().PersonalDataErasedAt.Should().Be(HoldPassed);
+        await Audit.Received(1).LogAsync(TicketsAuditActions.TicketEventPersonalDataErased, Arg.Any<string>(), Ticketing.Id,
             Arg.Is<string>(d => d.Contains("30 day(s)", StringComparison.Ordinal)), Arg.Any<string>());
     }
 
     [HumansFact]
     public async Task EraseHeldEventData_BeforeHold_LeavesEvent()
     {
-        _clock.Reset(HoldPassed - Duration.FromDays(1));
+        Clock.Reset(HoldPassed - Duration.FromDays(1));
 
-        (await _service.EraseHeldEventDataAsync()).Should().Be(0);
+        (await Service.EraseHeldEventDataAsync()).Should().Be(0);
 
-        await _platform.DidNotReceive().EraseEventPersonalDataAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        await Platform.DidNotReceive().EraseEventPersonalDataAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task EraseHeldEventData_ShorterHoldSetting_ErasesEarlier()
     {
-        _holdingsInner.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(5);
-        _clock.Reset(Instant.FromUtc(2027, 6, 15, 5, 0));
+        HoldingsInner.GetPostEventHoldDaysAsync(Arg.Any<CancellationToken>()).Returns(5);
+        Clock.Reset(Instant.FromUtc(2027, 6, 15, 5, 0));
 
-        (await _service.EraseHeldEventDataAsync()).Should().Be(1);
+        (await Service.EraseHeldEventDataAsync()).Should().Be(1);
     }
 
     [HumansFact]
     public async Task EraseHeldEventData_PlatformFails_RetriesNextRun()
     {
-        _clock.Reset(HoldPassed);
-        _platform.EraseEventPersonalDataAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
+        Clock.Reset(HoldPassed);
+        Platform.EraseEventPersonalDataAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new HttpRequestException("down")), Task.CompletedTask);
 
-        (await _service.EraseHeldEventDataAsync()).Should().Be(0);
-        _repo.Settings.Single().PersonalDataErasedAt.Should().BeNull();
-        (await _service.EraseHeldEventDataAsync()).Should().Be(1);
+        (await Service.EraseHeldEventDataAsync()).Should().Be(0);
+        Repo.Settings.Single().PersonalDataErasedAt.Should().BeNull();
+        (await Service.EraseHeldEventDataAsync()).Should().Be(1);
     }
 }

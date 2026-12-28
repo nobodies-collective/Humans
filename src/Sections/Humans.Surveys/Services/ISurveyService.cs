@@ -1,6 +1,5 @@
 using Humans.Surveys.Contracts;
 using Humans.Base.Interfaces;
-using Humans.Base.Enums;
 using Humans.Surveys.Domain;
 using NodaTime;
 
@@ -222,7 +221,12 @@ internal interface ISurveyResults : ISurveyAnalysisRead
     Task<SurveyScopedResults?> GetSharedResultsAsync(Guid surveyId, CancellationToken ct = default);
 }
 
-internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug);
+internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug)
+{
+    public string Path => InvitationToken is { } token
+        ? $"/Survey/Answer?t={Uri.EscapeDataString(token)}"
+        : $"/Survey/{Uri.EscapeDataString(PublicSlug!)}";
+}
 
 internal sealed record SurveyToAnswer(Guid SurveyId, string Title, SurveyOfficialLink Link);
 
@@ -279,7 +283,7 @@ internal sealed record SurveyDetail(
 
 /// <summary>
 /// One row of the survey list. <see cref="Status"/> is the effective status (a passed end date reads Closed).
-/// <see cref="CanRun"/> and <see cref="CanReadResults"/> are the viewer's own rights on the row; <see cref="MadeFor"/>
+/// <see cref="CanRun"/> and <see cref="CanView"/> are the viewer's own rights on the row; <see cref="MadeFor"/>
 /// is the work group's name, or null for a survey made for no group.
 /// </summary>
 internal sealed record SurveyAdminSummary(
@@ -294,8 +298,14 @@ internal sealed record SurveyAdminSummary(
     string? PublicSlug,
     string? MadeFor = null,
     bool CanRun = false,
-    bool CanReadResults = false,
-    bool ShareResults = false);
+    bool CanView = false,
+    bool ShareResults = false,
+    int CompletedInvitationCount = 0)
+{
+    /// <summary>Completed invitations over sent ones: answers from outside the invited pool do not count.</summary>
+    public int ResponseRatePercent =>
+        InvitedCount > 0 ? (int)Math.Round(100.0 * CompletedInvitationCount / InvitedCount) : 0;
+}
 
 /// <summary>A work group the builder's "Made for" picker offers.</summary>
 internal sealed record SurveyMadeForChoice(Guid Id, string Name);
@@ -384,7 +394,6 @@ internal sealed record SurveyReviewResult(SendResult? Send = null, string? Refus
 internal sealed record SurveyInviteStatus(
     Guid UserId,
     string Name,
-    EmailOutboxStatus? EmailStatus,
     bool Completed,
     bool Started,
     Instant? SentAt,

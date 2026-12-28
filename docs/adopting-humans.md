@@ -29,7 +29,7 @@ One repo word you will see everywhere: a **section**. A section is one self-cont
 
 **Why these numbers?** Humans is multithreaded, so it needs at least 2 cores (on fewer it struggles), and 4 gives it comfortable headroom. Memory is more forgiving than you might expect. Humans keeps a lot of its data cached in memory by design, but for a real burn with a year of data the app uses under 1 GB and PostgreSQL about 300 MB. It could get by on 4 GB. 8 GB is a sensible minimum and 16 GB is recommended, because the server will usually run other things beside Humans, such as a reverse proxy, backups and monitoring.
 
-**What about Google?** Out of the box Humans offers two ways to sign in: Google, and an email magic link (a one-time sign-in link sent by email). Nobody has to have a Google account; members can use magic links only. Google is not a design requirement, it is just the only provider our burn has needed so far. Leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` empty and the Google button simply does not appear. If you do want Google, you create the client in the Google Cloud console, and its redirect address is your site's address followed by `/signin-google`. Want Facebook, Microsoft, Auth0 or your own OpenID Connect server instead? Providers are pluggable: each is a few lines in `src/Humans.Web/Extensions/SignInProviderExtensions.cs` and is switched on by its own client id and secret, and the login page shows a button for every provider that is switched on. The steps are under "Adding a sign-in provider" in `src/Sections/Humans.Auth/Docs/Auth.md`, and we welcome a pull request for one.
+**What about Google?** Out of the box Humans offers two ways to sign in: Google, and an email magic link (a one-time sign-in link sent by email). Nobody has to have a Google account; members can use magic links only. Google is not a design requirement, it is just the only provider our burn has needed so far. Leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` empty and the Google button simply does not appear. If you do want Google, you create the client in the Google Cloud console, and its redirect address is your site's address followed by `/signin-google`. Want Facebook, Microsoft, Auth0 or your own OpenID Connect server instead? Providers are pluggable: each is a few lines in `src/Humans.Web/Extensions/SignInProviderExtensions.cs` and is switched on by its own client id and secret, and the login page shows a button for every provider that is switched on. The steps are under "Adding a sign-in provider" in `src/Sections/Humans.Auth/Docs/features/authentication.md`, and we welcome a pull request for one.
 
 **Why is email needed?** Magic links travel by email, so without working SMTP anyone not using Google cannot sign in, and if you skip Google, nobody can. Treat email as required.
 
@@ -131,9 +131,11 @@ Next year, "Create next event" copies the shape of the last one.
 
 Humans reads the documents your members must sign from a GitHub repository. Create your own legal repo, point `GitHub:Owner`, `GitHub:Repository` and `GitHub:Branch` at it, and then set the documents up at `/Legal/Admin/Documents`. More on this in the Consent module below.
 
-### Try the demo world first
+### Try it with demo data first
 
-When the app runs in Development mode (which is what `dotnet run` gives you), two extras appear. With `DevAuth:Enabled`, which is on by default there, the sign-in page at `/Account/Login` gets buttons to sign in as ready-made personas. One of them is an Admin, so you can skip the SQL step while you explore. And an Admin can build a "demo world" of fake departments, shifts and people from **Development → Seed data** at `/Development/Seed`. It is a great way to click around a populated system before you have any real data. Neither is reachable in Production, and dev login must never be turned on for an instance holding real people's data.
+`dotnet run --project tests/Humans.DemoData` starts Humans on a database of its own, filled with an invented association: people, teams, shifts, tickets, money and votes. It needs Docker, and it prints the address to open. It is a great way to click around a populated system before you have any real data. [Its README](../tests/Humans.DemoData/README.md) has the options.
+
+There, and whenever the app runs in Development mode (which is what `dotnet run` gives you), you can sign in as a ready-made persona from `/Account/Login`. One of them is an Admin, so you can skip the SQL step while you explore. This is `DevAuth:Enabled`. It never works in Production, and it must never be turned on for an instance holding real people's data.
 
 ## The core modules
 
@@ -244,7 +246,7 @@ Every section ships in every build. If you do not set an optional one up, it sim
 
 **Money.** Budget (budgets per fiscal year), Finance (actuals, reconciliation, SEPA payouts), Expenses (reimbursement reports with endorse and approve steps), Preapprovals, Stripe, Store (ordering from a catalog per camp), plus mirrors of Holded (a Spanish accounting system) and Pleo (a card wallet). To be honest about it: this group is heavily tied to the Spanish accounting tools Nobodies uses. If you use different tools, expect the most adaptation work here.
 
-**Events guide and Calendar.** Events lets people submit happenings for the event guide and lets moderators review them (behind the `Features:Events` flag in `appsettings.json`). Calendar is a community calendar with iCal feeds.
+**Events guide and Calendar.** Events lets people submit happenings for the event guide and lets moderators review them (opened and closed on the Event guide tab of `/Settings`). Calendar is a community calendar with iCal feeds.
 
 **Cantina and Rideshare.** Cantina is a weekly on-site meal roster that takes dietary needs into account. Rideshare is a map of ride offers and requests. Give it an `ORS_API_KEY` (OpenRouteService) to draw routes. Compose does not forward that one, so add it under `environment:` yourself. Without the key the board still works, just without routes.
 
@@ -283,7 +285,7 @@ Most of your leads should not run a whole section. They should run their own tea
 Three terms, in plain words:
 
 - An **owner** is the thing a role belongs to. Today that means a team (camps are next).
-- A **permission** is a named ability that a section checks, such as `Shifts.Manage`, `Shifts.Approve`, `Budget.Edit` or `Expenses.Endorse`.
+- A **permission** is a named ability that a section checks, such as `Shifts.Manage`, `Budget.Manage` or `Surveys.View`. A key is a noun and one of three verbs (`View`, `Manage`, `Admin`), and `Manage` includes `View` on the same noun.
 - A **coordinator role** is the one role per owner that holds every permission for that owner.
 
 A role on a team can carry a list of permissions. Whoever sits in that role has those permissions on that team and on every team below it (its sub-teams). Never on a parent team, and never on a neighbouring one.
@@ -307,7 +309,7 @@ Who can do what in this layer:
 
 Nothing is stored for permissions. The answer is always worked out from who currently holds which role, so removing someone from a role removes what it gave them.
 
-One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, including who must not see a thing, its `Docs/<Section>.md` has "Actors & Roles" and "Negative Access Rules" parts.
+One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, its `Docs/<Section>.md` has them, with an "Actors & Roles" part.
 
 ## Things that will bite you
 

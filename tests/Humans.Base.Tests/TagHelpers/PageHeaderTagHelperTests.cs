@@ -151,7 +151,7 @@ public class PageHeaderTagHelperTests
 
         html.Should().Be(
             "<div class=\"page-head\"><div><h1 class=\"title\">Database</h1><p class=\"sub\">db &#xB7; 16</p></div>"
-            + "<div class=\"d-flex align-items-center gap-3\"><a class=\"btn\">Admin</a></div></div>");
+            + "<div class=\"d-flex flex-wrap align-items-center gap-3\"><a class=\"btn\">Admin</a></div></div>");
     }
 
     [HumansFact]

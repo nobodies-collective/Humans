@@ -37,7 +37,7 @@ public sealed class HoldedAdminOverviewTests
             .Returns(36L);
         _client.IsConfigured.Returns(true);
         _service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
     /// <summary>Every non-archived row of /Holded/Accounts, empty ones included, in page order.</summary>
@@ -46,7 +46,7 @@ public sealed class HoldedAdminOverviewTests
         var controller = new HoldedController(Substitute.For<IUserService>(), _service, _service);
         var page = (await controller.Accounts(empty: true)).Should().BeOfType<ViewResult>().Which.Model
             .Should().BeOfType<HoldedAccountsPage>().Which;
-        return page.Groups.SelectMany(group => group.Accounts).ToList();
+        return [.. page.Groups.SelectMany(group => group.Accounts)];
     }
 
     private static HoldedApiCall Call(Instant at, string endpoint) => new()
@@ -79,6 +79,7 @@ public sealed class HoldedAdminOverviewTests
         int line = 1, Instant? date = null) => new()
         {
             Id = Guid.NewGuid(),
+            EntryId = $"e{entry}",
             EntryNumber = entry,
             Line = line,
             AccountNum = account,
@@ -300,6 +301,17 @@ public sealed class HoldedAdminOverviewTests
     }
 
     [HumansFact]
+    public async Task Accounts_ByHoldedId_AreNamed()
+    {
+        var account = Account(62900128, 10m);
+        account.HoldedId = "769a24bd6f7fc8d252a42bf1";
+        await _repo.UpsertAccountsAsync([account], FixedNow);
+
+        (await _service.GetAccountsByIdAsync())["769a24bd6f7fc8d252a42bf1"]
+            .Should().Be(new HoldedAccountLabel(62900128, account.Name));
+    }
+
+    [HumansFact]
     public async Task GetAccountStatement_UnknownNumber_ReturnsNull()
     {
         await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m)], FixedNow);
@@ -467,7 +479,7 @@ public sealed class HoldedAdminOverviewTests
     {
         var service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions { MonthlyCallBudget = 5000 }),
-            NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
 
         (await service.GetSummaryAsync()).MonthlyCallBudget.Should().Be(5000);
     }

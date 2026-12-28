@@ -7,7 +7,7 @@
     sections (Users, Shifts, Budget, Gate, Scanner, MailerLite, Teams, Surveys, Agent) read
     a human's holdings or the order projection through ITicketService. A Contracts/ *folder* inside Humans.Tickets would
     make each of them reference the section itself and cycle (see
-    memory/architecture/section-project-cycle-fix.md).
+    docs/architecture/design-rules.md#layers-and-projects).
 
     Tickets ships both a .Contracts leaf and a Contracts/ folder: the leaf carries what
     cross-section consumers need, the folder inside Humans.Tickets carries public surface that

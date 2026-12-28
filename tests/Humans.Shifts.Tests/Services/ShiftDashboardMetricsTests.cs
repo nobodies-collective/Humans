@@ -954,20 +954,6 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         await SaveAllAsync();
     }
 
-    private async Task SeedOneSignupAsync(Shift shift, Guid userId, SignupStatus status)
-    {
-        ShiftsDb.ShiftSignups.Add(new ShiftSignup
-        {
-            Id = Guid.NewGuid(),
-            ShiftId = shift.Id,
-            UserId = userId,
-            Status = status,
-            CreatedAt = TestNow.Minus(Duration.FromHours(1)),
-            UpdatedAt = TestNow,
-        });
-        await SaveAllAsync();
-    }
-
     private async Task SeedCoordinatorAsync(Team team, User user)
     {
         TeamsDb.TeamMembers.Add(new TeamMember
@@ -996,14 +982,14 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
         {
             // ComputeDashboardTrendsAsync filters LastSignInAt off the UserInfo snapshot.
             var users = db.Users.ToList();
-            IReadOnlyCollection<UserInfo> result = users.Select(u => UserInfoFactory.Create(
+            IReadOnlyCollection<UserInfo> result = [.. users.Select(u => UserInfoFactory.Create(
                 u,
                 userEmails: [],
                 externalLogins: [],
                 profile: null,
                 contactFields: [],
                 profileLanguages: [],
-                volunteerHistory: [])).ToList();
+                volunteerHistory: []))];
             return Task.FromResult(result);
         }
 
@@ -1055,11 +1041,10 @@ public sealed class ShiftDashboardMetricsTests : ShiftsTestHarness
                     t.IsActive, t.IsSystemTeam, t.SystemTeamType, t.RequiresApproval,
                     t.IsPublicPage, t.IsHidden, t.IsPromotedToDirectory,
                     t.CreatedAt,
-                    t.Members
+                    [.. t.Members
                         .Where(m => m.LeftAt is null)
                         .Select(m => new TeamMemberInfo(
-                            m.Id, m.UserId, string.Empty, null, m.Role, m.JoinedAt))
-                        .ToList(),
+                            m.Id, m.UserId, string.Empty, null, m.Role, m.JoinedAt))],
                     t.ParentTeamId));
         }
 

@@ -10,7 +10,7 @@ internal static class TaxWorksheet
 {
     private const int SplitYear = 2026;
     private enum Part { Output, Input, Withholding, PendingWithholding, PendingVat, Excluded }
-    private sealed record Line(Part Part, string Boxes, string Label, TaxPosting Posting);
+    private sealed record Line(Part Part, string BoxHint, string Label, TaxPosting Posting);
 
     private static bool IsVat(int account) => account / 100000 is 472 or 477;
     internal static bool IsTax(int account) => IsVat(account) || account / 10000 == 4751;
@@ -20,7 +20,7 @@ internal static class TaxWorksheet
         new("303", "27", "IVA devengado · Output VAT", output),
         new("303", "45", "IVA a deducir · Input VAT before eligibility checks", input),
         new("303", "46", "Régimen general · Book VAT before adjustments", output - input),
-        new("111", "28", "Retenciones · Paid withholding candidates", withheld)
+        new("111", "28", "Retenciones · Paid withholding candidates", withheld),
     ];
 
     internal static TaxFormsVm Build(TaxFormsVm period, IReadOnlyList<HoldedLedgerLineInfo> journal,
@@ -35,9 +35,10 @@ internal static class TaxWorksheet
         var active = new HashSet<int>();
         var grossSales = new HashSet<(int Month, int Account)>();
         var salesVat = new HashSet<(int Month, int Account)>();
-        foreach (var group in journal.GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber)))
+        foreach (var group in journal.GroupBy(l => (Day: l.Date.InZone(zone).Date, Entry: l.EntryKey())))
         {
-            var (day, number) = group.Key;
+            var day = group.Key.Day;
+            var number = group.Max(l => l.EntryNumber);
             int quarter = Quarter(day);
             active.Add(quarter);
             var entry = group.ToList();
@@ -59,8 +60,7 @@ internal static class TaxWorksheet
             }
             if (!entry.Any(l => IsTax(l.AccountNum))) continue;
             if (entry.Any(l => l.Debit != 0 && l.Credit != 0) ||
-                entry.Select(l => l.Line).Distinct().Count() != entry.Count ||
-                entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
+                entry.Select(l => l.Line).Distinct().Count() != entry.Count)
             {
                 warnings.Add($"Check entry {number}. Conflicting lines make the quarter totals unreliable.");
                 if (entry.Any(l => IsVat(l.AccountNum))) invalidVat.Add(quarter);
@@ -101,8 +101,8 @@ internal static class TaxWorksheet
                 Sum(Part.Withholding, hasWithheld && !invalidWithholding.Contains(q))));
         }
 
-        var detail = rows.GroupBy(r => (r.Part, r.Boxes, r.Label))
-            .OrderBy(g => g.Key.Part).ThenBy(g => g.Key.Boxes, StringComparer.Ordinal)
+        var detail = rows.GroupBy(r => (r.Part, r.BoxHint, r.Label))
+            .OrderBy(g => g.Key.Part).ThenBy(g => g.Key.BoxHint, StringComparer.Ordinal)
             .Select(g =>
             {
                 var postings = g.Select(r => r.Posting).OrderBy(p => p.Day).ThenBy(p => p.Entry).ToList();
@@ -113,9 +113,9 @@ internal static class TaxWorksheet
                     Part.Withholding => "111 · Retenciones",
                     Part.PendingWithholding => "Unresolved withholding · verify before including",
                     Part.PendingVat => "Unresolved VAT · verify before including",
-                    _ => "Excluded movements"
+                    _ => "Excluded movements",
                 };
-                return new TaxBreakdown(heading, g.Key.Boxes, g.Key.Label,
+                return new TaxBreakdown(heading, g.Key.BoxHint, g.Key.Label,
                     postings.All(p => p.Basis.HasValue) ? postings.Sum(p => p.Basis) : null,
                     postings.Sum(p => p.Tax), postings);
             }).ToList();
@@ -127,7 +127,7 @@ internal static class TaxWorksheet
             Warnings = warnings,
             Boxes = Boxes(Total(q => q.Output), Total(q => q.Input), Total(q => q.Retained)),
             Breakdown = detail,
-            Quarters = quarters
+            Quarters = quarters,
         };
     }
 

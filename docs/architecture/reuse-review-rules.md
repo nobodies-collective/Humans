@@ -8,7 +8,7 @@ Run it after implementation/spec review and before code review. Findings are act
 
 - **New files:** Does each new file have a clear owner, or could it live in an existing file/component without making that owner incoherent?
 - **Public types:** Does each new `public` type need to be public? Could an existing type carry the field/behavior?
-- **Interfaces:** Any added interface method must satisfy `memory/architecture/interface-method-additions-are-debt.md`.
+- **Interfaces:** Any added interface method must satisfy `memory/process/reuse-first-change-discipline.md`.
 - **Services/repositories:** Did the PR add a parallel service/repository/helper where an owning service already exists?
 - **DTOs/view models:** Is the new shape reused by multiple callers, or is it a one-off wrapper around an existing model?
 - **Endpoints/pages:** Is this a new workflow surface, or should it be an action/view under an existing route owner?

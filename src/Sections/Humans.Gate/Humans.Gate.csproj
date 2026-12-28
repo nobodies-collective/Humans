@@ -24,7 +24,7 @@
     <!--
       Tickets' contracts leaf: ticket lookups, participation writes and Humans-issued tickets.
       The leaf references Humans.Base only, so it cannot cycle
-      (memory/architecture/section-project-cycle-fix.md).
+      (docs/architecture/design-rules.md#layers-and-projects).
     -->
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\Humans.EarlyEntry\Humans.EarlyEntry.csproj" />

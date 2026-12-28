@@ -15,8 +15,6 @@ using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Audit.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Crosscut: filled by the actions other sections' stories take.")]
-
 namespace Humans.Audit;
 
 public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISectionAccessMatrix
@@ -34,8 +32,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
             Features =
             [
                 Of("View the audit log", ("Board", Allowed), ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     IEnumerable<ChromeComponent> ISectionChrome.Components() =>
@@ -56,8 +54,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
         services.AddScoped<IAuditLogReader>(sp => sp.GetRequiredService<AuditLogService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AuditLogService>());
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<AuditLogService>());
-        // Temporary: goes when Budget's and Events' history tables are dropped.
-        services.AddScoped<ITemporaryAuditImport>(sp => sp.GetRequiredService<AuditLogService>());
 
         services.AddScoped<AuditViewerService>();
         services.AddScoped<IAuditViewerService>(sp => sp.GetRequiredService<AuditViewerService>());
@@ -66,7 +62,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<AuditController>("Audit log", nameof(AuditController.Index), "fa-solid fa-book-open", PolicyNames.BoardOrAdmin)
-        ])
+            AdminLink<AuditController>("Audit log", nameof(AuditController.Index), "fa-solid fa-book-open", PolicyNames.BoardOrAdmin),
+        ]),
     ];
 }

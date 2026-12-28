@@ -10,7 +10,6 @@ using Humans.Grants.Domain;
 using Humans.Grants.Services;
 using Humans.Grants.Tests.Infrastructure;
 using Humans.Notifications.Contracts;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -91,8 +90,8 @@ public sealed class GrantTests : GrantsTestHarness
         Email.ReceivedCalls().Should().BeEmpty();
     }
 
-    private Task ReceivedNoticeAsync(NotificationSourceDefinition source, Guid recipient, int times = 1) =>
-        Notifications.Received(times).SendAsync(source, NotificationClass.Informational, NotificationPriority.Normal,
+    private Task ReceivedNoticeAsync(NotificationSourceDefinition source, Guid recipient) =>
+        Notifications.Received().SendAsync(source, NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.SequenceEqual(new[] { recipient })),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<CancellationToken>());
@@ -116,31 +115,20 @@ public sealed class GrantTests : GrantsTestHarness
         grant.ExpiresOn.Should().Be(new LocalDate(2027, 9, 1));
         grant.NotifiedAt.Should().Be(Clock.GetCurrentInstant());
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantIssued, GrantsAuditSubjectTypes.Grant, created,
-            Arg.Any<string>(), actor, fresh, AuditSubjectTypes.User);
+            Arg.Any<string>(), fresh, AuditSubjectTypes.User);
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantReceived, fresh);
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.RecipientEmail == $"{fresh}@example.org"), Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, true, 2028)]
-    [Xunit.InlineData(true, true, 2028)]
-    [Xunit.InlineData(false, false, 2027)]
-    [Xunit.InlineData(true, false, 2027)]
-    public async Task GrantAudits_ProgramHasEvent_UseEventYear(
-        bool source, bool eventAvailable, int expectedYear)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task GrantAudits_Program_NameItsEvent(bool source)
     {
         var actor = SeedUser("Manager");
         var person = SeedUser("Holder");
         var program = await SeedProgramAsync(source ? GrantIssuer.Source : GrantIssuer.Managers, "low-income");
-        await using (var db = OpenContext())
-        {
-            (await db.Programs.SingleAsync()).EventSettingsId = Event2027.Id;
-            await db.SaveChangesAsync();
-        }
-        var movedEvent = BurnFixtures.Burn(year: 2028) with { Id = Event2027.Id };
-        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(eventAvailable ? [movedEvent] : []);
         var service = NewService();
 
         ActAs(actor);
@@ -155,8 +143,8 @@ public sealed class GrantTests : GrantsTestHarness
 
         foreach (var action in new[] { GrantsAuditActions.GrantIssued, GrantsAuditActions.GrantNoticeResent, GrantsAuditActions.GrantRevoked })
             await AuditLog.Received(1).LogAsync(action, GrantsAuditSubjectTypes.Grant, grantId,
-                Arg.Is<string>(d => d.Contains($"({expectedYear})", StringComparison.Ordinal)),
-                actor, person, AuditSubjectTypes.User);
+                Arg.Is<string>(d => d.Contains($"({Event2027.EventName})", StringComparison.Ordinal)),
+                person, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -286,7 +274,7 @@ public sealed class GrantTests : GrantsTestHarness
         saved.RevokedByUserId.Should().Be(actor);
         saved.RevokeReason.Should().Be("Left the crew");
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantRevoked, GrantsAuditSubjectTypes.Grant, grant.Id,
-            Arg.Any<string>(), actor, person, AuditSubjectTypes.User);
+            Arg.Any<string>(), person, AuditSubjectTypes.User);
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantRevoked, person);
         await Email.Received(1).SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>());
     }
@@ -339,7 +327,7 @@ public sealed class GrantTests : GrantsTestHarness
 
         (await ReadGrantAsync(live.Id)).NotifiedAt.Should().Be(Clock.GetCurrentInstant());
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantNoticeResent, GrantsAuditSubjectTypes.Grant, live.Id,
-            Arg.Any<string>(), actor, person, AuditSubjectTypes.User);
+            Arg.Any<string>(), person, AuditSubjectTypes.User);
         await ReceivedNoticeAsync(GrantsNotificationSources.GrantReceived, person);
     }
 

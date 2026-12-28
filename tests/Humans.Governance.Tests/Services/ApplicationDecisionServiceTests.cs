@@ -28,6 +28,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Governance.Services;
 using Humans.Base.Enums;
@@ -43,7 +44,6 @@ namespace Humans.Governance.Tests.Services;
 
 public sealed class ApplicationDecisionServiceTests : IDisposable
 {
-
     [HumansTheory]
     [InlineData(ApplicationMutation.Approve)]
     [InlineData(ApplicationMutation.Reject)]
@@ -71,10 +71,11 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     public enum ApplicationMutation
     {
         Approve,
-        Reject
+        Reject,
     }
 
     private const string ValidMotivation = "I want to contribute to the collective and support its members.";
+    private const AsociadoCriteria Criteria = AsociadoCriteria.EventLead | AsociadoCriteria.SustainedRole;
 
     private readonly FakeClock _clock = new(Instant.FromUtc(2026, 3, 1, 12, 0));
     private readonly IAuditLogService _auditLog = Substitute.For<IAuditLogService>();
@@ -100,6 +101,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     private readonly CachingGovernanceManagement _badgeCache = new(
         Substitute.For<IServiceScopeFactory>(), NullLogger<CachingGovernanceManagement>.Instance);
     private readonly CachingGovernanceService _tierCache;
+    private readonly TestGovernanceCaller _caller;
     private readonly ApplicationDecisionService _service;
 
     public ApplicationDecisionServiceTests()
@@ -115,9 +117,28 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         _systemRoleService.GetActiveUserIdsInRoleAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
         _tierCache = new CachingGovernanceService(
-            Substitute.For<IServiceScopeFactory>(), NullLogger<CachingGovernanceService>.Instance);
+            Substitute.For<IServiceScopeFactory>(), new FakeClock(default), NullLogger<CachingGovernanceService>.Instance);
 
+        _caller = new TestGovernanceCaller(_userService, _systemRoleService);
         _service = CreateService();
+    }
+
+    private ApplicationDecisionService AsMember(Guid userId)
+    {
+        _caller.AsMember(userId);
+        return _service;
+    }
+
+    private ApplicationDecisionService AsBoard(Guid? userId = null)
+    {
+        _caller.AsBoard(userId);
+        return _service;
+    }
+
+    private ApplicationDecisionService AsAdmin(Guid userId)
+    {
+        _caller.AsAdmin(userId);
+        return _service;
     }
 
     private ApplicationDecisionService CreateService(
@@ -125,6 +146,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         repository ?? _repository,
         _userService,
         _systemRoleService,
+        _caller.Caller,
         _auditLog,
         _emailService,
         _emailMessages,
@@ -152,9 +174,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var userId = Guid.NewGuid();
 
-        var result = await _service.SubmitAsync(
-            userId, MembershipTier.Colaborador, ValidMotivation,
-            "Extra info", null, null, "en");
+        var result = await AsMember(userId).SubmitAsync(MembershipTier.Colaborador, ValidMotivation,
+            "Extra info", null, null, Criteria, "en");
 
         result.Success.Should().BeTrue();
         result.ApplicationId.Should().NotBeNull();
@@ -169,13 +190,13 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var userId = Guid.NewGuid();
 
-        await _service.SubmitAsync(
-            userId, MembershipTier.Asociado, ValidMotivation,
-            null, "My contribution", "I understand the role", "es");
+        await AsMember(userId).SubmitAsync(MembershipTier.Asociado, ValidMotivation,
+            null, "My contribution", "I understand the role", Criteria, "es");
 
         var app = await _governanceDb.Applications.FirstAsync();
         app.SignificantContribution.Should().Be("My contribution");
         app.RoleUnderstanding.Should().Be("I understand the role");
+        app.AsociadoCriteria.Should().Be(Criteria);
     }
 
     [HumansFact]
@@ -183,13 +204,13 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var userId = Guid.NewGuid();
 
-        await _service.SubmitAsync(
-            userId, MembershipTier.Colaborador, ValidMotivation,
-            null, "Should be ignored", "Also ignored", "en");
+        await AsMember(userId).SubmitAsync(MembershipTier.Colaborador, ValidMotivation,
+            null, "Should be ignored", "Also ignored", Criteria, "en");
 
         var app = await _governanceDb.Applications.FirstAsync();
         app.SignificantContribution.Should().BeNull();
         app.RoleUnderstanding.Should().BeNull();
+        app.AsociadoCriteria.Should().BeNull();
     }
 
     [HumansFact]
@@ -198,9 +219,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var userId = Guid.NewGuid();
         await SeedSubmittedApplicationAsync(userId);
 
-        var result = await _service.SubmitAsync(
-            userId, MembershipTier.Colaborador, ValidMotivation,
-            null, null, null, "en");
+        var result = await AsMember(userId).SubmitAsync(MembershipTier.Colaborador, ValidMotivation,
+            null, null, null, Criteria, "en");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("AlreadyPending");
@@ -214,16 +234,17 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).AddInterceptors(pause).Options;
         var repository = new ApplicationRepository(new TestDbContextFactory<GovernanceDbContext>(options));
         var userId = Guid.NewGuid();
-        var first = CreateService(repository).SubmitAsync(userId, MembershipTier.Colaborador,
-            ValidMotivation, null, null, null, "en");
+        _caller.AsMember(userId);
+        var first = CreateService(repository).SubmitAsync(MembershipTier.Colaborador,
+            ValidMotivation, null, null, null, Criteria, "en");
         Task<ApplicationDecisionResult> second;
         try
         {
             await Task.WhenAny(first, pause.Entered.Task).WaitAsync(TimeSpan.FromSeconds(10));
             if (first.IsCompleted) await first;
             pause.Entered.Task.IsCompleted.Should().BeTrue("the first application save must be paused");
-            second = CreateService(repository).SubmitAsync(userId, MembershipTier.Asociado,
-                ValidMotivation, null, "An active contribution", "I understand the role", "en");
+            second = CreateService(repository).SubmitAsync(MembershipTier.Asociado,
+                ValidMotivation, null, "An active contribution", "I understand the role", Criteria, "en");
         }
         finally
         {
@@ -263,9 +284,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task SubmitAsync_VolunteerTier_ReturnsInvalidTier()
     {
-        var result = await _service.SubmitAsync(
-            Guid.NewGuid(), MembershipTier.Volunteer, ValidMotivation,
-            null, null, null, "en");
+        var result = await AsMember(Guid.NewGuid()).SubmitAsync(MembershipTier.Volunteer, ValidMotivation,
+            null, null, null, Criteria, "en");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("InvalidTier");
@@ -275,12 +295,26 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task SubmitAsync_AsociadoMissingRequiredFields_ReturnsFieldError()
     {
-        var result = await _service.SubmitAsync(
-            Guid.NewGuid(), MembershipTier.Asociado, ValidMotivation,
-            null, "   ", null, "en");
+        var result = await AsMember(Guid.NewGuid()).SubmitAsync(MembershipTier.Asociado, ValidMotivation,
+            null, "   ", null, Criteria, "en");
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("SignificantContributionRequired");
+        (await _governanceDb.Applications.CountAsync()).Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task SubmitAsync_AsociadoWithoutKnownCriterion_ReturnsCriteriaRequired()
+    {
+        // None is an empty form; 32 is a forged checkbox value no policy criterion has.
+        foreach (var criteria in new[] { AsociadoCriteria.None, (AsociadoCriteria)32 })
+        {
+            var result = await AsMember(Guid.NewGuid()).SubmitAsync(MembershipTier.Asociado, ValidMotivation,
+                null, "My contribution", "I understand the role", criteria, "en");
+
+            result.ErrorKey.Should().Be("AsociadoCriteriaRequired");
+        }
+
         (await _governanceDb.Applications.CountAsync()).Should().Be(0);
     }
 
@@ -293,9 +327,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             .Returns(Task.FromResult<IReadOnlyList<Guid>>([boardMemberId]));
         PrimeVotingBadges(boardMemberId);
 
-        var result = await _service.SubmitAsync(
-            userId, MembershipTier.Colaborador, ValidMotivation,
-            null, null, null, "en");
+        var result = await AsMember(userId).SubmitAsync(MembershipTier.Colaborador, ValidMotivation,
+            null, null, null, Criteria, "en");
 
         result.Success.Should().BeTrue();
         VotingBadgeCached(boardMemberId).Should().BeFalse();
@@ -309,7 +342,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(50, 1001, 2000, 2000, "AdditionalInfoTooLong")]
     [InlineData(50, 1000, 2001, 2000, "SignificantContributionTooLong")]
     [InlineData(50, 1000, 2000, 2001, "RoleUnderstandingTooLong")]
-    public async Task Submission_and_preflight_enforce_the_same_field_limits(
+    public async Task Submit_FieldLimits_MatchPreflight(
         int motivationLength, int additionalLength, int contributionLength, int roleLength, string? errorKey)
     {
         var motivation = new string('m', motivationLength);
@@ -318,9 +351,9 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var role = new string('r', roleLength);
         var expectedSuccess = errorKey is null;
 
-        var preflight = _service.ValidateSubmission(MembershipTier.Asociado, motivation, contribution, role, additional);
-        var submitted = await _service.SubmitAsync(Guid.NewGuid(), MembershipTier.Asociado, motivation,
-            additional, contribution, role, "en");
+        var preflight = _service.ValidateSubmission(MembershipTier.Asociado, motivation, contribution, role, Criteria, additional);
+        var submitted = await AsMember(Guid.NewGuid()).SubmitAsync(MembershipTier.Asociado, motivation,
+            additional, contribution, role, Criteria, "en");
 
         preflight.Success.Should().Be(expectedSuccess);
         preflight.ErrorKey.Should().Be(errorKey);
@@ -342,7 +375,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
     [HumansTheory]
     [MemberData(nameof(InvalidMotivations))]
-    public async Task Create_invalid_motivation_reaches_localized_service_validation(string culture, string? motivation, string resourceKey)
+    public async Task Create_InvalidMotivation_ShowsLocalizedError(string culture, string? motivation, string resourceKey)
     {
         using var cultureScope = new CultureScope(culture);
         var registrations = new ServiceCollection().AddLogging().AddLocalization();
@@ -362,15 +395,16 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 {
                     RequestServices = services,
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test"))
-                }
-            }
+                        [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test")),
+                },
+            },
         };
         controller.TempData = new TempDataDictionary(controller.HttpContext, Substitute.For<ITempDataProvider>());
         var model = new ApplicationCreateViewModel { Motivation = motivation, ConfirmAccuracy = true };
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, null, string.Empty, model);
         controller.ModelState.IsValid.Should().BeTrue("MVC must not short-circuit with an English implicit-required message");
 
+        _caller.AsMember(viewerId);
         (await controller.Create(model)).Should().BeOfType<ViewResult>();
 
         var expected = governanceLocalizer[resourceKey];
@@ -390,15 +424,43 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(userId);
         PrimeVotingBadges(boardMemberId);
 
-        var result = await _service.WithdrawAsync(app.Id, userId);
+        var result = await AsMember(userId).WithdrawAsync(app.Id);
 
         result.Success.Should().BeTrue();
         ClearAllTrackers();
         var updated = await _governanceDb.Applications.FirstAsync(a => a.Id == app.Id);
         updated.Status.Should().Be(ApplicationStatus.Withdrawn);
         await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
-            Arg.Any<string>(), app.Id, Arg.Any<string>(), userId);
+            Arg.Any<string>(), app.Id, Arg.Any<string>());
         VotingBadgeCached(boardMemberId).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task EraseForUserAsync_OpenApplication_WithdrawsIt()
+    {
+        var userId = Guid.NewGuid();
+        var boardMemberId = Guid.NewGuid();
+        var decided = await SeedSubmittedApplicationAsync(userId);
+        decided.Approve(boardMemberId, null, _clock);
+        var open = await SeedSubmittedApplicationAsync(userId);
+        await SeedBoardVoteAsync(open.Id);
+        var somebodyElses = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        PrimeVotingBadges(boardMemberId);
+
+        await _service.EraseForUserAsync(userId, CancellationToken.None);
+
+        ClearAllTrackers();
+        (await _governanceDb.Applications.ToDictionaryAsync(a => a.Id, a => a.Status)).Should().BeEquivalentTo(
+            new Dictionary<Guid, ApplicationStatus>
+            {
+                [decided.Id] = ApplicationStatus.Approved,
+                [open.Id] = ApplicationStatus.Withdrawn,
+                [somebodyElses.Id] = ApplicationStatus.Submitted,
+            });
+        (await _governanceDb.BoardVotes.CountAsync()).Should().Be(0);
+        VotingBadgeCached(boardMemberId).Should().BeFalse();
+        await _auditLog.Received(1).LogAsync(GovernanceAuditActions.TierApplicationWithdrawn,
+            GovernanceAuditSubjectTypes.Application, open.Id, Arg.Any<string>());
     }
 
     [HumansFact]
@@ -409,7 +471,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         app.Withdraw(_clock);
         await SaveAllAsync();
 
-        var result = await _service.WithdrawAsync(app.Id, userId);
+        var result = await AsMember(userId).WithdrawAsync(app.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("CannotWithdraw");
@@ -421,58 +483,29 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId);
 
-        var result = await _service.WithdrawAsync(app.Id, Guid.NewGuid());
+        var result = await AsMember(Guid.NewGuid()).WithdrawAsync(app.Id);
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
     }
 
     [HumansFact]
-    public async Task Detail_reads_carry_the_submitted_only_withdraw_and_decide_rules()
+    public async Task GetApplicationDetail_NoLongerSubmitted_OffersNoActions()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId);
 
-        (await _service.GetUserApplicationDetailAsync(app.Id, userId))!.CanWithdraw.Should().BeTrue();
-        (await _service.GetApplicationDetailAsync(app.Id))!.CanApproveReject.Should().BeTrue();
+        (await AsMember(userId).GetUserApplicationDetailAsync(app.Id))!.CanWithdraw.Should().BeTrue();
+        (await AsBoard().GetApplicationDetailAsync(app.Id))!.CanApproveReject.Should().BeTrue();
         (await _service.GetUserApplicationsAsync(userId)).Should().Contain(a => a.Status == ApplicationStatus.Submitted);
 
         app.Withdraw(_clock);
         await SaveAllAsync();
         ClearAllTrackers();
 
-        (await _service.GetUserApplicationDetailAsync(app.Id, userId))!.CanWithdraw.Should().BeFalse();
-        (await _service.GetApplicationDetailAsync(app.Id))!.CanApproveReject.Should().BeFalse();
+        (await AsMember(userId).GetUserApplicationDetailAsync(app.Id))!.CanWithdraw.Should().BeFalse();
+        (await AsBoard().GetApplicationDetailAsync(app.Id))!.CanApproveReject.Should().BeFalse();
         (await _service.GetUserApplicationsAsync(userId)).Should().NotContain(a => a.Status == ApplicationStatus.Submitted);
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetAdminStatsAsync_CountsApplicationsAndExcludesWithdrawnAcrossTiers(bool populated)
-    {
-        if (populated)
-        {
-            var applicantId = Guid.NewGuid();
-            await SeedSubmittedApplicationAsync(applicantId);
-            var approvedColaborador = await SeedSubmittedApplicationAsync(applicantId);
-            approvedColaborador.Approve(Guid.NewGuid(), null, _clock);
-            var approvedAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            approvedAsociado.Approve(Guid.NewGuid(), null, _clock);
-            var rejected = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            rejected.Reject(Guid.NewGuid(), "Reason", _clock);
-            var withdrawnColaborador = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-            withdrawnColaborador.Withdraw(_clock);
-            var withdrawnAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            withdrawnAsociado.Withdraw(_clock);
-            await SaveAllAsync();
-        }
-
-        var result = await _service.GetAdminStatsAsync();
-
-        result.Should().Be(populated
-            ? new ApplicationAdminStats(4, 2, 1, 2, 2)
-            : new ApplicationAdminStats(0, 0, 0, 0, 0));
     }
 
     [HumansFact]
@@ -481,7 +514,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(app.Id);
 
-        var result = await _service.ApproveAsync(app.Id, Guid.NewGuid(), "Approved", new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, "Approved", new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeTrue();
         ClearAllTrackers();
@@ -501,8 +534,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var meetingDate = earlierMeeting ? new LocalDate(2026, 2, 20) : new LocalDate(2026, 3, 1);
 
         var result = approve
-            ? await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, meetingDate)
-            : await _service.RejectAsync(app.Id, Guid.NewGuid(), "reason", meetingDate);
+            ? await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, meetingDate)
+            : await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", meetingDate);
 
         result.Success.Should().BeTrue();
         ClearAllTrackers();
@@ -516,7 +549,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(app.Id);
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         ClearAllTrackers();
         var updated = await _governanceDb.Applications.FirstAsync(a => a.Id == app.Id);
@@ -526,26 +559,25 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApproveAsync_records_the_governance_audit_entry()
+    public async Task Approve_SubmittedApplication_IsAudited()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
         var reviewerId = Guid.NewGuid();
         await SeedBoardVoteAsync(application.Id);
 
-        await _service.ApproveAsync(application.Id, reviewerId, "Approved", new LocalDate(2026, 3, 1));
+        await AsAdmin(reviewerId).ApproveAsync(application.Id, "Approved", new LocalDate(2026, 3, 1));
 
         await _auditLog.Received(1).LogAsync(
             GovernanceAuditActions.TierApplicationApproved,
             GovernanceAuditSubjectTypes.Application,
             application.Id,
-            "Asociado application approved",
-            reviewerId);
+            "Asociado application approved");
     }
 
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ApproveAsync_TierSaveFailurePreservesSubmittedApplicationAndVotes(bool existingTier)
+    public async Task Approve_TierSaveFails_ChangesNothing(bool existingTier)
     {
         var interceptor = new RejectTierGrantSave();
         var factory = new TestDbContextFactory<GovernanceDbContext>(new DbContextOptionsBuilder<GovernanceDbContext>()
@@ -581,7 +613,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         }
         interceptor.Reject = true;
         var service = CreateService(new ApplicationRepository(factory));
-        var approve = () => service.ApproveAsync(application.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        _caller.AsAdmin();
+        var approve = () => service.ApproveAsync(application.Id, null, new LocalDate(2026, 3, 1));
 
         await approve.Should().ThrowAsync<InvalidOperationException>().WithMessage("Tier grant save failed");
         await using var verify = await factory.CreateDbContextAsync();
@@ -636,7 +669,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             await SaveAllAsync();
         }
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         ClearAllTrackers();
         var approved = await _governanceDb.Applications.SingleAsync();
@@ -671,7 +704,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(userId);
         await SeedBoardVoteAsync(app.Id);
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         ClearAllTrackers();
         (await _governanceDb.Applications.SingleAsync(a => a.Id == app.Id)).Status.Should().Be(ApplicationStatus.Approved);
@@ -683,28 +716,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             GovernanceAuditActions.TierApplicationApproved,
             GovernanceAuditSubjectTypes.Application,
             app.Id,
-            "Colaborador application approved; Asociado tier kept until its term ends",
-            Arg.Any<Guid>());
-    }
-
-    [HumansFact]
-    public async Task ApproveAsync_DeletesBoardVotes()
-    {
-        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        _governanceDb.BoardVotes.Add(new BoardVote
-        {
-            Id = Guid.NewGuid(),
-            ApplicationId = app.Id,
-            BoardMemberUserId = Guid.NewGuid(),
-            Vote = VoteChoice.Yay,
-            VotedAt = _clock.GetCurrentInstant()
-        });
-        await SaveAllAsync();
-
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
-
-        var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
-        votes.Should().BeEmpty();
+            "Colaborador application approved; Asociado tier kept until its term ends");
     }
 
     [HumansFact]
@@ -718,12 +730,11 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            Note = "Working note",
-            VotedAt = _clock.GetCurrentInstant()
+            VotedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
-        await _service.WithdrawAsync(app.Id, userId);
+        await AsMember(userId).WithdrawAsync(app.Id);
 
         var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
         votes.Should().BeEmpty();
@@ -738,7 +749,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid(), tier);
         await SeedBoardVoteAsync(app.Id);
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         await _groupSync.Received(1).RequestSyncAsync(Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>());
         await _groupSync.Received(1).RequestSyncAsync(group, Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>());
@@ -767,7 +778,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 ApplicationId = app.Id,
                 BoardMemberUserId = voter1,
                 Vote = VoteChoice.Yay,
-                VotedAt = _clock.GetCurrentInstant()
+                VotedAt = _clock.GetCurrentInstant(),
             },
             new BoardVote
             {
@@ -775,12 +786,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 ApplicationId = app.Id,
                 BoardMemberUserId = voter2,
                 Vote = VoteChoice.No,
-                VotedAt = _clock.GetCurrentInstant()
+                VotedAt = _clock.GetCurrentInstant(),
             });
         await SaveAllAsync();
         PrimeVotingBadges(voter1, voter2, nonVoter);
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         VotingBadgeCached(voter1).Should().BeFalse();
         VotingBadgeCached(voter2).Should().BeFalse();
@@ -794,7 +805,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         app.Withdraw(_clock);
         await SaveAllAsync();
 
-        var result = await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotSubmitted");
@@ -803,11 +814,9 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task ApproveAsync_NoBoardVotes_ReturnsNoVotesWithoutFinalizing()
     {
-        // The guard lives here (not as a controller pre-check) so it reads the same
-        // state as the mutation — no TOCTOU window between check and finalize.
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
 
-        var result = await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NoVotes");
@@ -819,12 +828,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task RejectAsync_without_a_decision_note_is_refused_before_finalizing(string reason)
+    public async Task Reject_BlankNote_ChangesNothing(string reason)
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(application.Id);
 
-        var result = await _service.RejectAsync(application.Id, Guid.NewGuid(), reason, new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).RejectAsync(application.Id, reason, new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("DecisionNoteRequired");
@@ -840,7 +849,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
 
-        var result = await _service.RejectAsync(app.Id, Guid.NewGuid(), "reason", new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NoVotes");
@@ -852,7 +861,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task ApproveAsync_NotFound_ReturnsError()
     {
-        var result = await _service.ApproveAsync(Guid.NewGuid(), Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).ApproveAsync(Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotFound");
@@ -863,7 +872,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(true, true)]
     [InlineData(false, false)]
     [InlineData(false, true)]
-    public async Task FinalizeAsync_EmailPreparationOrDeliveryFailureKeepsDecisionSuccessfulAndDispatchesNotice(
+    public async Task Finalize_EmailFails_DecisionStillStands(
         bool approve, bool deliveryFailure)
     {
         var userId = Guid.NewGuid();
@@ -872,8 +881,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         await SeedBoardVoteAsync(app.Id);
         if (deliveryFailure)
         {
-            var user = new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "en", Email = "applicant@example.com" };
-            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user));
+            var user = new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "en" };
+            _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user).WithEmail("applicant@example.com"));
             _emailService.SendAsync(Arg.Any<EmailMessage>())
                 .Returns(Task.FromException(new IOException("email delivery unavailable")));
         }
@@ -884,8 +893,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         }
 
         var result = approve
-            ? await _service.ApproveAsync(app.Id, reviewerId, null, new LocalDate(2026, 3, 1))
-            : await _service.RejectAsync(app.Id, reviewerId, "Reason", new LocalDate(2026, 3, 1));
+            ? await AsAdmin(reviewerId).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1))
+            : await AsAdmin(reviewerId).RejectAsync(app.Id, "Reason", new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeTrue();
         ClearAllTrackers();
@@ -893,8 +902,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         persisted!.Status.Should().Be(approve ? ApplicationStatus.Approved : ApplicationStatus.Rejected);
         await _auditLog.Received(1).LogAsync(
             approve ? GovernanceAuditActions.TierApplicationApproved : GovernanceAuditActions.TierApplicationRejected,
-            GovernanceAuditSubjectTypes.Application, app.Id, Arg.Any<string>(), reviewerId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            GovernanceAuditSubjectTypes.Application, app.Id, Arg.Any<string>());
         await _notificationService.Received(1).SendAsync(
             approve ? GovernanceNotificationSources.ApplicationApproved : GovernanceNotificationSources.ApplicationRejected,
             NotificationClass.Informational, NotificationPriority.Normal, Arg.Any<string>(),
@@ -913,15 +921,15 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(userId);
         await SeedBoardVoteAsync(app.Id);
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "es", Email = "applicant@example.com" }));
+            .Returns(UserInfoFixtures.FromUser(new User { Id = userId, BurnerName = "Applicant", PreferredLanguage = "es" }).WithEmail("applicant@example.com"));
 
         if (emailFailure)
             _emailService.SendAsync(Arg.Any<EmailMessage>())
                 .Returns(Task.FromException(new IOException("Email delivery unavailable")));
 
         var result = approve
-            ? await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1))
-            : await _service.RejectAsync(app.Id, Guid.NewGuid(), "Reason", new LocalDate(2026, 3, 1));
+            ? await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1))
+            : await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "Reason", new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeTrue();
         var args = _notificationService.ReceivedCalls().Single().GetArguments();
@@ -961,14 +969,13 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Alice",
             UserName = "alice@test.com",
-            Email = "alice@test.com",
-            PreferredLanguage = language
+            PreferredLanguage = language,
         };
-        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user));
+        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user).WithEmail("alice@test.com"));
 
         var result = approve
-            ? await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1))
-            : await _service.RejectAsync(app.Id, Guid.NewGuid(), "Reason", new LocalDate(2026, 3, 1));
+            ? await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1))
+            : await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "Reason", new LocalDate(2026, 3, 1));
         result.Success.Should().BeTrue();
         var templateName = approve ? "application_approved" : "application_rejected";
         var subjectKey = approve ? "Governance_Email_ApplicationApproved_Subject" : "Governance_Email_ApplicationRejected_Subject";
@@ -982,7 +989,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApproveAsync_ResolvesRecipientFromUserEmailsWhenUserEmailColumnIsNull()
+    public async Task ApproveAsync_NullUserEmail_ResolvesRecipientFromUserEmails()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId);
@@ -995,7 +1002,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             BurnerName = "Bob",
             UserName = "bob",
             Email = null,
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         user.UserEmails.Add(new UserEmail
         {
@@ -1003,11 +1010,11 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             UserId = userId,
             Email = "bob.notify@test.com",
             IsVerified = true,
-            IsPrimary = true
+            IsPrimary = true,
         });
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfoFixtures.FromUser(user));
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         await _emailService.Received().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "application_approved"
@@ -1033,12 +1040,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             BurnerName = "Carol",
             UserName = "carol",
             Email = null,
-            PreferredLanguage = "en"
+            PreferredLanguage = "en",
         };
         _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(user, [], [], null));
 
-        await _service.ApproveAsync(app.Id, Guid.NewGuid(), null, new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
 
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "application_approved"),
@@ -1051,7 +1058,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(app.Id);
 
-        var result = await _service.RejectAsync(app.Id, Guid.NewGuid(), "Not ready", new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "Not ready", new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeTrue();
         ClearAllTrackers();
@@ -1061,62 +1068,41 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectAsync_records_the_governance_audit_entry()
+    public async Task Reject_SubmittedApplication_IsAudited()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var reviewerId = Guid.NewGuid();
         await SeedBoardVoteAsync(application.Id);
 
-        await _service.RejectAsync(application.Id, reviewerId, "Not ready", new LocalDate(2026, 3, 1));
+        await AsAdmin(reviewerId).RejectAsync(application.Id, "Not ready", new LocalDate(2026, 3, 1));
 
         await _auditLog.Received(1).LogAsync(
             GovernanceAuditActions.TierApplicationRejected,
             GovernanceAuditSubjectTypes.Application,
             application.Id,
-            "Colaborador application rejected",
-            reviewerId);
+            "Colaborador application rejected");
     }
 
     [HumansFact]
-    public async Task RejectAsync_DeletesBoardVotes()
-    {
-        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        _governanceDb.BoardVotes.Add(new BoardVote
-        {
-            Id = Guid.NewGuid(),
-            ApplicationId = app.Id,
-            BoardMemberUserId = Guid.NewGuid(),
-            Vote = VoteChoice.No,
-            VotedAt = _clock.GetCurrentInstant()
-        });
-        await SaveAllAsync();
-
-        await _service.RejectAsync(app.Id, Guid.NewGuid(), "reason", new LocalDate(2026, 3, 1));
-
-        var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
-        votes.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task RejectAsync_DoesNotUpdateProfileTier()
+    public async Task RejectAsync_Submitted_GrantsNoTier()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId, MembershipTier.Asociado);
         await SeedBoardVoteAsync(app.Id);
 
-        await _service.RejectAsync(app.Id, Guid.NewGuid(), "reason", new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", new LocalDate(2026, 3, 1));
 
         (await _governanceDb.MembershipTiers.AnyAsync()).Should().BeFalse();
     }
 
     [HumansFact]
-    public async Task RejectAsync_DoesNotSyncTeams()
+    public async Task RejectAsync_Submitted_RequestsNoGroupSync()
     {
         await SeedBodyGroupsAsync();
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(app.Id);
 
-        await _service.RejectAsync(app.Id, Guid.NewGuid(), "reason", new LocalDate(2026, 3, 1));
+        await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", new LocalDate(2026, 3, 1));
 
         _groupSync.ReceivedCalls().Should().BeEmpty();
     }
@@ -1128,38 +1114,52 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         app.Withdraw(_clock);
         await SaveAllAsync();
 
-        var result = await _service.RejectAsync(app.Id, Guid.NewGuid(), "reason", new LocalDate(2026, 3, 1));
+        var result = await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", new LocalDate(2026, 3, 1));
 
         result.Success.Should().BeFalse();
         result.ErrorKey.Should().Be("NotSubmitted");
     }
 
     [HumansFact]
-    public async Task CastBoardVoteAsync_evicts_only_the_voters_badge_count()
+    public async Task CastBoardVote_EvictsOnlyTheVotersBadge()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var voterId = Guid.NewGuid();
         var otherBoardMemberId = Guid.NewGuid();
         PrimeVotingBadges(voterId, otherBoardMemberId);
 
-        (await _service.CastBoardVoteAsync(application.Id, voterId, VoteChoice.Yay, null)).Success.Should().BeTrue();
+        (await AsBoard(voterId).CastBoardVoteAsync(application.Id, VoteChoice.Yay)).Success.Should().BeTrue();
 
         VotingBadgeCached(voterId).Should().BeFalse();
         VotingBadgeCached(otherBoardMemberId).Should().BeTrue();
     }
 
     [HumansFact]
-    public async Task CastBoardVoteAsync_replaces_a_members_existing_vote_without_creating_a_second_row()
+    public async Task CastBoardVoteAsync_DecidedApplication_StoresNothing()
+    {
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        application.Withdraw(_clock);
+        await SaveAllAsync();
+
+        var result = await AsBoard(Guid.NewGuid()).CastBoardVoteAsync(application.Id, VoteChoice.Yay);
+
+        result.ErrorKey.Should().Be("NotSubmitted");
+        (await _governanceDb.BoardVotes.AnyAsync()).Should().BeFalse();
+        (await AsBoard().GetBoardVotingDetailAsync(application.Id))!.Status.Should().NotBe(ApplicationStatus.Submitted);
+    }
+
+    [HumansFact]
+    public async Task CastBoardVoteAsync_ExistingVote_IsReplacedNotDuplicated()
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var boardMemberId = Guid.NewGuid();
 
-        (await _service.CastBoardVoteAsync(application.Id, boardMemberId, VoteChoice.Yay, "initial")).Success.Should().BeTrue();
+        (await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.Yay)).Success.Should().BeTrue();
         var firstVote = await _governanceDb.BoardVotes.SingleAsync(
             vote => vote.ApplicationId == application.Id && vote.BoardMemberUserId == boardMemberId);
         _clock.AdvanceHours(1);
 
-        (await _service.CastBoardVoteAsync(application.Id, boardMemberId, VoteChoice.No, "changed")).Success.Should().BeTrue();
+        (await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.No)).Success.Should().BeTrue();
 
         ClearAllTrackers();
         var votes = await _governanceDb.BoardVotes
@@ -1168,29 +1168,8 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         votes.Should().ContainSingle();
         votes[0].Id.Should().Be(firstVote.Id);
         votes[0].Vote.Should().Be(VoteChoice.No);
-        votes[0].Note.Should().Be("changed");
         votes[0].VotedAt.Should().Be(Instant.FromUtc(2026, 3, 1, 12, 0));
         votes[0].UpdatedAt.Should().Be(_clock.GetCurrentInstant());
-    }
-
-    [HumansTheory]
-    [InlineData(4000, true)]
-    [InlineData(4001, false)]
-    public async Task CastBoardVoteAsync_enforces_note_limit_without_overwriting_an_existing_vote(int length, bool accepted)
-    {
-        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        var boardMemberId = Guid.NewGuid();
-        await _service.CastBoardVoteAsync(application.Id, boardMemberId, VoteChoice.Yay, "initial");
-        var note = new string('x', length);
-
-        var result = await _service.CastBoardVoteAsync(application.Id, boardMemberId, VoteChoice.No, note);
-
-        result.Success.Should().Be(accepted);
-        result.ErrorKey.Should().Be(accepted ? null : "NoteTooLong");
-        ClearAllTrackers();
-        var stored = await _governanceDb.BoardVotes.SingleAsync(vote => vote.ApplicationId == application.Id);
-        stored.Vote.Should().Be(accepted ? VoteChoice.No : VoteChoice.Yay);
-        stored.Note.Should().Be(accepted ? note : "initial");
     }
 
     [HumansTheory]
@@ -1198,15 +1177,15 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(false, 4000)]
     [InlineData(true, 4001)]
     [InlineData(false, 4001)]
-    public async Task Finalize_enforces_decision_note_limit_before_changing_application_or_votes(bool approve, int length)
+    public async Task Finalize_NoteOverLimit_ChangesNothing(bool approve, int length)
     {
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedBoardVoteAsync(application.Id);
         var note = new string('x', length);
 
         var result = approve
-            ? await _service.ApproveAsync(application.Id, Guid.NewGuid(), note, new LocalDate(2026, 3, 1))
-            : await _service.RejectAsync(application.Id, Guid.NewGuid(), note, new LocalDate(2026, 3, 1));
+            ? await AsAdmin(Guid.NewGuid()).ApproveAsync(application.Id, note, new LocalDate(2026, 3, 1))
+            : await AsAdmin(Guid.NewGuid()).RejectAsync(application.Id, note, new LocalDate(2026, 3, 1));
 
         var accepted = length <= 4000;
         result.Success.Should().Be(accepted);
@@ -1237,7 +1216,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             MembershipTier = MembershipTier.Colaborador,
             Motivation = "M1",
             SubmittedAt = _clock.GetCurrentInstant() - Duration.FromDays(2),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         var app2 = new MemberApplication
         {
@@ -1246,7 +1225,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             MembershipTier = MembershipTier.Asociado,
             Motivation = "M2",
             SubmittedAt = _clock.GetCurrentInstant() - Duration.FromDays(1),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         var app3 = new MemberApplication
         {
@@ -1255,7 +1234,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             MembershipTier = MembershipTier.Colaborador,
             Motivation = "M3",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         await _governanceDb.Applications.AddRangeAsync(app1, app2, app3);
         app1.Approve(Guid.NewGuid(), "ok", _clock);
@@ -1293,7 +1272,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetBoardVotingDetailAsync_ReturnsVotesWithoutUnusedVoterNameLookup()
+    public async Task GetBoardVotingDetail_NameLookupDown_StillReturnsVotes()
     {
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var voterId = Guid.NewGuid();
@@ -1304,8 +1283,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = voterId,
             Vote = VoteChoice.Yay,
-            Note = "Support",
-            VotedAt = votedAt
+            VotedAt = votedAt,
         });
         await SaveAllAsync();
         ClearAllTrackers();
@@ -1314,7 +1292,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             .Returns(_ => ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(
                 new IOException("Unused voter name lookup failed")));
 
-        var detail = await _service.GetBoardVotingDetailAsync(
+        var detail = await AsBoard().GetBoardVotingDetailAsync(
             app.Id);
 
         detail.Should().NotBeNull();
@@ -1322,7 +1300,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var vote = detail.Votes.Should().ContainSingle().Subject;
         vote.BoardMemberUserId.Should().Be(voterId);
         vote.Vote.Should().Be(VoteChoice.Yay);
-        vote.Note.Should().Be("Support");
         vote.VotedAt.Should().Be(votedAt);
     }
 
@@ -1343,7 +1320,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = viewerId,
             Vote = VoteChoice.Maybe,
-            VotedAt = _clock.GetCurrentInstant()
+            VotedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
         ClearAllTrackers();
@@ -1352,8 +1329,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             {
                 Id = call.Arg<Guid>(),
                 DisplayName = "Human",
-                Email = "human@example.com"
-            })));
+            }).WithEmail("human@example.com")));
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -1361,7 +1337,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         {
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test"))
+                [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "Test")),
         };
         var localizer = Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -1370,7 +1346,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             Url = Substitute.For<IUrlHelper>(),
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         var method = typeof(GovernanceBoardVotingController).GetMethod(finalize ? "Finalize" : "Vote")!;
         var parameter = method.GetParameters()[finalize ? 0 : 1];
@@ -1380,18 +1356,18 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         {
             Name = parameter.Name!,
             ParameterType = parameter.ParameterType,
-            ParameterInfo = parameter
+            ParameterInfo = parameter,
         };
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = parameter
+            CacheToken = parameter,
         });
         var values = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["ApplicationId"] = app.Id.ToString(),
             ["BoardMeetingDate"] = "2026-03-01",
-            ["DecisionNote"] = "Not a fit this cycle"
+            ["DecisionNote"] = "Not a fit this cycle",
         };
         if (valid) values[finalize ? "Approved" : "vote"] = finalize ? "false" : "0";
         else if (malformed) values[finalize ? "Approved" : "vote"] = "not-a-choice";
@@ -1399,9 +1375,11 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             controller.ControllerContext, binder,
             new FormValueProvider(BindingSource.Form, new FormCollection(values), CultureInfo.InvariantCulture),
             descriptor, metadata, value: null);
+        if (finalize) _caller.AsAdmin(viewerId);
+        else _caller.AsBoard(viewerId);
         var result = finalize
             ? await controller.Finalize((BoardVotingFinalizeModel)bound.Model!)
-            : await controller.Vote(app.Id, bound.IsModelSet ? (VoteChoice)bound.Model! : default, null);
+            : await controller.Vote(app.Id, bound.IsModelSet ? (VoteChoice)bound.Model! : default);
 
         if (valid) result.Should().BeOfType<RedirectToActionResult>();
         else result.Should().BeOfType<BadRequestObjectResult>();
@@ -1441,11 +1419,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
-                }
-            }
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
         };
 
+        _caller.AsMember(userId);
         var result = (await controller.Index()).Should().BeOfType<ViewResult>().Subject;
         result.Model.Should().BeOfType<ApplicationIndexViewModel>().Subject
             .IsApprovedColaborador.Should().Be(expectedPrompt);
@@ -1472,18 +1451,19 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([
-                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test"))
-                }
-            }
+                        new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
+                },
+            },
         };
 
+        _caller.AsMember(userId);
         var result = (await controller.Create()).Should().BeOfType<ViewResult>().Subject;
         result.Model.Should().BeOfType<ApplicationCreateViewModel>().Subject
             .MembershipTier.Should().Be(expectedDefault);
     }
 
     [HumansFact]
-    public async Task GetUserApplicationDetailAsync_ReturnsReviewerAndHistoryActorIds()
+    public async Task GetUserApplicationDetail_DecidedApplication_NamesActorsById()
     {
         var userId = Guid.NewGuid();
         var reviewerId = Guid.NewGuid();
@@ -1491,7 +1471,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         app.Approve(reviewerId, "Good", _clock);
         await SaveAllAsync();
 
-        var result = await _service.GetUserApplicationDetailAsync(app.Id, userId);
+        var result = await AsMember(userId).GetUserApplicationDetailAsync(app.Id);
 
         result.Should().NotBeNull();
         result.ReviewedByUserId.Should().Be(reviewerId);
@@ -1505,7 +1485,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     {
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
 
-        var result = await _service.GetUserApplicationDetailAsync(app.Id, Guid.NewGuid());
+        var result = await AsMember(Guid.NewGuid()).GetUserApplicationDetailAsync(app.Id);
 
         result.Should().BeNull();
     }
@@ -1513,7 +1493,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task GetUserApplicationDetailAsync_NonExistent_ReturnsNull()
     {
-        var result = await _service.GetUserApplicationDetailAsync(Guid.NewGuid(), Guid.NewGuid());
+        var result = await AsMember(Guid.NewGuid()).GetUserApplicationDetailAsync(Guid.NewGuid());
 
         result.Should().BeNull();
     }
@@ -1530,7 +1510,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var now = _clock.GetCurrentInstant();
         await SaveAllAsync();
 
-        var result = await _service.GetUserApplicationDetailAsync(app.Id, userId);
+        var result = await AsMember(userId).GetUserApplicationDetailAsync(app.Id);
 
         result.Should().NotBeNull();
         result.History.Select(row => row.Status).Should().Equal(ApplicationStatus.Submitted, ApplicationStatus.Withdrawn);
@@ -1549,6 +1529,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
                 },
             },
         };
+        if (admin) _caller.AsBoard(userId);
         var page = (admin ? await controller.AdminDetail(app.Id) : await controller.Details(app.Id))
             .Should().BeOfType<ViewResult>().Which;
         var history = admin
@@ -1562,7 +1543,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [InlineData(110, "", 100, "...")]
     [InlineData(99, "😀 tail", 99, "...")]
     [InlineData(98, "😀 tail", 98, "😀...")]
-    public async Task Admin_preview_preserves_unicode_and_original_motivation(
+    public async Task Admin_LongMotivation_PreviewKeepsWholeCharacters(
         int prefixLength, string suffix, int expectedPrefixLength, string expectedSuffix)
     {
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
@@ -1572,9 +1553,10 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var controller = new GovernanceApplicationsController(_service, CreateTierService(), _userService,
             Substitute.For<IStringLocalizer<GovernanceResource>>().AddFormatting(), NullLogger<GovernanceApplicationsController>.Instance, _clock)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
 
+        _caller.AsBoard();
         var result = (await controller.Admin(null, null, null)).Should().BeOfType<ViewResult>().Subject;
         var model = result.Model.Should().BeOfType<AdminApplicationListViewModel>().Subject;
         model.Applications.Should().ContainSingle().Which.MotivationPreview.Should()
@@ -1594,7 +1576,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         approvedApp.Approve(Guid.NewGuid(), "ok", _clock);
         await SaveAllAsync();
 
-        var (items, totalCount) = await _service.GetFilteredApplicationsAsync("Approved", null, null, 1, 10);
+        var (items, totalCount) = await AsBoard().GetFilteredApplicationsAsync("Approved", null, null, 1, 10);
 
         totalCount.Should().Be(1);
         items.Should().HaveCount(1);
@@ -1608,7 +1590,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         await SeedSubmittedApplicationAsync(Guid.NewGuid());
         await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
 
-        var (items, totalCount) = await _service.GetFilteredApplicationsAsync(null, "Asociado", null, 1, 10);
+        var (items, totalCount) = await AsBoard().GetFilteredApplicationsAsync(null, "Asociado", null, 1, 10);
 
         totalCount.Should().Be(1);
         items[0].MembershipTier.Should().Be(MembershipTier.Asociado);
@@ -1626,15 +1608,14 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Applicant",
             UserName = "a@t.com",
-            Email = "a@t.com"
         };
         _userService.GetUserInfosAsync(
             Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(userId)),
             Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
-                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user) }));
+                new Dictionary<Guid, UserInfo> { [userId] = UserInfoFixtures.FromUser(user).WithEmail("a@t.com") }));
 
-        var (items, _) = await _service.GetFilteredApplicationsAsync(null, null, null, 1, 10);
+        var (items, _) = await AsBoard().GetFilteredApplicationsAsync(null, null, null, 1, 10);
 
         items.Should().HaveCount(1);
         items[0].UserId.Should().Be(userId);
@@ -1653,16 +1634,15 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Applicant",
             UserName = "a@t.com",
-            Email = "a@t.com"
         };
         _userService.GetUserInfoAsync(applicantId, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(applicant));
+            .Returns(UserInfoFixtures.FromUser(applicant).WithEmail("a@t.com"));
 
         var app = await SeedSubmittedApplicationAsync(applicantId);
         app.Approve(reviewerId, "Looks good", _clock);
         await SaveAllAsync();
 
-        var result = await _service.GetApplicationDetailAsync(app.Id);
+        var result = await AsBoard().GetApplicationDetailAsync(app.Id);
 
         result.Should().NotBeNull();
         result.UserId.Should().Be(applicantId);
@@ -1674,7 +1654,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task GetApplicationDetailAsync_NonExistent_ReturnsNull()
     {
-        var result = await _service.GetApplicationDetailAsync(Guid.NewGuid());
+        var result = await AsBoard().GetApplicationDetailAsync(Guid.NewGuid());
 
         result.Should().BeNull();
     }
@@ -1685,7 +1665,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId, MembershipTier.Asociado);
 
-        var result = await _service.GetApplicationDetailAsync(app.Id);
+        var result = await AsBoard().GetApplicationDetailAsync(app.Id);
 
         result.Should().NotBeNull();
         result.Id.Should().Be(app.Id);
@@ -1701,7 +1681,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = applicationId,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            VotedAt = _clock.GetCurrentInstant()
+            VotedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
     }
@@ -1709,7 +1689,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ContributeForUserAsync_IncludesApplicationLifecycleTimesOnlyForTheOwner(bool reminderSent)
+    public async Task ContributeForUser_OwnApplication_IncludesLifecycleTimes(bool reminderSent)
     {
         var userId = Guid.NewGuid();
         var application = await SeedSubmittedApplicationAsync(userId);
@@ -1747,6 +1727,34 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             .Which.GetProperty("DecisionNote").GetString().Should().Be("Not yet");
     }
 
+    [HumansFact]
+    public async Task ContributeForIdentityChainAsync_BoardMember_ExportsVotesWithoutApplicant()
+    {
+        var member = Guid.NewGuid();
+        var archived = Guid.NewGuid();
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        var other = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        await _governanceDb.BoardVotes.AddRangeAsync(
+            VoteBy(member, application, VoteChoice.No, hour: 10), VoteBy(archived, other, VoteChoice.Maybe, hour: 11),
+            VoteBy(Guid.NewGuid(), application, VoteChoice.Yay, hour: 12));
+        await SaveAllAsync();
+
+        var slices = await _service.ContributeForIdentityChainAsync(member, [member, archived], CancellationToken.None);
+
+        // Which application it was says who the applicant is.
+        JsonSerializer.Serialize(slices.Should().ContainSingle().Subject).Should().Be(
+            """{"SectionName":"BoardVotes","Data":[{"Vote":"No","VotedAt":"2026-10-02T10:00:00Z","UpdatedAt":null},{"Vote":"Maybe","VotedAt":"2026-10-02T11:00:00Z","UpdatedAt":null}]}""");
+
+        static BoardVote VoteBy(Guid voterId, MemberApplication on, VoteChoice vote, int hour) => new()
+        {
+            Id = Guid.NewGuid(),
+            ApplicationId = on.Id,
+            BoardMemberUserId = voterId,
+            Vote = vote,
+            VotedAt = Instant.FromUtc(2026, 10, 2, hour, 0),
+        };
+    }
+
     private async Task<MemberApplication> SeedSubmittedApplicationAsync(
         Guid userId,
         MembershipTier tier = MembershipTier.Colaborador)
@@ -1758,10 +1766,70 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             MembershipTier = tier,
             Motivation = "Motivation",
             SubmittedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
         _governanceDb.Applications.Add(app);
         await SaveAllAsync();
         return app;
+    }
+
+    [HumansFact]
+    public async Task Decisions_CallerIsNotAdmin_AreDenied()
+    {
+        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        var meeting = new LocalDate(2026, 3, 1);
+        Action[] callers =
+        [
+            () => _caller.AsMember(),
+            () => _caller.AsBoard(),
+            () => _caller.Context.AsSystem("job"),
+            () => _caller.Context.AsNobody(),
+        ];
+
+        foreach (var signIn in callers)
+        {
+            signIn();
+            await FluentActions.Awaiting(() => _service.ApproveAsync(app.Id, null, meeting)).Should().ThrowAsync<AccessDeniedException>();
+            await FluentActions.Awaiting(() => _service.RejectAsync(app.Id, "reason", meeting)).Should().ThrowAsync<AccessDeniedException>();
+        }
+
+        ClearAllTrackers();
+        (await _governanceDb.Applications.SingleAsync()).Status.Should().Be(ApplicationStatus.Submitted);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task CastBoardVote_CallerIsAdminOffBoard_IsDenied()
+    {
+        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+
+        foreach (var signIn in new Action[] { () => _caller.AsAdmin(), () => _caller.AsMember(), () => _caller.Context.AsNobody() })
+        {
+            signIn();
+            await FluentActions.Awaiting(() => _service.CastBoardVoteAsync(app.Id, VoteChoice.Yay))
+                .Should().ThrowAsync<AccessDeniedException>();
+        }
+
+        (await _governanceDb.BoardVotes.AnyAsync()).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task AdminReads_CallerIsMember_AreDenied()
+    {
+        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        _caller.AsMember(app.UserId);
+
+        await FluentActions.Awaiting(() => _service.GetApplicationDetailAsync(app.Id)).Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.GetBoardVotingDetailAsync(app.Id)).Should().ThrowAsync<AccessDeniedException>();
+        await FluentActions.Awaiting(() => _service.GetFilteredApplicationsAsync(null, null, null, 1, 10)).Should().ThrowAsync<AccessDeniedException>();
+    }
+
+    [HumansFact]
+    public async Task SubmitAsync_NobodySignedIn_IsDenied()
+    {
+        await FluentActions.Awaiting(() => _service.SubmitAsync(MembershipTier.Colaborador, ValidMotivation, null, null, null, Criteria, "en"))
+            .Should().ThrowAsync<AccessDeniedException>();
+
+        (await _governanceDb.Applications.AnyAsync()).Should().BeFalse();
     }
 }

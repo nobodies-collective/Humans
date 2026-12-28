@@ -34,6 +34,7 @@
   <data name="Tasks_Permission_Manage_Title" xml:space="preserve"><value>Taken beheren</value></data>
   <data name="Tasks_Permission_Manage_Blurb" xml:space="preserve"><value>De taken van het team maken, bewerken, toewijzen, verbergen, annuleren en verwijderen, en bepalen waarop ze wachten.</value></data>
   <data name="Tasks_Refusal_NoTask" xml:space="preserve"><value>Die taak bestaat niet meer.</value></data>
+  <data name="Tasks_Refusal_InvalidStatus" xml:space="preserve"><value>Kies een geldige taakstatus.</value></data>
   <data name="Tasks_Refusal_NoTeam" xml:space="preserve"><value>Kies een actief team dat geen systeemteam is.</value></data>
   <data name="Tasks_Refusal_NoTitle" xml:space="preserve"><value>Geef de taak een titel.</value></data>
   <data name="Tasks_Refusal_TitleTooLong" xml:space="preserve"><value>De titel is te lang (maximaal 200 tekens).</value></data>

@@ -47,7 +47,7 @@ public class CreditorPayabilityTests
 
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        Substitute.For<IAuditLogService>(), Substitute.For<IAuditViewerService>(), _users,
+        Substitute.For<IAuditLogService>(), _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(_sepa), new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
@@ -64,7 +64,7 @@ public class CreditorPayabilityTests
         }));
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
         {
-            new() { UserId = UserId, HoldedContactId = "c1", SupplierAccountNum = Account, Source = CreditorContactSource.Auto },
+            new() { UserId = UserId, SupplierAccountNum = Account, HoldedContactId = "c1", Source = CreditorContactSource.Auto },
         });
         _repo.GetSepaPayoutTransferRowsAsync(Arg.Any<CancellationToken>()).Returns(new List<SepaPayoutTransferRow>());
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(TestPurchaseMirror.Of(new List<HoldedPurchaseDocInfo>()));
@@ -77,11 +77,11 @@ public class CreditorPayabilityTests
         new(Guid.NewGuid(), Guid.NewGuid(), "m929.xml", generatedAt ?? FixedNow, Guid.NewGuid(), UserId, Account, "c1",
             "Paul Vivien", "ES79****789", 4800m, bookedAt, null, null, null, null, null, null, WithdrawnAt: withdrawnAt);
 
-    private static HoldedPurchaseDocInfo Doc(string id, decimal total, decimal? pending = null) => new HoldedPurchaseDocInfo(
-        id, id, "Paul Vivien", "c1", "ER: Van hire", FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, true, null, [], null, "", pending ?? total);
+    private static HoldedPurchaseDocInfo Doc(string id, decimal total) => new(
+        id, id, "Paul Vivien", "c1", "ER: Van hire", FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, true, null, [], null, "", total);
 
-    private static ExpenseHoldedBooking Booking(string docId, Guid? lineId = null) =>
-        new(ReportId, lineId ?? Guid.NewGuid(), UserId, "c1", docId, "ER: Van hire", $"Expense report {ReportId}", 4800m);
+    private static ExpenseHoldedBooking Booking(string docId) =>
+        new(ReportId, Guid.NewGuid(), UserId, docId, "ER: Van hire", $"Expense report {ReportId}", 4800m);
 
     [HumansFact]
     public async Task Row_InUnbookedPayoutFile_IsNotPayable()
@@ -151,7 +151,7 @@ public class CreditorPayabilityTests
         var result = await service.As(Caller, Guid.NewGuid()).GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 4800m)], 10000m);
 
         rows.Should().ContainSingle().Which.HasDuplicateDocuments.Should().BeNull();
-        new CreditorsPageVm([new CreditorAccountRowVm(Account, "Paul", 4800m, [new CreditorBindingVm(UserId, "Paul", "Auto")], "x", null, null, null)],
+        new CreditorsPageVm([new CreditorAccountRowVm(Account, "Paul", 4800m, [new CreditorBindingVm(UserId, "Paul")], "x", null, null, null)],
             [], "account", "asc", new SepaPayoutSettings(1m, null)).DuplicateCheckUnavailable.Should().BeTrue();
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("cannot be ruled out");
@@ -171,20 +171,20 @@ public class CreditorPayabilityTests
     }
 
     [HumansTheory]
-    [InlineData(0, -4800, "ES7921000813610123456789", "not bound")]
-    [InlineData(2, -4800, "ES7921000813610123456789", "bound to 2 members")]
+    [InlineData(0, -4800, "ES7921000813610123456789", "not a member's")]
+    [InlineData(2, -4800, "ES7921000813610123456789", "linked to 2 members")]
     [InlineData(1, 0, "ES7921000813610123456789", "nothing owed")]
     [InlineData(1, 10, "ES7921000813610123456789", "nothing owed")]
     [InlineData(1, -4800, null, "no IBAN")]
     public async Task Row_Ineligible_PayoutSharesRefusal(int bindingCount, int balance, string? iban, string reason)
     {
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(
-            Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
+            [.. Enumerable.Range(0, bindingCount).Select(_ => new HoldedCreditorContact
             {
                 UserId = Guid.NewGuid(),
-                HoldedContactId = "c1",
                 SupplierAccountNum = Account,
-            }).ToList());
+                HoldedContactId = "c1",
+            })]);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [Account] = balance });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([
@@ -203,7 +203,7 @@ public class CreditorPayabilityTests
     [HumansFact]
     public void PageVm_FlaggedAccounts_AreCounted()
     {
-        CreditorAccountRowVm Row(bool? flag) => new(Account, "x", 1m, [new CreditorBindingVm(UserId, "P", "Auto")], "i", 0, null, flag);
+        CreditorAccountRowVm Row(bool? flag) => new(Account, "x", 1m, [new CreditorBindingVm(UserId, "P")], "i", 0, null, flag);
         new CreditorsPageVm([Row(true), Row(true), Row(false)], [], "account", "asc", new SepaPayoutSettings(1m, null))
             .DuplicateFlaggedAccounts.Should().Be(2);
         new CreditorsPageVm([Row(false)], [], "account", "asc", new SepaPayoutSettings(1m, null))

@@ -36,7 +36,7 @@
 - `/` serves the public landing page and the member dashboard. Signed-in users pass the name and membership filters before reaching the dashboard. Rejected accounts see `/Gdpr/Status`, where Consent contributes the rejection reason through the AccountStatus slot.
 - `/Account` hosts sign-in and signup. Users and Auth own identity. The Development section supplies the dev login panel when enabled.
 - `/About` links to the logo library and `/Accessibility`. Signed-in visitors also see a link to Staff, which groups active assignments by role name and uses that name for localized blurbs.
-- `/Admin` opens Operations for users who meet `AnyAdminRole`. The sidebar, tabs, row reads and tools apply their respective policies. Section admin pages live under `/<Section>/Admin/*` per the [admin URL rule](../../../memory/architecture/no-admin-url-section.md).
+- `/Admin` opens Operations for users who meet `AnyAdminRole`. The sidebar, tabs, row reads and tools apply their respective policies. Section admin pages live under `/<Section>/Admin/*` per the [admin URL rule](../../../docs/architecture/design-rules.md#controllers-services-and-urls).
 
 ## Seam catalog
 

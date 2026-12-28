@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>Sein Inhaber darf keinen Schlüssel mehr haben, daher wird jede Anfrage damit abgelehnt.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Aktiv</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Erneuern</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>Den Schlüssel „{0}“ erneuern? Der jetzige funktioniert sofort nicht mehr, und du bekommst einen neuen zum Kopieren.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Widerrufen</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>Den Schlüssel „{0}“ widerrufen? Alles, was ihn nutzt, funktioniert sofort nicht mehr. Das lässt sich nicht rückgängig machen.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>Die Verbindung mit „{0}“ widerrufen? Der Zugriff endet sofort, bis du sie neu verbindest.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>Noch keine Schlüssel.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>Ein Schlüssel handelt als du: Jede Anfrage damit wird dir zugeordnet, und er erreicht nur, was du selbst erreichen kannst. Sende ihn im Header X-Api-Key.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Schlüssel für alle außer Admin und Vorstand laufen nach {0} Tagen ab. Erneuere einen Schlüssel, um ihn zu verlängern.</value></data>

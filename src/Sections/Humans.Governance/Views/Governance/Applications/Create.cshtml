@@ -1,6 +1,6 @@
 @model Humans.Governance.Models.ApplicationCreateViewModel
 @{
-    ViewData["Title"] = Localizer["Governance_Application_Title"].Value;
+    ViewData["Title"] = Localizer["Governance_Create_NewApplication"].Value;
 }
 
 @section Crumbs {
@@ -8,9 +8,9 @@
     <span>@Localizer["Governance_Create_NewApplication"]</span>
 }
 
-<div class="row">
+<div class="row gy-4">
     <div class="col-md-8">
-        <page-header title="@(Localizer["Governance_ApplyButton"].Value)"
+        <page-header title="@(Localizer["Governance_Create_NewApplication"].Value)"
                      subtitle="@(Localizer["Governance_Create_Lead"].Value)" />
 
         <div class="card">
@@ -18,8 +18,8 @@
                 <form asp-action="Create" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-                    <div class="mb-4" role="radiogroup" aria-labelledby="tier-label">
-                        <div class="form-label" id="tier-label">@SharedLocalizer["Profile_MembershipTier"]</div>
+                    <fieldset class="mb-4">
+                        <legend class="form-label">@SharedLocalizer["Profile_MembershipTier"]</legend>
                         <p class="text-muted small mb-3">@SharedLocalizer["ProfileEdit_TierDescription"]</p>
                         @{
                             var isColaborador = Model.MembershipTier != MembershipTier.Asociado;
@@ -52,7 +52,7 @@
                             </label>
                         </div>
                         <span asp-validation-for="MembershipTier" class="text-danger"></span>
-                    </div>
+                    </fieldset>
 
                     <div class="mb-4">
                         <label asp-for="Motivation" class="form-label">@Localizer["Governance_Create_MotivationLabel"]</label>
@@ -70,8 +70,23 @@
                         <div class="form-text">@Localizer["Governance_Create_AdditionalInfoHelp"]</div>
                     </div>
 
-                    <div id="asociadoQuestionsCreate" style="display: @(Model.MembershipTier == MembershipTier.Asociado ? "block" : "none");">
-                        <h6>@Localizer["Governance_Application_AsociadoQuestionsHeader"]</h6>
+                    <div id="asociadoQuestionsCreate" hidden="@(Model.MembershipTier != MembershipTier.Asociado)">
+                        <h2 class="h6">@Localizer["Governance_Application_AsociadoQuestionsHeader"]</h2>
+
+                        <fieldset class="mb-4">
+                            <legend class="h6">@Localizer["Governance_Application_AsociadoCriteria"]</legend>
+                            <div class="form-text mb-2">@Localizer["Governance_Application_AsociadoCriteriaHelp"]</div>
+                            @foreach (var criterion in Enum.GetValues<AsociadoCriteria>()
+                                .Where(c => c != AsociadoCriteria.None))
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="AsociadoCriteria" value="@criterion"
+                                           id="criterion@(criterion)" checked="@Model.AsociadoCriteria.Contains(criterion)" />
+                                    <label class="form-check-label" for="criterion@(criterion)">@Localizer[$"Governance_AsociadoCriteria_{criterion}"]</label>
+                                </div>
+                            }
+                            <span asp-validation-for="AsociadoCriteria" class="text-danger d-block"></span>
+                        </fieldset>
 
                         <div class="mb-4">
                             <label asp-for="SignificantContribution" class="form-label">@Localizer["Governance_Application_SignificantContribution"]</label>
@@ -98,9 +113,9 @@
                         <span asp-validation-for="ConfirmAccuracy" class="text-danger d-block"></span>
                     </div>
 
-                    <div class="d-flex justify-content-between">
-                        <a asp-action="Index" class="btn btn-outline-secondary">@SharedLocalizer["Common_Cancel"]</a>
+                    <div class="d-flex flex-wrap align-items-center gap-3">
                         <button type="submit" class="btn btn-primary">@Localizer["Governance_Create_SubmitApplication"]</button>
+                        <a asp-action="Index">@SharedLocalizer["Common_Cancel"]</a>
                     </div>
                 </form>
             </div>
@@ -147,9 +162,10 @@
                 radio.addEventListener('change', function() {
                     var isAsociado = this.value === 'Asociado';
                     if (asociadoQuestions) {
-                        asociadoQuestions.style.display = isAsociado ? 'block' : 'none';
+                        asociadoQuestions.hidden = !isAsociado;
                         if (!isAsociado) {
                             asociadoQuestions.querySelectorAll('textarea').forEach(function(t) { t.value = ''; });
+                            asociadoQuestions.querySelectorAll('input[type=checkbox]').forEach(function(c) { c.checked = false; });
                         }
                     }
                 });

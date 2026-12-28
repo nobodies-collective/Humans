@@ -1,0 +1,41 @@
+@model (IReadOnlyList<DayHeadcount> Days, BurnSettingsInfo EventSettings)
+
+@{
+    if (Model.Days.All(d => d.Humans == 0)) { return; }
+
+    var labels = Model.Days.Select(d => Model.EventSettings.GateOpeningDate.PlusDays(d.DayOffset).ToWeekdayDayMonth()).ToList();
+    var humans = Model.Days.Select(d => d.Humans).ToList();
+}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Expected on site by day</h2>
+        <span class="text-muted small">Humans who marked the day as available or have a confirmed shift starting that day. Covers every department; only the period filter applies. Leaves out anyone who said they are not coming.</span>
+    </div>
+    <div class="card-body">
+        <canvas id="expectedOnSiteChart" height="70" role="img" aria-label="Expected on site by day"></canvas>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    Humans.loadChartJs().then(function () {
+        new Chart(document.getElementById('expectedOnSiteChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+                datasets: [{
+                    label: 'Humans',
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(humans)),
+                    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--h-chart-cat-11').trim()
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    });
+});
+</script>

@@ -16,16 +16,15 @@ public class ShiftUrgencyTests
     private static readonly EventSettingsInfo DistantEvent = MakeCalendar(new LocalDate(2026, 7, 1), "UTC");
     private static readonly FakeClock Clock = new(TestNow);
 
-    private static EventSettingsInfo MakeCalendar(
-        LocalDate gateOpeningDate, string timeZoneId, int eventEndOffset = 6, int strikeEndOffset = 9) => new(
+    private static EventSettingsInfo MakeCalendar(LocalDate gateOpeningDate, string timeZoneId) => new(
         Id: Guid.NewGuid(),
         EventName: "Test Event",
         Year: gateOpeningDate.Year,
         TimeZoneId: timeZoneId,
         GateOpeningDate: gateOpeningDate,
         BuildStartOffset: -25,
-        EventEndOffset: eventEndOffset,
-        StrikeEndOffset: strikeEndOffset,
+        EventEndOffset: 6,
+        StrikeEndOffset: 9,
         EarlyEntryCapacity: new Dictionary<int, int>(),
         BarriosEarlyEntryAllocation: null,
         EarlyEntryClose: null);
@@ -154,7 +153,7 @@ public class ShiftUrgencyTests
         var ranked = new List<UrgentShiftInfo>
         {
             MakeUrgentShift(dayOffset: 1, score: 5, remaining: 3),
-            MakeUrgentShift(dayOffset: 8, score: 9, remaining: 3)
+            MakeUrgentShift(dayOffset: 8, score: 9, remaining: 3),
         };
 
         var result = ShiftUrgencyRanking.ApplyPeriodDiverseLimit(ranked, 2);
@@ -168,7 +167,7 @@ public class ShiftUrgencyTests
         var ranked = new List<UrgentShiftInfo>
         {
             MakeUrgentShift(dayOffset: -1, score: 50, remaining: 5),
-            MakeUrgentShift(dayOffset: 1, score: 30, remaining: 3)
+            MakeUrgentShift(dayOffset: 1, score: 30, remaining: 3),
         };
 
         var result = ShiftUrgencyRanking.ApplyPeriodDiverseLimit(ranked, 5);
@@ -185,7 +184,7 @@ public class ShiftUrgencyTests
             MakeUrgentShift(dayOffset: -2, score: 90, remaining: 8),
             MakeUrgentShift(dayOffset: -1, score: 80, remaining: 6),
             MakeUrgentShift(dayOffset: 1, score: 25, remaining: 3),
-            MakeUrgentShift(dayOffset: 4, score: 10, remaining: 2)
+            MakeUrgentShift(dayOffset: 4, score: 10, remaining: 2),
         };
 
         var result = ShiftUrgencyRanking.ApplyPeriodDiverseLimit(ranked, 3);
@@ -207,7 +206,7 @@ public class ShiftUrgencyTests
             Duration = Duration.FromHours(durationHours),
             DayOffset = 0,
             StartTime = new LocalTime(8, 0),
-            Rota = rota
+            Rota = rota,
         };
     }
 

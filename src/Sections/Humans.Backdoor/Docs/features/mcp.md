@@ -47,7 +47,7 @@ Start by asking the connected agent to list the teams, roles and shifts you mana
 |---|---|---|
 | [Teams](../../../Humans.Teams/Docs/features/department-planning-mcp.md) | `teams` lists the directory. Use `team` for the page and sub-teams. | `team_manage` updates page text and links. Admins can add a team or edit its name and description. |
 | [Roles](../../../Humans.Roles/Docs/features/mcp-planning.md) | `roles` shows vacancies by `owner` and details by `id`. | `role_manage` adds or edits descriptions, slots, priorities, period, annual hours and visibility. |
-| [Shifts](../../../Humans.Shifts/Docs/Shifts.md#mcp-planning) | `shifts` shows the active event, rotas and staffing gaps. Use `team` and `rota` for a schedule. | `shift_manage` adds or edits rotas and shifts, and previews or generates a daily schedule. |
+| [Shifts](../../../Humans.Shifts/Docs/features/shift-management.md#planning-with-an-agent-mcp) | `shifts` shows the active event, rotas and staffing gaps. Use `team` and `rota` for a schedule. | `shift_manage` adds or edits rotas and shifts, and previews or generates a daily schedule. |
 
 For a first pass, try asking the agent to “Read our Gate department page, roles and rotas. Find missing descriptions, estimates and understaffed shifts. Show me proposed edits before writing anything.”
 
@@ -68,3 +68,18 @@ As an Admin or Board member using `hello`, I want to see which Humans server ans
 ## Revoke a connection
 
 As a connected human, I want to see and revoke my app connections so I can end an app's access. As an Admin, I want to revoke a connection on someone's behalf when necessary.
+
+## Answers
+
+- A list comes back as a table. One record is `key: value` lines, with a table for each list in it and empty fields left out.
+- Nothing found is `Not found.` or `None found.`
+- Dates are ISO text. The MCP library writes a NodaTime value as `{}`, so a tool turns it into text itself.
+- A missing argument is named in the answer, so the agent can correct itself.
+
+## Adding a tool
+
+- One tool per audience per section, with an `action` argument; never one per button.
+- Give it the narrowest policy that admits exactly the people who can do the same in the browser.
+- Build the answer from a type that names only allowed fields. Never pass on a `UserInfo` or a service's own type whole, and test that a person with private data returns none of it.
+- A search answer has no matched text, which could quote a private field.
+- Keep descriptions short: the gateway and its instructions may cost 400 tokens and one tool's description 200. Raising a limit, or listing a tool beside the gateway, is Peter's call.

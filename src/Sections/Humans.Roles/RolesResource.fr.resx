@@ -57,20 +57,21 @@
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Heures par an</value></data>
   <data name="Roles_Form_Name" xml:space="preserve"><value>Nom</value></data>
   <data name="Roles_Form_Permissions" xml:space="preserve"><value>Ce que les titulaires peuvent faire</value></data>
+  <data name="Roles_Grid_Manage" xml:space="preserve"><value>Gérer</value></data>
   <data name="Roles_Form_Priorities" xml:space="preserve"><value>Priorité de chaque place</value></data>
-  <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Les nouvelles places n'ont pas de priorité. Enregistrez, puis réglez-la.</value></data>
-  <data name="Roles_Form_Public" xml:space="preserve"><value>Visible par les membres</value></data>
+  <data name="Roles_Form_PrioritiesHelp" xml:space="preserve"><value>Les nouvelles places n'ont pas de priorité. Enregistre, puis règle-la.</value></data>
+  <data name="Roles_Form_Public" xml:space="preserve"><value>Visible par tous les humans</value></data>
   <data name="Roles_Form_Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Roles_Form_SlotN" xml:space="preserve"><value>Place {0}</value></data>
   <data name="Roles_Form_Slots" xml:space="preserve"><value>Places</value></data>
   <data name="Roles_Form_Sort" xml:space="preserve"><value>Ordre</value></data>
   <data name="Roles_Owner_AddTitle" xml:space="preserve"><value>Ajouter un rôle</value></data>
   <data name="Roles_Owner_Empty" xml:space="preserve"><value>Aucun rôle pour l'instant.</value></data>
-  <data name="Roles_Owner_Subtitle" xml:space="preserve"><value>Définissez les rôles que l'on peut prendre ici.</value></data>
+  <data name="Roles_Owner_Subtitle" xml:space="preserve"><value>Définis les rôles que l'on peut prendre ici.</value></data>
   <data name="Roles_Owner_Title" xml:space="preserve"><value>Rôles de {0}</value></data>
   <data name="Roles_Refusal_AlreadyHolds" xml:space="preserve"><value>Cette personne a déjà ce rôle.</value></data>
-  <data name="Roles_Refusal_Conflict" xml:space="preserve"><value>Quelqu'un vient de modifier ce rôle. Réessayez.</value></data>
-  <data name="Roles_Refusal_CoordinatorHasHolders" xml:space="preserve"><value>Videz le rôle avant de changer s'il est le rôle de coordination.</value></data>
+  <data name="Roles_Refusal_Conflict" xml:space="preserve"><value>Quelqu'un vient de modifier ce rôle. Réessaie.</value></data>
+  <data name="Roles_Refusal_CoordinatorHasHolders" xml:space="preserve"><value>Vide le rôle avant de changer s'il est le rôle de coordination.</value></data>
   <data name="Roles_Refusal_CoordinatorKeys" xml:space="preserve"><value>Le rôle de coordination a déjà toutes les autorisations.</value></data>
   <data name="Roles_Refusal_Full" xml:space="preserve"><value>Toutes les places sont pourvues.</value></data>
   <data name="Roles_Refusal_LinkNoLetters" xml:space="preserve"><value>Un lien personnalisé doit contenir au moins une lettre ou un chiffre.</value></data>
@@ -79,20 +80,20 @@
   <data name="Roles_Refusal_NameTaken" xml:space="preserve"><value>Un autre rôle ici porte déjà ce nom.</value></data>
   <data name="Roles_Refusal_NameTooLong" xml:space="preserve"><value>Un nom de rôle ne peut pas dépasser 100 caractères.</value></data>
   <data name="Roles_Refusal_NegativeHours" xml:space="preserve"><value>Les heures ne peuvent pas être négatives.</value></data>
-  <data name="Roles_Refusal_NoName" xml:space="preserve"><value>Donnez un nom au rôle.</value></data>
+  <data name="Roles_Refusal_NoName" xml:space="preserve"><value>Donne un nom au rôle.</value></data>
   <data name="Roles_Refusal_NoOwner" xml:space="preserve"><value>Ce propriétaire n'existe pas.</value></data>
   <data name="Roles_Refusal_InactiveOwner" xml:space="preserve"><value>Ce propriétaire est inactif, ses rôles ne peuvent donc pas être ajoutés ni modifiés.</value></data>
   <data name="Roles_Refusal_SystemOwner" xml:space="preserve"><value>Ce propriétaire est un propriétaire système, qui n'a pas de rôles.</value></data>
   <data name="Roles_Refusal_NoRole" xml:space="preserve"><value>Ce rôle n'existe pas.</value></data>
   <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Un rôle doit avoir au moins une place.</value></data>
-  <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Vous ne pouvez pas gérer les rôles ici.</value></data>
+  <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Tu ne peux pas gérer les rôles ici.</value></data>
   <data name="Roles_Refusal_NotHolder" xml:space="preserve"><value>Cette personne n'a pas ce rôle.</value></data>
-  <data name="Roles_Refusal_Period" xml:space="preserve"><value>Choisissez une période.</value></data>
+  <data name="Roles_Refusal_Period" xml:space="preserve"><value>Choisis une période.</value></data>
   <data name="Roles_Refusal_PermissionNotHere" xml:space="preserve"><value>'{0}' ne s'applique pas ici.</value></data>
   <data name="Roles_Refusal_PermissionTopLevel" xml:space="preserve"><value>'{0}' ne vaut qu'au niveau le plus haut.</value></data>
-  <data name="Roles_Refusal_Priorities" xml:space="preserve"><value>Donnez une priorité à chaque place.</value></data>
+  <data name="Roles_Refusal_Priorities" xml:space="preserve"><value>Donne une priorité à chaque place.</value></data>
   <data name="Roles_Refusal_SecondCoordinator" xml:space="preserve"><value>Il y a déjà un rôle de coordination ici.</value></data>
-  <data name="Roles_Refusal_SlotsInUse" xml:space="preserve"><value>Retirez d'abord les personnes des places supprimées.</value></data>
+  <data name="Roles_Refusal_SlotsInUse" xml:space="preserve"><value>Retire d'abord les personnes des places supprimées.</value></data>
   <data name="Roles_Refusal_UnknownPermission" xml:space="preserve"><value>Aucune section ne déclare l'autorisation '{0}'.</value></data>
   <data name="Roles_Role_AllRoles" xml:space="preserve"><value>Tous les rôles ici</value></data>
   <data name="Roles_Role_Assign" xml:space="preserve"><value>Ajouter</value></data>
@@ -109,6 +110,6 @@
   <data name="Roles_Unassigned" xml:space="preserve"><value>Personne retirée de {0}.</value></data>
   <data name="Roles_Refusal_LinkTooLong" xml:space="preserve"><value>Un lien personnalisé ne peut pas dépasser 100 caractères.</value></data>
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>La description d’un rôle ne peut pas dépasser 2000 caractères.</value></data>
-  <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Il y a trop de places avec ces priorités. Réduisez le nombre de places.</value></data>
+  <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Il y a trop de places avec ces priorités. Réduis le nombre de places.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Choisis une personne dans la liste.</value></data>
 </root>

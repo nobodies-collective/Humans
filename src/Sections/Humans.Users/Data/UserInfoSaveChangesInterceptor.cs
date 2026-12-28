@@ -72,7 +72,7 @@ internal sealed class UserInfoSaveChangesInterceptor(
     {
         foreach (var userId in affected.DeletedUserIds)
         {
-            await RunAsync("Remove", userId, () => refresher.RemoveAsync(userId, ct));
+            await RunAsync("Remove", userId, () => refresher.RemoveAsync(userId));
         }
 
         foreach (var user in affected.Users.Values.Where(u => !affected.DeletedUserIds.Contains(u.Id)))
@@ -111,7 +111,7 @@ internal sealed class UserInfoSaveChangesInterceptor(
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.State == EntityState.Unchanged || entry.State == EntityState.Detached)
+            if (entry.State is EntityState.Unchanged or EntityState.Detached)
                 continue;
 
             switch (entry.Entity)

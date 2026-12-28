@@ -1,16 +1,12 @@
 using System.Globalization;
-using Humans.Integration.Tests.Infrastructure;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 
 namespace Humans.Integration.Tests.Localization;
 
 /// <summary>
 /// Wraps every localized lookup in <see cref="PseudoStringLocalizer.Open"/>/<see cref="PseudoStringLocalizer.Close"/>,
-/// so any unbracketed prose in rendered HTML is a hard-coded literal.
+/// so any unbracketed prose in rendered HTML is a hard-coded literal. Also reaches <c>IViewLocalizer</c> and
+/// <c>IHtmlLocalizer&lt;T&gt;</c>.
 /// </summary>
 internal sealed class PseudoStringLocalizerFactory : IStringLocalizerFactory
 {
@@ -21,7 +17,7 @@ internal sealed class PseudoStringLocalizerFactory : IStringLocalizerFactory
 
 /// <summary>
 /// Returns the key itself, bracketed: the sweep only checks for markers, so this stays independent of which .resx
-/// entries exist.
+/// entries exist. Format arguments follow the key inside the brackets, so a link a message carries still arrives.
 /// </summary>
 internal sealed class PseudoStringLocalizer : IStringLocalizer
 {
@@ -35,49 +31,13 @@ internal sealed class PseudoStringLocalizer : IStringLocalizer
     public LocalizedString this[string name] => Mark(name, name);
 
     public LocalizedString this[string name, params object[] arguments] =>
-        Mark(name, SafeFormat(name, arguments));
+        Mark(name, arguments is { Length: > 0 }
+            ? $"{name}({string.Join(", ", arguments.Select(a => Convert.ToString(a, CultureInfo.CurrentCulture)))})"
+            : name);
 
     // The sweep never enumerates resources; it only inspects rendered output for markers.
     public IEnumerable<LocalizedString> GetAllStrings(bool includeParentCultures) => [];
 
-    private static string SafeFormat(string name, object[] arguments)
-    {
-        if (arguments is not { Length: > 0 })
-            return name;
-        try
-        {
-            return string.Format(CultureInfo.CurrentCulture, name, arguments);
-        }
-        catch (FormatException)
-        {
-            return name;
-        }
-    }
-
     private static LocalizedString Mark(string name, string value) =>
         new(name, $"{Open}{value}{Close}", resourceNotFound: false);
-}
-
-/// <summary>
-/// <see cref="HumansWebApplicationFactory"/> with <see cref="PseudoStringLocalizerFactory"/> in place of the real
-/// factory, which also reaches <c>IViewLocalizer</c> and <c>IHtmlLocalizer&lt;T&gt;</c>.
-/// </summary>
-/// <remarks>
-/// A separate app boot, but a database from the assembly's container. The sweep constructs it itself, so skipped runs
-/// pay nothing.
-/// </remarks>
-public sealed class PseudoLocalizationWebApplicationFactory(string connectionString)
-    : HumansWebApplicationFactory(connectionString)
-{
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        base.ConfigureWebHost(builder);
-        ScreenFixture.Configure(builder);
-
-        builder.ConfigureTestServices(services =>
-        {
-            services.RemoveAll<IStringLocalizerFactory>();
-            services.AddSingleton<IStringLocalizerFactory, PseudoStringLocalizerFactory>();
-        });
-    }
 }

@@ -40,4 +40,9 @@ Barrio leads and role-assignment callers need enough visible context to distingu
 
 ## Functional contract
 
-[Users: people discovery](../Users.md#people-discovery) owns the endpoint shapes, detail priority, visibility, avatar and cache rules. The shared picker can also opt into a ticket-barcode source for the Team Admin Early Entry card; this does not change profile-search permissions. See the [opt-in source convention](../../../../../docs/architecture/conventions.md).
+- `GET /api/profiles/search?q=` searches names and what is [public on a profile](user-search-overhaul.md#what-is-searched); `scope=name` searches burner names only. Neither searches legal names or private details.
+- With `allowEmail=true`, a text with an `@` must be somebody's whole confirmed address and gives at most that person.
+- The detail line is the first of these the viewer may see: the primary address, another address, phone, Signal, Telegram, WhatsApp, Discord, another contact. It is never the legal name, not even for the Board.
+- Results are not capped, because a cap could hide the very person searched for.
+
+The shared picker can also opt into a ticket-barcode source for the Team Admin Early Entry card; this does not change profile-search permissions. See the [opt-in source convention](../../../../../docs/architecture/conventions.md).

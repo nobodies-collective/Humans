@@ -2,7 +2,6 @@ using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Issues.Domain;
-using Humans.Users.Contracts;
 
 namespace Humans.Issues.Services;
 
@@ -17,12 +16,12 @@ internal sealed record IssueViewer(Guid UserId, IReadOnlyList<string> Roles)
 /// same issues.
 /// </summary>
 internal sealed class IssuesCaller(
-    ICurrentUserContext caller, IUserService users, ISystemRoleService roles, IssueSectionRouting routing)
+    ICurrentUserContext caller, ISystemRoleService roles, IssueSectionRouting routing)
 {
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
+    /// <summary>The caller; null for nobody and system callers.</summary>
     public async Task<IssueViewer?> GetAsync(CancellationToken ct = default)
     {
-        if (caller.UserId is not { } id || (await users.GetUserInfoAsync(id, ct))?.Id is not { } userId)
+        if (caller.UserId is not { } userId)
             return null;
         var held = await roles.GetActiveForUserAsync(userId, ct);
         return new IssueViewer(userId, [.. held.Select(r => r.RoleName)]);

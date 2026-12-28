@@ -28,14 +28,14 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
     private async Task<bool> ProgramAllowedAsync(ClaimsPrincipal user, ProgramInfo program, ProgramOperationRequirement requirement)
     {
         var context = new AuthorizationHandlerContext([requirement], user, program);
-        await new ProgramAuthorizationHandler(Users).HandleAsync(context);
+        await new ProgramAuthorizationHandler().HandleAsync(context);
         return context.HasSucceeded;
     }
 
     private async Task<bool> PolicyAllowedAsync(ClaimsPrincipal user)
     {
         var context = new AuthorizationHandlerContext([new ManagesGrantsRequirement()], user, resource: null);
-        await new GrantsPolicyHandler(NewService(), Users).HandleAsync(context);
+        await new GrantsPolicyHandler(NewService()).HandleAsync(context);
         return context.HasSucceeded;
     }
 
@@ -98,38 +98,33 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         (await ProgramAllowedAsync(user, info, ProgramOperationRequirement.Manage)).Should().BeFalse();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Index_MergedIds_ShowsManagedPrograms(bool archivedCookie)
+    [HumansFact]
+    public async Task Index_ProgramManager_ShowsManagedProgramsOnly()
     {
-        var archived = Guid.NewGuid();
-        var survivor = SeedUser("Survivor", mergedIds: [archived]);
-        AliasMergedId(archived, survivor);
-        var throughAlias = await SeedProgramAsync(name: "Archived manager", managers: archived);
-        var throughSurvivor = await SeedProgramAsync(name: "Current manager", managers: survivor);
+        var manager = SeedUser("Manager");
+        var managed = await SeedProgramAsync(name: "Managed", managers: manager);
         await SeedProgramAsync(name: "Other manager", managers: SeedUser("Other"));
-        var viewer = Principal(archivedCookie ? archived : survivor);
+        var viewer = Principal(manager);
         var service = NewService();
-        var program = (await service.GetProgramAsync(throughAlias.Id))!;
+        var program = (await service.GetProgramAsync(managed.Id))!;
         (await PolicyAllowedAsync(viewer)).Should().BeTrue();
         (await ProgramAllowedAsync(viewer, program, ProgramOperationRequirement.Manage)).Should().BeTrue();
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options))
-            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users))
+            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler())
             .BuildServiceProvider();
         var controller = new GrantsAdminController(service, Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = viewer } },
         };
 
         var result = await controller.Index();
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<AdminIndexViewModel>().Subject;
         model.CanAdminister.Should().BeFalse();
-        model.Programs.Select(p => p.Id).Should().BeEquivalentTo([throughAlias.Id, throughSurvivor.Id]);
+        model.Programs.Select(p => p.Id).Should().BeEquivalentTo([managed.Id]);
     }
 
     [HumansTheory]
@@ -143,12 +138,12 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options))
-            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users))
+            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler())
             .BuildServiceProvider();
         var controller = new GrantsAdminController(NewService(), Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(SeedUser("Reader"), role) } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(SeedUser("Reader"), role) } },
         };
 
         var result = await controller.Index();
@@ -169,32 +164,18 @@ public sealed class AuthorizationHandlerTests : GrantsTestHarness
         await using var provider = new ServiceCollection()
             .AddLogging()
             .AddAuthorization(options => ((ISectionPolicies)new Section()).AddPolicies(options))
-            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler(Users))
+            .AddSingleton<IAuthorizationHandler>(new ProgramAuthorizationHandler())
             .BuildServiceProvider();
         var service = NewService();
         var controller = new GrantsAdminController(service, Users, provider.GetRequiredService<IAuthorizationService>(), Settings,
             NullLogger<GrantsAdminController>.Instance)
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(manager) } }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = Principal(manager) } },
         };
 
         var targetId = missingGrant ? Guid.NewGuid() : grantOfB.Id;
         (await controller.Revoke(a.Id, targetId, "no")).Should().BeOfType<NotFoundResult>();
         (await controller.Resend(a.Id, targetId)).Should().BeOfType<NotFoundResult>();
         (await service.GetGrantsForUserAsync(grantOfB.UserId)).Single().RevokedAt.Should().BeNull();
-    }
-
-    [HumansFact]
-    public async Task Manage_MergedAwayId_ManagesSurvivorsProgram()
-    {
-        var archived = Guid.NewGuid();
-        var survivor = SeedUser("Survivor", mergedIds: [archived]);
-        AliasMergedId(archived, survivor);
-        var program = (await NewService().GetProgramAsync((await SeedProgramAsync(managers: survivor)).Id))!;
-        var user = Principal(archived);
-
-        (await PolicyAllowedAsync(user)).Should().BeTrue();
-        (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.Manage)).Should().BeTrue();
-        (await ProgramAllowedAsync(user, program, ProgramOperationRequirement.Administer)).Should().BeFalse();
     }
 }

@@ -5,6 +5,9 @@ namespace Humans.Finance.Models;
 
 internal enum SupplierDocPayment { Draft, Unpaid, PartlyPaid, Paid, Unknown }
 
+/// <summary>Flags on a supplier document or duplicate group, for their badges.</summary>
+internal enum SupplierDocFlag { Quote, PaidVsPending, QuoteInGroup, NamesDiffer }
+
 /// <summary>A purchase document of a supplier no member is bound to. <paramref name="PaymentsPending"/> is null on a
 /// document not re-synced since it was first mirrored.</summary>
 internal sealed record SupplierDocVm(
@@ -43,7 +46,8 @@ internal sealed record SupplierBankLine(
     SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates);
 
 /// <summary>The supplier close-out for <paramref name="Year"/>. <paramref name="FeedUnavailable"/> says why the bank
-/// lines are missing; <paramref name="FeedFrom"/> is the oldest mirrored line in the year.</summary>
+/// lines are missing; <paramref name="FeedFrom"/> is the oldest mirrored line in the year. <paramref name="Docs"/> is
+/// every supplier document, of any year.</summary>
 internal sealed record SupplierReconVm(
     int Year,
     Instant? DocsSyncedAt,
@@ -52,7 +56,8 @@ internal sealed record SupplierReconVm(
     LocalDate? FeedFrom,
     IReadOnlyList<SupplierDuplicateGroup> Duplicates,
     IReadOnlyList<SupplierDocVm> Proformas,
-    IReadOnlyList<SupplierBankLine> BankLines)
+    IReadOnlyList<SupplierBankLine> BankLines,
+    IReadOnlyList<SupplierDocVm> Docs)
 {
     public IEnumerable<SupplierBankLine> ToReview =>
         BankLines.Where(l => l.Kind is SupplierBankLineKind.Outgoing or SupplierBankLineKind.Incoming);

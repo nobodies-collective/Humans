@@ -16,7 +16,7 @@ public static class MemoryCacheExtensions
     /// not serialize its factory, so two concurrent callers could both run it and both
     /// believe they created the entry. One process-wide lock is enough here — reservations
     /// are rare (magic-link redemptions, per-user cooldowns) and it is held for a
-    /// dictionary read and write. See <c>no-concurrency-tokens</c>: one server, so this is
+    /// dictionary read and write. One server, so this is
     /// the whole of the coordination this needs.
     /// </remarks>
     public static Task<bool> TryReserveAsync(

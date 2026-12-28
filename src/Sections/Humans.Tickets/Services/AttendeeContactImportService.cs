@@ -56,7 +56,7 @@ internal sealed class AttendeeContactImportService(
         IReadOnlySet<Guid> selectedAttendeeIds,
         CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var start = clock.GetCurrentInstant();
 
         // A missing archive leaves no fresh matches. Stale selections follow the vanished path.
@@ -112,8 +112,7 @@ internal sealed class AttendeeContactImportService(
         await audit.LogAsync(
             TicketsAuditActions.TicketContactsImported,
             "Tickets", Guid.Empty,
-            description: result.FormatSummary(),
-            actorUserId: actorUserId);
+            description: result.FormatSummary());
 
         return result;
     }
@@ -192,13 +191,14 @@ internal sealed class AttendeeContactImportService(
 
             case AttendeeImportOutcome.DeleteUnverifiedThenCreate:
             case AttendeeImportOutcome.CreateNewUser:
+                // No display name: the ticket holds a legal name, and it would become the public burner name.
                 var replacing = decision.Outcome == AttendeeImportOutcome.DeleteUnverifiedThenCreate;
                 var provisioned = replacing
                     ? await provisioning.ReplaceUnverifiedEmailAsync(
                         decision.UnverifiedRowUserId!.Value, decision.UnverifiedEmailIdToDelete!.Value,
-                        decision.Email!, decision.AttendeeName, ContactSource.TicketTailor, ct)
+                        decision.Email!, displayName: null, ContactSource.TicketTailor, ct)
                     : await provisioning.FindOrCreateUserByEmailAsync(
-                        decision.Email!, decision.AttendeeName, ContactSource.TicketTailor, ct);
+                        decision.Email!, displayName: null, ContactSource.TicketTailor, ct);
                 if (provisioned.UserId is not { } userId)
                 {
                     state.Erased++;
@@ -288,7 +288,7 @@ internal sealed class AttendeeContactImportService(
                 TargetUserId: null,
                 UnverifiedEmailIdToDelete: null,
                 UnverifiedRowUserId: null,
-                AmbiguousUserIds: existingRows.Select(r => r.UserId).Distinct().ToList(),
+                AmbiguousUserIds: [.. existingRows.Select(r => r.UserId).Distinct()],
                 AdditionalAttendeeIds: addl,
                 ObservedNames: names);
         }

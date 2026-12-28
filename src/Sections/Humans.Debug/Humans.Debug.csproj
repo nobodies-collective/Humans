@@ -34,10 +34,10 @@
     <ProjectReference Include="..\Humans.Shifts\Humans.Shifts.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
-    <!-- Community compares the same roster across the active event, teams, tiers and barrios. -->
+    <!-- Community compares the same people across the active event, teams, tasks and barrios. -->
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
     <ProjectReference Include="..\Humans.Teams.Contracts\Humans.Teams.Contracts.csproj" />
-    <ProjectReference Include="..\Humans.Governance\Humans.Governance.csproj" />
+    <ProjectReference Include="..\Humans.Tasks\Humans.Tasks.csproj" />
     <ProjectReference Include="..\Humans.Camps.Contracts\Humans.Camps.Contracts.csproj" />
   </ItemGroup>
 

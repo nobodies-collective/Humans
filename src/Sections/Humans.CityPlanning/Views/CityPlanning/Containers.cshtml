@@ -39,14 +39,7 @@
 <div class="d-flex align-items-center gap-3 mb-4 p-3 border rounded">
     <div>
         <span class="fw-semibold me-2">@Localizer["CityPlanning_Admin_ContainerPlacement"]:</span>
-        @if (Model.IsContainerPlacementOpen)
-        {
-            <span class="badge bg-success">@Localizer["CityPlanning_StatusOpen"]</span>
-        }
-        else
-        {
-            <span class="badge bg-secondary">@Localizer["CityPlanning_StatusClosed"]</span>
-        }
+        <status-badge value="@(Model.IsContainerPlacementOpen ? OpenState.Open : OpenState.Closed)" />
     </div>
     @* The toggle writes the active event's settings, so other events show the state only. *@
     @if (Model.IsActiveEvent && Model.IsContainerPlacementOpen)
@@ -100,7 +93,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">@Localizer["CityPlanning_Admin_AddBarrioContainer", group.CampName]</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form asp-action="CreateBarrioContainer" asp-route-eventId="@Model.EventId" asp-route-campId="@group.CampId"
                       method="post" enctype="multipart/form-data">

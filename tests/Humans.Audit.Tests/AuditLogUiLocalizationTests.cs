@@ -73,6 +73,7 @@ public class AuditLogUiLocalizationTests
 
         await page.ExecuteAsync();
 
+        writer.ToString().Should().Contain(HtmlEncoder.Default.Encode(entry.OccurredAt.ToDateTime()));
         writer.ToString().Should().Contain(HtmlEncoder.Default.Encode(localizer["Audit_System"]));
         writer.ToString().Should().Contain(
             $"<span>{HtmlEncoder.Default.Encode(TestActions.RoleAssigned.ToLocalizedAuditVerb(true, localizer)!)}</span>");

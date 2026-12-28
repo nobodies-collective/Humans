@@ -103,7 +103,7 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
         bool? needsApproval, string? reason, bool? hidden, CancellationToken ct)
     {
         var access = await kit.AccessAsync(context, ct);
-        var found = await kit.FindTeamAsync(team, ct) ?? throw TasksMcpKit.Fail("No such team.");
+        var found = await tasks.FindTeamAsync(team, ct) ?? throw TasksMcpKit.Fail("No such team.");
 
         var input = new TaskInput(
             found.Id, title, description,
@@ -124,7 +124,7 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
         var input = TaskForm.From(task).ToInput();
         if (team is not null)
         {
-            var found = await kit.FindTeamAsync(team, ct) ?? throw TasksMcpKit.Fail("No such team.");
+            var found = await tasks.FindTeamAsync(team, ct) ?? throw TasksMcpKit.Fail("No such team.");
             input = input with { TeamId = found.Id };
         }
 
@@ -146,7 +146,7 @@ internal sealed class TaskManagerTool(TasksMcpKit kit, ITaskService tasks)
 
     private async Task<TaskRemoved> DeleteAsync(RequestContext<CallToolRequestParams> context, Guid id, CancellationToken ct)
     {
-        var access = await kit.AccessAsync(context, ct);
+        await kit.AccessAsync(context, ct);
         var task = await kit.SeeAsync(id, ct);
 
         var result = await tasks.DeleteAsync(id, ct);

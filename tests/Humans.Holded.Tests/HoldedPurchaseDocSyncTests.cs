@@ -28,7 +28,7 @@ public sealed class HoldedPurchaseDocSyncTests
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(new Repository(new TestDbContextFactory<HoldedDbContext>(options)), _client, callLog,
-            new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
         _client.GetPurchaseDocumentAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(ci => Full($"notes {ci.Arg<string>()}"));
     }
@@ -104,9 +104,12 @@ public sealed class HoldedPurchaseDocSyncTests
     [HumansFact]
     public async Task Sync_CapsNotesFetchesPerRun_NewestFirst()
     {
-        StubList(Enumerable.Range(1, 28).Select(day => Listed($"d{day}", day))
-            .Concat(Enumerable.Range(1, 28).Select(day => Listed($"e{day}", day)))
-            .ToArray());
+        StubList(
+        [
+            .. Enumerable.Range(1, 28).Select(day => Listed($"d{day}", day))
+,
+            .. Enumerable.Range(1, 28).Select(day => Listed($"e{day}", day)),
+        ]);
 
         await _service.SyncPurchaseDocumentsAsync();
 

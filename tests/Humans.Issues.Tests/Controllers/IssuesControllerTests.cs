@@ -42,12 +42,11 @@ public sealed class IssuesControllerTests
                 null, null, null, null, reporterId, Guid.NewGuid(), resolverId, null, null,
                 default, default, default(NodaTime.Instant), 1));
         issues.GetThreadAsync(issueId, Arg.Any<CancellationToken>()).Returns(
-            new IssueThreadEvent[]
-            {
+            [
                 new IssueCommentEvent(Guid.NewGuid(), default, reporterId, "Reporter", true, "Comment"),
                 new IssueAuditEvent(default, resolverId, "Resolver", "Resolved", "Closed"),
                 new IssueAuditEvent(default, null, null, "System", "Automatic"),
-            });
+            ]);
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(reporterId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = reporterId }, [], [], null));
@@ -63,9 +62,9 @@ public sealed class IssuesControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, reporterId.ToString())], "test"))
-                }
-            }
+                        [new Claim(ClaimTypes.NameIdentifier, reporterId.ToString())], "test")),
+                },
+            },
         };
 
         var result = await controller.Detail(issueId, partial);
@@ -105,19 +104,19 @@ public sealed class IssuesControllerTests
             .Returns(AuthorizationResult.Success());
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var controller = new IssuesController(issues, authorization, users, new IssueSectionRouting([]),
             localizer, NullLogger<IssuesController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         foreach (var mutation in new[]
         {
             IssueMutationResult.Refused("English API reason", "Issue_Section_TooLong", 64),
             IssueMutationResult.Refused("English API reason", "Issue_Section_Terminal"),
-            IssueMutationResult.Failed("English API failure")
+            IssueMutationResult.Failed("English API failure"),
         })
         {
             issues.UpdateSectionAsync(issueId, "Teams").Returns(mutation);
@@ -167,7 +166,7 @@ public sealed class IssuesControllerTests
             Section = new string('x', 65),
             PageUrl = new string('x', 2001),
             UserAgent = new string('x', 1001),
-            AdditionalContext = new string('x', 2001)
+            AdditionalContext = new string('x', 2001),
         },
             ("Title", "Validation_MaxLength", ["", 200]),
             ("Description", "Validation_MaxLength", ["", 5000]),
@@ -177,16 +176,7 @@ public sealed class IssuesControllerTests
             ("AdditionalContext", "Validation_MaxLength", ["", 2000]));
     }
 
-    [HumansTheory]
-    [InlineData("status", true)]
-    [InlineData("assignee", true)]
-    [InlineData("section", true)]
-    [InlineData("github", true)]
-    [InlineData("status", false)]
-    [InlineData("assignee", false)]
-    [InlineData("section", false)]
-    [InlineData("github", false)]
-    public async Task Triage_InvalidBinding_DoesNotMutateOrBypassAuthorization(string field, bool allowed)
+    private static (IssuesController Controller, IIssuesService Issues, Guid IssueId) ArrangeInvalidTriage(string field, bool allowed)
     {
         var viewerId = Guid.NewGuid();
         var issueId = Guid.NewGuid();
@@ -213,27 +203,61 @@ public sealed class IssuesControllerTests
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
-                [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "test"))
+                [new Claim(ClaimTypes.NameIdentifier, viewerId.ToString())], "test")),
         };
         var controller = new IssuesController(issues, authorization, users, new IssueSectionRouting([]),
             localizer, NullLogger<IssuesController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
-            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>())
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
         };
         controller.ModelState.AddModelError(field, "Malformed input.");
-        var result = field switch
-        {
-            "status" => await controller.UpdateStatus(issueId, new UpdateIssueStatusModel()),
-            "assignee" => await controller.UpdateAssignee(issueId, new UpdateIssueAssigneeModel()),
-            "section" => await controller.UpdateSection(issueId, new UpdateIssueSectionModel { Section = new string('x', 65) }),
-            _ => await controller.SetGitHubIssue(issueId, new SetIssueGitHubIssueModel())
-        };
+        return (controller, issues, issueId);
+    }
 
+    private static void AssertNothingMutated(IActionResult result, IIssuesService issues, bool allowed)
+    {
         if (allowed) result.Should().BeOfType<BadRequestObjectResult>();
         else result.Should().BeOfType<ForbidResult>();
         issues.ReceivedCalls().Where(call => call.GetMethodInfo().Name is "UpdateStatusAsync" or "UpdateAssigneeAsync" or "UpdateSectionAsync" or "SetGitHubIssueNumberAsync")
             .Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateStatus_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("status", allowed);
+        AssertNothingMutated(await controller.UpdateStatus(issueId, new UpdateIssueStatusModel()), issues, allowed);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAssignee_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("assignee", allowed);
+        AssertNothingMutated(await controller.UpdateAssignee(issueId, new UpdateIssueAssigneeModel()), issues, allowed);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateSection_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("section", allowed);
+        AssertNothingMutated(
+            await controller.UpdateSection(issueId, new UpdateIssueSectionModel { Section = new string('x', 65) }), issues, allowed);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetGitHubIssue_InvalidBinding_ChangesNothing(bool allowed)
+    {
+        var (controller, issues, issueId) = ArrangeInvalidTriage("github", allowed);
+        AssertNothingMutated(await controller.SetGitHubIssue(issueId, new SetIssueGitHubIssueModel()), issues, allowed);
     }
 
     [HumansTheory]
@@ -261,7 +285,7 @@ public sealed class IssuesControllerTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         var localizer = Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting();
         localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
@@ -270,7 +294,7 @@ public sealed class IssuesControllerTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal);
         if (postedStatus is not null) fields["Status"] = postedStatus;
@@ -278,7 +302,7 @@ public sealed class IssuesControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(UpdateIssueStatusModel)
+            CacheToken = typeof(UpdateIssueStatusModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -325,7 +349,7 @@ public sealed class IssuesControllerTests
         var http = new DefaultHttpContext
         {
             RequestServices = services,
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         if (ajax) http.Request.Headers.XRequestedWith = "XMLHttpRequest";
         var localizer = Substitute.For<IStringLocalizer<IssuesResource>>().AddFormatting();
@@ -335,19 +359,19 @@ public sealed class IssuesControllerTests
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
-            Url = Substitute.For<IUrlHelper>()
+            Url = Substitute.For<IUrlHelper>(),
         };
         var fields = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase)
         {
             ["Title"] = "Title",
-            ["Description"] = "Description"
+            ["Description"] = "Description",
         };
         if (category is not null) fields["Category"] = category;
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(SubmitIssueViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(SubmitIssueViewModel)
+            CacheToken = typeof(SubmitIssueViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -397,16 +421,16 @@ public sealed class IssuesControllerTests
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
                         [new Claim(ClaimTypes.NameIdentifier, adminId.ToString()), new Claim(ClaimTypes.Role, RoleNames.Admin)],
-                        "test"))
-                }
-            }
+                        "test")),
+                },
+            },
         };
 
         var result = await controller.Index(null, null, null, null, null, null);
 
         var model = Assert.IsType<IssuePageViewModel>(Assert.IsType<ViewResult>(result).Model);
-        Assert.Equal(new[] { "Alice", "Zoe" }, model.Reporters.Select(r => r.DisplayName), StringComparer.Ordinal);
-        Assert.Equal(new[] { 1, 2 }, model.Reporters.Select(r => r.Count));
+        Assert.Equal(["Alice", "Zoe"], model.Reporters.Select(r => r.DisplayName), StringComparer.Ordinal);
+        Assert.Equal([1, 2], model.Reporters.Select(r => r.Count));
     }
 
     [HumansTheory]
@@ -428,9 +452,9 @@ public sealed class IssuesControllerTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-                }
-            }
+                        [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+                },
+            },
         };
 
         await controller.Index(Enum.Parse<IssueViewMode>(view), null, null, null, null, null);

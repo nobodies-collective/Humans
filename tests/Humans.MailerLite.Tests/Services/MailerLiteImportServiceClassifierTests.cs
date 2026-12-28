@@ -73,7 +73,7 @@ public class MailerLiteImportServiceClassifierTests
         state.Summary.Should().Be(result.FormatSummary());
         await harness.Audit.Received(1).LogAsync(
             MailerLiteAuditActions.MailerLiteReconciliationCompleted, "MailerLite", state.Id,
-            result.FormatSummary(), actorUserId: TestCaller.AdminId);
+            result.FormatSummary());
     }
 
     [HumansTheory]
@@ -421,7 +421,7 @@ internal sealed class ClassifierHarness
                 {
                     if (VerifiedOwners.TryGetValue(email, out var owners))
                         return Task.FromResult<IReadOnlyList<UserEmailRowSnapshot>>(
-                            owners.Select(o => UserEmailFixtures.Row(o, email)).ToList());
+                            [.. owners.Select(o => UserEmailFixtures.Row(o, email))]);
                     if (VerifiedMatches.TryGetValue(email, out var uid))
                         return Task.FromResult<IReadOnlyList<UserEmailRowSnapshot>>([UserEmailFixtures.Row(uid, email)]);
                     return Task.FromResult<IReadOnlyList<UserEmailRowSnapshot>>([]);

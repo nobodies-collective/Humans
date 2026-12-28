@@ -15,11 +15,11 @@ public sealed class CampCallerTests : CampsTestHarness
     public CampCallerTests()
     {
         SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
-        var season = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), 2026, null,
+        var season = new CampSeasonInfo(Guid.NewGuid(), Guid.NewGuid(), null,
             "Camp", string.Empty, string.Empty, [], CampSeasonStatus.Active,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
-        { LeadUserIds = [_lead] };
+        { EventSettingsId = Guid.NewGuid(), LeadUserIds = [_lead] };
         _camp = new CampInfo(season.CampId, "slug", "camp@example.com", "+34 600 000 000", false, 0, [season]);
         CampReads.GetCampByIdAsync(_camp.Id, Arg.Any<CancellationToken>()).Returns(_camp);
     }
@@ -78,6 +78,16 @@ public sealed class CampCallerTests : CampsTestHarness
         Caller.AsUser(_lead);
 
         (await CampCaller.RequireCampManagerAsync(_camp.Id, CancellationToken.None)).Should().Be(_lead);
+    }
+
+    [HumansFact]
+    public async Task RequireCampManagerAsync_KeyHolder_ReturnsCaller()
+    {
+        var holder = Guid.NewGuid();
+        Caller.AsUser(holder);
+        Permissions.HasAsync(CampsPermissions.Manage, CampOwner.Of(_camp.Id), Arg.Any<CancellationToken>()).Returns(true);
+
+        (await CampCaller.RequireCampManagerAsync(_camp.Id, CancellationToken.None)).Should().Be(holder);
     }
 
     private void SetCaller(string caller)

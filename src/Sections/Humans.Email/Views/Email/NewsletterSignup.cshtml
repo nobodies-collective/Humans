@@ -1,0 +1,46 @@
+@model NewsletterSignupViewModel
+@{
+    ViewData["Title"] = "Newsletter signup";
+}
+
+<page-header title="Newsletter signup">
+    <page-header-subtitle>Test harness: <a class="text-reset" href="https://github.com/nobodies-collective/Humans/issues/1517">public rollout</a> pending</page-header-subtitle>
+</page-header>
+
+<div class="card mw-760">
+    <div class="card-body">
+        <form method="post" asp-action="NewsletterSignup">
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Email</label>
+                <input asp-for="Email" type="email" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">Name (optional)</label>
+                <input asp-for="Name" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3 mw-240">
+                <label asp-for="Language" class="form-label">Language</label>
+                <select asp-for="Language" class="form-select">
+                    @foreach (var culture in CultureCatalog.SupportedCultureCodes.OrderBy(c => c.ToDisplayLanguageName(), StringComparer.Ordinal))
+                    {
+                        <option value="@culture">@culture.ToDisplayLanguageName()</option>
+                    }
+                </select>
+            </div>
+            <fieldset class="mb-3">
+                <legend class="form-label">Categories</legend>
+                @foreach (var category in NewsletterSignupViewModel.Choices)
+                {
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="Categories" value="@category" id="category-@category"
+                               checked="@Model.Categories.Contains(category)" />
+                        <label class="form-check-label" for="category-@category">@Localizer[$"Email_CommPrefs_Name_{category}"]</label>
+                    </div>
+                }
+            </fieldset>
+            <button type="submit" class="btn btn-primary">Sign up</button>
+        </form>
+    </div>
+</div>

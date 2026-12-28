@@ -113,7 +113,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [InlineData("12345", false)]
     [InlineData("target@nobodies.team", true)]
     [InlineData("12345", true)]
-    public async Task EnsureTeamGroupAsync_ReactivatesMatchingInactiveGroupWithoutReplacingManualGroups(
+    public async Task EnsureTeamGroup_InactiveMatch_ReactivatesOnConfirm(
         string inactiveGoogleId,
         bool confirmReactivation)
     {
@@ -167,8 +167,44 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Arg.Any<string>(), nameof(GoogleWorkspaceSyncService), teamId, "Team");
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EnsureTeamGroup_LinkFails_KeepsOldGroupActive(bool throws)
+    {
+        var teamId = Guid.NewGuid();
+        var oldId = SeedGroupResource(teamId, "old-group-id", "Old group",
+            "https://groups.google.com/a/nobodies.team/g/old", Clock.GetCurrentInstant() - Duration.FromDays(2));
+        await SaveAllAsync();
+
+        _teamService.GetTeamAsync(teamId, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
+            teamId, "Team", null, "team", true, false, SystemTeamType.None, false,
+            false, false, false, Instant.MinValue, [], GoogleGroupPrefix: "target"));
+        var activeDuringSync = true;
+        _googleGroupSync.ReconcileOneAsync(Arg.Any<string>(), SyncAction.Execute, Arg.Any<CancellationToken>(),
+                scheduleRetries: false, syncSource: GoogleSyncSource.ManualSync)
+            .Returns(async _ =>
+            {
+                activeDuringSync = (await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == oldId)).IsActive;
+                return throws
+                    ? throw new HttpRequestException("Google is down")
+                    : new ResourceSyncDiff { ErrorMessage = "Google is down" };
+            });
+
+        var act = () => _syncService.EnsureTeamGroupAsync(teamId);
+
+        if (throws)
+            await act.Should().ThrowAsync<HttpRequestException>();
+        else
+            (await act()).ErrorMessage.Should().Be("Google is down");
+        activeDuringSync.Should().BeFalse("an active old link is taken for the new address");
+        var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.TeamId == teamId);
+        row.Id.Should().Be(oldId);
+        row.IsActive.Should().BeTrue();
+    }
+
     [HumansFact]
-    public async Task DriveReconcileAllAsync_SoftDeletedTeamWithExtraPermission_RevokesAccessAndDeactivatesResource()
+    public async Task ReconcileAll_DeletedTeamsFolder_IsRevoked()
     {
         var teamId = Guid.NewGuid();
         var googleId = CreateGoogleFolder("Doomed Folder");
@@ -225,7 +261,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_SharedGoogleIdGroupErrors_NoRowInGroupIsDeactivated()
+    public async Task DriveReconcileAllAsync_SharedIdGroupErrors_DeactivatesNoRow()
     {
         var teamId1 = Guid.NewGuid();
         var teamId2 = Guid.NewGuid();
@@ -254,7 +290,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_PartialErrorWithinTeam_DefersDeactivationForBothRows()
+    public async Task ReconcileAll_OneFolderErrors_KeepsAllTeamRowsActive()
     {
         var teamId = Guid.NewGuid();
 
@@ -277,7 +313,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_DriveFolderPass_DoesNotDeactivateGroupOrDriveFileRowsForSameTeam()
+    public async Task DriveReconcileAllAsync_FolderPass_KeepsOtherRowTypesActive()
     {
         var teamId = Guid.NewGuid();
 
@@ -302,7 +338,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     }
 
     [HumansFact]
-    public async Task DriveReconcileAllAsync_DriveFilePass_RevokesAccessAndDeactivatesResource()
+    public async Task ReconcileAll_DriveFilePass_CleansDeletedTeamsFiles()
     {
         // The DriveFile pass must load rows of exactly the requested type: a DriveFolder-only
         // loader filters at the DB, so this pass would load nothing and silently leave
@@ -332,7 +368,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansTheory]
     [InlineData((int)SyncMode.AddOnly)]
     [InlineData((int)SyncMode.None)]
-    public async Task DriveReconcileAllAsync_WhenNotAddAndRemove_DoesNotDeactivateOrRevoke(int modeValue)
+    public async Task DriveReconcileAllAsync_NonRemovingMode_NeitherDeactivatesNorRevokes(int modeValue)
     {
         var mode = (SyncMode)modeValue;
         _syncSettingsService.GetModeAsync(SyncServiceType.GoogleDrive, Arg.Any<CancellationToken>())
@@ -361,7 +397,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
     [HumansTheory]
     [InlineData(GoogleResourceType.DriveFolder)]
     [InlineData(GoogleResourceType.DriveFile)]
-    public async Task SyncSingleResourceAsync_SharedDriveItem_PreservesOtherTeamsMemberAccess(
+    public async Task SyncSingleResource_SharedItem_KeepsOtherTeamsAccess(
         GoogleResourceType resourceType)
     {
         var firstTeam = Guid.NewGuid();
@@ -384,7 +420,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             {
                 [googleId] = new(
                     new Dictionary<Guid, DrivePermissionLevel> { [memberId] = DrivePermissionLevel.Contributor },
-                    [new TeamLink("First", "first"), new TeamLink("Second", "second")])
+                    [new TeamLink("First", "first"), new TeamLink("Second", "second")]),
             });
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, UserInfo>
@@ -392,8 +428,8 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
                 [memberId] = UserInfoFixtures.FromUser(new User { Id = memberId, DisplayName = "Second-team human", CreatedAt = Clock.GetCurrentInstant() }) with
                 {
                     UserEmails = [new UserEmailInfo(Guid.NewGuid(), email, true, false, null, null, null, null,
-                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())]
-                }
+                        Clock.GetCurrentInstant(), Clock.GetCurrentInstant())],
+                },
             });
 
         var diff = await _syncService.SyncSingleResourceAsync(resourceId, SyncAction.Execute);
@@ -425,7 +461,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Name = name,
             DrivePermissionLevel = DrivePermissionLevel.Contributor,
             ProvisionedAt = Clock.GetCurrentInstant(),
-            IsActive = true
+            IsActive = true,
         });
         return id;
     }
@@ -449,7 +485,7 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
             Url = url,
             ProvisionedAt = provisionedAt,
             LastSyncedAt = provisionedAt,
-            IsActive = isActive
+            IsActive = isActive,
         });
         return id;
     }

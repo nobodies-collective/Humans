@@ -72,12 +72,11 @@ public class CallerContextAnalyzerTests
         return text[..end] + " {" + text[(end + 1)..] + "\n}\n";
     }
 
-    private static async Task<string[]> RunAsync(string source, string? baseline = null)
+    private static async Task<string[]> RunAsync(string source)
     {
         var diagnostics = await AnalyzerTestHarness.RunAsync(
-            new CallerContextAnalyzer(), "Humans.Things", source, Referenced,
-            additionalFile: baseline is null ? null : (CallerContextAnalyzer.BaselineFileName, baseline));
-        return diagnostics.Select(d => d.Id).ToArray();
+            new CallerContextAnalyzer(), "Humans.Things", source, Referenced);
+        return [.. diagnostics.Select(d => d.Id)];
     }
 
     private static string Controller(string body) => $$"""
@@ -167,24 +166,6 @@ public class CallerContextAnalyzerTests
             """;
 
         (await RunAsync(source)).Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task Baseline_ListedCall_IsSuppressed()
-    {
-        const string line = "HUM0049 Humans.Things.Controllers.ThingController: IThingService.Rename";
-
-        (await RunAsync(Controller("things.Rename(System.Guid.Empty, \"x\", System.Guid.Empty);"), line))
-            .Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task Baseline_FixedCall_IsStale()
-    {
-        const string line = "HUM0049 Humans.Things.Controllers.ThingController: IThingService.Rename";
-
-        (await RunAsync(Controller("things.Show(System.Guid.Empty);"), line))
-            .Should().Equal(CallerContextAnalyzer.StaleBaselineId);
     }
 
     [HumansFact]

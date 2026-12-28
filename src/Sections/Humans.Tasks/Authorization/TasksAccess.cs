@@ -29,6 +29,17 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
     public bool Manages(TaskInfo task) =>
         string.Equals(task.Owner.Kind, TeamOwner.Kind, StringComparison.Ordinal) && Manages(task.Owner.Id);
 
+    /// <summary>Confirmed people are visible to everyone who sees the task; requests only to its managers.</summary>
+    public IReadOnlyList<TaskAssignmentInfo> AssignmentsOn(TaskInfo task) =>
+        [.. task.Assignments.Where(a => a.IsConfirmed || Manages(task))];
+
+    /// <summary>Unseen dependencies keep their id for unlinking but disclose neither title nor status.</summary>
+    public static IReadOnlyList<DependencyRow> DependenciesOn(
+        IEnumerable<TaskLinkInfo> links, IReadOnlySet<Guid> visibleIds) =>
+        [.. links.Select(l => visibleIds.Contains(l.Id)
+            ? new DependencyRow(l.Id, l.Title, l.Status)
+            : new DependencyRow(l.Id, null, null))];
+
     public bool IsConfirmedOn(TaskInfo task) =>
         task.Assignments.Any(a => a.IsConfirmed && a.UserId == UserId);
 
@@ -37,10 +48,10 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
 
     /// <summary>
     /// Whether the claim button shows: an active account, a task the person can see, not done or cancelled, with a free
-    /// slot, that they are not already on or waiting on. The service enforces the same state rules; seeing the task is only checked here.
+    /// slot, that they are not already on or waiting on. The service enforces the same rules.
     /// </summary>
     public bool CanClaim(TaskInfo task) =>
-        IsActive && CanSee(task) && !task.IsFinished && task.OpenSlots > 0 && task.Assignments.All(a => a.UserId != UserId);
+        IsActive && CanSee(task) && task.IsOpen && task.Assignments.All(a => a.UserId != UserId);
 
     /// <summary>The person's own part in a task, for the buttons a page shows. Null when they have none and cannot claim.</summary>
     public MyPlace? PlaceOn(TaskInfo task) =>
@@ -63,9 +74,7 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
             .Where(t => t.IsWaiting)
             .ToDictionary(
                 t => t.Id,
-                t => t.WaitingOn
-                    .Where(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled))
-                    .FirstOrDefault(l => visible.Contains(l.Id))?.Title);
+                t => t.HeldUpBy.FirstOrDefault(l => visible.Contains(l.Id))?.Title);
     }
 
     /// <summary>

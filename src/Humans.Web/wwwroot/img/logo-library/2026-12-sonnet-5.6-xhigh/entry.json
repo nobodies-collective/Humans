@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Sonnet",
+  "version": "5.6",
+  "effort": "xhigh",
+  "brief": "v1",
+  "notes": { "en": "Aimed for an engraved study on a solid gold body: torso and standing legs drawn as one outline, the second pair of arms and legs tucked behind, a stern face under Leonardo's long hair. Media queries drop the ink tiers as the image shrinks and fatten the silhouette at navbar size. Still weak: the hands are mittens with ruled finger lines, the hatching is token, and the mirrored halves look mechanical." }
+}

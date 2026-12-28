@@ -89,8 +89,8 @@ public static class CalendarEventForm
     }
 
     /// <summary>
-    /// Resolves the posted fields, adding a field error to <paramref name="modelState"/> for each problem. Null when
-    /// any was added. Bad input never throws.
+    /// Returns null after adding the first field error to <paramref name="modelState"/>.
+    /// User-entered dates and times that cannot be represented are reported as field errors.
     /// </summary>
     public static CalendarEventTimes? Resolve(
         ICalendarEventForm form, ModelStateDictionary modelState, IStringLocalizer<CalendarResource> localizer)

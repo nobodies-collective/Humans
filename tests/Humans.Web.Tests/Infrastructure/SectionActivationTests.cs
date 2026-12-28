@@ -26,10 +26,14 @@ public sealed class SectionActivationTests
     [HumansFact]
     public void Sections_Shipped_AreActive()
     {
-        var inactive = Discovered
+        var shipped = Discovered
             .SelectMany(a => a.GetExportedTypes()
                 .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISection).IsAssignableFrom(t))
                 .Select(t => (Section: SectionName(a), Instance: (ISection)Activator.CreateInstance(t)!)))
+            .ToList();
+        shipped.Should().NotBeEmpty("discovery must find the sections it checks");
+
+        var inactive = shipped
             .Where(s => !s.Instance.IsActive)
             .Select(s => s.Section)
             .ToList();

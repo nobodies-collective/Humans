@@ -11,12 +11,12 @@ using CountableBallot = AssemblyVoteCounting.CountableBallot;
 
 /// <summary>
 /// The pure counting rules: YesNo majorities and ranked pairs, with no clock and no
-/// repository — see <c>Docs/features/assembly-votes.md</c>'s Implementation checklist.
+/// repository.
 /// </summary>
 public sealed class AssemblyVoteCountingTests
 {
     [HumansFact]
-    public void CountYesNo_Simple_MoreYesThanNo_Passes()
+    public void CountYesNo_SimpleMoreYes_Passes()
     {
         var ballots = Ballots(Yes, Yes, Yes, No);
 
@@ -27,7 +27,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_Simple_MoreNoThanYes_Fails()
+    public void CountYesNo_SimpleMoreNo_Fails()
     {
         var ballots = Ballots(Yes, No, No, No);
 
@@ -37,7 +37,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_Simple_ExactTie_IsReportedAsTie()
+    public void CountYesNo_SimpleExactTie_IsTie()
     {
         var ballots = Ballots(Yes, Yes, No, No, Abstain);
 
@@ -81,7 +81,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_ZeroBallots_Simple_IsTie()
+    public void CountYesNo_SimpleZeroBallots_IsTie()
     {
         var (_, verdict) = AssemblyVoteCounting.CountYesNo([], RequiredMajority.Simple);
 
@@ -89,7 +89,7 @@ public sealed class AssemblyVoteCountingTests
     }
 
     [HumansFact]
-    public void CountYesNo_ZeroBallots_TwoThirds_Fails()
+    public void CountYesNo_TwoThirdsZeroBallots_Fails()
     {
         var (_, verdict) = AssemblyVoteCounting.CountYesNo([], RequiredMajority.TwoThirds);
 
@@ -480,7 +480,7 @@ public sealed class AssemblyVoteCountingTests
     private const AssemblyBallotChoice Abstain = AssemblyBallotChoice.Abstain;
 
     private static List<CountableBallot> Ballots(params AssemblyBallotChoice[] choices) =>
-        choices.Select(c => new CountableBallot(c, null)).ToList();
+        [.. choices.Select(c => new CountableBallot(c, null))];
 
     private static List<CountableBallot> Ballots(params CountableBallot[] ballots) =>
         [.. ballots];

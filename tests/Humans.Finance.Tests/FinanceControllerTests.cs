@@ -50,38 +50,43 @@ public class FinanceControllerTests
 
     /// <summary>Resolves <see cref="_connector"/> in its run scope, as the app resolves the real service.</summary>
     private SepaBookingRunner SepaRunner => _sepaRunner ??= new(
-        new ServiceCollection().AddSingleton(_connector).BuildServiceProvider()
+        new ServiceCollection().AddSingleton(_connector).AddSingleton(Substitute.For<Humans.Audit.Contracts.IAuditLogService>())
+            .BuildServiceProvider()
             .GetRequiredService<IServiceScopeFactory>(),
         new TestCallerContext(new HttpContextAccessor()), SystemClock.Instance, NullLogger<SepaBookingRunner>.Instance);
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
     private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
     private readonly IHoldedService _holdedLedger = TestContacts.Holded();
-    private readonly Base.Interfaces.ICronRunNow _cron = Substitute.For<Base.Interfaces.ICronRunNow>();
 
     public FinanceControllerTests()
     {
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = Ana }, [], [], profile: null));
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<ExpenseReportDto>());
+            .Returns([]);
         _finance.GetExpenseReconAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(ExpenseRecon.Unavailable(null, "never synced"));
         _finance.GetSepaTransfersAsync(Arg.Any<CancellationToken>())
-            .Returns((Array.Empty<SepaPayoutTransferRow>(), null));
+            .Returns(([], null));
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns(([], [], null));
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns((Array.Empty<SepaPayoutTransferRow>(), null, [], null, null));
+            .Returns(([], null, [], null, null));
     }
 
-    private FinanceController MakeController() =>
-        new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
-            new CashFlowService(_budget, Substitute.For<ITicketService>()),
-            new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
-                new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
-                Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
-                Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
-                SystemClock.Instance),
-            TestPleo.Booking(), TestPleo.Runner(), SepaRunner, _cron,
+    private FinanceController MakeController()
+    {
+        var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
+            new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
+            Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
+            Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
+            SystemClock.Instance);
+        return new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
+            new CashFlowService(_budget, Substitute.For<ITicketService>()), overview,
+            new FinanceTodoService(FixedOrgTimeZone.Madrid, SystemClock.Instance, overview, TestPleo.Booking(), _finance,
+                Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), Substitute.For<Data.IFinanceRepository>(),
+                Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new())),
+            TestPleo.Booking(), TestPleo.Runner(), SepaRunner,
             NullLogger<FinanceController>.Instance)
         {
             ControllerContext = new()
@@ -93,6 +98,7 @@ public class FinanceControllerTests
                 },
             },
         };
+    }
 
     /// <summary>A controller wired with a real HttpContext and TempData, for actions
     /// (<see cref="FinanceController.GenerateSepa"/>) that need <c>GetCurrentUserId</c> or
@@ -131,9 +137,9 @@ public class FinanceControllerTests
         ApplyHoldedDuplicates,
         BookSepaFile,
         BookSepaFileMatches,
-        BindCreditor,
-        UnbindCreditor,
-        RevealIban
+        LinkCreditor,
+        UnlinkCreditor,
+        RevealIban,
     }
 
     [HumansFact]
@@ -155,27 +161,6 @@ public class FinanceControllerTests
         release.SetResult(new SepaBookingResult(false, "Holded refused the payment"));
         await WaitUntilAsync(() => SepaRunner.Run!.Result is not null);
         SepaRunner.Run!.Result!.Message.Should().Be("Holded refused the payment");
-    }
-
-    [HumansFact]
-    public async Task RunCreditorLinkCheck_StartsJobOffRequest()
-    {
-        var result = MakeControllerWithHttpContext(Ana).RunCreditorLinkCheck();
-
-        result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(FinanceController.Creditors));
-        _cron.Received(1).Run(Jobs.CreditorLinkCheckJob.JobId,
-            Arg.Any<Func<Jobs.CreditorLinkCheckJob, CancellationToken, Task>>());
-        await _connector.DidNotReceiveWithAnyArgs().CheckCreditorLinksAsync();
-    }
-
-    [HumansFact]
-    public void RunCreditorLinkCheck_NoUser_StartsNothing()
-    {
-        var controller = MakeControllerWithHttpContext(Ana);
-        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
-
-        controller.RunCreditorLinkCheck().Should().BeOfType<ChallengeResult>();
-        _cron.DidNotReceiveWithAnyArgs().Run<Jobs.CreditorLinkCheckJob>(default!, default!);
     }
 
     [HumansFact]
@@ -238,10 +223,10 @@ public class FinanceControllerTests
     [InlineData(nameof(FinanceController.BookSepaFile), "fileId", true)]
     [InlineData(nameof(FinanceController.BookSepaFileMatches), "fileId", false)]
     [InlineData(nameof(FinanceController.BookSepaFileMatches), "fileId", true)]
-    [InlineData(nameof(FinanceController.BindCreditor), "userId", false)]
-    [InlineData(nameof(FinanceController.BindCreditor), "userId", true)]
-    [InlineData(nameof(FinanceController.UnbindCreditor), "userId", false)]
-    [InlineData(nameof(FinanceController.UnbindCreditor), "userId", true)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "userId", false)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "userId", true)]
+    [InlineData(nameof(FinanceController.UnlinkCreditor), "userId", false)]
+    [InlineData(nameof(FinanceController.UnlinkCreditor), "userId", true)]
     [InlineData(nameof(FinanceController.BookSepaTransfer), "days", false)]
     [InlineData(nameof(FinanceController.WithdrawSepaTransfer), "days", false)]
     [InlineData(nameof(FinanceController.CancelSepaFile), "days", false)]
@@ -249,8 +234,8 @@ public class FinanceControllerTests
     [InlineData(nameof(FinanceController.BookSepaFileMatches), "days", false)]
     [InlineData(nameof(FinanceController.BookSepaTransfer), "bankMovementId", true)]
     [InlineData(nameof(FinanceController.BookSepaFile), "bankMovementId", true)]
-    [InlineData(nameof(FinanceController.BindCreditor), "supplierAccountNum", true)]
-    [InlineData(nameof(FinanceController.BindCreditor), "supplierAccountNum", false)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "supplierAccountNum", true)]
+    [InlineData(nameof(FinanceController.LinkCreditor), "supplierAccountNum", false)]
     public async Task Mutation_MissingIdOrBadBinding_IsRejected(
         string action, string invalidField, bool omitted)
     {
@@ -266,7 +251,7 @@ public class FinanceControllerTests
             ["fileId"] = Guid.NewGuid().ToString(),
             ["supplierAccountNum"] = "40000001",
             ["bankMovementId"] = "bank",
-            ["days"] = "7"
+            ["days"] = "7",
         };
         if (omitted) fields.Remove(invalidField);
         else fields[invalidField] = "invalid";
@@ -285,12 +270,12 @@ public class FinanceControllerTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             var binding = await services.GetRequiredService<ParameterBinder>().BindModelAsync(
                 controller.ControllerContext, binder,
@@ -330,7 +315,7 @@ public class FinanceControllerTests
         var fields = new Dictionary<string, StringValues>(StringComparer.Ordinal)
         {
             ["blockStart"] = "62900100",
-            ["addAll"] = addAll.ToString(CultureInfo.InvariantCulture)
+            ["addAll"] = addAll.ToString(CultureInfo.InvariantCulture),
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var arguments = new object[] { 0, false };
@@ -343,12 +328,12 @@ public class FinanceControllerTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             var binding = await services.GetRequiredService<ParameterBinder>().BindModelAsync(controller.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -595,12 +580,12 @@ public class FinanceControllerTests
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = metadata
+            CacheToken = metadata,
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)
             {
-                ["selected"] = new StringValues(["40000004", "not-an-account"])
+                ["selected"] = new StringValues(["40000004", "not-an-account"]),
             }), CultureInfo.InvariantCulture), metadata, bindingInfo: null, modelName: "selected");
         await binder.BindModelAsync(binding);
         var selected = Assert.IsType<int[]>(binding.Result.Model);
@@ -731,10 +716,13 @@ public class FinanceControllerTests
     {
         _finance.GetCreditorLedgerAsync(40000002, Arg.Any<CancellationToken>())
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
-        ExpenseReportDto ReportBookedTo(int? bookedTo, int days) => new()
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
+            [new CreditorAccountRow(40000002, "Ana", 0m, 0m, [new CreditorContactBinding(Ana, "c1", 40000002, CreditorContactSource.Auto)])],
+            [], null));
+        ExpenseReportDto ReportOf(Guid submitter, int days) => new()
         {
             Id = Guid.NewGuid(),
-            SubmitterUserId = Ana,
+            SubmitterUserId = submitter,
             HoldedAccountNumber = 0,
             BudgetCategoryId = null,
             BudgetYearId = null,
@@ -742,14 +730,13 @@ public class FinanceControllerTests
             PayeeName = "Ana",
             PayeeIban = "",
             Total = 10m,
-            HoldedSupplierAccountNum = bookedTo,
             CreatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
             UpdatedAt = Instant.FromUtc(2026, 3, days, 0, 0),
             Lines = [],
         };
-        var booked = ReportBookedTo(40000002, 1);
-        var unbooked = ReportBookedTo(null, 2);
-        var elsewhere = ReportBookedTo(40000009, 3);
+        var booked = ReportOf(Ana, 1);
+        var unbooked = ReportOf(Guid.NewGuid(), 2); // sent under an account since merged into Ana's
+        var elsewhere = ReportOf(Bo, 3);
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([booked, unbooked, elsewhere]);
         var member = new ExpenseReconMember(Ana, "Ana", 40000002, 0m, 0m, 0m, 0m, MissingLines: 1,
             UnclaimedPurchaseCount: 0, [], [], ExpenseReconMemberStatus.Off, []);
@@ -845,11 +832,17 @@ public class FinanceControllerTests
             .Returns(new CreditorLedger(40000002, 0m, 0m, []));
         _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns(
         [
-            Report(40000002, Instant.FromUtc(2026, 3, 1, 0, 0)),
-            Report(40000009, Instant.FromUtc(2026, 3, 5, 0, 0)),
-            Report(40000002, Instant.FromUtc(2026, 3, 9, 0, 0)),
-            Report(null, Instant.FromUtc(2026, 3, 7, 0, 0)),
+            Report(Ana, Instant.FromUtc(2026, 3, 1, 0, 0)),
+            Report(Bo, Instant.FromUtc(2026, 3, 5, 0, 0)),
+            Report(Ana, Instant.FromUtc(2026, 3, 9, 0, 0)),
+            Report(Guid.NewGuid(), Instant.FromUtc(2026, 3, 7, 0, 0)),
         ]);
+        _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns((
+            [
+                new CreditorAccountRow(40000002, "Ana", 0m, 0m, [new CreditorContactBinding(Ana, "c1", 40000002, CreditorContactSource.Auto)]),
+                new CreditorAccountRow(40000009, "Bo", 0m, 0m, [new CreditorContactBinding(Bo, "c2", 40000009, CreditorContactSource.Auto)]),
+            ],
+            [], null));
 
         var model = (await MakeControllerWithHttpContext(Ana).CreditorStatement(40000002))
             .Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CreditorStatementVm>().Subject;
@@ -858,10 +851,10 @@ public class FinanceControllerTests
             Instant.FromUtc(2026, 3, 9, 0, 0), Instant.FromUtc(2026, 3, 1, 0, 0));
     }
 
-    private static ExpenseReportDto Report(int? supplierAccountNum, Instant approvedAt) => new()
+    private static ExpenseReportDto Report(Guid submitter, Instant approvedAt) => new()
     {
         Id = Guid.NewGuid(),
-        SubmitterUserId = Ana,
+        SubmitterUserId = submitter,
         HoldedAccountNumber = 0,
         BudgetCategoryId = null,
         BudgetYearId = null,
@@ -870,7 +863,6 @@ public class FinanceControllerTests
         PayeeIban = "",
         Total = 10m,
         ApprovedAt = approvedAt,
-        HoldedSupplierAccountNum = supplierAccountNum,
         CreatedAt = approvedAt,
         UpdatedAt = approvedAt,
         Lines = [],
@@ -918,7 +910,7 @@ public class FinanceControllerTests
     {
         var unmatched = new List<SepaBankMovementVm>
         {
-            new(new LocalDate(2026, 9, 18), 50.00m, "unrecognised text", null, "its text names no creditor account"),
+            new(new LocalDate(2026, 9, 18), 50.00m, "unrecognised text", null, false, "its text names no creditor account"),
         };
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns((new List<SepaPayoutTransferRow>(), null,
@@ -1116,7 +1108,7 @@ public class FinanceControllerTests
         var bookedBy = Guid.NewGuid();
         var withdrawnBy = Guid.NewGuid();
         foreach (var (id, name) in new[] { (Ana, "Member <b>&"), (generatedBy, "Generator <b>&"),
-                     (bookedBy, "Booker <b>&"), (withdrawnBy, "Withdrawer <b>&") })
+                     (bookedBy, "Booker <b>&"), (withdrawnBy, "Withdrawer <b>&"), })
             _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(id, name));
         var fileId = Guid.NewGuid();
         var booked = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002) with
@@ -1167,14 +1159,14 @@ public class FinanceControllerTests
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Ana, "Current <b>&"));
         _users.GetUserInfoAsync(Bo, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Bo, "Unresolved <b>&"));
         var model = new CreditorsPageVm([
-            new(40000002, "Legal account", 12m, [new(Ana, "Confirmation name", "Auto")])],
-            [new(Bo, "Other confirmation", "Auto")], "member", "asc", new(100m, null));
+            new(40000002, "Legal account", 12m, [new(Ana, "Confirmation name")])],
+            [new(Bo, "Other confirmation")], "member", "asc", new(100m, null));
 
         var html = await RenderAsync("Creditors", model);
 
         html.Should().Contain(HtmlEncoder.Default.Encode("Current <b>&"))
             .And.Contain(HtmlEncoder.Default.Encode("Unresolved <b>&"))
-            .And.Contain("Clear Confirmation name")
+            .And.Contain("Unlink Confirmation name")
             .And.Contain("Legal account").And.NotContain("Current <b>&");
     }
 
@@ -1201,7 +1193,7 @@ public class FinanceControllerTests
         var html = await RenderAsync("ExpenseRecon", report);
 
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice())
-            .And.Contain("#4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
+            .And.Contain("Entry 4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
             .And.NotContain(name);
         html.Should().Contain(HtmlEncoder.Default.Encode(new ResourceManager(typeof(SharedResource))
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)!), Exactly.Twice());

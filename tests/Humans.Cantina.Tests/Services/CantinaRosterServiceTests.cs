@@ -59,7 +59,7 @@ public class CantinaRosterServiceTests
 
         _shiftMgmt.GetOnSiteUserIdsAsync(
                 Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>()));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([]));
 
         _service = new CantinaRosterService(_shiftMgmt, _burnSettings, _userRead, _dietary, clock, _audit);
     }
@@ -76,7 +76,7 @@ public class CantinaRosterServiceTests
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
         _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>())
-            .Returns(populated ? new[] { personId } : Array.Empty<Guid>());
+            .Returns(populated ? [personId] : Array.Empty<Guid>());
         SetupHumans(Human(personId, "Chef", dietary: "Vegan", allergies: ["Other"], allergyOther: "Peanuts"));
         var controller = Controller(actorId);
 
@@ -87,7 +87,7 @@ public class CantinaRosterServiceTests
             HumansCsv.Utf8WithBom.GetString(file.FileContents).Should().Contain("Chef").And.Contain("Peanuts");
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaRosterExported, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.StartsWith(daily ? "Daily" : "Weekly", StringComparison.Ordinal)
-                && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)), actorId);
+                && text.Contains($"{(populated ? 1 : 0)} people rows", StringComparison.Ordinal)));
         var page = daily ? await controller.Day(0) : await controller.Roster(0);
         page.Should().BeOfType<ViewResult>();
         _audit.ReceivedCalls().Should().ContainSingle("page reads do not disclose a file");
@@ -102,7 +102,7 @@ public class CantinaRosterServiceTests
         var personId = Guid.NewGuid();
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
-        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns(new[] { personId });
+        _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns([personId]);
         SetupHumans(Human(personId, "Chef", allergies: ["Other"], allergyOther: "Peanuts"));
         var controller = Controller(actorId);
 
@@ -114,7 +114,7 @@ public class CantinaRosterServiceTests
         reveal.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(daily ? nameof(CantinaController.Day) : nameof(CantinaController.Roster));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("allergy and intolerance details revealed", StringComparison.Ordinal)
-                && text.Contains("1 people rows", StringComparison.Ordinal)), actorId);
+                && text.Contains("1 people rows", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle("a reveal is one row for the page, not one per member it shows");
         _audit.ClearReceivedCalls();
 
@@ -134,7 +134,7 @@ public class CantinaRosterServiceTests
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
         _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns(people);
-        SetupHumans(people.Select((id, i) => Human(id, $"Cook {i}", allergies: ["Other"], allergyOther: "Peanuts")).ToArray());
+        SetupHumans([.. people.Select((id, i) => Human(id, $"Cook {i}", allergies: ["Other"], allergyOther: "Peanuts"))]);
 
         await _service.GetWeeklyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         _audit.ReceivedCalls().Should().ContainSingle();
@@ -143,7 +143,7 @@ public class CantinaRosterServiceTests
         await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("200 people rows", StringComparison.Ordinal)
-                && !text.Contains("Peanuts", StringComparison.Ordinal)), actorId);
+                && !text.Contains("Peanuts", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 
@@ -156,7 +156,7 @@ public class CantinaRosterServiceTests
         RevealHealth,
         Csv,
         RevealDayHealth,
-        DayCsv
+        DayCsv,
     }
 
     private CantinaController Controller(Guid actorId)
@@ -165,7 +165,7 @@ public class CantinaRosterServiceTests
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var httpContext = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         return new CantinaController(_service, NullLogger<CantinaController>.Instance, _userRead)
         {
@@ -181,13 +181,12 @@ public class CantinaRosterServiceTests
         string? dietary = null,
         IReadOnlyList<string>? allergies = null,
         string? allergyOther = null,
-        IReadOnlyList<string>? intolerances = null,
-        string? intoleranceOther = null) => (
+        IReadOnlyList<string>? intolerances = null) => (
         userId,
         UserFixtures.Profile(), burner,
         dietary is null && allergies is null && intolerances is null
             ? null
-            : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], intoleranceOther));
+            : new DietaryProfileInfo(userId, dietary, allergies ?? [], allergyOther, intolerances ?? [], null));
 
     private static EventSettingsInfo ActiveEvent() => new(
         Id: Guid.NewGuid(),
@@ -406,6 +405,28 @@ public class CantinaRosterServiceTests
     }
 
     [HumansFact]
+    public async Task GetWeeklyRoster_StoredPreference_BreakdownSumsToHeadcount()
+    {
+        _burnSettings.GetActiveEventSettings().Returns(ActiveEvent());
+        var other = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        SetupDay(WeekStartOffset, other, unknown);
+        var otherHuman = Human(other, "Ava", "Other");
+        SetupHumans(
+            otherHuman with { Diet = otherHuman.Diet! with { DietaryPreferenceOtherText = " Raw food " } },
+            Human(unknown, "Beth", "Flexitarian"));
+
+        var result = await _service.GetWeeklyRosterAsync(WeekStartOffset);
+
+        result.DietaryBreakdown["Other"].Should().Be(1);
+        result.DietaryBreakdown["Unanswered"].Should().Be(1);
+        result.DietaryBreakdown.Values.Sum().Should().Be(result.TotalUniqueOnSite);
+        result.UnansweredCount.Should().Be(1);
+        result.Days[0].UnansweredOnDay.Should().Be(1);
+        result.DietaryOtherEntries.Should().Equal(new RollupItemDto("Raw food", 1));
+    }
+
+    [HumansFact]
     public async Task GetWeeklyRoster_MixedCohort_RollsUpUniqueAcrossWeek()
     {
         var es = ActiveEvent();
@@ -449,7 +470,7 @@ public class CantinaRosterServiceTests
         allergy["Soy"].Should().Be(0);
         allergy["Sesame"].Should().Be(0);
 
-        result.AllergyOtherEntries.Should().BeEquivalentTo(new[] { "MSG" });
+        result.AllergyOtherEntries.Should().Equal(new RollupItemDto("MSG", 1));
 
         var intolerance = result.IntoleranceRollup.ToDictionary(r => r.Label, r => r.Count, StringComparer.Ordinal);
         intolerance["Lactose"].Should().Be(1);
@@ -480,14 +501,13 @@ public class CantinaRosterServiceTests
         SetupDay(WeekStartOffset + 2, b);
         SetupHumans(
             Human(a, "Ava", "Omnivore", allergies: ["Other"], allergyOther: "MSG"),
-            // identical free-text — must dedup
-            Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "MSG"));
+            // Same text in another case counts as one entry.
+            Human(b, "Beth", "Omnivore", allergies: ["Other"], allergyOther: "msg"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(WeekStartOffset));
 
         result.TotalUniqueOnSite.Should().Be(2);
-        result.AllergyOtherEntries.Should().BeEquivalentTo(new[] { "MSG" });
-        result.AllergyOtherEntries.Should().HaveCount(1);
+        result.AllergyOtherEntries.Should().Equal(new RollupItemDto("MSG", 2));
     }
 
     [HumansFact]
@@ -560,7 +580,7 @@ public class CantinaRosterServiceTests
 
         var id = Guid.NewGuid();
         _shiftMgmt.GetOnSiteUserIdsAsync(ev.Id, 2, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([id]));
         SetupHumans(Human(id, "Ash"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(0));
@@ -588,7 +608,7 @@ public class CantinaRosterServiceTests
 
         var id = Guid.NewGuid();
         _shiftMgmt.GetOnSiteUserIdsAsync(ev.Id, 7, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([id]));
         SetupHumans(Human(id, "Bo"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(0));
@@ -612,7 +632,7 @@ public class CantinaRosterServiceTests
 
         var id = Guid.NewGuid();
         _shiftMgmt.GetOnSiteUserIdsAsync(ev.Id, 0, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([id]));
         SetupHumans(Human(id, "Cy"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(-7));
@@ -632,9 +652,9 @@ public class CantinaRosterServiceTests
 
         var id = Guid.NewGuid();
         _shiftMgmt.GetOnSiteUserIdsAsync(ev.Id, 2, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([id]));
         _shiftMgmt.GetOnSiteUserIdsAsync(ev.Id, 8, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<Guid>>(new[] { id }));
+            .Returns(Task.FromResult<IReadOnlyList<Guid>>([id]));
         SetupHumans(Human(id, "Di"));
 
         var result = Xunit.Assert.IsType<WeeklyRosterDto>(await _service.GetWeeklyRosterAsync(7));

@@ -6,4 +6,6 @@ namespace Humans.Events;
 internal sealed class EventsAuditActions : AuditActionContributor
 {
     public static readonly AuditActionDefinition EventGuideExported = new("EventGuideExported", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition EventsWindowChanged = new("EventsWindowChanged", AuditKept.Forever);
 }

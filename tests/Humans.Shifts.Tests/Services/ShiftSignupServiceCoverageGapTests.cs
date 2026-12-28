@@ -44,16 +44,6 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             .With(systemRoleService)
             .Build();
 
-        var shiftRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
-        var shiftMgmt = new ShiftManagementService(
-            shiftRepo,
-            AuditLog,
-            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
-            serviceProvider,
-            NewCalendarResolver(),
-            Clock,
-            NullLogger<ShiftManagementService>.Instance);
-
         var signupRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
         _service = new ShiftSignupService(
             signupRepo,
@@ -383,7 +373,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -398,7 +388,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            EventSettings = es
+            EventSettings = es,
         };
         ShiftsDb.Rotas.Add(rota);
 
@@ -413,7 +403,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             MaxVolunteers = maxVolunteers,
             CreatedAt = TestNow,
             UpdatedAt = TestNow,
-            Rota = rota
+            Rota = rota,
         };
         ShiftsDb.Shifts.Add(shift);
 
@@ -426,7 +416,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             UserId = userA,
             Status = SignupStatus.Confirmed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
         ShiftsDb.ShiftSignups.Add(new ShiftSignup
         {
@@ -435,7 +425,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             UserId = userB,
             Status = SignupStatus.Confirmed,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         });
 
         await SaveAllAsync();
@@ -491,7 +481,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             Members:
             [
                 new(Guid.NewGuid(), coordinatorUserId, string.Empty, null, TeamMemberRole.Coordinator,
-                    Instant.MinValue)
+                    Instant.MinValue),
 
             ]);
 }

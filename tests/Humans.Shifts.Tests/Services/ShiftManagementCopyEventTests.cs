@@ -38,7 +38,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
                 TeamsDb.Teams.AsEnumerable().ToDictionary(t => t.Id, ToTeamInfo)));
         _teamService.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ci => Task.FromResult(
-                TeamsDb.Teams.AsEnumerable().FirstOrDefault(t => t.Id == ci.Arg<Guid>()) is { } t ? ToTeamInfo(t) : null));
+                TeamsDb.Teams.AsEnumerable().FirstOrDefault(t => t.Id == ci.Arg<Guid>()) is { } team ? ToTeamInfo(team) : null));
 
         var serviceProvider = new ServiceLocatorBuilder()
             .With(_teamService)
@@ -302,7 +302,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftsCopiedFromEvent, "Team", team.Id,
-            Arg.Is<string>(d => d.Contains("2 rotas") && d.Contains("2 shifts")), _actorId);
+            Arg.Is<string>(d => d.Contains("2 rotas") && d.Contains("2 shifts")));
     }
 
     [HumansFact]
@@ -403,11 +403,11 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
         return rota;
     }
 
-    private async Task<List<Rota>> TargetRotasAsync() =>
-        await ShiftsDb.Rotas.AsNoTracking().Where(r => r.EventSettingsId == _target.Id).ToListAsync();
+    private Task<List<Rota>> TargetRotasAsync() =>
+        ShiftsDb.Rotas.AsNoTracking().Where(r => r.EventSettingsId == _target.Id).ToListAsync();
 
-    private async Task<List<Shift>> TargetShiftsAsync() =>
-        await ShiftsDb.Shifts.AsNoTracking().Where(s => s.Rota.EventSettingsId == _target.Id).ToListAsync();
+    private Task<List<Shift>> TargetShiftsAsync() =>
+        ShiftsDb.Shifts.AsNoTracking().Where(s => s.Rota.EventSettingsId == _target.Id).ToListAsync();
 
     private static TeamInfo ToTeamInfo(Team team) =>
         new(

@@ -8,8 +8,8 @@ namespace Humans.Base.Interfaces;
 /// <remarks>
 /// The review → confirm admin screen that memory/process/no-data-backfills.md requires, in
 /// one place for every section. Operators apply a registered backfill.
-/// Keep it and its inputs until the checkpoint rules in docs/architecture/database-changes.md
-/// permit retirement across supported deployments. A local completion flag alone cannot do that.
+/// Start-up cannot run one, so other deployments never get it: its retirement PR replaces it with a retired
+/// <see cref="Handover"/> under the same key, and until then it, its fallback and the old place stay.
 /// The delegates resolve the owning section's own services, so the copy stays inside the
 /// owner and the host only calls this interface.
 /// </remarks>
@@ -33,7 +33,7 @@ public sealed record Backfill(
     string Title,
     string Retires,
     Func<IServiceProvider, CancellationToken, Task<BackfillStatus>> Status,
-    Func<IServiceProvider, Guid, CancellationToken, Task<int>> Apply);
+    Func<IServiceProvider, CancellationToken, Task<int>> Apply);
 
 /// <summary>
 /// What a backfill has left to do: every pending row, with the values the copy will write,

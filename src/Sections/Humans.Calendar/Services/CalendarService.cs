@@ -33,7 +33,7 @@ internal sealed class CalendarService(
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {
         var events = await repo.GetAllAsync(ct);
-        return events.Select(CalendarOccurrenceExpander.ToInfo).ToList();
+        return [.. events.Select(CalendarOccurrenceExpander.ToInfo)];
     }
 
     public async Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default)
@@ -115,8 +115,7 @@ internal sealed class CalendarService(
     }
 
     public async Task<CalendarEventMutationResult> CreateEventWithResultAsync(
-        CreateCalendarEventDto dto,
-        CancellationToken ct = default)
+        CreateCalendarEventDto dto, CancellationToken ct = default)
     {
         var createdByUserId = caller.RequireUserId();
         try
@@ -130,7 +129,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventCreated, ev.Id,
-                $"Created calendar event '{ev.Title}'", createdByUserId, ev.OwningTeamId);
+                $"Created calendar event '{ev.Title}'", ev.OwningTeamId);
 
             return CalendarEventMutationResult.Success(ev);
         }
@@ -219,7 +218,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventUpdated, mutated.Id,
-                $"Updated calendar event '{mutated.Title}'", updatedByUserId, mutated.OwningTeamId);
+                $"Updated calendar event '{mutated.Title}'", mutated.OwningTeamId);
 
             return CalendarEventMutationResult.Success(mutated);
         }
@@ -239,27 +238,15 @@ internal sealed class CalendarService(
 
         await LogCommittedMutationAsync(
             CalendarAuditActions.CalendarEventDeleted, id,
-            $"Deleted calendar event '{result.Value.Title}'", deletedByUserId, result.Value.OwningTeamId);
+            $"Deleted calendar event '{result.Value.Title}'", result.Value.OwningTeamId);
     }
 
-    internal async Task LogCommittedMutationAsync(
-        AuditActionDefinition action, Guid eventId, string description, Guid actorUserId, Guid? owningTeamId = null)
-    {
-        // The mutation is committed; an audit failure must not prevent the cache refresh.
-        try
-        {
-            await audit.LogAsync(
-                action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description, actorUserId,
-                targetId: owningTeamId,
-                targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
-        }
-        catch (Exception ex)
-        {
-            logger.LogCritical(ex,
-                "Audit-log write failed AFTER {AuditAction} on calendar event {EventId} by {UserId}: {Description}. Mutation was committed; reconcile audit trail manually.",
-                action, eventId, actorUserId, description);
-        }
-    }
+    internal Task LogCommittedMutationAsync(
+        AuditActionDefinition action, Guid eventId, string description, Guid? owningTeamId = null) =>
+        audit.LogAsync(
+            action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description,
+            targetId: owningTeamId,
+            targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
 
     public async Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
         IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to, DateTimeZone viewerZone,
@@ -295,7 +282,7 @@ internal sealed class CalendarService(
             {
                 var contributed = await contributor.GetPublicItemsForWindowAsync(from, to, ct);
                 var occurrences = contributed.SelectMany(item => item.RecurrenceRule is null
-                    ? new[] { ToOccurrence(item, item.Start, item.End, recurring: false) }
+                    ? [ToOccurrence(item, item.Start, item.End, recurring: false)]
                     : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
                         .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true))).ToList();
                 items.AddRange(occurrences);
@@ -361,8 +348,11 @@ internal sealed class CalendarService(
                 x.OverrideLocationUrl = dto.OverrideLocationUrl;
             },
             auditAction: CalendarAuditActions.CalendarOccurrenceOverridden,
-            auditDescription: $"Overrode occurrence {(originalDate is { } date ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : originalOccurrenceStartUtc.ToIso8601())}",
+            auditDescription: $"{(dto == RestoreToSeries ? "Restored to the series" : "Overrode")} occurrence {(originalDate is { } date ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : originalOccurrenceStartUtc.ToIso8601())}",
             ct, originalDate, dto);
+
+    /// <summary>A form left entirely blank: the occurrence follows the series again.</summary>
+    private static readonly OverrideOccurrenceDto RestoreToSeries = new(null, null, null, null, null, null);
 
     private async Task<bool> UpsertExceptionAsync(
         Guid eventId, Instant? originalUtc,
@@ -382,11 +372,13 @@ internal sealed class CalendarService(
         if (refusal is not null) return Refuse(refusal);
         if (!IsOccurrenceIdentity(info, originalUtc, originalDate))
             return Refuse("The occurrence identity is not generated by this series.");
+        if (overrideDto == RestoreToSeries && info.FindException(originalUtc, originalDate) is null)
+            return true;
         var legacyStart = originalDate is null ? null : ev.Exceptions.FirstOrDefault(x =>
             x.OriginalOccurrenceDate is null && x.OriginalOccurrenceStartUtc is { } old &&
             old.InZone(DateTimeZoneProviders.Tzdb[ev.RecurrenceTimezone ?? "Europe/Madrid"]).Date == originalDate)?.OriginalOccurrenceStartUtc;
 
-        var repositoryRefusal = await repo.UpsertExceptionAsync(
+        await repo.UpsertExceptionAsync(
             eventId,
             originalUtc ?? legacyStart,
             createdByUserId: userId,
@@ -404,9 +396,8 @@ internal sealed class CalendarService(
                 apply(x);
             },
             ct: ct, originalDate: originalDate);
-        if (repositoryRefusal is not null) return Refuse(repositoryRefusal);
 
-        await LogCommittedMutationAsync(auditAction, eventId, auditDescription, userId);
+        await LogCommittedMutationAsync(auditAction, eventId, auditDescription);
         return true;
 
         bool Refuse(string reason)
@@ -420,9 +411,7 @@ internal sealed class CalendarService(
     private bool IsOccurrenceIdentity(CalendarEventInfo info, Instant? originalUtc, LocalDate? originalDate)
     {
         // Existing exceptions remain editable after a recurrence-rule change.
-        if (info.Exceptions.Any(x => info.IsAllDay
-            ? x.OriginalOccurrenceDate == originalDate
-            : x.OriginalOccurrenceStartUtc == originalUtc)) return true;
+        if (info.FindException(originalUtc, originalDate) is not null) return true;
         try
         {
             var from = info.IsAllDay ? originalDate!.Value.AtMidnight().InUtc().ToInstant() : originalUtc!.Value;

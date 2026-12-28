@@ -70,14 +70,11 @@ public sealed class ControllerTests : PreapprovalsTestHarness
 
     private readonly IStringLocalizer<PreapprovalsResource> _localizer = Substitute.For<IStringLocalizer<PreapprovalsResource>>();
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task Manager_OtherProgram_IsForbidden(bool merged)
+    [HumansFact]
+    public async Task Manager_OtherProgram_IsForbidden()
     {
-        var archived = Guid.NewGuid();
-        var manager = SeedUser("Manager", mergedIds: merged ? [archived] : []);
-        var a = await SeedProgramAsync(name: "A", managers: merged ? archived : manager);
+        var manager = SeedUser("Manager");
+        var a = await SeedProgramAsync(name: "A", managers: manager);
         var b = await SeedProgramAsync(name: "B");
         var applicationOnB = await SeedGrantAsync(b, status: GrantStatus.Applied);
         var controller = BuildAdmin(manager);
@@ -225,7 +222,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
             HoldedAccountNumber = 62900150,
             ClaimBy = Today.PlusMonths(6),
             AcceptsApplications = true,
-            Status = ProgramStatus.Open
+            Status = ProgramStatus.Open,
         };
 
         var result = await controller.New(model);
@@ -261,14 +258,14 @@ public sealed class ControllerTests : PreapprovalsTestHarness
             ["AcceptsApplications"] = zeroChoices ? "false" : "true",
             ["PerPersonAmount"] = "300",
             ["HoldedAccountNumber"] = "62900150",
-            ["ClaimBy"] = "2026-06-01"
+            ["ClaimBy"] = "2026-06-01",
         };
         if (omitted.Length > 0) fields.Remove(omitted);
         var metadata = services.GetRequiredService<IModelMetadataProvider>().GetMetadataForType(typeof(ProgramFormViewModel));
         var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
         {
             Metadata = metadata,
-            CacheToken = typeof(ProgramFormViewModel)
+            CacheToken = typeof(ProgramFormViewModel),
         });
         var binding = DefaultModelBindingContext.CreateBindingContext(controller.ControllerContext,
             new FormValueProvider(BindingSource.Form, new FormCollection(fields), CultureInfo.InvariantCulture),
@@ -419,7 +416,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         var http = new DefaultHttpContext
         {
             RequestServices = provider,
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test")),
         };
         return (provider, http);
     }
@@ -429,7 +426,7 @@ public sealed class ControllerTests : PreapprovalsTestHarness
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = http,
-            ActionDescriptor = new ControllerActionDescriptor { ActionName = "Test" }
+            ActionDescriptor = new ControllerActionDescriptor { ActionName = "Test" },
         };
         controller.TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>());
         controller.Url = Substitute.For<IUrlHelper>();

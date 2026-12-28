@@ -43,48 +43,11 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             .Include(t => t.Members.Where(m => m.LeftAt == null))
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> GetManagerUserIdsByTeamAsync(
-        CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        var rows = await db.TeamRoleAssignments
-            .AsNoTracking()
-            .Where(tra =>
-                tra.TeamMember.LeftAt == null &&
-                tra.TeamRoleDefinition.IsManagement)
-            .Select(tra => new { tra.TeamMember.TeamId, tra.TeamMember.UserId })
-            .ToListAsync(ct);
-
-        return rows
-            .GroupBy(r => r.TeamId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlySet<Guid>)new HashSet<Guid>(g.Select(r => r.UserId)));
-    }
-
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<TeamRoleDefinition>>> GetAllRoleDefinitionsByTeamAsync(
-        CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        var definitions = await db.Set<TeamRoleDefinition>()
-            .AsNoTracking()
-            .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
-            .ToListAsync(ct);
-
-        return definitions
-            .GroupBy(d => d.TeamId)
-            .ToDictionary(
-                g => g.Key,
-                g => (IReadOnlyList<TeamRoleDefinition>)g.ToList());
-    }
-
     public async Task<IReadOnlyList<Team>> GetAllForAdminAsync(CancellationToken ct = default) =>
         await RunAsync(db => db.Teams
             .AsNoTracking()
             .Include(t => t.Members.Where(m => m.LeftAt == null))
             .Include(t => t.JoinRequests.Where(r => r.Status == TeamJoinRequestStatus.Pending))
-            .Include(t => t.RoleDefinitions)
             .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyDictionary<Guid, Team>> GetByIdsWithParentsAsync(
@@ -151,14 +114,14 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix"
+            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix",
         })
         {
             return ((Npgsql.PostgresException)ex.InnerException).ConstraintName switch
             {
                 "IX_teams_Slug" => TeamUpdateConflict.SlugTaken,
                 "IX_teams_CustomSlug" => TeamUpdateConflict.CustomSlugTaken,
-                _ => TeamUpdateConflict.GroupPrefixTaken
+                _ => TeamUpdateConflict.GroupPrefixTaken,
             };
         }
     }
@@ -176,7 +139,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix"
+            ConstraintName: "IX_teams_Slug" or "IX_teams_CustomSlug" or "IX_teams_GoogleGroupPrefix",
         })
         {
             db.Entry(team).State = EntityState.Detached;
@@ -184,7 +147,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             {
                 "IX_teams_Slug" => TeamUpdateConflict.SlugTaken,
                 "IX_teams_CustomSlug" => TeamUpdateConflict.CustomSlugTaken,
-                _ => TeamUpdateConflict.GroupPrefixTaken
+                _ => TeamUpdateConflict.GroupPrefixTaken,
             };
         }
 
@@ -208,7 +171,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         team.UpdatedAt = now;
 
         await db.SaveChangesAsync(ct);
-        return activeMembers.Select(m => m.UserId).Distinct().ToList();
+        return [.. activeMembers.Select(m => m.UserId).Distinct()];
     }
 
     public async Task<int> EraseMembersAsync(Guid teamId, CancellationToken ct = default)
@@ -257,17 +220,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
     {
         await using var db = await CreateDbContextAsync(ct);
 
-        var byRoleAssignment = await db.TeamRoleAssignments
-            .AsNoTracking()
-            .Where(tra =>
-                tra.TeamMember.UserId == userId &&
-                tra.TeamMember.LeftAt == null &&
-                tra.TeamRoleDefinition.IsManagement &&
-                tra.TeamRoleDefinition.Team.SystemTeamType == SystemTeamType.None)
-            .Select(tra => tra.TeamRoleDefinition.TeamId)
-            .ToListAsync(ct);
-
-        var byMemberRole = await db.TeamMembers
+        return await db.TeamMembers
             .AsNoTracking()
             .Where(tm =>
                 tm.UserId == userId &&
@@ -275,9 +228,8 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
                 tm.Role == TeamMemberRole.Coordinator &&
                 tm.Team.SystemTeamType == SystemTeamType.None)
             .Select(tm => tm.TeamId)
+            .Distinct()
             .ToListAsync(ct);
-
-        return byRoleAssignment.Union(byMemberRole).Distinct().ToList();
     }
 
     public async Task<IReadOnlyList<Guid>> GetUserDepartmentCoordinatorTeamIdsAsync(
@@ -285,25 +237,14 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
     {
         await using var db = await CreateDbContextAsync(ct);
 
-        var directDepartmentIds = await db.TeamMembers
+        return await db.TeamMembers
             .AsNoTracking()
             .Where(tm => tm.UserId == userId && tm.LeftAt == null
                 && tm.Role == TeamMemberRole.Coordinator
                 && tm.Team.ParentTeamId == null)
             .Select(tm => tm.TeamId)
+            .Distinct()
             .ToListAsync(ct);
-
-        var mgmtDepartmentIds = await db.TeamRoleAssignments
-            .AsNoTracking()
-            .Where(tra =>
-                tra.TeamMember.UserId == userId &&
-                tra.TeamMember.LeftAt == null &&
-                tra.TeamRoleDefinition.IsManagement &&
-                tra.TeamRoleDefinition.Team.ParentTeamId == null)
-            .Select(tra => tra.TeamMember.TeamId)
-            .ToListAsync(ct);
-
-        return directDepartmentIds.Union(mgmtDepartmentIds).Distinct().ToList();
     }
 
     public Task<bool> IsActiveMemberAsync(Guid teamId, Guid userId, CancellationToken ct = default) =>
@@ -398,56 +339,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<TeamRoleDefinition>> GetRoleDefinitionsAsync(
-        Guid teamId, CancellationToken ct = default) =>
-        await RunAsync(db => db.Set<TeamRoleDefinition>()
-            .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
-            .Where(d => d.TeamId == teamId)
-            .AsNoTracking()
-            .ToListAsync(ct), ct);
-
-    public Task<TeamRoleDefinition?> FindRoleDefinitionForMutationAsync(
-        Guid roleDefinitionId, CancellationToken ct = default) =>
-        RunAsync(db => db.Set<TeamRoleDefinition>()
-            .Include(d => d.Team)
-            .Include(d => d.Assignments)
-                .ThenInclude(a => a.TeamMember)
-            .FirstOrDefaultAsync(d => d.Id == roleDefinitionId, ct), ct);
-
-    public async Task<bool> RoleDefinitionNameExistsAsync(
-        Guid teamId, string lowerName, Guid? excludingId, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        var q = db.Set<TeamRoleDefinition>().Where(d => d.TeamId == teamId);
-        if (excludingId.HasValue)
-            q = q.Where(d => d.Id != excludingId.Value);
-        var names = await q.Select(d => d.Name).ToListAsync(ct);
-        return names.Exists(n => string.Equals(n, lowerName, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public Task<bool> OtherRoleHasIsManagementAsync(
-        Guid teamId, Guid excludingRoleDefinitionId, CancellationToken ct = default) =>
-        RunAsync(db => db.Set<TeamRoleDefinition>()
-            .AnyAsync(d => d.TeamId == teamId
-                && d.Id != excludingRoleDefinitionId
-                && d.IsManagement, ct), ct);
-
-    public async Task AddRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        db.Set<TeamRoleDefinition>().Add(definition);
-        await db.SaveChangesAsync(ct);
-    }
-
-    public async Task RemoveRoleDefinitionAsync(TeamRoleDefinition definition, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        db.Set<TeamRoleDefinition>().Attach(definition);
-        db.Set<TeamRoleDefinition>().Remove(definition);
-        await db.SaveChangesAsync(ct);
-    }
-
     public async Task<IReadOnlyList<Guid>> GetCoordinatorUserIdsAsync(
         Guid teamId, CancellationToken ct = default) =>
         await RunAsync(db => db.TeamMembers
@@ -466,7 +357,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique", })
         {
             return false;
         }
@@ -488,7 +379,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             return true;
         }
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique" })
+        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_team_members_active_unique", })
         {
             return false;
         }
@@ -582,152 +473,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         request.ResolvedAt = now;
         await db.SaveChangesAsync(ct);
         return true;
-    }
-
-    public async Task<TeamRoleAssignmentMutationResult> AssignToRoleAsync(
-        Guid roleDefinitionId,
-        Guid targetUserId,
-        Guid actorUserId,
-        TeamMember? autoAddMember,
-        bool promoteToCoordinator,
-        Instant now,
-        CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-
-        var definition = await db.Set<TeamRoleDefinition>()
-            .Include(d => d.Assignments)
-            .FirstOrDefaultAsync(d => d.Id == roleDefinitionId, ct);
-        if (definition is null)
-            return new(Refusal: $"Role definition {roleDefinitionId} not found");
-
-        TeamMember? teamMember;
-
-        if (autoAddMember is not null)
-        {
-            teamMember = autoAddMember;
-            db.TeamMembers.Add(teamMember);
-
-            var pendingRequest = await db.TeamJoinRequests
-                .FirstOrDefaultAsync(r => r.TeamId == definition.TeamId
-                    && r.UserId == targetUserId
-                    && r.Status == TeamJoinRequestStatus.Pending, ct);
-            if (pendingRequest is not null)
-            {
-                pendingRequest.Status = TeamJoinRequestStatus.Approved;
-                pendingRequest.ReviewedByUserId = actorUserId;
-                pendingRequest.ReviewNotes = "Added via role assignment";
-                pendingRequest.ResolvedAt = now;
-            }
-        }
-        else
-        {
-            teamMember = await db.TeamMembers
-                .FirstOrDefaultAsync(tm => tm.TeamId == definition.TeamId && tm.UserId == targetUserId && tm.LeftAt == null, ct);
-            if (teamMember is null)
-                return new(Refusal: "Team member not found");
-        }
-
-        if (definition.Assignments.Any(a => a.TeamMemberId == teamMember.Id))
-            return new(Refusal: "User is already assigned to this role");
-
-        if (definition.Assignments.Count >= definition.SlotCount)
-            return new(Refusal: $"All {definition.SlotCount} slots for role are filled");
-
-        var usedSlots = definition.Assignments.Select(a => a.SlotIndex).ToHashSet();
-        var nextSlotIndex = Enumerable.Range(0, definition.SlotCount).First(i => !usedSlots.Contains(i));
-
-        var assignment = new TeamRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            TeamRoleDefinitionId = roleDefinitionId,
-            TeamMemberId = teamMember.Id,
-            SlotIndex = nextSlotIndex,
-            AssignedAt = now,
-            AssignedByUserId = actorUserId
-        };
-        db.Set<TeamRoleAssignment>().Add(assignment);
-
-        if (promoteToCoordinator && teamMember.Role != TeamMemberRole.Coordinator)
-            teamMember.Role = TeamMemberRole.Coordinator;
-
-        await db.SaveChangesAsync(ct);
-        return new(Assignment: assignment);
-    }
-
-    public async Task<TeamRoleAssignmentMutationResult> UnassignFromRoleAsync(
-        Guid roleDefinitionId, Guid teamMemberId, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-
-        var definition = await db.Set<TeamRoleDefinition>()
-            .FirstOrDefaultAsync(d => d.Id == roleDefinitionId, ct);
-        if (definition is null)
-            return new(Refusal: $"Role definition {roleDefinitionId} not found");
-
-        var assignment = await db.Set<TeamRoleAssignment>()
-            .Include(a => a.TeamMember)
-            .FirstOrDefaultAsync(a => a.TeamRoleDefinitionId == roleDefinitionId && a.TeamMemberId == teamMemberId, ct);
-        if (assignment is null)
-            return new(Refusal: "Assignment not found");
-
-        db.Set<TeamRoleAssignment>().Remove(assignment);
-
-        if (definition.IsManagement)
-        {
-            var hasOtherManagementAssignments = await db.Set<TeamRoleAssignment>()
-                .AnyAsync(a => a.TeamMemberId == teamMemberId
-                    && a.Id != assignment.Id
-                    && a.TeamRoleDefinition.IsManagement, ct);
-            if (!hasOtherManagementAssignments && assignment.TeamMember.Role == TeamMemberRole.Coordinator)
-            {
-                assignment.TeamMember.Role = TeamMemberRole.Member;
-            }
-        }
-
-        await db.SaveChangesAsync(ct);
-        return new(Assignment: assignment);
-    }
-
-    public async Task PersistRoleDefinitionUpdateAsync(
-        TeamRoleDefinition definition,
-        bool managementChanged,
-        CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-
-        db.Set<TeamRoleDefinition>().Attach(definition);
-        db.Entry(definition).State = EntityState.Modified;
-
-        if (managementChanged)
-        {
-            var assignedMemberIds = await db.Set<TeamRoleAssignment>()
-                .Where(a => a.TeamRoleDefinitionId == definition.Id)
-                .Select(a => a.TeamMemberId)
-                .ToListAsync(ct);
-            var members = await db.TeamMembers
-                .Where(m => assignedMemberIds.Contains(m.Id))
-                .ToListAsync(ct);
-
-            foreach (var member in members)
-            {
-                if (definition.IsManagement)
-                {
-                    member.Role = TeamMemberRole.Coordinator;
-                }
-                else
-                {
-                    var hasOtherManagement = await db.Set<TeamRoleAssignment>()
-                        .AnyAsync(a => a.TeamMemberId == member.Id
-                            && a.TeamRoleDefinitionId != definition.Id
-                            && a.TeamRoleDefinition.IsManagement, ct);
-                    if (!hasOtherManagement)
-                        member.Role = TeamMemberRole.Member;
-                }
-            }
-        }
-
-        await db.SaveChangesAsync(ct);
     }
 
     public async Task<int> RevokeAllMembershipsAsync(
@@ -865,8 +610,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         await RunAsync(db => db.TeamMembers
             .AsNoTracking()
             .Include(tm => tm.Team)
-            .Include(tm => tm.RoleAssignments)
-                .ThenInclude(ra => ra.TeamRoleDefinition)
             .Where(tm => tm.LeftAt == null)
             .ToListAsync(ct), ct);
 
@@ -932,7 +675,7 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         {
             var removeIds = userIdsToRemove is IList<Guid> list
                 ? list
-                : userIdsToRemove.ToList();
+                : [.. userIdsToRemove];
             var members = await db.TeamMembers
                 .Include(tm => tm.RoleAssignments)
                 .Where(tm => tm.TeamId == teamId && tm.LeftAt == null && removeIds.Contains(tm.UserId))

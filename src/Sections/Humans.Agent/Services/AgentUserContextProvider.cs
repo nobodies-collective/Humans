@@ -1,5 +1,6 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using Humans.Consent.Contracts;
 using Humans.Governance.Contracts;
 using Humans.Settings.Contracts;
@@ -20,7 +21,8 @@ internal sealed class AgentUserContextProvider(
     IConsentService consents,
     ITicketService tickets,
     IShiftView shiftView,
-    ISettingsService settingsService,
+    ISettingsService settings,
+    IOrgTimeZone orgTimeZone,
     IClock clock) : IAgentUserContextProvider
 {
     public async Task<AgentUserContext> LoadAsync(Guid userId, CancellationToken cancellationToken)
@@ -34,8 +36,8 @@ internal sealed class AgentUserContextProvider(
             .Select(m => new TeamMembership(m.TeamName, m.Role) { IsHidden = m.IsHidden })
             .ToList();
         var pendingDocs = await consents.GetPendingDocumentNamesAsync(userId, cancellationToken);
-        var ticketHoldings = await tickets.GetUserTicketHoldingsAsync(userId, cancellationToken);
-        var openTickets = ticketHoldings.OpenTicketOrderIds;
+        // Not GetUserTicketHoldingsAsync: that is the archive of earlier events' sales.
+        var participations = await tickets.GetParticipationsAsync(userId, cancellationToken);
         var upcomingShifts = await LoadUpcomingShiftsAsync(userId, cancellationToken);
         var tier = await governance.GetMembershipTierAsync(userId, cancellationToken);
 
@@ -51,17 +53,17 @@ internal sealed class AgentUserContextProvider(
             SystemRoles: systemRoles,
             Teams: teamMemberships,
             PendingConsentDocs: pendingDocs,
-            OpenTicketIds: openTickets,
-            UpcomingShifts: upcomingShifts);
+            TicketEventIds: [.. participations.Where(p => p.HasTicket).Select(p => p.EventSettingsId)],
+            UpcomingShifts: upcomingShifts)
+        {
+            Today = clock.GetCurrentInstant().InZone(orgTimeZone.Zone).Date,
+            CurrentEvent = settings.GetActiveEventSettings(),
+        };
     }
 
     private async Task<IReadOnlyList<UpcomingShiftEntry>> LoadUpcomingShiftsAsync(
         Guid userId, CancellationToken cancellationToken)
     {
-        var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is null)
-            return [];
-
         var userView = await shiftView.GetUserAsync(userId, cancellationToken);
         var signups = userView.Signups;
         if (signups.Count == 0)

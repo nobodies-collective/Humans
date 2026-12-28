@@ -1,14 +1,18 @@
-using System.Globalization;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Models.Tables;
 using Humans.Finance.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
+using Humans.Store.Domain;
+using Humans.Store.Jobs;
 using Humans.Store.Mcp;
+using Humans.Store.Models;
 using Humans.Store.Services;
+using Humans.Store.Services.Dtos;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -18,18 +22,17 @@ using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Store.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Store;
 
 public sealed class Section :
     SectionBase,
     ISectionRoles,
     ISectionAdminNav,
+    ISectionHandovers,
+    ISectionJobs,
     ISectionPermissions,
     ISectionPolicies,
-    ISectionSettings,
-    ISectionBackfills
+    ISectionSettings
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -40,6 +43,34 @@ public sealed class Section :
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
     {
+        EnumBadgeMap.Register(new Dictionary<Enum, string>
+        {
+            [OrderState.Open] = "bg-secondary",
+            [OrderState.InvoiceIssued] = "bg-success",
+            [BalanceState.ToPay] = "bg-warning text-dark",
+            [BalanceState.ToRefund] = "bg-info text-dark",
+            [ProductState.Active] = "bg-success",
+            [ProductState.Inactive] = "bg-secondary",
+            [InvoiceBookingState.NotBooked] = "bg-warning text-dark",
+            [InvoiceBookingState.WaitingForFeed] = "bg-warning text-dark",
+            [InvoiceBookingState.Booked] = "bg-success",
+            [InvoiceBookingState.Stopped] = "bg-danger",
+            [InvoiceBookingState.NeedsReview] = "bg-danger",
+            [StripeReconciliationStatus.Recorded] = "bg-success",
+            [StripeReconciliationStatus.Pending] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Missing] = "bg-danger",
+            [StripeReconciliationStatus.Unmatched] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Unpaid] = "bg-secondary",
+            [StripeReconciliationStatus.RecordedFailed] = "bg-danger",
+            [StripeReconciliationStatus.NotInStripe] = "bg-warning text-dark",
+            [StripeReconciliationStatus.SettledInStripe] = "bg-warning text-dark",
+            [StripeReconciliationStatus.FailedInStripe] = "bg-danger",
+            [StripeReconciliationStatus.Mismatch] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Duplicate] = "bg-danger",
+            [StripeReconciliationStatus.Failed] = "bg-danger",
+            [StripeReconciliationStatus.StripeOnly] = "bg-secondary",
+        });
+
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();
 
         services.AddSectionDbContext<StoreDbContext>(sentinelTable: "store_orders");
@@ -52,6 +83,7 @@ public sealed class Section :
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<StoreTransferBooking>();
+        services.AddScoped<StripeCheckJob>();
 
         services.AddScoped<IAuthorizationHandler, OrderAuthorizationHandler>();
 
@@ -65,8 +97,7 @@ public sealed class Section :
             AdminLink<StoreAdminController>("Summary", nameof(StoreAdminController.Summary), "fa-solid fa-chart-column", StorePolicies.Read),
             AdminLink<StoreAdminController>("Payments", nameof(StoreAdminController.Payments), "fa-solid fa-credit-card", StorePolicies.Read),
             AdminLink<StoreAdminController>("Team transfers", nameof(StoreAdminController.Transfers), "fa-solid fa-right-left", StorePolicies.Read),
-            AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read)
-        ])
+        ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
@@ -80,34 +111,20 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage)
+        new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage),
     ];
 
-    internal const string EventIdsKey = "store.event-ids";
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
+    {
+        yield return new RecurringJobDescriptor("store-stripe-check", typeof(StripeCheckJob), "25 4 * * *",
+            "Settles Store refunds that Stripe has finished, and logs an error when Stripe and Humans differ. See `/Store/Admin/Payments`.");
+    }
 
-    IEnumerable<Backfill> ISectionBackfills.Backfills() =>
-    [
-        new(EventIdsKey, "Store",
-            "Give every store product and order the event of its year",
-            "Store products and orders without an event id, and the year fallback that reads them",
-            EventIdsStatusAsync, ApplyEventIdsAsync),
-    ];
-
-    private static async Task<BackfillStatus> EventIdsStatusAsync(IServiceProvider sp, CancellationToken ct) =>
-        new(["Year", "Products", "Orders", "Event"],
-            [.. (await sp.GetRequiredService<Service>().GetEventIdPlanAsync(ct))
-                .Select(p => (IReadOnlyList<string>)[
-                    p.Year.ToString(CultureInfo.InvariantCulture),
-                    p.Products.ToString(CultureInfo.InvariantCulture),
-                    p.Orders.ToString(CultureInfo.InvariantCulture),
-                    p.Event.EventName])]);
-
-    private static Task<int> ApplyEventIdsAsync(IServiceProvider sp, Guid actorUserId, CancellationToken ct) =>
-        sp.GetRequiredService<Service>().StampEventIdsAsync(ct);
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 
     IReadOnlyList<Permission> ISectionPermissions.Permissions { get; } =
     [
-        new(StorePermissions.TeamOrders, "Store_Permission_TeamOrders_Title", "Store_Permission_TeamOrders_Blurb",
+        new(StorePermissions.Manage, "Store_Permission_TeamOrders_Title", "Store_Permission_TeamOrders_Blurb",
             [TeamOwner.Kind], TopLevelOnly: true, AdminRoles: [StoreRoles.StoreAdmin, TeamsRoles.TeamsAdmin],
             typeof(StoreResource)),
     ];

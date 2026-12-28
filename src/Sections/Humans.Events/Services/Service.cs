@@ -1,7 +1,9 @@
 using Humans.Audit.Contracts;
 using Humans.Camps.Contracts;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Localization;
 using Humans.Events.Services.Dtos;
+using Humans.Base.Models;
 using Humans.Base.Extensions;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
@@ -30,6 +32,7 @@ internal sealed class EventService(
     EventsEmails emailMessages,
     IClock clock,
     EventsCaller caller,
+    IConfiguration configuration,
     ILogger<EventService> logger,
     IStringLocalizer<EventsResource> localizer)
     : IEventManagement, ICalendarFeedContributor
@@ -38,7 +41,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetUserSubmissionsAsync(userId, ct);
-        return EventSubmissionsSummary.From(events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList());
+        return EventSubmissionsSummary.From([.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)]);
     }
 
     public async Task<EventInfo?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default)
@@ -51,7 +54,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetCampSubmissionsAsync(campId, ct);
-        return events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList();
+        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)];
     }
 
     public async Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default)
@@ -87,7 +90,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetApprovedEventsAsync(campId, venueId, categoryId, q, excludedSlugs, ct);
-        return events.Where(e => e.IsInEvent(guideEventId)).Select(ToApprovedEventView).ToList();
+        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(ToApprovedEventView)];
     }
 
     public async Task<ApprovedEventView?> GetApprovedEventByIdAsync(Guid id, CancellationToken ct = default)
@@ -106,6 +109,36 @@ internal sealed class EventService(
             "indicates a DI registration mistake — IEventService must resolve to " +
             "the caching decorator.");
 
+    private static readonly EventStatus[] SearchableUnapprovedStatuses =
+        [EventStatus.Pending, EventStatus.ResubmitRequested, EventStatus.Rejected, EventStatus.Withdrawn];
+
+    public async Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default)
+    {
+        if (!await caller.IsManagerAsync(ct)) return [];
+
+        var guideEventId = await GetGuideEventIdAsync(ct);
+        var byId = Guid.TryParse(query, out var id);
+        var hits = new List<EventSearchHit>();
+        foreach (var status in SearchableUnapprovedStatuses)
+            foreach (var e in (await repo.GetEventsByStatusAsync(status, ct)).Where(e => e.IsInEvent(guideEventId)))
+            {
+                var score = !byId ? ScoreMatch(e.Title, e.Description, query)
+                    : e.Id == id ? StringSearchExtensions.ExactNameScore : 0;
+                if (score > 0) hits.Add(new EventSearchHit(e.Id, e.Title, score));
+            }
+        return hits;
+    }
+
+    /// <summary>
+    /// Title: 100/80/60 (exact/prefix/contains). Description only: half that, so it ranks below every Title match
+    /// while description-only rows still order sensibly instead of tying.
+    /// </summary>
+    internal static int ScoreMatch(string title, string description, string query)
+    {
+        var titleScore = title.NameMatchScore(query);
+        return titleScore > 0 ? titleScore : description.NameMatchScore(query) / 2;
+    }
+
     public async Task<Dictionary<EventStatus, int>> GetEventStatusCountsAsync(CancellationToken ct = default)
         => await repo.GetModerationStatusCountsAsync(await GetGuideEventIdAsync(ct), ct);
 
@@ -120,11 +153,11 @@ internal sealed class EventService(
             ? await settingsService.GetEventSettingsByIdAsync(id, ct) : null;
         var candidates = await repo.GetActiveCampEventsAsync(guideEventId, ct);
         var zone = context?.TimeZone;
-        return events.Select(e => e with
+        return [.. events.Select(e => e with
         {
             DuplicateCandidates = EventConflictDetector.FindCampDuplicateCandidates(
-                e, candidates, context?.GateOpeningDate, zone)
-        }).ToList();
+                e, candidates, context?.GateOpeningDate, zone),
+        })];
     }
 
     public async Task<EventInfo?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default)
@@ -137,7 +170,7 @@ internal sealed class EventService(
     {
         var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetAllEventsForDashboardAsync(ct);
-        return events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent).ToList();
+        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)];
     }
 
     private static ApprovedEventView ToApprovedEventView(Event e) => new(
@@ -175,7 +208,7 @@ internal sealed class EventService(
                 "favourited, scheduled around and moderated, and event_moderation_actions " +
                 "references it under a Restrict FK, so removing it would take another human's " +
                 "moderation trail with it. Their Host display name is cleared, and " +
-                "SubmitterUserId (non-nullable) resolves to the account tombstone."
+                "SubmitterUserId (non-nullable) resolves to the account tombstone.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -285,7 +318,7 @@ internal sealed class EventService(
             GuideEventId = guideEvent.Id,
             ActorUserId = actorUserId,
             Action = EventModerationActionType.Withdrawn,
-            CreatedAt = guideEvent.LastUpdatedAt
+            CreatedAt = guideEvent.LastUpdatedAt,
         };
 
         await repo.SaveModeratedEventAsync(guideEvent, action, ct);
@@ -308,7 +341,7 @@ internal sealed class EventService(
             ActorUserId = actorUserId,
             Action = EventModerationActionType.Edited,
             Reason = string.IsNullOrWhiteSpace(note) ? null : note,
-            CreatedAt = now
+            CreatedAt = now,
         };
 
         await repo.SaveModeratedEventAsync(guideEvent, action, ct);
@@ -321,12 +354,10 @@ internal sealed class EventService(
         var now = clock.GetCurrentInstant();
         if (settings is null)
             logger.LogWarning("Event submission refused: the guide settings have no submission window");
-        else if (now < settings.SubmissionOpenAt)
-            logger.LogWarning("Event submission refused: the submission window opens at {OpensAt}", settings.SubmissionOpenAt);
-        else if (now > settings.SubmissionCloseAt)
-            logger.LogWarning("Event submission refused: the submission window closed at {ClosedAt}", settings.SubmissionCloseAt);
-        else
+        else if (settings.SubmissionWindow.IsOpenAt(now))
             return settings;
+        else
+            logger.LogWarning("Event submission refused: closed by {SubmissionWindow}", settings.SubmissionWindow);
         return null;
     }
 
@@ -401,7 +432,7 @@ internal sealed class EventService(
             ActorUserId = actorUserId,
             Action = actionType,
             Reason = reason,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         };
 
         await repo.SaveModeratedEventAsync(guideEvent, action, ct);
@@ -413,7 +444,7 @@ internal sealed class EventService(
                 EventModerationActionType.Approved => (EventStatus?)EventStatus.Approved,
                 EventModerationActionType.Rejected => EventStatus.Rejected,
                 EventModerationActionType.ResubmitRequested => EventStatus.ResubmitRequested,
-                _ => null
+                _ => null,
             };
             if (lifecycleStatus.HasValue)
                 await SendLifecycleEmailAsync(guideEvent, lifecycleStatus.Value, reason, submitterEditUrl);
@@ -434,8 +465,7 @@ internal sealed class EventService(
         return new EventGuideSettingsView(
             Id: settings.Id,
             EventSettingsId: settings.EventSettingsId,
-            SubmissionOpenAt: settings.SubmissionOpenAt,
-            SubmissionCloseAt: settings.SubmissionCloseAt,
+            SubmissionWindow: settings.SubmissionWindow,
             GuidePublishAt: settings.GuidePublishAt,
             MaxPrintSlots: settings.MaxPrintSlots,
             TimeZoneId: burn?.TimeZoneId);
@@ -443,7 +473,8 @@ internal sealed class EventService(
 
     public async Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
-        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
+        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, bool? submissionOverride,
+        LocalDateTime guidePublishAt,
         int maxPrintSlots, CancellationToken ct = default)
     {
         var burn = await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct);
@@ -460,29 +491,58 @@ internal sealed class EventService(
         {
             Id = existingId ?? Guid.NewGuid(),
             EventSettingsId = eventSettingsId,
-            SubmissionOpenAt = ToInstant(submissionOpenAt, tz),
-            SubmissionCloseAt = ToInstant(submissionCloseAt, tz),
+            SubmissionWindow = new OpenWindow(
+                ToInstant(submissionOpenAt, tz), ToInstant(submissionCloseAt, tz), submissionOverride),
             GuidePublishAt = ToInstant(guidePublishAt, tz),
             MaxPrintSlots = maxPrintSlots,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
+        var previous = await repo.GetGuideSettingsAsync(ct);
         await repo.UpsertGuideSettingsAsync(settings, ct);
+        if (previous?.SubmissionWindow != settings.SubmissionWindow)
+            await audit.LogAsync(EventsAuditActions.EventsWindowChanged, nameof(EventGuideSettings), previous?.Id ?? settings.Id,
+                $"Event submissions: {Describe(submissionOpenAt, submissionCloseAt, submissionOverride)}");
         return true;
+    }
+
+    public async Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default) =>
+        await repo.GetSectionWindowAsync(ct)
+        // An older install that switched Events off in its config stays off until someone saves the setting.
+        ?? new OpenWindow(Override: configuration.GetValue<bool?>("Features:Events") is false ? false : null);
+
+    public async Task SaveSectionWindowAsync(
+        LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced, CancellationToken ct = default)
+    {
+        await caller.RequireManagerAsync(ct);
+        var tz = DateTimeZoneProviders.Tzdb[await settingsService.GetTimeZoneIdAsync(ct)];
+        var window = new OpenWindow(
+            opensAt is { } opens ? ToInstant(opens, tz) : null,
+            closesAt is { } closes ? ToInstant(closes, tz) : null,
+            forced);
+        var id = await repo.UpsertSectionWindowAsync(window, clock.GetCurrentInstant(), ct);
+        await audit.LogAsync(EventsAuditActions.EventsWindowChanged, nameof(EventSectionSettings), id,
+            $"Events section: {Describe(opensAt, closesAt, forced)}");
+    }
+
+    private static string Describe(LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced)
+    {
+        var mode = forced switch { true => "forced open", false => "forced closed", null => "follows its dates" };
+        return $"{mode} (opens {opensAt?.ToDateTime() ?? "unset"}, closes {closesAt?.ToDateTime() ?? "unset"})";
     }
 
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)
     {
         var categories = await repo.GetActiveCategoriesAsync(ct);
-        return categories.Select(ToCategoryView).ToList();
+        return [.. categories.Select(ToCategoryView)];
     }
 
     public async Task<IReadOnlyList<EventCategoryView>> GetAllCategoriesAsync(CancellationToken ct = default)
     {
         var categories = await repo.GetAllCategoriesAsync(ct);
-        return categories.Select(c => new EventCategoryView(
-            c.Id, c.Name, c.Slug, c.IsSensitive, c.DisplayOrder, c.IsActive, c.Events.Count)).ToList();
+        return [.. categories.Select(c => new EventCategoryView(
+            c.Id, c.Name, c.Slug, c.IsSensitive, c.DisplayOrder, c.IsActive, c.Events.Count))];
     }
 
     public async Task<EventCategoryView?> GetCategoryAsync(Guid id, CancellationToken ct = default)
@@ -512,14 +572,14 @@ internal sealed class EventService(
     public async Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default)
     {
         var venues = await repo.GetActiveVenuesAsync(ct);
-        return venues.Select(ToVenueView).ToList();
+        return [.. venues.Select(ToVenueView)];
     }
 
     public async Task<IReadOnlyList<EventVenueView>> GetAllVenuesAsync(CancellationToken ct = default)
     {
         var venues = await repo.GetAllVenuesAsync(ct);
-        return venues.Select(v => new EventVenueView(
-            v.Id, v.Name, v.Description, v.LocationDescription, v.DisplayOrder, v.IsActive, v.Events.Count)).ToList();
+        return [.. venues.Select(v => new EventVenueView(
+            v.Id, v.Name, v.Description, v.LocationDescription, v.DisplayOrder, v.IsActive, v.Events.Count))];
     }
 
     public async Task<EventVenueView?> GetVenueAsync(Guid id, CancellationToken ct = default)
@@ -561,7 +621,7 @@ internal sealed class EventService(
 
     public async Task<byte[]> GetApprovedEventsForExportAsync(CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         var settings = await repo.GetGuideSettingsAsync(ct);
         var events = (await repo.GetApprovedEventsAsync(null, null, null, null, [], ct))
             .Where(e => e.IsInEvent(settings?.EventSettingsId)).Select(EventInfo.FromEvent).ToList();
@@ -615,7 +675,7 @@ internal sealed class EventService(
             }
         });
         await audit.LogAsync(EventsAuditActions.EventGuideExported, "EventGuide", settings?.Id ?? Guid.Empty,
-            $"Approved event guide CSV exported: {rows.Count} rows", actorUserId);
+            $"Approved event guide CSV exported: {rows.Count} rows");
         return bytes;
     }
 
@@ -670,7 +730,7 @@ internal sealed class EventService(
             UserId = userId,
             GuideEventId = eventId,
             DayOffset = dayOffset,
-            CreatedAt = clock.GetCurrentInstant()
+            CreatedAt = clock.GetCurrentInstant(),
         }, ct)
             ? AddFavouriteOutcome.Added
             : AddFavouriteOutcome.AlreadyExists;
@@ -683,8 +743,7 @@ internal sealed class EventService(
     {
         var pref = await repo.GetPreferenceAsync(userId, ct);
         if (pref == null) return [];
-        return (JsonSerializer.Deserialize<List<string>>(pref.ExcludedCategorySlugs) ?? [])
-            .Select(slug => slug.ToLowerInvariant()).ToList();
+        return [.. (JsonSerializer.Deserialize<List<string>>(pref.ExcludedCategorySlugs) ?? []).Select(slug => slug.ToLowerInvariant())];
     }
 
     public Task SavePreferenceAsync(Guid userId, List<string> slugs, CancellationToken ct = default)
@@ -776,7 +835,7 @@ internal sealed class EventService(
                     e.PriorityRank,
                     Status = e.Status.ToString(),
                     SubmittedAt = e.SubmittedAt.ToIso8601(),
-                    LastUpdatedAt = e.LastUpdatedAt.ToIso8601()
+                    LastUpdatedAt = e.LastUpdatedAt.ToIso8601(),
                 }).ToList(),
             Favourites = favourites
                 .OrderBy(f => f.CreatedAt)
@@ -784,19 +843,19 @@ internal sealed class EventService(
                 {
                     f.GuideEventId,
                     f.DayOffset,
-                    CreatedAt = f.CreatedAt.ToIso8601()
+                    CreatedAt = f.CreatedAt.ToIso8601(),
                 }).ToList(),
             Preference = requestedPreference is null ? null : new
             {
                 requestedPreference.ExcludedCategorySlugs,
-                UpdatedAt = requestedPreference.UpdatedAt.ToIso8601()
+                UpdatedAt = requestedPreference.UpdatedAt.ToIso8601(),
             },
             AdditionalPreferences = preferences.Where(p => p.UserId != userId).OrderBy(p => p.UpdatedAt).Select(p => new
             {
                 p.UserId,
                 p.ExcludedCategorySlugs,
-                UpdatedAt = p.UpdatedAt.ToIso8601()
-            }).ToList()
+                UpdatedAt = p.UpdatedAt.ToIso8601(),
+            }).ToList(),
         };
 
         return [new UserDataSlice(Events, shaped)];
@@ -837,7 +896,7 @@ internal sealed class EventService(
                     Id = Guid.NewGuid(),
                     CampId = campId,
                     SubmitterUserId = submitterUserId,
-                    EventSettingsId = eventSettingsId
+                    EventSettingsId = eventSettingsId,
                 };
             var recurrenceChanged = true;
             if (row.Id.HasValue)

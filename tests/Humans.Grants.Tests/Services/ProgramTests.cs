@@ -79,7 +79,7 @@ public sealed class ProgramTests : GrantsTestHarness
         var stored = await db.Programs.Include(p => p.Managers).SingleAsync();
         stored.Managers.Select(m => m.UserId).Should().Equal(survivor);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded,
-            GrantsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), actor, survivor, AuditSubjectTypes.User);
+            GrantsAuditSubjectTypes.Program, stored.Id, Arg.Any<string>(), survivor, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -113,9 +113,9 @@ public sealed class ProgramTests : GrantsTestHarness
         program.Id.Should().Be(result.Value);
         program.Managers.Select(m => m.UserId).Should().Equal(manager);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramCreated, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, manager, AuditSubjectTypes.User);
+            Arg.Any<string>(), manager, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -180,11 +180,11 @@ public sealed class ProgramTests : GrantsTestHarness
         saved.Name.Should().Be("Renamed");
         saved.Managers.Select(m => m.UserId).Should().Equal(newManager);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(s => s.Contains("Renamed")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(s => s.Contains("Renamed")), Arg.Any<Guid?>(), Arg.Any<string?>());
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerAdded, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, newManager, AuditSubjectTypes.User);
+            Arg.Any<string>(), newManager, AuditSubjectTypes.User);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramManagerRemoved, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, oldManager, AuditSubjectTypes.User);
+            Arg.Any<string>(), oldManager, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -251,12 +251,12 @@ public sealed class ProgramTests : GrantsTestHarness
 
         var summaries = await NewService().GetProgramSummariesAsync();
 
-        summaries.Should().ContainEquivalentOf(new { ProgramId = open.Id, SourceKey = "young-adult", EventSettingsId = (Guid?)Event2027.Id, IsOpen = true });
+        summaries.Should().ContainEquivalentOf(new { ProgramId = open.Id, SourceKey = "young-adult", EventSettingsId = Event2027.Id, IsOpen = true });
         summaries.Should().ContainEquivalentOf(new { ProgramId = closed.Id, IsOpen = false });
     }
 
     [HumansFact]
-    public async Task Create_TakesTheYearFromTheChosenEvent()
+    public async Task Create_ChosenEvent_IsStored()
     {
         ActAs(SeedUser());
         var result = await NewService().CreateProgramAsync(Save());
@@ -264,7 +264,6 @@ public sealed class ProgramTests : GrantsTestHarness
         await using var db = OpenContext();
         var program = await db.Programs.SingleAsync(p => p.Id == result.Value);
         program.EventSettingsId.Should().Be(Event2027.Id);
-        program.Year.Should().Be(2027);
     }
 
     [HumansTheory]
@@ -299,26 +298,7 @@ public sealed class ProgramTests : GrantsTestHarness
         await using var db = OpenContext();
         (await db.Programs.SingleAsync()).EventSettingsId.Should().Be(autumn.Id);
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(d => d.Contains("event Nowhere 2027 → Autumn 2027")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task Program_NoEvent_InfersNone()
-    {
-        var autumn = BurnFixtures.Burn(eventName: "Autumn 2027", year: 2027, gateOpeningDate: new LocalDate(2027, 10, 1));
-        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([autumn, Event2027]);
-        var program = await SeedProgramAsync();
-        (await Db.Programs.SingleAsync()).EventSettingsId = null;
-        await Db.SaveChangesAsync();
-        var service = NewService();
-
-        var info = (await service.GetProgramAsync(program.Id))!;
-        info.EventSettingsId.Should().BeNull();
-        info.EventName.Should().Be("2027");
-        info.Year.Should().Be(2027);
-
-        await using var db = OpenContext();
-        (await db.Programs.SingleAsync()).EventSettingsId.Should().BeNull();
+            Arg.Is<string>(d => d.Contains("event Nowhere 2027 → Autumn 2027")), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -333,16 +313,16 @@ public sealed class ProgramTests : GrantsTestHarness
         await NewService().UpdateProgramAsync(program.Id, Save() with { EventSettingsId = twin.Id });
 
         await AuditLog.Received(1).LogAsync(GrantsAuditActions.GrantProgramEdited, GrantsAuditSubjectTypes.Program, program.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
-    public async Task Year_EventMoves_FollowsEvent()
+    public async Task Program_EventRenamed_ShowsNewName()
     {
         var program = await SeedProgramAsync();
-        var moved = Event2027 with { Year = 2028, GateOpeningDate = new LocalDate(2028, 1, 5) };
-        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([moved]);
+        var renamed = Event2027 with { EventName = "Renamed 2027" };
+        Settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([renamed]);
 
-        (await NewService().GetProgramAsync(program.Id))!.Year.Should().Be(2028);
+        (await NewService().GetProgramAsync(program.Id))!.EventName.Should().Be("Renamed 2027");
     }
 }

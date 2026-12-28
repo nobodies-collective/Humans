@@ -49,7 +49,7 @@
   <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Añadir evento del barrio</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Añadir a favoritos</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>Todas las categorías</value></data>
-  <data name="Events_AllTimesIn" xml:space="preserve"><value>Todas las horas en {0}. ¡Puede aplicarse la Playa Time!</value></data>
+  <data name="Events_AllTimesIn" xml:space="preserve"><value>Todas las horas en {0}. Puede aplicarse la Playa Time.</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>Todas las horas en {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>Todos los lugares</value></data>
   <data name="Events_BrowseTitle" xml:space="preserve"><value>Explorar eventos</value></data>
@@ -59,6 +59,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Nombre del evento</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Prioridad</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Conflicto de horario con otro evento favorito</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflicto</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Descargar CSV de eventos</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
@@ -86,7 +87,7 @@
   <data name="Events_StatPending" xml:space="preserve"><value>Pendientes</value></data>
   <data name="Events_StatSubmitted" xml:space="preserve"><value>Enviados</value></data>
   <data name="Events_SubmissionWindow" xml:space="preserve"><value>Periodo de propuestas:</value></data>
-  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>El periodo de propuestas no está abierto en este momento. Contacta con un administrador para configurar los ajustes de la guía.</value></data>
+  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>El periodo de propuestas no está abierto en este momento.</value></data>
   <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Proponer nuevo evento</value></data>
   <data name="Events_UploadColErrors" xml:space="preserve"><value>Errores</value></data>
   <data name="Events_UploadColEvent" xml:space="preserve"><value>Evento</value></data>
@@ -95,6 +96,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>La subida falló.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Corrige los errores de abajo e inténtalo de nuevo. No se guardó ningún evento.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>¿Retirar este evento?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Retirar</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Editar evento</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Enviar un evento</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Editar</value></data>
@@ -182,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Elige un espacio activo. El espacio seleccionado ya no está disponible.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Eventos</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Una fila de resultados de búsqueda de eventos ({0}), identificada por el ID del evento. Events crea el enlace {1} porque no hay una página por evento. Quienes llaman al componente, incluidos esta galería y {2}, comprueban {3}; el componente no lo comprueba por sí mismo. No muestra nada si el ID no corresponde a un evento aprobado.</value>
+    <value>Una fila de resultados de búsqueda de eventos ({0}), identificada por el ID del evento. Events crea el enlace {1} porque no hay una página por evento. Quienes llaman al componente, incluidos esta galería y {2}, comprueban {3}; el componente no lo comprueba por sí mismo. Events Admin y Admin también ven los eventos sin aprobar, con su estado.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>El evento aprobado encontrado.</value>

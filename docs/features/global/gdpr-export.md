@@ -27,7 +27,7 @@ Humans provides self-service access to a member's personal data and a deletion-r
 3. When eligible, the deletion job asks each contributor to erase or anonymize its own data, including its external-processor path where applicable. A failure leaves deletion retryable; account identity is erased last.
 4. Receive the final courtesy confirmation through the no-persistence email path after the cascade completes.
 
-[Users](../../../src/Sections/Humans.Users/Docs/Users.md) owns the grace period, ticket holds, merge-chain walk, lifecycle audit, cache invalidation and confirmation. Gdpr owns the per-ID erasure fan-out. Retained records and their reasons are declared by each contributor; erasure is not a promise that association and fiscal history disappears.
+[Users](../../../src/Sections/Humans.Users/Docs/features/account-lifecycle.md#deletion) owns ticket holds, merge-chain walk, lifecycle audit, cache invalidation and confirmation. Gdpr owns the per-ID erasure fan-out. Retained records and their reasons are declared by each contributor; erasure is not a promise that association and fiscal history disappears.
 
 ## Functional owners
 

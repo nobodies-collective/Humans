@@ -2,7 +2,8 @@
 @inject IssueSectionRouting Routing
 
 <div class="issue-detail">
-    <div class="row">
+    <a class="btn btn-link btn-sm px-0 mb-2 d-md-none" href="#issues-list"><i class="fa-solid fa-arrow-left me-1"></i> @Localizer["Issue_BackToList"]</a>
+    <div class="row gy-4">
         <!-- Left column: header + thread + composer -->
         <div class="col-md-8">
             <!-- Header -->
@@ -26,7 +27,7 @@
                 @if (!string.IsNullOrWhiteSpace(Model.Description))
                 {
                     <div class="mt-3">
-                        <pre class="issue-description small mb-0" style="white-space: pre-wrap; font-family: inherit;">@Model.Description</pre>
+                        <div class="issue-description pre-wrap text-break small mb-0">@Model.Description</div>
                     </div>
                 }
 
@@ -34,7 +35,7 @@
                 {
                     <div class="mt-2">
                         <a href="@Model.ScreenshotUrl" target="_blank" rel="noopener">
-                            <img src="@Model.ScreenshotUrl" alt="@Localizer["Issue_Screenshot"]" style="max-width: 320px; max-height: 240px;" class="border rounded" />
+                            <img src="@Model.ScreenshotUrl" alt="@Localizer["Issue_Screenshot"]" width="320" height="240" class="border rounded object-fit-scale mw-100" />
                         </a>
                     </div>
                 }
@@ -58,7 +59,7 @@
                                 <strong><vc:human user-id="@(ev.ActorUserId ?? Guid.Empty)" /></strong>
                                 @if (ev.ActorIsReporter)
                                 {
-                                    <span class="badge bg-info bg-opacity-25 text-info-emphasis ms-1" style="font-size: 0.65rem;">@Localizer["Issue_Reporter"]</span>
+                                    <span class="badge bg-secondary ms-1">@Localizer["Issue_Reporter"]</span>
                                 }
                             </span>
                             <span>@ev.At.ToDateTime()</span>

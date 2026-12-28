@@ -19,13 +19,14 @@ namespace Humans.Agent.Controllers;
 internal sealed class AgentController(
     IAgentService agent,
     IAuthorizationService auth,
+    IAgentDistressCheck distressCheck,
     IAgentSettingsService settings,
     IUserService users) : HumansControllerBase(users)
 {
     private static readonly JsonSerializerOptions JsonOpts = new JsonSerializerOptions
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
     }.ConfigureForNodaTime(NodaTime.DateTimeZoneProviders.Tzdb);
 
     [HttpPost("Ask")]
@@ -55,8 +56,9 @@ internal sealed class AgentController(
 
         // The requirement is passed directly, not through a named policy: it and its handler are internal to the
         // section, and this is the only caller.
-        var rate = await auth.AuthorizeAsync(User, user.Id, [new AgentRateLimitRequirement()]);
-        if (!rate.Succeeded)
+        // A distress message skips the limit: its fixed reply must always go out, and costs no model call.
+        if (!distressCheck.Matches(message)
+            && !(await auth.AuthorizeAsync(User, user.Id, [new AgentRateLimitRequirement()])).Succeeded)
         {
             Response.StatusCode = StatusCodes.Status429TooManyRequests;
             return;
@@ -97,11 +99,9 @@ internal sealed class AgentController(
         bool unansweredOnly = false, Guid? userId = null,
         int page = 0)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
-
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
         var (rows, hasNext) = await LoadConversationsAsync(
-            isAdmin, currentUserId, unansweredOnly, userId, page);
+            isAdmin, CurrentUserId, unansweredOnly, userId, page);
         return View(new AgentConversationsViewModel(
             rows, IsAdminView: isAdmin, Page: page < 0 ? 0 : page, HasNext: hasNext));
     }
@@ -109,10 +109,8 @@ internal sealed class AgentController(
     [HttpGet("Conversation/{id:guid}")]
     public async Task<IActionResult> Conversation(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
-
         // 404, not 403: someone else's conversation must not be inferable from the status code.
-        var view = await agent.GetMyConversationAsync(currentUserId, id);
+        var view = await agent.GetMyConversationAsync(CurrentUserId, id);
         if (view is null) return NotFound();
 
         return View(view);
@@ -121,10 +119,8 @@ internal sealed class AgentController(
     [HttpGet("Conversations/{id:guid}")]
     public async Task<IActionResult> ConversationDetail(Guid id)
     {
-        if (GetCurrentUserId() is not { } currentUserId) return NotFound();
-
         var isAdmin = RoleChecks.IsAdminOrBoard(User);
-        var conv = await LoadConversationForViewerAsync(isAdmin, currentUserId, id);
+        var conv = await LoadConversationForViewerAsync(isAdmin, CurrentUserId, id);
         if (conv is null) return NotFound();
 
         return View(new AgentConversationDetailViewModel(conv, IsAdminView: isAdmin));

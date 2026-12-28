@@ -7,7 +7,6 @@ public class StaffViewModel
 
 public class StaffRoleSectionViewModel
 {
-    public string DisplayTitle { get; init; } = string.Empty;
     public string RoleName { get; init; } = string.Empty;
     public string Icon { get; init; } = string.Empty;
     public IReadOnlyList<Guid> Holders { get; init; } = [];

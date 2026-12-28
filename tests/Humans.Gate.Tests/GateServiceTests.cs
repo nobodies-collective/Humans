@@ -87,7 +87,7 @@ public class GateServiceTests
     private GateCaller NewCaller()
     {
         _roles.HasActiveRoleAsync(AgentId, TicketsRoles.TicketsAdmin, Arg.Any<CancellationToken>()).Returns(true);
-        return new GateCaller(_caller, _people, _roles);
+        return new GateCaller(_caller, _roles);
     }
     private readonly IConfiguration _config = new ConfigurationBuilder().AddInMemoryCollection().Build();
     private const string SupervisorPin = "2468";
@@ -115,41 +115,39 @@ public class GateServiceTests
         _gateDb.SaveChanges();
     }
 
-    private void StubTicket(
-        TicketAttendeeStatus status = TicketAttendeeStatus.Valid,
-        Guid? matchedUserId = null,
-        string barcode = Barcode,
-        Guid? attendeeId = null,
-        Instant? checkedInAt = null)
+    private void StubTicket(bool valid = true, Guid? matchedUserId = null, string barcode = Barcode)
     {
-        var attendee = new TicketAttendeeInfo(
-            Id: attendeeId ?? Guid.NewGuid(),
-            AttendeeName: "Jane Donovan",
-            AttendeeEmail: "jane@example.com",
-            TicketTypeName: "GA",
-            Status: status,
-            MatchedUserId: matchedUserId,
-            Barcode: barcode,
-            CheckedInAt: checkedInAt);
+        _burn.GetActiveEventSettings().Returns(_activeEvent);
+        _issued.FindIssuedTicketAsync(barcode, Arg.Any<CancellationToken>()).Returns(new IssuedTicketInfo(
+            Guid.NewGuid(), _activeEvent.Id, barcode, "Jane Donovan", matchedUserId, matchedUserId, "GA", valid, InResaleQueue: false));
+    }
 
-        var order = new TicketOrderInfo(
-            Id: Guid.NewGuid(),
-            BuyerEmail: "jane@example.com",
-            TotalAmount: 100m,
-            PaymentStatus: TicketPaymentStatus.Paid,
-            VendorEventId: "evt",
-            PurchasedAt: _clock.GetCurrentInstant(),
-            MatchedUserId: matchedUserId,
-            IsCurrentEvent: true,
-            Attendees: new[] { attendee });
+    /// <summary>A paid Ticket Tailor ticket for the active event.</summary>
+    private void StubVendorTicket(Guid? attendeeId = null, Instant? checkedInAt = null)
+    {
+        _burn.GetActiveEventSettings().Returns(_activeEvent);
+        var attendee = new TicketAttendeeInfo(attendeeId ?? Guid.NewGuid(), "Jane Donovan", "jane@example.com", "GA",
+            TicketAttendeeStatus.Valid, GuestId, Barcode: Barcode, CheckedInAt: checkedInAt);
+        _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>
+        {
+            new(Guid.NewGuid(), "jane@example.com", 100m, TicketPaymentStatus.Paid, _activeEvent.Id,
+                _clock.GetCurrentInstant(), GuestId, IsCurrentEvent: true, [attendee]),
+        });
+    }
 
-        _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
-            .Returns(new List<TicketOrderInfo> { order });
+    [HumansFact]
+    public async Task TicketTailorTicket_IsNeitherAdmittedNorFound()
+    {
+        StubVendorTicket();
+
+        (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.Invalid);
+        (await RecordAsync(idConfirmed: true)).Verdict.Should().Be(GateVerdict.RejectedInvalid);
+        (await _svc.FindTicketsByNameAsync("donovan")).Should().BeEmpty();
     }
 
     private Task<GateDecisionResult> RecordAsync(bool idConfirmed, bool child = false, bool overrideEarly = false, string? pin = null) =>
         _svc.RecordDecisionAsync(
-            new GateDecisionInput(Barcode, idConfirmed, child, LaneId: "L1", ClientScanAt: null, Note: null,
+            new GateDecisionInput(Barcode, idConfirmed, child, LaneId: "L1", ClientScanAt: null,
                 OverrideEarly: overrideEarly, SupervisorPin: pin));
 
     [HumansTheory]
@@ -169,7 +167,7 @@ public class GateServiceTests
         result.OverrideFailure.Should().Be((GateOverrideFailure)failure);
         result.Verdict.Should().Be(GateVerdict.Unresolved);
         _gateDb.GateScanEvents.AsNoTracking().Should().BeEmpty();
-        await _tickets.DidNotReceive().GetTicketOrdersAsync(Arg.Any<CancellationToken>());
+        await _issued.DidNotReceive().FindIssuedTicketAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _users.DidNotReceive().RecordParticipationAsync(
             Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<ParticipationStatus>(), Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
     }
@@ -228,7 +226,7 @@ public class GateServiceTests
     [HumansFact]
     public async Task Override_CorrectPin_ClearsPreviousFailures()
     {
-        StubTicket(status: TicketAttendeeStatus.Void);
+        StubTicket(valid: false);
         for (var i = 0; i < 4; i++)
             await RecordAsync(false, overrideEarly: true, pin: "0000");
 
@@ -264,14 +262,6 @@ public class GateServiceTests
     }
 
     [HumansFact]
-    public async Task Evaluate_VendorCheckedInTimestamp_IsDuplicate()
-    {
-        StubTicket(checkedInAt: _clock.GetCurrentInstant());
-
-        (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.Duplicate);
-    }
-
-    [HumansFact]
     public async Task Evaluate_MatchesBarcodeCaseInsensitivelyAfterTrim()
     {
         StubTicket(barcode: Barcode);
@@ -283,15 +273,13 @@ public class GateServiceTests
     [HumansTheory]
     [Xunit.InlineData("barcode", 128, false)]
     [Xunit.InlineData("lane", 64, false)]
-    [Xunit.InlineData("note", 1000, false)]
     [Xunit.InlineData("barcode", 128, true)]
     [Xunit.InlineData("lane", 64, true)]
-    [Xunit.InlineData("note", 1000, true)]
     public async Task RecordDecision_OverlongInput_RefusesBeforeWriting(string field, int limit, bool supplementary)
     {
         var text = string.Concat(Enumerable.Repeat(supplementary ? "😀" : "X", limit + 1));
         var input = new GateDecisionInput(field is "barcode" ? text : Barcode, true, false,
-            field is "lane" ? text : "L1", null, field is "note" ? text : null);
+            field is "lane" ? text : "L1", null);
         StubTicket(barcode: input.Barcode);
 
         var result = await _svc.RecordDecisionAsync(input);
@@ -310,17 +298,15 @@ public class GateServiceTests
         var unit = supplementary ? "😀" : "X";
         var barcode = string.Concat(Enumerable.Repeat(unit, 128));
         var lane = string.Concat(Enumerable.Repeat(unit, 64));
-        var note = string.Concat(Enumerable.Repeat(unit, 1000));
         StubTicket(barcode: barcode);
 
         var result = await _svc.RecordDecisionAsync(new GateDecisionInput("  " + barcode + "  ", true, false,
-            lane, null, note));
+            lane, null));
 
         result.Verdict.Should().Be(GateVerdict.Admitted);
         var saved = await _gateDb.GateScanEvents.SingleAsync();
         saved.Barcode.Should().Be(barcode);
         saved.LaneId.Should().Be(lane);
-        saved.Note.Should().Be(note);
     }
 
     [HumansFact]
@@ -367,20 +353,10 @@ public class GateServiceTests
         _gateDb.GateScanEvents.AsNoTracking().Should().BeEmpty();
     }
 
-    private static readonly Guid StubEventId = Guid.NewGuid();
-
-    private void StubActiveEvent(int year = 2026) =>
-        _burn.GetActiveEventSettings().Returns(BurnFixtures.Burn(
-            id: StubEventId,
-            eventName: "Test",
-            year: year,
-            gateOpeningDate: new LocalDate(year, 3, 1)));
-
     [HumansFact]
     public async Task RecordDecision_Admit_MarksParticipationAttended()
     {
         StubTicket(matchedUserId: GuestId);
-        StubActiveEvent(year: 2026);
 
         var r = await RecordAsync(idConfirmed: true);
 
@@ -388,7 +364,7 @@ public class GateServiceTests
         // CancellationToken.None pinned: the admit is durable, so a kiosk disconnect
         // (aborted request token) must not skip the projection.
         await _users.Received(1).RecordParticipationAsync(
-            GuestId, StubEventId, ParticipationStatus.Attended,
+            GuestId, _activeEvent.Id, ParticipationStatus.Attended,
             _clock.GetCurrentInstant(), CancellationToken.None);
     }
 
@@ -398,7 +374,6 @@ public class GateServiceTests
         // The projection races the ticket sync on the same (UserId, Year) row; its
         // failure must never turn an already-recorded admit into an error response.
         StubTicket(matchedUserId: GuestId);
-        StubActiveEvent();
         _users.RecordParticipationAsync(
                 default, default, default, default)
             .ThrowsAsyncForAnyArgs(new InvalidOperationException("unique index collision"));
@@ -410,7 +385,6 @@ public class GateServiceTests
     public async Task RecordDecision_Reject_DoesNotTouchParticipation()
     {
         StubTicket(matchedUserId: GuestId);
-        StubActiveEvent();
 
         (await RecordAsync(idConfirmed: false)).Verdict.Should().Be(GateVerdict.RejectedNameMismatch);
 
@@ -423,19 +397,6 @@ public class GateServiceTests
     {
         // Barcode not matched to a Humans account: there is no user to mark Attended.
         StubTicket(matchedUserId: null);
-        StubActiveEvent();
-
-        (await RecordAsync(idConfirmed: true)).Verdict.Should().Be(GateVerdict.Admitted);
-
-        await _users.DidNotReceiveWithAnyArgs()
-            .RecordParticipationAsync(default, default, default, default);
-    }
-
-    [HumansFact]
-    public async Task RecordDecision_NoActiveEvent_StillAdmits()
-    {
-        // No active event → no year to record against; the admit itself must not fail.
-        StubTicket(matchedUserId: GuestId);
 
         (await RecordAsync(idConfirmed: true)).Verdict.Should().Be(GateVerdict.Admitted);
 
@@ -503,7 +464,7 @@ public class GateServiceTests
         // Holds a *later-day* Early Entry grant (tomorrow) — the distinguishing too-early sub-case.
         var tomorrow = _clock.GetCurrentInstant().InUtc().Date.PlusDays(1);
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, tomorrow, new[] { "Crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, tomorrow, ["Crew"], false));
 
         var r = await _svc.EvaluateAsync(Barcode);
 
@@ -554,7 +515,7 @@ public class GateServiceTests
         await _svc.SaveSettingsAsync(new GateSettingsDto(
             _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, new[] { "Build crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
         (await RecordAsync(idConfirmed: true))
             .Verdict.Should().Be(GateVerdict.AdmittedEarly);
@@ -603,7 +564,7 @@ public class GateServiceTests
         // A device clock claiming a post-cutoff scan cannot admit early: server time decides.
         var r = await _svc.RecordDecisionAsync(
             new GateDecisionInput(Barcode, IdConfirmed: true, ChildWithAdult: false, LaneId: "L1",
-                ClientScanAt: _clock.GetCurrentInstant().Plus(Duration.FromHours(12)), Note: null));
+                ClientScanAt: _clock.GetCurrentInstant().Plus(Duration.FromHours(12))));
 
         r.Verdict.Should().Be(GateVerdict.RejectedTooEarly);
     }
@@ -691,7 +652,7 @@ public class GateServiceTests
 
     private Task<GateDecisionResult> RecordIssuedAsync() =>
         _svc.RecordDecisionAsync(
-            new GateDecisionInput(IssuedBarcode.ToLowerInvariant(), IdConfirmed: true, ChildWithAdult: false, "L1", null, null));
+            new GateDecisionInput(IssuedBarcode.ToLowerInvariant(), IdConfirmed: true, ChildWithAdult: false, "L1", null));
 
     [HumansFact]
     public async Task IssuedTicket_ActiveEvent_AdmitsWithOneRecord()
@@ -723,7 +684,7 @@ public class GateServiceTests
             GuestId, Barcode: IssuedBarcode);
         _tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>
         {
-            new(Guid.NewGuid(), "ana@example.com", 225m, TicketPaymentStatus.Paid, _activeEvent.Id.ToString(),
+            new(Guid.NewGuid(), "ana@example.com", 225m, TicketPaymentStatus.Paid, _activeEvent.Id,
                 _clock.GetCurrentInstant(), GuestId, IsCurrentEvent: true, [attendee], IsCheckout: true),
         });
 
@@ -753,7 +714,7 @@ public class GateServiceTests
         await _svc.SaveSettingsAsync(new GateSettingsDto(_clock.GetCurrentInstant().Plus(Duration.FromDays(2))));
         StubIssued(holder: null, entryUser: GuestId, label: "Child · Wave 1");
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
-            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, new[] { "Build crew" }, false));
+            .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
         var eval = await _svc.EvaluateAsync(IssuedBarcode);
 
@@ -819,7 +780,7 @@ public class GateServiceTests
         row.UndoReason.Should().Be(GateService.UndoneAtGateReason);
         await _users.Received(1).UndoCheckInAsync(GuestId, _activeEvent.Id, CancellationToken.None);
         await _auditLog.Received(1).LogAsync(GateAuditActions.GateAdmitUndone, nameof(GateScanEvent), row.Id,
-            Arg.Any<string>(), AgentId, targetId: GuestId, targetType: Arg.Any<string?>());
+            Arg.Any<string>(), targetId: GuestId, targetType: Arg.Any<string?>());
         (await new GateAdmissionReads(new GateRepository(_gateDbFactory)).GetAdmittedAsync([IssuedBarcode]))
             .Should().BeEmpty();
 
@@ -877,11 +838,19 @@ public class GateServiceTests
     {
         var expected = (GateUndoOutcome)outcome;
         var attendeeId = Guid.NewGuid();
-        StubTicket(matchedUserId: GuestId, attendeeId: attendeeId);
-        StubActiveEvent();
-        (await RecordAsync(idConfirmed: true)).Verdict.Should().Be(GateVerdict.Admitted);
-        if (vendorCheckedIn)
-            StubTicket(matchedUserId: GuestId, attendeeId: attendeeId, checkedInAt: _clock.GetCurrentInstant());
+        StubVendorTicket(attendeeId, checkedInAt: vendorCheckedIn ? _clock.GetCurrentInstant() : null);
+        _gateDb.GateScanEvents.Add(new GateScanEvent
+        {
+            Id = Guid.NewGuid(),
+            Barcode = Barcode,
+            AdmitDedupeKey = Barcode,
+            TicketAttendeeId = attendeeId,
+            Verdict = GateVerdict.Admitted,
+            GuestUserId = GuestId,
+            ScannedByUserId = AgentId,
+            OccurredAt = _clock.GetCurrentInstant(),
+        });
+        await _gateDb.SaveChangesAsync();
 
         var result = await _svc.UndoAdmitAtGateAsync(Barcode, SupervisorPin);
 
@@ -903,18 +872,17 @@ public class GateServiceTests
 
     // Find a ticket by name (G3).
 
-    private IssuedTicketInfo IssuedFor(string name, Guid? holder = null, Guid? entryUser = null, bool valid = true, string? barcode = null) =>
-        new(Guid.NewGuid(), _activeEvent.Id, barcode ?? "H" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), name,
+    private IssuedTicketInfo IssuedFor(string name, Guid? holder = null, Guid? entryUser = null, bool valid = true) =>
+        new(Guid.NewGuid(), _activeEvent.Id, "H" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), name,
             holder, entryUser ?? holder, "Wave 1", valid, InResaleQueue: false);
 
     private void StubPeople(string query, params Guid[] ids) =>
         _people.SearchUsersAsync(query, PersonSearchFields.Name | PersonSearchFields.LegalName, Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(ids.Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1)).ToList());
+            .Returns([.. ids.Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1))]);
 
     [HumansFact]
     public async Task Find_TicketName_MatchesAccentCaseBlind()
     {
-        StubTicket();
         _burn.GetActiveEventSettings().Returns(_activeEvent);
         _issued.GetIssuedTicketsForEventAsync(_activeEvent.Id, Arg.Any<CancellationToken>())
             .Returns([IssuedFor("José Núñez"), IssuedFor("Jose Void", valid: false)]);
@@ -923,7 +891,6 @@ public class GateServiceTests
         var matches = await _svc.FindTicketsByNameAsync(" jose ");
 
         matches.Select(m => m.Name).Should().BeEquivalentTo(["José Núñez"]);
-        (await _svc.FindTicketsByNameAsync("donovan")).Should().ContainSingle(m => m.Barcode == Barcode);
         (await _svc.FindTicketsByNameAsync("j")).Should().BeEmpty();
     }
 
@@ -931,7 +898,6 @@ public class GateServiceTests
     public async Task Find_BurnerOrLegalName_MatchesTicketHolder()
     {
         var entryUser = Guid.NewGuid();
-        StubTicket(matchedUserId: GuestId);
         _burn.GetActiveEventSettings().Returns(_activeEvent);
         _issued.GetIssuedTicketsForEventAsync(_activeEvent.Id, Arg.Any<CancellationToken>())
             .Returns([IssuedFor("Ana Ruiz", holder: GuestId), IssuedFor("Kid Ruiz", entryUser: entryUser), IssuedFor("Someone Else")]);
@@ -939,19 +905,18 @@ public class GateServiceTests
 
         var matches = await _svc.FindTicketsByNameAsync("Sparkle");
 
-        matches.Select(m => m.Name).Should().BeEquivalentTo(["Jane Donovan", "Ana Ruiz", "Kid Ruiz"]);
+        matches.Select(m => m.Name).Should().BeEquivalentTo(["Ana Ruiz", "Kid Ruiz"]);
     }
 
     [HumansFact]
     public async Task Find_SearchesEveryMatchingHuman_NotOnlyTheTopFew()
     {
         var crowd = Enumerable.Range(0, 60).Select(_ => Guid.NewGuid()).Append(GuestId).ToList();
-        StubTicket();
         _burn.GetActiveEventSettings().Returns(_activeEvent);
         _issued.GetIssuedTicketsForEventAsync(_activeEvent.Id, Arg.Any<CancellationToken>())
             .Returns([IssuedFor("Luna Vidal", holder: GuestId)]);
         _people.SearchUsersAsync("Moon", PersonSearchFields.Name | PersonSearchFields.LegalName, Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(ci => crowd.Take(ci.ArgAt<int>(2)).Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1)).ToList());
+            .Returns(ci => [.. crowd.Take(ci.ArgAt<int>(2)).Select(id => new HumanSearchResult(id, "x", null, null, null, null, 1))]);
 
         (await _svc.FindTicketsByNameAsync("Moon")).Should().ContainSingle(m => m.Name == "Luna Vidal");
     }
@@ -1005,7 +970,7 @@ public class GateServiceTests
 
         await RecordIssuedAsync();
         await RecordIssuedAsync();
-        await _svc.RecordDecisionAsync(new GateDecisionInput("UNKNOWN-1", true, false, "L1", null, null));
+        await _svc.RecordDecisionAsync(new GateDecisionInput("UNKNOWN-1", true, false, "L1", null));
 
         var report = await _svc.GetArrivalsReportAsync();
 

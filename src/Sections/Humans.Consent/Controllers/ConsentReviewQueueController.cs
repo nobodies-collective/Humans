@@ -16,6 +16,7 @@ namespace Humans.Consent.Controllers;
 internal sealed class ConsentReviewQueueController(
     IUserService userService,
     IConsentReviewQueueService reviewQueue,
+    NameCheckService nameCheck,
     IOnboardingIntake onboarding,
     IStringLocalizer<ConsentResource> localizer,
     IStringLocalizer<SharedResource> sharedLocalizer) : HumansControllerBase(userService)
@@ -30,11 +31,27 @@ internal sealed class ConsentReviewQueueController(
 
         var viewModel = new ConsentReviewQueueIndexViewModel
         {
-            PendingReviews = data.Pending.Select(u => MapToItem(u, data)).ToList(),
-            FlaggedReviews = data.Flagged.Select(u => MapToItem(u, data)).ToList()
+            PendingReviews = [.. data.Pending.Select(u => MapToItem(u, data))],
+            FlaggedReviews = [.. data.Flagged.Select(u => MapToItem(u, data))],
         };
 
         return View(viewModel);
+    }
+
+    [HttpGet("Names")]
+    public async Task<IActionResult> Names() => View(new NameCheckViewModel(
+        await reviewQueue.GetNameCheckAsync(), await nameCheck.HasStartedAsync()));
+
+    [HttpPost("Names/FirstRun")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    public async Task<IActionResult> StartFirstRun()
+    {
+        if (await nameCheck.StartFirstRunAsync())
+            SetSuccess("Started the name check. Its marks show here when it finishes.");
+        else
+            SetInfo("The first name check has already run.");
+        return RedirectToAction(nameof(Names));
     }
 
     [HttpGet("{userId:guid}")]
@@ -61,11 +78,12 @@ internal sealed class ConsentReviewQueueController(
             UserId = userId,
             FirstName = profile.FirstName,
             LastName = profile.LastName,
+            NameMark = profile.NameMark,
             ConsentCheckStatus = profile.ConsentCheckStatus,
             ConsentCheckNotes = profile.ConsentCheckNotes,
             ProfileCreatedAt = profile.CreatedAt,
             ConsentCount = consentCount,
-            RequiredConsentCount = requiredConsentCount
+            RequiredConsentCount = requiredConsentCount,
         };
 
         return View(viewModel);
@@ -84,7 +102,7 @@ internal sealed class ConsentReviewQueueController(
             {
                 "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
                 "ReviewTextTooLong" => ReviewTextTooLongMessage,
-                _ => sharedLocalizer["Common_Error"].Value
+                _ => sharedLocalizer["Common_Error"].Value,
             });
             return RedirectToAction(nameof(Index));
         }
@@ -162,7 +180,7 @@ internal sealed class ConsentReviewQueueController(
         {
             "AlreadyRejected" => localizer["Consent_Queue_AlreadyRejected"].Value,
             "ReviewTextTooLong" => ReviewTextTooLongMessage,
-            _ => sharedLocalizer["Common_Error"].Value
+            _ => sharedLocalizer["Common_Error"].Value,
         });
     }
 
@@ -173,10 +191,11 @@ internal sealed class ConsentReviewQueueController(
         {
             UserId = info.Id,
             LegalName = info.FullName,
+            NameMark = data.NameMarks.GetValueOrDefault(info.Id),
             Email = info.Email ?? string.Empty,
             ProfileCreatedAt = info.Profile!.CreatedAt,
             ConsentCount = progress?.SignedCount ?? 0,
-            RequiredConsentCount = progress?.RequiredCount ?? 0
+            RequiredConsentCount = progress?.RequiredCount ?? 0,
         };
     }
 }

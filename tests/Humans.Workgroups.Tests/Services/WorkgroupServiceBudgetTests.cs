@@ -146,7 +146,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
         reloaded.HoldedAccountId.Should().Be("acc-62900150");
         reloaded.LogEntries.Should().ContainSingle(e => e.Kind == WorkgroupLogKind.BudgetSet);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupBudgetSet, Arg.Any<string>(), workgroup.Id,
-            Arg.Is<string>(d => d.Contains("1500") && d.Contains("62900150")), secretary,
+            Arg.Is<string>(d => d.Contains("1500") && d.Contains("62900150")),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -243,7 +243,7 @@ public sealed class WorkgroupServiceBudgetTests : WorkgroupsTestHarness
             new(59999999, "Below expenses", null, false, 0m),
             expense,
             new(62900008, "Archived expense", null, true, 0m),
-            new(70000000, "Income", null, false, 0m)
+            new(70000000, "Income", null, false, 0m),
         ]));
 
         (await NewService().ListExpenseAccountsAsync()).Should().Equal(expense);

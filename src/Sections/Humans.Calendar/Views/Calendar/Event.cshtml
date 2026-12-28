@@ -36,7 +36,7 @@
         @if (Model.Event.EndDateExclusive is { } endDate)
         {
             <dt class="col-sm-3">@Localizer["Calendar_End"]</dt>
-            <dd class="col-sm-9">@endDate.PlusDays(-1).ToDate()</dd>
+            <dd class="col-sm-9">@CalendarService.AllDayInclusiveEndDate(endDate).ToDate()</dd>
         }
         @if (endLocal is { } el)
         {

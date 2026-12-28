@@ -11,8 +11,8 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
 {
     private const int LastErrorMaxLength = 4000;
 
-    public async Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken ct = default) =>
-        await InsertAsync(outboxEvent, ct);
+    public Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken ct = default) =>
+        InsertAsync(outboxEvent, ct);
 
     public async Task AddRangeAsync(
         IReadOnlyCollection<GoogleSyncOutboxEvent> outboxEvents,
@@ -26,8 +26,8 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<int> CountPendingAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
+    public Task<int> CountPendingAsync(CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.GoogleSyncOutboxEvents
             .AsNoTracking()
             .CountAsync(e => e.ProcessedAt == null, ct), ct);
 
@@ -49,6 +49,22 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
             .OrderBy(e => e.OccurredAt) // arch:db-sort-ok outbox FIFO processing batch (Take)
             .Take(batchSize)
             .ToListAsync(ct), ct);
+
+    public async Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetByUserIdsAsync(
+        IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
+            .AsNoTracking()
+            .Where(e => userIds.Contains(e.UserId))
+            .OrderByDescending(e => e.OccurredAt) // arch:db-sort-ok chronological stream
+            .ToListAsync(ct), ct);
+
+    public async Task DeleteForUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.GoogleSyncOutboxEvents.RemoveRange(
+            await ctx.GoogleSyncOutboxEvents.Where(e => e.UserId == userId).ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
 
     public async Task<OutboxRequeue> RequeueAsync(Guid id, CancellationToken ct = default)
     {

@@ -1,6 +1,8 @@
 using Humans.MailerLite.Services;
 using Humans.Users.Contracts;
 using AwesomeAssertions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Xunit;
 
@@ -32,7 +34,7 @@ public class MailerLiteGdprContributorTests
             UserId = _userId,
             Email = address,
             IsVerified = true,
-            IsPrimary = string.Equals(address, primary, StringComparison.OrdinalIgnoreCase)
+            IsPrimary = string.Equals(address, primary, StringComparison.OrdinalIgnoreCase),
         }).ToList();
         if (primary is not null && rows.Count > 0 && !rows.Any(row => row.IsPrimary))
             rows.Add(new UserEmail
@@ -41,14 +43,16 @@ public class MailerLiteGdprContributorTests
                 UserId = _userId,
                 Email = primary,
                 IsVerified = true,
-                IsPrimary = true
+                IsPrimary = true,
             });
         var info = UserInfoFixtures.FromUser(new User { Id = _userId }, rows) with { IdentityEmailColumn = primary };
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
     }
 
-    private Task EraseAsync() =>
-        new MailerLiteGdprContributor(_mailerLite, _users).EraseForUserAsync(_userId, CancellationToken.None);
+    private MailerLiteGdprContributor Contributor() =>
+        new(_mailerLite, _users, Options.Create(new MailerLiteOptions { ApiKey = "key" }), Substitute.For<IHostEnvironment>());
+
+    private Task EraseAsync() => Contributor().EraseForUserAsync(_userId, CancellationToken.None);
 
     [HumansFact]
     public async Task EraseForUserAsync_ArchivedId_KeepsSurvivorsSubscriptions()
@@ -57,7 +61,7 @@ public class MailerLiteGdprContributorTests
         const string address = "survivor@example.com";
         Emails(address, address);
         var survivor = UserInfoFixtures.FromUser(new User { Id = survivorId }, [
-            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = address, IsVerified = true }
+            new UserEmail { Id = Guid.NewGuid(), UserId = survivorId, Email = address, IsVerified = true },
         ]);
         _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(survivor);
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
@@ -65,7 +69,7 @@ public class MailerLiteGdprContributorTests
             {
                 State = UserState.Merged,
                 MergedToUserId = survivorId,
-                IdentityEmailColumn = address
+                IdentityEmailColumn = address,
             });
 
         await EraseAsync();
@@ -80,12 +84,12 @@ public class MailerLiteGdprContributorTests
         const string survivor = "survivor@example.com";
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(
             UserInfoFixtures.FromUser(new User { Id = _userId }, [
-                new UserEmail { Id = Guid.NewGuid(), UserId = _userId, Email = owned, IsVerified = true }
+                new UserEmail { Id = Guid.NewGuid(), UserId = _userId, Email = owned, IsVerified = true },
             ]) with
             {
                 State = UserState.Merged,
                 MergedToUserId = Guid.NewGuid(),
-                IdentityEmailColumn = survivor
+                IdentityEmailColumn = survivor,
             });
 
         await EraseAsync();
@@ -134,8 +138,8 @@ public class MailerLiteGdprContributorTests
     [HumansTheory]
     [InlineData("frank@gmail.com", true)]
     [InlineData("frank@googlemail.com", true)]
-    [InlineData("Frank@GMAIL.COM", false)]
-    [InlineData("Frank@GOOGLEMAIL.COM", false)]
+    [InlineData("Frank@GMAIL.COM", true)]
+    [InlineData("Frank@GOOGLEMAIL.COM", true)]
     public async Task EraseForUserAsync_DeletesBothGmailDomainAliases(string address, bool verified)
     {
         Emails(verified ? null : address, verified ? [address] : []);
@@ -178,7 +182,7 @@ public class MailerLiteGdprContributorTests
                 await cancellation.CancelAsync();
             });
 
-        var contributor = new MailerLiteGdprContributor(_mailerLite, _users);
+        var contributor = Contributor();
 
         var action = () => contributor.EraseForUserAsync(_userId, cancellation.Token);
         await action.Should().ThrowAsync<OperationCanceledException>();

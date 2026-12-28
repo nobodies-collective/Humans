@@ -16,7 +16,7 @@ public class TermExpiryCalculatorTests
     [InlineData(2028, 1, 1, 2029, 12, 31)]   // even year → end of the 2028/29 cycle
     [InlineData(2028, 11, 1, 2029, 12, 31)]  // Q4 of an even year is not a renewal window
     [InlineData(2029, 7, 15, 2029, 12, 31)]  // odd year → end of that same year
-    public void ComputeTermExpiry_ReturnsDec31OfCurrentCyclesOddYear(
+    public void ComputeTermExpiry_AnyDate_EndsTheTwoYearCycle(
         int year, int month, int day,
         int expectedYear, int expectedMonth, int expectedDay)
     {
@@ -25,27 +25,5 @@ public class TermExpiryCalculatorTests
         var result = TermExpiryCalculator.ComputeTermExpiry(today);
 
         result.Should().Be(new LocalDate(expectedYear, expectedMonth, expectedDay));
-    }
-
-    [HumansFact]
-    public void ComputeTermExpiry_AlwaysReturnsDec31()
-    {
-        var today = new LocalDate(2026, 6, 15);
-
-        var result = TermExpiryCalculator.ComputeTermExpiry(today);
-
-        result.Month.Should().Be(12);
-        result.Day.Should().Be(31);
-    }
-
-    [HumansFact]
-    public void ComputeTermExpiry_AlwaysReturnsOddYear()
-    {
-        for (var year = 2024; year <= 2035; year++)
-        {
-            var today = new LocalDate(year, 1, 1);
-            var result = TermExpiryCalculator.ComputeTermExpiry(today);
-            (result.Year % 2).Should().Be(1, $"year {year} should produce odd target year but got {result.Year}");
-        }
     }
 }

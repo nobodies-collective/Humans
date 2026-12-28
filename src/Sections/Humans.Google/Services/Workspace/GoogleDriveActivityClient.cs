@@ -35,17 +35,7 @@ internal sealed class GoogleDriveActivityClient(
             return _serviceAccountEmail;
         }
 
-        var json = await GoogleCredentialLoader.GetServiceAccountJsonAsync(_settings, ct);
-        if (json is not null)
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("client_email", out var emailElement))
-            {
-                _serviceAccountEmail = emailElement.GetString();
-            }
-        }
-
-        _serviceAccountEmail ??= "unknown@serviceaccount.iam.gserviceaccount.com";
+        _serviceAccountEmail = await GoogleCredentialLoader.GetServiceAccountEmailAsync(_settings, ct);
         return _serviceAccountEmail;
     }
 

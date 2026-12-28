@@ -1,3 +1,4 @@
+import * as maplibregl from '/lib/maplibre-gl/maplibre-gl.mjs';
 import { appState } from './state.js';
 import { CONFIG } from './config.js';
 import { buildCampPolygonFeatures, invalidateParsedFeature } from './geometry.js';

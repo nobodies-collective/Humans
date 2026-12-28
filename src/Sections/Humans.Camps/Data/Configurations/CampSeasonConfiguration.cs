@@ -10,7 +10,7 @@ internal sealed class CampSeasonConfiguration : IEntityTypeConfiguration<CampSea
 {
     private static readonly JsonSerializerOptions JsonEnumOptions = new()
     {
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
     };
 
     public void Configure(EntityTypeBuilder<CampSeason> builder)
@@ -48,10 +48,11 @@ internal sealed class CampSeasonConfiguration : IEntityTypeConfiguration<CampSea
 
         builder.Property(s => s.ReviewNotes).HasMaxLength(2000);
 
-        // One season per camp per event; a year can hold several events. Seasons not yet given an event id share
-        // the null key, which a unique index never treats as equal.
+        // The default the migration gave the column when it became required.
+        builder.Property(s => s.EventSettingsId).HasDefaultValue(Guid.Empty);
+
+        // One season per camp per event; a year can hold several events.
         builder.HasIndex(s => new { s.CampId, s.EventSettingsId }).IsUnique();
-        builder.HasIndex(s => new { s.CampId, s.Year });
         builder.HasIndex(s => s.Status);
     }
 }

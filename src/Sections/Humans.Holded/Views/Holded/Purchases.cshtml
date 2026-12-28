@@ -1,4 +1,4 @@
-@model HoldedPurchaseDocMirror
+@model HoldedPurchasesPage
 @{
     ViewData["Title"] = "Holded purchase documents";
 }
@@ -40,6 +40,21 @@ else
                 }
 
             </text>;
+            Func<HoldedPurchaseDocInfo, IHtmlContent> accountCell = @<text>
+                @if (item.BookedAccountId is null)
+                {
+                    <text>—</text>
+                }
+                else if (Model.AccountsById.GetValueOrDefault(item.BookedAccountId) is { } account)
+                {
+                    @account.Name
+                    <div><a asp-action="Account" asp-route-number="@account.Number">@account.Number</a></div>
+                }
+                else
+                {
+                    <span class="text-muted">not in the chart</span> <code>@item.BookedAccountId</code>
+                }
+            </text>;
             Func<HoldedPurchaseDocInfo, IHtmlContent> tagsCell = @<text>@string.Join(", ", item.Tags)</text>;
             var docsTable = TableModel.For(Model.Docs)
                 .Template("Date", dateCell, o => o.Css("text-nowrap"), sortBy: d => d.Date)
@@ -47,7 +62,8 @@ else
                 .Template("Contact", contactCell, sortBy: d => d.ContactName)
                 .Template("Total", totalCell, o => o.Css("text-nowrap").End(), sortBy: d => d.Total)
                 .Template("Approved", approvedCell, sortBy: d => d.IsApproved ? 1 : 0)
-                .Column("Booked account", r => r.BookedAccountId ?? "—", o => o.Css("small").Code())
+                .Template("Booked account", accountCell, o => o.Css("small"),
+                    sortBy: d => d.BookedAccountId is { } id ? Model.AccountsById.GetValueOrDefault(id)?.Number : null)
                 .Template("Tags", tagsCell, o => o.Css("small"))
                 .Column("Notes", r => r.Notes ?? "—", o => o.Css("small text-muted"))
                 .Css("align-middle")

@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NSubstitute;
 using Humans.Google.Services.Workspace;
-using Humans.Audit.Contracts;
 
 namespace Humans.Google.Tests;
 
@@ -56,7 +55,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         await AuditLog.Received(1).LogAsync(
             unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
     [HumansTheory]
@@ -73,7 +72,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             : $"https://drive.google.com/file/d/{googleId}/view";
         _googleClient.GetDriveItemAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(new DriveLookupResult(new DriveItem(googleId, "Resource", url,
-                type == GoogleResourceType.DriveFolder, "Resource"), null));
+                type == GoogleResourceType.DriveFolder, "Resource", IsOnSharedDrive: true), null));
         _googleClient.LookupGroupAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new GroupLookupResult(new ResolvedGroup(googleId, "crew@nobodies.team", "Crew", "https://groups.google.com/crew"), null));
 
@@ -87,7 +86,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         row.GoogleId.Should().Be(googleId);
         row.TeamId.Should().Be(teamId);
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, TeamGoogleResource.AuditSubjectType, row.Id,
-            Arg.Any<string>(), actorId, teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
     [HumansTheory]
@@ -150,7 +149,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync();
         Assert.True(row.RestrictInheritedAccess);
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), actorId, teamId, TeamAuditSubjectType);
+            Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]
@@ -165,8 +164,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var group = await _service.As(Caller, actorId).LinkGroupAsync(Guid.NewGuid(), string.Empty);
         Assert.False(drive.Success);
         Assert.False(group.Success);
-        await AuditLog.DidNotReceive().LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), actorId, Arg.Any<Guid?>(), Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -249,7 +247,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         var stored = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         stored.RestrictInheritedAccess.Should().BeTrue();
         await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
-            Arg.Any<string>(), Caller.UserId!.Value, teamId, TeamAuditSubjectType);
+            Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
     [HumansFact]
@@ -276,7 +274,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             GoogleId = "google-1",
             ResourceType = GoogleResourceType.DriveFolder,
             IsActive = true,
-            ProvisionedAt = Clock.GetCurrentInstant()
+            ProvisionedAt = Clock.GetCurrentInstant(),
         });
         GoogleDb.GoogleResources.Add(new TeamGoogleResource
         {
@@ -286,7 +284,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             GoogleId = "google-2",
             ResourceType = GoogleResourceType.Group,
             IsActive = true,
-            ProvisionedAt = Clock.GetCurrentInstant()
+            ProvisionedAt = Clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -306,14 +304,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         await _service.DeactivateResourcesForTeamAsync(teamId);
 
-        await AuditLog.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(),
-            Arg.Any<string>(),
-            Arg.Any<Guid>(),
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+        AuditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     private Guid SeedResource(Guid teamId, string name, GoogleResourceType type, bool isActive = true, string? googleId = null)
@@ -328,7 +319,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             Url = $"https://example.com/{name}",
             ResourceType = type,
             IsActive = isActive,
-            ProvisionedAt = Clock.GetCurrentInstant()
+            ProvisionedAt = Clock.GetCurrentInstant(),
         });
         return id;
     }
@@ -341,7 +332,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     {
         const string id = "abcdefghijklmno";
         _googleClient.GetDriveItemAsync(id, folder, Arg.Any<CancellationToken>())
-            .Returns(new DriveLookupResult(new DriveItem(id, "Board", url, folder, "Shared/Board"), null));
+            .Returns(new DriveLookupResult(new DriveItem(id, "Board", url, folder, "Shared/Board", IsOnSharedDrive: true), null));
 
         var result = await _service.LookUpDriveLinkAsync(url);
 
@@ -350,10 +341,25 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
     }
 
     [HumansFact]
+    public async Task LinkDrive_MyDriveItem_IsRefused()
+    {
+        const string url = "https://drive.google.com/drive/folders/abcdefghijklmno";
+        _googleClient.GetDriveItemAsync("abcdefghijklmno", true, Arg.Any<CancellationToken>())
+            .Returns(new DriveLookupResult(new DriveItem("abcdefghijklmno", "Board", url, true, "Board", IsOnSharedDrive: false), null));
+
+        var linked = await _service.As(Caller, Guid.NewGuid()).LinkDriveResourceAsync(Guid.NewGuid(), url);
+
+        linked.Success.Should().BeFalse();
+        linked.ErrorMessage.Should().Contain("not on a Shared Drive");
+        (await GoogleDb.GoogleResources.AsNoTracking().AnyAsync()).Should().BeFalse();
+        (await _service.LookUpDriveLinkAsync(url)).ErrorMessage.Should().Contain("not on a Shared Drive");
+    }
+
+    [HumansFact]
     public async Task LookUpDriveLink_Folder_StoresNothing()
     {
         _googleClient.GetDriveItemAsync("abc", true, Arg.Any<CancellationToken>())
-            .Returns(new DriveLookupResult(new DriveItem("abc", "Board", "https://drive/abc", true, "Shared/Board"), null));
+            .Returns(new DriveLookupResult(new DriveItem("abc", "Board", "https://drive/abc", true, "Shared/Board", IsOnSharedDrive: true), null));
         _googleClient.GetDriveItemAsync("gone", false, Arg.Any<CancellationToken>())
             .Returns(new DriveLookupResult(null, new GoogleClientError(404, "not found")));
         _googleClient.GetServiceAccountEmailAsync(Arg.Any<CancellationToken>()).Returns("sa@example.com");

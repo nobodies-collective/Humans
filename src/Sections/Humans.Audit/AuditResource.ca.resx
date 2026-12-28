@@ -158,6 +158,7 @@
   <data name="Enum_AuditAction_StoreProductPriceChanged" xml:space="preserve"><value>Preu del producte de la botiga canviat</value></data>
   <data name="Enum_AuditAction_StoreProductDeactivated" xml:space="preserve"><value>Producte de botiga desactivat</value></data>
   <data name="Enum_AuditAction_StoreInvoiceIssued" xml:space="preserve"><value>S'ha emès la factura de la botiga</value></data>
+  <data name="Enum_AuditAction_StoreInvoiceSent" xml:space="preserve"><value>S'ha enviat la factura de la botiga</value></data>
   <data name="Enum_AuditAction_StorePaymentRecorded" xml:space="preserve"><value>Pagament a la botiga registrat</value></data>
   <data name="Enum_AuditAction_StorePaymentSettled" xml:space="preserve"><value>Pagament a la botiga liquidat</value></data>
   <data name="Enum_AuditAction_StorePaymentFailed" xml:space="preserve"><value>El pagament a la botiga ha fallat</value></data>
@@ -247,6 +248,8 @@
   <data name="Enum_AuditAction_IssueCreated" xml:space="preserve"><value>Problema creat</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransfer" xml:space="preserve"><value>Pagament SEPA transferit</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransferBooked" xml:space="preserve"><value>Transferència de pagament SEPA comptabilitzada</value></data>
+  <data name="Enum_AuditAction_SepaBookingStarted" xml:space="preserve"><value>Comptabilització SEPA iniciada</value></data>
+  <data name="Enum_AuditAction_PleoRunStarted" xml:space="preserve"><value>Procés de Pleo iniciat</value></data>
   <data name="Enum_AuditAction_SepaBankLineSkipped" xml:space="preserve"><value>Línia bancària SEPA omesa</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementOpened" xml:space="preserve"><value>Període d’assignació urbanística obert</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementClosed" xml:space="preserve"><value>Període d’assignació urbanística tancat</value></data>
@@ -319,9 +322,10 @@
   <data name="Audit_System" xml:space="preserve"><value>Sistema</value></data>
   <data name="Audit_SystemJob" xml:space="preserve"><value>Sistema ({0})</value></data>
   <data name="Audit_InTeam" xml:space="preserve"><value>a</value></data>
-  <data name="Audit_Anomaly" xml:space="preserve"><value>Anomalia</value></data>
   <data name="Audit_Verb_TeamMemberAdded" xml:space="preserve"><value>ha afegit</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberAdded" xml:space="preserve"><value>ha afegit</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventCreated" xml:space="preserve"><value>ha creat l'esdeveniment</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventUpdated" xml:space="preserve"><value>ha actualitzat l'esdeveniment</value></data>
   <data name="Audit_Verb_TeamMemberRemoved" xml:space="preserve"><value>ha retirat</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberRemoved" xml:space="preserve"><value>ha retirat</value></data>
   <data name="Audit_Verb_TeamMemberRoleChanged" xml:space="preserve"><value>ha canviat el rol de</value></data>

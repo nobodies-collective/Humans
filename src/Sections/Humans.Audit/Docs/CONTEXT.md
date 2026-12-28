@@ -44,9 +44,3 @@ _Avoid_: entity
 **Target**:
 A second thing the action involved, when there is one. In "Peter added Ana to Build Team" the team is the subject and Ana is the target.
 _Avoid_: related entity
-
-## Not the audit log
-
-**Budget changes**:
-Budget's own record of field changes, kept apart from the audit log until it moves to the temporary side (decided 2026-11-26).
-_Avoid_: budget audit log

@@ -91,7 +91,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         recipient = account switch
         {
             RecipientAccount.Deleted => recipient with { State = UserState.Deleted },
-            _ => recipient with { State = UserState.Merged }
+            _ => recipient with { State = UserState.Merged },
         };
         _userService.GetUserInfosAsync(Arg.Is<IEnumerable<Guid>>(ids => ids.Contains(recipientId)))
             .Returns(new Dictionary<Guid, UserInfo> { [recipientId] = recipient });
@@ -158,7 +158,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         {
             [archivedId] = survivor,
             [survivorId] = survivor,
-            [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted }
+            [deletedId] = MakeUserInfoWithEmail(deletedId, "deleted@example.org", "Deleted") with { State = UserState.Deleted },
         });
 
         var preview = await CreateSut().GetTeamRotasRecipientPreviewAsync(teamId, TeamRotasAudienceFilter.Default);
@@ -184,7 +184,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         StubUsers(sender, recipient);
         var failure = new InvalidOperationException("Audit unavailable");
         _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>())
+            Arg.Any<string>())
             .Returns(Task.FromException(failure));
         var logger = Substitute.For<ILogger<RotaCoordinatorMessageService>>();
         var service = CreateSut(logger);
@@ -247,7 +247,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         });
 
         error.Should().BeSameAs(failure);
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, null!, Guid.Empty, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -258,8 +258,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         result.Succeeded.Should().BeFalse();
         result.Error.Should().Contain("required", "blank body must surface a clear error");
         await _emailService.DidNotReceiveWithAnyArgs().SendAsync(null!);
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, Guid.Empty, null!, Guid.Empty);
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -311,7 +310,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         AddSignups(rota, [
             MakeSignup(userA, shift1),
             MakeSignup(userA, shift2),
-            MakeSignup(userB, shift1)
+            MakeSignup(userB, shift1),
         ]);
 
         StubUsers(sender, userA, userB);
@@ -350,7 +349,7 @@ public sealed class RotaCoordinatorMessageServiceTests
         AddSignups(rota, [
             MakeSignup(userA, lateShift),  // userA: late + early (should sort)
             MakeSignup(userA, earlyShift),
-            MakeSignup(userB, midShift) // userB: only midShift
+            MakeSignup(userB, midShift), // userB: only midShift
         ]);
 
         StubUsers(sender, userA, userB);
@@ -430,10 +429,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             ShiftsAuditActions.CoordinatorRotaMessageSent,
             nameof(Rota),
             rota.Id,
-            Arg.Is<string>(d => d.StartsWith("Requested rota message", StringComparison.Ordinal) && d.Contains($"'{expectedSnippet}'", StringComparison.Ordinal) && d.Contains(rota.Name)),
-            sender,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Is<string>(d => d.StartsWith("Requested rota message", StringComparison.Ordinal) && d.Contains($"'{expectedSnippet}'", StringComparison.Ordinal) && d.Contains(rota.Name)));
     }
 
     [HumansFact]
@@ -449,7 +445,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         AddSignups(rota, [
             MakeSignup(withEmail, shift),
-            MakeSignup(noEmail, shift)
+            MakeSignup(noEmail, shift),
         ]);
 
         // sender + withEmail have addresses; noEmail's UserInfo has an empty email.
@@ -490,7 +486,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         AddSignups(rota, [
             MakeSignup(userA, shift),
-            MakeSignup(userB, shift)
+            MakeSignup(userB, shift),
         ]);
 
         StubUsers(sender, userA, userB);
@@ -516,10 +512,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             ShiftsAuditActions.CoordinatorRotaMessageSent,
             nameof(Rota),
             rota.Id,
-            Arg.Is<string>(d => d.Contains("1 failed") && d.Contains("schedule change")),
-            sender,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("1 failed") && d.Contains("schedule change")));
     }
 
     [HumansTheory]
@@ -537,7 +530,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         AddSignups(rota, [
             MakeSignup(userA, shift),
-            MakeSignup(userB, shift)
+            MakeSignup(userB, shift),
         ]);
 
         StubUsers(sender, userA, userB);
@@ -560,10 +553,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             ShiftsAuditActions.CoordinatorRotaMessageSent,
             nameof(Rota),
             rota.Id,
-            Arg.Is<string>(d => d.Contains("2 failed")),
-            sender,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("2 failed")));
     }
 
     [HumansFact]
@@ -794,10 +784,7 @@ public sealed class RotaCoordinatorMessageServiceTests
             ShiftsAuditActions.CoordinatorTeamRotasMessageSent,
             nameof(Team),
             teamId,
-            Arg.Is<string>(d => d.StartsWith("Requested team-wide rota message", StringComparison.Ordinal) && d.Contains($"'{expectedSnippet}'", StringComparison.Ordinal) && d.Contains("Test Team")),
-            sender,
-            Arg.Any<Guid?>(),
-            Arg.Any<string?>());
+            Arg.Is<string>(d => d.StartsWith("Requested team-wide rota message", StringComparison.Ordinal) && d.Contains($"'{expectedSnippet}'", StringComparison.Ordinal) && d.Contains("Test Team")));
     }
 
     [HumansTheory]
@@ -834,8 +821,7 @@ public sealed class RotaCoordinatorMessageServiceTests
 
         await _auditLog.Received(1).LogAsync(
             ShiftsAuditActions.CoordinatorTeamRotasMessageSent, "Team", teamId,
-            Arg.Is<string>(description => description.Contains("1 failed")), sender,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(description => description.Contains("1 failed")));
     }
 
     [HumansFact]
@@ -1179,6 +1165,6 @@ public sealed class RotaCoordinatorMessageServiceTests
         .. message.HtmlBody
             .Split("<li>")
             .Skip(1)
-            .Select(part => part[..part.IndexOf("</li>", StringComparison.Ordinal)])
+            .Select(part => part[..part.IndexOf("</li>", StringComparison.Ordinal)]),
     ];
 }

@@ -40,7 +40,7 @@ internal static class ShiftUserSummaryProjection
             WindowEnd: shift.IsAllDay
                 ? Shift.AllDayWindowEnd
                 : shift.StartTime.PlusTicks(shift.Duration.BclCompatibleTicks),
-            DurationHours: shift.IsAllDay ? Shift.AllDayWindowHours : shift.DurationHours,
+            DurationHours: shift.WorkingHours,
             ShiftDescription: shift.Description,
             AbsoluteStart: shift.GetAbsoluteStart(settings),
             AbsoluteEnd: shift.GetAbsoluteEnd(settings));

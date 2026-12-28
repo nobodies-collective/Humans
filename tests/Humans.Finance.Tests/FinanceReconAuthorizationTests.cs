@@ -32,6 +32,7 @@ public class FinanceReconAuthorizationTests
 
     [HumansTheory]
     [InlineData(nameof(FinanceController.SupplierRecon))]
+    [InlineData(nameof(FinanceController.ToDo))]
     [InlineData(nameof(FinanceController.TaxForms))]
     [InlineData(nameof(FinanceController.StripeRecon))]
     [InlineData(nameof(FinanceController.Statements))]
@@ -43,6 +44,29 @@ public class FinanceReconAuthorizationTests
         method.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
         method.GetCustomAttribute<AuthorizeAttribute>().Should().BeNull("the class's FinancePolicies.Read applies");
         typeof(FinanceController).GetCustomAttribute<AuthorizeAttribute>(inherit: false)!.Policy.Should().Be(FinancePolicies.Read);
+    }
+
+    [HumansTheory]
+    [InlineData(nameof(FinanceController.AddToDoItem))]
+    [InlineData(nameof(FinanceController.MarkToDoItemDone))]
+    public void ToDoWrites_PostOnly_UnderFinanceManage(string action)
+    {
+        var method = typeof(FinanceController).GetMethod(action)!;
+
+        method.GetCustomAttribute<HttpPostAttribute>().Should().NotBeNull();
+        method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>().Should().NotBeNull();
+        method.GetCustomAttribute<AllowAnonymousAttribute>().Should().BeNull();
+        method.GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(FinancePolicies.Manage);
+    }
+
+    [HumansTheory]
+    [InlineData(RoleNames.Board, false)]
+    [InlineData(FinanceRoles.FinanceAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData("SomeNonAdminRole", false)]
+    public async Task FinanceManage_Roles_BoardOnlyReads(string role, bool allowed)
+    {
+        (await Authorization.AuthorizeAsync(User(role), FinancePolicies.Manage)).Succeeded.Should().Be(allowed);
     }
 
     [HumansTheory]

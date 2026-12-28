@@ -10,8 +10,8 @@ namespace Humans.Governance.Data;
 internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContext> factory)
     : SectionRepository<GovernanceDbContext>(factory), IApplicationRepository, IMembershipTierRepository
 {
-    public async Task<MemberApplication?> GetByIdAsync(Guid applicationId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Applications
+    public Task<MemberApplication?> GetByIdAsync(Guid applicationId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.Applications
             .Include(a => a.BoardVotes)
             .FirstOrDefaultAsync(a => a.Id == applicationId, ct), ct);
 
@@ -69,21 +69,12 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         return (items, totalCount);
     }
 
-    public async Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
-        await InsertAsync(application, ct);
-
-    public async Task UpdateAsync(MemberApplication application, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        ctx.Applications.Attach(application).State = EntityState.Modified;
-        await ctx.SaveChangesAsync(ct);
-    }
+    public Task AddAsync(MemberApplication application, CancellationToken ct = default) =>
+        InsertAsync(application, ct);
 
     public async Task FinalizeAsync(MemberApplication application, CancellationToken ct = default, MembershipTierRecord? tierGrant = null)
     {
         await using var ctx = await CreateDbContextAsync(ct);
-        // Existing history and votes stay unchanged; new history rows have no key
-        // yet, so Attach marks them Added alongside the modified application root.
         ctx.Applications.Attach(application).State = EntityState.Modified;
 
         // Load then RemoveRange so the deletes commit in the same SaveChangesAsync as the
@@ -118,7 +109,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
-        string? note,
         Instant now,
         CancellationToken ct = default)
     {
@@ -131,7 +121,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         if (existing is not null)
         {
             existing.Vote = vote;
-            existing.Note = note;
             existing.UpdatedAt = now;
         }
         else
@@ -142,8 +131,7 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                 ApplicationId = applicationId,
                 BoardMemberUserId = boardMemberUserId,
                 Vote = vote,
-                Note = note,
-                VotedAt = now
+                VotedAt = now,
             });
         }
 
@@ -157,12 +145,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                  !a.BoardVotes.Any(v => v.BoardMemberUserId == boardMemberUserId),
             ct), ct);
 
-    public async Task<IReadOnlyList<MemberApplication>> GetNonWithdrawnAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Applications
-            .AsNoTracking()
-            .Where(a => a.Status != ApplicationStatus.Withdrawn)
-            .ToListAsync(ct), ct);
-
     public async Task<IReadOnlyList<MemberApplication>> GetExpiringApplicationsNeedingReminderAsync(
         LocalDate today, LocalDate reminderThreshold, CancellationToken ct = default)
     {
@@ -173,14 +155,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
 
         // Select the current approval before filtering: an older term must not
         // reappear after a renewal or after the latest reminder was sent.
-        return approved
+        return [.. approved
             .GroupBy(a => new { a.UserId, a.MembershipTier })
             .Select(g => g.MaxBy(a => a.SubmittedAt)!)
             .Where(a => a.TermExpiresAt != null
                 && a.TermExpiresAt <= reminderThreshold
                 && a.TermExpiresAt >= today
-                && a.RenewalReminderSentAt == null)
-            .ToList();
+                && a.RenewalReminderSentAt == null)];
     }
 
     public async Task<IReadOnlySet<(Guid UserId, MembershipTier Tier)>> GetPendingApplicationUserTiersAsync(
@@ -242,6 +223,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             .Where(a => a.Status == ApplicationStatus.Approved
                 && (a.TermExpiresAt == null || a.TermExpiresAt >= today));
 
+    public async Task<IReadOnlyList<BoardVote>> GetBoardVotesCastAsync(
+        IReadOnlyCollection<Guid> boardMemberUserIds, CancellationToken ct = default) =>
+        await WithContextAsync(async ctx => await ctx.BoardVotes
+            .AsNoTracking()
+            .Where(v => boardMemberUserIds.Contains(v.BoardMemberUserId))
+            .ToListAsync(ct), ct);
+
     public async Task<int> ScrubFreeTextForUserAsync(
         Guid userId, Instant updatedAt, CancellationToken ct = default)
     {
@@ -272,9 +260,10 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
             application.UpdatedAt = updatedAt;
         }
 
-        // Notes the user wrote as a voting Board member are their words too.
+        // Notes the user wrote as a voting Board member are their words too, and notes on their own applications are
+        // about them.
         var votes = await ctx.BoardVotes
-            .Where(v => v.BoardMemberUserId == userId)
+            .Where(v => v.BoardMemberUserId == userId || v.Application.UserId == userId)
             .ToListAsync(ct);
         foreach (var vote in votes)
         {
@@ -304,13 +293,13 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
         await ctx.SaveChangesAsync(ct);
     }
 
-    private async Task<T> WithContextAsync<T>(
+    private Task<T> WithContextAsync<T>(
         Func<GovernanceDbContext, Task<T>> action,
         CancellationToken ct) =>
-        await RunAsync(ctx => action(ctx), ct);
+        RunAsync(ctx => action(ctx), ct);
 
-    public async Task<MembershipTierRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
+    public Task<MembershipTierRecord?> GetAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().SingleOrDefaultAsync(x => x.UserId == userId, ct), ct);
 
     public async Task<IReadOnlyList<MembershipTierRecord>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.MembershipTiers.AsNoTracking().ToListAsync(ct), ct);

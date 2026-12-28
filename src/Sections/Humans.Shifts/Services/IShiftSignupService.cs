@@ -7,10 +7,9 @@ using Humans.Base.Interfaces;
 namespace Humans.Shifts.Services;
 
 /// <summary>
-/// The signup state machine. Members other sections call live on <see cref="IShiftSignups"/> and
-/// <see cref="IShiftSignupSeeding"/>, which this inherits.
+/// The signup state machine. Members other sections call live on <see cref="IShiftSignups"/>, which this inherits.
 /// </summary>
-internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationService
+internal interface IShiftSignupService : IShiftSignups, IApplicationService
 {
     /// <summary>The caller approves the shift's team; assignment is recorded as theirs.</summary>
     Task<SignupResult> VoluntellAsync(Guid userId, Guid shiftId);
@@ -18,7 +17,10 @@ internal interface IShiftSignupService : IShiftSignupSeeding, IApplicationServic
     /// <summary>No-show entries with review timestamps, without display ordering.</summary>
     Task<IReadOnlyList<NoShowHistoryEntry>> GetNoShowHistoryAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>One atomic save; returns each cancelled signup so the caller can audit them one by one.</summary>
+    /// <summary>
+    /// Keeps confirmed signups whose shift has ended: they record who covered it. One atomic save; returns each
+    /// cancelled signup so the caller can audit them one by one.
+    /// </summary>
     Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
         Guid userId, string reason, CancellationToken ct = default);
 
@@ -91,7 +93,7 @@ internal sealed record ShiftSignupTeamProbe(
 internal enum ShiftSignupTeamProbeScope
 {
     Signup,
-    SignupBlock
+    SignupBlock,
 }
 
 

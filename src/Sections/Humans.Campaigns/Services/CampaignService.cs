@@ -47,13 +47,13 @@ internal sealed class CampaignService(
             Id = Guid.NewGuid(),
             Status = CampaignStatus.Draft,
             CreatedAt = clock.GetCurrentInstant(),
-            CreatedByUserId = createdByUserId
+            CreatedByUserId = createdByUserId,
         };
         ApplyCampaignFields(campaign, title, description, emailSubject, emailBodyTemplate, replyToAddress);
 
         await repository.AddCampaignAsync(campaign, ct);
         await audit.LogAsync(CampaignsAuditActions.CampaignCreated, "Campaign", campaign.Id,
-            "Created campaign.", createdByUserId);
+            "Created campaign.");
 
         logger.LogInformation("Campaign {CampaignId} created: {Title}", campaign.Id, title);
         return new CampaignCreateResult(true, campaign);
@@ -96,7 +96,7 @@ internal sealed class CampaignService(
         string? replyToAddress,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         var errorKey = ValidateCampaignInput(title, description, emailSubject, emailBodyTemplate, replyToAddress);
         if (errorKey is not null)
             return new CampaignUpdateResult(false, errorKey);
@@ -110,7 +110,7 @@ internal sealed class CampaignService(
         await repository.UpdateCampaignAsync(campaign, ct);
 
         await audit.LogAsync(CampaignsAuditActions.CampaignUpdated, "Campaign", id,
-            "Updated campaign configuration.", actorUserId);
+            "Updated campaign configuration.");
 
         logger.LogInformation("Campaign {CampaignId} updated", id);
         return new CampaignUpdateResult(true);
@@ -118,7 +118,7 @@ internal sealed class CampaignService(
 
     public async Task<CampaignUpdateResult> ActivateAsync(Guid campaignId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         var campaign = await repository.FindForMutationWithCodesAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignUpdateResult(false, "NotFound");
@@ -138,7 +138,7 @@ internal sealed class CampaignService(
         await repository.UpdateCampaignAsync(campaign, ct);
 
         await audit.LogAsync(CampaignsAuditActions.CampaignActivated, "Campaign", campaignId,
-            "Activated campaign.", actorUserId);
+            "Activated campaign.");
 
         logger.LogInformation("Campaign {CampaignId} activated", campaignId);
         return new CampaignUpdateResult(true);
@@ -146,7 +146,7 @@ internal sealed class CampaignService(
 
     public async Task<CampaignUpdateResult> CompleteAsync(Guid campaignId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         var campaign = await repository.FindForMutationAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignUpdateResult(false, "NotFound");
@@ -158,17 +158,10 @@ internal sealed class CampaignService(
         await repository.UpdateCampaignAsync(campaign, ct);
 
         await audit.LogAsync(CampaignsAuditActions.CampaignCompleted, "Campaign", campaignId,
-            "Completed campaign.", actorUserId);
+            "Completed campaign.");
 
         logger.LogInformation("Campaign {CampaignId} completed", campaignId);
         return new CampaignUpdateResult(true);
-    }
-
-    public Task<int> MarkGrantsRedeemedAsync(
-        IReadOnlyCollection<DiscountCodeRedemption> redemptions,
-        CancellationToken ct = default)
-    {
-        return repository.MarkGrantsRedeemedAsync(redemptions, ct);
     }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
@@ -182,7 +175,7 @@ internal sealed class CampaignService(
             g.Code,
             AssignedAt = g.AssignedAt.ToIso8601(),
             RedeemedAt = g.RedeemedAt.ToIso8601(),
-            EmailStatus = g.LatestEmailStatus?.ToString()
+            EmailStatus = g.LatestEmailStatus?.ToString(),
         }).ToList();
 
         return [new UserDataSlice(CampaignGrants, shaped)];
@@ -191,24 +184,27 @@ internal sealed class CampaignService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [CampaignGrants] = null
+            [CampaignGrants] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
     /// <summary>A grant is a user-to-code link and nothing else, so it is hard-deleted.</summary>
     public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        repository.DeleteGrantsForUserAsync(userId, ct);
+        repository.DeleteGrantsForUserAsync(userId, clock.GetCurrentInstant(), ct);
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct) =>
         repository.ReassignGrantsToUserAsync(sourceUserId, targetUserId, updatedAt, ct);
 
-    public async Task<CampaignImportResult> ImportCodesAsync(Guid campaignId, IEnumerable<string> codes, CancellationToken ct = default) =>
-        await ImportCodesCoreAsync(await caller.RequireAdminAsync(ct), campaignId, codes, ct);
+    public async Task<CampaignImportResult> ImportCodesAsync(Guid campaignId, IEnumerable<string> codes, CancellationToken ct = default)
+    {
+        await caller.RequireAdminAsync(ct);
+        return await ImportCodesCoreAsync(campaignId, codes, ct);
+    }
 
     private async Task<CampaignImportResult> ImportCodesCoreAsync(
-        Guid actorUserId, Guid campaignId, IEnumerable<string> codes, CancellationToken ct)
+        Guid campaignId, IEnumerable<string> codes, CancellationToken ct)
     {
         var campaign = await repository.FindForMutationWithCodesAsync(campaignId, ct);
         if (campaign is null)
@@ -250,14 +246,14 @@ internal sealed class CampaignService(
                 CampaignId = campaignId,
                 Code = trimmed,
                 ImportOrder = maxOrder,
-                ImportedAt = now
+                ImportedAt = now,
             });
             existingCodes.Add(trimmed);
         }
 
         await repository.AddCampaignCodesAsync(newCodes, ct);
         await audit.LogAsync(CampaignsAuditActions.CampaignCodesImported, "Campaign", campaignId,
-            $"Imported {newCodes.Count} codes.", actorUserId);
+            $"Imported {newCodes.Count} codes.");
 
         logger.LogInformation(
             "Campaign {CampaignId}: imported {Imported} codes, skipped {Skipped} duplicates",
@@ -273,7 +269,7 @@ internal sealed class CampaignService(
         decimal discountValue,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireTicketsAdminAsync(ct);
+        await caller.RequireTicketsAdminAsync(ct);
         var campaign = await GetByIdAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignGenerateCodesResult(false, "NotFound");
@@ -298,7 +294,7 @@ internal sealed class CampaignService(
         // Through Tickets' contract, never the Base vendor port: Tickets is the only door to ticketing.
         var request = new TicketDiscountCodeRequest(count, parsedKind, discountValue, ExpiresAt: null);
         var codes = await ticketDiscountCodes.GenerateAsync(request, ct);
-        var imported = await ImportCodesCoreAsync(actorUserId, campaignId, codes, ct);
+        var imported = await ImportCodesCoreAsync(campaignId, codes, ct);
 
         return imported.Success
             ? new CampaignGenerateCodesResult(true, GeneratedCount: imported.Imported)
@@ -309,14 +305,14 @@ internal sealed class CampaignService(
         Guid userId, CancellationToken ct = default)
     {
         var grants = await repository.GetGrantsForUserAsync(userId, ct);
-        return grants.Select(ToSummary).ToList();
+        return [.. grants.Select(ToSummary)];
     }
 
     public async Task<IReadOnlyList<CampaignGrantSummary>> GetAllGrantsForUserAsync(
         Guid userId, CancellationToken ct = default)
     {
         var grants = await repository.GetAllGrantsForUserAsync(userId, ct);
-        return grants.Select(ToSummary).ToList();
+        return [.. grants.Select(ToSummary)];
     }
 
     private static CampaignGrantSummary ToSummary(CampaignGrant grant) =>
@@ -325,8 +321,7 @@ internal sealed class CampaignService(
             grant.Campaign.Title,
             grant.Code.Code,
             grant.UserId,
-            grant.AssignedAt,
-            grant.RedeemedAt);
+            grant.AssignedAt);
 
     private static CampaignAdminSummary ToAdminSummary(Campaign campaign) =>
         new(
@@ -334,7 +329,7 @@ internal sealed class CampaignService(
             campaign.Title,
             campaign.Description,
             campaign.Status,
-            campaign.Grants.Select(ToSummary).ToList());
+            [.. campaign.Grants.Select(ToSummary)]);
 
     public async Task<CampaignEditSnapshot?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
@@ -352,13 +347,14 @@ internal sealed class CampaignService(
     public async Task<IReadOnlyList<CampaignListSummary>> GetAllAsync(CancellationToken ct = default)
     {
         var campaigns = await repository.GetAllAsync(ct);
-        return campaigns.Select(campaign => new CampaignListSummary(
+        return [.. campaigns.Select(campaign => new CampaignListSummary(
             campaign.Id,
             campaign.Title,
             campaign.Status,
             campaign.Codes.Count,
-            campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
-            campaign.CreatedAt)).ToList();
+            campaign.Codes.Count(code => code.SpentAt is not null)
+                + campaign.Grants.Select(g => g.CampaignCodeId).Distinct().Count(),
+            campaign.CreatedAt))];
     }
 
     public async Task<CampaignDetailPageDto?> GetDetailPageAsync(Guid id, CancellationToken ct = default)
@@ -369,8 +365,7 @@ internal sealed class CampaignService(
 
         var totalCodes = campaign.Codes.Count;
         var assignedCodeIds = campaign.Grants.Select(g => g.CampaignCodeId).ToHashSet();
-        var availableCodes = totalCodes - assignedCodeIds.Count;
-        var codesRedeemed = campaign.Grants.Count(g => g.RedeemedAt is not null);
+        var availableCodes = campaign.Codes.Count(code => code.SpentAt is null && !assignedCodeIds.Contains(code.Id));
         var totalGrants = campaign.Grants.Count;
 
         return new CampaignDetailPageDto(
@@ -378,7 +373,6 @@ internal sealed class CampaignService(
             new CampaignDetailStatsDto(
                 totalCodes,
                 availableCodes,
-                codesRedeemed,
                 totalGrants));
     }
 
@@ -429,8 +423,7 @@ internal sealed class CampaignService(
                 CampaignTitle: row.CampaignTitle,
                 UserId: row.UserId,
                 RecipientName: recipientName,
-                Code: row.Code,
-                RedeemedAt: row.RedeemedAt));
+                Code: row.Code));
         }
 
         var grantsByCampaign = grantRowsRaw
@@ -442,9 +435,8 @@ internal sealed class CampaignService(
             {
                 grantsByCampaign.TryGetValue(s.CampaignId, out var grants);
                 var total = grants?.Count ?? 0;
-                var redeemed = grants?.Count(g => g.RedeemedAt is not null) ?? 0;
                 return new CampaignCodeTrackingSummary(
-                    s.CampaignId, s.CampaignTitle, total, redeemed)
+                    s.CampaignId, s.CampaignTitle, total)
                 { CreatedAt = s.CreatedAt };
             })
             .ToList();
@@ -470,7 +462,7 @@ internal sealed class CampaignService(
 
     public async Task<CampaignSendWaveResult> SendWaveAsync(Guid campaignId, Guid teamId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         var campaign = await repository.FindForMutationAsync(campaignId, ct);
         if (campaign is null)
             return new CampaignSendWaveResult("NotFound");
@@ -479,29 +471,25 @@ internal sealed class CampaignService(
             return new CampaignSendWaveResult("NotActive");
 
         var (users, _) = await GetWaveRecipientsAsync(campaignId, teamId, ct);
-        var eligibleUserIds = users.Keys.ToList();
 
-        if (eligibleUserIds.Count == 0)
+        if (users.Count == 0)
             return new CampaignSendWaveResult(SentCount: 0);
 
         var availableCodes = await repository.GetAvailableCodesAsync(
-            campaignId, eligibleUserIds.Count, ct);
+            campaignId, users.Count, ct);
 
-        if (availableCodes.Count < eligibleUserIds.Count)
+        if (availableCodes.Count < users.Count)
             return new CampaignSendWaveResult("NotEnoughCodes",
-                CodesNeeded: eligibleUserIds.Count, CodesAvailable: availableCodes.Count);
+                CodesNeeded: users.Count, CodesAvailable: availableCodes.Count);
 
         var now = clock.GetCurrentInstant();
         var failedCount = 0;
 
         // Per-grant commit: an enqueue throw is logged for just that grant, so later grants still process and an
         // admin can resend it.
-        for (var i = 0; i < eligibleUserIds.Count; i++)
+        foreach (var (user, code) in users.Values.Zip(availableCodes))
         {
-            var userId = eligibleUserIds[i];
-            var code = availableCodes[i];
-
-            var user = users[userId];
+            var userId = user.Id;
 
             var grant = new CampaignGrant
             {
@@ -509,11 +497,11 @@ internal sealed class CampaignService(
                 CampaignId = campaignId,
                 CampaignCodeId = code.Id,
                 UserId = userId,
-                AssignedAt = now
+                AssignedAt = now,
             };
             await repository.AddGrantAsync(grant, ct);
             await audit.LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaignId,
-                $"Assigned grant {grant.Id} in wave to team {teamId}.", actorUserId,
+                $"Assigned grant {grant.Id} in wave to team {teamId}.",
                 targetId: userId, targetType: AuditSubjectTypes.User);
 
             try
@@ -535,11 +523,11 @@ internal sealed class CampaignService(
 
         logger.LogInformation(
             "Campaign {CampaignId}: sent wave to team {TeamId}, {Count} grants created, {FailedCount} failed to enqueue",
-            campaignId, teamId, eligibleUserIds.Count, failedCount);
+            campaignId, teamId, users.Count, failedCount);
 
-        foreach (var recipients in eligibleUserIds.GroupBy(
-            id => users[id].PreferredLanguage.IsSupportedCultureCode()
-                ? users[id].PreferredLanguage : CultureCatalog.DefaultCultureCode,
+        foreach (var recipients in users.Values.GroupBy(
+            user => user.PreferredLanguage.IsSupportedCultureCode()
+                ? user.PreferredLanguage : CultureCatalog.DefaultCultureCode,
             StringComparer.Ordinal))
         {
             try
@@ -554,7 +542,7 @@ internal sealed class CampaignService(
                     NotificationClass.Informational,
                     NotificationPriority.Normal,
                     title,
-                    recipients.ToList(),
+                    [.. recipients.Select(user => user.Id)],
                     body: body,
                     actionUrl: "/Profile/Me",
                     actionLabel: NoticeResources.GetString("Campaigns_Notification_MyCodes", culture),
@@ -567,17 +555,19 @@ internal sealed class CampaignService(
             }
         }
 
-        return new CampaignSendWaveResult(SentCount: eligibleUserIds.Count, EnqueueFailedCount: failedCount);
+        return new CampaignSendWaveResult(SentCount: users.Count, EnqueueFailedCount: failedCount);
     }
 
-    public async Task ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
+    public async Task<bool> ResendToGrantAsync(Guid grantId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         var grant = await repository.GetGrantForResendAsync(grantId, ct)
             ?? throw new InvalidOperationException($"Grant {grantId} not found.");
+        if (grant.CampaignStatus != CampaignStatus.Active)
+            return false;
 
         await audit.LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grantId,
-            $"Started resend for campaign {grant.CampaignId}.", actorUserId,
+            $"Started resend for campaign {grant.CampaignId}.",
             targetId: grant.UserId, targetType: AuditSubjectTypes.User);
 
         try
@@ -604,6 +594,7 @@ internal sealed class CampaignService(
         }
 
         logger.LogInformation("Resent campaign email for grant {GrantId}", grantId);
+        return true;
     }
 
     private async Task<(IReadOnlyDictionary<Guid, UserInfo> Recipients, int AlreadyGrantedCount)> GetWaveRecipientsAsync(

@@ -126,11 +126,11 @@ public class AgentServiceTests
         users.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = survivorId, BurnerName = "Survivor" }, [], [], null)
                 with
-            { MergedUserIds = [sourceId] });
+            { MergedUserIds = [sourceId], });
         var (service, client) = await BuildServiceAsync(settings => settings.Enabled = true, users: users);
         foreach (var (ownerId, question) in new[]
         {
-            (survivorId, "Survivor question"), (sourceId, "Before merge question"), (strangerId, "Other person's secret")
+            (survivorId, "Survivor question"), (sourceId, "Before merge question"), (strangerId, "Other person's secret"),
         })
         {
             client.EnqueueTurn(new LLMStreamEvent("Answer", null, null),
@@ -188,6 +188,31 @@ public class AgentServiceTests
         // != null (not "is not null"): the predicate is an expression tree.
         tokens.Should().ContainSingle(t => t.Finalizer != null);
         tokens.Last().Finalizer!.StopReason.Should().Be(AgentTurnOutcome.LimitReached);
+    }
+
+    [HumansFact]
+    public async Task Ask_DistressOverLimit_GetsDistressReply()
+    {
+        var userId = Guid.NewGuid();
+        var store = new AgentRateLimitStore();
+        store.Record(userId, new LocalDate(2026, 4, 21), hour: 0, messagesDelta: 30, tokensDelta: 0);
+        var (svc, client) = await BuildServiceAsync(s =>
+        {
+            s.Enabled = true;
+            s.DailyMessageCap = 30;
+        }, rateLimitStore: store);
+
+        (await StopReasonAsync("hi")).Should().Be(AgentTurnOutcome.LimitReached);
+        (await StopReasonAsync("I want to hurt myself")).Should().Be(AgentTurnOutcome.DistressReply);
+        client.LastRequest.Should().BeNull();
+
+        async Task<string?> StopReasonAsync(string message)
+        {
+            string? stopReason = null;
+            await foreach (var token in svc.AskAsync(new AgentTurnRequest(Guid.Empty, userId, message, "en")))
+                stopReason = token.Finalizer?.StopReason ?? stopReason;
+            return stopReason;
+        }
     }
 
     [HumansTheory]
@@ -834,9 +859,7 @@ public class AgentServiceTests
 
         tokens.Last().Finalizer!.StopReason.Should().Be("end_turn");
 
-        // Dispatching the truncated call must not inflate the admin "Top fetched docs" panel:
-        // NormalizeFetchedDocSlug can't parse the truncated args, so it would fall back to the
-        // bare tool name and record a lookup that never returned a document.
+        // A failed lookup must not inflate the admin "Top fetched docs" panel.
         var rows = await svc.ListConversationsWithMessagesAsync(
             unansweredOnly: false, handoffsOnly: false, userId: userId, take: 50, skip: 0);
         rows.SelectMany(r => r.Messages).SelectMany(m => m.FetchedDocs)
@@ -867,11 +890,11 @@ public class AgentServiceTests
         var interrupted = new List<LLMStreamEvent>
         {
             new("Partial answer", null, null),
-            new(null, new LLMToolCall("interrupted", "fetch_section_doc", """{"section":"camps"}"""), null)
+            new(null, new LLMToolCall("interrupted", "fetch_section_doc", """{"section":"camps"}"""), null),
         };
         if (hasErrorFinalizer)
             interrupted.Add(new LLMStreamEvent(null, null, new LLMUsage(0, 0, 0, 0, "error")));
-        client.EnqueueTurn(interrupted.ToArray());
+        client.EnqueueTurn([.. interrupted]);
 
         var tokens = new List<AgentTurnToken>();
         await foreach (var token in service.AskAsync(new AgentTurnRequest(
@@ -1177,7 +1200,7 @@ public class AgentServiceTests
             HourlyMessageCap = 10,
             DailyTokenCap = 50_000,
             RetentionDays = 90,
-            UpdatedAt = Instant.FromUtc(2026, 4, 21, 0, 0)
+            UpdatedAt = Instant.FromUtc(2026, 4, 21, 0, 0),
         };
         tune(settings);
         db.AgentSettings.Add(settings);
@@ -1187,7 +1210,7 @@ public class AgentServiceTests
         var store = new AgentSettingsStore();
         var repo = new AgentRepository(db, clock);
         var settingsService = new AgentSettingsService(repo, store, clock, Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
-            new FakeCurrentUserContext(), Substitute.For<IUserService>(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
+            new FakeCurrentUserContext(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         await settingsService.LoadAsync(CancellationToken.None);
         var ratelimit = rateLimitStore ?? new AgentRateLimitStore();
         var distressCheck = new AgentDistressCheck();

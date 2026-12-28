@@ -25,29 +25,6 @@
     Func<GeneralAssemblyAgendaItem, IHtmlContent> statusCell = @<text>
         <span class="badge @EnumBadgeMap.For(item.Status)">@item.Status</span>
     </text>;
-    @* The open-election form is TEMPORARY (December 2026 test GA); the plain count stays. *@
-    Func<GeneralAssemblyAgendaItem, IHtmlContent> seatsCell = @<text>
-        @if (item.Kind != AssemblyVoteKind.RankedChoice)
-        {
-            <span class="text-muted">—</span>
-        }
-        else
-        {
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <strong>@(item.Seats ?? 1)</strong>
-                @if (item.Status == AssemblyVoteStatus.Open)
-                {
-                    <form asp-action="ChangeSeats" asp-route-assemblyId="@Model.AssemblyId" asp-route-voteId="@item.VoteId" method="post"
-                          class="input-group input-group-sm flex-nowrap w-auto" authorize-policy="AdminOnly">
-                        @Html.AntiForgeryToken()
-                        <input type="number" name="seats" min="1" placeholder="New" class="form-control" aria-label="New seats for @item.Title" required />
-                        <button type="submit" class="btn btn-outline-primary"
-                                data-confirm="Change the seats of this open election? Ballots already cast stay valid and are counted for the new number.">Change</button>
-                    </form>
-                }
-            </div>
-        }
-    </text>;
     Func<GeneralAssemblyAgendaItem, IHtmlContent> ballotsCell = @<text>
         @if (item.Status != AssemblyVoteStatus.Draft && Model.Participation.TryGetValue(item.VoteId, out var counts))
         {
@@ -93,10 +70,9 @@
             <div authorize-policy="AdminOnly">
                 <form asp-controller="GovernanceVotesAdmin" asp-action="Cancel" asp-route-voteId="@item.VoteId" asp-route-assemblyId="@Model.AssemblyId" method="post" class="row g-2 align-items-end">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="VoteId" value="@item.VoteId" />
                     <div class="col">
                         <label for="cancel-reason-@item.VoteId" class="form-label small mb-0">Cancellation reason (required, kept on the record)</label>
-                        <textarea id="cancel-reason-@item.VoteId" name="Reason" class="form-control form-control-sm" rows="2" required></textarea>
+                        <textarea id="cancel-reason-@item.VoteId" name="Reason" class="form-control form-control-sm" rows="2" maxlength="4000" required></textarea>
                     </div>
                     <div class="col-auto">
                         <button type="submit" class="btn btn-outline-danger btn-sm"
@@ -109,7 +85,7 @@
         .Column("#", i => positions[i.VoteId])
         .Template("Item", titleCell)
         .Column("Kind", i => i.Kind == AssemblyVoteKind.RankedChoice ? "Election" : i.RequiredMajority == RequiredMajority.TwoThirds ? "Yes/no, two-thirds majority" : "Yes/no, simple majority")
-        .Template("Seats", seatsCell)
+        .Column("Seats", i => i.Kind == AssemblyVoteKind.RankedChoice ? i.Seats ?? 1 : (int?)null)
         .Template("Status", statusCell)
         .Template("Ballots", ballotsCell)
         .Template("", actionsCell, o => o.End())
@@ -135,7 +111,7 @@
 
 @if (agenda is not null)
 {
-    <div class="alert @(agenda.AnnouncedAt is null ? "alert-warning" : "alert-info")">
+    <div class="alert @(agenda.AnnouncedAt is null ? "alert-warning" : "alert-info")" role="status">
         @if (agenda.AnnouncedAt is { } announcedAt && agenda.VotingOpenedAt is { } openedAt)
         {
             <text>Announced @announcedAt.ToDateTime(orgZone). Voting opened @openedAt.ToDateTime(orgZone): items that opened can no longer be edited.</text>
@@ -151,7 +127,7 @@
     </div>
 }
 
-<div asp-validation-summary="All" class="alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
 
 <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-assemblyId="@Model.AssemblyId" method="post">
     @Html.AntiForgeryToken()
@@ -353,6 +329,40 @@
             </p>
         </div>
     </div>
+
+    @if (Model.Shred is { Ballots: > 0 } shred)
+    {
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Ballots</div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span>@shred.Ballots ballot(s) on closed items still hold what the person chose.</span>
+                    @if (shred.Unlocked)
+                    {
+                        <form asp-action="ShredBallots" asp-route-assemblyId="@agenda.Id" method="post" class="ms-auto">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger btn-sm"
+                                    data-confirm="Shred the choices of @shred.Ballots ballot(s) on this assembly? Who voted and the results stay. This cannot be undone.">Shred ballots</button>
+                        </form>
+                    }
+                    else
+                    {
+                        var lockReason = shred.UnlocksAt is { } at
+                            ? $"Unlocks {at.ToDateTime(orgZone)}, 41 days after the last item closed."
+                            : "Unlocks 41 days after the last item closes.";
+                        <span class="d-inline-block ms-auto" tabindex="0" title="@lockReason">
+                            <button type="button" class="btn btn-danger btn-sm" disabled>Shred ballots</button>
+                        </span>
+                    }
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    <strong>Shred ballots</strong> empties what each person chose on every closed or cancelled item.
+                    Who voted, turnout and the results stay. Members have 40 days to challenge a decision in court,
+                    so it unlocks on day 41.
+                </p>
+            </div>
+        </div>
+    }
 
     @* The shared preview dialog, filled with the email the server builds instead of composed Markdown. *@
     @await Html.PartialAsync("_EmailPreviewModal", "announcePreviewModal")

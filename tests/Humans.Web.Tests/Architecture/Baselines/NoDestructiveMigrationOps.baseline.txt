@@ -880,6 +880,16 @@ src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropColu
 src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPriceColumns.cs:DropColumn(name=ChildMaxAge,table=ticket_sales_events)#1
 src/Sections/Humans.Tickets/Data/Migrations/20261122020028_DropRetiredChildPriceColumns.cs:DropColumn(name=ChildPriceMinor,table=ticket_sales_events)#1
 
+# Tickets: the AdminNotes column on ticket_transfer_requests (varchar 1000, nullable): what an admin
+# wrote when deciding an old request to move a Ticket Tailor ticket.
+# Evidence: pickaxe over full history (git log -G 'AdminNotes'): written from e7f9a3fc8 (2026-05-10)
+# until peterdrier/Humans#2545 (2026-11-21) removed the request pages, its only writers and readers.
+# Since then only erasure touched it, to empty it. Old rows may still hold text. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the admin note on ticket transfers
+# under "Deleted, unused today" and told that deleted text can't be recovered: "go with your
+# recommendations from before.. 2 remove, 2 keep".
+src/Sections/Humans.Tickets/Data/Migrations/20261226010930_DropTicketTransferAdminNotes.cs:DropColumn(name=AdminNotes,table=ticket_transfer_requests)#1
+
 # governance_applications.ReviewNotes (varchar 4000, nullable) — the old copy of a tier decision's
 # note; DecisionNote holds the same text.
 # Evidence: pickaxe over full history (git log -S 'ReviewNotes ='): Approve/Reject wrote it until
@@ -958,6 +968,16 @@ src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEv
 # thread: drop User.ProfilePictureUrl (peterdrier/Humans#2802).
 src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureUrl.cs:DropColumn(name=ProfilePictureUrl,table=users)#1
 
+# Users: the GoogleEmail column on users (varchar 256, nullable), an old second copy of the address a
+# person used with Google.
+# Evidence: pickaxe over full history (git log -G 'GoogleEmail'): written from a194a27ad (2026-03-25)
+# until peterdrier/Humans#1514 (2026-08-25); the last reader, Google sync's fallback lookup, went in
+# peterdrier/Humans#1730 (2026-09-18). Since then only erasure touched it, to empty it. Old rows may
+# still hold an address. Down() re-adds it empty.
+# Approval: Peter, 2026-12-25, T3 thread, told that old accounts may still have an address in it:
+# "yes, the Google email column should be gone."
+src/Sections/Humans.Users/Data/Migrations/20261227121213_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
+
 # Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
 # Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
 # which moved Agent turns to the LLMs default model (set on /LLMs) and removed the settings form's
@@ -985,3 +1005,162 @@ src/Sections/Humans.Shifts/Data/Migrations/20261208031918_DropEventSettingsDeadC
 # zero payments missing MethodName. Down() re-adds the column with every value 0, not the old ones.
 # Approval: Peter, 2026-12-11, per-drop yes to "drop the number Method column from store_payments" (peterdrier/Humans#1925).
 src/Sections/Humans.Store/Data/Migrations/20261211151321_DropStorePaymentMethod.cs:DropColumn(name=Method,table=store_payments)#1
+
+# Users: the Id column of user_profiles and its primary key PK_user_profiles, a random per-profile
+# GUID; UserId (already unique, the FK to users) becomes the key under the same name.
+# Evidence: since nobodies-collective/Humans#1366 nothing reads Profile.Id: picture files are
+# named by user id, ProfileInfo.Id is gone, cleanup looks profiles up by user id. No FK targets
+# user_profiles.Id, no other section's snapshot holds a profile id column. The handover
+# users.profile-pictures-by-user-id stores the key of each picture still named by the profile id, and
+# names this migration as its Before. Down() cannot restore it on a populated table (every row gets the zero GUID).
+# Approval: production GET /api/backfills, read 2026-12-19: users.profile-pictures-by-user-id
+# pending 0, done true; "Standing approval: a backfill reporting done" in
+# memory/architecture/destructive-drops-need-approval.md (peterdrier/Humans#2872).
+src/Sections/Humans.Users/Data/Migrations/20261219191905_DropUserProfilesId.cs:DropPrimaryKey(name=PK_user_profiles,table=user_profiles)#1
+src/Sections/Humans.Users/Data/Migrations/20261219191905_DropUserProfilesId.cs:DropColumn(name=Id,table=user_profiles)#1
+
+# Budget: the budget_audit_logs table (entity BudgetChange), Budget's legacy per-field change log
+# (year, entity, field, old/new value, description, actor user id, time).
+# Evidence: no writer since peterdrier/Humans#2773 (33c6827c0, 2026-11-28) moved budget changes to
+# Audit's temporary side (pickaxe for 'BudgetChanges.Add' and 'BudgetAuditLogs.Add' ends there). The
+# backfill budget.audit-log-to-audit copied the rows inside the audit retention period into Audit;
+# nobodies-collective/Humans#1365 retired it and its reader, and this PR removes the last one (the
+# GDPR export). Rows older than the retention period were never copied, by design, and are lost.
+# No trigger, handover or other section names the table. Down() recreates it empty.
+# Approval: production GET /api/backfills, read 2026-12-19: budget.audit-log-to-audit pending 0,
+# done true; "Standing approval: a backfill reporting done" in
+# memory/architecture/destructive-drops-need-approval.md. For discarding the uncopied rows: Peter,
+# 2026-12-19, "Drop it, text is wrong".
+src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs:DropTable(name=budget_audit_logs)#1
+
+# City Planning: the RegistrationInfo column on city_settings, the Markdown text once shown at the top
+# of the barrio Register page, per event.
+# Evidence: no writer since peterdrier/Humans#2472 (63e5f735d, 2026-11-20) moved the text to Camps'
+# camp_event_settings (pickaxe for 'RegistrationInfo =' under City Planning ends there). The backfill
+# camps.registration-info-from-city-planning copied it onto Camps' rows; nobodies-collective/Humans#1365
+# retired it with the Register page's fallback, the last reader, and re-registered the copy as a
+# retired handover under the same key. That handover names this migration as its Before, so start-up
+# copies any rows still to move before the column goes. Down() re-adds the column empty.
+# Approval: production GET /api/backfills, read 2026-12-19 19:04 UTC:
+# camps.registration-info-from-city-planning pending 0, done true (nobodies-collective/Humans#1365);
+# "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
+src/Sections/Humans.CityPlanning/Data/Migrations/20261220205045_DropCityPlanningRegistrationInfo.cs:DropColumn(name=RegistrationInfo,table=city_settings)#1
+
+# Store: the Year columns on store_products and store_orders, and the index IX_store_products_Year_IsActive.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The store.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropIndex(name=IX_store_products_Year_IsActive,table=store_products)#1
+src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropColumn(name=Year,table=store_products)#1
+src/Sections/Humans.Store/Data/Migrations/20261223122421_RequireStoreEventDropYear.cs:DropColumn(name=Year,table=store_orders)#1
+
+# City Planning: the Year column on city_settings and its index IX_city_settings_Year.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The city-planning.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropIndex(name=IX_city_settings_Year,table=city_settings)#1
+src/Sections/Humans.CityPlanning/Data/Migrations/20261223122421_RequireCityPlanningEventDropYear.cs:DropColumn(name=Year,table=city_settings)#1
+
+# Events: the AdminNotes column on events (varchar 1000, nullable), meant for a moderator's private note.
+# Evidence: pickaxe over full history (git log -G 'AdminNotes'): ed0b72c28 (2026-05-15) added the
+# property and its mapping, and no code has ever written or read it. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the admin note on events under
+# "Deleted, unused today" and told that deleted text can't be recovered: "go with your recommendations
+# from before.. 2 remove, 2 keep".
+src/Sections/Humans.Events/Data/Migrations/20261226010610_DropEventAdminNotes.cs:DropColumn(name=AdminNotes,table=events)#1
+
+# Containers: the Year column on container_placements, its index IX_container_placements_Year, and
+# the key PK_container_placements, rebuilt in the same migration on (ContainerId, EventSettingsId).
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The containers.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropPrimaryKey(name=PK_container_placements,table=container_placements)#1
+src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropIndex(name=IX_container_placements_Year,table=container_placements)#1
+src/Sections/Humans.Containers/Data/Migrations/20261223122421_RequirePlacementEventDropYear.cs:DropColumn(name=Year,table=container_placements)#1
+
+# Tickets: the Year column on ticket_event_participations and its index
+# IX_ticket_event_participations_UserId_Year.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The tickets.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationEventDropYear.cs:DropIndex(name=IX_ticket_event_participations_UserId_Year,table=ticket_event_participations)#1
+src/Sections/Humans.Tickets/Data/Migrations/20261223122425_RequireParticipationEventDropYear.cs:DropColumn(name=Year,table=ticket_event_participations)#1
+
+# Rideshare: the Year columns on rideshare_trips, rideshare_requests and rideshare_settings, and the
+# indexes IX_rideshare_trips_Year, IX_rideshare_requests_Year and IX_rideshare_settings_Year.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The rideshare.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_trips_Year,table=rideshare_trips)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_settings_Year,table=rideshare_settings)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropIndex(name=IX_rideshare_requests_Year,table=rideshare_requests)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropColumn(name=Year,table=rideshare_trips)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropColumn(name=Year,table=rideshare_settings)#1
+src/Sections/Humans.Rideshare/Data/Migrations/20261223122424_RequireRideshareEventDropYear.cs:DropColumn(name=Year,table=rideshare_requests)#1
+
+# Grants: the Year column on grant_programs.
+# Year said which event a row belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The grants.event-ids handover names this
+# migration as its Before, so start-up first gives any row still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Grants/Data/Migrations/20261223122424_RequireGrantProgramEventDropYear.cs:DropColumn(name=Year,table=grant_programs)#1
+
+# Camps: the Year column on camp_seasons and its index IX_camp_seasons_CampId_Year.
+# Year said which event a season belongs to; the required EventSettingsId says it now.
+# Evidence: this PR removes its last readers and writers. The camps.event-ids handover names this
+# migration as its Before, so start-up first gives any season still without an event the live event closest
+# to its year, and audits that year. Down() re-adds Year as 0.
+# Approval: Peter, 2026-12-23, on nobodies-collective/Humans#1499: "yes, we should be using the central
+# eventid across the board, and dropping the legacy year fields."
+src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropIndex(name=IX_camp_seasons_CampId_Year,table=camp_seasons)#1
+src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventDropYear.cs:DropColumn(name=Year,table=camp_seasons)#1
+
+# Governance: governance_assembly_votes.BallotDisclosure (varchar 30, required) — the per-vote setting
+# for who may see individual ballots after close: BoardOnly or RosterSeesNames.
+# Evidence: pickaxe over full history (git log -G 'BallotDisclosure'): the vote draft form was its only
+# writer, until nobodies-collective/Humans#1586 (82e933042, 2026-12-25). The ballot lists it controlled
+# went in peterdrier/Humans#3021 (24758d8fd, 2026-12-10); no reader since #1586. Rows hold the old
+# setting and nothing else. Down() re-adds it as "", which the old code cannot read as a setting.
+# Approval: Peter, 2026-12-25, T3 thread, asked "May I drop the BallotDisclosure column once #1586 is
+# merged?": "Yeah, there shouldn't be anything disclosing ballots that can go."
+src/Sections/Humans.Governance/Data/Migrations/20261225165436_DropAssemblyVoteBallotDisclosure.cs:DropColumn(name=BallotDisclosure,table=governance_assembly_votes)#1
+
+# Development: the table demo_ledger.
+# What the removed in-app demo wrote down about each row it made: the row's id, a key from the story, a state.
+# Evidence: pickaxe over full history (git log -G 'DemoLedger|demo_ledger'): the demo runner was its only
+# reader and writer, from 2cd209b1d (2026-11-21) until nobodies-collective/Humans#1642 (fed064143, 2026-12-27).
+# Its ids are of invented people. Production never had it: the context is only registered outside Production.
+# Approval: Peter, 2026-12-27, T3 thread, asked "Old demo's leftover database table (demo_ledger): may I delete
+# it in its own PR? Nothing uses it any more.": "yes fix those two as well".
+src/Sections/Humans.Development/Data/Migrations/20261227120526_DropDemoLedger.cs:DropTable(name=demo_ledger)#1
+
+# Holded: the unique index IX_holded_ledger_lines_EntryNumber_Line on holded_ledger_lines (EntryNumber, Line).
+# Holded gives every new ledger entry the number 0 until it numbers it, so two new entries could not both be
+# stored and one overwrote the other. The unique key moves to IX_holded_ledger_lines_EntryId_Line, on Holded's
+# own entry id, created in the same migration.
+# Evidence: an index holds no data of its own, and the table is a copy that can be re-read from Holded. The
+# repository matches lines by entry id in this PR, so nothing relies on the old key. Checked 2026-12-27: all 9,799
+# lines of a full Holded export carry an id, no (id, line) repeats, and production's line counts match it.
+# Down() recreates the old unique index, which fails while two unnumbered entries share a line number; a Full
+# resync clears that.
+# Approval: Peter, 2026-12-27, in the finance project thread, asked about this index by name and in this PR:
+# "Yeah, you can redo the index. That's fine. I don't really care too much about indexes."
+# Step 4 deviation: ships with the fix that needs it, as the Camps swap did.
+src/Sections/Humans.Holded/Data/Migrations/20261227212728_HoldedLedgerLineEntryIdKey.cs:DropIndex(name=IX_holded_ledger_lines_EntryNumber_Line,table=holded_ledger_lines)#1

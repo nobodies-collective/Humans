@@ -18,7 +18,6 @@ namespace Humans.Shifts.Tests.Services;
 
 public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
 {
-    private const int PublicYear = 2026;
 
     private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
@@ -154,7 +153,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             CampId = (Guid?)_fuego,
             CampName = "Barrio Fuego",
             Hours = 4.0,
-            Count = 1
+            Count = 1,
         });
         byUser[_userB].CampId.Should().Be(_fuego);
         byUser[_userB].Hours.Should().Be(8.0);
@@ -175,7 +174,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             Id = otherEvent.Id,
             EventName = "Other",
             GateOpeningDate = new LocalDate(2025, 7, 1),
-            TimeZoneId = "UTC"
+            TimeZoneId = "UTC",
         };
         ShiftsDb.EventSettings.Add(otherEvent);
         var otherRota = Guid.NewGuid();
@@ -198,22 +197,14 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
     [HumansFact]
     public async Task BuildSummaryAsync_Event_UsesItsCampingData()
     {
-        var otherEventId = Guid.NewGuid();
         var current = MakeSeason(_fuego, "Current event camp") with
         {
             EventSettingsId = _event.Id,
-            Members = new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
-                Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
+            Members = [.. new[] { _userA, _userB }.Select(id => new CampSeasonMemberInfo(
+                Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false))],
         };
-        var prior = MakeSeason(_fuego, "Other event camp") with { EventSettingsId = otherEventId };
-        var camp = MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [prior, current] };
-        var otherOnly = MakeCamp(_tiny, "tiny", "Other event only") with
-        {
-            Seasons = [MakeSeason(_tiny, "Other event only") with { EventSettingsId = otherEventId }]
-        };
-        _campService.GetCampsForYearAsync(PublicYear, Arg.Any<CancellationToken>()).Returns([camp, otherOnly]);
         _campService.GetCampsForEventAsync(_event.Id, Arg.Any<CancellationToken>())
-            .Returns([camp with { Seasons = [current] }]);
+            .Returns([MakeCamp(_fuego, "fuego", "Unused") with { Seasons = [current] }]);
         _campService.GetVisibleCampingAsync(_event.Id, Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, CampingInfo>
             {
@@ -226,7 +217,6 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         summary!.Humans.Where(h => h.CampId == _fuego).Select(h => h.CampName)
             .Should().Equal("Current event camp", "Current event camp");
         summary.Camps.Single(c => c.CampId == _fuego).CampName.Should().Be("Current event camp");
-        summary.Camps.Should().NotContain(c => c.CampId == _tiny);
         await _campService.Received(1).GetCampsForEventAsync(_event.Id);
         await _campService.Received(1).GetVisibleCampingAsync(_event.Id);
     }
@@ -383,7 +373,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         TeamId = teamId,
         EventSettingsId = _event.Id,
         Policy = SignupPolicy.Public,
-        Period = RotaPeriod.Event
+        Period = RotaPeriod.Event,
     });
 
     private Guid SeedShift(Guid rotaId, Duration duration)
@@ -396,7 +386,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             DayOffset = 0,
             StartTime = new LocalTime(8, 0),
             Duration = duration,
-            MaxVolunteers = 10
+            MaxVolunteers = 10,
         });
         return shiftId;
     }
@@ -408,7 +398,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         ShiftId = shiftId,
         Status = status,
         CreatedAt = TestNow,
-        UpdatedAt = TestNow
+        UpdatedAt = TestNow,
     };
 
     private static TeamInfo ToTeamInfo(Team team) =>
@@ -420,7 +410,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
             ParentTeamId: team.ParentTeamId);
 
     private CampSeasonInfo MakeSeason(Guid campId, string name) =>
-        new(Guid.NewGuid(), campId, PublicYear, null,
+        new(Guid.NewGuid(), campId, null,
             name, string.Empty, string.Empty, [], CampSeasonStatus.Active,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
@@ -430,7 +420,7 @@ public sealed class ShiftSummaryServiceTests : ShiftsTestHarness
         new(campId, slug, "e@example.com", "+34 600 000 000", false, 0,
             [MakeSeason(campId, name) with
             {
-                Members = memberIds.Select(id => new CampSeasonMemberInfo(
-                    Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false)).ToList()
+                Members = [.. memberIds.Select(id => new CampSeasonMemberInfo(
+                    Guid.NewGuid(), id, CampMemberStatus.Active, TestNow, false))],
             }]);
 }

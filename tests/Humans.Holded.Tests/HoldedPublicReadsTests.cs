@@ -30,44 +30,43 @@ public sealed class HoldedPublicReadsTests
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(_repo, _client, callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
     private static Instant Day(int month, int day) =>
         new LocalDate(2026, month, day).AtStartOfDayInZone(Madrid).ToInstant();
 
     private static HoldedLedgerLine Line(int entry, int line, int account, string? type,
-        decimal debit = 0m, decimal credit = 0m, Instant? date = null, string? description = null,
+        decimal debit = 0m, decimal credit = 0m,
         string? entryId = null, bool? isChecked = null) => new()
         {
             Id = Guid.NewGuid(),
             EntryNumber = entry,
             Line = line,
             AccountNum = account,
-            Date = date ?? Day(3, 1),
+            Date = Day(3, 1),
             Type = type,
-            Description = description,
+            Description = null,
             Debit = debit,
             Credit = credit,
-            EntryId = entryId,
+            EntryId = entryId ?? $"e{entry}",
             Checked = isChecked,
             CreatedAt = FixedNow,
             LastSyncedAt = FixedNow,
         };
 
-    private static HoldedAccount Account(int number, string name, decimal balance = 0m, bool archived = false,
-        bool posted = false) => new()
-        {
-            Number = number,
-            HoldedId = $"id-{number}",
-            Name = name,
-            Group = "Holded group",
-            Debit = posted || balance > 0 ? Math.Max(balance, 1m) : 0m,
-            Credit = posted || balance < 0 ? Math.Max(-balance, posted && balance >= 0 ? Math.Max(balance, 1m) : 0m) : 0m,
-            Balance = balance,
-            Archived = archived,
-            SyncedAt = FixedNow,
-        };
+    private static HoldedAccount Account(int number, string name, decimal balance = 0m, bool archived = false) => new()
+    {
+        Number = number,
+        HoldedId = $"id-{number}",
+        Name = name,
+        Group = "Holded group",
+        Debit = balance > 0 ? Math.Max(balance, 1m) : 0m,
+        Credit = balance < 0 ? -balance : 0m,
+        Balance = balance,
+        Archived = archived,
+        SyncedAt = FixedNow,
+    };
 
     private Task SeedAsync(params HoldedLedgerLine[] lines) =>
         _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null, lines, FixedNow);
@@ -159,6 +158,35 @@ public sealed class HoldedPublicReadsTests
 
         var entry = await _service.GetEntryViewAsync(1);
         entry!.EntryId.Should().Be("e1");
+    }
+
+    [HumansFact]
+    public async Task Counterparty_UnnumberedEntries_StaysWithinEntry()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 2, 40000010, "entry", credit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(0, 2, 40000020, "entry", credit: 90m, entryId: "b"));
+
+        var statement = await _service.GetAccountStatementAsync(57200001);
+
+        statement!.Lines.Select(l => (l.Amount, l.Counterparty!.AccountNum, l.Counterparty.TotalOpposingLines))
+            .Should().BeEquivalentTo([(50m, 40000010, 1), (90m, 40000020, 1)]);
+    }
+
+    [HumansFact]
+    public async Task EntryView_NumberZero_ListsEveryUnnumberedLeg()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(7, 1, 57200001, "entry", debit: 10m, entryId: "c"));
+
+        var entry = await _service.GetEntryViewAsync(0);
+
+        entry!.Lines.Select(l => l.Amount).Should().BeEquivalentTo([50m, 90m]);
+        entry.EntryId.Should().BeNull("the legs belong to different entries");
     }
 
     [HumansFact]

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { actor, capture, language, manifest, sizes, visit } from './demo';
+import { actor, capture, idOf, language, manifest, sizes, visit } from './demo';
 
 // The six December findings include content behind the help button. Compare what is visible
 // once the dialogue opens. The maintenance report should keep working as translations land.
@@ -22,7 +22,7 @@ test('Section help in the December sweep across supported languages', async ({ b
       await language(page, culture);
       for (const [path, action, section] of pages) {
         const response = await visit(page, path, action);
-        expect(response.headers()['x-screen-actor']).toBe(manifest.fixture.people.volunteer);
+        expect(response.headers()['x-screen-actor']).toBe(idOf('volunteer'));
         await expect(page.locator('html')).toHaveAttribute('lang', culture);
         const id = '#sectionHelp-' + section;
         const open = page.locator('button[data-bs-target="' + id + '"]');

@@ -19,7 +19,7 @@ Deterministic recovery: throw away the in-flight migrations on this branch and l
 ## When this skill does NOT apply
 
 - You want to keep the in-flight migrations as discrete steps (this skill consolidates everything into one).
-- A migration merged to `main` is frozen even before production. Correct it with a new generated migration. For removal of a whole section consult [removed-section-migrations](../../../memory/architecture/removed-section-migrations.md).
+- A migration merged to `main` is frozen even before production. Correct it with a new generated migration. For removal of a whole section consult [`database-changes.md`, *Removing a whole section*](../../../docs/architecture/database-changes.md#removing-a-whole-section).
 - Only one migration is in flight and it's still end-of-chain. In that case use `dotnet ef migrations remove` directly — that's the canonical EF tool for the simple case.
 
 ## Determine the touched context(s)

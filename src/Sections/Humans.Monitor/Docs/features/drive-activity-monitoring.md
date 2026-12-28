@@ -16,7 +16,7 @@
 
 # F-13: Drive Activity Monitoring
 
-Permission changes made outside Humans' service account need investigation. Monitor makes those changes visible through the audit trail; [Monitor.md](../Monitor.md) owns scan scope, checkpoints, identity resolution and failure handling. [Audit.md](../../../Humans.Audit/Docs/Audit.md) owns the log's display, filters and access.
+Permission changes made outside Humans' service account need investigation. Monitor makes those changes visible through the audit trail; The rules are in [Monitor.md](../Monitor.md). [Audit.md](../../../Humans.Audit/Docs/Audit.md) owns the log's display, filters and access.
 
 ## User Stories
 

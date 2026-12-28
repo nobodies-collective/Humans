@@ -25,8 +25,16 @@ Holding a ticket bought through Humans establishes Ticketed participation; gate 
 Operators inspect Who Hasn't Bought without including declared non-attendees. Members see their own Onsite since chip inside ticket holdings; authorized ticket readers can inspect it on another human's profile.
 
 ### Import historical participation
-An Admin reviews a year's parsed CSV participation rows and explicitly confirms the backfill. Changed rows receive per-member audits.
+An Admin picks an event, reviews its parsed CSV participation rows and explicitly confirms the backfill. Changed rows receive per-member audits.
 
-## Functional Contract
+## Rules
 
-[EventParticipation](../Tickets.md#eventparticipation) owns the data and lifecycle; [triggers](../Tickets.md#triggers) owns checkout, Gate, merge and import behavior. [Tickets invariants](../Tickets.md#invariants) owns dashboard visibility and onsite presentation; [routing](../Tickets.md#routing) owns the declaration and import gates. Calendar dates/year come from Settings, not a calendar copy owned by Shifts. The existing Tickets export slice and retained-on-erasure policy remain canonical in that document.
+- `Attended` is permanent. Only the gate's undo of a mistaken admission turns it back to `Ticketed` and clears the arrival. An arrival time is never overwritten, only filled when missing.
+- A held ticket (valid or offered) replaces `NotAttending`. Losing the last one clears only a `Ticketed` record that came from a ticket, never a declaration, an attendance or an import.
+- A member declares and undoes only their own `NotAttending`, for the active event. Neither works while there is no active event.
+- The import is for Admin only. It never overwrites `Attended`, and a preview writes nothing.
+- "Onsite since" shows to the member, and to people who may read tickets, only while their record for the active event is `Attended` with an arrival time.
+- On a merge the higher status wins (`Attended`, `Ticketed`, `NoShow`, `NotAttending`) and the surviving account keeps its arrival time, or takes the other's if it has none.
+- Participation is in the member's data export and is kept when they are erased.
+
+Fields: [data model](../data-model.md#eventparticipation). Event dates come from Settings.

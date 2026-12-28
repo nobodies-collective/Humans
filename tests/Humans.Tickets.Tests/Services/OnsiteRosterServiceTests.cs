@@ -32,7 +32,7 @@ public class OnsiteRosterServiceTests
     }
 
     private static EventParticipationInfo Onsite(Guid userId, Instant? checkedInAt, Guid? eventId = null) =>
-        new(userId, eventId ?? EventId, 2026, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, checkedInAt);
+        new(userId, eventId ?? EventId, ParticipationStatus.Attended, ParticipationSource.TicketSync, null, checkedInAt);
 
     [HumansFact]
     public async Task GetRosterAsync_OtherEventsArrivals_AreLeftOut()

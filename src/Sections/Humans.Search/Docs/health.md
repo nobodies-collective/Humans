@@ -62,7 +62,7 @@ The shapes imply today's layout:
   and for people still requires a non-rejected profile —
   `src/Sections/Humans.Teams/Services/CachingTeamService.cs:173`,
   `src/Sections/Humans.Users/Data/CachingUserService.cs:238`.
-- `Features:Events` off removes the Events category end to end —
+- Closing Events removes the Events category end to end —
   `src/Sections/Humans.Events/Section.cs:163`.
 - A failed search renders the page with query and filter kept and an "unavailable" notice, never
   zero-count chips or "no results" — `src/Sections/Humans.Search/Controllers/SearchController.cs:41`;

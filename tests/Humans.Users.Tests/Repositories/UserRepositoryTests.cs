@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using AwesomeAssertions;
 using Xunit;
 using Microsoft.AspNetCore.Identity;
@@ -30,7 +31,7 @@ public sealed class UserRepositoryTests : IDisposable
         _dbContext.Dispose();
     }
 
-    private async Task<User> SeedUserAsync(string? googleEmail = null)
+    private async Task<User> SeedUserAsync()
     {
         var user = new User
         {
@@ -42,10 +43,6 @@ public sealed class UserRepositoryTests : IDisposable
             CreatedAt = _clock.GetCurrentInstant(),
         };
         _dbContext.Users.Add(user);
-        if (googleEmail is not null)
-        {
-            _dbContext.Entry(user).Property<string?>("GoogleEmail").CurrentValue = googleEmail;
-        }
         await _dbContext.SaveChangesAsync();
         return user;
     }
@@ -151,6 +148,38 @@ public sealed class UserRepositoryTests : IDisposable
             "the legacy Identity email column is scrubbed to a no-PII sentinel on deletion");
         reloaded.IdentityEmailColumn.Should().NotBe(originalEmail);
         reloaded.UserName.Should().Be($"deleted-{user.Id:N}@deleted.local");
+    }
+
+    [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_ExternalSourceId_IsCleared()
+    {
+        var user = await SeedUserAsync();
+        user.ExternalSourceId = "subscriber-1";
+        await _dbContext.SaveChangesAsync();
+
+        await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
+
+        _dbContext.ChangeTracker.Clear();
+        var reloaded = await _dbContext.Users.FirstAsync(u => u.Id == user.Id);
+        reloaded.ExternalSourceId.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task ApplyExpiredDeletionAnonymizationAsync_AccountTraces_AreCleared()
+    {
+        var user = await SeedUserAsync();
+        user.ContactSource = ContactSource.MailerLite;
+        user.LastSignInAt = _clock.GetCurrentInstant();
+        user.PreferredLanguage = "es";
+        await _dbContext.SaveChangesAsync();
+
+        await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
+
+        var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id);
+        reloaded.ContactSource.Should().BeNull();
+        reloaded.LastSignInAt.Should().BeNull();
+        reloaded.PreferredLanguage.Should().Be(CultureCatalog.DefaultCultureCode);
+        reloaded.CreatedAt.Should().Be(user.CreatedAt);
     }
 
     [HumansFact]

@@ -8,6 +8,7 @@ using Humans.Tickets.Contracts;
 using Humans.Tickets.Domain.Checkout;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
+using Humans.Tickets.Services.Forecast;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ internal sealed class TicketsSalesAdminController(
     ITicketCheckoutService checkout,
     ITicketReconService reconService,
     TicketDeliveryService delivery,
+    TicketForecastService forecasts,
     ISettingsService settings,
     IGrantService grants,
     IOrgTimeZone orgTimeZone,
@@ -59,17 +61,15 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(Guid? id, SalesEditForm form)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed ticketing settings form for {SettingsId} by {UserId}", id, userId);
+            logger.LogWarning("Rejected malformed ticketing settings form for {SettingsId} by {UserId}", id, CurrentUserId);
             return BadRequest(ModelState);
         }
 
         var (save, parseError) = form.ToSave(id, orgTimeZone.Zone);
         if (parseError is not null)
-            logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, userId, parseError);
+            logger.LogWarning("Rejected ticketing settings form for {SettingsId} by {UserId}: {Refusal}", id, CurrentUserId, parseError);
         var result = save is null ? new CheckoutMutationResult(parseError) : await checkout.SaveTicketingSettingsAsync(save);
         if (!result.Succeeded)
             return View("~/Views/Tickets/Admin/Sales/Edit.cshtml", await EditModelAsync(form, result.Refusal));
@@ -84,11 +84,58 @@ internal sealed class TicketsSalesAdminController(
         var ticketing = await checkout.GetTicketingSettingsAsync(id);
         if (ticketing is null)
             return NotFound();
-        IReadOnlyList<TicketCheckoutOrder> orders = (await checkout.GetOrdersForSettingsAsync(id))
-            .OrderByDescending(order => order.CreatedAt).ToList();
+        IReadOnlyList<TicketCheckoutOrder> orders = [.. (await checkout.GetOrdersForSettingsAsync(id)).OrderByDescending(order => order.CreatedAt)];
         var eventName = (await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId))?.EventName
             ?? ticketing.EventSettingsId.ToString();
         return View("~/Views/Tickets/Admin/Sales/Orders.cshtml", (ticketing, eventName, orders));
+    }
+
+    [HttpGet("{id:guid}/Forecast")]
+    public Task<IActionResult> Forecast(Guid id) => ForecastViewAsync(id);
+
+    private async Task<IActionResult> ForecastViewAsync(Guid id, int? low = null, int? high = null)
+    {
+        if (await checkout.GetTicketingSettingsAsync(id) is not { } ticketing)
+            return NotFound();
+        var eventInfo = await settings.GetEventSettingsByIdAsync(ticketing.EventSettingsId);
+        var history = await forecasts.GetForEventAsync(ticketing.EventSettingsId);
+        return View("~/Views/Tickets/Admin/Sales/Forecast.cshtml", new ForecastAdminViewModel(
+            id, eventInfo?.EventName ?? ticketing.EventSettingsId.ToString(), history, await forecasts.HasEndedAsync(ticketing),
+            low ?? history?.Latest.Low, high ?? history?.Latest.High));
+    }
+
+    [HttpPost("{id:guid}/Forecast")]
+    [Authorize(Policy = TicketsPolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetForecast(Guid id, [BindRequired] int low, [BindRequired] int high)
+    {
+        if (!ModelState.IsValid)
+        {
+            logger.LogWarning("Rejected malformed forecast form for {SettingsId} by {UserId}", id, CurrentUserId);
+            SetError("Enter both numbers.");
+            return RedirectToAction(nameof(Forecast), new { id });
+        }
+        var result = await forecasts.SetOverrideAsync(id, low, high);
+        if (result.Succeeded)
+            return ForecastChanged(id, result, "Your range shows from today until you remove it.");
+        // Shown again without a redirect, so the typed numbers stay.
+        SetError(result.Refusal!);
+        return await ForecastViewAsync(id, low, high);
+    }
+
+    [HttpPost("{id:guid}/Forecast/Remove")]
+    [Authorize(Policy = TicketsPolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveForecast(Guid id) =>
+        ForecastChanged(id, await forecasts.RemoveOverrideAsync(id), "Today shows the calculated range again.");
+
+    private RedirectToActionResult ForecastChanged(Guid id, CheckoutMutationResult result, string done)
+    {
+        if (result.Succeeded)
+            SetSuccess(done);
+        else
+            SetError(result.Refusal!);
+        return RedirectToAction(nameof(Forecast), new { id });
     }
 
     [HttpGet("Order/{id:guid}")]
@@ -102,31 +149,29 @@ internal sealed class TicketsSalesAdminController(
             return NotFound();
         return View("~/Views/Tickets/Admin/Sales/Order.cshtml", detail with
         {
-            Tickets = detail.Tickets.OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt).ToList(),
-            Refunds = detail.Refunds.OrderBy(refund => refund.CreatedAt).ToList(),
+            Tickets = [.. detail.Tickets.OrderBy(ticket => ticket.Kind).ThenBy(ticket => ticket.IssuedAt)],
+            Refunds = [.. detail.Refunds.OrderBy(refund => refund.CreatedAt)],
         });
     }
 
     [HttpPost("Order/{id:guid}/Refund")]
     [Authorize(Policy = TicketsPolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Refund(Guid id, [BindRequired] string? amount, string? reason)
+    public async Task<IActionResult> Refund(Guid id, [BindRequired] Guid refundId, [BindRequired] string? amount, string? reason)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
         if (!ModelState.IsValid)
         {
-            logger.LogWarning("Rejected malformed refund form for order {OrderId} by {UserId}", id, userId);
+            logger.LogWarning("Rejected malformed refund form for order {OrderId} by {UserId}", id, CurrentUserId);
             return BadRequest(ModelState);
         }
         if (!SalesEditForm.TryMinor(amount, out var amountMinor) || amountMinor <= 0)
         {
-            logger.LogWarning("Rejected refund amount for order {OrderId} by {UserId}", id, userId);
+            logger.LogWarning("Rejected refund amount for order {OrderId} by {UserId}", id, CurrentUserId);
             SetError("Enter a valid positive refund amount. Nothing was refunded.");
             return RedirectToAction(nameof(Order), new { id });
         }
 
-        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty);
+        var result = await checkout.RefundAsync(id, amountMinor, reason ?? string.Empty, refundId);
         if (result.Succeeded)
             SetSuccess("Refund sent.");
         else
@@ -140,9 +185,7 @@ internal sealed class TicketsSalesAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Resend(Guid id)
     {
-        if (GetCurrentUserId() is not { } userId) return NotFound();
-
-        var result = await delivery.ResendAsync(id, userId);
+        var result = await delivery.ResendAsync(id, CurrentUserId);
         if (result.Succeeded)
             SetSuccess("Ticket emails and the receipt are queued again.");
         else
@@ -187,7 +230,7 @@ internal sealed class TicketsSalesAdminController(
         value is not null && LocalDatePattern.Iso.Parse(value) is { Success: true } parsed ? parsed.Value : null;
 
     private IReadOnlyList<PlatformInfo> PlatformsForDisplay =>
-        reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal).ToList();
+        [.. reconService.Platforms.OrderBy(platform => platform.Key, StringComparer.Ordinal)];
 
     private async Task<PlatformsViewModel> PlatformsModelAsync() =>
         new(PlatformsForDisplay, await checkout.ListTicketingSettingsAsync(), await settings.GetAllEventSettingsAsync(), null);
@@ -205,6 +248,11 @@ internal sealed record SalesAdminIndexViewModel(
 {
     public string EventName(Guid id) => Events.FirstOrDefault(e => e.Id == id)?.EventName ?? id.ToString();
 }
+
+/// <summary><paramref name="History"/> is null until the event has its first day; <paramref name="Low"/> and
+/// <paramref name="High"/> fill the form.</summary>
+internal sealed record ForecastAdminViewModel(
+    Guid TicketingSettingsId, string EventName, ForecastHistory? History, bool Ended, int? Low, int? High);
 
 internal sealed record PlatformsViewModel(
     IReadOnlyList<PlatformInfo> Platforms,
@@ -418,7 +466,7 @@ internal sealed class SalesEditForm
         minor = 0;
         if (!decimal.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var eur)) return false;
         var rounded = Math.Round(eur, 2, MidpointRounding.AwayFromZero);
-        if (rounded < long.MinValue / 100m || rounded > long.MaxValue / 100m) return false;
+        if (rounded is < (long.MinValue / 100m) or > (long.MaxValue / 100m)) return false;
         minor = (long)(rounded * 100m);
         return true;
     }

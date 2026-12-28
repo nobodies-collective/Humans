@@ -1,0 +1,9 @@
+@model (string Code, bool IsInChart)
+@if (Model.IsInChart)
+{
+    <a href="/Holded/Accounts/@Model.Code">@Model.Code</a>
+}
+else
+{
+    @Model.Code
+}

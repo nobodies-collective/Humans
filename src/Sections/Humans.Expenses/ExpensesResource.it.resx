@@ -74,12 +74,11 @@
   <data name="Expenses_EndorseConfirm" xml:space="preserve"><value>Avallare questa nota spese?</value></data>
   <data name="Expenses_FileFirst" xml:space="preserve"><value>Presenta la tua prima nota</value></data>
   <data name="Expenses_FinanceAdminDecision" xml:space="preserve"><value>Decisione dell'amministratore finanziario</value></data>
-  <data name="Expenses_ForMember" xml:space="preserve"><value>Per il membro</value></data>
+  <data name="Expenses_ForMember" xml:space="preserve"><value>Per conto di</value></data>
   <data name="Expenses_ForMemberHelp" xml:space="preserve"><value>Lascia te stesso per presentare la tua nota spese. Se scegli un'altra persona, la nota spese sarà sua: verrà pagata sul suo IBAN e comparirà nella sua pagina delle spese.</value></data>
   <data name="Expenses_IbanEnterForMember" xml:space="preserve"><value>Inserisci l'IBAN completo di {0} senza spazi. Lascia vuoto per rimuoverlo.</value></data>
   <data name="Expenses_IbanEnterForMemberNoRemove" xml:space="preserve"><value>Inserisci l'IBAN completo di {0} senza spazi.</value></data>
   <data name="Expenses_IbanOnBehalf" xml:space="preserve"><value>Stai impostando l'IBAN di pagamento di {0}. Questo modifica il suo profilo, non il tuo, e questa nota spese verrà pagata sul conto che inserisci qui.</value></data>
-  <data name="Expenses_IbanStoredForMember" xml:space="preserve"><value>L'IBAN è archiviato in modo sicuro ed è accessibile solo a FinanceAdmin nel contesto delle note spese di {0}.</value></data>
   <data name="Expenses_IouHeader" xml:space="preserve"><value>Quanto il collettivo ti deve</value></data>
   <data name="Expenses_IouOwed" xml:space="preserve"><value>Dovuto a te (saldo Holded)</value></data>
   <data name="Expenses_LedgerColItem" xml:space="preserve"><value>Voce</value></data>
@@ -178,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Cosa hai comprato?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>ad es. lavoro della squadra di montaggio, fattura 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>ad es. legname per la struttura ombreggiante</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Importo (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Importo</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>La fattura (PDF o foto)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>La ricevuta (foto o PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Salva e aggiungi ricevute</value></data>
@@ -212,7 +211,7 @@
   <data name="Expenses_HowItWorksStep4" xml:space="preserve"><value>Invia il rapporto alla revisione di coordinamento o FinanceAdmin.</value></data>
   <data name="Expenses_HowItWorksStep5" xml:space="preserve"><value>Dopo l’approvazione riceverai un bonifico SEPA.</value></data>
   <data name="Expenses_BackToInvoiceReceipts" xml:space="preserve"><value>Torna alle ricevute della fattura</value></data><data name="Expenses_Description" xml:space="preserve"><value>Descrizione</value></data><data name="Expenses_EditLine" xml:space="preserve"><value>Modifica riga</value></data><data name="Expenses_FileRequiredBeforeSubmit" xml:space="preserve"><value>Obbligatorio prima di inviare il rapporto.</value></data><data name="Expenses_Line" xml:space="preserve"><value>Riga</value></data><data name="Expenses_NoFileAttached" xml:space="preserve"><value>Nessun file allegato.</value></data><data name="Expenses_ReceiptsBehindThisInvoice" xml:space="preserve"><value>Ricevute di questa fattura</value></data><data name="Expenses_RemoveFile" xml:space="preserve"><value>Rimuovi file</value></data><data name="Expenses_RemoveFileConfirm" xml:space="preserve"><value>Rimuovere questo file? Dovrai caricarne un altro prima dell'invio.</value></data><data name="Expenses_RemoveInvoiceConfirm" xml:space="preserve"><value>Rimuovere questa fattura e tutte le relative ricevute?</value></data><data name="Expenses_RemoveLine" xml:space="preserve"><value>Rimuovi riga</value></data><data name="Expenses_RemoveLineConfirm" xml:space="preserve"><value>Rimuovere questa riga e il suo file?</value></data><data name="Expenses_TravelLineReadOnly" xml:space="preserve"><value>Le righe di viaggio sono calcolate dai dati inseriti e non possono essere modificate. Rimuovi la riga dal rapporto e aggiungila di nuovo per cambiarla.</value></data><data name="Expenses_Upload" xml:space="preserve"><value>Carica</value></data>
-  <data name="Expenses_CurrentIban" xml:space="preserve"><value>IBAN attuale</value></data><data name="Expenses_Iban" xml:space="preserve"><value>IBAN</value></data><data name="Expenses_IbanEnter" xml:space="preserve"><value>Inserisci il tuo IBAN completo senza spazi.</value></data><data name="Expenses_IbanEnterOrRemove" xml:space="preserve"><value>Inserisci il tuo IBAN completo senza spazi. Lascia vuoto per rimuoverlo.</value></data><data name="Expenses_IbanPrivacy" xml:space="preserve"><value>Il tuo IBAN viene usato per elaborare bonifici SEPA di rimborso. Non viene mai mostrato ad altre persone.</value></data><data name="Expenses_IbanStored" xml:space="preserve"><value>Il tuo IBAN è archiviato in modo sicuro ed è accessibile a FinanceAdmin solo nel contesto dei tuoi rapporti spese.</value></data><data name="Expenses_NewIban" xml:space="preserve"><value>Nuovo IBAN</value></data><data name="Expenses_NewIbanOrRemove" xml:space="preserve"><value>Nuovo IBAN (o lascia vuoto per rimuoverlo)</value></data><data name="Expenses_PaymentIban" xml:space="preserve"><value>IBAN di pagamento</value></data>
+  <data name="Expenses_CurrentIban" xml:space="preserve"><value>IBAN attuale</value></data><data name="Expenses_Iban" xml:space="preserve"><value>IBAN</value></data><data name="Expenses_IbanEnter" xml:space="preserve"><value>Inserisci il tuo IBAN completo senza spazi.</value></data><data name="Expenses_IbanEnterOrRemove" xml:space="preserve"><value>Inserisci il tuo IBAN completo senza spazi. Lascia vuoto per rimuoverlo.</value></data><data name="Expenses_IbanPrivacy" xml:space="preserve"><value>Il tuo IBAN viene usato per elaborare bonifici SEPA di rimborso.</value></data><data name="Expenses_NewIban" xml:space="preserve"><value>Nuovo IBAN</value></data><data name="Expenses_NewIbanOrRemove" xml:space="preserve"><value>Nuovo IBAN (o lascia vuoto per rimuoverlo)</value></data><data name="Expenses_PaymentIban" xml:space="preserve"><value>IBAN di pagamento</value></data>
   <data name="Expenses_Flash_AddLineFailed" xml:space="preserve"><value>Impossibile aggiungere la riga.</value></data>
   <data name="Expenses_Flash_RemoveAttachmentFailed" xml:space="preserve"><value>Impossibile rimuovere l'allegato.</value></data>
   <data name="Expenses_Save" xml:space="preserve"><value>Salva</value></data>
@@ -261,10 +260,10 @@
   <data name="Expenses_Detail_SubmittedApproved" xml:space="preserve"><value>Inviata e approvata</value></data>
   <data name="Expenses_Detail_RegisteredInHolded" xml:space="preserve"><value>Registrata in Holded</value></data>
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Ti sono dovuti {0}</value></data>
-  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Al membro sono dovuti {0}</value></data>
+  <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>A chi presenta il rendiconto sono dovuti {0}</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Include {0} per altre voci (anticipi / rettifiche in Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagati {0} — saldo 0 €</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagati {0} il {1} — saldo 0 €</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagati {0} — saldo 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagati {0} il {1} — saldo 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>In attesa di pagamento</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Pronta per l’invio?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Assicurati che tutte le voci abbiano un allegato e che il tuo IBAN sia impostato.</value></data>
@@ -337,4 +336,7 @@
   <data name="Expenses_NoReceiptReasonHelp" xml:space="preserve"><value>Questo arriva al commercialista insieme alla registrazione. Indica cosa è stato pagato, quando e perché non c’è la ricevuta.</value></data>
   <data name="Expenses_NoReceiptReasonShown" xml:space="preserve"><value>Senza ricevuta: {0}</value></data>
   <data name="Expenses_Validation_NoReceiptReasonRequired" xml:space="preserve"><value>Indica perché non c’è la ricevuta.</value></data>
+  <data name="Expenses_AttachmentSize" xml:space="preserve"><value>({0:N0} KB)</value></data>
+  <data name="Enum_ExpenseReviewMark_SelfEndorsed" xml:space="preserve"><value>Avallato da chi l'ha inviato</value></data>
+  <data name="Expenses_SelfEndorsedTitle" xml:space="preserve"><value>Avallato dalla stessa persona che l'ha inviato</value></data>
 </root>

@@ -33,9 +33,7 @@ internal sealed class CommunicationPreferenceService(
         // Resolves a merged-away id forward to its survivor.
         var info = await userService.GetUserInfoAsync(userId, cancellationToken);
         if (info is null) return [];
-        return Recorded(await repository.GetByUserIdAsync(info.Id, cancellationToken))
-            .Select(ToSnapshot)
-            .ToList();
+        return [.. Recorded(await repository.GetByUserIdAsync(info.Id, cancellationToken)).Select(ToSnapshot)];
     }
 
     public async Task<IReadOnlyDictionary<Guid, CommunicationPreferenceSnapshot>> GetPreferencesForCategoryAsync(
@@ -90,8 +88,8 @@ internal sealed class CommunicationPreferenceService(
 
     public Task<PreferenceUpdateOutcome> UpdatePreferenceAsync(
         Guid userId, MessageCategory category, bool optedOut, bool inboxEnabled, string source,
-        CancellationToken cancellationToken = default) =>
-        UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, actorUserId: null, cancellationToken);
+        CancellationToken cancellationToken = default, bool renew = false) =>
+        UpdatePreferenceCoreAsync(userId, category, optedOut, inboxEnabled, source, actorUserId: null, cancellationToken, renew);
 
     public Task<PreferenceUpdateOutcome> UpdateOwnPreferenceAsync(
         MessageCategory category, bool optedOut, bool inboxEnabled, string source,
@@ -113,7 +111,7 @@ internal sealed class CommunicationPreferenceService(
 
     private async Task<PreferenceUpdateOutcome> UpdatePreferenceCoreAsync(
         Guid userId, MessageCategory category, bool optedOut, bool? inboxEnabled, string source,
-        Guid? actorUserId, CancellationToken cancellationToken)
+        Guid? actorUserId, CancellationToken cancellationToken, bool renew = false)
     {
         if (category.IsAlwaysOn())
         {
@@ -138,7 +136,7 @@ internal sealed class CommunicationPreferenceService(
         var now = clock.GetCurrentInstant();
         var current = await CurrentAsync(userId, category, cancellationToken);
         var nextInbox = inboxEnabled ?? current?.InboxEnabled ?? true;
-        if (current is not null && current.OptedOut == optedOut && current.InboxEnabled == nextInbox)
+        if (!renew && current is not null && current.OptedOut == optedOut && current.InboxEnabled == nextInbox)
             return PreferenceUpdateOutcome.Success;
 
         var next = new CommunicationPreference
@@ -200,7 +198,7 @@ internal sealed class CommunicationPreferenceService(
     private Task LogPreferenceChangeAsync(Guid userId, string description, Guid? actorUserId) =>
         actorUserId is { } actor
             ? auditLog.LogAsync(EmailAuditActions.CommunicationPreferenceChanged, AuditSubjectTypes.User, userId,
-                description, actor)
+                description)
             : auditLog.LogAsync(EmailAuditActions.CommunicationPreferenceChanged, AuditSubjectTypes.User, userId,
                 description, nameof(CommunicationPreferenceService));
 
@@ -265,7 +263,7 @@ internal sealed class CommunicationPreferenceService(
                 cp.InboxEnabled,
                 SubscribedAt = cp.SubscribedAt.ToIso8601(),
                 UpdatedAt = cp.UpdatedAt.ToIso8601(),
-                cp.UpdateSource
+                cp.UpdateSource,
             }).ToList()),
         ];
     }

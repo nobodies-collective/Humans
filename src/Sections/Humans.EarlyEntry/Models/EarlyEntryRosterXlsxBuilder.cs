@@ -50,10 +50,11 @@ internal sealed class EarlyEntryRosterXlsxBuilder(IAuditLogService audit, IUserS
 
         var range = $"{page.From?.ToInvariantDate() ?? "start"} to {page.To?.ToInvariantDate() ?? "end"}";
         await audit.LogAsync(EarlyEntryAuditActions.EarlyEntryRosterExported, "EarlyEntry", Guid.Empty,
-            $"Early entry roster XLSX exported: {page.Rows.Count} people, range {range}");
+            $"Early entry roster XLSX exported: {page.Rows.Count} people, range {range}"
+            + (page.Kind is { } kind ? $", source {kind}" : "") + (page.Group is { } group ? $", group {group}" : ""));
 
-        var suffix = page.IsFiltered ? $"-{page.From?.ToInvariantDate() ?? "start"}-to-{page.To?.ToInvariantDate() ?? "end"}" : "";
-        return new EarlyEntryRosterXlsx(stream.ToArray(), XlsxContentType, $"early-entry{suffix}.xlsx");
+        var suffix = page.HasDateRange ? $"-{page.From?.ToInvariantDate() ?? "start"}-to-{page.To?.ToInvariantDate() ?? "end"}" : "";
+        return new EarlyEntryRosterXlsx(stream.ToArray(), XlsxContentType, $"early-entry{(page.HasSourceFilter ? "-filtered" : "")}{suffix}.xlsx");
     }
 
     private static void WriteRow(IXLWorksheet sheet, int row, params XLCellValue[] values)

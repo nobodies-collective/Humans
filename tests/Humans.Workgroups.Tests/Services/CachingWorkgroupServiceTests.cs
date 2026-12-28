@@ -72,7 +72,6 @@ public sealed class CachingWorkgroupServiceTests
     public async Task Join_Forwarded_ClearsRegisterCache(bool refused)
     {
         var workgroupId = Guid.NewGuid();
-        var userId = Guid.NewGuid();
         var expected = new WorkgroupMutationResult(refused ? new(WorkgroupErrorKeys.AlreadyAMember) : null);
         _inner.JoinAsync(workgroupId).Returns(expected);
         await _service.GetRegisterAsync();
@@ -93,7 +92,7 @@ public sealed class CachingWorkgroupServiceTests
 
         var act = () => _service.JoinAsync(Guid.NewGuid());
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("write failed");
         await _service.GetRegisterAsync();
         await _inner.Received(2).GetRegisterAsync(Arg.Any<CancellationToken>());
     }
@@ -111,7 +110,7 @@ public sealed class CachingWorkgroupServiceTests
     }
 
     [HumansFact]
-    public async Task GetHoldings_CurrentMembers_RunSurveys()
+    public async Task GetHoldings_CurrentMembers_ViewSurveys()
     {
         var coordinator = Guid.NewGuid();
         var member = Guid.NewGuid();
@@ -129,7 +128,7 @@ public sealed class CachingWorkgroupServiceTests
         holdings.Should().AllSatisfy(h =>
         {
             h.Owner.Should().Be(new Owner(SurveysPermissions.WorkgroupKind, group.Id));
-            h.Keys.Should().Equal(SurveysPermissions.Run);
+            h.Keys.Should().Equal(SurveysPermissions.View);
         });
     }
 

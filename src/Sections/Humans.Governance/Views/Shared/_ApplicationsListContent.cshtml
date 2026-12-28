@@ -4,11 +4,6 @@
     <span class="text-muted">@SharedLocalizer["Admin_TotalCount", Model.TotalCount]</span>
 </page-header>
 
-@if (Model.UserIdFilter is null && string.IsNullOrEmpty(Model.StatusFilter) && string.IsNullOrEmpty(Model.TierFilter))
-{
-    @await Component.InvokeAsync(typeof(Humans.Governance.ViewComponents.TierApplicationsCardViewComponent), arguments: null)
-}
-
 @if (Model.UserIdFilter is { } userIdFilter)
 {
     @* One person's applications in every status; Users' admin page links here. *@
@@ -39,7 +34,7 @@ else
         </div>
         <div class="btn-group" role="group">
             <a asp-action="Admin" asp-route-status="@Model.StatusFilter" class="btn @(string.IsNullOrEmpty(Model.TierFilter) ? "btn-secondary" : "btn-outline-secondary") btn-sm">
-                All Tiers
+                All tiers
             </a>
             <a asp-action="Admin" asp-route-status="@Model.StatusFilter" asp-route-tier="Colaborador" class="btn @(Model.TierFilter == "Colaborador" ? "btn-secondary" : "btn-outline-secondary") btn-sm">
                 Colaborador
@@ -61,7 +56,7 @@ else
                     <div><small class="text-muted">@item.UserEmail</small></div>
                 </text>;
             Func<AdminApplicationViewModel, IHtmlContent> tierCell =
-                @<text><span class="badge bg-info">@item.MembershipTier</span></text>;
+                @<text><span class="badge bg-secondary">@item.MembershipTier</span></text>;
             Func<AdminApplicationViewModel, IHtmlContent> statusCell =
                 @<text><span class="badge @item.StatusBadgeClass">@item.Status</span></text>;
             Func<AdminApplicationViewModel, IHtmlContent> previewCell =

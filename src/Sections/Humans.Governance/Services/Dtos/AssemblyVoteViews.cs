@@ -54,9 +54,12 @@ internal sealed record AssemblyVoteDetail(
 /// </summary>
 internal sealed record AssemblyVoteOptionView(string Key, string Label, int Order, Guid? UserId = null, string? Url = null);
 
-/// <summary>A member's own ballot, with the full revision history they are entitled to see.</summary>
+/// <summary>
+/// A member's own ballot, with the revision history they are entitled to see. <paramref name="Choice"/> is
+/// null once the assembly's ballots are shredded; the history is empty from close on.
+/// </summary>
 internal sealed record AssemblyBallotView(
-    AssemblyBallotChoice Choice,
+    AssemblyBallotChoice? Choice,
     IReadOnlyList<string>? Ranking,
     int Revision,
     Instant UpdatedAt,
@@ -85,8 +88,8 @@ internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
 
 /// <summary>Authored content for a draft vote, as submitted by the Board.</summary>
 /// <remarks>
-/// With <paramref name="GeneralAssemblyId"/> set, the saved <c>AssemblyDate</c> comes from that
-/// assembly and <paramref name="AssemblyDate"/> is ignored.
+/// <paramref name="AssemblyDate"/> and <paramref name="ClosesAt"/> are ignored: both come from the
+/// assembly.
 /// </remarks>
 internal sealed record AssemblyVoteDraft(
     IReadOnlyDictionary<string, string> Title,
@@ -96,7 +99,6 @@ internal sealed record AssemblyVoteDraft(
     AssemblyVoteKind Kind,
     RequiredMajority RequiredMajority,
     IndicativeAudience IndicativeAudience,
-    BallotDisclosure BallotDisclosure,
     LocalDate? AssemblyDate,
     Instant ClosesAt,
     IReadOnlyList<AssemblyVoteDraftOption> Options,
@@ -167,7 +169,10 @@ internal enum AssemblyVoteActionResult
     /// Voting on an assembly's agenda cannot open before the agenda is announced: the opening
     /// email links to the agenda page, which members cannot see until then.
     /// </summary>
-    NotAnnounced = 9
+    NotAnnounced = 9,
+
+    /// <summary>Voting has opened on the assembly this item would join, so its agenda takes no more items.</summary>
+    AgendaLocked = 10,
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>
@@ -186,5 +191,5 @@ internal enum BallotSubmissionOutcome
     VoteNotOpen = 3,
 
     /// <summary>The ballot itself was malformed — duplicate ranks, unknown option keys, wrong kind.</summary>
-    InvalidBallot = 4
+    InvalidBallot = 4,
 }

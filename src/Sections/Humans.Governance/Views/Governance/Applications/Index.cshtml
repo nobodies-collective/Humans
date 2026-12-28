@@ -11,16 +11,13 @@
 <page-header title="@(Localizer["Governance_MyApplications_Title"].Value)" />
 
 
-<div class="row">
+<div class="row gy-4">
     <div class="col-md-8">
         @if (Model.Applications.Count == 0)
         {
             <div class="card">
                 <div class="card-body">
-                    <h5 class="card-title">@Localizer["Governance_NotYetApplied"]</h5>
-                    <p class="card-text text-muted">
-                        @Localizer["Governance_AsociadoDescription"]
-                    </p>
+                    <h2 class="h5 card-title">@Localizer["Governance_NotYetApplied"]</h2>
                     <p class="card-text text-muted">
                         @Localizer["Governance_Optional"]
                     </p>
@@ -37,6 +34,10 @@
                     <a asp-action="Create">@Localizer["Governance_ApplyForAsociado"]</a>
                 </p>
             }
+            else if (Model.CanSubmitNew && Model.Applications[0].Status is (ApplicationStatus.Rejected or ApplicationStatus.Withdrawn))
+            {
+                <p><a asp-action="Create" class="btn btn-outline-primary">@Localizer["Governance_ApplyButton"]</a></p>
+            }
 
             @foreach (var app in Model.Applications)
             {
@@ -45,7 +46,7 @@
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <div>
                             <a asp-action="Details" asp-route-id="@app.Id" class="text-decoration-none">@Localizer["Governance_YourApplication"]</a>
-                            <span class="badge bg-primary ms-2">@tierLabel</span>
+                            <span class="badge bg-secondary ms-2">@tierLabel</span>
                         </div>
                         <span class="badge @EnumBadgeMap.For(app.Status)">@SharedLocalizer["ApplicationStatus_" + app.Status.ToString()]</span>
                     </div>
@@ -119,8 +120,7 @@
                         <li>@Localizer["Governance_MetaVolunteers"]</li>
                         <li>@Localizer["Governance_LongTermMembers"]</li>
                     </ul>
-                    <p class="mb-2 text-muted"><small>@Localizer["Governance_BoardReviews"]</small></p>
-                    <p class="mb-0 text-muted"><small>@Localizer["Governance_NoteNotRequired"]</small></p>
+                    <p class="mb-0 text-muted"><small>@Localizer["Governance_BoardReviews"]</small></p>
                 </div>
             </div>
         }

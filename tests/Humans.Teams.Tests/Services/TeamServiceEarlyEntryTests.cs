@@ -60,6 +60,7 @@ public sealed class TeamServiceEarlyEntryTests
                 .With(_roles)
                 .With(_settings)
                 .Build(),
+            new InMemoryFileStorage(),
             _clock,
             NullLogger<TeamService>.Instance);
     }
@@ -77,7 +78,7 @@ public sealed class TeamServiceEarlyEntryTests
             Id = Guid.NewGuid(),
             Name = "Alpha",
             Slug = "alpha",
-            SystemTeamType = system ? SystemTeamType.Volunteers : SystemTeamType.None
+            SystemTeamType = system ? SystemTeamType.Volunteers : SystemTeamType.None,
         };
         _repo.FindForMutationAsync(team.Id, Arg.Any<CancellationToken>()).Returns(team);
         _repo.UpdateTeamAsync(team, Arg.Any<CancellationToken>()).Returns(conflict);
@@ -127,7 +128,7 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.GetEarlyEntryGrantsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TeamEarlyEntryGrant>
             {
-                Grant(teamId, userId, "Flaming Lotus", new LocalDate(2026, 7, 5), teamName: "Pyro")
+                Grant(teamId, userId, "Flaming Lotus", new LocalDate(2026, 7, 5), teamName: "Pyro"),
             });
 
         var entries = await _service.GetEarlyEntriesAsync(CancellationToken.None);
@@ -281,37 +282,29 @@ public sealed class TeamServiceEarlyEntryTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), Arg.Any<Guid>(),
-            Arg.Is<string>(description => description.Contains(resolvedId.ToString(), StringComparison.Ordinal)), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(description => description.Contains(resolvedId.ToString(), StringComparison.Ordinal)));
     }
 
     [HumansTheory]
-    [Xunit.InlineData("missing")]
-    [Xunit.InlineData("deleted")]
-    [Xunit.InlineData("merged")]
-    public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(string unavailable)
+    [Xunit.InlineData(null, "does not exist")]
+    [Xunit.InlineData(UserState.Deleted, "deleted account")]
+    [Xunit.InlineData(UserState.Merged, "merged into another")]
+    public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(UserState? state, string expectedRefusal)
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
             .Returns(new Team { Id = teamId, EarlyEntryEnabled = true });
-        UserInfo? person = unavailable switch
-        {
-            "deleted" => UserInfo.Create(new User { Id = userId, State = UserState.Deleted }, [], [], null),
-            "merged" => UserInfo.Create(new User { Id = userId, State = UserState.Merged }, [], [], null),
-            _ => null
-        };
+        UserInfo? person = state is { } unavailable
+            ? UserInfo.Create(new User { Id = userId, State = unavailable }, [], [], null)
+            : null;
         _users.GetRawUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(person);
 
         var result = await _service.As(_caller, Guid.NewGuid()).AddEarlyEntryGrantAsync(teamId, userId, new LocalDate(2026, 7, 6),
             "Project", _eventId);
 
         result.Succeeded.Should().BeFalse();
-        result.Refusal.Should().Contain(unavailable switch
-        {
-            "missing" => "does not exist",
-            "merged" => "merged into another",
-            _ => "deleted account"
-        });
+        result.Refusal.Should().Contain(expectedRefusal);
         await _repo.DidNotReceive().AddEarlyEntryGrantAsync(Arg.Any<TeamEarlyEntryGrant>(), Arg.Any<CancellationToken>());
         _audit.ReceivedCalls().Should().BeEmpty();
     }
@@ -408,7 +401,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).UpdateEarlyEntryGrantAsync(grant, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -436,9 +429,7 @@ public sealed class TeamServiceEarlyEntryTests
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("not found");
         await _repo.DidNotReceive().UpdateEarlyEntryGrantAsync(Arg.Any<TeamEarlyEntryGrant>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -457,7 +448,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).RemoveEarlyEntryGrantAsync(grant.Id, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -469,9 +460,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(Guid.NewGuid(), Guid.NewGuid());
 
         await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -483,9 +472,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(Guid.NewGuid(), grant.Id);
 
         await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(
-            Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -534,7 +521,7 @@ public sealed class TeamServiceEarlyEntryTests
             .Returns(call =>
             {
                 source.LeftAt = call.Arg<Instant>();
-                return Array.Empty<TeamRoleAssignment>();
+                return [];
             });
         _systemTeamSync.SyncMembershipForUserAsync(sourceId, SystemTeamType.Coordinators, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("sync unavailable")), Task.CompletedTask);

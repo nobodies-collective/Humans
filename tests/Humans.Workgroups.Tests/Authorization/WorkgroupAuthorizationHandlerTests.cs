@@ -5,10 +5,6 @@ using Humans.Workgroups.Authorization;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Humans.Users.Contracts;
-using NSubstitute;
 using NodaTime;
 
 namespace Humans.Workgroups.Tests.Authorization;
@@ -20,47 +16,9 @@ namespace Humans.Workgroups.Tests.Authorization;
 /// </summary>
 public sealed class WorkgroupAuthorizationHandlerTests
 {
-    private readonly WorkgroupAuthorizationHandler _handler;
-
-    public WorkgroupAuthorizationHandlerTests()
-    {
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
-        _handler = new WorkgroupAuthorizationHandler(users);
-    }
+    private readonly WorkgroupAuthorizationHandler _handler = new();
     private static readonly Guid MemberId = Guid.NewGuid();
     private static readonly Guid StrangerId = Guid.NewGuid();
-
-    public enum MemberAccount
-    {
-        Merged,
-        Missing,
-        Stranger
-    }
-
-    [HumansTheory]
-    [Xunit.InlineData(MemberAccount.Merged)]
-    [Xunit.InlineData(MemberAccount.Missing)]
-    [Xunit.InlineData(MemberAccount.Stranger)]
-    public async Task Member_ResolvesTheAccountBeforeCheckingMembership(MemberAccount account)
-    {
-        var cookieId = Guid.NewGuid();
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            var id = account == MemberAccount.Stranger ? StrangerId : MemberId;
-            return new ValueTask<UserInfo?>(account == MemberAccount.Missing
-                ? null : UserInfo.Create(new User { Id = id }, [], [], null));
-        });
-        using var services = new ServiceCollection().AddSingleton(users)
-            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor
-            { HttpContext = new DefaultHttpContext() }).BuildServiceProvider();
-        var handler = ActivatorUtilities.CreateInstance<WorkgroupAuthorizationHandler>(services);
-        var context = new AuthorizationHandlerContext([WorkgroupOperationRequirement.Member], SignedInAs(cookieId), ActiveWorkgroup());
-        await handler.HandleAsync(context);
-        context.HasSucceeded.Should().Be(account == MemberAccount.Merged);
-    }
 
     [HumansTheory]
     [Xunit.InlineData(RoleNames.Board)]
@@ -145,27 +103,26 @@ public sealed class WorkgroupAuthorizationHandlerTests
         result.Should().BeTrue();
     }
 
+    public static Xunit.TheoryData<string, bool, bool, ClaimsPrincipal, bool> ManageMembershipCases => new()
+    {
+        { "Coordinator", true, false, SignedInAs(MemberId), true },
+        { "Coordinator", false, false, SignedInAs(MemberId), false },
+        { "Member", true, true, SignedInAs(MemberId), false },
+        { "Stranger", true, false, SignedInAs(StrangerId), false },
+        { "Board", false, false, SignedInWithRole(RoleNames.Board), true },
+        { "Admin", false, false, SignedInWithRole(RoleNames.Admin), true },
+    };
+
     [HumansTheory]
-    [Xunit.InlineData("Coordinator", true, true)]
-    [Xunit.InlineData("Coordinator", false, false)]
-    [Xunit.InlineData("Member", true, false)]
-    [Xunit.InlineData("Stranger", true, false)]
-    [Xunit.InlineData("Board", false, true)]
-    [Xunit.InlineData("Admin", false, true)]
-    public async Task ManageMembership_CoordinatorOrPrivileged_Succeeds(string actor, bool active, bool allowed)
+    [Xunit.MemberData(nameof(ManageMembershipCases))]
+    public async Task ManageMembership_CoordinatorOrPrivileged_Succeeds(
+        string actor, bool active, bool demoteMembers, ClaimsPrincipal principal, bool allowed)
     {
         var workgroup = active ? ActiveWorkgroup() : DormantWorkgroup();
-        if (string.Equals(actor, "Member", StringComparison.Ordinal))
-            workgroup = workgroup with { Members = workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member }).ToList() };
-        var principal = actor switch
-        {
-            "Board" => SignedInWithRole(RoleNames.Board),
-            "Admin" => SignedInWithRole(RoleNames.Admin),
-            "Stranger" => SignedInAs(StrangerId),
-            _ => SignedInAs(MemberId)
-        };
+        if (demoteMembers)
+            workgroup = workgroup with { Members = [.. workgroup.Members.Select(m => m with { Role = WorkgroupMemberRole.Member })] };
 
-        (await EvaluateAsync(principal, workgroup, WorkgroupOperationRequirement.ManageMembership)).Should().Be(allowed);
+        (await EvaluateAsync(principal, workgroup, WorkgroupOperationRequirement.ManageMembership)).Should().Be(allowed, because: actor);
     }
 
     private async Task<bool> EvaluateAsync(
@@ -198,6 +155,6 @@ public sealed class WorkgroupAuthorizationHandlerTests
     private static ClaimsPrincipal SignedInWithRole(string role) => new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, role)
+            new Claim(ClaimTypes.Role, role),
         ], "TestAuth"));
 }

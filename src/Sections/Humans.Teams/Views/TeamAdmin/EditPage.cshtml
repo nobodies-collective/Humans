@@ -48,7 +48,7 @@
     {
         <input type="hidden" asp-for="IsPublicPage" value="false" />
         <input type="hidden" asp-for="ShowCoordinatorsOnPublicPage" value="false" />
-        <div class="alert alert-info mb-4">
+        <div class="alert alert-info mb-4" role="status">
             Only top-level departments (non-system, no parent team) can be made public.
         </div>
     }
@@ -59,6 +59,20 @@
             <div class="mb-3">
                 <markdown-editor asp-for="PageContent" rows="15" class="font-monospace"
                                  placeholder="Write your team's page content here..." />
+            </div>
+
+            <label class="form-label" for="pageImageFiles">Add images</label>
+            <input type="file" id="pageImageFiles" class="form-control" multiple
+                   accept="image/jpeg,image/png,image/webp" aria-describedby="pageImageHelp"
+                   data-add-url="@Url.Action("AddPageImage", new { slug = Model.Slug })"
+                   data-delete-url="@Url.Action("DeletePageImage", new { slug = Model.Slug })" />
+            <div id="pageImageHelp" class="form-text">
+                JPEG, PNG or WebP, up to 10 MB each. Anyone with an image's link can open it, also when the page is not public.
+            </div>
+            <div id="pageImageError" class="alert alert-danger mt-3 mb-0 d-none" role="alert"></div>
+            <div id="pageImageStatus" class="small text-muted mt-2" role="status">Insert puts an image where your cursor is in the text.</div>
+            <div id="pageImages" class="mt-3">
+                <partial name="_PageImages" model="Model.Images" />
             </div>
         </div>
     </div>
@@ -102,3 +116,99 @@
         <a asp-controller="Team" asp-action="Details" asp-route-slug="@Model.Slug" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+
+@section Scripts {
+    <script>
+        (function () {
+            var picker = document.getElementById('pageImageFiles');
+            var list = document.getElementById('pageImages');
+            var status = document.getElementById('pageImageStatus');
+            var error = document.getElementById('pageImageError');
+
+            function showError(message) {
+                error.textContent = message;
+                error.classList.toggle('d-none', !message);
+                if (message) error.scrollIntoView({ block: 'nearest' });
+            }
+
+            // The new list replaces the old one; a refusal comes back as plain text.
+            async function send(url, data, fallback) {
+                var response;
+                try { response = await Humans.postForm(url, data); } catch (e) { throw new Error(fallback); }
+                var body = await response.text();
+                var plain = (response.headers.get('content-type') || '').startsWith('text/plain');
+                if (response.status === 400 && plain) throw new Error(body);
+                if (!response.ok || response.redirected) throw new Error(fallback);
+                list.innerHTML = body;
+            }
+
+            async function addImages() {
+                var files = Array.from(picker.files);
+                var added = 0, problems = [];
+                showError('');
+                picker.disabled = true;
+                for (var i = 0; i < files.length; i++) {
+                    status.textContent = 'Uploading ' + (i + 1) + ' of ' + files.length + '…';
+                    var fallback = files[i].name + ' could not be uploaded. Check your connection and that it is under 10 MB, then try again.';
+                    var data = new FormData();
+                    data.append('file', files[i]);
+                    try { await send(picker.dataset.addUrl, data, fallback); added++; }
+                    catch (e) { problems.push(e.message); }
+                }
+                picker.value = '';
+                picker.disabled = false;
+                status.textContent = (added ? added + (added === 1 ? ' image' : ' images') : 'No image') + ' added. Insert puts one in the text.';
+                showError(problems.join(' '));
+            }
+
+            // An editor nobody clicked in has its cursor at the very start; the image then goes to the end.
+            var cursorPlaced = false;
+            document.addEventListener('focusin', function (e) {
+                if (e.target.closest('.CodeMirror')) cursorPlaced = true;
+            });
+
+            function insertImage(button) {
+                var markdown = '![' + button.dataset.label + '](' + button.dataset.url + ')';
+                var area = document.querySelector('textarea[name="PageContent"]');
+                if (area.humansMde) {
+                    var editor = area.humansMde.codemirror;
+                    if (!cursorPlaced) editor.setCursor(editor.lineCount(), 0);
+                    var before = editor.getRange({ line: 0, ch: 0 }, editor.getCursor('from'));
+                    var gap = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+                    editor.replaceSelection(gap + markdown + '\n\n');
+                    editor.focus();
+                } else {
+                    area.setRangeText(markdown, area.selectionStart, area.selectionEnd, 'end');
+                    area.focus();
+                }
+                status.textContent = 'Image inserted in the text. Save the page to show it.';
+            }
+
+            async function deleteImage(button) {
+                showError('');
+                button.disabled = true;
+                try {
+                    await send(picker.dataset.deleteUrl, { fileName: button.dataset.imageDelete },
+                        'The image could not be deleted. Check your connection and try again.');
+                    status.textContent = 'Image deleted.';
+                    picker.focus();
+                } catch (e) {
+                    button.disabled = false;
+                    showError(e.message);
+                }
+            }
+
+            picker.addEventListener('change', addImages);
+            // On document and after site.js, so a declined data-confirm has already cancelled the click.
+            document.addEventListener('DOMContentLoaded', function () {
+                document.addEventListener('click', function (e) {
+                    if (e.defaultPrevented) return;
+                    var insert = e.target.closest('[data-image-insert]');
+                    var remove = e.target.closest('[data-image-delete]');
+                    if (insert) insertImage(insert);
+                    if (remove) deleteImage(remove);
+                });
+            });
+        })();
+    </script>
+}

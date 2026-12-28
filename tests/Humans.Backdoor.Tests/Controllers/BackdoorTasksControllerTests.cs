@@ -65,7 +65,7 @@ public sealed class BackdoorTasksControllerTests
     private static TeamInfo Team(Guid id, string slug) => new(
         id, slug, null, slug, true, false, SystemTeamType.None, false, false, false, false, Instant.FromUtc(2026, 1, 1, 0, 0), []);
 
-    private static ApiBulkTasksModel Payload(bool dryRun = false, params string[] teams) => new()
+    private static ApiBulkTasksModel Payload(bool dryRun, params string[] teams) => new()
     {
         DryRun = dryRun,
         Tasks = [.. teams.Select((t, i) => new ApiBulkTaskModel { Key = $"k{i}", Team = t, Title = $"Task {i}" })],
@@ -88,7 +88,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(Payload(false, "production", "art", "production"));
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!);
     }
 
     [HumansFact]
@@ -97,7 +97,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(Payload(true, "art"));
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!);
     }
 
     [HumansFact]
@@ -120,7 +120,7 @@ public sealed class BackdoorTasksControllerTests
         unmanagedBody.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
         JsonSerializer.Serialize(unknownBody.Value).Replace("nowhere", "art", StringComparison.Ordinal)
             .Should().Be(JsonSerializer.Serialize(unmanagedBody.Value));
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!);
     }
 
     [HumansFact]
@@ -143,7 +143,7 @@ public sealed class BackdoorTasksControllerTests
         var result = await _sut.Bulk(model);
 
         result.Should().BeOfType<BadRequestObjectResult>();
-        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!, default);
+        await _tasks.DidNotReceiveWithAnyArgs().BulkLoadAsync(default!);
     }
 
     [HumansFact]

@@ -29,40 +29,36 @@ internal sealed class PreapprovalsController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
-
         var today = Today;
         var canManage = (await authorization.AuthorizeAsync(User, PreapprovalsPolicies.Manage)).Succeeded;
         return View(new MemberIndexViewModel
         {
             Today = today,
-            Grants = (await preapprovals.GetGrantsForUserAsync(userId))
-                .OrderBy(g => g.ClaimBy).ThenBy(g => g.CreatedAt).ToList(),
-            OpenPrograms = (await preapprovals.GetProgramsAsync())
-                .Where(p => p.IsAcceptingApplications(today)).OrderBy(p => p.ClaimBy).ToList(),
-            CanManage = canManage
+            Grants = [.. (await preapprovals.GetGrantsForUserAsync(CurrentUserId))
+                .OrderBy(g => g.ClaimBy).ThenBy(g => g.CreatedAt)],
+            OpenPrograms = [.. (await preapprovals.GetProgramsAsync())
+                .Where(p => p.IsAcceptingApplications(today)).OrderBy(p => p.ClaimBy)],
+            CanManage = canManage,
         });
     }
 
     [HttpGet("{programId:guid}")]
     public async Task<IActionResult> Program(Guid programId)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         var program = await preapprovals.GetProgramAsync(programId);
         if (program is null) return NotFound();
-        return View(await BuildProgramAsync(program, userId, new ApplyFormViewModel()));
+        return View(await BuildProgramAsync(program, CurrentUserId, new ApplyFormViewModel()));
     }
 
     [HttpPost("{programId:guid}/Apply")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(Guid programId, ApplyFormViewModel form)
     {
-        if (GetCurrentUserId() is not { } userId) return Challenge();
         var program = await preapprovals.GetProgramAsync(programId);
         if (program is null) return NotFound();
-        if (!ModelState.IsValid) return View(nameof(Program), await BuildProgramAsync(program, userId, form));
+        if (!ModelState.IsValid) return View(nameof(Program), await BuildProgramAsync(program, CurrentUserId, form));
 
-        var result = await preapprovals.ApplyAsync(programId, userId, form.Note, form.RequestedAmount);
+        var result = await preapprovals.ApplyAsync(programId, CurrentUserId, form.Note, form.RequestedAmount);
         if (result.Refusal is { } refusal)
         {
             logger.LogWarning("Preapprovals Apply: rule {Rule}", refusal.Key);
@@ -83,8 +79,8 @@ internal sealed class PreapprovalsController(
         {
             Program = program,
             Today = Today,
-            MyGrants = (await preapprovals.GetGrantsForUserAsync(userId))
-                .Where(g => g.ProgramId == program.Id).OrderBy(g => g.CreatedAt).ToList(),
-            Form = form
+            MyGrants = [.. (await preapprovals.GetGrantsForUserAsync(userId))
+                .Where(g => g.ProgramId == program.Id).OrderBy(g => g.CreatedAt)],
+            Form = form,
         };
 }

@@ -46,7 +46,7 @@ public class AttendeeContactImportServiceApplyTests
                     TargetUserId: targetUserId,
                     UnverifiedEmailIdToDelete: null,
                     UnverifiedRowUserId: null,
-                    AmbiguousUserIds: null)
+                    AmbiguousUserIds: null),
             ],
             TotalUnmatched: 1);
 
@@ -66,8 +66,7 @@ public class AttendeeContactImportServiceApplyTests
         await harness.Audit.Received(1).LogAsync(
             TicketsAuditActions.TicketContactsImported,
             "Tickets", Guid.Empty,
-            Arg.Is<string>(s => s.Contains("attached=1")),
-            actorId);
+            Arg.Is<string>(s => s.Contains("attached=1")));
     }
 
     [HumansTheory]
@@ -91,7 +90,7 @@ public class AttendeeContactImportServiceApplyTests
         harness.WithUnmatched(attendee);
         harness.WithActiveYear(2026);
         harness.Provisioning.FindOrCreateUserByEmailAsync(
-                "fresh@x.com", "Fresh Face", ContactSource.TicketTailor, Arg.Any<CancellationToken>())
+                "fresh@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 call.Arg<CancellationToken>().ThrowIfCancellationRequested();
@@ -116,7 +115,7 @@ public class AttendeeContactImportServiceApplyTests
                 new AttendeeImportDecision(
                     attendeeId, "fresh@x.com", "Fresh Face", "tkt_v",
                     AttendeeImportOutcome.CreateNewUser,
-                    null, null, null, null)
+                    null, null, null, null),
             ],
             1);
 
@@ -130,12 +129,12 @@ public class AttendeeContactImportServiceApplyTests
             CancellationToken.None);
         await harness.Audit.Received(1).LogAsync(
             TicketsAuditActions.TicketContactsImported, "Tickets", Guid.Empty,
-            Arg.Is<string>(summary => summary.Contains("created=1")), actorId);
+            Arg.Is<string>(summary => summary.Contains("created=1")));
         result.UsersCreated.Should().Be(1);
         attendee.MatchedUserId.Should().Be(newUserId);
 
         await harness.Provisioning.Received(1).FindOrCreateUserByEmailAsync(
-            "fresh@x.com", "Fresh Face", ContactSource.TicketTailor, CancellationToken.None);
+            "fresh@x.com", null, ContactSource.TicketTailor, CancellationToken.None);
 
         harness.UsersWrite.ReceivedCalls().Should().BeEmpty();
     }
@@ -159,7 +158,7 @@ public class AttendeeContactImportServiceApplyTests
         harness.WithUnmatched(attendee);
         harness.WithActiveYear(2026);
         harness.Provisioning.ReplaceUnverifiedEmailAsync(
-                squatterId, squatterEmailId, "victim@x.com", "Victim", ContactSource.TicketTailor, Arg.Any<CancellationToken>())
+                squatterId, squatterEmailId, "victim@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(newUserId, true));
 
         var plan = new AttendeeImportPlan([
@@ -169,7 +168,7 @@ public class AttendeeContactImportServiceApplyTests
                     TargetUserId: null,
                     UnverifiedEmailIdToDelete: squatterEmailId,
                     UnverifiedRowUserId: squatterId,
-                    AmbiguousUserIds: null)
+                    AmbiguousUserIds: null),
             ],
             1);
 
@@ -180,7 +179,7 @@ public class AttendeeContactImportServiceApplyTests
         attendee.MatchedUserId.Should().Be(newUserId);
 
         await harness.Provisioning.Received(1).ReplaceUnverifiedEmailAsync(
-            squatterId, squatterEmailId, "victim@x.com", "Victim", ContactSource.TicketTailor, Arg.Any<CancellationToken>());
+            squatterId, squatterEmailId, "victim@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>());
         await harness.UserEmails.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
     }
 
@@ -217,7 +216,7 @@ public class AttendeeContactImportServiceApplyTests
             new AttendeeImportDecision(pickedId, "p@x.com", "P", "tkt_p",
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null),
                 new AttendeeImportDecision(skippedId, "s@x.com", "S", "tkt_s",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { pickedId });
@@ -258,7 +257,7 @@ public class AttendeeContactImportServiceApplyTests
         harness.WithUnmatched(extra);
         harness.WithActiveYear(2026);
         harness.Provisioning.FindOrCreateUserByEmailAsync(
-                email, "Sara Smith", ContactSource.TicketTailor, Arg.Any<CancellationToken>())
+                email, null, ContactSource.TicketTailor, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(newUserId, true));
 
         var plan = new AttendeeImportPlan([
@@ -270,7 +269,7 @@ public class AttendeeContactImportServiceApplyTests
                 UnverifiedRowUserId: null,
                 AmbiguousUserIds: null,
                 AdditionalAttendeeIds: [extraId],
-                ObservedNames: ["Sara Smith"])
+                ObservedNames: ["Sara Smith"]),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { leadId });
@@ -282,7 +281,7 @@ public class AttendeeContactImportServiceApplyTests
 
         // Provisioning runs once even though two attendees share the email.
         await harness.Provisioning.Received(1).FindOrCreateUserByEmailAsync(
-            email, "Sara Smith", ContactSource.TicketTailor, Arg.Any<CancellationToken>());
+            email, null, ContactSource.TicketTailor, Arg.Any<CancellationToken>());
 
         // Upsert receives both rows so DB is updated for every grouped attendee.
         await harness.TicketRepo.Received(1)
@@ -333,7 +332,7 @@ public class AttendeeContactImportServiceApplyTests
                 UnverifiedEmailIdToDelete: null,
                 UnverifiedRowUserId: null,
                 AmbiguousUserIds: null,
-                AdditionalAttendeeIds: [extraId])
+                AdditionalAttendeeIds: [extraId]),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { leadId });
@@ -384,7 +383,7 @@ public class AttendeeContactImportServiceApplyTests
                 UnverifiedEmailIdToDelete: null,
                 UnverifiedRowUserId: null,
                 AmbiguousUserIds: null,
-                AdditionalAttendeeIds: [driftedId])
+                AdditionalAttendeeIds: [driftedId]),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { leadId });
@@ -403,7 +402,7 @@ public class AttendeeContactImportServiceApplyTests
         var attendeeId = Guid.NewGuid();
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(attendeeId, "old@example.invalid", "Old", "old-ticket",
-                AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 1);
         harness.TicketRepo.GetSyncStateAsync(Arg.Any<CancellationToken>()).Returns((TicketSyncState?)null);
 
@@ -428,7 +427,7 @@ public class AttendeeContactImportServiceApplyTests
 
         var plan = new AttendeeImportPlan([
             new AttendeeImportDecision(goneId, "g@x.com", "G", "tkt_g",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 1);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { goneId });
@@ -474,7 +473,7 @@ public class AttendeeContactImportServiceApplyTests
             new AttendeeImportDecision(failId, "f@x.com", "F", "tkt_f",
                     AttendeeImportOutcome.CreateNewUser, null, null, null, null),
                 new AttendeeImportDecision(okId, "o@x.com", "O", "tkt_o",
-                    AttendeeImportOutcome.CreateNewUser, null, null, null, null)
+                    AttendeeImportOutcome.CreateNewUser, null, null, null, null),
         ], 2);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { failId, okId });

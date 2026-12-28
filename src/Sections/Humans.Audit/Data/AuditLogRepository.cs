@@ -31,7 +31,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                     ActorUserId = entry.ActorUserId,
                     JobName = entry.JobName,
                     TargetId = entry.TargetId,
-                    TargetType = entry.TargetType
+                    TargetType = entry.TargetType,
                 });
                 break;
             case AuditKept.RetentionPeriod:
@@ -61,7 +61,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                 JobName = e.JobName,
                 TargetId = e.TargetId,
                 TargetType = e.TargetType,
-                Temporary = false
+                Temporary = false,
             })
             .Concat(ctx.TemporaryAuditLogEntries.AsNoTracking()
                 .Select(e => new Row
@@ -76,15 +76,14 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
                     JobName = e.JobName,
                     TargetId = e.TargetId,
                     TargetType = e.TargetType,
-                    Temporary = true
+                    Temporary = true,
                 }));
 
     private static async Task<IReadOnlyList<AuditLogEntrySnapshot>> ToSnapshotsAsync(IQueryable<Row> rows, CancellationToken ct) =>
-        (await rows.ToListAsync(ct))
+        [.. (await rows.ToListAsync(ct))
             .Select(r => new AuditLogEntrySnapshot(r.Id, r.Action, r.SubjectType, r.SubjectId, r.Description,
                 r.OccurredAt, r.ActorUserId, r.TargetId, r.TargetType,
-                r.Temporary ? AuditKept.RetentionPeriod : AuditKept.Forever, r.JobName))
-            .ToList();
+                r.Temporary ? AuditKept.RetentionPeriod : AuditKept.Forever, r.JobName))];
 
     private sealed class Row
     {
@@ -196,23 +195,6 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
             .OrderByDescending(a => a.OccurredAt), ct);
     }
 
-    public async Task<IReadOnlySet<Guid>> GetTemporaryIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var found = await ctx.TemporaryAuditLogEntries
-            .Where(e => ids.Contains(e.Id))
-            .Select(e => e.Id)
-            .ToListAsync(ct);
-        return found.ToHashSet();
-    }
-
-    public async Task AddTemporaryRangeAsync(IReadOnlyList<AuditLogEntrySnapshot> entries, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        ctx.TemporaryAuditLogEntries.AddRange(entries.Select(ToTemporaryEntry));
-        await ctx.SaveChangesAsync(ct);
-    }
-
     private static TemporaryAuditLogEntry ToTemporaryEntry(AuditLogEntrySnapshot entry) => new()
     {
         Id = entry.Id,
@@ -224,7 +206,7 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
         ActorUserId = entry.ActorUserId,
         JobName = entry.JobName,
         TargetId = entry.TargetId,
-        TargetType = entry.TargetType
+        TargetType = entry.TargetType,
     };
 
     public async Task<int> DeleteTemporaryBeforeAsync(Instant cutoff, CancellationToken ct = default)

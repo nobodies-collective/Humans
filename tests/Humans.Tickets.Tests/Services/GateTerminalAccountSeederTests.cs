@@ -31,7 +31,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
             .Returns(_ =>
             {
                 _accountExists = true;
-                return Array.Empty<string>();
+                return [];
             });
         _signIn.HasPasswordAsync(SystemUserIds.GateTerminal).Returns(_ => _password is not null);
         _signIn.SetPasswordAsync(SystemUserIds.GateTerminal, Arg.Any<string>()).Returns(_ =>
@@ -63,7 +63,8 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         var actor = Guid.NewGuid();
 
         if (throws)
-            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetPasswordAsync("password", actor));
+            Assert.Equal("Profile store unavailable",
+                (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetPasswordAsync("password", actor))).Message);
         else
             Assert.False((await service.SetPasswordAsync("password", actor)).Succeeded);
         Assert.True(_accountExists);
@@ -86,7 +87,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         Assert.True((await NewService().SetPasswordAsync("password", actor)).Succeeded);
 
         await _userWrite.Received(1).MarkFakeAsync(
-            SystemUserIds.GateTerminal, actor, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            SystemUserIds.GateTerminal, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -101,7 +102,7 @@ public sealed class GateTerminalAccountSeederTests : TicketsTestHarness
         await _provisioning.DidNotReceiveWithAnyArgs().CreateAccountAsync(default, default!, default);
         // An account provisioned before the marker existed picks it up on rotation.
         await _userWrite.Received(1).MarkFakeAsync(
-            SystemUserIds.GateTerminal, Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+            SystemUserIds.GateTerminal, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

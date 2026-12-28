@@ -1,12 +1,9 @@
 using Humans.Base.Configuration;
-using Humans.Base.Demo;
 using Humans.Base.Interfaces;
 using Humans.Didit.Contracts;
 using Humans.Didit.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-
-[assembly: NoDemoStory("Vendor connector: stores nothing; demo hosts get the fake client.")]
 
 namespace Humans.Didit;
 
@@ -23,7 +20,7 @@ public sealed class Section : SectionBase, ISectionConfiguration
         services.Configure<DiditOptions>(settings);
 
         var configured = settings.Get<DiditOptions>()?.IsConfigured == true;
-        if (!configured && DemoRegistration.IsDemoEnvironment(configuration))
+        if (!configured && configuration.IsNonProductionHost())
         {
             services.AddSingleton<FakeDiditService>();
             services.AddSingleton<IDiditService>(sp => sp.GetRequiredService<FakeDiditService>());
@@ -37,8 +34,8 @@ public sealed class Section : SectionBase, ISectionConfiguration
     void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
     {
         configuration.GetOptionalSetting(registry, "Didit:ApiKey", "Didit", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: DiditCredentials.ApiKey);
         configuration.GetOptionalSetting(registry, "Didit:WorkflowId", "Didit",
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: DiditCredentials.ApiKey);
     }
 }

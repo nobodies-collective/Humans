@@ -17,8 +17,6 @@ using Humans.Audit.Contracts;
 using Humans.Base.Models.Tables;
 using Humans.Gate.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Gate;
 
 /// <summary>No caching decorator: a stale gate read admits or blocks the wrong person.</summary>
@@ -69,12 +67,12 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
     [
         new("gate.report", "Arrivals", null, TicketsPolicies.Read, Weight: 20)
         {
-            Tools = [ArrivalsLink]
+            Tools = [ArrivalsLink],
         },
         new("gate.arrivals", "Gate", ArrivalsAsync, TicketsPolicies.Read, Weight: 25)
         {
-            Tools = [TerminalLink with { Label = "Gate terminal" }]
-        }
+            Tools = [TerminalLink with { Label = "Gate terminal" }],
+        },
     ];
 
     private static async ValueTask<AdminTileValue?> ArrivalsAsync(IServiceProvider sp, CancellationToken ct)
@@ -86,6 +84,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("gate", "Settings_TabGate", typeof(GateSettingsTabViewComponent), TicketsPolicies.Manage)
+        new SettingsTab("gate", "Settings_TabGate", typeof(GateSettingsTabViewComponent), TicketsPolicies.Manage),
     ];
 }

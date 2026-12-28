@@ -27,11 +27,10 @@ internal sealed class GovernanceBoardVotingController(
 
         var viewModel = new BoardVotingDashboardViewModel
         {
-            BoardMembers = boardMembers
+            BoardMembers = [.. boardMembers
                 .OrderBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
-                .Select(m => m.UserId)
-                .ToList(),
-            Applications = applications
+                .Select(m => m.UserId)],
+            Applications = [.. applications
                 .OrderBy(a => a.MembershipTier)
                 .ThenBy(a => a.SubmittedAt)
                 .Select(a =>
@@ -41,14 +40,14 @@ internal sealed class GovernanceBoardVotingController(
                     ApplicationId = a.ApplicationId,
                     UserId = a.UserId,
                     MembershipTier = a.MembershipTier,
-                    SubmittedAt = a.SubmittedAt
+                    SubmittedAt = a.SubmittedAt,
                 };
                 foreach (var vote in a.Votes)
                 {
                     appVm.VotesByBoardMember[vote.BoardMemberUserId] = vote;
                 }
                 return appVm;
-            }).ToList(),
+            })],
         };
 
         return View("~/Views/Governance/BoardVoting/Index.cshtml", viewModel);
@@ -61,11 +60,7 @@ internal sealed class GovernanceBoardVotingController(
         if (application is null)
             return NotFound();
 
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
-
-        var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == currentUserId);
-        var isAdmin = RoleChecks.IsAdmin(User);
+        var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == CurrentUserId);
 
         var viewModel = new BoardVotingDetailViewModel
         {
@@ -78,13 +73,11 @@ internal sealed class GovernanceBoardVotingController(
             AdditionalInfo = application.AdditionalInfo,
             SignificantContribution = application.SignificantContribution,
             RoleUnderstanding = application.RoleUnderstanding,
+            AsociadoCriteria = application.AsociadoCriteria,
             SubmittedAt = application.SubmittedAt,
-            Votes = application.Votes
-                .OrderBy(v => v.VotedAt)
-                .ToList(),
+            Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
-            CurrentUserNote = currentVote?.Note,
-            CanFinalize = isAdmin
+            Status = application.Status,
         };
 
         return View("~/Views/Governance/BoardVoting/Detail.cshtml", viewModel);
@@ -93,30 +86,24 @@ internal sealed class GovernanceBoardVotingController(
     [HttpPost("Vote")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.BoardOnly)]
-    public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote, string? note)
+    public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid board decision form for application {ApplicationId}", applicationId);
             return BadRequest(ModelState);
         }
 
-        var result = await applicationDecisionService.CastBoardVoteAsync(
-            applicationId, currentUserId, vote, note);
+        var result = await applicationDecisionService.CastBoardVoteAsync(applicationId, vote);
 
         if (!result.Success)
         {
             SetError(result.ErrorKey switch
             {
                 "NotFound" => localizer["Governance_BoardVoting_ApplicationNotFound"].Value,
-                "NoteTooLong" => localizer["Governance_BoardVoting_NoteTooLong"].Value,
-                _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value
+                _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value,
             });
-            return result.ErrorKey is "NoteTooLong"
-                ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId })
-                : RedirectToAction(nameof(BoardVoting));
+            return RedirectToAction(nameof(BoardVoting));
         }
 
         SetSuccess(localizer["Governance_BoardVoting_VoteSaved"].Value);
@@ -128,8 +115,6 @@ internal sealed class GovernanceBoardVotingController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Finalize(BoardVotingFinalizeModel model)
     {
-        if (GetCurrentUserId() is not { } currentUserId)
-            return NotFound();
         if (!ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid board decision form for application {ApplicationId}", model.ApplicationId);
@@ -152,11 +137,9 @@ internal sealed class GovernanceBoardVotingController(
 
         var result = model.Approved
             ? await applicationDecisionService.ApproveAsync(
-                model.ApplicationId, currentUserId,
-                model.DecisionNote, meetingDate.Value)
+                model.ApplicationId, model.DecisionNote, meetingDate.Value)
             : await applicationDecisionService.RejectAsync(
-                model.ApplicationId, currentUserId,
-                model.DecisionNote ?? string.Empty, meetingDate.Value);
+                model.ApplicationId, model.DecisionNote ?? string.Empty, meetingDate.Value);
 
         if (!result.Success)
         {
@@ -179,6 +162,6 @@ internal sealed class GovernanceBoardVotingController(
         "NoVotes" => ("Governance_BoardVoting_NoVotes", true),
         "DecisionNoteTooLong" => ("Governance_BoardVoting_DecisionNoteTooLong", true),
         "DecisionNoteRequired" => ("Governance_BoardVoting_DecisionNoteRequired", true),
-        _ => ("Governance_BoardVoting_ApplicationNotVotable", false)
+        _ => ("Governance_BoardVoting_ApplicationNotVotable", false),
     };
 }

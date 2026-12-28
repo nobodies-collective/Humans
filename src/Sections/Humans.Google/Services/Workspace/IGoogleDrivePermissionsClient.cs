@@ -67,6 +67,12 @@ internal sealed record DrivePermission(
     string? EmailAddress,
     bool HasInheritedComponent)
 {
+    public string? Domain { get; init; }
+    public bool Discoverable { get; init; }
+    public bool Deleted { get; init; }
+    public NodaTime.Instant? ExpiresAt { get; init; }
+    public string? DirectRole { get; init; }
+
     /// <summary>Whether Google reports a grant made directly on this item.</summary>
     public bool HasDirectComponent { get; init; } = !HasInheritedComponent;
 
@@ -86,7 +92,7 @@ internal enum DrivePermissionCreateOutcome
     AlreadyExists,
 
     /// <summary><see cref="DrivePermissionMutationResult.Error"/> is populated.</summary>
-    Failed
+    Failed,
 }
 
 internal sealed record DrivePermissionDeleteResult(
@@ -101,7 +107,7 @@ internal enum DrivePermissionDeleteOutcome
     InheritedPermission,
 
     /// <summary><see cref="DrivePermissionDeleteResult.Error"/> is populated.</summary>
-    Failed
+    Failed,
 }
 
 /// <summary>Exactly one of <see cref="File"/> or <see cref="Error"/> is non-null.</summary>

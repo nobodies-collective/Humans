@@ -78,7 +78,7 @@ public sealed class SignInLinkServiceTests
             DisplayName = "Alice",
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -113,7 +113,7 @@ public sealed class SignInLinkServiceTests
             DisplayName = "Alice",
             // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
             BurnerName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -165,7 +165,7 @@ public sealed class SignInLinkServiceTests
             UserName = "alice@gmail.com",
             Email = "alice@gmail.com",
             DisplayName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -209,7 +209,7 @@ public sealed class SignInLinkServiceTests
         var send = async () => await _service.SendSignInLinkAsync(
             "newperson@example.com", null);
 
-        await send.Should().ThrowAsync<InvalidOperationException>();
+        await send.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP down");
         _rateLimiter.Received(1).ReleaseSignupReservation("newperson@example.com");
     }
 
@@ -254,7 +254,7 @@ public sealed class SignInLinkServiceTests
             UserName = "alice@gmail.com",
             Email = "alice@gmail.com",
             DisplayName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService
@@ -268,7 +268,7 @@ public sealed class SignInLinkServiceTests
         var send = async () => await _service.SendSignInLinkAsync(
             "alice@gmail.com", null);
 
-        await send.Should().ThrowAsync<InvalidOperationException>();
+        await send.Should().ThrowAsync<InvalidOperationException>().WithMessage("SMTP down");
         _rateLimiter.Received(1).ReleaseUserSendReservation(userId);
     }
 
@@ -282,7 +282,7 @@ public sealed class SignInLinkServiceTests
             UserName = "alice@gmail.com",
             Email = "alice@gmail.com",
             DisplayName = "Alice",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
         _userEmailService

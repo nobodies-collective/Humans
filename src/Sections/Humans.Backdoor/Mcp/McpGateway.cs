@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -38,6 +40,64 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         }
 
         options.ToolCollection = gateway;
+        options.Filters.Request.CallToolFilters.Add(next => async (context, ct) =>
+            context.MatchedPrimitive is McpServerTool tool && Names.Contains(tool.ProtocolTool.Name)
+            && BadArgument(tool, context.Params.Arguments) is { } reason
+                ? Refuse(context, tool.ProtocolTool.Name, reason)
+                : await next(context, ct));
+    }
+
+    /// <summary>
+    /// A result rather than an exception: the SDK logs every exception from a tool call as an Error, and a caller's
+    /// slip is not one.
+    /// </summary>
+    private static CallToolResult Refuse(RequestContext<CallToolRequestParams> context, string tool, string reason)
+    {
+        context.Services!.GetRequiredService<ILogger<McpGateway>>()
+            .LogWarning("MCP call to {ToolName} refused: {Reason}", tool, reason);
+        return new CallToolResult
+        {
+            IsError = true,
+            Content = [new TextContentBlock { Text = reason }],
+        };
+    }
+
+    /// <summary>What the caller got wrong in <paramref name="args"/>, or null when the tool can take them.</summary>
+    private static string? BadArgument(McpServerTool tool, IDictionary<string, JsonElement>? args)
+    {
+        var schema = tool.ProtocolTool.InputSchema;
+        if (schema.TryGetProperty("required", out var required)
+            && required.EnumerateArray().Select(name => name.GetString()!).FirstOrDefault(name => args?.ContainsKey(name) != true) is { } missing)
+            return $"Missing required argument '{missing}' for tool '{tool.ProtocolTool.Name}'.";
+
+        if (args is null || !schema.TryGetProperty("properties", out var properties))
+            return null;
+
+        foreach (var parameter in tool.Metadata.OfType<MethodInfo>().Single().GetParameters())
+        {
+            if (properties.TryGetProperty(parameter.Name!, out var expected)
+                && args.TryGetValue(parameter.Name!, out var value) && !Binds(value, parameter.ParameterType))
+                return $"Argument '{parameter.Name}' for tool '{tool.ProtocolTool.Name}' must be {TypeOf(expected)}.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the SDK can turn <paramref name="value"/> into <paramref name="type"/>. Asks the serializer it binds
+    /// with, because the schema is stricter: a number as text and an enum in any letter case both bind.
+    /// </summary>
+    private static bool Binds(JsonElement value, Type type)
+    {
+        try
+        {
+            value.Deserialize(McpJsonUtilities.DefaultOptions.GetTypeInfo(type));
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     [McpServerTool(Name = "find_tools", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -68,15 +128,20 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
 
     [McpServerTool(Name = "describe_tool", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("What tools from find_tools do, and their arguments.")]
-    public async Task<string> DescribeAsync(
+    public async Task<CallToolResult> DescribeAsync(
         RequestContext<CallToolRequestParams> context,
         [Description("Tool name, or several separated by spaces.")] string tool,
         CancellationToken ct = default)
     {
         var described = new List<string>();
         foreach (var name in tool.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            described.Add(Describe(await FindAdmittedAsync(context, name, ct)));
-        return string.Join("\n\n", described);
+        {
+            if (await FindAdmittedAsync(context, name, ct) is not { } found)
+                return Refuse(context, name, UnknownMessage(name));
+            described.Add(Describe(found));
+        }
+
+        return new CallToolResult { Content = [new TextContentBlock { Text = string.Join("\n\n", described) }] };
     }
 
     [McpServerTool(Name = "read", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -124,34 +189,33 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         RequestContext<CallToolRequestParams> context, string name, Dictionary<string, JsonElement>? args, bool read,
         CancellationToken ct)
     {
-        var tool = await FindAdmittedAsync(context, name, ct);
+        if (await FindAdmittedAsync(context, name, ct) is not { } tool)
+            return Refuse(context, name, UnknownMessage(name));
         if (IsRead(tool) != read)
-            throw new McpProtocolException(
-                read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.",
-                McpErrorCode.InvalidParams);
+            return Refuse(context, name, read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.");
+        if (BadArgument(tool, args) is { } reason)
+            return Refuse(context, name, reason);
 
-        if (tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required))
+        try
         {
-            foreach (var parameter in required.EnumerateArray())
-            {
-                var parameterName = parameter.GetString()!;
-                if (args?.ContainsKey(parameterName) != true)
-                    throw new McpProtocolException(
-                        $"Missing required argument '{parameterName}' for tool '{name}'.", McpErrorCode.InvalidParams);
-            }
+            return McpMarkdown.Render(await DispatchAsync(context, tool, args, tool.InvokeAsync, ct));
         }
-
-        return McpMarkdown.Render(await DispatchAsync(context, tool, args, tool.InvokeAsync, ct));
+        catch (McpException refused)
+        {
+            return Refuse(context, name, refused.Message);
+        }
     }
+
+    private static string UnknownMessage(string name) => $"Unknown tool: '{name}'";
 
     private IEnumerable<McpServerTool> Inner() => tools.Where(t => !Names.Contains(t.ProtocolTool.Name));
 
-    private async Task<McpServerTool> FindAdmittedAsync(
+    private async Task<McpServerTool?> FindAdmittedAsync(
         RequestContext<CallToolRequestParams> context, string name, CancellationToken ct) =>
         Inner().FirstOrDefault(t => string.Equals(t.ProtocolTool.Name, name, StringComparison.Ordinal)) is { } tool
         && await AdmitsAsync(context, tool, ct)
             ? tool
-            : throw new McpProtocolException($"Unknown tool: '{name}'", McpErrorCode.InvalidParams);
+            : null;
 
     /// <summary>
     /// Runs every tool-call filter the server has, with a stand-in for the tool: admitted means no filter refused.

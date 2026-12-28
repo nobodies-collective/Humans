@@ -10,10 +10,3 @@ internal sealed record ApplicationRenewalReminderCandidate(
     Guid UserId,
     MembershipTier MembershipTier,
     LocalDate? TermExpiresAt);
-
-internal sealed record ApplicationAdminStats(
-    int Total,
-    int Approved,
-    int Rejected,
-    int ColaboradorApplied,
-    int AsociadoApplied);

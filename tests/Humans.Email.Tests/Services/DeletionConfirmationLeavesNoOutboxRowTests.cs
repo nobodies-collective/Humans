@@ -73,16 +73,13 @@ public sealed class DeletionConfirmationLeavesNoOutboxRowTests : IDisposable
         userService.GetAccountsDueForAnonymizationAsync(Now, Arg.Any<CancellationToken>())
             .Returns([_userId]);
 
-        var user = UserFixtures.MakeUserInfo(_userId, displayName: ErasedName) with
-        {
-            IdentityEmailColumn = ErasedEmail,
-        };
+        var user = UserFixtures.MakeUserInfo(_userId, displayName: ErasedName).WithEmail(ErasedEmail);
         userService.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(user);
         var deletionService = new AccountDeletionService(
             userService, Substitute.For<IUserEmailService>(), Substitute.For<ITeamWrite>(),
             Substitute.For<ISystemRoleWrite>(), Substitute.For<IGdprService>(), Substitute.For<ITicketService>(),
             Substitute.For<IUserInfoSliceRefresher>(), Substitute.For<IAuditLogService>(), emailService,
-            usersEmails, new FakeClock(Now), Substitute.For<IHostEnvironment>(), new UsersCaller(new FakeCurrentUserContext(), Substitute.For<IUserService>(), Substitute.For<ISystemRoleService>()), NullLogger<AccountDeletionService>.Instance);
+            usersEmails, new FakeClock(Now), Substitute.For<IHostEnvironment>(), new UsersCaller(new FakeCurrentUserContext(), Substitute.For<ISystemRoleService>()), NullLogger<AccountDeletionService>.Instance);
 
         _job = new ProcessAccountDeletionsJob(
             userService,

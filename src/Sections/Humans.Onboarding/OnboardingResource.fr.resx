@@ -41,52 +41,41 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Onboarding_BannerText" xml:space="preserve">
-    <value>Terminez la configuration de votre compte pour accéder aux créneaux et aux fonctionnalités d'équipe.</value>
+    <value>Termine la configuration de ton compte pour accéder aux créneaux et aux fonctionnalités d'équipe.</value>
   </data>
   <data name="Onboarding_BannerCta" xml:space="preserve">
     <value>Continuer la configuration →</value>
   </data>
-  <data name="Onboarding_BurnerNameExplainer" xml:space="preserve"><value>Le nom que tout le monde voit dans le système. L'unicité aide mais n'est pas obligatoire, même s'il pourrait être difficile de trouver « Bob » parmi les quelques milliers de humans présents si quelqu'un vous cherche.</value></data>
-  <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>Le nom sous lequel tout le monde vous connaîtra.</value></data>
+  <data name="Onboarding_BurnerNameExplainer" xml:space="preserve"><value>Le nom que tout le monde voit dans le système. L'unicité aide mais n'est pas obligatoire, même s'il pourrait être difficile de trouver « Bob » parmi les quelques milliers de humans présents si quelqu'un te cherche.</value></data>
+  <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>Le nom sous lequel tout le monde te connaîtra.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continuer</value></data>
-  <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>Nous n'avons pas pu charger le prochain document à signer. Réessayez dans un instant ou contactez-nous si le problème persiste.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>pas</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>cette information, et nous ne la divulguerions que si la loi ou un audit formel l'exigeait.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Conservé en interne, visible uniquement par les Admins, et utilisé seulement là où la loi espagnole l'exige — par exemple, notre enregistrement d'audit attestant que vous avez accepté l'Accord de bénévolat à une date et une heure précises. Nous n'exportons explicitement</value></data>
+  <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>Nous n'avons pas pu charger le prochain document à signer. Réessaie dans un instant ou contacte-nous si le problème persiste.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Pour les registres officiels et les urgences. Non affiché publiquement.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nom légal</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Deux courtes étapes avant de choisir un quart.</value></data>
-  <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Bienvenue — commençons par votre nom</value></data>
+  <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Bienvenue — commençons par ton nom</value></data>
   <data name="Onboarding_PriorityCritical" xml:space="preserve"><value>Critique</value></data>
   <data name="Onboarding_PriorityImportant" xml:space="preserve"><value>Important</value></data>
   <data name="Onboarding_ShiftsPriorityFilter" xml:space="preserve"><value>Filtre de priorité des créneaux</value></data>
-  <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Seuls {0} % des quarts « critiques » sont pourvus. Aidez-nous à rendre l'événement possible en en prenant quelques-uns si vous le pouvez.</value></data>
-  <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Si vous pouvez venir tôt pour le montage ou rester pour le démontage, ce sont les quarts les plus difficiles à pourvoir — veuillez les prioriser lors du choix de vos quarts.</value></data>
-  <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Les inscriptions au montage sont closes — nous sommes déjà sur place. Veuillez vous concentrer sur les quarts pendant l'événement et de démontage.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Nous avons besoin de vous !</value></data>
+  <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Seuls {0} % des quarts « critiques » sont pourvus. Aide-nous à rendre l'événement possible en en prenant quelques-uns si tu le peux.</value></data>
+  <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Si tu peux venir tôt pour le montage ou rester pour le démontage, ce sont les quarts les plus difficiles à pourvoir — donne-leur la priorité lors du choix de tes quarts.</value></data>
+  <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Les inscriptions au montage sont closes — nous sommes déjà sur place. Concentre-toi sur les quarts pendant l'événement et de démontage.</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Nous avons besoin de toi.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>Il y a également {0} quarts « importants » à pourvoir.</value></data>
-  <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Il y a {0} quarts « importants » à pourvoir. Si vous pouvez venir tôt pour le montage ou rester pour le démontage, veuillez les prioriser.</value></data>
-  <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Il y a {0} quarts « importants » à pourvoir — veuillez vous concentrer sur les quarts pendant l'événement et de démontage.</value></data>
-  <data name="Onboarding_ShiftsNoActiveEvent" xml:space="preserve"><value>Aucun événement actif pour le moment. Vous pouvez terminer l'intégration sans choisir de quart.</value></data>
-  <data name="Onboarding_ShiftsNoCritical" xml:space="preserve"><value>Aucun quart critique à pourvoir pour le moment — essayez Important ou Tous.</value></data>
-  <data name="Onboarding_ShiftsNoImportant" xml:space="preserve"><value>Aucun quart important à pourvoir pour le moment — essayez Tous.</value></data>
+  <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Il y a {0} quarts « importants » à pourvoir. Si tu peux venir tôt pour le montage ou rester pour le démontage, donne-leur la priorité.</value></data>
+  <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Il y a {0} quarts « importants » à pourvoir — concentre-toi sur les quarts pendant l'événement et de démontage.</value></data>
+  <data name="Onboarding_ShiftsNoActiveEvent" xml:space="preserve"><value>Aucun événement actif pour le moment. Tu peux terminer l'intégration sans choisir de quart.</value></data>
+  <data name="Onboarding_ShiftsNoCritical" xml:space="preserve"><value>Aucun quart critique à pourvoir pour le moment — essaie Important ou Tous.</value></data>
+  <data name="Onboarding_ShiftsNoImportant" xml:space="preserve"><value>Aucun quart important à pourvoir pour le moment — essaie Tous.</value></data>
   <data name="Onboarding_ShiftsNotNow" xml:space="preserve"><value>Pas maintenant</value></data>
   <data name="Onboarding_ShiftsSignUpFailed" xml:space="preserve"><value>Inscription impossible.</value></data>
   <data name="Onboarding_ShiftsSignUpRangeFailed" xml:space="preserve"><value>Inscription impossible pour cette plage de dates.</value></data>
-  <data name="Onboarding_ShiftsTitle" xml:space="preserve"><value>Choisissez un quart</value></data>
+  <data name="Onboarding_ShiftsTitle" xml:space="preserve"><value>Choisis un quart</value></data>
   <data name="Onboarding_WelcomeTitle" xml:space="preserve">
     <value>Bienvenue</value>
   </data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve">
-    <value>C'est bon, t'es dedans.</value>
-  </data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
-    <value>Ton billet pour Elsewhere 2026 est confirmé.</value>
-  </data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve">
     <value>Maintenant, on fait ça ensemble.</value>
-  </data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve">
-    <value>Elsewhere, c'est pas un festival où tu viens — c'est un que tu aides à construire. Chaque human choisit des créneaux : montage avant, opération pendant et démontage après.</value>
   </data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve">
     <value>Pour voir les créneaux et t'inscrire, il te faut un compte Humans. Ça prend juste quelques minutes.</value>
@@ -187,14 +176,14 @@
   </data>
   <data name="Onboarding_GuestDeleteAccountConfirm" xml:space="preserve"><value>Demander la suppression du compte ? Dès ta demande de suppression, tu perds tes rôles et tu quittes tes équipes. L’annulation ne rétablit pas automatiquement tes rôles ni ta participation aux équipes. Vérifie la date prévue après ta demande. Annule avant cette date.</value></data>
   <data name="Onboarding_Email_SignupRejected_Subject" xml:space="preserve">
-    <value>Concernant votre inscription</value>
+    <value>Concernant ton inscription</value>
   </data>
   <data name="Onboarding_Email_SignupRejected_Body" xml:space="preserve">
     <value>&lt;h2&gt;Mise à jour de l'inscription&lt;/h2&gt;
 &lt;p&gt;Bonjour {0},&lt;/p&gt;
-&lt;p&gt;Merci de votre intérêt. Après un examen attentif, nous avons le regret de vous informer que nous ne pouvons pas approuver votre inscription pour le moment.&lt;/p&gt;
+&lt;p&gt;Merci de ton intérêt. Après un examen attentif, nous avons le regret de t'informer que nous ne pouvons pas approuver ton inscription pour le moment.&lt;/p&gt;
 {1}
-&lt;p&gt;Si vous avez des questions ou souhaitez discuter de cette décision, contactez-nous à &lt;a href="mailto:{2}"&gt;{2}&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Si tu as des questions ou souhaites discuter de cette décision, contacte-nous à &lt;a href="mailto:{2}"&gt;{2}&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Cordialement,&lt;br/&gt;L'équipe Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = reason HTML (or empty), {2} = admin email</comment>
   </data>
@@ -206,6 +195,6 @@
   <data name="Onboarding_Notification_ProfileRejectedBody" xml:space="preserve"><value>Ton inscription n’a pas pu être approuvée pour le moment.</value></data>
   <data name="Onboarding_Notification_ProfileRejectedWithReason" xml:space="preserve"><value>Ton inscription n’a pas pu être approuvée : {0}</value></data>
   <data name="Onboarding_Notification_ViewProfile" xml:space="preserve"><value>Voir le profil</value></data>
-  <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Votre profil n’a pas pu être enregistré. Veuillez réessayer.</value></data>
-  <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Ajoutez votre nom légal avant de signer les consentements.</value></data>
+  <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Ton profil n’a pas pu être enregistré. Réessaie.</value></data>
+  <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Ajoute ton nom légal avant de signer les consentements.</value></data>
 </root>

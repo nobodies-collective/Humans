@@ -44,7 +44,7 @@ internal sealed class SurveyInvitationDelivery(
 
     public async Task<SendResult> SendInvitesAsync(Guid surveyId, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireManagerAsync(ct);
+        await caller.RequireManagerAsync(ct);
         var survey = await repo.GetByIdAsync(surveyId, ct);
         if (survey is null)
             return new SendResult(0, 0, 0, "Survey not found.");
@@ -110,7 +110,7 @@ internal sealed class SurveyInvitationDelivery(
                 var deliveryKey = $"{msg.TemplateName}:{inv.Id:N}";
                 msg = msg with
                 {
-                    DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(deliveryKey)).AsSpan(0, 16))
+                    DeliveryId = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(deliveryKey)).AsSpan(0, 16)),
                 };
 
                 step = "enqueue";
@@ -131,7 +131,7 @@ internal sealed class SurveyInvitationDelivery(
         }
 
         await auditLog.LogAsync(SurveysAuditActions.SurveyInvitesSent, SurveysAuditSubjectTypes.Survey, surveyId,
-            $"Processed {invitationsProcessed} invitation(s); {emailsQueued} email(s) queued, {failed} failed.", actorUserId);
+            $"Processed {invitationsProcessed} invitation(s); {emailsQueued} email(s) queued, {failed} failed.");
 
         return new SendResult(invitationsProcessed, emailsQueued, failed);
     }
@@ -180,14 +180,13 @@ internal sealed class SurveyInvitationDelivery(
         var userIds = invitations.Select(i => i.UserId).Distinct().ToList();
         var users = await userService.GetUserInfosAsync(userIds, ct);
 
-        return invitations.Select(i => new SurveyInviteStatus(
+        return [.. invitations.Select(i => new SurveyInviteStatus(
             i.UserId,
             users.TryGetValue(i.UserId, out var user) ? user.BurnerName : i.UserId.ToString(),
-            i.LatestEmailStatus,
             i.Completed,
             i.Started,
             i.SentAt,
-            i.ReminderSentAt)).ToList();
+            i.ReminderSentAt))];
     }
 
     public async Task<int> SendDueRemindersAsync(CancellationToken ct = default)
@@ -261,7 +260,7 @@ internal sealed class SurveyInvitationDelivery(
                     var title = meta.Title.Resolve(culture, meta.DefaultCulture);
                     var msg = emailMessages.SurveyReminder(inv.UserId, email, name, title, token, culture, meta.PublicSlug)
                         with
-                    { DeliveryId = inv.Id };
+                    { DeliveryId = inv.Id, };
 
                     ct.ThrowIfCancellationRequested();
                     try

@@ -1,9 +1,10 @@
 using NodaTime;
 using Humans.Base.Attributes;
+using Humans.Base.Interfaces;
 
 namespace Humans.Users.Contracts;
 
-public interface IUserEmailService
+public interface IUserEmailService : IApplicationService
 {
     /// <summary>In display order.</summary>
     Task<IReadOnlyList<UserEmailEditDto>> GetUserEmailsAsync(
@@ -44,12 +45,11 @@ public interface IUserEmailService
         Guid emailId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>As <see cref="AdminMarkVerifiedAsync"/>, for an actor the caller has already checked.</summary>
+    /// <summary>As <see cref="AdminMarkVerifiedAsync"/>, unchecked: for a service that already checked its caller.</summary>
     [InternalContract]
     Task<VerifyEmailResult> MarkVerifiedAsync(
         Guid userId,
         Guid emailId,
-        Guid actorUserId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Sets the notification target. Refuses a missing or unverified row. For the person or a Users Admin.</summary>
@@ -123,7 +123,7 @@ public interface IUserEmailService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The verified primary row, else <c>User.Email</c>; users with neither are absent. Keyed by the requested id,
+    /// The first verified row, primary first; users with none are absent. Keyed by the requested id,
     /// with the resolved human's address: a merged-away id gets the survivor's.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> GetNotificationTargetEmailsAsync(
@@ -228,7 +228,7 @@ public enum ReconcileOutcome
 /// <summary>Informational: the service writes the audit rows itself.</summary>
 /// <param name="Outcome">What happened.</param>
 /// <param name="PreviousEmail">The tagged row's old address, for EmailRewritten or TagMoved; null otherwise.</param>
-/// <param name="AffectedRowId">The signing user's row now carrying the tag; null for CrossUserBlocked.</param>
+/// <param name="AffectedRowId">The signing user's tagged or pending row; null for CrossUserBlocked.</param>
 /// <param name="BlockingUserId">The other account, for CrossUserBlocked.</param>
 /// <param name="BlockingRowId">Its confirmed row.</param>
 /// <param name="BlockingEmail">The address on that row.</param>

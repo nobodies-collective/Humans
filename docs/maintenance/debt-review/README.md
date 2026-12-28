@@ -1,14 +1,14 @@
 # Debt review — validate the nightly Codex PR
 
-The Codex runner (`.codex/cron/run-daily-debt.sh`) opens one PR a night on
-`codex/daily-debt/<YYYY-MM-DD>`, built and tested but never reviewed.
+The [nightly tech-debt sweep](../nightly-debt.md) opens one PR per run under
+`codex/daily-debt/`, built and tested but never reviewed.
 Green is not good, and correct is not enough: this skill decides which commits are worth keeping, repairs or
 reverts the rest, deals with the bot findings, and gets the PR mergeable for Peter.
 Peter merges. Never merge, never force-push, never rewrite the branch's history.
 
-Unattended runs push by URL, file issues on `peterdrier/Humans`, and also fix any build or
+Unattended runs also fix any build or
 formatting failure (the code-quality action) on the PR. They never stall on a permission prompt:
-[`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md).
+[`dispatcher.md`, *Unattended runs never prompt*](../dispatcher.md#unattended-runs-never-prompt).
 
 Budget: **3 review rounds total** for this PR (Peter, 2026-09-22), and this run's commit
 is round 1.
@@ -20,15 +20,14 @@ is round 1.
 open):
 
 ```bash
-gh pr list --repo peterdrier/Humans --state open --limit 200 --json number,headRefName,createdAt   --jq '[.[] | select(.headRefName | startswith("codex/daily-debt/"))] | sort_by(.createdAt) | last'
+gh pr list --state open --limit 200 --json number,headRefName,createdAt   --jq '[.[] | select(.headRefName | startswith("codex/daily-debt/"))] | sort_by(.createdAt) | last'
 ```
 
 Stop with one line, touching nothing, when: no PR; it is not open; or it already has a
 commit carrying a `Review-round:` trailer or a comment starting `## Debt review` (a
 previous run owns it). Otherwise `subscribe_pr_activity` for it now, before any review
 work, so no bot event between here and §7 is lost. In a cloud run (`CLAUDE_CODE_REMOTE=true`) check out the head
-branch in the repo root; locally use a worktree under `.claude/worktrees/`. Push by URL
-([`push-by-url-in-cloud`](../../../memory/process/push-by-url-in-cloud.md)).
+branch in the repo root; locally use a worktree under `.claude/worktrees/`.
 
 ## 2. Judge every commit
 
@@ -51,7 +50,7 @@ commit shas, their PR-body lines, and this brief:
 >   controller already refuses ([`no-invented-validation`](../../../memory/code/no-invented-validation.md));
 > - code that keeps something working despite a malformed admin setting;
 > - tests that only pin wiring, such as cancelling a read to prove the token reaches it
->   ([`cancellation-token-propagation`](../../../memory/architecture/cancellation-token-propagation.md));
+>   ([`design-rules.md`, *Cancellation*](../../architecture/design-rules.md#cancellation));
 > - a commit that closes no ledger row and answers no rung's Finds, unless it fixes a bug
 >   a member or admin could actually hit (say how);
 > - a rung-12 discovery fix whose `Scenario:` line is missing or isn't something a member
@@ -75,10 +74,10 @@ backfill (deletes a registration, its legacy fallback or its obsolete fields), f
 §5 report. A key that is missing or reads anything but `"pending":0,"done":true` makes that
 commit a REVERT. Codex's quoted reading is a claim, not evidence.
 
-That reading covers one deployment. Apply [Other deployments](../../architecture/database-changes.md#other-deployments) before keeping a retirement. Retain code migrations and their inputs until checkpoint support exists. Verify a retired handover stays registered with prerequisites and `Before`. Require evidence that a lagging deployment copies first and a failed copy halts the chain. Hold and report any gap.
+That reading covers one deployment. Apply [Other deployments](../../architecture/database-changes.md#other-deployments) before keeping a retirement. Retain a code migration and its inputs until a retired handover replaces it. Verify a retired handover stays registered with prerequisites and `Before`. Require evidence that a lagging deployment copies first and a failed copy halts the chain. Hold and report any gap.
 
 Every retirement you keep leaves storage to drop. File **one `db:Destructive` issue per
-debt PR** on `peterdrier/Humans`. It names the debt PR (squash merges change the sha, so name
+debt PR**. It names the debt PR (squash merges change the sha, so name
 the PR, not a commit) and, for each object, its owner context, its migration key and the
 reading you quoted. Never add objects from another PR to it: they would deploy at a different
 time. These issues are §6's queue and don't count toward the three-issue cap.
@@ -90,7 +89,7 @@ it — `git revert` handles that.
 ## 3. Triage the bot findings
 
 Run the [`/fix`](../../../.claude/skills/fix/SKILL.md) gates on every unresolved thread (Codex, Claude bot,
-Gemini; both repos) at round 1. A finding on a commit you are reverting is resolved as
+Gemini) at round 1. A finding on a commit you are reverting is resolved as
 `REVERTED — <sha> reverted in <new sha>`, no other triage. A finding that points at the
 same defect as a REPAIR verdict is fixed by that repair. Print the /fix triage table.
 
@@ -112,8 +111,7 @@ More than six `Score:` commits, or a `## Surface score` that says `Not measured`
 
 **Re-check Needs-Peter rows, then elevate.** Codex's **Needs Peter** list is a claim, not
 a verdict — something Codex couldn't fix may be fixable here. Take the list in order and
-verify each row against the code. Apply [`debt-sweep-standing-policy`](../../../memory/process/debt-sweep-standing-policy.md)
-(D1–D13) first: a rule-prescribed contract change is pre-approved (D1), `internal` types are
+verify each row against the code. Apply [`debt-sweep`, *Standing policy (D1–D14)*](../../../.claude/skills/debt-sweep/SKILL.md#standing-policy-d1d14) first: a rule-prescribed contract change is pre-approved (D1), `internal` types are
 never public surface (D2), and D5–D9/D13 rows close outright. Elevate a row only when it truly
 needs Peter's decision (a NEW interface, service or endpoint, or a policy no rule answers),
 never because the fix looked hard:
@@ -130,8 +128,7 @@ everything past the cap stays in the ledger for a later night. Never bulk-file.
 
 Follow-up issues (the /fix §5 criteria: real, P2+, not already tracked, out of this
 PR's scope) — plus any debt a REVERT verdict leaves unfixed that is worth doing properly —
-go on `peterdrier/Humans` ([`issue-home-routing`](../../../memory/process/issue-home-routing.md);
-a cloud run cannot write upstream), each with a `**Section:**` line and a link to the
+are filed, each with a `**Section:**` line and a link to the
 thread or commit.
 
 ## 4. One commit, then the gate
@@ -155,7 +152,7 @@ Gate: `dotnet build Humans.slnx -v quiet` with 0 errors, then
 can't go green, turn it into a revert. Never push red. Nothing to change → no commit.
 
 Push, then reply in every thread with its verdict and the sha, react, resolve (mechanics:
-[`pr-review-feedback-handling`](../../../memory/process/pr-review-feedback-handling.md)).
+[`REVIEW.md`, *Answering findings*](../../../REVIEW.md#answering-findings)).
 
 ## 5. Report on the PR
 
@@ -188,12 +185,12 @@ head needs fresh review. The label is informational.
 
 ## 6. Open the drop PRs that are due
 
-The queue is the open `db:Destructive` issues on `peterdrier/Humans` that came from §2, from
-any night. An issue is **due** only after the named retirement merged and its change is running
-on production. Record the retirement PR, promoted range, full build revision, immutable image
+The queue is the open `db:Destructive` issues that came from §2, from
+any night, here and in the fork-era backlog (`--repo peterdrier/Humans`). An issue is **due** only after the named retirement merged and its change is running
+on production. Record the retirement PR, released range, full build revision, immutable image
 identity and which deployment serves it. Compare the retirement diff to that revision and
 check it still holds. A short `/api/version` value, an ancestor alone or a reused tag cannot
-prove this, especially across a rebased promotion or revert. If the mapping is incomplete,
+prove this, especially across a revert, or a fork-era change that reached production by rebased promotion. If the mapping is incomplete,
 list the issue as unverified. Skip unmerged, unverified and already open work. Report each
 skip. Open nothing while [`event-deploy-freeze`](../../../memory/process/event-deploy-freeze.md)
 applies. Recheck section 2's upgrade evidence, the approval scope and the separate human merge.
@@ -214,7 +211,7 @@ path in [`destructive-drops-need-approval`](../../../memory/architecture/destruc
 **The PR has to say it is dangerous**, in the title, the label and the body's first lines:
 
 - Title: `⚠️ DESTRUCTIVE: drop <objects> (<context>)`. Label: `db:Destructive`. Open it ready
-  for review, with `Closes peterdrier/Humans#<issue>` in the body for a complete resolution.
+  for review, with `Closes <owner>/Humans#<issue>` in the body for a complete resolution.
 - The body opens with this block, ahead of everything else:
 
   > [!CAUTION]

@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>Su titular ya no puede tener una clave, así que se rechaza toda petición con ella.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Activa</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Rotar</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>¿Rotar la clave «{0}»? La clave actual deja de funcionar al momento y recibes una nueva para copiar.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Revocar</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>¿Revocar la clave «{0}»? Todo lo que la use deja de funcionar al momento. No se puede deshacer.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>¿Revocar la conexión con «{0}»? Pierde el acceso al momento, hasta que la vuelvas a conectar.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>Aún no hay claves.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>Una clave actúa como tú: cada petición hecha con ella queda registrada como tuya, y solo llega a lo que tú mismo puedes ver. Envíala en la cabecera X-Api-Key.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Las claves de quien no sea Admin ni Junta caducan a los {0} días. Rota una clave para renovarla.</value></data>

@@ -1,3 +1,6 @@
+using Humans.Base.Constants;
+using Humans.Base.Models;
+using Microsoft.Extensions.Configuration;
 using Humans.Base.Extensions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -48,21 +51,74 @@ public sealed class EventServiceTests
     private readonly EventsEmails _emailMessages = new(new StringLocalizer<EventsResource>(new ResourceManagerStringLocalizerFactory(
         Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)), NullLogger<EventsEmails>.Instance);
     private readonly FakeCurrentUserContext _caller = new();
+    private readonly IConfigurationRoot _configuration = new ConfigurationBuilder().AddInMemoryCollection().Build();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly EventService _service;
 
     public EventServiceTests()
     {
-        _service = new EventService(_repo, _burnSettings, _userService, _camps, _audit, _emailService, _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+        _service = new EventService(_repo, _burnSettings, _userService, _camps, _audit, _emailService, _emailMessages, _clock, NewCaller(), _configuration, NullLogger<EventService>.Instance, _localizer);
         ActAsManager(Guid.NewGuid());
     }
 
-    private EventsCaller NewCaller() => new(_caller, _roles, _userService);
+    private EventsCaller NewCaller() => new(_caller, _roles);
 
     private void ActAsManager(Guid userId)
     {
         _caller.AsUser(userId);
         _roles.HasActiveRoleAsync(userId, EventsRoles.EventsAdmin, Arg.Any<CancellationToken>()).Returns(true);
+    }
+
+    [HumansTheory]
+    [InlineData(EventsRoles.EventsAdmin, true)]
+    [InlineData(RoleNames.Admin, true)]
+    [InlineData("CampsAdmin", false)]
+    [InlineData(null, false)]
+    public async Task SearchUnapproved_Caller_OnlyEventsAdminsFindIt(string? role, bool found)
+    {
+        var pending = SeedUnapproved("Fire Circle", EventStatus.Pending);
+        ActAs(role);
+
+        var byTitle = await _service.SearchUnapprovedAsync("fire");
+        var byId = await _service.SearchUnapprovedAsync(pending.Id.ToString());
+
+        byTitle.Select(hit => hit.EventId).Should().Equal(found ? [pending.Id] : []);
+        byId.Select(hit => hit.EventId).Should().Equal(found ? [pending.Id] : []);
+    }
+
+    [HumansFact]
+    public async Task SearchUnapproved_SignedOut_FindsNothing()
+    {
+        SeedUnapproved("Fire Circle", EventStatus.Pending);
+        _caller.AsNobody();
+
+        (await _service.SearchUnapprovedAsync("fire")).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SearchUnapproved_DraftOrApproved_LeavesItOut()
+    {
+        SeedUnapproved("Fire draft", EventStatus.Draft);
+        SeedUnapproved("Fire approved", EventStatus.Approved);
+        var rejected = SeedUnapproved("Fire rejected", EventStatus.Rejected);
+
+        (await _service.SearchUnapprovedAsync("fire")).Should().ContainSingle().Which.EventId.Should().Be(rejected.Id);
+    }
+
+    private Event SeedUnapproved(string title, EventStatus status)
+    {
+        var row = new Event { Id = Guid.NewGuid(), Title = title, Description = string.Empty, Status = status };
+        _repo.Events.Add(row);
+        return row;
+    }
+
+    private void ActAs(string? role)
+    {
+        var userId = Guid.NewGuid();
+        _caller.AsUser(userId);
+        _roles.IsUserAdminAsync(userId, Arg.Any<CancellationToken>()).Returns(string.Equals(role, RoleNames.Admin, StringComparison.Ordinal));
+        _roles.HasActiveRoleAsync(userId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(call => string.Equals(role, call.Arg<string>(), StringComparison.Ordinal));
     }
 
     [HumansTheory]
@@ -88,7 +144,7 @@ public sealed class EventServiceTests
             DurationMinutes = 60,
             StartAt = gate.PlusDays(queuedStartDay).At(new LocalTime(10, 0)).InZoneLeniently(zone).ToInstant(),
             IsRecurring = queuedRecurring,
-            RecurrenceDays = queuedDays
+            RecurrenceDays = queuedDays,
         };
         _repo.Events.Add(pending);
         var other = new CampEventOverlap(Guid.NewGuid(), pending.CampId, "Other",
@@ -235,11 +291,11 @@ public sealed class EventServiceTests
         var burn = BurnFixtures.Burn();
         _repo.Settings = new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = burn.Id, MaxPrintSlots = 20 };
         _burnSettings.GetEventSettingsByIdAsync(burn.Id).Returns(burn);
-        _camps.GetCampsForEventAsync(burn.Id).Returns(Array.Empty<CampInfo>());
+        _camps.GetCampsForEventAsync(burn.Id).Returns([]);
         _userService.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>())
             .Returns(new Dictionary<Guid, UserInfo>
             {
-                [submitterId] = UserInfo.Create(new User { Id = submitterId, BurnerName = "Flame" }, [], [], null)
+                [submitterId] = UserInfo.Create(new User { Id = submitterId, BurnerName = "Flame" }, [], [], null),
             });
         if (expectedRows > 0)
             _repo.Events.Add(new Event
@@ -256,7 +312,7 @@ public sealed class EventServiceTests
                 DurationMinutes = 60,
                 IsRecurring = expectedRows == 2,
                 RecurrenceDays = "0,2",
-                Status = EventStatus.Approved
+                Status = EventStatus.Approved,
             });
         _repo.Events.Add(new Event { Title = "Pending event", Status = EventStatus.Pending });
         var controller = new EventsExportController(_service, _burnSettings, _camps, _userService)
@@ -265,9 +321,9 @@ public sealed class EventServiceTests
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
-                }
-            }
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
+                },
+            },
         };
 
         var file = (await controller.DownloadCsv()).Should().BeOfType<FileContentResult>().Which;
@@ -277,7 +333,7 @@ public sealed class EventServiceTests
         if (expectedRows > 0)
             csv.Should().Contain("Flame").And.Contain("Ember").And.Contain("Main Stage").And.Contain("2026-07-01");
         await _audit.Received(1).LogAsync(EventsAuditActions.EventGuideExported, "EventGuide", _repo.Settings.Id,
-            $"Approved event guide CSV exported: {expectedRows} rows", actorId);
+            $"Approved event guide CSV exported: {expectedRows} rows");
 
         var print = (await controller.PrintGuide()).Should().BeOfType<ViewResult>().Which;
         var model = print.Model.Should().BeOfType<EventsExportController.PrintGuideViewModel>().Which;
@@ -288,28 +344,24 @@ public sealed class EventServiceTests
         _audit.ReceivedCalls().Should().ContainSingle();
     }
 
-    [HumansTheory]
-    [InlineData(2026)]
-    [InlineData(2027)]
-    public async Task GuideExports_UseCampSeasonForConfiguredEvent(int otherYear)
+    [HumansFact]
+    public async Task GuideExports_UseCampSeasonForConfiguredEvent()
     {
         var burn = BurnFixtures.Burn();
         _repo.Settings = new EventGuideSettings { Id = Guid.NewGuid(), EventSettingsId = burn.Id, MaxPrintSlots = 20 };
         _burnSettings.GetEventSettingsByIdAsync(burn.Id).Returns(burn);
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Guide Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { EventSettingsId = burn.Id };
         var otherSeason = season with
         {
             Id = Guid.NewGuid(),
-            Year = otherYear,
             Name = "Other Event Camp",
-            EventSettingsId = Guid.NewGuid()
+            EventSettingsId = Guid.NewGuid(),
         };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [otherSeason, season]);
-        _camps.GetCampsForYearAsync(2026).Returns([camp]);
         _camps.GetCampsForEventAsync(burn.Id).Returns([camp with { Seasons = [season] }]);
         _repo.Events.Add(new Event
         {
@@ -321,7 +373,7 @@ public sealed class EventServiceTests
             Description = "Description",
             Status = EventStatus.Approved,
             StartAt = Instant.FromUtc(2026, 7, 1, 8, 30),
-            DurationMinutes = 60
+            DurationMinutes = 60,
         });
 
         var csv = HumansCsv.Utf8WithBom.GetString(await _service.GetApprovedEventsForExportAsync());
@@ -332,31 +384,6 @@ public sealed class EventServiceTests
         model.DayGroups.SelectMany(d => d.Entries).Should().ContainSingle()
             .Which.CampOrVenueName.Should().Be("Guide Camp");
         await _camps.Received(2).GetCampsForEventAsync(burn.Id);
-        await _camps.DidNotReceive().GetCampsForYearAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [InlineData(11, false)]
-    [InlineData(12, true)]
-    [InlineData(13, true)]
-    [InlineData(14, false)]
-    public void IsSubmissionOpenAt_WindowEdges_AreInclusive(int hour, bool expected)
-    {
-        var settings = new EventGuideSettings
-        {
-            Id = Guid.NewGuid(),
-            EventSettingsId = Guid.NewGuid(),
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 5, 12, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 5, 5, 13, 0),
-            GuidePublishAt = Instant.FromUtc(2026, 5, 6, 12, 0),
-            MaxPrintSlots = 10,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant()
-        };
-
-        var result = settings.IsSubmissionOpenAt(Instant.FromUtc(2026, 5, 5, hour, 0));
-
-        result.Should().Be(expected);
     }
 
     [HumansTheory]
@@ -383,15 +410,52 @@ public sealed class EventServiceTests
             eventSettingsId,
             submissionOpenAt: new LocalDateTime(2026, 5, 5, 12, 0).PlusNanoseconds(123),
             submissionCloseAt: new LocalDateTime(2026, 5, 6, 12, 0),
+            submissionOverride: false,
             guidePublishAt: new LocalDateTime(2026, 5, 7, 12, 0),
             maxPrintSlots: 42);
 
         _repo.Settings.Should().NotBeNull();
-        _repo.Settings!.SubmissionOpenAt.Should().Be(Instant.FromUtc(2026, 5, 5, utcHour, 0) + Duration.FromNanoseconds(123));
-        _repo.Settings.SubmissionCloseAt.Should().Be(Instant.FromUtc(2026, 5, 6, utcHour, 0));
+        _repo.Settings!.SubmissionWindow.Should().Be(new OpenWindow(
+            Instant.FromUtc(2026, 5, 5, utcHour, 0) + Duration.FromNanoseconds(123),
+            Instant.FromUtc(2026, 5, 6, utcHour, 0),
+            Override: false));
         _repo.Settings.GuidePublishAt.Should().Be(Instant.FromUtc(2026, 5, 7, utcHour, 0));
         _repo.Settings.MaxPrintSlots.Should().Be(42);
         _repo.SaveChangesCount.Should().Be(1);
+    }
+
+    [HumansTheory]
+    [InlineData(null, true)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public async Task GetSectionWindowAsync_NothingSaved_FollowsOldConfigFlag(string? flag, bool open)
+    {
+        _configuration["Features:Events"] = flag;
+
+        (await _service.GetSectionWindowAsync()).IsOpenAt(_clock.GetCurrentInstant()).Should().Be(open);
+    }
+
+    [HumansFact]
+    public async Task SaveSectionWindowAsync_Manager_ReplacesOldFlag()
+    {
+        _configuration["Features:Events"] = "false";
+        _burnSettings.GetTimeZoneIdAsync(Arg.Any<CancellationToken>()).Returns("Europe/Madrid");
+
+        await _service.SaveSectionWindowAsync(new LocalDateTime(2026, 5, 5, 12, 0), null, null);
+
+        (await _service.GetSectionWindowAsync()).Should().Be(new OpenWindow(Instant.FromUtc(2026, 5, 5, 10, 0)));
+        await _audit.Received(1).LogAsync(EventsAuditActions.EventsWindowChanged, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>());
+    }
+
+    [HumansFact]
+    public async Task SaveSectionWindowAsync_OrdinaryMember_IsDenied()
+    {
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => _service.SaveSectionWindowAsync(null, null, false))
+            .Should().ThrowAsync<AccessDeniedException>();
+
+        _repo.SectionWindow.Should().BeNull();
     }
 
     [HumansFact]
@@ -404,6 +468,7 @@ public sealed class EventServiceTests
             eventSettingsId,
             new LocalDateTime(2026, 5, 5, 12, 0),
             new LocalDateTime(2026, 5, 6, 12, 0),
+            null,
             new LocalDateTime(2026, 5, 7, 12, 0),
             10);
 
@@ -421,12 +486,12 @@ public sealed class EventServiceTests
         var settings = Substitute.For<ISettingsService>();
         settings.GetEventSettingsByIdAsync(edition).Returns(BurnFixtures.Burn(year: 2026));
         var failure = new InvalidOperationException("Private settings persistence diagnostic");
-        guide.SaveGuideSettingsAsync(null, edition, default, default, default, 0)
+        guide.SaveGuideSettingsAsync(null, edition, default, default, null, default, 0)
             .ReturnsForAnyArgs(dependencyFailure ? Task.FromException<bool>(failure) : Task.FromResult(false));
         var controller = new EventsAdminController(guide, settings, NullLogger<EventsAdminController>.Instance,
             Substitute.For<IUserService>())
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
         var model = new GuideSettingsViewModel { EventSettingsId = edition };
 
@@ -454,7 +519,7 @@ public sealed class EventServiceTests
             .Returns(Task.FromException<EventSettingsInfo?>(failure));
 
         var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.SaveGuideSettingsAsync(
-            null, edition, default, default, default, 10));
+            null, edition, default, default, null, default, 10));
 
         thrown.Should().BeSameAs(failure);
         _repo.SaveChangesCount.Should().Be(0);
@@ -591,7 +656,7 @@ public sealed class EventServiceTests
         var registrations = new ServiceCollection();
         registrations.AddKeyedScoped<IEventManagement>(CachingEventService.InnerServiceKey, (_, _) => _service);
         using var provider = registrations.BuildServiceProvider();
-        var cached = new CachingEventService(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<CachingEventService>.Instance);
+        var cached = new CachingEventService(provider.GetRequiredService<IServiceScopeFactory>(), _clock, NullLogger<CachingEventService>.Instance);
         if (previouslyStored)
         {
             _repo.Preference = new EventPreference
@@ -599,7 +664,7 @@ public sealed class EventServiceTests
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 ExcludedCategorySlugs = "[\"MuSiC\"]",
-                UpdatedAt = _clock.GetCurrentInstant()
+                UpdatedAt = _clock.GetCurrentInstant(),
             };
         }
         else
@@ -614,13 +679,13 @@ public sealed class EventServiceTests
                     HttpContext = new DefaultHttpContext
                     {
                         User = new ClaimsPrincipal(new ClaimsIdentity(
-                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
-                    }
-                }
+                            [new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
+                    },
+                },
             };
             var response = await controller.UpdatePreferences(new EventsApiController.UpdatePreferencesRequest
             {
-                ExcludedCategorySlugs = ["MuSiC"]
+                ExcludedCategorySlugs = ["MuSiC"],
             });
             response.Should().BeOfType<OkObjectResult>();
         }
@@ -643,7 +708,7 @@ public sealed class EventServiceTests
             Id = Guid.NewGuid(),
             UserId = userId,
             ExcludedCategorySlugs = "[]",
-            UpdatedAt = Instant.FromUtc(2026, 5, 1, 12, 0)
+            UpdatedAt = Instant.FromUtc(2026, 5, 1, 12, 0),
         };
 
         await _service.SavePreferenceAsync(userId, ["adult", "spiritual"]);
@@ -660,7 +725,7 @@ public sealed class EventServiceTests
         {
             Id = Guid.NewGuid(),
             Status = EventStatus.Pending,
-            LastUpdatedAt = Instant.FromUtc(2026, 5, 1, 12, 0)
+            LastUpdatedAt = Instant.FromUtc(2026, 5, 1, 12, 0),
         };
         _repo.Events.Add(guideEvent);
         var actorUserId = Guid.NewGuid();
@@ -770,7 +835,7 @@ public sealed class EventServiceTests
         {
             Id = Guid.NewGuid(),
             SubmitterUserId = StubSubmitterWithEmail(address, "Burner"),
-            Status = moderation ? EventStatus.Pending : EventStatus.Draft
+            Status = moderation ? EventStatus.Pending : EventStatus.Draft,
         };
         if (moderation)
         {
@@ -828,7 +893,7 @@ public sealed class EventServiceTests
             await request.CancelAsync();
         });
         var service = new EventService(repo, _burnSettings, _userService, _camps, _audit, _emailService,
-            _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+            _emailMessages, _clock, NewCaller(), _configuration, NullLogger<EventService>.Instance, _localizer);
 
         if (moderation)
         {
@@ -909,7 +974,7 @@ public sealed class EventServiceTests
             Id = Guid.NewGuid(),
             SubmitterUserId = Guid.NewGuid(),
             Title = "Fire show",
-            Status = EventStatus.Pending
+            Status = EventStatus.Pending,
         };
         _repo.Events.Add(guideEvent);
         _userService.GetUserInfoAsync(guideEvent.SubmitterUserId, Arg.Any<CancellationToken>())
@@ -930,8 +995,7 @@ public sealed class EventServiceTests
         _repo.Settings ??= new EventGuideSettings
         {
             Id = Guid.NewGuid(),
-            SubmissionOpenAt = _clock.GetCurrentInstant() - Duration.FromDays(1),
-            SubmissionCloseAt = _clock.GetCurrentInstant() + Duration.FromDays(1)
+            SubmissionWindow = new OpenWindow(_clock.GetCurrentInstant() - Duration.FromDays(1), _clock.GetCurrentInstant() + Duration.FromDays(1)),
         };
 
     private Guid StubSubmitterWithEmail(string email, string burnerName, string language = "en")
@@ -956,7 +1020,7 @@ public sealed class EventServiceTests
             Status = EventStatus.Pending,
             GuideSharedVenueId = Guid.NewGuid(),
             SubmittedAt = submittedAt,
-            LastUpdatedAt = Instant.FromUtc(2026, 5, 1, 13, 0)
+            LastUpdatedAt = Instant.FromUtc(2026, 5, 1, 13, 0),
         };
         _repo.Categories.Add(new EventCategory { Id = guideEvent.CategoryId });
         guideEvent.GuideSharedVenueId ??= Guid.NewGuid();
@@ -980,7 +1044,7 @@ public sealed class EventServiceTests
             CampId = Guid.NewGuid(),
             Status = EventStatus.Approved,
             SubmittedAt = Instant.FromUtc(2026, 5, 1, 12, 0),
-            LastUpdatedAt = Instant.FromUtc(2026, 5, 2, 12, 0)
+            LastUpdatedAt = Instant.FromUtc(2026, 5, 2, 12, 0),
         };
         _repo.Categories.Add(new EventCategory { Id = guideEvent.CategoryId });
         _repo.Events.Add(guideEvent);
@@ -1007,7 +1071,7 @@ public sealed class EventServiceTests
             GuideSharedVenueId = Guid.NewGuid(),
             Status = EventStatus.Approved,
             SubmittedAt = submittedAt,
-            LastUpdatedAt = Instant.FromUtc(2026, 5, 2, 12, 0)
+            LastUpdatedAt = Instant.FromUtc(2026, 5, 2, 12, 0),
         };
         _repo.Events.Add(guideEvent);
         var actorUserId = Guid.NewGuid();
@@ -1147,7 +1211,7 @@ public sealed class EventServiceTests
             Id = Guid.NewGuid(),
             Status = EventStatus.Approved,
             EventSettingsId = eventSettingsId,
-            Category = category
+            Category = category,
         };
         var current = Approved(guideEventId);
         var unassigned = Approved(null);
@@ -1161,14 +1225,16 @@ public sealed class EventServiceTests
         (await _service.GetApprovedEventByIdAsync(lastYear.Id)).Should().BeNull();
     }
 
-    [HumansFact]
-    public async Task SubmitEventAsync_WindowClosed_IsRefused()
+    [HumansTheory]
+    [InlineData(-1, null)]
+    [InlineData(1, false)]
+    public async Task SubmitEventAsync_WindowClosed_IsRefused(int closesInDays, bool? forced)
     {
         _repo.Settings = new EventGuideSettings
         {
             Id = Guid.NewGuid(),
-            SubmissionOpenAt = _clock.GetCurrentInstant() - Duration.FromDays(3),
-            SubmissionCloseAt = _clock.GetCurrentInstant() - Duration.FromDays(1)
+            SubmissionWindow = new OpenWindow(
+                _clock.GetCurrentInstant() - Duration.FromDays(3), _clock.GetCurrentInstant() + Duration.FromDays(closesInDays), forced),
         };
         var guideEvent = new Event { Id = Guid.NewGuid(), SubmitterUserId = Guid.NewGuid() };
 
@@ -1203,7 +1269,7 @@ public sealed class EventServiceTests
 
         var act = () => _service.SubmitEventAsync(guideEvent, lifecycleActionUrl: null);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Recurrence days*");
         _repo.Events.Should().NotContain(guideEvent);
     }
 
@@ -1217,7 +1283,7 @@ public sealed class EventServiceTests
         var act = () => _service.ResubmitAsync(
             guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "2,2" });
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Recurrence days*");
         guideEvent.Status.Should().Be(EventStatus.Rejected);
         _repo.SaveChangesCount.Should().Be(0);
     }
@@ -1232,7 +1298,7 @@ public sealed class EventServiceTests
         var act = () => _service.AdminUpdateAsync(
             guideEvent.Id, EditOf(guideEvent) with { IsRecurring = true, RecurrenceDays = "7" }, null);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Recurrence days*");
         _repo.EventModerationActions.Should().BeEmpty();
     }
 
@@ -1245,7 +1311,7 @@ public sealed class EventServiceTests
         var act = () => _service.AdminUpdateAsync(
             guideEvent.Id, EditOf(guideEvent) with { VenueId = Guid.Empty }, null);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*requires a venue*");
         _repo.EventModerationActions.Should().BeEmpty();
     }
 
@@ -1324,7 +1390,7 @@ public sealed class EventServiceTests
             DurationMinutes = 60,
             StartAt = Instant.FromUtc(2025, 8, 1, 14, 30),
             IsRecurring = true,
-            RecurrenceDays = "0,6"
+            RecurrenceDays = "0,6",
         };
         _repo.Events.Add(entry);
         var edit = EditOf(entry) with { Title = "Edited" };
@@ -1361,7 +1427,7 @@ public sealed class EventServiceTests
             Id = Guid.NewGuid(),
             UserId = userId,
             ExcludedCategorySlugs = "[\"adults\"]",
-            UpdatedAt = later
+            UpdatedAt = later,
         };
 
         var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
@@ -1389,7 +1455,6 @@ public sealed class EventServiceTests
             SubmittedAt = submitted,
             LastUpdatedAt = submitted,
             Status = EventStatus.Draft,
-            AdminNotes = "Internal moderator note"
         };
         var camp = new Event
         {
@@ -1403,7 +1468,7 @@ public sealed class EventServiceTests
             LastUpdatedAt = submitted,
             IsRecurring = true,
             RecurrenceDays = "0,2",
-            PriorityRank = 1
+            PriorityRank = 1,
         };
         _repo.Events.AddRange([personal, camp,
             new Event { Id = Guid.NewGuid(), SubmitterUserId = Guid.NewGuid(), Title = "Someone else's event" }]);
@@ -1418,7 +1483,6 @@ public sealed class EventServiceTests
         own.GetProperty("Host").GetString().Should().Be(personal.Host);
         own.GetProperty("LocationNote").GetString().Should().Be(personal.LocationNote);
         own.GetProperty("SubmittedAt").GetString().Should().Be("2026-05-01T12:00:00Z");
-        own.TryGetProperty("AdminNotes", out _).Should().BeFalse();
         var campExport = events.Single(e => e.GetProperty("Id").GetGuid() == camp.Id);
         campExport.GetProperty("CampId").GetGuid().Should().Be(camp.CampId!.Value);
         campExport.GetProperty("RecurrenceDays").GetString().Should().Be("0,2");
@@ -1439,7 +1503,7 @@ public sealed class EventServiceTests
         _userService.GetUserInfoAsync(requestedId, Arg.Any<CancellationToken>()).Returns(
             UserInfo.Create(new User { Id = survivorId, BurnerName = "Survivor" }, [], [], null)
                 with
-            { MergedUserIds = [sourceId] });
+            { MergedUserIds = [sourceId], });
         foreach (var id in new[] { survivorId, sourceId, strangerId })
         {
             _repo.Events.Add(new Event { Id = Guid.NewGuid(), SubmitterUserId = id, Title = id.ToString() });
@@ -1448,7 +1512,7 @@ public sealed class EventServiceTests
                 Id = Guid.NewGuid(),
                 UserId = id,
                 GuideEventId = id,
-                CreatedAt = _clock.GetCurrentInstant()
+                CreatedAt = _clock.GetCurrentInstant(),
             });
         }
         _repo.Preference = new EventPreference
@@ -1456,7 +1520,7 @@ public sealed class EventServiceTests
             Id = Guid.NewGuid(),
             UserId = sourceId,
             ExcludedCategorySlugs = "[\"adults\"]",
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
         var slices = await _service.ContributeForUserAsync(requestedId, CancellationToken.None);
@@ -1697,7 +1761,7 @@ public sealed class EventServiceTests
             await seed.SaveChangesAsync();
         }
         var importer = new EventService(new EventRepository(factory), _burnSettings, _userService, _camps, _audit, _emailService,
-            _emailMessages, _clock, NewCaller(), NullLogger<EventService>.Instance, _localizer);
+            _emailMessages, _clock, NewCaller(), _configuration, NullLogger<EventService>.Instance, _localizer);
         var import = () => importer.ImportAsync(campId, submitter, eventId,
             [Row(id: existing[0].Id, title: "First revised event"),
              Row(id: existing[1].Id, title: "Second revised event", rowNumber: 3),
@@ -1940,13 +2004,13 @@ public sealed class EventServiceTests
                 Id = Guid.NewGuid(),
                 SubmitterUserId = userId,
                 EventSettingsId = editionId,
-                Status = status
+                Status = status,
             });
         _repo.Events.AddRange([
             new Event { Id = Guid.NewGuid(), SubmitterUserId = userId, EventSettingsId = Guid.NewGuid(), Status = EventStatus.Approved },
             new Event { Id = Guid.NewGuid(), SubmitterUserId = userId, EventSettingsId = editionId, CampId = Guid.NewGuid(), Status = EventStatus.Approved },
             new Event { Id = Guid.NewGuid(), SubmitterUserId = Guid.NewGuid(), EventSettingsId = editionId, Status = EventStatus.Pending },
-            new Event { Id = Guid.NewGuid(), SubmitterUserId = userId, Status = EventStatus.Pending }
+            new Event { Id = Guid.NewGuid(), SubmitterUserId = userId, Status = EventStatus.Pending },
         ]);
 
         var summary = await _service.GetUserSubmissionsSummaryAsync(userId);
@@ -1968,7 +2032,7 @@ public sealed class EventServiceTests
             CampId = campId,
             Title = "Older",
             Status = EventStatus.Approved,
-            SubmittedAt = Instant.FromUtc(2026, 5, 1, 12, 0)
+            SubmittedAt = Instant.FromUtc(2026, 5, 1, 12, 0),
         };
         var newer = new Event
         {
@@ -1976,7 +2040,7 @@ public sealed class EventServiceTests
             CampId = campId,
             Title = "Newer",
             Status = EventStatus.Pending,
-            SubmittedAt = Instant.FromUtc(2026, 5, 3, 12, 0)
+            SubmittedAt = Instant.FromUtc(2026, 5, 3, 12, 0),
         };
         var otherCamp = new Event
         {
@@ -1984,7 +2048,7 @@ public sealed class EventServiceTests
             CampId = Guid.NewGuid(),
             Title = "Other camp",
             Status = EventStatus.Approved,
-            SubmittedAt = Instant.FromUtc(2026, 5, 2, 12, 0)
+            SubmittedAt = Instant.FromUtc(2026, 5, 2, 12, 0),
         };
         _repo.Events.AddRange([older, newer, otherCamp]);
 
@@ -2015,7 +2079,7 @@ public sealed class EventServiceTests
             DurationMinutes = 60,
             PriorityRank = 1,
             Status = EventStatus.Approved,
-            SubmittedAt = _clock.GetCurrentInstant()
+            SubmittedAt = _clock.GetCurrentInstant(),
         };
         var withdrawn = new Event
         {
@@ -2025,7 +2089,7 @@ public sealed class EventServiceTests
             Category = category,
             Title = "Cancelled Talk",
             Status = EventStatus.Withdrawn,
-            SubmittedAt = _clock.GetCurrentInstant()
+            SubmittedAt = _clock.GetCurrentInstant(),
         };
         _repo.Events.AddRange([kept, withdrawn]);
 
@@ -2052,10 +2116,10 @@ public sealed class EventServiceTests
 
     private static BulkCsvRow Row(
         Guid? id = null, string title = "My Event", string description = "Desc",
-        string category = "Workshop", string date = "2026-07-08", string startTime = "09:30",
+        string date = "2026-07-08", string startTime = "09:30",
         int duration = 60, string? location = null, string? host = null,
         bool isRecurring = false, string? recurrenceDays = null, int? priority = 1, int rowNumber = 2)
-        => new(rowNumber, id, title, description, category, date, startTime, duration, location, host, isRecurring, recurrenceDays, priority);
+        => new(rowNumber, id, title, description, "Workshop", date, startTime, duration, location, host, isRecurring, recurrenceDays, priority);
 
     private Event ExistingEvent(Guid campId, Guid categoryId, EventStatus status)
     {
@@ -2075,7 +2139,7 @@ public sealed class EventServiceTests
             PriorityRank = 1,
             Status = status,
             SubmittedAt = _clock.GetCurrentInstant(),
-            LastUpdatedAt = _clock.GetCurrentInstant()
+            LastUpdatedAt = _clock.GetCurrentInstant(),
         };
     }
 
@@ -2131,6 +2195,16 @@ public sealed class EventServiceTests
         public Task<EventGuideSettings?> GetGuideSettingsAsync(CancellationToken ct = default)
             => Task.FromResult(Settings);
 
+        public OpenWindow? SectionWindow { get; private set; }
+
+        public Task<OpenWindow?> GetSectionWindowAsync(CancellationToken ct = default) => Task.FromResult(SectionWindow);
+
+        public Task<Guid> UpsertSectionWindowAsync(OpenWindow window, Instant now, CancellationToken ct = default)
+        {
+            SectionWindow = window;
+            return Task.FromResult(Guid.NewGuid());
+        }
+
         public Task UpsertGuideSettingsAsync(EventGuideSettings settings, CancellationToken ct = default)
         {
             Settings = settings;
@@ -2139,7 +2213,7 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<EventCategory>> GetActiveCategoriesAsync(CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<EventCategory>>(Categories.Where(c => c.IsActive).ToList());
+            => Task.FromResult<IReadOnlyList<EventCategory>>([.. Categories.Where(c => c.IsActive)]);
 
         public Task<IReadOnlyList<EventCategory>> GetAllCategoriesAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<EventCategory>>(Categories);
@@ -2190,7 +2264,7 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<EventVenue>> GetActiveVenuesAsync(CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<EventVenue>>(Venues.Where(v => v.IsActive).ToList());
+            => Task.FromResult<IReadOnlyList<EventVenue>>([.. Venues.Where(v => v.IsActive)]);
 
         public Task<IReadOnlyList<EventVenue>> GetAllVenuesAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<EventVenue>>(Venues);
@@ -2239,13 +2313,13 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<Event>> GetUserSubmissionsAsync(Guid userId, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.CampId == null && e.SubmitterUserId == userId).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.CampId == null && e.SubmitterUserId == userId)]);
 
         public Task<Event?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == eventId && e.CampId == null && e.SubmitterUserId == userId));
 
         public Task<IReadOnlyList<Event>> GetCampSubmissionsAsync(Guid campId, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.CampId == campId).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.CampId == campId)]);
 
         public Task<Event?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == eventId && e.CampId == campId));
@@ -2275,7 +2349,7 @@ public sealed class EventServiceTests
         }
 
         public Task<IReadOnlyList<Event>> GetApprovedEventsAsync(Guid? campId, Guid? venueId, Guid? categoryId, string? q, IReadOnlyList<string> excludedSlugs, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.Status == EventStatus.Approved).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.Status == EventStatus.Approved)]);
 
         public Task<Event?> GetApprovedEventByIdAsync(Guid id, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == id && e.Status == EventStatus.Approved));
@@ -2288,7 +2362,7 @@ public sealed class EventServiceTests
                 .GroupBy(e => e.Status).ToDictionary(g => g.Key, g => g.Count()));
 
         public Task<IReadOnlyList<Event>> GetEventsByStatusAsync(EventStatus status, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<Event>>(Events.Where(e => e.Status == status).ToList());
+            => Task.FromResult<IReadOnlyList<Event>>([.. Events.Where(e => e.Status == status)]);
 
         public Task<Event?> GetEventForModerationAsync(Guid eventId, CancellationToken ct = default)
             => Task.FromResult(Events.FirstOrDefault(e => e.Id == eventId));
@@ -2310,7 +2384,7 @@ public sealed class EventServiceTests
             => Task.FromResult(Favourites.Where(f => f.UserId == userId).Select(f => f.GuideEventId).ToHashSet());
 
         public Task<IReadOnlyList<EventFavourite>> GetFavouritesWithEventsAsync(Guid userId, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<EventFavourite>>(Favourites.Where(f => f.UserId == userId).ToList());
+            => Task.FromResult<IReadOnlyList<EventFavourite>>([.. Favourites.Where(f => f.UserId == userId)]);
 
         public Task<bool> AddFavouriteIfAbsentAsync(EventFavourite favourite, CancellationToken ct = default)
         {
@@ -2353,7 +2427,7 @@ public sealed class EventServiceTests
                     Id = Guid.NewGuid(),
                     UserId = userId,
                     ExcludedCategorySlugs = excludedCategorySlugsJson,
-                    UpdatedAt = updatedAt
+                    UpdatedAt = updatedAt,
                 };
             }
             SaveChangesCount++;
@@ -2362,7 +2436,7 @@ public sealed class EventServiceTests
 
         public Task<IReadOnlyList<EventFavourite>> GetFavouritesForContributorAsync(Guid userId, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<EventFavourite>>(
-                Favourites.Where(f => f.UserId == userId).ToList());
+                [.. Favourites.Where(f => f.UserId == userId)]);
 
         public Task<int> DeleteForUserAsync(Guid userId, CancellationToken ct = default)
         {

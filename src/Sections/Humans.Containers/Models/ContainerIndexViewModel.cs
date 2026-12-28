@@ -2,6 +2,11 @@ using Humans.Containers.Contracts;
 
 namespace Humans.Containers.Models;
 
+internal enum ContainerPlacementState
+{
+    Placed,
+}
+
 internal sealed class ContainerIndexViewModel
 {
     public string CampSlug { get; set; } = string.Empty;
@@ -9,5 +14,5 @@ internal sealed class ContainerIndexViewModel
     public List<ContainerDto> Containers { get; set; } = [];
     public Dictionary<Guid, ContainerPlacementDto> PlacementsByContainerId { get; set; } = new();
     public Guid EventId { get; set; }
-    public bool IsLeadButPhaseClosed { get; set; }
+    public bool CanPlace { get; set; }
 }

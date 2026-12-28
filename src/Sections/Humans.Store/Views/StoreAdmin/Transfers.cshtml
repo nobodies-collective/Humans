@@ -1,7 +1,11 @@
 @using System.Globalization
 @model TransferPlan
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthService
 @{
     ViewData["Title"] = "Team transfers";
+    // A manager here may not open the finance pages; the number is a link only for one who can.
+    var canOpenAccount = (await AuthService.AuthorizeAsync(User, Humans.Finance.Contracts.FinancePolicies.Read)).Succeeded;
 }
 
 @functions {
@@ -24,16 +28,17 @@
 
 @if (Model.Unavailable is { } reason)
 {
-    <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>@reason</div>
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@reason</div>
 }
 
 <div class="card mb-4">
     <div class="card-body d-flex flex-wrap align-items-center gap-3">
         <div>
-            <span class="badge bg-success">@Model.Ready.Count ready · @Model.ReadyAmount.ToEuro()</span>
+            <span class="badge bg-secondary">@Model.Ready.Count ready · @Model.ReadyAmount.ToEuro()</span>
             @if (Model.BlockedCount > 0)
             {
-                <span class="badge bg-warning text-dark">@Model.BlockedCount blocked · @Model.BlockedAmount.ToEuro()</span>
+                <span class="badge bg-warning text-dark">@Model.BlockedCount blocked</span>
+                <span class="small">@Model.BlockedAmount.ToEuro()</span>
             }
         </div>
         <div class="small text-muted">Months closed through @(Model.LastClosedMonth?.ToInvariantYearMonth() ?? "—")</div>
@@ -57,12 +62,13 @@
 }
 else
 {
+    string? AccountUrl(int number) => canOpenAccount ? Url.Action("Account", "Holded", new { number }) : null;
     var table = TableModel.For(Model.Rows)
         .Column("Month", r => r.Date.ToDate(), c => c.Css("text-nowrap"))
         .Column("Team", r => r.TeamName)
         .Column("Product", r => r.ProductName)
-        .Column("Debit", r => r.IsReady ? r.Sides.Debit.ToString(CultureInfo.InvariantCulture) : "—", c => c.Code())
-        .Column("Credit", r => r.IsReady ? r.Sides.Credit.ToString(CultureInfo.InvariantCulture) : "—", c => c.Code())
+        .Link("Debit", r => r.IsReady ? r.Sides.Debit : "—", r => r.IsReady ? AccountUrl(r.Sides.Debit) : null, c => c.Code())
+        .Link("Credit", r => r.IsReady ? r.Sides.Credit : "—", r => r.IsReady ? AccountUrl(r.Sides.Credit) : null, c => c.Code())
         .Column("Amount", r => r.Amount, c => c.Currency().End())
         .Column("State", r => StateLabel(r.State))
         .RowCss(r => r.IsReady ? null : "table-warning")

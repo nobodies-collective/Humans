@@ -16,6 +16,16 @@ public sealed class TaskServiceTests
     private readonly TaskTestKit _kit = new();
 
     [HumansFact]
+    public async Task GetPickableEvents_WithdrawnEvent_KeptOnlyWhenCurrent()
+    {
+        var choices = await _kit.Service.GetPickableEventsAsync(null);
+        choices.Select(e => e.Id).Should().BeEquivalentTo([Spring, Autumn]);
+
+        var editing = await _kit.Service.GetPickableEventsAsync(Withdrawn);
+        editing.Select(e => e.Id).Should().BeEquivalentTo([Spring, Autumn, Withdrawn]);
+    }
+
+    [HumansFact]
     public async Task Create_StoresARelativeDateAsDaysFromGateOpening()
     {
         var task = await _kit.CreateAsync(Input(
@@ -159,8 +169,19 @@ public sealed class TaskServiceTests
         result.Task.TeamName.Should().Be("Art");
         await _kit.Audit.Received().LogAsync(
             TasksAuditActions.TaskUpdated, "TaskItem", task.Id,
-            Arg.Is<string>(d => d.Contains("moved from Production to Art", StringComparison.Ordinal)),
-            _kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("moved from Production to Art", StringComparison.Ordinal)), Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task SetStatus_UndefinedStatus_RefusesWithoutChangingTask()
+    {
+        var task = await _kit.CreateAsync();
+        _kit.SignIn(_kit.Actor, [Production]);
+
+        var result = await _kit.Service.SetStatusAsync(task.Id, (TaskItemStatus)999, null);
+
+        result.Refusal.Should().Be("Tasks_Refusal_InvalidStatus");
+        (await _kit.Service.GetTaskAsync(task.Id))!.Status.Should().Be(TaskItemStatus.Todo);
     }
 
     [HumansFact]
@@ -339,7 +360,7 @@ public sealed class TaskServiceTests
         {
             result.Succeeded.Should().BeTrue();
             await _kit.Audit.Received(1).LogAsync(TasksAuditActions.TaskAssigned, TaskService.AuditSubjectType, task.Id,
-                Arg.Any<string>(), _kit.Actor, survivorId, AuditSubjectTypes.User);
+                Arg.Any<string>(), survivorId, AuditSubjectTypes.User);
         }
         (await _kit.Service.GetTaskAsync(task.Id))!.Assignments.Should().ContainSingle().Which.UserId.Should().Be(survivorId);
     }
@@ -377,7 +398,7 @@ public sealed class TaskServiceTests
                  })
         {
             await _kit.Audit.Received().LogAsync(
-                action, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), _kit.Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+                action, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
         }
     }
 
@@ -387,8 +408,7 @@ public sealed class TaskServiceTests
         await _kit.Service.CreateAsync(Input(title: ""), _kit.Actor);
         await _kit.Service.DeleteAsync(Guid.NewGuid(), _kit.Actor);
 
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -422,6 +442,31 @@ public sealed class TaskServiceTests
         (await IdsAsync(new(IncludeFinished: true))).Should().BeEquivalentTo([spring.Id, none.Id, done.Id]);
         (await IdsAsync(new(AnyEvent: true))).Should().BeEquivalentTo([spring.Id, none.Id, autumn.Id]);
         (await IdsAsync(new(EventId: Autumn))).Should().BeEquivalentTo([autumn.Id]);
+    }
+
+    [HumansFact]
+    public async Task GetPeopleOnTasks_ConfirmedOnListedTasks_CountedOnce()
+    {
+        var spring = Guid.NewGuid();
+        var done = Guid.NewGuid();
+        await PlaceAsync(spring, Spring);
+        await PlaceAsync(spring, eventId: null);
+        await PlaceAsync(done, Spring, TaskItemStatus.Done);
+        await PlaceAsync(Guid.NewGuid(), Spring, TaskItemStatus.Cancelled);
+        await PlaceAsync(Guid.NewGuid(), Autumn);
+        var approval = await _kit.CreateAsync(Input(needsApproval: true));
+        _kit.SignIn(Guid.NewGuid(), []);
+        (await _kit.Service.ClaimAsync(approval.Id)).Succeeded.Should().BeTrue();
+
+        (await _kit.Service.GetPeopleOnTasksAsync()).Should().BeEquivalentTo([spring, done]);
+
+        async Task PlaceAsync(Guid person, Guid? eventId, TaskItemStatus status = TaskItemStatus.Todo)
+        {
+            var task = await _kit.CreateAsync(Input(eventId: eventId));
+            (await _kit.Service.AssignAsync(task.Id, person, _kit.Actor)).Succeeded.Should().BeTrue();
+            if (status != TaskItemStatus.Todo)
+                await _kit.SetStatusAsync(task.Id, status);
+        }
     }
 
     [HumansFact]

@@ -39,6 +39,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
     private readonly TestDbContextFactory<GovernanceDbContext> _factory =
         new(TestDbOptions.InMemory<GovernanceDbContext>());
 
+    public readonly TestGovernanceCaller Caller;
     public readonly GovernanceDbContext Db;
     public readonly AssemblyVoteRepository Repository;
     public readonly AssemblyVoteService Service;
@@ -58,12 +59,14 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(
                 new Dictionary<Guid, UserInfo>()));
 
+        Caller = new TestGovernanceCaller(Users, SystemRoles);
         Service = new AssemblyVoteService(
             Repository,
             Applications,
             SystemRoles,
             Teams,
             Users,
+            Caller.Caller,
             Email,
             Messages,
             Notifications,
@@ -77,6 +80,24 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
 
     public void Dispose() => Db.Dispose();
 
+    public AssemblyVoteService AsMember(Guid? userId = null)
+    {
+        Caller.AsMember(userId);
+        return Service;
+    }
+
+    public AssemblyVoteService AsBoard(Guid? userId = null)
+    {
+        Caller.AsBoard(userId);
+        return Service;
+    }
+
+    public AssemblyVoteService AsAdmin(Guid? userId = null)
+    {
+        Caller.AsAdmin(userId);
+        return Service;
+    }
+
     /// <summary>Marks a set of user ids Active, the only state a roster candidate survives.</summary>
     public void StubActiveUsers(params Guid[] userIds)
     {
@@ -89,10 +110,9 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 // UserInfo.BurnerName reads User.BurnerName, so it is seeded there.
                 BurnerName = "Member " + id,
                 UserName = id + "@example.org",
-                Email = id + "@example.org",
                 PreferredLanguage = "en",
-                State = UserState.Active
-            }));
+                State = UserState.Active,
+            }).WithEmail(id + "@example.org"));
 
         Users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(map));
@@ -117,7 +137,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                     .ToDictionary(id => id, id => map[id])));
         Users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<UserInfo?>(
-                map.TryGetValue((Guid)call[0], out var info) ? info : null));
+                map.TryGetValue((Guid)call[0], out var info) ? info : Caller.RecordOf((Guid)call[0])));
 
     }
 
@@ -127,19 +147,18 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Id = id,
             DisplayName = "Member " + id,
             UserName = id + "@example.org",
-            Email = mergedTo is null ? id + "@example.org" : $"merged-{id:N}@merged.local",
             PreferredLanguage = "en",
             State = UserState.Active,
             MergedToUserId = mergedTo,
-            MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant()
-        });
+            MergedAt = mergedTo is null ? null : Clock.GetCurrentInstant(),
+            Email = mergedTo is null ? null : $"merged-{id:N}@merged.local",
+        }).WithEmail(mergedTo is null ? id + "@example.org" : null);
 
     public async Task<AssemblyVote> AddVoteAsync(
         AssemblyVoteStatus status = AssemblyVoteStatus.Open,
         AssemblyVoteKind kind = AssemblyVoteKind.YesNo,
         RequiredMajority requiredMajority = RequiredMajority.Simple,
         IndicativeAudience indicativeAudience = IndicativeAudience.None,
-        BallotDisclosure ballotDisclosure = BallotDisclosure.BoardOnly,
         Instant? closesAt = null,
         IReadOnlyList<(string Key, int Order)>? options = null)
     {
@@ -153,13 +172,12 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Kind = kind,
             RequiredMajority = requiredMajority,
             IndicativeAudience = indicativeAudience,
-            BallotDisclosure = ballotDisclosure,
             Status = status,
             ClosesAt = closesAt ?? now + Duration.FromDays(1),
             OpenedAt = status == AssemblyVoteStatus.Draft ? null : now - Duration.FromHours(1),
             CreatedByUserId = Guid.NewGuid(),
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
 
         if (status is AssemblyVoteStatus.Closed or AssemblyVoteStatus.Cancelled)
@@ -175,7 +193,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 VoteId = vote.Id,
                 Order = order,
                 Key = key,
-                Label = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key })
+                Label = new GovernanceLocalizedText(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = key }),
             });
         }
 
@@ -183,6 +201,33 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
         return vote;
+    }
+
+    private Guid? _agendaId;
+
+    /// <summary>
+    /// A General Assembly for drafts to sit on, added on first use: every vote is an agenda item.
+    /// </summary>
+    public Guid AgendaId
+    {
+        get
+        {
+            if (_agendaId is { } id) return id;
+            var now = Clock.GetCurrentInstant();
+            var assembly = new GeneralAssembly
+            {
+                Id = Guid.NewGuid(),
+                StartsAt = now + Duration.FromDays(15),
+                Location = "Online",
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            Db.GeneralAssemblies.Add(assembly);
+            Db.SaveChanges();
+            Db.ChangeTracker.Clear();
+            _agendaId = assembly.Id;
+            return assembly.Id;
+        }
     }
 
     /// <summary>A minimal valid draft for <paramref name="vote"/>, with the given option keys.</summary>
@@ -200,10 +245,10 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             kind,
             RequiredMajority.Simple,
             IndicativeAudience.None,
-            BallotDisclosure.BoardOnly,
             null,
             vote.ClosesAt,
-            [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))]);
+            [.. optionKeys.Select((key, order) => new AssemblyVoteDraftOption(key, order, Text(key)))],
+            vote.GeneralAssemblyId ?? AgendaId);
     }
 
     private static Dictionary<string, string> Text(string value) =>
@@ -212,7 +257,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
     /// <summary>Adds a frozen electorate row for a test vote.</summary>
     /// <remarks>
     /// <paramref name="notified"/>: whether the row already got its vote-opened email, as every
-    /// row of a real open vote has. Pass false for a row the send never reached — what the sweep retries.
+    /// row of a real open vote has. Pass false for a row the send never reached, which the reminder skips.
     /// </remarks>
     public async Task<AssemblyVoteRoster> AddRosterRowAsync(
         Guid voteId, Guid userId, bool isOfficial, MembershipTier tier = MembershipTier.Volunteer,
@@ -226,7 +271,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Tier = tier,
             IsBoardMember = isBoardMember,
             IsOfficial = isOfficial,
-            NotifiedAt = notified ? Clock.GetCurrentInstant() : null
+            NotifiedAt = notified ? Clock.GetCurrentInstant() : null,
         };
         Db.AssemblyVoteRosterEntries.Add(roster);
         await Db.SaveChangesAsync();
@@ -248,7 +293,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Ranking = ranking,
             Revision = revision,
             CastAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
         };
         Db.AssemblyBallots.Add(ballot);
         await Db.SaveChangesAsync();

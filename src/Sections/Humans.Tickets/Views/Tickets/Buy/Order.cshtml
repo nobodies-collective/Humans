@@ -38,7 +38,7 @@
             @if (Model.IsBuyer)
             {
                 <div class="label">@Localizer["Tickets_Buy_Total"]</div>
-                <div class="value buy-total">@((order.TotalMinor / 100m).ToEuro())</div>
+                <div class="value buy-total">@((order.TotalMinor / 100m).ToEuro(symbol: true))</div>
             }
             <dl class="buy-lines">
                 @foreach (var line in Model.Lines)

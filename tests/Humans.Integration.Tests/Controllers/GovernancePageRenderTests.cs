@@ -40,6 +40,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
             Motivation = SeededMotivation,
             SignificantContribution = SeededContribution,
             RoleUnderstanding = "Asociados vote at the assembly and elect the board.",
+            AsociadoCriteria = AsociadoCriteria.EventLead,
             Language = "en",
             SubmittedAt = now,
             UpdatedAt = now,
@@ -50,7 +51,6 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
             ApplicationId = applicationId,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
-            Note = "Strong contributor.",
             VotedAt = now,
         });
 
@@ -62,7 +62,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
     [
         "Governance_", "Governance_Create_", "Governance_Application_", "Governance_BoardVoting_",
         "Governance_ApplicationDetail_", "Governance_AdminAppDetail_", "Governance_AdminApplicationDetail_", "Governance_AdminApplications_",
-        "Governance_MyApplications_"
+        "Governance_MyApplications_",
     ];
 
     private static void AssertRenderedCleanly(string html, string what)
@@ -130,6 +130,8 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         AssertRenderedCleanly(html, "GET /Governance/Applications/Create");
 
         html.Should().Contain("New Application");   // Governance_Create_NewApplication (carved)
+        html.Should().Contain("Which membership criteria do you meet?");   // Governance_Application_AsociadoCriteria
+        html.Should().Contain("value=\"SustainedRole\"", "every policy criterion gets a checkbox");
         // The tier radios and Asociado labels stay in SharedResource and bind SharedLocalizer.
         html.Should().NotContain("ProfileEdit_");
         html.Should().NotContain("Profile_MembershipTier");
@@ -147,7 +149,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         list.StatusCode.Should().Be(HttpStatusCode.OK);
         var listHtml = await list.Content.ReadAsStringAsync();
         AssertRenderedCleanly(listHtml, "GET /Governance/Applications/Admin");
-        listHtml.Should().Contain("Asociado Applications");   // Governance_AdminApplications_Title
+        listHtml.Should().Contain("Applications");   // Governance_AdminApplications_Title
         // _ApplicationsListContent is resolved by name across application parts.
         listHtml.Should().Contain("Applicant");               // AdminApp_Applicant, in the partial
         listHtml.Should().NotContain("AdminApp_",
@@ -180,7 +182,9 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         AssertRenderedCleanly(detailHtml, "GET /Governance/BoardVoting/{id}");
         detailHtml.Should().Contain("Votes So Far");                // Governance_BoardVoting_VotesSoFar
         // ProfileCard is invoked by name and throws if unresolvable, so reaching this is the proof.
-        detailHtml.Should().Contain("Strong contributor.");
+        detailHtml.Should().NotContain("name=\"note\"", "a Board member's vote carries no text about the applicant");
+        detailHtml.Should().Contain("Membership criteria met");     // Governance_ApplicationDetail_AsociadoCriteria
+        detailHtml.Should().Contain("Spanish Burn Lead or Barrio Lead", "the Board sees the criterion the applicant ticked");
     }
 
     [HumansFact(Timeout = 120000)]

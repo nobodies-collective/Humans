@@ -6,8 +6,7 @@ public record UserTicketOrderSummary(
     string BuyerName,
     Instant PurchasedAt,
     int AttendeeCount,
-    decimal TotalAmount,
-    string Currency);
+    decimal TotalAmount);
 
 public record UserTicketHoldings(
     int OrderCount,
@@ -16,10 +15,7 @@ public record UserTicketHoldings(
     Instant? PostEventHoldDate = null)
 {
     public IReadOnlyList<UserTicketOrderSummary> OrderSummaries { get; init; } =
-        Array.Empty<UserTicketOrderSummary>();
-
-    public IReadOnlyList<Guid> OpenTicketOrderIds { get; init; } =
-        Array.Empty<Guid>();
+        [];
 
     public bool HasTicketAttendeeMatch => OrderCount > 0 || Tickets.Count > 0;
 }

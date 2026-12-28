@@ -1,4 +1,5 @@
 @model Humans.Shifts.Models.EventRotaRowViewModel
+@inject IClock Clock
 
 @{
     var item = Model.Item;
@@ -7,6 +8,7 @@
     var shift = item.Shift;
     var isFull = item.RemainingSlots <= 0;
     var understaffed = item.ConfirmedCount < shift.MinVolunteers;
+    var ended = item.AbsoluteEnd <= Clock.GetCurrentInstant();
 }
 <tr class="@(isFull ? "table-secondary" : "")">
     <td>@(shift.IsAllDay ? Localizer["Shifts_AllDay"].Value : $"{shift.StartTime.ToTime()}–{shift.StartTime.PlusMinutes((int)(shift.DurationHours * 60)).ToTime()}")</td>
@@ -50,15 +52,19 @@
                 IsSignedUp = Model.IsSignedUp,
                 Status = Model.SignupStatus,
                 IsFull = isFull,
-                EarlyEntryClosed = Model.EarlyEntrySignupsClosed && shift.IsEarlyEntry
+                EarlyEntryClosed = Model.EarlyEntrySignupsClosed && shift.IsEarlyEntry,
+                HasEnded = ended
             })
         }
         else
         {
             @if (Model.IsSignedUp)
             {
-                var status = Model.SignupStatus;
-                <span class="badge bg-info">@status</span>
+                <status-badge value="@Model.SignupStatus" localizer="@Localizer" />
+            }
+            else if (ended)
+            {
+                <span class="badge bg-secondary">@Localizer["Shifts_EndedBadge"]</span>
             }
             else if (isFull)
             {

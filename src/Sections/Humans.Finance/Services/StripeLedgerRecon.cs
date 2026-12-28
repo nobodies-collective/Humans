@@ -27,25 +27,25 @@ internal static class StripeLedgerRecon
         IReadOnlyDictionary<int, string> links,
         IReadOnlyDictionary<int, decimal> balances,
         IReadOnlyDictionary<int, IReadOnlyList<HoldedLedgerLineInfo>> ledger,
-        IReadOnlyList<StripeAccountBalance> stripeBalances,
+        IReadOnlyList<StripeAccount> stripeAccounts,
         IReadOnlyList<StripeAccountActivity> activity,
         IReadOnlyList<HoldedBankMovementDto>? feed,
         DateTimeZone zone)
     {
-        var balanceById = stripeBalances.ToDictionary(b => b.AccountId, StringComparer.Ordinal);
+        var accountById = stripeAccounts.ToDictionary(a => a.Id, StringComparer.Ordinal);
         var activityById = activity.ToDictionary(a => a.AccountId, StringComparer.Ordinal);
         var feedFrom = feed is { Count: > 0 } ? feed.Min(m => m.Date) : (LocalDate?)null;
         var claimedLines = new HashSet<string>(StringComparer.Ordinal);
 
-        return accounts.Select(account =>
+        return [.. accounts.Select(account =>
         {
             var stripeId = links.GetValueOrDefault(account.Number);
-            var balance = stripeId is null ? null : balanceById.GetValueOrDefault(stripeId);
+            var stripeAccount = stripeId is null ? null : accountById.GetValueOrDefault(stripeId);
             var stripe = stripeId is null ? null : activityById.GetValueOrDefault(stripeId);
             var lines = ledger.GetValueOrDefault(account.Number) ?? [];
             string? unknown = stripeId is null
                 ? "No Stripe account is linked to this ledger account. Link it on the Settings page, Finance tab."
-                : balance is null ? $"The Stripe mirror holds no EUR balance for {stripeId}." : null;
+                : stripeAccount is null ? $"The Stripe mirror holds no EUR balance for {stripeId}." : null;
 
             var (opening, months) = Months(year, stripe?.Months ?? [], lines, zone);
             var claimedCredits = new HashSet<HoldedLedgerLineInfo>();
@@ -57,19 +57,19 @@ internal static class StripeLedgerRecon
 
             return new StripeReconAccountVm(
                 account.Number, account.Name, stripeId, unknown,
-                balances.GetValueOrDefault(account.Number), balance?.TotalEur, stripe?.ReserveHeldEur ?? 0m,
+                balances.GetValueOrDefault(account.Number), stripeAccount?.TotalEur, stripe?.ReserveHeldEur ?? 0m,
                 opening, months, payouts);
-        }).ToList();
+        })];
     }
 
     /// <summary>Every month either side holds, summed in order; the year's months are returned with the running
     /// difference carried in from before.</summary>
-    internal static (decimal Opening, List<StripeReconMonthVm> Months) Months(
+    private static (decimal Opening, List<StripeReconMonthVm> Months) Months(
         int year, IReadOnlyList<StripeMonthActivity> stripe, IReadOnlyList<HoldedLedgerLineInfo> lines,
         DateTimeZone zone)
     {
         var stripeByMonth = stripe.ToDictionary(m => new YearMonth(m.Year, m.Month));
-        var holdedByMonth = lines.GroupBy(l => l.Date.InZone(zone).Date.ToYearMonth())
+        var holdedByMonth = Movements(lines, zone).GroupBy(l => l.Date.InZone(zone).Date.ToYearMonth())
             .ToDictionary(g => g.Key, g => (Debit: g.Sum(l => l.Debit), Credit: g.Sum(l => l.Credit)));
 
         var running = 0m;
@@ -87,6 +87,24 @@ internal static class StripeLedgerRecon
         return (opening, rows);
     }
 
+    /// <summary>The lines without each year-end closing and the 1 January opening that undoes it: Stripe has no
+    /// such movement. A pair that does not cancel out changed the books, so it stays.</summary>
+    private static IEnumerable<HoldedLedgerLineInfo> Movements(
+        IReadOnlyList<HoldedLedgerLineInfo> lines, DateTimeZone zone)
+    {
+        return lines.ToLookup(l => YearEnd(l, zone))
+            .Where(g => g.Key is null || g.Sum(l => l.Debit - l.Credit) != 0m).SelectMany(g => g);
+    }
+
+    /// <summary>The year a closing or opening line belongs to the end of; null for any other line.</summary>
+    private static int? YearEnd(HoldedLedgerLineInfo line, DateTimeZone zone)
+    {
+        var day = line.Date.InZone(zone).Date;
+        return StatementLedger.IsClosing([line], day) ? day.Year
+            : StatementLedger.IsOpening([line], day) ? day.Year - 1
+            : null;
+    }
+
     private static StripeReconPayoutVm Payout(
         StripePayoutInfo p, IReadOnlyList<HoldedLedgerLineInfo> lines, HashSet<HoldedLedgerLineInfo> claimedCredits,
         IReadOnlyList<HoldedBankMovementDto>? feed, LocalDate? feedFrom, HashSet<string> claimedLines,
@@ -97,6 +115,7 @@ internal static class StripeLedgerRecon
         // Nearest first; ties to the earlier entry or line, so a reload pairs the same way.
         var credit = lines
             .Where(l => l.Credit == p.AmountEur && l.Debit == 0m && !claimedCredits.Contains(l)
+                        && YearEnd(l, zone) is null
                         && Gap(l.Date.InZone(zone).Date) <= PayoutMatchDays)
             .OrderBy(l => Gap(l.Date.InZone(zone).Date)).ThenBy(l => l.EntryNumber).ThenBy(l => l.Line)
             .FirstOrDefault();

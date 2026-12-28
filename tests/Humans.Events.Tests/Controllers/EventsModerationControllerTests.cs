@@ -1,3 +1,4 @@
+using Humans.Base.Models;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Camps.Contracts;
@@ -38,13 +39,13 @@ public sealed class EventsModerationControllerTests
         if (hasSettings)
         {
             _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
-                Guid.NewGuid(), settings.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
+                Guid.NewGuid(), settings.Id, new OpenWindow(Instant.MinValue, Instant.MaxValue), Instant.MaxValue, 100,
                 settings.TimeZoneId));
             _settings.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
         }
         _guide.GetEventsByStatusAsync(EventStatus.Pending, Arg.Any<CancellationToken>()).Returns([pending]);
         _guide.GetEventStatusCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<EventStatus, int>());
-        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
 
         var view = (await BuildController(Guid.NewGuid(), pending.Id).Index(null))
             .Should().BeOfType<ViewResult>().Subject;
@@ -94,7 +95,7 @@ public sealed class EventsModerationControllerTests
         var guideEvent = MakeEvent(isCampEvent ? Guid.NewGuid() : null, EventStatus.Approved) with { Title = "Approved event" };
         _guide.GetEventForModerationAsync(guideEvent.Id, Arg.Any<CancellationToken>()).Returns(guideEvent);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
-            Guid.NewGuid(), settingsId, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
+            Guid.NewGuid(), settingsId, new OpenWindow(Instant.MinValue, Instant.MaxValue), Instant.MaxValue, 100,
             "Europe/Madrid"));
         _settings.GetEventSettingsByIdAsync(settingsId, Arg.Any<CancellationToken>()).Returns(new EventSettingsInfo(
             settingsId, "Burn", 2026, "Europe/Madrid", new LocalDate(2026, 8, 1),
@@ -108,7 +109,7 @@ public sealed class EventsModerationControllerTests
             VenueId = Guid.NewGuid(),
             StartDate = new LocalDate(2026, 8, 1),
             IsRecurring = true,
-            RecurrenceDays = "0,3"
+            RecurrenceDays = "0,3",
         };
 
         var result = await controller.Update(guideEvent.Id, model);
@@ -261,10 +262,10 @@ public sealed class EventsModerationControllerTests
             ]);
         var settings = BurnFixtures.Burn(year: 2026);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
-            Guid.NewGuid(), settings.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
+            Guid.NewGuid(), settings.Id, new OpenWindow(Instant.MinValue, Instant.MaxValue), Instant.MaxValue, 100,
             settings.TimeZoneId));
         _settings.GetEventSettingsByIdAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(settings);
-        _camps.GetCampsForEventAsync(settings.Id, Arg.Any<CancellationToken>()).Returns(Array.Empty<CampInfo>());
+        _camps.GetCampsForEventAsync(settings.Id, Arg.Any<CancellationToken>()).Returns([]);
         _guide.GetEventStatusCountsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<EventStatus, int>());
         _guide.GetEventsByStatusAsync(EventStatus.Pending, Arg.Any<CancellationToken>()).Returns([pending]);
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -298,7 +299,7 @@ public sealed class EventsModerationControllerTests
         var original = BurnFixtures.Burn(year: 2025, eventEndOffset: 6) with
         {
             GateOpeningDate = new LocalDate(2025, 8, 1),
-            TimeZoneId = "America/New_York"
+            TimeZoneId = "America/New_York",
         };
         var start = original.GateOpeningDate.At(new LocalTime(10, 30))
             .InZoneLeniently(DateTimeZoneProviders.Tzdb[original.TimeZoneId]).ToInstant();
@@ -307,11 +308,11 @@ public sealed class EventsModerationControllerTests
             EventSettingsId = original.Id,
             StartAt = start,
             IsRecurring = true,
-            RecurrenceDays = "0,6"
+            RecurrenceDays = "0,6",
         };
         _guide.GetEventForModerationAsync(entry.Id, Arg.Any<CancellationToken>()).Returns(entry);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
-            Guid.NewGuid(), current.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
+            Guid.NewGuid(), current.Id, new OpenWindow(Instant.MinValue, Instant.MaxValue), Instant.MaxValue, 100,
             current.TimeZoneId));
         _settings.GetEventSettingsByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
         _settings.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);
@@ -344,7 +345,7 @@ public sealed class EventsModerationControllerTests
                 StartTime = new LocalTime(10, 30),
                 DurationMinutes = 60,
                 IsRecurring = true,
-                RecurrenceDays = "0,6"
+                RecurrenceDays = "0,6",
             };
             (await controller.Update(entry.Id, model)).Should().BeOfType<RedirectToActionResult>();
             await _guide.Received(1).AdminUpdateAsync(entry.Id,
@@ -364,7 +365,7 @@ public sealed class EventsModerationControllerTests
         _users.GetUserInfoAsync(moderatorId, Arg.Any<CancellationToken>()).Returns(UserInfoFor(moderatorId));
         _guide.GetEventForModerationAsync(entry.Id, Arg.Any<CancellationToken>()).Returns(entry);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(new EventGuideSettingsView(
-            Guid.NewGuid(), current.Id, Instant.MinValue, Instant.MaxValue, Instant.MaxValue, 100,
+            Guid.NewGuid(), current.Id, new OpenWindow(Instant.MinValue, Instant.MaxValue), Instant.MaxValue, 100,
             current.TimeZoneId));
         _settings.GetEventSettingsByIdAsync(current.Id, Arg.Any<CancellationToken>()).Returns(current);
         _settings.GetEventSettingsByIdAsync(original.Id, Arg.Any<CancellationToken>()).Returns(original);

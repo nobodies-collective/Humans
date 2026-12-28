@@ -67,6 +67,14 @@ internal sealed class UsersEmails(
             localizer["Users_Email_AccessSuspended_Body", WebUtility.HtmlEncode(userName), WebUtility.HtmlEncode(reason), _settings.BaseUrl, _settings.AdminAddress],
             "access_suspended"));
 
+    /// <summary>A reviewer asked the person to correct their legal name.</summary>
+    public EmailMessage LegalNameFix(Guid userId, string userEmail, string userName, string? culture = null)
+        => Localized(culture, () => new EmailMessage(
+            userEmail, userName, userId,
+            localizer["Users_LegalName_FixTitle"].Value,
+            localizer["Users_Email_LegalNameFix_Body", WebUtility.HtmlEncode(userName), _settings.BaseUrl],
+            "legal_name_fix"));
+
     private EmailMessage Localized(string? culture, Func<EmailMessage> build)
     {
         using (new CultureScope(culture, logger))

@@ -64,29 +64,13 @@ public sealed class GovernanceEmailsTests
     {
         var emails = Create();
 
-        var opened = emails.AssemblyVoteOpened(Guid.NewGuid(), "a@x.com", "Alice", "Budget", ClosesAt, true, "/Governance/Votes/1", "en");
-        opened.TemplateName.Should().Be("assembly_vote_opened");
-        opened.Category.Should().Be(MessageCategory.System);
-
-        var reminder = emails.AssemblyVoteReminder(Guid.NewGuid(), "a@x.com", "Alice", "Budget", ClosesAt, false, "/Governance/Votes/1", "en");
-        reminder.TemplateName.Should().Be("assembly_vote_reminder");
-        reminder.Category.Should().Be(MessageCategory.System);
-
         var cancelled = emails.AssemblyVoteCancelled(Guid.NewGuid(), "a@x.com", "Alice", "Budget", "Withdrawn", "en");
         cancelled.TemplateName.Should().Be("assembly_vote_cancelled");
         cancelled.Category.Should().Be(MessageCategory.System);
     }
 
     [HumansFact]
-    public void AssemblyVoteOpened_BuildsAnAbsoluteVoteLink()
-    {
-        var msg = Create().AssemblyVoteOpened(Guid.NewGuid(), "a@x.com", "Alice", "Budget", ClosesAt, true, "/Governance/Votes/1", "en");
-
-        msg.HtmlBody.Should().Contain("https://humans.example/Governance/Votes/1");
-    }
-
-    [HumansFact]
-    public void EveryTemplateHasAPreviewSample()
+    public void Templates_EachHasPreviewSample()
     {
         var emails = Create();
         var templates = TemplateNames(emails);
@@ -101,7 +85,7 @@ public sealed class GovernanceEmailsTests
     }
 
     [HumansFact]
-    public void PreviewSampleIdsAreUnique()
+    public void PreviewSampleIds_AreUnique()
     {
         var samples = new GovernanceEmailPreviews(Create())
             .Samples(new EmailPreviewPersona("en", "Sally Smith", "sally@example.com"));
@@ -111,14 +95,14 @@ public sealed class GovernanceEmailsTests
 
     /// <summary>
     /// Every template the builder can produce, found by reflection rather than listed, so a
-    /// template added without a gallery sample fails <see cref="EveryTemplateHasAPreviewSample"/>.
+    /// template added without a gallery sample fails <see cref="Templates_EachHasPreviewSample"/>.
     /// </summary>
     private static IReadOnlyList<string> TemplateNames(GovernanceEmails emails) =>
     [
         .. typeof(GovernanceEmails)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(m => m.ReturnType == typeof(EmailMessage))
-            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName)
+            .Select(m => ((EmailMessage)m.Invoke(emails, [.. m.GetParameters().Select(SampleArgument)])!).TemplateName),
     ];
 
     private static object SampleArgument(ParameterInfo parameter)

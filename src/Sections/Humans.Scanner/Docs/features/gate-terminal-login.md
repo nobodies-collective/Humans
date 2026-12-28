@@ -18,7 +18,7 @@
 
 # Scanner — Gate Terminal Login
 
-The shared gate laptop uses its own restricted account so staff do not leave a personal or ticket-admin session on the device. [Tickets.md](../../../Humans.Tickets/Docs/Tickets.md#gate-terminal-credentials) owns credential setup and rotation; [Gate.md](../../../Humans.Gate/Docs/Gate.md) owns admission decisions and the kiosk. [Scanner.md](../Scanner.md) owns the separate read-only tools.
+The shared gate laptop uses its own restricted account so staff do not leave a personal or ticket-admin session on the device. [Tickets.md](../../../Humans.Tickets/Docs/Tickets.md#architecture) owns credential setup and rotation; [Gate.md](../../../Humans.Gate/Docs/Gate.md) owns admission decisions and the kiosk. [Scanner.md](../Scanner.md) owns the separate read-only tools.
 
 ## Operator Journeys
 

@@ -32,7 +32,7 @@ internal sealed class VolunteerTrackingService(
         await audit.LogAsync(
             offsets.Length == 0 ? ShiftsAuditActions.VolunteerAvailabilityCleared : ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
-            $"EventSettingsId={eventSettingsId}; AvailableDays={offsets.Length}; self-service update", userId,
+            $"EventSettingsId={eventSettingsId}; AvailableDays={offsets.Length}; self-service update",
             targetId: eventSettingsId, targetType: "EventSettings");
         return true;
     }
@@ -42,11 +42,37 @@ internal sealed class VolunteerTrackingService(
     {
         // EF can't translate List<int>.Contains over jsonb, so filter in memory.
         var all = await trackingRepo.GetAvailabilityForEventAsync(eventSettingsId, ct: ct);
-        return all
+        return [.. all
             .Where(g => g.AvailableDayOffsets.Contains(dayOffset))
             .Select(availability => new GeneralAvailabilitySnapshot(
-                availability.UserId))
-            .ToList();
+                availability.UserId, availability.Id))];
+    }
+
+    public async Task<IReadOnlyList<DayHeadcount>> GetExpectedOnSiteAsync(
+        Guid eventSettingsId, CancellationToken ct = default)
+    {
+        var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
+        if (es is null) return [];
+
+        var available = (await trackingRepo.GetAvailabilityForEventAsync(es.Id, ct: ct))
+            .SelectMany(g => g.AvailableDayOffsets.Select(day => (Day: day, g.UserId)));
+        var confirmed = (await shiftManagement.GetConfirmedShiftsInRangeAsync(
+                es.Id, es, es.GateOpeningDate.PlusDays(es.BuildStartOffset),
+                es.GateOpeningDate.PlusDays(es.StrikeEndOffset), departmentId: null, ct))
+            .Select(s => (Day: OffsetOf(es, s.StartsAtUtc.InZone(es.TimeZone).Date), s.UserId));
+        var notAttending = (await tickets.GetAllParticipationsAsync(ct))
+            .Where(p => p.EventSettingsId == es.Id && p.Status == ParticipationStatus.NotAttending)
+            .Select(p => p.UserId)
+            .ToHashSet();
+
+        var humansByDay = available.Concat(confirmed)
+            .Where(x => !notAttending.Contains(x.UserId))
+            .Distinct()
+            .CountBy(x => x.Day)
+            .ToDictionary();
+
+        return [.. Enumerable.Range(es.BuildStartOffset, es.StrikeEndOffset - es.BuildStartOffset + 1)
+            .Select(day => new DayHeadcount(day, humansByDay.GetValueOrDefault(day)))];
     }
 
     public async Task<bool> SetDayAvailabilityAsync(
@@ -79,10 +105,10 @@ internal sealed class VolunteerTrackingService(
         await (available
             ? audit.LogAsync(
                 ShiftsAuditActions.VolunteerAvailabilitySet, nameof(GeneralAvailability), userId,
-                $"DayOffset={dayOffset}; marked available by coordinator", coordinatorUserId)
+                $"DayOffset={dayOffset}; marked available by coordinator")
             : audit.LogAsync(
                 ShiftsAuditActions.VolunteerAvailabilityCleared, nameof(GeneralAvailability), userId,
-                $"DayOffset={dayOffset}; availability cleared by coordinator", coordinatorUserId)).ConfigureAwait(false);
+                $"DayOffset={dayOffset}; availability cleared by coordinator")).ConfigureAwait(false);
         return true;
     }
 
@@ -123,8 +149,7 @@ internal sealed class VolunteerTrackingService(
             ShiftsAuditActions.VolunteerCampSetupSet,
             nameof(VolunteerBuildStatus),
             targetUserId,
-            $"BarrioSetupStartDate set to {LocalDatePattern.Iso.Format(barrioSetupStartDate)}; notes={notes ?? "—"}",
-            coordinatorUserId).ConfigureAwait(false);
+            $"BarrioSetupStartDate set to {LocalDatePattern.Iso.Format(barrioSetupStartDate)}; notes={notes ?? "—"}").ConfigureAwait(false);
 
         if (trimmed is { Count: > 0 })
         {
@@ -134,8 +159,7 @@ internal sealed class VolunteerTrackingService(
                     ShiftsAuditActions.VolunteerDayOffCleared,
                     nameof(VolunteerBuildStatus),
                     targetUserId,
-                    $"DayOffset={dayOffset}; auto-cleared by camp-setup change",
-                    coordinatorUserId))).ConfigureAwait(false);
+                    $"DayOffset={dayOffset}; auto-cleared by camp-setup change"))).ConfigureAwait(false);
         }
 
         return new VolunteerTrackingMutationResult(true, null);
@@ -158,8 +182,7 @@ internal sealed class VolunteerTrackingService(
             ShiftsAuditActions.VolunteerCampSetupCleared,
             nameof(VolunteerBuildStatus),
             targetUserId,
-            "BarrioSetupStartDate cleared",
-            coordinatorUserId).ConfigureAwait(false);
+            "BarrioSetupStartDate cleared").ConfigureAwait(false);
     }
 
     public async Task<VolunteerTrackingMutationResult> SetDayOffAsync(
@@ -193,8 +216,7 @@ internal sealed class VolunteerTrackingService(
             ShiftsAuditActions.VolunteerDayOffMarked,
             nameof(VolunteerBuildStatus),
             targetUserId,
-            $"DayOffset={dayOffset}; reason={(string.IsNullOrWhiteSpace(reason) ? "—" : reason)}",
-            coordinatorUserId).ConfigureAwait(false);
+            $"DayOffset={dayOffset}; reason={(string.IsNullOrWhiteSpace(reason) ? "—" : reason)}").ConfigureAwait(false);
         return new VolunteerTrackingMutationResult(true, null);
     }
 
@@ -210,8 +232,7 @@ internal sealed class VolunteerTrackingService(
                 ShiftsAuditActions.VolunteerDayOffCleared,
                 nameof(VolunteerBuildStatus),
                 targetUserId,
-                $"DayOffset={dayOffset}; cleared by coordinator",
-                coordinatorUserId).ConfigureAwait(false);
+                $"DayOffset={dayOffset}; cleared by coordinator").ConfigureAwait(false);
         }
         return new ClearDayOffResult(removed);
     }
@@ -269,9 +290,9 @@ internal sealed class VolunteerTrackingService(
         Guid eventSettingsId)
         => participations
             .Where(p => p.EventSettingsId == eventSettingsId)
-            .Where(p => p.Status == ParticipationStatus.NotAttending
-                     || p.Status == ParticipationStatus.Ticketed
-                     || p.Status == ParticipationStatus.Attended)
+            .Where(p => p.Status is ParticipationStatus.NotAttending
+                     or ParticipationStatus.Ticketed
+                     or ParticipationStatus.Attended)
             .ToDictionary(p => p.UserId, p => p.Status);
 
     private static Dictionary<Guid, Dictionary<int, VolunteerDaySignup>> BuildPerUserSignupMap(
@@ -285,10 +306,9 @@ internal sealed class VolunteerTrackingService(
                     dg => new VolunteerDaySignup(
                         dg.Any(x => x.Status == SignupStatus.Confirmed)
                             ? SignupStatus.Confirmed : SignupStatus.Pending,
-                        dg
+                        [.. dg
                             .Select(x => x.RotaName)
-                            .Distinct(StringComparer.Ordinal)
-                            .ToList())));
+                            .Distinct(StringComparer.Ordinal)])));
 
     private static List<VolunteerHeatmapRow> BuildMainCohortRows(
         BurnSettingsInfo es,
@@ -382,8 +402,8 @@ internal sealed class VolunteerTrackingService(
         var unbookedRows = new List<VolunteerCohortRow>();
         foreach (var participation in statusMap)
         {
-            if (participation.Value != ParticipationStatus.Ticketed
-                && participation.Value != ParticipationStatus.Attended)
+            if (participation.Value is not ParticipationStatus.Ticketed
+                and not ParticipationStatus.Attended)
             {
                 continue;
             }
@@ -457,9 +477,7 @@ internal sealed class VolunteerTrackingService(
             : null;
 
     private static List<DayOffSummary> BuildDayOffSummaries(VolunteerBuildStatus? buildStatus) =>
-        (buildStatus?.DayOffs ?? [])
-            .Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))
-            .ToList();
+        [.. (buildStatus?.DayOffs ?? []).Select(dayOff => new DayOffSummary(dayOff.DayOffset, dayOff.Reason))];
 
     public async Task<VolunteerBuildStripDto?> GetUserBuildStripAsync(
         Guid userId, CancellationToken ct = default)

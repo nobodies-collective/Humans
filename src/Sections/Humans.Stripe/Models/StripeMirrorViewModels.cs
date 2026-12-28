@@ -4,9 +4,12 @@ using NodaTime;
 
 namespace Humans.Stripe.Models;
 
+/// <summary>An account key's badge states.</summary>
+internal enum StripeKeyState { Configured, NotConfigured }
+
 internal sealed record StripeOption(string Value, string Label);
 
-/// <summary>EUR as euros; any other currency as its own code, never under a euro sign it was not converted to.</summary>
+/// <summary>EUR as a bare figure; any other currency with its own code, so it is never read as euros.</summary>
 internal static class StripeMoneyFormat
 {
     public static string Show(decimal value, string currency, bool signed = false) =>

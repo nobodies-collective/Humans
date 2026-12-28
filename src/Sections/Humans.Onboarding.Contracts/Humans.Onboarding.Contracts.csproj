@@ -4,7 +4,7 @@
     A leaf project rather than a Contracts/ folder: Humans.Consent and Humans.Users.Contracts
     reference this project, and Humans.Onboarding references Humans.Consent (the widget embeds
     Consent's signing step), so a folder inside Humans.Onboarding would close a project cycle
-    (memory/architecture/section-project-cycle-fix.md).
+    (docs/architecture/design-rules.md#layers-and-projects).
 
     Base is its only ProjectReference, AND THAT IS LOAD-BEARING. Humans.Users.Contracts references
     this project for OnboardingResult, so a reference added here that leads back to Users.Contracts

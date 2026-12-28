@@ -4,6 +4,7 @@ using Humans.Base.Enums;
 using Humans.Google.Data;
 using Humans.Google.Domain;
 using Humans.Google.Services;
+using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -43,7 +44,7 @@ public sealed class GoogleSyncLogActivityLogTests
             Success = success,
             Description = description,
             JobName = "Sync",
-            OccurredAt = at
+            OccurredAt = at,
         };
 
     [HumansFact]
@@ -59,7 +60,7 @@ public sealed class GoogleSyncLogActivityLogTests
     [HumansFact]
     public async Task GetRecentAsync_AppliesLimitToNewestRows()
     {
-        await SeedAsync(Enumerable.Range(0, 5).Select(i => Entry(T0.Plus(Duration.FromHours(i)))).ToArray());
+        await SeedAsync([.. Enumerable.Range(0, 5).Select(i => Entry(T0.Plus(Duration.FromHours(i))))]);
 
         var rows = await Repo().GetRecentAsync(null, null, null, null, null, null, 2);
 
@@ -117,7 +118,8 @@ public sealed class GoogleSyncLogActivityLogTests
         var resources = Substitute.For<ITeamResourceManagement>();
         resources.GetResourceNamesByIdsAsync(default!).ReturnsForAnyArgs(
             new Dictionary<Guid, string> { [docs] = "Board Docs", [other] = "Camp Group" });
-        var sut = new GoogleSyncLogService(repo, resources, Substitute.For<IUserService>(),
+        var sut = new GoogleSyncLogService(repo, Substitute.For<IGoogleSyncOutboxRepository>(), resources,
+            Substitute.For<ITeamService>(), Substitute.For<IUserService>(),
             Substitute.For<IServiceProvider>(),
             new FakeClock(T0), NullLogger<GoogleSyncLogService>.Instance);
 
@@ -170,7 +172,8 @@ public sealed class GoogleSyncLogActivityLogTests
         repo.GetResourceIdsAsync().ReturnsForAnyArgs([Guid.NewGuid()]);
         var resources = Substitute.For<ITeamResourceManagement>();
         resources.GetResourceNamesByIdsAsync(default!).ReturnsForAnyArgs(new Dictionary<Guid, string>());
-        var sut = new GoogleSyncLogService(repo, resources, Substitute.For<IUserService>(),
+        var sut = new GoogleSyncLogService(repo, Substitute.For<IGoogleSyncOutboxRepository>(), resources,
+            Substitute.For<ITeamService>(), Substitute.For<IUserService>(),
             Substitute.For<IServiceProvider>(),
             new FakeClock(T0), NullLogger<GoogleSyncLogService>.Instance);
 

@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Base.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -7,15 +8,9 @@ using Humans.Base.Helpers;
 
 namespace Humans.Users.Data.Repositories;
 
-internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserRepository
+internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock) : SectionRepository<UsersDbContext>(factory), IUserRepository
 {
-    private readonly IClock _clock;
-
-    public UserRepository(IDbContextFactory<UsersDbContext> factory, IClock clock)
-        : base(factory)
-    {
-        _clock = clock;
-    }
+    private readonly IClock _clock = clock;
 
     public UserRepository(IDbContextFactory<UsersDbContext> factory)
         : this(factory, SystemClock.Instance)
@@ -173,6 +168,8 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
         ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
+        await RemoveLegalNameRequestAsync(ctx, sourceUserId, ct);
+
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
@@ -223,9 +220,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             .GroupBy(r => r.UserId)
             .ToDictionary(
                 g => g.Key,
-                g => (IReadOnlyList<(string, string)>)g
-                    .Select(r => (r.LoginProvider, r.ProviderKey))
-                    .ToList());
+                g => (IReadOnlyList<(string, string)>)[.. g.Select(r => (r.LoginProvider, r.ProviderKey))]);
     }
 
     public async Task ReassignLoginsToUserAsync(
@@ -256,7 +251,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
                 LoginProvider = login.LoginProvider,
                 ProviderKey = login.ProviderKey,
                 ProviderDisplayName = login.ProviderDisplayName,
-                UserId = targetUserId
+                UserId = targetUserId,
             });
         }
 
@@ -304,6 +299,11 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         user.HighContrast = null;
         user.PhoneNumber = null;
         user.PhoneNumberConfirmed = false;
+
+        user.ExternalSourceId = null;
+        user.ContactSource = null;
+        user.LastSignInAt = null;
+        user.PreferredLanguage = CultureCatalog.DefaultCultureCode;
 
         // External logins go too, or the erased account could still sign in.
         var logins = await ctx.Set<IdentityUserLogin<Guid>>()
@@ -372,12 +372,12 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     }
 
     public async Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-        Guid profileId, CancellationToken ct = default)
+        Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var row = await ctx.Profiles
             .AsNoTracking()
-            .Where(p => p.Id == profileId)
+            .Where(p => p.UserId == userId)
             .Select(p => new { p.ProfilePictureContentType, p.ProfilePictureStorageKey })
             .FirstOrDefaultAsync(ct);
         return row?.ProfilePictureContentType is { } contentType
@@ -458,6 +458,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var profile = await ctx.Profiles.FirstOrDefaultAsync(p => p.UserId == userId, ct);
+        await RemoveLegalNameRequestAsync(ctx, userId, ct);
 
         if (profile is not null)
         {
@@ -481,7 +482,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
             return new HashSet<Guid>();
 
         await using var ctx = await CreateDbContextAsync(ct);
-        var userIdList = userIds is IList<Guid> list ? list : userIds.ToList();
+        var userIdList = userIds is IList<Guid> list ? list : [.. userIds];
 
         // Profileless users are skipped: consent suspension only applies to onboarded humans.
         var profiled = (await ctx.Profiles
@@ -802,6 +803,47 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         return true;
     }
 
+    public Task<LegalNameRequest?> GetLegalNameRequestAsync(Guid userId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.LegalNameRequests.AsNoTracking().FirstOrDefaultAsync(r => r.UserId == userId, ct), ct);
+
+    public Task<LegalNameRequest?> GetLegalNameRequestByIdAsync(Guid requestId, CancellationToken ct = default) =>
+        RunAsync(ctx => ctx.LegalNameRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == requestId, ct), ct);
+
+    public async Task<IReadOnlyList<LegalNameRequest>> GetLegalNameRequestsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.LegalNameRequests.AsNoTracking().ToListAsync(ct), ct);
+
+    public async Task ReplaceLegalNameRequestAsync(LegalNameRequest request, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        await RemoveLegalNameRequestAsync(ctx, request.UserId, ct);
+        ctx.LegalNameRequests.Add(request);
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<bool> CloseLegalNameRequestAsync(Guid requestId, bool applyName, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var request = await ctx.LegalNameRequests.FirstOrDefaultAsync(r => r.Id == requestId, ct);
+        if (request is null)
+            return false;
+
+        if (applyName)
+        {
+            var user = await ctx.Users.FindAsync([request.UserId], ct);
+            if (user is null)
+                return false;
+            user.FirstName = request.FirstName;
+            user.LastName = request.LastName;
+        }
+
+        ctx.LegalNameRequests.Remove(request);
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    private static async Task RemoveLegalNameRequestAsync(UsersDbContext ctx, Guid userId, CancellationToken ct) =>
+        ctx.LegalNameRequests.RemoveRange(await ctx.LegalNameRequests.Where(r => r.UserId == userId).ToListAsync(ct));
+
     public async Task ReassignUserEmailsToUserAsync(
         Guid sourceUserId, Guid targetUserId, Instant updatedAt,
         CancellationToken ct = default)
@@ -852,18 +894,6 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
 
         email.IsVerified = true;
         email.UpdatedAt = now;
-        await ctx.SaveChangesAsync(ct);
-        return true;
-    }
-
-    public async Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var email = await ctx.UserEmails.FirstOrDefaultAsync(e => e.Id == emailId, ct);
-        if (email is null)
-            return false;
-
-        ctx.UserEmails.Remove(email);
         await ctx.SaveChangesAsync(ct);
         return true;
     }
@@ -956,7 +986,7 @@ internal sealed class UserRepository : SectionRepository<UsersDbContext>, IUserR
         }
         catch (DbUpdateException dbex)
             when (dbex.InnerException is Npgsql.PostgresException
-            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email" })
+            { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_user_emails_Email", })
         {
             // The verified-email unique index caught a concurrent cross-user insert. Translated
             // here so callers never see Npgsql types; the sign-in callers swallow and log it so

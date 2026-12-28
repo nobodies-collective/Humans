@@ -1,6 +1,6 @@
 @model Humans.Camps.Models.CampRegisterViewModel
 @{
-    ViewData["Title"] = $"{Localizer["Camps_Register_Heading", Localizer["Camps_Singular"]]} — {ViewData["SeasonYear"]}";
+    ViewData["Title"] = $"{Localizer["Camps_Register_Heading", Localizer["Camps_Singular"]]} — {ViewData["SeasonEvent"]}";
 }
 
 @section Crumbs {
@@ -9,7 +9,7 @@
 }
 
 <page-header>
-    <page-header-title>@Localizer["Camps_Register_Heading", Localizer["Camps_Singular"]] <small class="text-muted">(@ViewData["SeasonYear"] @Localizer["Camps_Register_Season"])</small></page-header-title>
+    <page-header-title>@Localizer["Camps_Register_Heading", Localizer["Camps_Singular"]] <small class="text-muted">(@ViewData["SeasonEvent"] @Localizer["Camps_Register_Season"])</small></page-header-title>
 </page-header>
 
 

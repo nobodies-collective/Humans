@@ -1,3 +1,4 @@
+using Humans.Base;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -34,6 +35,8 @@ public class OnboardingWidgetControllerShiftsTests
     private readonly IOnboardingService _onboardingService = Substitute.For<IOnboardingService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
 
+    private readonly IStringLocalizer<SharedResource> _sharedLocalizer = Substitute.For<IStringLocalizer<SharedResource>>().AddFormatting();
+
     private readonly IStringLocalizer<OnboardingResource> _localizer =
         Substitute.For<IStringLocalizer<OnboardingResource>>().AddFormatting();
     private readonly DefaultHttpContext _http = new();
@@ -49,7 +52,7 @@ public class OnboardingWidgetControllerShiftsTests
         _http.Session = new TestSession();
         _http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())],
             "test"));
-        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, NullLogger<OnboardingWidgetController>.Instance);
+        var ctrl = new OnboardingWidgetController(_userService, _state, _profileEditor, _signups, _shiftMgmt, _burnSettings, _onboardingService, _localizer, _sharedLocalizer, NullLogger<OnboardingWidgetController>.Instance);
         ctrl.ControllerContext = new ControllerContext
         {
             HttpContext = _http,
@@ -75,7 +78,7 @@ public class OnboardingWidgetControllerShiftsTests
         _burnSettings.GetActiveEventSettings()
             .Returns(BurnFixtures.Burn());
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<UrgentShiftInfo>());
+            .Returns([]);
 
         var result = await BuildSut(inputId).Shifts();
 
@@ -96,9 +99,9 @@ public class OnboardingWidgetControllerShiftsTests
             .Returns(BurnFixtures.Burn() with { EarlyEntryClose = NodaTime.Instant.FromUtc(2020, 1, 1, 0, 0) });
         var row = UrgentShiftFixtures.Urgent(shift: UrgentShiftFixtures.Shift(dayOffset: -1))
             with
-        { EarlyEntrySignupsClosed = locked };
+        { EarlyEntrySignupsClosed = locked, };
         _shiftMgmt.GetBrowseShiftsAsync(Arg.Any<ShiftBrowseQuery>(), Arg.Any<CancellationToken>())
-            .Returns(new[] { row, row with { EarlyEntrySignupsClosed = otherLocked } });
+            .Returns([row, row with { EarlyEntrySignupsClosed = otherLocked }]);
 
         var result = await BuildSut(userId).Shifts();
 
@@ -186,12 +189,12 @@ public class OnboardingWidgetControllerShiftsTests
             {
                 Name = parameter.Name!,
                 ParameterType = parameter.ParameterType,
-                ParameterInfo = parameter
+                ParameterInfo = parameter,
             };
             var binder = services.GetRequiredService<IModelBinderFactory>().CreateBinder(new ModelBinderFactoryContext
             {
                 Metadata = metadata,
-                CacheToken = parameter
+                CacheToken = parameter,
             });
             await services.GetRequiredService<ParameterBinder>().BindModelAsync(ctrl.ControllerContext, binder,
                 new FormValueProvider(BindingSource.Form, new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal)), CultureInfo.InvariantCulture),

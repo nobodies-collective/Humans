@@ -227,58 +227,20 @@ internal sealed class SurveyController(
     [HttpGet("{slug}/Page")]
     public async Task<IActionResult> PublicPage(string slug)
     {
-        if (IsInvalidSlug(slug)) return NotFound();
+        var (state, failure) = await LoadPublicWizardAsync(slug);
+        if (failure is not null) return failure;
 
-        var state = SurveyWizardSession.LoadBySlug(HttpContext.Session, slug);
-        if (state is null) return RedirectToAction("Public", new { slug });
-        if (!state.IsPubliclyAccessibleBy(GetCurrentUserId()))
-        {
-            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
-            return RedirectToAction("Public", new { slug });
-        }
-
-        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
-        if (accessFailure is not null)
-        {
-            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
-            return accessFailure;
-        }
-        if (ctx!.SurveyId != state.SurveyId)
-        {
-            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
-            return NotFound();
-        }
-
-        return await RenderPage(state, WizardRoute.Public(slug));
+        return await RenderPage(state!, WizardRoute.Public(slug));
     }
 
     [HttpPost("{slug}/Page")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PublicSubmitPage(string slug, SurveyPageInputModel model)
     {
-        if (IsInvalidSlug(slug)) return NotFound();
+        var (state, failure) = await LoadPublicWizardAsync(slug);
+        if (failure is not null) return failure;
 
-        var state = SurveyWizardSession.LoadBySlug(HttpContext.Session, slug);
-        if (state is null) return RedirectToAction("Public", new { slug });
-        if (!state.IsPubliclyAccessibleBy(GetCurrentUserId()))
-        {
-            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
-            return RedirectToAction("Public", new { slug });
-        }
-
-        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
-        if (accessFailure is not null)
-        {
-            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
-            return accessFailure;
-        }
-        if (ctx!.SurveyId != state.SurveyId)
-        {
-            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
-            return NotFound();
-        }
-
-        return await ProcessPage(state, model, WizardRoute.Public(slug));
+        return await ProcessPage(state!, model, WizardRoute.Public(slug));
     }
 
     [HttpGet("{slug}/ThankYou")]
@@ -359,6 +321,33 @@ internal sealed class SurveyController(
         return normalized is null || error is not null;
     }
 
+    private async Task<(SurveyWizardState? State, IActionResult? Failure)> LoadPublicWizardAsync(string slug)
+    {
+        if (IsInvalidSlug(slug)) return (null, NotFound());
+
+        var state = SurveyWizardSession.LoadBySlug(HttpContext.Session, slug);
+        if (state is null) return (null, RedirectToAction("Public", new { slug }));
+        if (!state.IsPubliclyAccessibleBy(GetCurrentUserId()))
+        {
+            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
+            return (null, RedirectToAction("Public", new { slug }));
+        }
+
+        var (ctx, accessFailure) = await ResolvePublicAccessAsync(slug);
+        if (accessFailure is not null)
+        {
+            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
+            return (null, accessFailure);
+        }
+        if (ctx!.SurveyId != state.SurveyId)
+        {
+            SurveyWizardSession.ClearBySlug(HttpContext.Session, slug);
+            return (null, NotFound());
+        }
+
+        return (state, null);
+    }
+
     private async Task<(SurveyPublicContext? Context, IActionResult? Failure)> ResolvePublicAccessAsync(
         string slug)
     {
@@ -418,9 +407,7 @@ internal sealed class SurveyController(
                     .GroupBy(row => row.RowValue, StringComparer.Ordinal)
                     .ToDictionary(
                         group => group.Key,
-                        group => (IReadOnlyList<string>)group
-                            .SelectMany(row => row.SelectedColumnValues)
-                            .ToList(),
+                        group => (IReadOnlyList<string>)[.. group.SelectMany(row => row.SelectedColumnValues)],
                         StringComparer.Ordinal),
                 ToRankedAnswer(a.RankedOptions)))
             .ToList();
@@ -482,7 +469,7 @@ internal sealed class SurveyController(
             .Where(item => item.Rank is not null && !string.IsNullOrWhiteSpace(item.Row.OptionValue))
             .GroupBy(item => item.Rank!.Value)
             .OrderBy(group => group.Key)
-            .Select(group => (IReadOnlyList<string>)group.Select(item => item.Row.OptionValue).ToList())
+            .Select(group => (IReadOnlyList<string>)[.. group.Select(item => item.Row.OptionValue)])
             .ToList();
         var rejected = rows
             .Where(row => string.Equals(row.Selection, "reject", StringComparison.Ordinal)

@@ -1,7 +1,8 @@
 @model Humans.Finance.Models.PleoReconcileVm
+@using System.Globalization
 @using Humans.Finance.Services
 @using NodaTime
-@inject Humans.Base.Interfaces.IOrgTimeZone OrgTimeZone
+@inject IOrgTimeZone OrgTimeZone
 @{
     ViewData["Title"] = "Pleo reconcile";
     var running = (bool)(ViewBag.PleoRunning ?? false) || Model.Run is { IsRunning: true };
@@ -34,7 +35,7 @@
         }
         else
         {
-            <span class="text-danger">✗ no @PleoBooking.SabadellTreasury → @PleoBooking.PleoTreasury transfer of @item.Amount.ToEuro() in Holded</span>
+            <span class="text-danger">✗ no Sabadell <a href="@AccountUrl(PleoBooking.SabadellTreasury)">@PleoBooking.SabadellTreasury</a> → Pleo <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a> transfer of @item.Amount.ToEuro() in Holded</span>
         }
     </text>;
     Func<PleoTopUpRow, IHtmlContent> topUpAmountCell = @<text>@item.Amount.ToEuro()</text>;
@@ -54,6 +55,7 @@
         .Template("Entry", unattributedEntryCell, sortBy: l => l.EntryNumber)
         .Column("Description", l => l.Description ?? "")
         .Template("Debit − credit", unattributedNetCell, o => o.End().Css("pe-3").HeaderCss("pe-3"), sortBy: l => l.Debit - l.Credit)
+        .Empty("No unattributed lines.")
         .Build();
 
     Func<PleoBookingLine, IHtmlContent> runHoldedCell = @<text>
@@ -79,12 +81,13 @@
     var runTable = run is null ? null : TableModel.For(run.Lines)
         .Column("Date", l => l.Date, o => o.Date())
         .Column("Merchant", l => l.Merchant ?? "")
-        .Column("Account", l => l.Account)
+        .Link("Account", l => l.Account == 0 ? "—" : l.Account, l => l.Account == 0 ? null : AccountUrl(l.Account))
         .Template("Amount", runAmountCell, o => o.End(), sortBy: l => l.Amount)
         .Template("Holded", runHoldedCell, sortBy: l => l.PleoId)
         .Column("Receipts", l => l.Receipts, o => o.End())
         .Template("Pleo", runPleoCell, o => o.NoSort())
         .RowCss(l => l.Outcome == PleoBookingOutcome.Failed ? "table-danger" : l.Outcome == PleoBookingOutcome.Unconfirmed ? "table-warning" : "")
+        .Empty("The last run has no lines.")
         .Build();
 
     Func<PleoReceiptsWaiting, IHtmlContent> waitingDateCell = @<a href="/Pleo/Entries/@item.Row.Entry.Id">@item.Row.Date.ToDate()</a>;
@@ -97,6 +100,7 @@
         .Template("Amount", waitingAmountCell, o => o.End(), sortBy: w => w.Row.Amount)
         .Template("Purchase", waitingPurchaseCell, sortBy: w => w.Row.Purchase!.Number)
         .Column("Receipts to attach", w => w.ReceiptIds.Count, o => o.End().Css("pe-3").HeaderCss("pe-3"))
+        .Empty("Every booked purchase has all its Pleo receipts.")
         .Build();
 
     Func<PleoChangeRow, IHtmlContent> changePleoCell =
@@ -104,20 +108,27 @@
     Func<PleoChangeRow, IHtmlContent> changeCorrectionCell = @<text>
         @foreach (var x in item.Corrections)
         {
-            <div>Dr @x.Debit / Cr @x.Credit @x.Amount.ToEuro()</div>
+            <div class="text-nowrap">Dr <a href="@AccountUrl(x.Debit)">@x.Debit</a> / Cr <a href="@AccountUrl(x.Credit)">@x.Credit</a> @x.Amount.ToEuro()</div>
         }
         @if (item.Corrections.Count == 0)
         {
             <span class="text-muted">listed only</span>
         }
     </text>;
+    Func<PleoChangeRow, IHtmlContent> changeHoldedCell = @<text>
+        @foreach (var (account, amount) in item.Holded.OrderBy(h => h.Key))
+        {
+            <div class="text-nowrap"><a href="@AccountUrl(account)">@account</a> @amount.ToEuro()</div>
+        }
+    </text>;
     var changesTable = TableModel.For(Model.View.Changes.OrderBy(c => c.PleoId, StringComparer.Ordinal).ToList())
-        .Template("Pleo", changePleoCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: c => c.Entry is { } e ? e.SettledAt : null)
+        .Template("Pleo", changePleoCell, o => o.Css("ps-3 text-nowrap").HeaderCss("ps-3"), sortBy: c => c.Entry is { } e ? e.SettledAt : null)
         .Column("Merchant", c => c.Entry?.MerchantName ?? "")
-        .Column("Holded now", c => string.Join(", ", c.Holded.OrderBy(h => h.Key).Select(h => $"{h.Key} {h.Value.ToEuro()}")))
+        .Template("Holded now", changeHoldedCell, o => o.NoSort())
         .Column("What changed", c => c.What)
         .Template("Correction", changeCorrectionCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
         .RowCss(c => c.Corrections.Count == 0 ? "table-warning" : "")
+        .Empty("Nothing has changed in Pleo since booking.")
         .Build();
 
     Func<PleoSpendRow, IHtmlContent> refundDateCell = @<a href="/Pleo/Entries/@item.Entry.Id">@item.Date.ToDate()</a>;
@@ -140,22 +151,24 @@
         .Template("Date", refundDateCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: r => r.Date)
         .Column("Merchant", r => r.Entry.MerchantName ?? "")
         .Template("Amount", refundAmountCell, o => o.End(), sortBy: r => r.Amount)
-        .Column("Account", r => r.Account?.ToString() ?? "—")
+        .Link("Account", r => (object?)r.Account ?? "—", r => r.Account is { } account ? AccountUrl(account) : null)
         .Template("Likely original charge", refundOriginCell, o => o.Css("pe-3").HeaderCss("pe-3").NoSort())
         .RowCss(r => origins.GetValueOrDefault(r.Entry.Id)?.CategoryDiffers == true ? "table-warning" : "")
+        .Empty("No refunds in the mirror.")
         .Build();
 }
 
 @functions {
     private static string Signed(decimal amount) => amount > 0m ? "+" + amount.ToEuro() : amount.ToEuro();
+    private static string AccountUrl(int number) => string.Create(CultureInfo.InvariantCulture, $"/Holded/Accounts/{number}");
     private string Day(Instant at) => at.InZone(OrgTimeZone.Zone).Date.ToDate();
 }
 
 <page-header title="Pleo reconcile">
     <div class="d-flex align-items-center gap-3">
         <span class="small text-muted">
-            Pleo synced @(Model.Wallet?.SyncedAt.ToInvariantTimestamp() ?? "never")
-            · Holded ledger synced @(Model.LedgerSyncedAt?.ToInvariantTimestamp() ?? "never")
+            Pleo synced @(Model.Wallet?.SyncedAt.ToDateTime() ?? "never")
+            · Holded ledger synced @(Model.LedgerSyncedAt?.ToDateTime() ?? "never")
         </span>
         <a href="/Pleo" class="btn btn-outline-secondary btn-sm">Pleo</a>
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i>Finance</a>
@@ -179,7 +192,7 @@
 @if (Model.View.Unattributed.Count > 0)
 {
     <div class="card border-danger mb-4">
-        <div class="card-header text-danger">@PleoBooking.PleoTreasury lines not from Humans, check (@Model.View.Unattributed.Count)</div>
+        <div class="card-header text-danger"><a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a> lines not from Humans, check (@Model.View.Unattributed.Count)</div>
         <partial name="_Table" model="unattributedTable" />
         <div class="card-footer small text-muted">These name no Pleo id, so they never count as booking a Pleo entry. Anything paid from Pleo goes through Humans only.</div>
     </div>
@@ -207,7 +220,7 @@
 
 @if (running)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info" role="status">
         <i class="fa-solid fa-spinner fa-spin me-1"></i>
         @(run?.Kind switch { PleoRunKind.Receipts => "Attaching receipts", PleoRunKind.Corrections => "Posting corrections", _ => "Booking" })…
         @(run?.Lines.Count ?? 0) / @(run?.Total ?? 0) done@(run is not null && run.Lines.Any(l => l.Outcome == PleoBookingOutcome.Failed) ? $" · {run.Lines.Count(l => l.Outcome == PleoBookingOutcome.Failed)} failed" : "").
@@ -217,7 +230,7 @@
 }
 else if (Model.NotConfigured is { } why)
 {
-    <div class="alert alert-warning">@why Nothing can be booked.</div>
+    <div class="alert alert-warning" role="status">@why Nothing can be booked.</div>
 }
 
 <div class="card mb-4">
@@ -225,7 +238,7 @@ else if (Model.NotConfigured is { } why)
     <div class="card-body">
         @if (Model.View.Duplicates.Count > 0)
         {
-            <div class="alert alert-danger">
+            <div class="alert alert-danger" role="alert">
                 <i class="fa-solid fa-clone me-1"></i>
                 @Model.View.Duplicates.Count Pleo entr@(Model.View.Duplicates.Count == 1 ? "y has" : "ies have") more than one purchase. Delete the extra one in Holded:
                 <ul class="mb-0">
@@ -244,7 +257,7 @@ else if (Model.NotConfigured is { } why)
         }
         @if (checkInHolded.Count > 0)
         {
-            <div class="alert alert-warning">
+            <div class="alert alert-warning" role="status">
                 @checkInHolded.Count entr@(checkInHolded.Count == 1 ? "y was" : "ies were") sent to Holded but Holded does not list the purchase. They are never sent again; check in Holded:
                 <ul class="mb-0">
                     @foreach (var r in checkInHolded)
@@ -282,7 +295,7 @@ else if (Model.NotConfigured is { } why)
         <div class="card-body border-top">
             <div class="mb-2">
                 <strong>Last run</strong> (@(run.Kind switch { PleoRunKind.Receipts => "receipts", PleoRunKind.Corrections => "corrections", _ => "booking" }))
-                @run.StartedAt.ToInvariantTimestamp():
+                @run.StartedAt.ToDateTime():
                 @run.Lines.Count(l => l.Outcome is PleoBookingOutcome.Posted or PleoBookingOutcome.Unconfirmed) done
                 of @run.Total · @run.Lines.Count(l => l.Outcome == PleoBookingOutcome.Failed) failed
                 @if (run.Refused is { } refused)
@@ -408,7 +421,7 @@ else if (Model.NotConfigured is { } why)
 
 <p class="small text-muted">
     Each Pleo charge is a purchase numbered <code>Pleo-{id}</code> on the "Pleo card purchases" contact, gross with no tax,
-    on its category's account, paid in full from @PleoBooking.PleoTreasury, with its receipts attached. A refund is the
-    same with a negative amount, paid back into @PleoBooking.PleoTreasury. A purchase is never edited once created.
+    on its category's account, paid in full from <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a>, with its receipts attached. A refund is the
+    same with a negative amount, paid back into <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a>. A purchase is never edited once created.
     Loads are booked from the Sabadell line; out-of-pocket entries never touched the wallet and go through expense claims.
 </p>

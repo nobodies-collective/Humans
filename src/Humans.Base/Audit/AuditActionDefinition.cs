@@ -6,7 +6,7 @@ namespace Humans.Audit.Contracts;
 
 /// <summary>
 /// One kind of audited action. The section that writes it declares it once, as a static field on its
-/// <see cref="AuditActionContributor"/>, and passes it to <see cref="IAuditLogService.LogAsync(AuditActionDefinition, string, Guid, string, Guid, Guid?, string?)"/>.
+/// <see cref="AuditActionContributor"/>, and passes it to <see cref="IAuditLogService.LogAsync(AuditActionDefinition, string, Guid, string)"/>.
 /// </summary>
 /// <param name="Name">Stored on every row, so never change it once rows exist. Unique across sections, at most <see cref="NameMaxLength"/> characters.</param>
 /// <param name="Kept">Which side of the log new entries go to. Required, so every action makes the choice on purpose.</param>
@@ -36,7 +36,7 @@ public enum AuditKept
     Forever,
 
     /// <summary>The temporary log: deleted once older than the app-wide retention period, or when the person it names is erased.</summary>
-    RetentionPeriod
+    RetentionPeriod,
 }
 
 /// <summary>
@@ -59,10 +59,9 @@ public abstract class AuditActionContributor : IAuditActionContributor
 
     protected AuditActionContributor()
     {
-        Actions = GetType()
+        Actions = [.. GetType()
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(f => f.GetValue(null))
-            .OfType<AuditActionDefinition>()
-            .ToList();
+            .OfType<AuditActionDefinition>()];
     }
 }

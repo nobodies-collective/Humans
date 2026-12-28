@@ -16,7 +16,7 @@
                 <form asp-action="AddRole" asp-route-id="@Model.UserId" method="post">
                     @Html.AntiForgeryToken()
 
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
                     <div class="mb-3">
                         <label asp-for="RoleName" class="form-label">@SharedLocalizer["MyTeams_Role"]</label>
@@ -37,12 +37,6 @@
                     </div>
 
                     <p class="small text-muted">Board members are added on <a asp-controller="Governance" asp-action="Body" asp-route-body="Board">the Board page in Governance</a>.</p>
-
-                    <div class="mb-3">
-                        <label asp-for="Notes" class="form-label">@Localizer["Auth_AddRole_NotesLabel"]</label>
-                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="@Localizer["Auth_AddRole_NotesPlaceholder"].Value"></textarea>
-                        <span asp-validation-for="Notes" class="text-danger"></span>
-                    </div>
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">@Localizer["Auth_Roles_AddRole"]</button>

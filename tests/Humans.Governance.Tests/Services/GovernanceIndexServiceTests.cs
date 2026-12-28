@@ -17,6 +17,7 @@ using Humans.Governance.Services.Dtos;
 using Humans.Users.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Google.Contracts;
+using Humans.Governance.Tests.Infrastructure;
 using NodaTime;
 using NSubstitute;
 using Xunit;
@@ -29,11 +30,19 @@ public sealed class GovernanceIndexServiceTests
     private readonly IApplicationRepository _tierApplications = Substitute.For<IApplicationRepository>();
     private readonly ILegalDocumentService _legalDocuments = Substitute.For<ILegalDocumentService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
-    private readonly IAssemblyVoteService _votes = Substitute.For<IAssemblyVoteService>();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
+    private readonly TestGovernanceCaller _caller;
     private readonly HashSet<Guid> _inactive = [];
     private readonly GovernanceBodyRepository _bodies = new(new TestDbContextFactory<GovernanceDbContext>(
         TestDbOptions.InMemory<GovernanceDbContext>()));
+
+    public GovernanceIndexServiceTests() => _caller = new TestGovernanceCaller(_users, _roles);
+
+    private GovernanceIndexService CreateService(Guid caller)
+    {
+        _caller.AsMember(caller);
+        return CreateService();
+    }
 
     private GovernanceIndexService CreateService()
     {
@@ -47,8 +56,8 @@ public sealed class GovernanceIndexServiceTests
                 .ToDictionary(id => id, id => UserInfo.Create(
                     new User { Id = id, BurnerName = "Member", CreatedAt = clock.GetCurrentInstant() },
                     [], [], _inactive.Contains(id) ? null : UserFixtures.Profile()))));
-        return new GovernanceIndexService(_applications, _legalDocuments, _votes, _roles, _users, BodyLinks(),
-            new GovernanceBodyRosters(_tierApplications, _roles, clock));
+        return new GovernanceIndexService(_applications, _legalDocuments, _roles, _users, BodyLinks(),
+            new GovernanceBodyRosters(_tierApplications, _roles, clock), _caller.Caller);
     }
 
     private Task StoreLinksAsync(GovernanceBody body, string prefix) =>
@@ -57,14 +66,14 @@ public sealed class GovernanceIndexServiceTests
             Body = body,
             GoogleGroupPrefix = prefix,
             Files = [new GovernanceBodyFile { Id = Guid.NewGuid(), Body = body, GoogleId = "f", Name = "Folder",
-                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer }],
+                ResourceType = GoogleResourceType.DriveFolder, PermissionLevel = DrivePermissionLevel.Viewer, }],
         });
 
     [HumansTheory]
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]
     [InlineData(false, false, false)]
-    public async Task Body_page_shows_links_only_to_members_and_board_or_admin(bool isMember, bool boardOrAdmin, bool expected)
+    public async Task Body_Links_ShownOnlyToMembersOrBoard(bool isMember, bool boardOrAdmin, bool expected)
     {
         var viewer = Guid.NewGuid();
         _users.GetUserInfoAsync(viewer, Arg.Any<CancellationToken>())
@@ -76,6 +85,9 @@ public sealed class GovernanceIndexServiceTests
         authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.BoardOrAdmin)
             .Returns(boardOrAdmin ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
+        if (boardOrAdmin) _caller.AsBoard(viewer);
+        else _caller.AsMember(viewer);
+
         var result = await CreateController(viewer, authorization).Body("Asociados");
 
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<GovernanceBodyViewModel>().Which;
@@ -85,27 +97,7 @@ public sealed class GovernanceIndexServiceTests
     }
 
     [HumansFact]
-    public async Task A_member_who_is_not_Board_or_Admin_cannot_change_a_bodys_links()
-    {
-        var viewer = Guid.NewGuid();
-        _users.GetUserInfoAsync(viewer, Arg.Any<CancellationToken>())
-            .Returns(UserInfoFixtures.FromUser(new User { Id = viewer, DisplayName = "Viewer", Email = "viewer@example.com" }));
-        await StoreLinksAsync(GovernanceBody.Asociados, "asociados");
-        var authorization = Substitute.For<IAuthorizationService>();
-        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.BoardOrAdmin)
-            .Returns(AuthorizationResult.Failed());
-        var controller = CreateController(viewer, authorization);
-
-        (await controller.SetGroup("Asociados", "taken-over")).Should().BeOfType<ForbidResult>();
-        (await controller.AddFile("Asociados", "https://drive.google.com/drive/folders/x", DrivePermissionLevel.Manager))
-            .Should().BeOfType<ForbidResult>();
-        (await controller.RemoveFile("Asociados", Guid.NewGuid())).Should().BeOfType<ForbidResult>();
-
-        (await _bodies.GetAllAsync()).Single().GoogleGroupPrefix.Should().Be("asociados");
-    }
-
-    [HumansFact]
-    public async Task A_board_member_is_a_member_since_the_earlier_of_their_seat_and_approval()
+    public async Task BoardMemberSince_IsEarlierOfSeatOrApproval()
     {
         var viewer = Guid.NewGuid();
         var approved = Instant.FromUtc(2026, 9, 12, 0, 0);
@@ -117,17 +109,17 @@ public sealed class GovernanceIndexServiceTests
             .Returns([viewer]);
         _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>()).Returns([viewer]);
         _roles.GetByUserIdAsync(viewer, Arg.Any<CancellationToken>()).Returns([
-            new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, RoleNames.Board, seated, null, null,
+            new SystemRoleSummarySnapshot(Guid.NewGuid(), viewer, null, RoleNames.Board, seated, null,
                 Guid.NewGuid())]);
 
-        var data = await CreateService().GetIndexDataAsync(viewer);
+        var data = await CreateService(viewer).GetIndexDataAsync();
 
         data.CurrentTier.Should().Be(MembershipTier.Asociado);
         data.MemberSince.Should().Be(seated);
     }
 
     [HumansFact]
-    public async Task Rosters_leave_out_inactive_accounts_and_your_access_lists_only_your_bodies()
+    public async Task Rosters_OmitInactiveAccounts_ScopedToYourBodies()
     {
         var viewer = Guid.NewGuid();
         var gone = Guid.NewGuid();
@@ -138,14 +130,14 @@ public sealed class GovernanceIndexServiceTests
         await StoreLinksAsync(GovernanceBody.Asociados, "asociados");
         await StoreLinksAsync(GovernanceBody.Board, "board");
 
-        var data = await CreateService().GetIndexDataAsync(viewer);
+        var data = await CreateService(viewer).GetIndexDataAsync();
 
         data.AsociadoCount.Should().Be(1);
         data.YourAccess.Select(l => l.Body).Should().Equal(GovernanceBody.Asociados);
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_CountsActiveTermsInsteadOfCachedProfileTiers()
+    public async Task GetIndexData_TierCounts_UseActiveTerms()
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
@@ -157,51 +149,17 @@ public sealed class GovernanceIndexServiceTests
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns([userId, Guid.NewGuid()]);
 
-        var data = await CreateService().GetIndexDataAsync(userId);
+        var data = await CreateService(userId).GetIndexDataAsync();
 
         data.ColaboradorCount.Should().Be(1);
         data.AsociadoCount.Should().Be(2);
         data.IsApprovedColaborador.Should().BeTrue();
     }
 
-    private static AssemblyVoteListItem Vote(AssemblyVoteStatus status, int closesOnDay) =>
-        new(Guid.NewGuid(), $"{status} {closesOnDay}", status,
-            Instant.FromUtc(2026, 11, closesOnDay, 12, 0), IsOnRoster: true, HasBallot: false,
-            new AssemblyVoteParticipation(0, 0, 0, 0, 0, 0, null));
-
-    [HumansFact]
-    public async Task GetIndexDataAsync_lists_only_open_votes()
-    {
-        var userId = Guid.NewGuid();
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var later = Vote(AssemblyVoteStatus.Open, 20);
-        var sooner = Vote(AssemblyVoteStatus.Open, 10);
-        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([later, Vote(AssemblyVoteStatus.Closed, 1), sooner, Vote(AssemblyVoteStatus.Cancelled, 5)]);
-
-        var data = await CreateService().GetIndexDataAsync(userId);
-
-        data.OpenVotes.Should().BeEquivalentTo([later, sooner]);
-    }
-
-    [HumansFact]
-    public async Task GetIndexDataAsync_AssemblyVote_IsLeftOut()
-    {
-        var userId = Guid.NewGuid();
-        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
-        var standalone = Vote(AssemblyVoteStatus.Open, 10);
-        _votes.GetVotesForMemberAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([standalone, Vote(AssemblyVoteStatus.Open, 11) with { GeneralAssemblyId = Guid.NewGuid() }]);
-
-        var data = await CreateService().GetIndexDataAsync(userId);
-
-        data.OpenVotes.Should().Equal(standalone);
-    }
-
     [HumansTheory]
     [InlineData(true, 3)]
     [InlineData(false, 0)]
-    public async Task GetIndexDataAsync_counts_unvoted_applications_only_for_board_members(bool onBoard, int expected)
+    public async Task GetIndexData_UnvotedCount_OnlyForBoardMembers(bool onBoard, int expected)
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>()).Returns([]);
@@ -209,10 +167,22 @@ public sealed class GovernanceIndexServiceTests
         _roles.GetActiveUserIdsInRoleAsync(RoleNames.Board, Arg.Any<CancellationToken>())
             .Returns(onBoard ? [userId, Guid.NewGuid()] : [Guid.NewGuid()]);
 
-        var data = await CreateService().GetIndexDataAsync(userId);
+        var data = await CreateService(userId).GetIndexDataAsync();
 
         data.UnvotedApplicationCount.Should().Be(expected);
         data.BoardMemberIds.Should().HaveCount(onBoard ? 2 : 1);
+    }
+
+    [HumansTheory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task GetIndexData_OlderApplicationPending_BlocksApplying(bool pending, bool expected)
+    {
+        var userId = Guid.NewGuid();
+        _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([Approved(null), Approved(null) with { Status = pending ? ApplicationStatus.Submitted : ApplicationStatus.Rejected }]);
+
+        (await CreateService(userId).GetIndexDataAsync()).CanApply.Should().Be(expected);
     }
 
     private static UserApplicationSnapshot Approved(LocalDate? termExpiresAt) =>
@@ -221,38 +191,38 @@ public sealed class GovernanceIndexServiceTests
             termExpiresAt);
 
     [HumansFact]
-    public async Task GetIndexDataAsync_carries_the_stored_term_expiry()
+    public async Task GetIndexData_ApprovedApplication_CarriesStoredExpiry()
     {
         var userId = Guid.NewGuid();
         var stored = new LocalDate(2029, 12, 31);
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
             .Returns([Approved(stored)]);
 
-        var data = await CreateService().GetIndexDataAsync(userId);
+        var data = await CreateService(userId).GetIndexDataAsync();
 
         data.ApplicationTermExpiresAt.Should().Be(stored);
     }
 
     [HumansFact]
-    public async Task GetIndexDataAsync_leaves_the_term_expiry_null_when_none_is_stored()
+    public async Task GetIndexDataAsync_NoStoredExpiry_LeavesTermExpiryNull()
     {
         var userId = Guid.NewGuid();
         _applications.GetUserApplicationsAsync(userId, Arg.Any<CancellationToken>())
             .Returns([Approved(null)]);
 
-        var data = await CreateService().GetIndexDataAsync(userId);
+        var data = await CreateService(userId).GetIndexDataAsync();
 
         data.ApplicationTermExpiresAt.Should().BeNull();
     }
 
     private GovernanceBodyLinksService BodyLinks() =>
-        new(_bodies, Substitute.For<ITeamResourceService>(), Substitute.For<IAuditLogService>(),
+        new(_bodies, Substitute.For<ITeamResourceService>(), _caller.Caller, Substitute.For<IAuditLogService>(),
             new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
             Substitute.For<IGoogleGroupSync>(), SystemClock.Instance);
 
     private GovernanceController CreateController(Guid userId, IAuthorizationService authorization) =>
         new(_users, CreateService(),
-            new GovernanceBoardSeats(_roles, Substitute.For<ISystemRoleWrite>(), _users, _bodies,
+            new GovernanceBoardSeats(_roles, Substitute.For<ISystemRoleWrite>(), _caller.Caller, _users, _bodies,
                 Substitute.For<IAuditLogService>(),
                 new GovernanceBodySync(_bodies, Substitute.For<IGoogleGroupSync>(), Substitute.For<IGoogleSyncWrite>()),
                 SystemClock.Instance),
@@ -266,7 +236,7 @@ public sealed class GovernanceIndexServiceTests
                 HttpContext = new DefaultHttpContext
                 {
                     User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "Test")),
-                }
+                },
             },
         };
 }

@@ -1,6 +1,5 @@
-@* A section RCL does NOT inherit the host's Views/_ViewImports.cshtml. Omitting a line
-   here ships broken markup with a green build and no runtime error.
-   CI doesn't guard it (CalendarPageRenderTests is integration-only); the preview deploy shows it. *@
+@* A section RCL does NOT inherit the host's Views/_ViewImports.cshtml. A missing @addTagHelper line ships broken
+   markup with a green build. PR tests catch only some of these; look at the preview deploy. *@
 @using Humans.Base.Extensions
 @using Humans.Calendar
 @using Humans.Calendar.Domain

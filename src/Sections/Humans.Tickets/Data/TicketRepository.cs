@@ -107,7 +107,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                 !string.IsNullOrEmpty(a.AttendeeEmail) &&
                 ActiveAttendeeStatuses.Contains(a.Status))
             .ToListAsync(ct);
-        return attendees.Where(a => !TicketPiiTombstone.IsTombstoned(a.AttendeeName, a.AttendeeEmail)).ToList();
+        return [.. attendees.Where(a => !TicketPiiTombstone.IsTombstoned(a.AttendeeName, a.AttendeeEmail))];
     }
 
     public Task<int> CountValidAttendeesMatchedToUserAsync(
@@ -237,7 +237,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                 BuyerName = o.BuyerName,
                 TicketCount = o.Attendees.Count,
                 Amount = o.TotalAmount,
-                Currency = o.Currency,
                 PurchasedAt = o.PurchasedAt,
                 IsMatched = o.MatchedUserId != null,
                 PaymentStatus = o.PaymentStatus,
@@ -315,6 +314,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                 BuyerName = o.BuyerName,
                 BuyerEmail = o.BuyerEmail,
                 VendorOrderId = o.VendorOrderId,
+                PurchasedAt = o.PurchasedAt,
                 DiscountAmount = o.DiscountAmount,
                 IsPaid = o.PaymentStatus == TicketPaymentStatus.Paid,
             })
@@ -497,7 +497,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
             .Include(o => o.Attendees)
             .ToListAsync(ct);
 
-        return orders.Select(o =>
+        return [.. orders.Select(o =>
         {
             var method = o.PaymentMethodDetail != null
                 ? $"{o.PaymentMethod}/{o.PaymentMethodDetail}"
@@ -528,7 +528,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                         a.Price > TicketConstants.VipThresholdEuros)
                     .Sum(a => a.Price - TicketConstants.VipThresholdEuros),
             };
-        }).ToList();
+        })];
     }
 
     public async Task<int> EraseUserPiiAsync(Guid userId, CancellationToken ct = default)

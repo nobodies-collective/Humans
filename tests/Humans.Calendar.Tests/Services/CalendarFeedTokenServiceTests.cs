@@ -9,11 +9,6 @@ using NodaTime;
 
 namespace Humans.Calendar.Tests.Services;
 
-/// <summary>
-/// The feed credential's whole lifecycle: mint on first
-/// ask, reuse after, rotate on demand, and the two user-lifecycle fan-outs the table obliges
-/// the section to join.
-/// </summary>
 public sealed class CalendarFeedTokenServiceTests : IDisposable
 {
     private readonly CalendarDbContext _db;
@@ -50,15 +45,14 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         audit[2].Should().Be(_user);
         audit[0].Should().Be(CalendarAuditActions.CalendarFeedTokenCreated);
         audit[3].Should().Be("Personal calendar feed token created");
-        audit[4].Should().Be(_user);
         audit[3]!.ToString().Should().NotContain(first.ToString());
     }
 
     [HumansFact]
     public async Task Ensure_TokenWrittenMeanwhile_IsAdopted()
     {
-        // The row appears without the service putting it there — a concurrent first view
-        // of /Calendar, or any other writer. Ensure must adopt it: minting over a live
+        // The row appears without the service putting it there — another concurrent request to
+        // create the feed. Ensure must adopt it: minting over a live
         // token would silently revoke a subscription the member is already using.
         var winner = Guid.NewGuid();
         _db.CalendarFeedTokens.Add(new CalendarFeedToken { UserId = _user, Token = winner });
@@ -85,7 +79,6 @@ public sealed class CalendarFeedTokenServiceTests : IDisposable
         audit[2].Should().Be(_user);
         audit[0].Should().Be(CalendarAuditActions.CalendarFeedTokenRotated);
         audit[3].Should().Be("Personal calendar feed token rotated");
-        audit[4].Should().Be(_user);
         audit[3]!.ToString().Should().NotContain(original.ToString()).And.NotContain(rotated.ToString());
         (await _sut.GetAsync(_user)).Should().Be(rotated);
         (await _db.CalendarFeedTokens.CountAsync(t => t.UserId == _user)).Should().Be(1);

@@ -15,8 +15,6 @@ public record TeamInfo(
     bool HasBudget = false,
     bool IsSensitive = false,
     string? CustomSlug = null,
-    IReadOnlySet<Guid>? ManagementRoleHolderUserIds = null,
-    IReadOnlyList<TeamRoleDefinitionSnapshot>? RoleDefinitions = null,
     IReadOnlyList<Guid>? ChildTeamIds = null,
     bool ShowCoordinatorsOnPublicPage = true,
     string? PageContent = null,
@@ -101,30 +99,8 @@ public interface ITeamService : IApplicationService
         CancellationToken cancellationToken = default);
 }
 
-public sealed record TeamRoleDefinitionSnapshot(
-    Guid Id,
-    Guid TeamId,
-    string TeamName,
-    string TeamSlug,
-    string Name,
-    string? Description,
-    int SlotCount,
-    int? EstimatedHours,
-    IReadOnlyList<SlotPriority> Priorities,
-    int SortOrder,
-    bool IsManagement,
-    RolePeriod Period,
-    bool IsPublic,
-    IReadOnlyList<TeamRoleAssignmentSnapshot> Assignments);
-
-public sealed record TeamRoleAssignmentSnapshot(
-    Guid TeamMemberId,
-    int SlotIndex,
-    Guid? AssignedUserId);
-
-
 /// <summary>
-/// The dev/demo fixture seeders' provisioning surface, kept off <see cref="ITeamService"/> because no production path
+/// The dev personas' provisioning surface, kept off <see cref="ITeamService"/> because no production path
 /// calls it.
 /// </summary>
 public interface ITeamSeeding
@@ -136,22 +112,6 @@ public interface ITeamSeeding
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         bool isHidden = false,
-        CancellationToken cancellationToken = default);
-
-    Task UpdateTeamAsync(
-        Guid teamId,
-        string name,
-        string? description,
-        bool requiresApproval,
-        bool isActive,
-        Guid? parentTeamId = null,
-        string? googleGroupPrefix = null,
-        string? customSlug = null,
-        bool? hasBudget = null,
-        bool? isHidden = null,
-        bool? isSensitive = null,
-        bool? isPromotedToDirectory = null,
-        bool? earlyEntryEnabled = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

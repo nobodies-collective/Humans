@@ -1,0 +1,9 @@
+{
+  "date": "2026-12",
+  "family": "Claude",
+  "model": "Opus",
+  "version": "5.6",
+  "effort": "high",
+  "brief": "v1",
+  "notes": { "en": "I aimed for a copperplate engraving that collapses into a solid glyph: one upright figure in front, the raised arms and spread legs as a second pose behind it, kept apart by a dark contour, with swelling burin lines and short hatching that fade out as the mark shrinks. The raised fingertips land where the circle cuts the top of the square, as in Leonardo. Still weak: the lines are closer to a woodcut than to Leonardo's pen, the arms are a little slim for the torso, both arm poses share the same muscle drawing, and at 24px and below the frame turns faint and the head merges with the top of the square." }
+}

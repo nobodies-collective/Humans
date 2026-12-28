@@ -49,10 +49,10 @@ public sealed class ConsentComplianceTests
 
     private IReadOnlySet<Guid> SignedBy(Guid userId) => _signed.GetValueOrDefault(userId) ?? new HashSet<Guid>();
 
-    private Guid Require(Guid teamId, Instant? effectiveFrom = null, int graceDays = 7)
+    private Guid Require(Guid teamId, Instant? effectiveFrom = null)
     {
         var version = new RequiredDocumentVersionSnapshot(
-            Guid.NewGuid(), graceDays, effectiveFrom ?? Now);
+            Guid.NewGuid(), 7, effectiveFrom ?? Now);
         _legalDocuments.GetRequiredDocumentVersionsForTeamAsync(teamId, Arg.Any<CancellationToken>())
             .Returns([version]);
         return version.Id;
@@ -90,7 +90,7 @@ public sealed class ConsentComplianceTests
             .Returns([unsigned, signed]);
         _signed[signed] = new HashSet<Guid>
         {
-            Require(SystemTeamIds.Volunteers, Now - Duration.FromDays(daysSinceEffective))
+            Require(SystemTeamIds.Volunteers, Now - Duration.FromDays(daysSinceEffective)),
         };
 
         var result = await _sut.GetUsersPastConsentDeadlineAsync(
@@ -106,7 +106,7 @@ public sealed class ConsentComplianceTests
         var teamId = Guid.NewGuid();
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
         {
-            [teamId] = Team(teamId, SystemTeamType.None, userId, TeamMemberRole.Coordinator)
+            [teamId] = Team(teamId, SystemTeamType.None, userId, TeamMemberRole.Coordinator),
         });
         var volunteers = Require(SystemTeamIds.Volunteers);
         var coordinators = Require(SystemTeamIds.Coordinators);

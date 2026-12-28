@@ -51,13 +51,16 @@
         return fetch(url, init);
     }
 
-    // Loads the pinned Chart.js once and resolves to window.Chart.
+    // Loads Chart.js once and resolves to window.Chart.
     function loadChartJs() {
         if (window.Chart) return Promise.resolve(window.Chart);
         if (!chartPromise) {
             chartPromise = new Promise(function (resolve, reject) {
                 var script = document.createElement('script');
-                script.src = '/lib/chart.js/4.6.3/chart.umd.min.js';
+                // The import map only covers import(), so a classic script looks its version folder up.
+                var folders = JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports;
+                script.src = '/lib/chart.js/chart.umd.min.js'
+                    .replace(/^\/lib\/[^/]+\//, function (folder) { return folders[folder]; });
                 script.onload = function () { resolve(window.Chart); };
                 script.onerror = function () {
                     chartPromise = null;
@@ -112,6 +115,12 @@
             text.value = '';
             refresh();
         });
+        // Enter adds the picked person; it never submits a form the picker stands in.
+        text.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
+            event.preventDefault();
+            add.click();
+        });
         refresh();
     }
 
@@ -129,7 +138,7 @@
 (function () {
     var banner = document.getElementById('cookieConsent');
     if (banner && !document.cookie.split(';').some(function (c) { return c.trim().startsWith('cookieConsent='); })) {
-        banner.style.display = 'block';
+        banner.hidden = false;
     }
 
     var acceptBtn = document.getElementById('cookieAcceptBtn');
@@ -138,10 +147,13 @@
             var expires = new Date();
             expires.setFullYear(expires.getFullYear() + 1);
             document.cookie = 'cookieConsent=accepted; expires=' + expires.toUTCString() + '; path=/; SameSite=Lax';
-            banner.style.display = 'none';
+            banner.hidden = true;
         });
     }
 })();
+
+// Lets a phone install Humans as an app; the worker itself explains what it must never do.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(function () {});
 
 // Generic confirmation handler for [data-confirm] attributes on non-form elements (links, buttons)
 document.addEventListener('click', function (e) {
@@ -170,6 +182,14 @@ document.addEventListener('change', function (e) {
     if (e.target.closest('.js-auto-submit') && e.target.form) {
         e.target.form.submit();
     }
+});
+
+// Permission grid: ticking Manage ticks View; unticking View unticks Manage.
+document.addEventListener('change', function (e) {
+    var box = e.target.closest('input[data-view], input[data-manage]');
+    if (!box) return;
+    var other = document.getElementById(box.dataset.view || box.dataset.manage);
+    if (other && box.checked === Boolean(box.dataset.view)) other.checked = box.checked;
 });
 
 // Clickable table rows via [data-href]
@@ -395,11 +415,7 @@ document.addEventListener('click', function (e) {
     try {
         var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         if (tz && document.querySelector('meta[name="tz-needed"]')) {
-            fetch('/api/timezone', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ timeZone: tz })
-            }).then(function (response) {
+            Humans.postJson('/api/timezone', { timeZone: tz }).then(function (response) {
                 if (!response.ok) console.warn('Browser timezone report refused:', response.status);
             }).catch(function () {
                 console.warn('Browser timezone report failed');
@@ -429,7 +445,7 @@ document.addEventListener('click', function (e) {
     function refreshPopup(afterReceipt) {
         var requestVersion = ++popupRequestVersion;
         var content = document.getElementById('notificationPopupContent');
-        if (content) content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+        if (content) content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i></div>';
         fetch('/Notifications/Popup', { redirect: 'error' })
             .then(function (r) {
                 if (!r.ok) throw new Error(r.status);
@@ -446,7 +462,7 @@ document.addEventListener('click', function (e) {
             .catch(function () {
                 if (!isOpen || requestVersion !== popupRequestVersion) return;
                 if (content) {
-                    content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-bell text-muted mb-2" style="font-size:1.5rem"></i><p class="mb-0 small"></p></div>';
+                    content.innerHTML = '<div class="text-center py-3 text-muted"><i class="fa-solid fa-bell text-muted mb-2" style="font-size:1.5rem" aria-hidden="true"></i><p class="mb-0 small"></p></div>';
                     content.querySelector('p').textContent = btn.getAttribute('data-load-error') || '';
                 }
             });
@@ -552,6 +568,7 @@ function showToast(message, type) {
     body.className = 'toast-body';
     var icon = document.createElement('i');
     icon.className = 'fa-solid ' + iconClass + ' me-2';
+    icon.setAttribute('aria-hidden', 'true');
     body.appendChild(icon);
     body.appendChild(document.createTextNode(message));
     wrapper.appendChild(body);
@@ -607,9 +624,7 @@ document.addEventListener('click', function (e) {
 (function () {
     var cache = {};
     function initializePopover(e) {
-        // Document-level mouseenter bubbles up with e.target === document
-        // for cursor entries that don't land on an Element; guard so
-        // calling .closest() on a non-Element doesn't throw.
+        // The target can be the document itself, which has no closest().
         if (!e.target || typeof e.target.closest !== 'function') return;
         // Public-popover variant (#771) serves a reduced partial to anonymous
         // viewers on public team pages. The full popover is preferred when
@@ -635,7 +650,6 @@ document.addEventListener('click', function (e) {
             content: '<div class="text-center p-2"><div class="spinner-border spinner-border-sm"></div></div>',
             sanitize: false
         });
-        popover.show();
 
         if (cache[cacheKey]) {
             popover.setContent({ '.popover-body': cache[cacheKey] });
@@ -664,8 +678,10 @@ document.addEventListener('click', function (e) {
                 });
         }
     }
-    document.addEventListener('mouseenter', initializePopover, true);
-    document.addEventListener('focusin', initializePopover);
+    // Capture, so the popover exists before this same event reaches the name and Bootstrap opens it itself.
+    // Opened by our own show(), Bootstrap thinks the pointer is elsewhere and closes it.
+    document.addEventListener('mouseover', initializePopover, true);
+    document.addEventListener('focusin', initializePopover, true);
 })();
 
 // Admin sidebar (a horizontal strip of group rows on mobile) and group tabs.
@@ -835,6 +851,60 @@ document.addEventListener('click', function (e) {
                 icon.classList.toggle('fa-chevron-down', expanding);
             }
         });
+    });
+})();
+
+// <record-dialog>: its address (#its-id), and nothing else, opens it, so a row's data-href and any link to it do too.
+// Leaving that address (the browser's Back) closes it.
+(function () {
+    function addressed() {
+        var dialog = document.getElementById(location.hash.slice(1));
+        return dialog && dialog.classList.contains('record-dialog') ? dialog : null;
+    }
+    function followAddress() {
+        var open = document.querySelector('.record-dialog.show');
+        var wanted = addressed();
+        if (open && open !== wanted) bootstrap.Modal.getInstance(open).hide();
+        if (wanted) bootstrap.Modal.getOrCreateInstance(wanted).show();
+    }
+    window.addEventListener('hashchange', followAddress);
+    followAddress();
+
+    // An empty first field gets the cursor.
+    var fields = 'textarea, select, input:not([type=hidden])';
+    document.addEventListener('shown.bs.modal', function (event) {
+        var dialog = event.target;
+        if (!dialog.classList.contains('record-dialog')) return;
+        // Bootstrap ignores hide() while a modal is opening, so an address left in that moment is followed now.
+        if (dialog !== addressed()) return bootstrap.Modal.getInstance(dialog).hide();
+        var field = dialog.querySelector('.record-dialog-step.show')?.querySelector(fields);
+        if (field && !field.value) field.focus();
+    });
+
+    // A form sends once, however often its button is clicked; a page the browser brings back may send again.
+    var sent = new WeakSet();
+    window.addEventListener('pageshow', function () { sent = new WeakSet(); });
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (event.defaultPrevented || !form.classList.contains('record-dialog-step')) return;
+        if (sent.has(form)) event.preventDefault();
+        sent.add(form);
+    });
+
+    // Closed, it goes back to its first form, frees its address and hands the focus to the link that opens it.
+    document.addEventListener('hidden.bs.modal', function (event) {
+        var dialog = event.target;
+        if (!dialog.classList.contains('record-dialog')) return;
+        dialog.querySelector('.show [data-record-dialog-back]')?.click();
+        if (dialog === addressed()) history.replaceState(null, '', location.pathname + location.search);
+        if (!addressed()) document.querySelector('a[href="#' + dialog.id + '"]')?.focus();
+    });
+
+    // The button that switches forms is hidden with the old one, and Escape needs the focus inside.
+    document.addEventListener('shown.bs.collapse', function (event) {
+        var step = event.target;
+        if (!step.classList.contains('record-dialog-step') || !step.closest('.modal.show')) return;
+        step.querySelector(fields + ', .modal-footer button').focus();
     });
 })();
 
@@ -1076,7 +1146,7 @@ document.addEventListener('click', function (e) {
 })();
 
 // Ties each validation message (asp-validation-for) to its field, so a screen reader reads the error when the
-// field gets focus, and marks fields the server rejected as invalid. jQuery Validate keeps aria-invalid current
+// field gets focus, and marks fields the server rejected as invalid. _ValidationScriptsPartial keeps aria-invalid current
 // client-side once it runs.
 (function () {
     document.querySelectorAll('[data-valmsg-for]').forEach(function (message) {

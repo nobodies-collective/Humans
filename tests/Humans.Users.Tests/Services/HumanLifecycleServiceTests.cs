@@ -28,11 +28,17 @@ public class HumanLifecycleServiceTests
 
     private FakeCurrentUserContext Caller { get; } = new();
 
+    public static Xunit.TheoryData<bool, Func<HumanLifecycleServiceTests, Guid, CancellationToken, Task<OnboardingResult>>> StateChanges => new()
+    {
+        { true, (t, id, ct) => t.BuildSut().As(t.Caller, Guid.NewGuid()).SuspendAsync(id, null, ct) },
+        { false, (t, id, ct) => t.BuildSut().As(t.Caller, Guid.NewGuid()).UnsuspendAsync(id, ct) },
+        { false, (t, id, ct) => t.BuildSut().RestoreConsentSuspensionAsync(id, ct) },
+    };
+
     [HumansTheory]
-    [Xunit.InlineData("suspend")]
-    [Xunit.InlineData("unsuspend")]
-    [Xunit.InlineData("restore")]
-    public async Task StateChange_CompletesNoticeWorkAfterCallerCancellation(string operation)
+    [Xunit.MemberData(nameof(StateChanges))]
+    public async Task StateChange_CompletesNoticeWorkAfterCallerCancellation(
+        bool suspended, Func<HumanLifecycleServiceTests, Guid, CancellationToken, Task<OnboardingResult>> change)
     {
         var userId = Guid.NewGuid();
         using var cancellation = new CancellationTokenSource();
@@ -68,18 +74,10 @@ public class HumanLifecycleServiceTests
                 completed++;
                 return Task.CompletedTask;
             });
-        var sut = BuildSut();
-
-        var result = operation switch
-        {
-            "suspend" => await sut.As(Caller, Guid.NewGuid()).SuspendAsync(userId, null, cancellation.Token),
-            "unsuspend" => await sut.As(Caller, Guid.NewGuid()).UnsuspendAsync(userId, cancellation.Token),
-            _ => await sut.RestoreConsentSuspensionAsync(userId, cancellation.Token),
-        };
+        var result = await change(this, userId, cancellation.Token);
 
         result.Success.Should().BeTrue();
         completed.Should().Be(1);
-        var suspended = string.Equals(operation, "suspend", StringComparison.Ordinal);
         await _userService.Received(1).SetSuspensionAsync(userId, suspended, suspended, cancellation.Token);
     }
 
@@ -124,7 +122,7 @@ public class HumanLifecycleServiceTests
         body.Should().Be("Tu acceso ha sido suspendido: " + notes);
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MemberSuspended, nameof(User), userId,
-            "Suspended: " + notes, adminId);
+            "Suspended: " + notes);
         await _userService.Received(1).SetSuspensionAsync(userId, Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
@@ -148,8 +146,7 @@ public class HumanLifecycleServiceTests
             UsersAuditActions.MemberSuspended,
             nameof(User),
             userId,
-            Arg.Is<string>(message => message.Contains(notes)),
-            adminId);
+            Arg.Is<string>(message => message.Contains(notes)));
         await _notificationService.Received(1).SendAsync(
             UsersNotificationSources.AccessSuspended,
             NotificationClass.Informational,
@@ -208,8 +205,7 @@ public class HumanLifecycleServiceTests
         result.ErrorKey.Should().Be("NotFound");
         await _notificationService.DidNotReceiveWithAnyArgs().SendAsync(
             default!, default, default, null!, null!, cancellationToken: Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, default, null!, Guid.Empty);
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -231,8 +227,7 @@ public class HumanLifecycleServiceTests
             UsersAuditActions.MemberUnsuspended,
             nameof(User),
             userId,
-            "Unsuspended",
-            adminId);
+            "Unsuspended");
         await _notificationInboxService.Received(1)
             .ResolveBySourceAsync(userId, UsersNotificationSources.AccessSuspended, Arg.Any<CancellationToken>());
     }
@@ -342,8 +337,7 @@ public class HumanLifecycleServiceTests
 
         result.Success.Should().BeTrue();
         await _userService.DidNotReceiveWithAnyArgs().SetSuspensionAsync(default, default, default, Arg.Any<CancellationToken>());
-        await _auditLogService.DidNotReceiveWithAnyArgs().LogAsync(
-            null!, null!, default, null!, null!);
+        _auditLogService.ReceivedCalls().Should().BeEmpty();
         await _notificationInboxService.DidNotReceiveWithAnyArgs()
             .ResolveBySourceAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
     }

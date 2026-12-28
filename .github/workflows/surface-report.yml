@@ -1,0 +1,193 @@
+# Post Surface Report (surface-report-comment.yml) listens for this workflow by its display
+# name: `workflow_run.workflows: ["Surface Report"]` must match `name:` below exactly.
+name: Surface Report
+
+# Build/analysis half of the surface report. Runs on `pull_request` (NOT
+# pull_request_target) so that for fork PRs it carries only a read-only token
+# and no secrets. This job restores PR-head code (`dotnet restore`) and scores
+# it with reforge; both execute fork-authored MSBuild targets — that is
+# acceptable ONLY because this
+# job has nothing privileged to steal and no privileged follow-up step to
+# poison (no commenting here). The privileged comment is posted by the separate
+# surface-report-comment.yml workflow, triggered via workflow_run, which
+# never runs PR code.
+# Once per PR, when it opens ready or is marked ready, not on every push: each
+# run costs several minutes of reforge scoring. The one-migration gate runs on
+# every push in the PR workflow (Migration Count).
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-surface-report-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: Report
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch PR head
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "pull/${{ github.event.pull_request.number }}/head:pr-surface-head"
+
+          # Score against the MERGE-BASE, not the base-branch tip.
+          # github.event.pull_request.base.sha is the CURRENT tip of the base
+          # branch. If the PR branch is behind main, diffing/scoring against that
+          # tip folds every commit that landed on main since the branch was cut
+          # into this PR's "delta" — inverted. A Teams PR merging to main then
+          # shows up as THIS (Camps) PR "removing" 364 of Teams surface, and a
+          # method whose signature changed on main reads as "added" here. The
+          # merge-base is where the branch diverged, so head-vs-merge-base is
+          # exactly what this PR's own commits changed — and it matches the
+          # three-dot (`base...head`) diff the report's Diff Size section already
+          # uses, making the whole report internally consistent.
+          MERGE_BASE="$(git merge-base "${{ github.event.pull_request.base.sha }}" pr-surface-head)"
+          echo "SURFACE_BASE_SHA=$MERGE_BASE" >> "$GITHUB_ENV"
+
+      # Inline, not ./.github/actions/dotnet: the checkout is the PR's base, which may predate it.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Install reforge
+        run: |
+          set -euo pipefail
+          dotnet tool install --global reforge
+
+          # Record the resolved version so the report can name which reforge
+          # scored it — rules/weightings change between releases, so the version
+          # is what makes one run's score comparable to another's.
+          REFORGE_VERSION="$(dotnet tool list --global | awk 'tolower($1)=="reforge"{print $2}')"
+          echo "REFORGE_VERSION=$REFORGE_VERSION" >> "$GITHUB_ENV"
+
+          # The base-side score is a pure function of (merge-base SHA, reforge
+          # version, scoring config), so it is cached across pushes to the same
+          # PR. Hash the config with the same precedence the scoring step uses:
+          # PR head's copy first, base-branch checkout's copy as fallback.
+          CONFIG_CONTENT="$(git show pr-surface-head:reforge.surface-score.json 2>/dev/null || cat reforge.surface-score.json 2>/dev/null || true)"
+          CONFIG_HASH="$(printf '%s' "$CONFIG_CONTENT" | sha256sum | cut -c1-16)"
+          echo "CONFIG_HASH=$CONFIG_HASH" >> "$GITHUB_ENV"
+
+      - name: Restore cached base score
+        uses: actions/cache@v6
+        with:
+          path: reforge-base.json
+          key: reforge-base-v1-${{ env.SURFACE_BASE_SHA }}-${{ env.REFORGE_VERSION }}-${{ env.CONFIG_HASH }}
+
+      - name: Generate Reforge score delta inputs
+        run: |
+          set -euo pipefail
+          REFORGE="$HOME/.dotnet/tools/reforge"
+
+          # Scoring only needs `dotnet restore`, not a build: reforge opens the
+          # solution via MSBuildWorkspace, which resolves package references
+          # from obj/project.assets.json and project references in-workspace.
+          # Verified 2026-08-20 (reforge 0.28.1): the score JSON of a
+          # restore-only worktree is byte-identical to a fully built one, and
+          # scoring a src-only solution filter is byte-identical to scoring the
+          # full Humans.slnx (the config only scores src/**). So each side is
+          # restored+scored through a generated src-only .slnf — no build, no
+          # test projects. The .build block in the JSON is asserted below so a
+          # future reforge that DOES need build output fails loudly instead of
+          # under-counting.
+          make_slnf() {
+            grep -o 'Project Path="[^"]*\.csproj' "$1/Humans.slnx" \
+              | sed 's/Project Path="//' | grep '^src/' \
+              | python3 -c '
+          import json, sys
+          projects = [l.strip() for l in sys.stdin if l.strip()]
+          print(json.dumps({"solution": {"path": "Humans.slnx", "projects": projects}}))
+          ' > "$1/Humans.Score.slnf"
+          }
+
+          score() {
+            local dir="$1" out="$2"
+            make_slnf "$dir"
+            (
+              cd "$dir"
+              dotnet restore Humans.Score.slnf -v quiet
+              "$REFORGE" surface-score --solution Humans.Score.slnf "${CONFIG_ARGS[@]}" --format Json --top 200 > "$out"
+            )
+            "$REFORGE" stop || true
+            if [ "$(jq -r '.build.degraded' "$out")" != "false" ]; then
+              echo "::error::reforge reported a degraded workspace for $dir — restore-only scoring is no longer sufficient."
+              jq '.build' "$out"
+              # Delete the degraded output: the cache post-step saves
+              # reforge-base.json even on job failure, and a cached degraded
+              # base would be silently reused by every subsequent push.
+              rm -f "$out"
+              exit 1
+            fi
+          }
+
+          HEAD_DIR="$(mktemp -d)"
+          rmdir "$HEAD_DIR"
+          git worktree add --detach "$HEAD_DIR" pr-surface-head
+
+          CONFIG_ARGS=()
+          if [ -f "$HEAD_DIR/reforge.surface-score.json" ]; then
+            CONFIG_ARGS=(--config "$HEAD_DIR/reforge.surface-score.json")
+          elif [ -f "$GITHUB_WORKSPACE/reforge.surface-score.json" ]; then
+            CONFIG_ARGS=(--config "$GITHUB_WORKSPACE/reforge.surface-score.json")
+          fi
+
+          "$REFORGE" stop || true
+          if [ -f "$GITHUB_WORKSPACE/reforge-base.json" ]; then
+            echo "Base score for $SURFACE_BASE_SHA restored from cache."
+          else
+            BASE_DIR="$(mktemp -d)"
+            rmdir "$BASE_DIR"
+            git worktree add --detach "$BASE_DIR" "$SURFACE_BASE_SHA"
+            score "$BASE_DIR" "$GITHUB_WORKSPACE/reforge-base.json"
+          fi
+          score "$HEAD_DIR" "$GITHUB_WORKSPACE/reforge-head.json"
+
+      - name: Generate surface report
+        run: |
+          REFORGE_ARGS=()
+          if [ -f reforge-base.json ] && [ -f reforge-head.json ]; then
+            REFORGE_ARGS=(--reforge-base-json reforge-base.json --reforge-head-json reforge-head.json)
+          fi
+          if [ -n "${REFORGE_VERSION:-}" ]; then
+            REFORGE_ARGS+=(--reforge-version "$REFORGE_VERSION")
+          fi
+
+          python3 scripts/pr-surface-report.py \
+            --base "$SURFACE_BASE_SHA" \
+            --head "pr-surface-head" \
+            --base-label "$SURFACE_BASE_SHA" \
+            --head-label "${{ github.event.pull_request.head.sha }}" \
+            "${REFORGE_ARGS[@]}" \
+            --output pr-surface-report.md \
+            --json-output pr-surface-report.json
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-surface-report
+          path: pr-surface-report.md
+          if-no-files-found: error
+

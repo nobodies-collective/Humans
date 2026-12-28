@@ -213,9 +213,6 @@
   <data name="Nav_Shifts" xml:space="preserve">
     <value>Voluntariat</value>
   </data>
-  <data name="Nav_Roster" xml:space="preserve">
-    <value>Llista</value>
-  </data>
   <data name="Nav_Consents" xml:space="preserve">
     <value>Acords</value>
   </data>
@@ -355,7 +352,7 @@
     <value>Perfil</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Un perfil de membre a Humans.</value>
+    <value>Un perfil a Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Compartir cotxe</value>
@@ -367,7 +364,7 @@
     <value>Cerca</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Troba membres, equips i més.</value>
+    <value>Troba humans, equips i més.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Configuració</value>
@@ -461,9 +458,6 @@
   <data name="Error_Title" xml:space="preserve">
     <value>Error</value>
   </data>
-  <data name="Error_Oops" xml:space="preserve">
-    <value>La sol·licitud ha fallat</value>
-  </data>
   <data name="Error_SomethingWentWrong" xml:space="preserve">
     <value>Alguna cosa ha anat malament</value>
   </data>
@@ -522,7 +516,7 @@
     <value>Transparència pressupostària</value>
   </data>
   <data name="Home_BudgetDescription" xml:space="preserve">
-    <value>Consulta com s’assignen els fons per departament. Planificació pressupostària oberta amb resums públics.</value>
+    <value>Consulta com es reparteix el pressupost entre departaments. Planificació pressupostària oberta amb resums públics.</value>
   </data>
   <data name="Home_ProfilesTitle" xml:space="preserve">
     <value>Perfils i directori</value>
@@ -620,9 +614,6 @@
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>No en veiem cap vinculada al teu compte.</value>
   </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Aconsegueix la teva entrada</value>
-  </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>Has comprat amb un altre email?</value>
   </data>
@@ -708,14 +699,14 @@
     <value>S'ha aixecat la suspensió del human.</value>
   </data>
   <data name="Admin_TeamCreated" xml:space="preserve">
-    <value>Equip “{0}” creat correctament.</value>
+    <value>Equip “{0}” creat.</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Admin_TeamCreateError" xml:space="preserve">
     <value>S'ha produït un error en crear l'equip.</value>
   </data>
   <data name="Admin_TeamUpdated" xml:space="preserve">
-    <value>Equip actualitzat correctament.</value>
+    <value>Equip actualitzat.</value>
   </data>
   <data name="Admin_TeamDeactivated" xml:space="preserve">
     <value>Equip desactivat.</value>
@@ -786,9 +777,6 @@
   </data>
   <data name="AdminApp_Review" xml:space="preserve">
     <value>Revisar</value>
-  </data>
-  <data name="GoogleSync_Details" xml:space="preserve">
-    <value>Detalls</value>
   </data>
   <data name="Nav_City" xml:space="preserve">
     <value>Mapa</value>
@@ -896,7 +884,7 @@
     <value>Cognoms legals</value>
   </data>
   <data name="CompleteSignup_LegalNameNote" xml:space="preserve">
-    <value>Et demanem el teu nom legal per saber qui és qui darrere dels noms burner, i perquè puguis signar l'acord de voluntariat més endavant. Només és visible per als administradors dins de Humans, mai es comparteix fora de l'aplicació, i a la resta de llocs sempre se't mostrarà amb el teu nom burner.</value>
+    <value>Nom legal — Per a registres oficials i emergències. No es mostra públicament.</value>
   </data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve">
     <value>Llegeix la nostra política de privacitat</value>
@@ -913,6 +901,9 @@
   <data name="SignInLinkSent_Expiry" xml:space="preserve">
     <value>El teu enllaç expira a les {0}.</value>
   </data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Enllaç d'inici de sessió</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>No toquis l'enllaç del correu: s'obre al navegador, no en aquesta aplicació. Mantén-lo premut, copia'l i enganxa'l aquí.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>Aquest no és l'enllaç del teu correu. Copia l'enllaç complet i torna'l a enganxar.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve">
     <value>Inicia la sessió</value>
   </data>
@@ -1060,9 +1051,6 @@
   <data name="Privacy_Retention_Active" xml:space="preserve">
     <value>Dades conservades mentre el teu compte estigui actiu</value>
   </data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve">
-    <value>Dades conservades fins a 7 anys per compliment legal</value>
-  </data>
   <data name="Privacy_Retention_Consent" xml:space="preserve">
     <value>Conservats indefinidament segons el RGPD</value>
   </data>
@@ -1165,9 +1153,6 @@
     <value>Si no estàs satisfet amb la nostra resposta, tens dret a presentar una reclamació davant l'Agència Espanyola de Protecció de Dades (AEPD) a {0}.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>N/D</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>No hem pogut vincular aquest compte de Google. Si el compte, o la seva adreça, ja pertany a un altre compte teu, afegeix aquesta adreça a "Afegeix correu" i segueix l'enllaç que t'enviem per unir els dos.</value>
   </data>
@@ -1221,7 +1206,6 @@
   <data name="About_License_BSD2" xml:space="preserve"><value>requereix avís de drets d'autor a la documentació.</value></data>
   <data name="About_License_BSD3MapLibre" xml:space="preserve"><value>requereix avís de drets d'autor; aquesta pàgina compleix aquesta obligació.</value></data>
   <data name="About_License_ISC" xml:space="preserve"><value>permissiva, funcionalment equivalent a BSD-2-Clause; cal avís de drets d'autor.</value></data>
-  <data name="About_License_AGPL30" xml:space="preserve"><value>la mateixa llicència que el mateix Humans; el codi font complet de Humans és públic, cosa que la compleix.</value></data>
   <data name="About_License_CCBY40" xml:space="preserve"><value>cal atribució; aquesta pàgina compleix aquesta obligació.</value></data>
   <data name="About_License_MIT" xml:space="preserve"><value>requereix avís de drets d'autor; aquesta pàgina compleix aquesta obligació.</value></data>
   <data name="About_License_PostgreSQL" xml:space="preserve"><value>permissiva, semblant a MIT; cal avís de drets d'autor.</value></data>
@@ -1289,6 +1273,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Només de dia</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Tancada</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Oberta</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Hi estem treballant</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Sí</value></data>
@@ -1352,14 +1338,11 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>Per a la comptabilitat de l'associació (en reemborsaments de despeses: nom legal, nom burner, IBAN, detalls de la despesa i justificants; en factures de la Botiga: nom, NIF, adreça i correu del comprador)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>Per a la venda i emissió d'entrades (nom del titular, adreça de correu i registres d'entrada)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>Per a les llistes de correu (adreça de correu i pertinença a llistes, com ara titular d'entrada o voluntari de torns; no es comparteix si has rebutjat els correus de màrqueting)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Per a l'assistent d'ajuda de l'aplicació, només quan el fas servir (els teus missatges, a més del teu nom burner, idioma, nivell de membre, rols, equips i propers torns)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>Per a l'ajuda amb IA i comprovacions automàtiques</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Política de privacitat</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Nom burner</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Nom legal</value></data>
   <data name="Onboarding_LegalLastNameLabel" xml:space="preserve"><value>Cognoms legals</value></data>
-  <data name="Todo_AssemblyVote_Title" xml:space="preserve"><value>Emet el teu vot</value></data>
-  <data name="Todo_AssemblyVote_Pending" xml:space="preserve"><value>«{0}» està oberta a votació.</value><comment>{0} = vote title</comment></data>
-  <data name="Todo_AssemblyVote_Action" xml:space="preserve"><value>Votar</value></data>
 
   <!-- Settings tab label: a SharedResource key because SettingsTabsViewComponent cannot see a contributing section's own resource set -->
   <data name="Settings_TabEvent" xml:space="preserve">
@@ -1419,6 +1402,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>El teu compte no té cap adreça de correu on enviar.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Aquest camp és obligatori.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Introdueix com a màxim {1} caràcters.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Escriu almenys 2 lletres.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Introdueix un valor entre {1} i {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Aquest camp conté caràcters no vàlids.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Introdueix una adreça de correu electrònic vàlida.</value></data>
@@ -1432,7 +1416,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Responsables de campament</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Legal</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Hi ha alguna cosa de la teva salut que els coordinadors hagin de saber?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. Només ho veieu tu i els No-Info Admins.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Opcional. No es mostra públicament.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Rols</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasques</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Salta al contingut principal</value></data>
@@ -1451,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Limitacions conegudes</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Revisem les pàgines amb una eina automàtica i amb teclat, però encara no les hem provat amb lectors de pantalla com NVDA o VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>Els mapes de planificació de la ciutat són visuals i no es poden fer servir del tot amb teclat ni amb lector de pantalla. Escriu-nos i t'ajudarem amb el que necessitis.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>El contingut que afegeixen els membres, com imatges i descripcions d'esdeveniments, pot no tenir sempre alternatives de text.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>El contingut que afegeixen els humans, com imatges i descripcions d'esdeveniments, pot no tenir sempre alternatives de text.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Alguns passos passen en altres serveis que no controlem, com l'inici de sessió amb Google, els pagaments i les botigues d'entrades.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Comentaris</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Si alguna cosa de Humans et posa obstacles, explica-ns-ho:</value></data>
@@ -1482,6 +1466,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Arquitectes de la col·laboració. Organitzen els grups de treball, proveeixen recursos i s'asseguren que cada equip tingui el que necessita per prosperar.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Fan aparèixer les entrades des de les API del proveïdor, associen les compres a cada human i s'asseguren que els números quadrin abans que s'obrin les portes.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Guardians del directori d'humans. Gestionen perfils, s'ocupen de les assignacions de rols i creen els comptes de Workspace. Si existeixes en aquest sistema, probablement hi van tenir a veure.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Junta directiva</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Administració</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Administració de barris</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Administració de la cantina</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Administració de consentiments</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Administració de l'entrada anticipada</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Administració d'esdeveniments</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Administració de finances</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Administració de concessions</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Administració de viatges compartits</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Administració de rols</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Administració de torns</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Administració de la botiga</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Administració d'enquestes</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Administració de tasques</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Administració d'equips</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Administració d'entrades</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Administració d'usuaris</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>No hi ha dades per mostrar.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>No hi ha resultats coincidents. Canvia o esborra els filtres.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Explora els esdeveniments</value></data>

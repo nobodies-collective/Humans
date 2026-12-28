@@ -38,8 +38,11 @@ public class MailerLiteImportServiceConflictRuleTests
     }
 
     // (b) Keeps Humans state when user-action AND newer.
-    [HumansFact]
-    public async Task Apply_NewerUserAction_KeepsHumansState()
+    [HumansTheory]
+    [Xunit.InlineData("Profile")]
+    [Xunit.InlineData("TicketCheckout")]
+    [Xunit.InlineData("NewsletterSignup")]
+    public async Task Apply_NewerUserAction_KeepsHumansState(string updateSource)
     {
         var userId = Guid.NewGuid();
         var harness = new ApplyHarness();
@@ -54,7 +57,7 @@ public class MailerLiteImportServiceConflictRuleTests
         harness.SetVerifiedMatch("user@x.com", userId);
         harness.SetHumansPref(userId, MessageCategory.Marketing,
             optedOut: false,
-            updateSource: "Profile",
+            updateSource: updateSource,
             updatedAt: Instant.FromUtc(2026, 5, 12, 0, 0)); // Humans is newer
 
         var plan = MakePlan("user@x.com", "unsubscribed", SubscriberOutcome.VerifiedKeepHumansPref, userId);
@@ -93,7 +96,7 @@ public class MailerLiteImportServiceConflictRuleTests
     {
         var decisions = new List<SubscriberDecision>
         {
-            new(email, status, outcome, userId, null, null)
+            new(email, status, outcome, userId, null, null),
         };
         return new ImportPlan(decisions, 1);
     }
@@ -189,15 +192,15 @@ internal sealed class ApplyHarness
 /// </summary>
 internal sealed class PrefsVerifier(ICommunicationPreferenceWrite mock)
 {
-    public async Task AssertUpdatedAsync(Guid userId, MessageCategory category, bool optedOut, string source)
+    public Task AssertUpdatedAsync(Guid userId, MessageCategory category, bool optedOut, string source)
     {
-        await mock.Received(1).UpdatePreferenceAsync(
+        return mock.Received(1).UpdatePreferenceAsync(
             userId, category, optedOut, source, Arg.Any<CancellationToken>());
     }
 
-    public async Task AssertNotUpdatedAsync(Guid userId, MessageCategory category)
+    public Task AssertNotUpdatedAsync(Guid userId, MessageCategory category)
     {
-        await mock.DidNotReceive().UpdatePreferenceAsync(
+        return mock.DidNotReceive().UpdatePreferenceAsync(
             userId, category, Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 }

@@ -60,8 +60,7 @@ internal sealed class CampContactService(
             await auditLogService.LogAsync(
                 EmailAuditActions.FacilitatedMessageSent,
                 nameof(Camp), campId,
-                $"Message sent to camp '{campDisplayName}' (contact info shared: {(includeContactInfo ? "yes" : "no")})",
-                senderUserId);
+                $"Message sent to camp '{campDisplayName}' (contact info shared: {(includeContactInfo ? "yes" : "no")})");
         }
         catch (Exception ex)
         {
@@ -102,7 +101,7 @@ internal sealed class CampContactService(
                         NotificationClass.Informational,
                         NotificationPriority.Normal,
                         title,
-                        group.Select(recipient => recipient.UserId).ToList(),
+                        [.. group.Select(recipient => recipient.UserId)],
                         actionUrl: campDetailsUrl,
                         actionLabel: NoticeResources.GetString("Camps_Notification_ViewCamp", culture));
                 }

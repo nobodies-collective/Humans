@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -21,6 +22,7 @@ using Humans.Base.Configuration;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.Web.Extensions;
+using Humans.Web.Extensions.Infrastructure;
 using Microsoft.Extensions.Caching.Memory;
 using Humans.Base.Data;
 using Humans.Web.Services;
@@ -54,7 +56,7 @@ builder.Host.UseSerilog((_, services, logConfig) =>
         .ReadFrom.Configuration(builder.Configuration)
         .Enrich.FromLogContext()
         .Enrich.WithProperty("Application", "Humans.Web")
-        .Enrich.With<PiiRedactionEnricher>()
+        .Enrich.With<SecretRedactionEnricher>()
         .Enrich.With<CurrentUserEnricher>()
         .WriteTo.Console()
         .WriteTo.Sink(services.GetRequiredService<InMemoryLogSink>(), LogEventLevel.Warning);
@@ -96,7 +98,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 builder.Configuration.GetRequiredSetting(
-    configRegistry, "ConnectionStrings:DefaultConnection", "Database", isSensitive: true);
+    configRegistry, "ConnectionStrings:DefaultConnection", "Database", isSensitive: true,
+    setup: HostCredentials.Database);
 
 // Singleton so conn string resolves at service-resolution time (lets integration tests override via WebApplicationFactory).
 builder.Services.AddSingleton(sp =>
@@ -248,7 +251,7 @@ builder.Services.AddRateLimiter(options =>
             {
                 AutoReplenishment = true,
                 PermitLimit = userId is null ? 100 : 300,
-                Window = TimeSpan.FromMinutes(1)
+                Window = TimeSpan.FromMinutes(1),
             });
     });
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -348,6 +351,10 @@ builder.Services.AddCors(options =>
 
 var mvcBuilder = builder.Services.AddControllersWithViews(options =>
     {
+        // Every write needs a token, whether or not its action says so. A caller without a cookie opts out with
+        // [IgnoreAntiforgeryToken]; AntiforgeryRequestTests lists them all.
+        options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+
         // Run the name gate first so missing burner or legal names are collected before routing by membership state.
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();
@@ -587,7 +594,7 @@ if (app.Environment.IsDevelopment())
         FileProvider = new PhysicalFileProvider(
             Path.Combine(app.Environment.WebRootPath, ".well-known")),
         RequestPath = "/.well-known",
-        ServeUnknownFileTypes = true
+        ServeUnknownFileTypes = true,
     });
 }
 
@@ -662,19 +669,19 @@ app.UseRequestLocalization();
 app.UseMiddleware<HealthCheckCallerMiddleware>();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
-    ResponseWriter = WriteDetailedHealthResponseAsync
+    ResponseWriter = WriteDetailedHealthResponseAsync,
 }).AllowAnonymous();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
-    Predicate = _ => false // Liveness check - just confirms the app is running
+    Predicate = _ => false, // Liveness check - just confirms the app is running
 }).AllowAnonymous();
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     // Readiness check - confirms our own stack (DB, config) is available.
     // Third-party reachability (HealthCheckTags.External) is diagnostic-only on /health.
-    Predicate = r => !r.Tags.Contains(HealthCheckTags.External)
+    Predicate = r => !r.Tags.Contains(HealthCheckTags.External),
 }).AllowAnonymous();
 
 app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
@@ -803,9 +810,9 @@ static async Task WriteDetailedHealthResponseAsync(HttpContext context, HealthRe
             e => new
             {
                 status = e.Value.Status.ToString(),
-                duration = e.Value.Duration.ToString()
+                duration = e.Value.Duration.ToString(),
             },
-            StringComparer.Ordinal)
+            StringComparer.Ordinal),
     };
 
     await context.Response.WriteAsJsonAsync(result);

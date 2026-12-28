@@ -9,6 +9,12 @@ internal interface IConsentReviewQueueService : IApplicationService
 {
     Task<ReviewQueueData> GetReviewQueueAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Every active account whose legal name is marked by the hold list, a fake-name pattern or the weekly model check,
+    /// cleared ones included.
+    /// </summary>
+    Task<IReadOnlyList<NameCheckRow>> GetNameCheckAsync(CancellationToken ct = default);
+
     Task<ReviewDetailData> GetReviewDetailAsync(Guid userId, CancellationToken ct = default);
 
     Task<OnboardingResult> ClearAsync(Guid userId, string? notes, CancellationToken ct = default);

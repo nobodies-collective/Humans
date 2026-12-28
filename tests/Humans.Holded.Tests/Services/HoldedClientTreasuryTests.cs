@@ -22,6 +22,33 @@ public class HoldedClientTreasuryTests
             new FakeClock(Instant.FromUtc(2026, 8, 10, 12, 0)), FixedOrgTimeZone.Madrid);
 
     [HumansFact]
+    public async Task ListTreasuryAccountsAsync_LivePayload_IsRead()
+    {
+        // accounting_account_number is absent from Holded's published schema, so it may be missing.
+        const string json = """
+        {"items":[
+          {"id":"gw-1","name":"Stripe - Barrio Store","type":"gateway","balance":"0.00","iban":null,
+           "account_number":"acct_1","archived":false,"accounting_account_number":44100003},
+          {"id":"bank-1","name":"Pleo","type":"bank","balance":"0.00","archived":false},
+          {"id":"gw-old","name":"Old till","type":"gateway","archived":true,"accounting_account_number":44100009}
+        ],"cursor":null,"has_more":false}
+        """;
+        string? path = null;
+        var client = Make(new StubHandler(req =>
+        {
+            path = req.RequestUri!.PathAndQuery;
+            return Respond(HttpStatusCode.OK, json);
+        }));
+
+        var accounts = await client.ListTreasuryAccountsAsync();
+
+        path.Should().Be("/api/v2/treasury/accounts?limit=200");
+        accounts.Should().Equal(
+            new HoldedTreasuryAccountInfo("gw-1", "Stripe - Barrio Store", IsGateway: true, 44100003),
+            new HoldedTreasuryAccountInfo("bank-1", "Pleo", IsGateway: false, null));
+    }
+
+    [HumansFact]
     public async Task ListBankMovementsAsync_RequestsTheAccountsFeed_WithTheWindow()
     {
         string? capturedPath = null;
@@ -424,7 +451,7 @@ public class HoldedClientTreasuryTests
     /// there is no <c>date</c> key). A null <paramref name="status"/> omits the key; a null date is a
     /// JSON null, the shape Holded uses for an absent value.</summary>
     private static string Line(
-        string id, string amount, string? status, string? booking = "2026-08-18T00:00:00+00:00",
+        string id, string amount, string? status, string? booking,
         string? value = "2026-08-18T00:00:00+00:00",
         string description = "Transferencia nobodies collective asociacion", string origin = "afterbanks")
     {

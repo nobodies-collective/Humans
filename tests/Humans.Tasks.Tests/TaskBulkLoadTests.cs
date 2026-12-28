@@ -36,12 +36,12 @@ public sealed class TaskBulkLoadTests
 
     private Task<BulkLoadResult> LoadAsync(params BulkLoadTask[] tasks) => LoadAsync(false, tasks);
 
-    private async Task<IReadOnlyList<TaskInfo>> StoredAsync() => await _kit.Service.GetTasksAsync();
+    private Task<IReadOnlyList<TaskInfo>> StoredAsync() => _kit.Service.GetTasksAsync();
 
     private static string[] Fields(BulkLoadResult result) => [.. result.Problems.Select(p => p.Field)];
 
     [HumansFact]
-    public async Task Load_CreatesEveryTaskAsToDoWithNobodyOnIt()
+    public async Task Load_ValidTasks_StartUnassignedToDo()
     {
         var result = await LoadAsync(
             Item("a", title: "Dig"),
@@ -58,15 +58,15 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Load_AuditsEveryTaskCreatedAndEveryLink()
+    public async Task Load_EachTaskOrLink_IsAudited()
     {
         await LoadAsync(Item("a"), Item("b", dependsOn: "a"), Item("c", dependsOn: ["a", "b"]));
 
         await _kit.Audit.Received(3).LogAsync(
-            TasksAuditActions.TaskCreated, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(), _kit.Actor,
+            TasksAuditActions.TaskCreated, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
         await _kit.Audit.Received(3).LogAsync(
-            TasksAuditActions.TaskDependencyAdded, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(), _kit.Actor,
+            TasksAuditActions.TaskDependencyAdded, "TaskItem", Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
@@ -79,8 +79,7 @@ public sealed class TaskBulkLoadTests
         result.Created.Should().BeFalse();
         result.Tasks.Should().BeEmpty();
         (await StoredAsync()).Should().BeEmpty();
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -116,7 +115,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task DryRun_CreatesNothingAndAnswersWithoutIds()
+    public async Task Load_DryRun_CreatesNothing()
     {
         var result = await LoadAsync(true, Item("a"), Item("b", dependsOn: "a"));
 
@@ -125,8 +124,7 @@ public sealed class TaskBulkLoadTests
         result.Created.Should().BeFalse();
         result.Tasks.Should().HaveCount(2).And.OnlyContain(t => t.Id == null);
         (await StoredAsync()).Should().BeEmpty();
-        await _kit.Audit.DidNotReceiveWithAnyArgs().LogAsync(
-            default!, default!, default, default!, default(Guid));
+        _kit.Audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -151,7 +149,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dependencies_NameKeysAndLinkTheNewTasks()
+    public async Task Load_DependencyKeys_LinkTheNewTasks()
     {
         var result = await LoadAsync(
             Item("dig"),
@@ -178,7 +176,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dependencies_AnUnknownKeyIsRefusedAndNamed()
+    public async Task Load_UnknownDependencyKey_IsRefused()
     {
         var result = await LoadAsync(Item("a", dependsOn: "ghost"));
 
@@ -200,7 +198,7 @@ public sealed class TaskBulkLoadTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(5)]
-    public async Task Dependencies_ACircleIsRefusedOnceAndNamesItsTasks(int length)
+    public async Task Load_DependencyCircle_IsOneProblemNamingItsTasks(int length)
     {
         var keys = Enumerable.Range(0, length).Select(i => $"t{i}").ToArray();
         var tasks = keys.Select((k, i) => Item(k, dependsOn: keys[(i + 1) % length])).ToArray();
@@ -250,7 +248,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_ARelativeDateBecomesADayNumberFromGateOpening()
+    public async Task Load_RelativeDate_StoresDaysFromGateOpening()
     {
         await LoadAsync(Item("a", eventId: Spring, start: new(RelativeDate: SpringGate.PlusDays(-4)), due: new(RelativeDate: SpringGate)));
 
@@ -261,7 +259,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_ARelativeDateFollowsTheTasksOwnEventNotTheActiveOne()
+    public async Task Dates_RelativeDateFollowsOwnEvent()
     {
         await LoadAsync(Item("a", eventId: Autumn, due: new(RelativeDate: AutumnGate.PlusDays(5))));
 
@@ -269,7 +267,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_AFixedDateStaysAsTheDateWithOrWithoutAnEvent()
+    public async Task Dates_FixedDateIgnoresEvent()
     {
         var date = new LocalDate(2027, 2, 1);
 
@@ -297,11 +295,11 @@ public sealed class TaskBulkLoadTests
     [InlineData(4_000_000)]
     [InlineData(int.MinValue)]
     [InlineData(int.MaxValue)]
-    public async Task Dates_ADayNumberThatIsNoDateTheFormCanShowIsRefused(int day)
+    public async Task Dates_DayNumberOutOfRange_IsRefused(int day)
     {
         var result = await LoadAsync(true, Item("a", eventId: Spring, start: new(Day: day)), Item("b", eventId: Spring, due: new(Day: day)));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[] { ("a", "start"), ("b", "due") });
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo([("a", "start"), ("b", "due")]);
     }
 
     [HumansFact]
@@ -315,7 +313,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Dates_ADueDateBeforeTheStartIsRefusedWhateverKindEachIs()
+    public async Task Dates_DueBeforeStart_IsRefused()
     {
         var result = await LoadAsync(Item(
             "a", eventId: Spring, start: new(Day: 3), due: new(Fixed: SpringGate.PlusDays(1))));
@@ -334,7 +332,7 @@ public sealed class TaskBulkLoadTests
     }
 
     [HumansFact]
-    public async Task Team_MustBeActiveAndNotASystemTeam()
+    public async Task Load_TeamThatCannotHoldTasks_IsRefused()
     {
         var result = await LoadAsync(
             Item("active", team: Art),
@@ -356,10 +354,10 @@ public sealed class TaskBulkLoadTests
             new BulkLoadTask("c", Production, "T", Description: new string('d', 4001)),
             new BulkLoadTask("d", Production, "T", Priority: (SlotPriority)99));
 
-        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(new[]
-        {
+        result.Problems.Select(p => (p.Key, p.Field)).Should().BeEquivalentTo(
+        [
             ("a", "slotCount"), ("b", "approvalReason"), ("c", "description"), ("d", "priority"),
-        });
+        ]);
     }
 
     [HumansFact]

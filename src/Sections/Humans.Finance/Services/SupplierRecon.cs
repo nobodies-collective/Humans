@@ -26,15 +26,12 @@ internal static partial class SupplierRecon
         "sociedad", "limitada", "anonima", "cooperativa",
     };
 
-    /// <summary>Every contact a member's creditor binding names, directly or by its ledger account.</summary>
+    /// <summary>Every contact on a member's account.</summary>
     internal static HashSet<string> MemberContactIds(
         IReadOnlyList<HoldedCreditorContact> bindings, IReadOnlyList<HoldedContactDto> contacts)
     {
-        var accounts = bindings.Where(b => b.SupplierAccountNum is not null)
-            .Select(b => b.SupplierAccountNum!.Value).ToHashSet();
-        var ids = bindings.Where(b => !string.IsNullOrEmpty(b.HoldedContactId))
-            .Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
-        ids.UnionWith(contacts.Where(c => c.SupplierAccountNum is { } n && accounts.Contains(n)).Select(c => c.Id));
+        var ids = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
+        ids.UnionWith(contacts.Where(c => bindings.Any(b => b.IsOn(c))).Select(c => c.Id));
         return ids;
     }
 
@@ -42,13 +39,12 @@ internal static partial class SupplierRecon
     /// <c>Pleo-</c> one from the Pleo wallet: neither is supplier work on the bank.</summary>
     internal static List<SupplierDocVm> SupplierDocs(
         IReadOnlyList<HoldedPurchaseDocInfo> docs, IReadOnlySet<string> memberContactIds) =>
-        docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
+        [.. docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
             .Where(d => !d.DocNumber.StartsWith(PleoBooking.NumberPrefix, StringComparison.Ordinal))
             .Where(d => d.Description?.StartsWith(ExpenseRecon.DescriptionMarker, StringComparison.Ordinal) != true)
             .Select(d => new SupplierDocVm(
                 d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Date, d.Total, d.PaymentsPending, d.IsApproved,
-                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))
-            .ToList();
+                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))];
 
     /// <summary>Same total, related supplier, and dated within <see cref="DuplicateWindowDays"/> unless one is a quote.
     /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>.</summary>
@@ -95,10 +91,9 @@ internal static partial class SupplierRecon
     }
 
     private static List<string> NameWords(string? name) =>
-        NonWord().Replace(Fold(name).Replace(".", "", StringComparison.Ordinal), " ")
+        [.. NonWord().Replace(Fold(name).Replace(".", "", StringComparison.Ordinal), " ")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => !LegalForms.Contains(w))
-            .ToList();
+            .Where(w => !LegalForms.Contains(w))];
 
     /// <summary>A quote, proforma or estimate, by its number, description or notes, in Spanish or English.</summary>
     internal static bool IsProforma(params string?[] texts) =>

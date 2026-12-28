@@ -81,7 +81,7 @@ public class AttendeeContactImportServiceSquatterTests
             new AttendeeImportDecision(
                     attendeeId, "victim@x.com", "Victim", "tkt_v",
                     AttendeeImportOutcome.DeleteUnverifiedThenCreate,
-                    null, squatterRowId, squatterUserId, null)
+                    null, squatterRowId, squatterUserId, null),
         ], 1);
 
         var result = await harness.Service.As(harness.Caller, Guid.NewGuid()).ApplyAsync(plan, new HashSet<Guid> { attendeeId });
@@ -92,7 +92,7 @@ public class AttendeeContactImportServiceSquatterTests
         result.UnverifiedRowsDeletedAndUserCreated.Should().Be(fails ? 0 : 1);
         attendee.MatchedUserId.Should().NotBe(squatterUserId);
         await harness.Provisioning.Received(1).ReplaceUnverifiedEmailAsync(
-            squatterUserId, squatterRowId, "victim@x.com", "Victim", ContactSource.TicketTailor, Arg.Any<CancellationToken>());
+            squatterUserId, squatterRowId, "victim@x.com", null, ContactSource.TicketTailor, Arg.Any<CancellationToken>());
         await harness.UserEmails.DidNotReceiveWithAnyArgs().DeletePlainEmailAsync(default, default);
     }
 }

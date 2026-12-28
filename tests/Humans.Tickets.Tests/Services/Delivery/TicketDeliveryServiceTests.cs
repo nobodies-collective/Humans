@@ -60,7 +60,7 @@ public sealed class TicketDeliveryServiceTests
                 new LocalDate(2027, 6, 1), 0, 5, 7, new Dictionary<int, int>(), null, null));
         _users.GetUserInfoAsync(PartnerId, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(
             new UserInfo(PartnerId, "Ben", "de", Instant.MinValue, Instant.MinValue, null, null, null, null, null, null, null,
-                "ben@example.com", [], [], null)));
+                null, [], [], null).WithEmail("ben@example.com")));
         _email.SendAsync(Arg.Do<EmailMessage>(_sent.Add), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
     }
 
@@ -255,7 +255,7 @@ public sealed class TicketDeliveryServiceTests
         _sent.Should().HaveCount(2).And.AllSatisfy(m => m.DeliveryId.Should().BeNull());
         InvitationsDue().Should().Be(0, "a resend does not schedule a second invitation");
         await _audit.Received(1).LogAsync(TicketsAuditActions.TicketDeliveryResent, Arg.Any<string>(), _order.Id,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
         await _checkout.Received(1).RecordDeliveryAsync(_order.Id, TicketCheckoutOrderEventKind.TicketsResent,
             Arg.Any<string>(), actor, Arg.Any<CancellationToken>());
     }
@@ -283,7 +283,8 @@ public sealed class TicketDeliveryServiceTests
         });
 
         var first = () => Create().DeliverAsync(_order.Id);
-        await first.Should().ThrowAsync<InvalidOperationException>("checkout's reconcile hands the order over again");
+        await first.Should().ThrowAsync<InvalidOperationException>("checkout's reconcile hands the order over again")
+            .WithMessage("outbox down");
         await Create().DeliverAsync(_order.Id);
 
         _sent.Select(m => m.DeliveryId).Distinct().Should().HaveCount(3, "two tickets and one receipt, each deduped by its id");
@@ -370,6 +371,25 @@ public sealed class TicketDeliveryServiceTests
         _sent.Should().ContainSingle().Which.TemplateName.Should().Be("ticket_join_invitation");
         await _checkout.Received(1).SetJoinInvitationDueAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == ticket.Id), null, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task SendDueJoinInvitationsAsync_OneFails_SendsTheRest()
+    {
+        var failing = Ticket(PartnerId, "Ben Partner", "ben@example.com");
+        var next = Ticket(PartnerId, "Ben Partner", "ben@example.com");
+        Tickets(failing, next);
+        _checkout.GetJoinInvitationsDueAsync(Arg.Any<CancellationToken>()).Returns([failing, next]);
+        _email.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException(new InvalidOperationException("The outbox is unavailable.")), _ => Task.CompletedTask);
+
+        await FluentActions.Awaiting(() => Create().SendDueJoinInvitationsAsync())
+            .Should().ThrowAsync<InvalidOperationException>("Cron must show the run red");
+
+        await _checkout.Received(1).SetJoinInvitationDueAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == next.Id), null, Arg.Any<CancellationToken>());
+        await _checkout.DidNotReceive().SetJoinInvitationDueAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(failing.Id)), Arg.Any<Instant?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

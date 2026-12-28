@@ -10,13 +10,13 @@ internal interface ICampRepository : IRepository
     Task<Camp?> GetByIdAsync(Guid campId, CancellationToken ct = default);
 
     /// <summary>
-    /// Returns camps participating in the year (any season), with seasons
-    /// (year-filtered), members, images, historical names and active leads included (FK-only). If
+    /// Returns camps with a season for the event, with seasons
+    /// (event-filtered), members, images, historical names and active leads included (FK-only). If
     /// <paramref name="statusFilter"/> is provided, only camps with at least
     /// one season in one of the given statuses are returned. Read-only.
     /// </summary>
-    Task<IReadOnlyList<Camp>> GetCampsWithLeadsForYearAsync(
-        int year,
+    Task<IReadOnlyList<Camp>> GetCampsWithLeadsForEventAsync(
+        Guid eventSettingsId,
         IReadOnlyList<CampSeasonStatus>? statusFilter,
         CancellationToken ct = default);
 
@@ -88,8 +88,6 @@ internal interface ICampRepository : IRepository
 
     Task<bool> SeasonExistsAsync(Guid campId, Guid eventSettingsId, CancellationToken ct = default);
 
-    Task<CampSeason?> GetLatestSeasonAsync(Guid campId, CancellationToken ct = default);
-
     /// <summary>
     /// Returns true if any season for the camp has reached an approved status
     /// (Active, Full, or Withdrawn).
@@ -105,9 +103,9 @@ internal interface ICampRepository : IRepository
     /// <summary>Sets the lock date only on seasons explicitly assigned to the event.</summary>
     Task<int> SetNameLockDateForEventAsync(Guid eventSettingsId, LocalDate lockDate, CancellationToken ct = default);
 
-    /// <summary>The maximum <c>NameLockDate</c> per year and event id, for the given years.</summary>
-    Task<IReadOnlyList<(int Year, Guid? EventSettingsId, LocalDate? LockDate)>> GetNameLockDatesAsync(
-        IReadOnlyCollection<int> years,
+    /// <summary>The maximum <c>NameLockDate</c> per event, for the given events.</summary>
+    Task<IReadOnlyDictionary<Guid, LocalDate?>> GetNameLockDatesAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds,
         CancellationToken ct = default);
 
     Task<CampSeason?> GetSeasonByIdAsync(Guid campSeasonId, CancellationToken ct = default);
@@ -115,6 +113,9 @@ internal interface ICampRepository : IRepository
     Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken ct = default);
 
     Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Every camp with all its seasons, in the shape of <see cref="GetByIdAsync"/>. Read-only.</summary>
+    Task<IReadOnlyList<Camp>> GetAllAsync(CancellationToken ct = default);
 
     Task AddHistoricalNameAsync(CampHistoricalName historicalName, CancellationToken ct = default);
 
@@ -212,7 +213,7 @@ internal interface ICampRepository : IRepository
     Task<CampMember?> GetMemberForOwnMutationAsync(
         Guid campMemberId, Guid userId, CancellationToken ct = default);
 
-    /// <summary>All of a user's memberships, across years and statuses, with camp/season loaded for GDPR export.</summary>
+    /// <summary>All of a user's memberships, across events and statuses, with camp/season loaded for GDPR export.</summary>
     Task<IReadOnlyList<CampMember>> GetAllMembershipsForUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>Atomically saves the membership, erases its linked plan on removal, and optionally deletes its role assignments. Returns the assignments removed.</summary>
@@ -290,15 +291,15 @@ internal interface ICampRepository : IRepository
     /// </summary>
     Task<int> DeleteCampFootprintForUserAsync(Guid userId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<(Guid CampSeasonId, Guid DefinitionId, int Count)>> GetAssignmentCountsForYearAsync(
-        int year, CancellationToken ct = default);
+    Task<IReadOnlyList<(Guid CampSeasonId, Guid DefinitionId, int Count)>> GetAssignmentCountsForEventAsync(
+        Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>Joined to <see cref="CampMember"/> so the caller resolves assignee UserIds without a second hop.</summary>
-    Task<IReadOnlyList<CampRoleAssignment>> GetAssignmentsForDefinitionInYearAsync(
-        Guid definitionId, int year, CancellationToken ct = default);
+    Task<IReadOnlyList<CampRoleAssignment>> GetAssignmentsForDefinitionInEventAsync(
+        Guid definitionId, Guid eventSettingsId, CancellationToken ct = default);
 
-    Task<IReadOnlyList<CampRoleAssignment>> GetActiveAssignmentsForYearsAsync(
-        IReadOnlyCollection<int> years, CancellationToken ct = default);
+    Task<IReadOnlyList<CampRoleAssignment>> GetActiveAssignmentsForEventsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
 
     /// <summary>
     /// A source member is re-pointed unless the target already holds a live membership that season (it would violate
@@ -319,7 +320,7 @@ internal enum CampMemberInsertOutcome
     /// <summary>Row already existed in Pending status (includes races won by a rival insert).</summary>
     AlreadyPending,
     /// <summary>Row already existed in Active status.</summary>
-    AlreadyActive
+    AlreadyActive,
 }
 
 internal sealed record CampMemberInsertResult(Guid MemberId, CampMemberInsertOutcome Outcome);

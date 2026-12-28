@@ -25,15 +25,13 @@ public sealed class TicketPaymentReconTests
         PaymentLedgerEntry.KindOf(category).Should().Be(expected);
 
     private const string Key = "boxoffice";
-    private static readonly Instant From = Instant.FromUtc(2027, 1, 1, 0, 0);
-    private static readonly Instant To = Instant.FromUtc(2027, 2, 1, 0, 0);
     private static readonly Instant Mid = Instant.FromUtc(2027, 1, 15, 12, 0);
 
     private readonly List<TicketCheckoutOrder> _orders = [];
     private readonly List<PaymentLedgerEntry> _entries = [];
     private readonly List<PaymentPayout> _payouts = [];
 
-    private TicketCheckoutOrder Order(long total = 30000, long? fee = 450, TicketCheckoutOrderState state = TicketCheckoutOrderState.Paid,
+    private TicketCheckoutOrder Order(long? fee = 450, TicketCheckoutOrderState state = TicketCheckoutOrderState.Paid,
         string platformKey = Key)
     {
         var order = new TicketCheckoutOrder
@@ -41,7 +39,7 @@ public sealed class TicketPaymentReconTests
             Id = Guid.NewGuid(),
             PlatformKey = platformKey,
             State = state,
-            TotalMinor = total,
+            TotalMinor = 30000,
             FeeMinor = fee,
             CreatedAt = Mid,
         };

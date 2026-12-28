@@ -25,7 +25,7 @@ public sealed class MemberTermStatusViewComponentTests
     [InlineData(0, true, false)]
     [InlineData(90, true, false)]
     [InlineData(91, false, false)]
-    public async Task InvokeAsync_UsesCurrentTierExpiryAndInclusiveRenewalWindow(int daysToExpiry, bool soon, bool expired)
+    public async Task Invoke_WithinNinetyDaysOfExpiry_OffersRenewal(int daysToExpiry, bool soon, bool expired)
     {
         var userId = Guid.NewGuid();
         var clock = new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0));
@@ -43,7 +43,7 @@ public sealed class MemberTermStatusViewComponentTests
             application with { Id = Guid.NewGuid(), MembershipTier = MembershipTier.Asociado, TermExpiresAt = expiry.PlusDays(100) },
             // Merging accounts keeps both histories, including an older still-pending application.
             application with { Id = Guid.NewGuid(), Status = ApplicationStatus.Submitted, SubmittedAt = now.Minus(Duration.FromDays(1)), TermExpiresAt = null },
-            application with { Id = Guid.NewGuid(), Status = ApplicationStatus.Rejected, SubmittedAt = now.Plus(Duration.FromDays(1)), TermExpiresAt = null }
+            application with { Id = Guid.NewGuid(), Status = ApplicationStatus.Rejected, SubmittedAt = now.Plus(Duration.FromDays(1)), TermExpiresAt = null },
         ]);
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamAsync(SystemTeamIds.Volunteers, Arg.Any<CancellationToken>()).Returns(new TeamInfo(
@@ -52,11 +52,11 @@ public sealed class MemberTermStatusViewComponentTests
             [new TeamMemberInfo(Guid.NewGuid(), userId, "Member", null, TeamMemberRole.Member, now)]));
         var http = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test"))
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "test")),
         };
         var component = new MemberTermStatusViewComponent(teams, governance, tierReads, clock)
         {
-            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } }
+            ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } },
         };
 
         var result = await component.InvokeAsync();

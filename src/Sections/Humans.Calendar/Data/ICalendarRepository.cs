@@ -37,9 +37,9 @@ internal interface ICalendarRepository : IRepository
     /// An all-day occurrence is identified by <paramref name="originalDate"/>, a timed one by
     /// <paramref name="originalOccurrenceStartUtc"/>. Both arrive only for an all-day row older than the date
     /// columns: the instant finds that row, which is then moved to date identity once, so no duplicate is inserted.
-    /// <paramref name="apply"/> runs after the audit stamps. Returns null on success, or a validation reason without saving.
+    /// <paramref name="apply"/> runs after the audit stamps. An empty result removes the exception, restoring the series values.
     /// </summary>
-    Task<string?> UpsertExceptionAsync(
+    Task UpsertExceptionAsync(
         Guid eventId,
         Instant? originalOccurrenceStartUtc,
         Guid createdByUserId,

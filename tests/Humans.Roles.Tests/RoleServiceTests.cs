@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
@@ -44,7 +45,7 @@ public sealed class RoleServiceTests
         "Shifts.Manage", "Manage shifts", "", [Team], TopLevelOnly: false, AdminRoles: [], typeof(RolesResource));
 
     private static readonly Permission BudgetEdit = new(
-        "Budget.Edit", "Edit the budget", "", [Team], TopLevelOnly: true, AdminRoles: [], typeof(RolesResource));
+        "Budget.Manage", "Edit the budget", "", [Team], TopLevelOnly: true, AdminRoles: [], typeof(RolesResource));
 
     private readonly Guid _actor = Guid.NewGuid();
     private readonly FakeCurrentUserContext _caller = new();
@@ -128,6 +129,33 @@ public sealed class RoleServiceTests
     }
 
     [HumansFact]
+    public async Task UpdateAsync_StoredKeyNoLongerDeclared_IsDropped()
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Shift planner");
+        role.PermissionKeys = ["Shifts.Approve", "Shifts.Manage"];
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Rota planner", keys: ["Shifts.Approve", "Shifts.Manage"]));
+
+        result.Succeeded.Should().BeTrue();
+        role.PermissionKeys.Should().Equal("Shifts.Manage");
+    }
+
+    [HumansFact]
+    public async Task UpdateAsync_NewUndeclaredKey_Refused()
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Shift planner");
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input("Shift planner", keys: ["Shifts.Approve"]));
+
+        result.Succeeded.Should().BeFalse();
+        role.PermissionKeys.Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task UpdateAsync_InactiveOwner_Refused()
     {
         Arrange("system:Admin");
@@ -206,22 +234,28 @@ public sealed class RoleServiceTests
             _repository.Roles.Should().BeEmpty();
     }
 
+    public static TheoryData<string, int, SlotPriority[], SlotPriority[], bool> PostedPriorities
+    {
+        get
+        {
+            var rows = new TheoryData<string, int, SlotPriority[], SlotPriority[], bool>();
+            foreach (var update in new[] { false, true })
+            {
+                rows.Add("empty", 100, [], [.. Enumerable.Repeat(SlotPriority.None, 100)], update);
+                rows.Add("partial", 3, [SlotPriority.Important],
+                    [SlotPriority.Important, SlotPriority.None, SlotPriority.None], update);
+                rows.Add("surplus", 1, [SlotPriority.Critical, SlotPriority.Important], [SlotPriority.Critical], update);
+            }
+            return rows;
+        }
+    }
+
     [HumansTheory]
-    [InlineData("empty", false)]
-    [InlineData("empty", true)]
-    [InlineData("partial", false)]
-    [InlineData("partial", true)]
-    [InlineData("surplus", false)]
-    [InlineData("surplus", true)]
-    public async Task SaveAsync_PostedPriorities_NormalizesAfterValidation(string selection, bool update)
+    [MemberData(nameof(PostedPriorities))]
+    public async Task SaveAsync_PostedPriorities_NormalizesAfterValidation(
+        string selection, int slots, SlotPriority[] priorities, SlotPriority[] expected, bool update)
     {
         Arrange("system:RolesAdmin");
-        var (slots, priorities, expected) = selection switch
-        {
-            "empty" => (100, Array.Empty<SlotPriority>(), Enumerable.Repeat(SlotPriority.None, 100).ToArray()),
-            "partial" => (3, new[] { SlotPriority.Important }, new[] { SlotPriority.Important, SlotPriority.None, SlotPriority.None }),
-            _ => (1, new[] { SlotPriority.Critical, SlotPriority.Important }, new[] { SlotPriority.Critical }),
-        };
         var input = Input("Planner") with { SlotCount = slots, Priorities = priorities };
         var existing = Role(Cantina, "Existing");
         if (update) _repository.Seed(existing);
@@ -230,7 +264,7 @@ public sealed class RoleServiceTests
             ? await _service.UpdateAsync(existing.Id, input)
             : await _service.CreateAsync(Owner(Cantina), input);
 
-        result.Succeeded.Should().BeTrue();
+        result.Succeeded.Should().BeTrue(because: selection);
         result.Role!.Priorities.Should().Equal(expected);
         _repository.Roles.Single().Priorities.Should().Equal(expected);
     }
@@ -256,21 +290,25 @@ public sealed class RoleServiceTests
             _repository.Roles.Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData("link")]
-    [InlineData("description")]
-    [InlineData("priorities")]
-    [InlineData("unicode-name")]
-    public async Task CreateAsync_AcceptsValuesAtStoredLimits(string field)
+    [HumansFact]
+    public Task CreateAsync_LongLink_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("Planner") with { CustomSlug = new string('a', 100) });
+
+    [HumansFact]
+    public Task CreateAsync_LongDescription_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("Planner") with { Description = string.Concat(Enumerable.Repeat("😀", 2000)) });
+
+    [HumansFact]
+    public Task CreateAsync_MaxPriorities_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("Planner") with { SlotCount = 50, Priorities = [.. Enumerable.Repeat(SlotPriority.Important, 50)] });
+
+    [HumansFact]
+    public Task CreateAsync_UnicodeName_Succeeds() =>
+        AssertCreatedAtLimitAsync(Input("a" + string.Concat(Enumerable.Repeat("😀", 99))));
+
+    private async Task AssertCreatedAtLimitAsync(RoleInput input)
     {
         Arrange("system:RolesAdmin");
-        var input = field switch
-        {
-            "link" => Input("Planner") with { CustomSlug = new string('a', 100) },
-            "description" => Input("Planner") with { Description = string.Concat(Enumerable.Repeat("😀", 2000)) },
-            "priorities" => Input("Planner") with { SlotCount = 50, Priorities = [.. Enumerable.Repeat(SlotPriority.Important, 50)] },
-            _ => Input("a" + string.Concat(Enumerable.Repeat("😀", 99))),
-        };
 
         var result = await _service.CreateAsync(Owner(Cantina), input);
 
@@ -288,10 +326,25 @@ public sealed class RoleServiceTests
         result.Role.PermissionKeys.Should().Equal("Shifts.Manage");
     }
 
+    [HumansTheory]
+    [InlineData("Café lead", "caf-lead")]
+    [InlineData("Café chief", "cafe-chief")]
+    public async Task UpdateAsync_AccentedName_KeepsLinkUntilRenamed(string name, string expected)
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Café lead");
+        role.Slug = "caf-lead";
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input(name));
+
+        result.Role!.Slug.Should().Be(expected);
+    }
+
     public static TheoryData<string, string[]> RefusedInputs => new()
     {
         { "shift planner", [] },
-        { "Lead", ["Budget.Edit"] },
+        { "Lead", ["Budget.Manage"] },
         { "Lead", ["Nope.Manage"] },
     };
 
@@ -378,7 +431,7 @@ public sealed class RoleServiceTests
             result.Succeeded.Should().BeTrue();
             _owner.Asked.Should().Equal((Cantina, survivorId));
             await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, RoleService.AuditSubjectType, role.Id,
-                Arg.Any<string>(), _actor, survivorId, AuditSubjectTypes.User);
+                Arg.Any<string>(), survivorId, AuditSubjectTypes.User);
         }
         role.Assignments.Should().NotBeEmpty().And.OnlyContain(a => a.UserId == survivorId);
     }
@@ -408,7 +461,7 @@ public sealed class RoleServiceTests
         _repository.Seed(cantinaRole);
         _repository.Seed(artRole);
 
-        await _service.RemoveAsync(Owner(Cantina), person, person);
+        await _service.RemoveAsync(Owner(Cantina), person);
 
         cantinaRole.Assignments.Should().BeEmpty();
         artRole.Assignments.Should().ContainSingle();
@@ -455,125 +508,6 @@ public sealed class RoleServiceTests
     }
 
     [HumansFact]
-    public async Task ImportAsync_NewRole_KeepsIdSlotsAssignedAt()
-    {
-        var id = Guid.NewGuid();
-        var holder = Guid.NewGuid();
-        var assignedAt = Instant.FromUtc(2025, 3, 1, 0, 0);
-
-        var refusal = await _service.ImportAsync(Owner(Cantina),
-            Import(id, "Bar lead", slots: 3, priorities: [SlotPriority.Critical], holders: [new(holder, 2, assignedAt)]), _actor);
-
-        refusal.Should().BeNull();
-        var role = _repository.Roles.Single(r => r.Id == id);
-        role.Priorities.Should().Equal(SlotPriority.Critical, SlotPriority.None, SlotPriority.None);
-        role.PermissionKeys.Should().BeEmpty();
-        role.Assignments.Should().ContainSingle(a => a.UserId == holder && a.Slot == 2 && a.AssignedAt == assignedAt);
-        _repository.Saves.Should().Be(1);
-        await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, Arg.Any<string>(), id, Arg.Any<string>(),
-            _actor, holder, Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_IdAlreadyHere_DoesNothing()
-    {
-        var existing = Role(Cantina, "Renamed later");
-        _repository.Seed(existing);
-
-        var refusal = await _service.ImportAsync(Owner(Cantina),
-            Import(existing.Id, "Bar lead", holders: [new(Guid.NewGuid(), 0, Instant.MinValue)]), _actor);
-
-        refusal.Should().BeNull();
-        existing.Assignments.Should().BeEmpty();
-        _repository.Saves.Should().Be(0);
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_SameNameRole_SeatsMissingHoldersInFreeSlots()
-    {
-        var kept = Guid.NewGuid();
-        var added = Guid.NewGuid();
-        var handMade = Role(Cantina, "Bar Lead", slots: 2);
-        handMade.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = handMade.Id, UserId = kept, Slot = 0 });
-        _repository.Seed(handMade);
-
-        var refusal = await _service.ImportAsync(Owner(Cantina),
-            Import(Guid.NewGuid(), "bar lead", slots: 2, holders: [new(kept, 1, Instant.MinValue), new(added, 0, Instant.MinValue)]),
-            _actor);
-
-        refusal.Should().BeNull();
-        _repository.Roles.Should().ContainSingle();
-        handMade.Assignments.Select(a => (a.UserId, a.Slot)).Should().BeEquivalentTo([(kept, 0), (added, 1)]);
-    }
-
-    [HumansTheory]
-    [InlineData("slots")]
-    [InlineData("coordinator")]
-    [InlineData("public")]
-    public async Task ImportAsync_SameNameRoleThatDoesNotFit_Refuses(string mismatch)
-    {
-        var handMade = Role(Cantina, "Bar lead");
-        _repository.Seed(handMade);
-        var import = Import(Guid.NewGuid(), "Bar lead", holders: string.Equals(mismatch, "slots", StringComparison.Ordinal)
-            ? [new(Guid.NewGuid(), 0, Instant.MinValue), new(Guid.NewGuid(), 1, Instant.MinValue)]
-            : []) with
-        {
-            IsCoordinator = string.Equals(mismatch, "coordinator", StringComparison.Ordinal),
-            IsPublic = !string.Equals(mismatch, "public", StringComparison.Ordinal),
-            SlotCount = 2,
-        };
-
-        var refusal = await _service.ImportAsync(Owner(Cantina), import, _actor);
-
-        var expectedFragment = mismatch switch
-        {
-            "slots" => "free slot",
-            "coordinator" => "coordinator",
-            _ => "public visibility",
-        };
-        refusal.Should().Contain(expectedFragment);
-        handMade.Assignments.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_MissingOwner_RefusesWithReason()
-    {
-        var refusal = await _service.ImportAsync(Owner(Guid.NewGuid()), Import(Guid.NewGuid(), "Bar lead"), _actor);
-
-        refusal.Should().Contain("does not exist");
-        _repository.Roles.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_InactiveOwner_Refuses()
-    {
-        var refusal = await _service.ImportAsync(Owner(Old), Import(Guid.NewGuid(), "Bar lead"), _actor);
-
-        refusal.Should().Contain("inactive");
-        _repository.Roles.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_SystemOwner_RefusesWithReason()
-    {
-        var refusal = await _service.ImportAsync(Owner(SystemOwner), Import(Guid.NewGuid(), "Bar lead"), _actor);
-
-        refusal.Should().Contain("system owner");
-        _repository.Roles.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_NoActor_AuditsAsSystemRun()
-    {
-        var id = Guid.NewGuid();
-
-        await _service.ImportAsync(Owner(Cantina), Import(id, "Bar lead"), actorUserId: null);
-
-        await _audit.Received(1).LogAsync(RolesAuditActions.RoleCreated, Arg.Any<string>(), id, Arg.Any<string>(),
-            RoleService.ImportJobName, Cantina, Team);
-    }
-
-    [HumansFact]
     public async Task SeedCoordinatorsAsync_NoCoordinatorRole_CreatesOneHoldingEveryone()
     {
         var first = Guid.NewGuid();
@@ -603,9 +537,9 @@ public sealed class RoleServiceTests
         result.Warning.Should().BeNull();
         role.GoogleGroupPrefix.Should().Be("cantina-leads");
         result.Role!.GoogleGroupEmail.Should().Be("cantina-leads@nobodies.team");
-        await _groupSync.Received(1).RequestSyncAsync("cantina-leads@nobodies.team", Arg.Any<CancellationToken>(), Arg.Any<Humans.Base.Enums.GoogleSyncSource>());
+        await _groupSync.Received(1).RequestSyncAsync("cantina-leads@nobodies.team", Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>());
         await _audit.Received(1).LogAsync(RolesAuditActions.RoleUpdated, Arg.Any<string>(), role.Id,
-            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), _actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -664,7 +598,7 @@ public sealed class RoleServiceTests
 
         result.Refusal.Should().Be("Roles_Refusal_NotAllowed");
         role.GoogleGroupPrefix.Should().BeNull();
-        await _groupSync.DidNotReceiveWithAnyArgs().IsClaimedAsync(default!, default);
+        await _groupSync.DidNotReceiveWithAnyArgs().IsClaimedAsync(default!);
     }
 
     [HumansFact]
@@ -727,10 +661,6 @@ public sealed class RoleServiceTests
         claims["leads@nobodies.team"].Should().BeEquivalentTo([first.Holders[0].UserId, second.Holders[0].UserId]);
     }
 
-    private static RoleImport Import(Guid id, string name, int slots = 1, IReadOnlyList<SlotPriority>? priorities = null,
-        IReadOnlyList<RoleImportHolder>? holders = null) =>
-        new(id, name, null, slots, priorities ?? [], 0, RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false,
-            holders ?? []);
     private void Arrange(string actor)
     {
         var parts = actor.Split(':');
@@ -793,8 +723,6 @@ public sealed class RoleServiceTests
         public string? Refusal { get; set; }
 
         public string Kind => Team;
-
-        public long Version => 0;
 
         public Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
         {

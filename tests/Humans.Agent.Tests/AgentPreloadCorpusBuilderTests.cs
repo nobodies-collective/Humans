@@ -35,7 +35,7 @@ public class AgentPreloadCorpusBuilderTests
         var source = new StubSource { SectionText = "# Topic\n\n<!-- note -->\n## Concepts\n[Vocabulary](glossary.md)" };
         var text = await MakeBuilder(source: source).BuildAsync();
 
-        var rows = text.Split('\n').Where(line => line.StartsWith("- **", StringComparison.Ordinal));
+        var rows = text.Split('\n').Where(line => line.StartsWith("- **", StringComparison.Ordinal)).ToList();
         rows.Should().NotBeEmpty();
         foreach (var row in rows)
             row.TrimEnd('\r').Should().MatchRegex(@"^-\s\*\*[^*]+\*\* — \p{L}[^#<>\[\]\r\n]+\.$");

@@ -4,39 +4,20 @@
     ViewData["Title"] = p.Name;
     var byHand = p.IssuedBy == GrantIssuer.Managers;
 
+    @* Shrunk to the name, so a click beside it opens the grant like the rest of the row. *@
     Func<GrantInfo, IHtmlContent> whoCell =
-        @<text><vc:human user-id="@item.UserId" layout="AvatarName" size="28" /></text>;
+        @<div class="d-inline-flex"><vc:human user-id="@item.UserId" layout="AvatarName" size="28" /></div>;
     Func<GrantInfo, IHtmlContent> issuedCell =
-        @<text><vc:human user-id="@item.IssuedByUserId" /> @item.IssuedAt.ToDateTime()@(item.SourceRef is null ? "" : $" ({item.SourceRef})")</text>;
-    Func<GrantInfo, IHtmlContent> revokedCell = @<text>
-        @if (item.RevokedAt is { } revokedAt)
-        {
-            <vc:human user-id="@(item.RevokedByUserId ?? Guid.Empty)" /> @revokedAt.ToDateTime()
-            @if (!string.IsNullOrEmpty(item.RevokeReason)) { <div>@item.RevokeReason</div> }
-        }
-    </text>;
-    Func<GrantInfo, IHtmlContent> actionsCell = @<text>
-        @if (item.RevokedAt is null && Model.CanManage)
-        {
-            <form method="post" asp-action="Resend" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Resend notice</button>
-            </form>
-            <form method="post" asp-action="Revoke" asp-route-programId="@p.Id" asp-route-grantId="@item.Id" class="d-inline-flex gap-1 align-items-center ms-1"
-                  data-confirm="Revoke this grant? The person is told.">
-                <input type="text" name="reason" class="form-control form-control-sm" style="width: 180px;" placeholder="Reason (optional, they see it)" maxlength="500" />
-                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
-            </form>
-        }
-    </text>;
+        @<a href="#grant-@item.Id">@item.IssuedAt.ToDate()<span class="visually-hidden">: <vc:human user-id="@item.UserId" link="InsideControl" /></span></a>;
     var grantsTable = TableModel.For(Model.Grants.ToList())
         .Template("Who", whoCell)
         .Column("State", g => g.State(Model.Today), o => o.EnumBadge())
         .Column("Expires", g => g.ExpiresOn, o => o.Date())
-        .Template("Issued", issuedCell, o => o.Css("small text-muted"), sortBy: g => g.IssuedAt)
-        .Column("Notified", g => g.NotifiedAt, o => o.DateTime().Css("small text-muted"))
-        .Template("Revoked", revokedCell, o => o.Css("small text-muted"), sortBy: g => g.RevokedAt)
-        .Template("", actionsCell, o => o.NoSort().Css("text-end text-nowrap"))
+        .Template("Issued", issuedCell, sortBy: g => g.IssuedAt)
+        .Column("Notified", g => g.NotifiedAt, o => o.Date())
+        .RowHref(g => $"#grant-{g.Id}")
         .Css("align-middle")
+        .Empty(byHand ? "No grants yet. A manager issues them from this page." : "No grants yet. Another section issues them.")
         .Build();
 }
 
@@ -89,11 +70,11 @@
 
 @if (p.Status == GrantProgramStatus.Closed)
 {
-    <div class="alert alert-secondary">Closed: nothing more can be issued. Existing grants stay as they are.</div>
+    <div class="alert alert-secondary" role="status">Closed: nothing more can be issued. Existing grants stay as they are.</div>
 }
 else if (!byHand)
 {
-    <div class="alert alert-info">Filled by another section (@p.SourceKey). Managers can revoke or resend, not issue.</div>
+    <div class="alert alert-info" role="status">Filled by another section (@p.SourceKey). Managers can revoke or resend, not issue.</div>
 }
 else if (Model.CanManage)
 {
@@ -119,13 +100,11 @@ else if (Model.CanManage)
 }
 
 <h2 class="h4 mt-4">Grants</h2>
-@if (p.Grants.Count == 0)
+<partial name="_Table" model="grantsTable" />
+
+@foreach (var grant in p.Grants)
 {
-    <empty-state>No grants yet.</empty-state>
-}
-else
-{
-    <partial name="_Table" model="grantsTable" />
+    <partial name="_Grant" model="(Model, grant)" />
 }
 
 @section Scripts {

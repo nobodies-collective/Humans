@@ -7,7 +7,9 @@
     Func<TicketingSettings, IHtmlContent> modeCell = @<text>
         @if (item.CancelledAt is not null)
         {
-            <a class="badge bg-danger text-decoration-none" asp-controller="TicketsSupportAdmin" asp-action="Cancel" asp-route-id="@item.Id">Cancelled</a>
+            <a class="text-decoration-none" asp-controller="TicketsSupportAdmin" asp-action="Cancel" asp-route-id="@item.Id">
+                <status-badge value="@SaleCancellationState.Cancelled" text="Cancelled" />
+            </a>
         }
         else
         {
@@ -27,6 +29,7 @@
                     data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More for this event"></button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" asp-controller="TicketsSupportAdmin" asp-action="Report" asp-route-id="@item.Id">Sales report</a></li>
+                <li><a class="dropdown-item" asp-controller="TicketsSalesAdmin" asp-action="Forecast" asp-route-id="@item.Id">Attendance forecast</a></li>
                 <li><a class="dropdown-item" asp-controller="TicketsSupportAdmin" asp-action="Refunds" asp-route-id="@item.Id">Refunds</a></li>
                 <li><a class="dropdown-item" asp-controller="TicketsSupportAdmin" asp-action="Resale" asp-route-id="@item.Id">Resale queue</a></li>
                 <li><a class="dropdown-item" asp-controller="TicketsSupportAdmin" asp-action="Companions" asp-route-id="@item.Id">Companion requests</a></li>
@@ -54,14 +57,8 @@
         .Build();
 
     Func<PlatformInfo, IHtmlContent> configuredCell = @<text>
-        @if (item.IsConfigured)
-        {
-            <span class="badge bg-success">Configured</span>
-        }
-        else
-        {
-            <span class="badge bg-secondary">Not configured</span>
-        }
+        <status-badge value="@(item.IsConfigured ? PlatformConnectionState.Configured : PlatformConnectionState.NotConfigured)"
+                      text="@(item.IsConfigured ? "Configured" : "Not configured")" />
     </text>;
     Func<PlatformInfo, IHtmlContent> platformLinksCell = @<text>
         <div class="btn-group btn-group-sm">

@@ -9,12 +9,12 @@
 }
 
 <div class="row">
-    <div class="col-12" style="max-width: 720px; margin: 0 auto;">
+    <div class="col-12 mw-720 mx-auto">
         <page-header title="@(Localizer["Cantina_Dietary_PageTitle"].Value)" subtitle="@(Localizer["Cantina_Dietary_OptionalHint"].Value)" />
 
         @if (Model.DeclinedToAnswer)
         {
-            <div class="alert alert-info">@Localizer["Cantina_Dietary_DeclinedNotice"]</div>
+            <div role="status" class="alert alert-info">@Localizer["Cantina_Dietary_DeclinedNotice"]</div>
         }
 
         <form asp-action="Dietary" method="post" novalidate>
@@ -24,7 +24,7 @@
 
             @if (ViewData.ModelState.ErrorCount > 0)
             {
-                <div class="alert alert-danger mb-3" id="validationSummary">
+                <div role="alert" class="alert alert-danger mb-3" id="validationSummary">
                     <div asp-validation-summary="All"></div>
                 </div>
             }
@@ -32,7 +32,6 @@
             <fieldset class="mb-4">
                 <legend class="h6">
                     @Localizer["Cantina_Dietary_DietaryPreference_Label"]
-                    <span class="text-danger" aria-hidden="true">*</span>
                     <span class="visually-hidden">@SharedLocalizer["Common_Required"]</span>
                 </legend>
                 @foreach (var pref in DietaryOptions.DietaryPreferences)
@@ -46,15 +45,20 @@
                                id="dp-@pref"
                                checked="@(isSelected ? "checked" : null)" />
                         <label class="form-check-label" for="dp-@pref">
-                            @Localizer[$"Cantina_Dietary_DietaryPreference_{pref}"]
+                            @(pref == DietaryOptions.OtherOption ? SharedLocalizer["Common_Other"] : Localizer[$"Cantina_Dietary_DietaryPreference_{pref}"])
                         </label>
                     </div>
                 }
                 <span asp-validation-for="DietaryPreference" class="text-danger"></span>
+                <div class="mt-2" id="preference-other-wrapper" hidden="@(!Model.PreferenceIsOther)">
+                    <label asp-for="DietaryPreferenceOtherText" class="form-label">@Localizer["Cantina_Dietary_PreferenceOther_Label"]</label>
+                    <input asp-for="DietaryPreferenceOtherText" class="form-control" maxlength="500" />
+                    <span asp-validation-for="DietaryPreferenceOtherText" class="text-danger"></span>
+                </div>
             </fieldset>
 
             <fieldset class="mb-4">
-                <legend class="h6">@Localizer["Cantina_Dietary_Allergies_Label"]</legend>
+                <legend class="h6">@Localizer["Cantina_Dietary_Allergies_Label"] (@SharedLocalizer["Common_Optional"])</legend>
                 <div class="d-flex flex-wrap gap-3">
                     @foreach (var opt in DietaryOptions.AllergyOptions.Where(o => o != DietaryOptions.OtherOption))
                     {
@@ -79,7 +83,7 @@
                            checked="@(Model.Allergies.Contains(DietaryOptions.OtherOption) ? "checked" : null)" />
                     <label class="form-check-label" for="al-@DietaryOptions.OtherOption">@SharedLocalizer["Common_Other"]</label>
                 </div>
-                <div class="mt-3" id="allergy-other-wrapper" style="display: @(Model.Allergies.Contains(DietaryOptions.OtherOption) ? "block" : "none");">
+                <div class="mt-3" id="allergy-other-wrapper" hidden="@(!Model.Allergies.Contains(DietaryOptions.OtherOption))">
                     <label asp-for="AllergyOtherText" class="form-label">@Localizer["Cantina_Dietary_AllergyOther_Label"]</label>
                     <input asp-for="AllergyOtherText" class="form-control" maxlength="500" />
                     <span asp-validation-for="AllergyOtherText" class="text-danger"></span>
@@ -87,7 +91,7 @@
             </fieldset>
 
             <fieldset class="mb-4">
-                <legend class="h6">@Localizer["Cantina_Dietary_Intolerances_Label"]</legend>
+                <legend class="h6">@Localizer["Cantina_Dietary_Intolerances_Label"] (@SharedLocalizer["Common_Optional"])</legend>
                 <div class="d-flex flex-wrap gap-3">
                     @foreach (var opt in DietaryOptions.IntoleranceOptions.Where(o => o != DietaryOptions.OtherOption))
                     {
@@ -112,7 +116,7 @@
                            checked="@(Model.Intolerances.Contains(DietaryOptions.OtherOption) ? "checked" : null)" />
                     <label class="form-check-label" for="in-@DietaryOptions.OtherOption">@SharedLocalizer["Common_Other"]</label>
                 </div>
-                <div class="mt-3" id="intolerance-other-wrapper" style="display: @(Model.Intolerances.Contains(DietaryOptions.OtherOption) ? "block" : "none");">
+                <div class="mt-3" id="intolerance-other-wrapper" hidden="@(!Model.Intolerances.Contains(DietaryOptions.OtherOption))">
                     <label asp-for="IntoleranceOtherText" class="form-label">@Localizer["Cantina_Dietary_IntoleranceOther_Label"]</label>
                     <input asp-for="IntoleranceOtherText" class="form-control" maxlength="500" />
                     <span asp-validation-for="IntoleranceOtherText" class="text-danger"></span>
@@ -135,17 +139,18 @@
     <script nonce="@Context.Items["CspNonce"]">
         // The server enforces the same rule, so users without JS get a normal validation error.
         (function () {
-            function wireOther(prefix, otherValue) {
-                var checkbox = document.getElementById(prefix + '-' + otherValue);
-                var wrapper = document.getElementById(prefix === 'al' ? 'allergy-other-wrapper' : 'intolerance-other-wrapper');
-                if (!checkbox || !wrapper) return;
-                checkbox.addEventListener('change', function () {
-                    wrapper.style.display = checkbox.checked ? 'block' : 'none';
+            function wireOther(prefix, wrapperId) {
+                var other = document.getElementById(prefix + '-@DietaryOptions.OtherOption');
+                var wrapper = document.getElementById(wrapperId);
+                if (!other || !wrapper) return;
+                // On the fieldset: a radio that loses its selection fires no change event of its own.
+                other.closest('fieldset').addEventListener('change', function () {
+                    wrapper.hidden = !other.checked;
                 });
             }
-            var otherValue = '@DietaryOptions.OtherOption';
-            wireOther('al', otherValue);
-            wireOther('in', otherValue);
+            wireOther('dp', 'preference-other-wrapper');
+            wireOther('al', 'allergy-other-wrapper');
+            wireOther('in', 'intolerance-other-wrapper');
         })();
     </script>
 }

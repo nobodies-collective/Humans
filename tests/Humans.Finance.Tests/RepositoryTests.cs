@@ -10,8 +10,7 @@ namespace Humans.Finance.Tests;
 
 /// <summary>
 /// The repository owns every Finance table. What is pinned here is the part
-/// that is not a one-line query: what a document snapshot replaces, what updates preserve,
-/// and which binding facts cannot be erased by missing metadata.
+/// that is not a one-line query: what a document snapshot replaces and what updates preserve.
 /// </summary>
 public class RepositoryTests
 {
@@ -32,78 +31,13 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task UpsertCreditorContact_NullAccountNumber_KeepsResolvedOne()
-    {
-        // A push that has not resolved the 400000xx yet still writes the contact id. It must not
-        // clear a number an earlier push or an admin already recorded.
-        var (repo, factory) = Make();
-        var userId = Guid.NewGuid();
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-1", 40000004, CreditorContactSource.Manual), Created);
-
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-2", null), Now);
-
-        await using var ctx = await factory.CreateDbContextAsync();
-        var stored = await ctx.HoldedCreditorContacts.SingleAsync();
-        stored.HoldedContactId.Should().Be("contact-2");
-        stored.SupplierAccountNum.Should().Be(40000004);
-        stored.UpdatedAt.Should().Be(Now);
-    }
-
-    [HumansFact]
-    public async Task UpsertCreditorContact_InsertOrUpdate_ReturnsTrue()
-    {
-        // The false branch (Postgres 23505 on IX_holded_creditor_contacts_UserId) cannot be raised here:
-        // EF InMemory enforces no unique indexes. It is covered in the service tests via the substitute.
-        var (repo, _) = Make();
-        var userId = Guid.NewGuid();
-
-        (await repo.UpsertCreditorContactAsync(Binding(userId, "contact-1", 40000004), Created))
-            .Should().BeTrue();
-        (await repo.UpsertCreditorContactAsync(Binding(userId, "contact-2", 40000004), Now))
-            .Should().BeTrue();
-    }
-
-    [HumansFact]
-    public async Task TryInsertCreditorContact_FreshMember_StoresRow()
-    {
-        // The false branch (Postgres 23505 on IX_holded_creditor_contacts_UserId) cannot be raised here:
-        // EF InMemory enforces no unique indexes. It is covered in the service tests via the substitute.
-        var (repo, factory) = Make();
-        var userId = Guid.NewGuid();
-
-        (await repo.TryInsertCreditorContactAsync(Binding(userId, "contact-1", 40000004)))
-            .Should().BeTrue();
-
-        await using var ctx = await factory.CreateDbContextAsync();
-        (await ctx.HoldedCreditorContacts.SingleAsync()).HoldedContactId.Should().Be("contact-1");
-    }
-
-    [HumansFact]
-    public async Task UpsertCreditorContact_SameMember_KeepsOneBinding()
-    {
-        var (repo, factory) = Make();
-        var userId = Guid.NewGuid();
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-1", 40000004), Created);
-        await repo.UpsertCreditorContactAsync(
-            Binding(userId, "contact-2", 40000009), Now);
-
-        await using var ctx = await factory.CreateDbContextAsync();
-        var stored = await ctx.HoldedCreditorContacts.SingleAsync();
-        stored.SupplierAccountNum.Should().Be(40000009);
-        stored.CreatedAt.Should().Be(Created); // mutated in place, not replaced
-    }
-
-    [HumansFact]
     public async Task DeleteCreditorContact_RemovesOnlyThatMembersRow()
     {
         var (repo, factory) = Make();
         var ana = Guid.NewGuid();
         var bo = Guid.NewGuid();
-        await repo.UpsertCreditorContactAsync(Binding(ana, "c-a", 40000004), Now);
-        await repo.UpsertCreditorContactAsync(Binding(bo, "c-b", 40000005), Now);
+        await repo.AddCreditorContactAsync(Binding(ana, "c-a"));
+        await repo.AddCreditorContactAsync(Binding(bo, "c-b"));
 
         (await repo.DeleteCreditorContactAsync(ana))!.HoldedContactId.Should().Be("c-a");
         (await repo.DeleteCreditorContactAsync(ana)).Should().BeNull();
@@ -319,14 +253,67 @@ public class RepositoryTests
         row.IsActive.Should().BeFalse();
     }
 
+    [HumansFact]
+    public async Task UpsertDailyAccountDifference_SameDay_OverwritesRow()
+    {
+        var (repo, _) = Make();
+        var day = new LocalDate(2026, 12, 20);
+        await repo.UpsertDailyAccountDifferenceAsync(
+            new DailyAccountDifference { Date = day, Difference = 120.50m, RecordedAt = Created });
+
+        await repo.UpsertDailyAccountDifferenceAsync(
+            new DailyAccountDifference { Date = day, Difference = 80m, RecordedAt = Now });
+
+        var row = (await repo.GetDailyAccountDifferencesAsync(2026)).Should().ContainSingle().Subject;
+        row.Difference.Should().Be(80m);
+        row.RecordedAt.Should().Be(Now);
+    }
+
+    [HumansFact]
+    public async Task GetDailyAccountDifferences_Year_ExcludesOtherYears()
+    {
+        var (repo, _) = Make();
+        foreach (var day in new[] { new LocalDate(2027, 1, 1), new LocalDate(2026, 12, 31), new LocalDate(2026, 1, 1), new LocalDate(2025, 12, 31) })
+            await repo.UpsertDailyAccountDifferenceAsync(
+                new DailyAccountDifference { Date = day, Difference = 1m, RecordedAt = Now });
+
+        (await repo.GetDailyAccountDifferencesAsync(2026)).Select(d => d.Date)
+            .Should().BeEquivalentTo([new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31)]);
+    }
+
+    [HumansFact]
+    public async Task MarkManualTodoItemDone_NotOpen_ReturnsFalse()
+    {
+        var (repo, _) = Make();
+        var id = Guid.NewGuid();
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = id, Text = "Book the bank fees", CreatedAt = Created });
+
+        (await repo.MarkManualTodoItemDoneAsync(id, Now)).Should().BeTrue();
+        (await repo.MarkManualTodoItemDoneAsync(id, Now)).Should().BeFalse();
+        (await repo.MarkManualTodoItemDoneAsync(Guid.NewGuid(), Now)).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task GetOpenManualTodoItems_DoneItem_LeavesList()
+    {
+        var (repo, _) = Make();
+        var (older, done, newer) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = newer, Text = "c", CreatedAt = Now });
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = done, Text = "b", CreatedAt = Created });
+        await repo.AddManualTodoItemAsync(new ManualTodoItem { Id = older, Text = "a", Amount = 12.5m, CreatedAt = Created.Minus(Duration.FromDays(1)) });
+
+        await repo.MarkManualTodoItemDoneAsync(done, Now);
+
+        (await repo.GetOpenManualTodoItemsAsync()).Select(i => i.Id).Should().BeEquivalentTo([older, newer]);
+    }
+
     private static HoldedCreditorContact Binding(
-        Guid userId, string contactId, int? accountNum,
+        Guid userId, string contactId,
         CreditorContactSource source = CreditorContactSource.Auto) => new()
         {
             Id = Guid.NewGuid(),
             UserId = userId,
             HoldedContactId = contactId,
-            SupplierAccountNum = accountNum,
             Source = source,
             CreatedAt = Created,
             UpdatedAt = Created,

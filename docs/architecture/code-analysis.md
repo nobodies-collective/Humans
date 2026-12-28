@@ -18,9 +18,26 @@ Runs during `dotnet build`:
 - `MA0051` - Method is too long
 - `MA0004` - Use `ConfigureAwait(false)`: off repo-wide via `.editorconfig` (ASP.NET Core has no synchronization context to escape)
 - `VSTHRD200` - Use "Async" suffix for async methods: off only under `src/**/Controllers/` (action names are routes), via `.editorconfig`
+- `xUnit1051` - Calls to methods which accept `CancellationToken` should pass `TestContext.Current.CancellationToken`: off under `tests/**.cs` via `.editorconfig` (web requests carry no cancel signal, so tests pass no token)
+- `xUnit1069` - Test methods with a `Timeout` should reference `TestContext.Current.CancellationToken`: off under `tests/**.cs` via `.editorconfig`, with `xUnit1051`
 - `HUM_USER_DISPLAYNAME` - Legacy `User.DisplayName` seeded in test fixtures (account creation/merge/deletion, cached `UserInfo` fallback) — not render-path violations (test projects only, via `tests/Directory.Build.props`)
 
 <!-- /freshness:auto -->
+
+## Enforced C# syntax style
+
+`.editorconfig` raises these to `warning`, so the build fails on them. One style, so every session writes and reads the same code:
+
+| Rule | Style |
+|---|---|
+| `MA0007` | A multiline list ends with a comma |
+| `IDE0300`–`IDE0305` | Collections are collection expressions: `[a, b]`, `[]`, `[.. items]` |
+| `IDE0090` | `new()` where the declaration already names the type |
+| `IDE0078` | Several comparisons of one value are one pattern: `x is A or B` |
+| `IDE0057` | A slice is a range (`text[1..]`), not `Substring` |
+| `IDE0290` | A constructor that only stores its parameters is a primary constructor |
+
+Each has a fixer: `dotnet format style Humans.slnx --diagnostics <id> --severity warn` (`dotnet format analyzers` for `MA0007`). Migrations are `generated_code` and exempt.
 
 ## Test attribute policy: HumansFact / HumansTheory
 
@@ -36,11 +53,11 @@ Why:
   `[HumansFact(Timeout = N)]` or `[HumansTheory(Timeout = N)]` where `N > 0` — the setter rejects
   `Timeout = 0` (infinite) and negative values with `ArgumentException` at
   attribute construction, so a hung test cannot be created by accident.
-- Process-level `--blame-hang-timeout 2m` in `.github/workflows/build.yml`
+- Process-level `--blame-hang-timeout 2m` in `.github/workflows/_unit-tests.yml`
   catches non-cooperative hangs that ignore the cancellation token.
 
-`RS0030` suppressions in test code are forbidden — a CI step in
-`build.yml` (`Forbid RS0030 suppressions in test code`) greps `tests/`
+`RS0030` suppressions in test code are forbidden — the Code Checks job
+(`Forbid RS0030 suppressions in test code`) greps `tests/`
 (excluding `tests/Humans.Testing/`) and fails the build if any are found.
 The HumansFact/HumansTheory declarations themselves use a file-scoped
 `#pragma warning disable RS0030` because they declare the project-approved
@@ -48,6 +65,12 @@ replacement; that is the only legitimate site.
 
 To run a test that legitimately needs longer than 30s, set
 `[HumansFact(Timeout = N)]` or `[HumansTheory(Timeout = N)]` with a higher `N`.
+
+## Test style
+
+- **EF-InMemory is fine.** Never propose moving repository tests to a real Postgres fixture, and never report it as a gap.
+- **A theory parameter that picks a case is an enum**, never a magic number or string decoded inside the test.
+- **A test that switches on its case to run different checks** is several tests. With a handful of cases, write one per case; with around fifty, keep one.
 
 ## Humans.Analyzers (Build-time Architecture Rules)
 
@@ -66,7 +89,7 @@ HUM0005 | IUserEmailService.ReconcileOAuthIdentityAsync called from outside Exte
 HUM0006 | IUserRepository.ApplyUserEmailReconcilePlanAsync called from outside approved user-email services | Error
 HUM0007 | Concurrency-token metadata forbidden in live source | Error
 HUM0008 | Controller constructor injects an application DbContext (any per-section context) | Error
-HUM0009 | Class uses an application DbContext but does not implement IRepository | Error
+HUM0009 | Class uses an application DbContext but does not implement IRepository. In a section, outside `Data/`, EF's own `DbContext` and a type parameter constrained to a context count too, alone or in an `IDbContextFactory<>` | Error
 HUM0010 | Reference to a symbol decorated with `[ExpiresOn(date)]` (escalates to Error on/after the date) | Warning
 HUM0011 | Declaration decorated with `[ExpiresOn(date)]` is past its date (escalates to Error after the graceDays window) | Warning
 HUM0014 | Controller injects a repository directly (must go through an application service) | Error
@@ -92,42 +115,48 @@ HUM0042 | Method name has more than six words (not counting `Async`) or contains
 HUM0043 | Test name is not `Method_Result` / `Method_Condition_Result`: a lowercase sentence, more than three parts, more than ten words, or "And" after the first part. Same `NameBaseline.txt` | Error
 HUM0044 | `NameBaseline.txt` lists a method that is gone or no longer breaks HUM0042 / HUM0043 — delete the line; the list only shrinks | Error
 HUM0045 | `string.Format` over a localized string (`LocalizedString` or its `.Value`). Pass the arguments to the indexer, `localizer[key, args]`, which already formats with the current culture. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
-HUM0046 | A hand-written type is declared in more than one file. `partial` is for generated code only; generated halves (`.g.cs`, `.Designer.cs`, `<auto-generated>`) don't count. Runs on tests too (category `Humans.Structure`). See `memory/architecture/one-service-class-no-helpers.md` | Error
+HUM0046 | A hand-written type is declared in more than one file. `partial` is for generated code only; generated halves (`.g.cs`, `.Designer.cs`, `<auto-generated>`) don't count. Runs on tests too (category `Humans.Structure`). See `docs/architecture/design-rules.md`, *Controllers, services and URLs* | Error
 HUM0047 | A view writes a `decimal`, `double`, `float` or date/time value (BCL or NodaTime, nullable too) straight into an HTML attribute, where it formats in the member's culture (`60,5` under es). Runs on Razor-generated code mapped to a `.cshtml` line. Format it explicitly: `CultureInfo.InvariantCulture` for values a browser or script reads, a date or currency helper for text people read. See `memory/code/machine-text-is-invariant.md` | Error
-HUM0048 | A field, property, parameter or return type is `DateTime`, `DateTimeOffset`, `DateOnly` or `TimeOnly` (also inside a generic or array). Use NodaTime. Allowed: locals, members implementing or overriding a library member outside Humans, and expression-bodied members converting to or from NodaTime. No baseline. See `memory/code/nodatime-for-dates.md` | Error
-HUM0049 | Edge code (controller, view component, view, MCP tool) passes a service the actor: a `Guid` named like `actorUserId`, `viewerId`, `adminUserId`, `…ByUserId`, or a `ClaimsPrincipal`. The service reads the caller from `ICurrentUserContext`. Debt is listed in the project's `CallerBaseline.txt` | Error
-HUM0050 | Edge code calls an internal contract: an interface or method marked `[InternalContract]`, or a fanout (`IFanout`) interface. Debt in `CallerBaseline.txt` | Error
-HUM0051 | An `IApplicationService` or `IOrchestrator` injects `IAuthorizationService`. Debt in `CallerBaseline.txt` | Error
+HUM0048 | A field, property, parameter or return type is `DateTime`, `DateTimeOffset`, `DateOnly` or `TimeOnly` (also inside a generic or array). Use NodaTime. Allowed: locals, members implementing or overriding a library member outside Humans, and expression-bodied members converting to or from NodaTime. No baseline. See `docs/architecture/conventions.md`, *Date/Time Formatting* | Error
+HUM0049 | Edge code (controller, view component, view, MCP tool) passes a service the actor: a `Guid` named like `actorUserId`, `viewerId`, `adminUserId`, `…ByUserId`, or a `ClaimsPrincipal`. The service reads the caller from `ICurrentUserContext`. | Error
+HUM0050 | Edge code calls an internal contract: an interface or method marked `[InternalContract]`, or a fanout (`IFanout`) interface | Error
+HUM0051 | An `IApplicationService` or `IOrchestrator` injects `IAuthorizationService` | Error
 HUM0052 | A type outside the off-request runner allow-list in `CallerContextAnalyzer` takes `ISystemCallerScope` | Error
-HUM0053 | `CallerBaseline.txt` lists debt that is gone: delete the line; the list only shrinks | Error
-HUM0054 | A type outside the allow-list in `CallerContextAnalyzer` takes `IPermissionLookup` (what another person holds). Check the caller with `IPermissionService` instead. Debt in `CallerBaseline.txt` | Error
-HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 6 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
+HUM0054 | A type outside the allow-list in `CallerContextAnalyzer` takes `IPermissionLookup` (what another person holds). Check the caller with `IPermissionService` instead | Error
+HUM0055 | A view uses a Bootstrap Icons class (`bi bi-*`). Only Font Awesome 7 is loaded, so the icon renders as nothing. Reads the `.cshtml` text, which the Razor SDK passes to the compilation as an additional file | Error
 HUM0056 | A view calls `Markdig.Markdown.ToHtml` or constructs `HtmlSanitizer` instead of rendering through `@Html.SanitizedMarkdown(...)`. Analyzes Razor-generated code mapped to a `.cshtml` line | Error
 HUM0057 | `<`, `>`, `<=` or `>=` on an enum inside a lambda converted to an expression tree. Enums are stored as their member names, so SQL compares strings, not order. Match an explicit list instead: `allowed.Contains(x.Status)` | Error
-HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted), `fs-*`, `fa-2x` and up, `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Info
-HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category | Info
-HUM0060 | Screen rule R53: a hand-written `<table>`. A matrix (its `<thead>` loops) is not a list of rows | Info
-HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`. A tab hub's `visually-hidden` one is fine | Info
-HUM0062 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Info
-HUM0063 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Info
-HUM0064 | Screen rule R45: an `alert alert-*` element with no `role` | Info
-HUM0065 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Info
-HUM0066 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Info
-HUM0067 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Info
-HUM0068 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Info
-HUM0069 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Info
-HUM0070 | Screen rule R86: an inline event handler attribute (`onclick=` and the like) | Info
-HUM0071 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Info
+HUM0058 | Screen rule R76: hand-picked styling in a view: `style=` (a `--custom-property`, or a `width`/`height` that is a Razor value, excepted; in markup built in a C# string, single-quote the attribute so the check can read it), `fs-*`, `fa-2x` and up (a message page's big icon is `<page-hero icon>`), `display-*` off a heading, a hard colour (`text-white`, `bg-dark`, `bg-white`, `bg-light`, `text-bg-*`, `*-subtle`), a hex colour declared in a view's `<style>` | Warning
+HUM0059 | Screen rule R59: a badge in a toned colour (`bg-success`, `text-bg-warning`, …) instead of `<status-badge>`. `bg-secondary` and `bg-light` are the plain badge, right for a count or category. A count that asks for action may be amber (`badge bg-warning text-dark`), or red (`badge bg-danger`) when it reports a failure or something urgent; either holds one Razor value whose name ends in `Count`, bare or as a localizer's argument (`@Model.PendingCount`, `@Localizer["X", Model.PendingCount]`), words around it allowed | Warning
+HUM0060 | Screen rule R53: a hand-written `<table>`. Not a list of rows: a matrix (its `<thead>` loops), a table nested in a table or holding one, a table with `rowspan`, and a table with `@* screen-rules: hand-written table (why) *@` directly above it (a reason is required) | Warning
+HUM0061 | Screen rule R11: a bare `<h1>` instead of `<page-header>`, or `<page-hero>` on a landing or message page. A tab hub's `visually-hidden` one is fine | Warning
+HUM0062 | Screen rule R19: a hand-rolled breadcrumb (`class="breadcrumb"`) outside the Breadcrumb component | Warning
+HUM0063 | Screen rule R35: a field marked by an asterisk alone (`<span class="text-danger">*</span>`) | Warning
+HUM0064 | Screen rule R45: an `alert alert-*` element with no `role` | Warning
+HUM0065 | Screen rule R47: a `TableModel.For(...)` builder never given `.Empty(...)`. Fixed rows, and a table inside an `if` testing the same rows' `Count`/`Any`, are fine. Razor-generated code mapped to a `.cshtml` line | Warning
+HUM0066 | Screen rule R49: `data-confirm` on a control inside a `<form>` that has its own. `site.js` asks only the form's question, so the control's is never shown, and a control that does not submit the form asks nothing | Warning
+HUM0067 | Screen rule R69: "successfully", "please", "oops" or "sorry" in a neutral `.resx` value. `*_Email_*` keys are emails, not screens | Warning
+HUM0068 | Screen rule R72: a number formatted with the currency specifier (`ToString("C")`, `{x:C2}`) instead of `ToEuro()` | Warning
+HUM0069 | Screen rule R82: an `<img>` with no `alt`; a `<button>` or `a.btn` holding only an icon, or nothing, with no `aria-label` or `title` | Warning
+HUM0070 | Screen rule R86: an inline event handler attribute (`onclick=` and the like) | Warning
+HUM0071 | Screen rule R87: a boolean attribute (`disabled`, `checked`, …) given a string that renders it either way (`c ? "x" : ""`, `flag.ToString()`). A bool is safe: Razor drops the attribute for `false` | Warning
 HUM0072 | `TempData` is written with the `SuccessMessage`, `ErrorMessage` or `InfoMessage` key outside `HumansControllerBase`. Set the banner with `SetSuccess` / `SetError` / `SetInfo` | Error
 HUM0073 | A namespace has a segment named `System` below its root (`Humans.X.Configurations.System`). It shadows the BCL for every sibling: `System.Linq` there resolves to the inner namespace first. Name the folder `SystemSettings`, `Platform` or `Infra` | Error
+HUM0074 | In a `HumansControllerBase` controller, the nullable `GetCurrentUserId()` is read outside an `[AllowAnonymous]` action or controller. Behind `[Authorize]` the id is never missing: read `CurrentUserId`, which has no null case to guard. `ApiControllerBase` endpoints are out of scope | Error
+HUM0075 | A declared permission key (`new Permission(key, …)`) is not `<Noun>.<Verb>` with the verb `View`, `Manage` or `Admin`. Every key sits on the one verb ladder the permission engine applies (`Manage` includes `View` on the same noun); rename the key, or check the action under an existing one | Error
+HUM0076 | `Humans.DemoData` names a repository, a DbContext or an entity (reading a member of one included). Demo data is made through pages and services, which check it; see [`tests/Humans.DemoData/README.md`](../../tests/Humans.DemoData/README.md) | Error
+HUM0077 | An `IApplicationService`, an `IOrchestrator` or a class directly in a section's `.Services` namespace holds `IMemoryCache`. A service caches through its section's `TrackedCache` decorator or not at all (design-rules.md, *Section caching pattern*). The reviewed exceptions are listed in `ServiceMemoryCacheRule`; the list only shrinks | Error
+HUM0078 | An MCP tool's result holds a NodaTime or BCL date type, directly, in a collection, or as a property of one of our types. The MCP library's JSON options know no NodaTime and write an `Instant` as `{}`: give ISO text. A tool declared to return `object` is checked at its return statements | Error
+HUM0079 | A repository sorts (`OrderBy`, `ThenBy`, `Order` and their descending forms, or a query's `orderby`) with no `// arch:db-sort-ok <reason>` on the same line or the one above. Display order belongs to the controller; the comment is for a paging tie-breaker, a top-N selector or a chronological stream (design-rules.md, *Controllers, services and URLs*) | Error
+HUM0080 | Screen rule R54: a euro sign (`€`, `&euro;`, `\u20ac`) in a view or a neutral `.resx` value. Every amount is in euros and written bare, with `ToEuro()`. `*_Email_*` keys are emails, not screens | Warning
 
-> The next free id is **HUM0074** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040 unused — all retired, not reassigned: 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `memory/architecture/section-public-contract.md`), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
+> The next free id is **HUM0081** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040, 0053 unused — all retired, not reassigned: 0053 once the last `CallerBaseline.txt` emptied, 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
 
 Authoritative declaration: `src/Humans.Analyzers/AnalyzerReleases.Unshipped.md`
 (plus `AnalyzerReleases.Shipped.md` once we cut a 1.0).
 
 **The section rules live in one analyzer.** HUM0034, HUM0035, HUM0008, HUM0009,
-HUM0025 and HUM0020 are all registered by
+HUM0025, HUM0020, HUM0037, HUM0077 and HUM0079 are all registered by
 `src/Humans.Analyzers/SectionRulesAnalyzer.cs`, with one file per rule under
 `Internal/Rules/`. Its class comment is the list — read that before grepping for
 a rule id. A section is any assembly declaring `<AssemblyName>.Section : ISection`,
@@ -141,33 +170,23 @@ reaches `Microsoft.EntityFrameworkCore.DbContext`. That means every
 contexts cannot silently switch these rules off; production-only scoping comes
 from the build (see *How it ships*), not from where the context lives.
 
-### Screen rules (HUM0058-HUM0071)
+### Screen rules (HUM0058-HUM0071, HUM0080)
 
 The checks a machine can make for [`docs/design/screen-rules.md`](../design/screen-rules.md), named in each message
-("Screen rule R76: …"). They are **suggestions** (Info): the IDE shows them, `dotnet build` does not, and the build
-never fails on them. Old screens are debt the section doctor burns down, one section a run
-([`threads/screen-rules.md`](../maintenance/section-doctor/threads/screen-rules.md)); on 2027-01-22 they become
-warnings and what is left gets fixed ([peterdrier/Humans#3092](https://github.com/peterdrier/Humans/issues/3092)).
-R85 (Bootstrap Icons) is HUM0055, already an error.
+("Screen rule R76: …"). They are **warnings**, which `TreatWarningsAsErrors` turns into
+build errors, so a new site fails the build. R85 (Bootstrap Icons) is HUM0055, an error.
 
 - **Two analyzers.** `ScreenRulesAnalyzer` reads the `.cshtml` text (the Razor SDK passes every view as an additional
   file) and the neutral `.resx` files (`src/Directory.Build.props` adds them). `ScreenRulesCodeAnalyzer` needs types,
   so it reads Razor-generated code mapped back to the view line (R47, R87) and all C# (R72).
-- **See them as warnings** for the whole solution or one project:
-
-  ```bash
-  dotnet build Humans.slnx -v quiet -p:ScreenRulesAsWarnings=true
-  dotnet build src/Sections/Humans.Teams/Humans.Teams.csproj -v quiet -p:ScreenRulesAsWarnings=true
-  ```
-
-  The switch adds `src/ScreenRulesAsWarnings.globalconfig` (one line per id) and lists the ids in
-  `WarningsNotAsErrors`, so the build lists them and still passes. A project's own views and resx report under it,
-  beside those of every project it references. A project already built prints nothing: add `--no-incremental`.
 - **Exempt a view** that shows a bad example on purpose (the screen-rules guide under
   `src/Sections/Humans.Debug/Views/ScreenRules/`) or that is not an app screen (a print document outside the
-  layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. No other allowlist, no baseline.
+  layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. The only narrower marker is
+  R53's: `@* screen-rules: hand-written table (why) *@` directly above one `<table>` that a page script rewrites row
+  by row or that opens a panel under a row; it passes that table for R53 and nothing else. No other allowlist, no
+  baseline.
 - **Out of scope by construction:** email bodies are C# (`BrandedEmailTemplate`), not views; `*_Email_*` resx keys
-  are skipped by R69. The widget gallery and colour palette stay in scope: they show what to copy.
+  are skipped by R54 and R69. The widget gallery and colour palette stay in scope: they show what to copy.
 
 ### How it ships
 
@@ -186,21 +205,41 @@ category `Humans.Architecture`, which the root `.editorconfig` switches off unde
 Analyzer tests instantiate analyzers directly via `AnalyzerTestHarness` and feed them
 synthetic compilations.
 
+### Guardrail policy
+
+A guardrail is an analyzer, architecture test, ratchet or baseline.
+
+**Living with one**
+
+- **It fires: fix the structure.** Never suppress, allowlist or baseline around it. `[DontFix]` and `[SurfaceBudget(N)]` are applied by Peter only; never add or suggest either. When editing a type that already carries a budget, keep `N` exact.
+- **Our own rules are movable.** If one blocks a good design, tell Peter the reason behind the rule and let him weigh moving it. "The analyzer forbids it" is not an argument.
+- **Name the rule, not the number.** "The rule against controllers querying the database (HUM0008)", never "HUM0008" alone.
+- **An intentional ratchet violation is appended by hand:** the locator lines from the failure message, under a comment saying why. Never re-run `BaselineSeeder`; it wipes the hand-written approvals.
+
+**Adding one**
+
+- **It must see the bug itself.** Count its hits on `main` first. If most are harmless code, don't build it; review enforces the rule.
+- **It is universal.** It comes from a repo-wide rule and names no section. Memory atoms and section invariants get no analyzer.
+- **No pinned literals.** Derive paths, URLs and assembly lists from the registry; the app is composed by reflection.
+
+**Retiring one**
+
+- **Peter's explicit go first.** Name the guardrail and why; one line each, batched. A reviewer agent is not that go.
+- **When structure already prevents the violation, prefer retiring over widening** it to the new shape.
+
 ### When to write an analyzer vs. a test
 
 | Pattern shape | Tool | Why |
 |---|---|---|
 | "X may not call Y" / "only X may call Y" / "must not write to property" | **Analyzer** | Fires in-editor + at build with a precise source location. The compiler's semantic model handles inheritance, generics, async lowering. |
-| "no new violations from here, baseline absorbs the existing N" | **Analyzer** with a per-project baseline file | The hard rules put baselines in analyzers, not tests. `NameLengthAnalyzer` is the file-baseline pattern: an `AdditionalFiles` list per project, and a stale line is itself an error so the list only shrinks. The ratchet tests that predate this are debt, not a pattern. |
+| "no new violations from here, baseline absorbs the existing N" | **Analyzer** with a per-project baseline file | The hard rules put baselines in analyzers, not tests. `NameLengthAnalyzer` is the file-baseline pattern: an `AdditionalFiles` list per project, and a stale line is itself an error so the list only shrinks. The ratchet test that predates this is debt, not a pattern. |
 | "this symbol must exist" / "this interface must implement that marker" | **Reflection test** | Analyzers fire on present code, not absent code. |
 | "in this folder, no calls of shape X" / "section ownership comes from directory layout" | **Filesystem-aware ratchet test** | Analyzers see compilations, not folders. |
 | EF migration-file checks (no `Drop*` in `Up()`) | **Ratchet test** | Migration files are EF-generated; an analyzer would fire on legitimate ops. |
 
-The ratchet rules under `tests/Humans.Web.Tests/Architecture/Rules/` (they moved
-there when `Humans.Application.Tests` was dissolved into per-section test projects)
-and the boundary scans in
-`ServiceBoundaryArchitectureTests.cs` all fall into
-"ratchet" / "marker" / "filesystem-aware" buckets — they stay as tests.
+`NoDestructiveMigrationOpsRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) and the
+marker scans in `ServiceBoundaryArchitectureTests.cs` fall into the "migration-file" and
+"marker" buckets, so they stay as tests.
 
 ### Writing a new analyzer
 
@@ -232,8 +271,8 @@ Cost ≈ 50 lines for the analyzer + 30 for the tests once the project exists.
   (top-level containing type via `ISymbol.ContainingTopLevelType()`).
 - Forbid everywhere the analyzer runs; every call site is checked. The two
   allowlisted callers are admitted by the type-name guard, not by scope.
-- One diagnostic per forbidden site, with the rule's `memory/architecture/*.md`
-  atom named in the message so a confused reader has somewhere to start.
+- One diagnostic per forbidden site, with the doc that owns the rule named in the
+  message so a confused reader has somewhere to start.
 
 ### History / context
 

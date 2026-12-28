@@ -15,7 +15,7 @@
 
 Candidates for additional analyzer rules. Check [the diagnostic catalog](code-analysis.md) and [the declarations](../../src/Humans.Analyzers/AnalyzerReleases.Unshipped.md) for assigned numbers. The release filename alone says nothing about deployment.
 
-**Retired ids are never reassigned:** `HUM0004` (Profile.IsSuspended write guard, dropped with the column in nobodies-collective/Humans#1217), `HUM0017`/`HUM0018` (cross-section repository injection and "cannot determine the section", retired in nobodies-collective/Humans#1064 — the assembly boundary makes the first a compile error and `[Section]` no longer exists to be missing), `HUM0022`/`HUM0023` (the per-section Notification and Event DbSet-write analyzers, subsumed by the universal `HUM0025`), `HUM0021`/`HUM0024` (retired in nobodies-collective/Humans#1278), `HUM0012`/`HUM0013`/`HUM0029` (all keyed on a `Humans.Application.*` namespace layout the section assemblies replaced), `HUM0040` (HUM0039's stale-baseline check, retired when that baseline emptied), and `HUM0032` (cross-section injection of a write-capable `I*Service`, retired with the `I<Section>ServiceRead` rule). **IDs are assigned at ship time from the next free slot in `AnalyzerReleases.Unshipped.md`.** The candidate headings below are deliberately *un-numbered*: several once carried provisional `HUM00xx` numbers that later shipped for unrelated rules, so do not pre-claim an id here. This file is the queue we draw from when adding the next analyzer; do not start writing one without checking here first.
+**Retired ids are never reassigned:** `HUM0004` (Profile.IsSuspended write guard, dropped with the column in nobodies-collective/Humans#1217), `HUM0017`/`HUM0018` (cross-section repository injection and "cannot determine the section", retired in nobodies-collective/Humans#1064 — the assembly boundary makes the first a compile error and `[Section]` no longer exists to be missing), `HUM0022`/`HUM0023` (the per-section Notification and Event DbSet-write analyzers, subsumed by the universal `HUM0025`), `HUM0021`/`HUM0024` (retired in nobodies-collective/Humans#1278), `HUM0012`/`HUM0013`/`HUM0029` (all keyed on a `Humans.Application.*` namespace layout the section assemblies replaced), `HUM0040` (HUM0039's stale-baseline check, retired when that baseline emptied), `HUM0053` (the same check for `CallerBaseline.txt`), and `HUM0032` (cross-section injection of a write-capable `I*Service`, retired with the `I<Section>ServiceRead` rule). **IDs are assigned at ship time from the next free slot in `AnalyzerReleases.Unshipped.md`.** The candidate headings below are deliberately *un-numbered*: several once carried provisional `HUM00xx` numbers that later shipped for unrelated rules, so do not pre-claim an id here. This file is the queue we draw from when adding the next analyzer; do not start writing one without checking here first.
 
 ## Framing
 
@@ -29,11 +29,10 @@ the rule is **marker / existence** (a symbol must exist, an interface must be
 implemented) or **filesystem-aware** (rule depends on which directory a file
 lives in).
 
-The ratchet rules under `tests/Humans.Web.Tests/Architecture/Rules/` (they
-moved there when `Humans.Application.Tests` was dissolved into per-section test
-projects) and the boundary scans in `ServiceBoundaryArchitectureTests.cs` all
-fall outside the analyzer envelope and stay as tests. Tier 3 below lists them so
-they aren't re-proposed.
+The migration-drop ratchet under `tests/Humans.Web.Tests/Architecture/Rules/` and
+the marker scans in `ServiceBoundaryArchitectureTests.cs` fall outside the
+analyzer envelope and stay as tests. Tier 3 below lists them so they aren't
+re-proposed.
 
 **Don't scope a new analyzer by assembly name.** `src/Directory.Build.props`
 attaches the analyzer to every `src/` project and `tests/Directory.Build.props` to
@@ -81,10 +80,8 @@ The current architecture-test suite still contains several repeated one-off
 assertion families that are plausible analyzer candidates:
 
 - Application services should not inject forbidden infrastructure-ish
-  dependencies: `IMemoryCache`, store abstractions, `IServiceProvider`,
-  `UserManager`, or direct SDK clients. `IMemoryCache` is already covered by a
-  generalized arch test; promote it to an analyzer once the remaining
-  grandfather story is clear.
+  dependencies: store abstractions, `IServiceProvider`, `UserManager`, or direct
+  SDK clients. `IMemoryCache` shipped as `HUM0077`.
 - Repository sealing and placement — **retired as predicted, not re-proposed.**
   `IRepositoryImplementationsAreSealedRule` and
   `RepositoryImplementationsLiveInInfrastructureRule` were both scoped to the
@@ -132,8 +129,8 @@ assertion families that are plausible analyzer candidates:
 - Rule: an EF configuration `Property(...)` chain may not call
   `.IsConcurrencyToken()` or `.IsRowVersion()`, and entity properties may not
   carry `[ConcurrencyCheck]` or `[Timestamp]`.
-- Source: [`memory/architecture/no-concurrency-tokens.md`](../../memory/architecture/no-concurrency-tokens.md)
-  ("HARD RULE … never add without explicit user permission").
+- Source: [`design-rules.md`, *Storage rules*](design-rules.md#storage-rules)
+  ("Never add one without Peter's explicit approval.").
 - Call-site shape: invocation of a single, well-known method on
   `PropertyBuilder<T>`, or an attribute on a property. Identical to HUM0002 in
   shape — operation kind + symbol metadata match.
@@ -153,7 +150,7 @@ assertion families that are plausible analyzer candidates:
 
 - Rule: a class deriving from `ViewComponent` may not have a constructor
   parameter typed `Microsoft.Extensions.Caching.Memory.IMemoryCache`.
-- Source: [`memory/code/viewcomponent-no-cache.md`](../../memory/code/viewcomponent-no-cache.md)
+- Source: [`conventions.md`, *View Components vs Partials*](conventions.md#view-components-vs-partials)
   ("View components MUST NOT inject or use `IMemoryCache` directly").
 - Call-site shape: base type check + constructor parameter type. Same shape as
   HUM0008.
@@ -209,7 +206,7 @@ assertion families that are plausible analyzer candidates:
   (issue [nobodies-collective/Humans#700](https://github.com/nobodies-collective/Humans/issues/700)).
   Budgets live as a per-type attribute with the rationale in XML `<remarks>`
   on the type. Owner-applied only; agents never add it or suggest adding it — see
-  `memory/code/surface-budget-owner-applied.md`. **There are zero live
+  `docs/architecture/code-analysis.md`, *Guardrail policy*. **There are zero live
   applications right now** — the attribute was lifted off every type for the
   remainder of the 866 migration while surfaces are in flight, so both diagnostics
   currently match nothing. `SurfaceBudgetAttribute` itself still ships from
@@ -227,7 +224,7 @@ assertion families that are plausible analyzer candidates:
   `Cached` may not be declared anywhere except a section's `Services/` or `Data/`
   folder (where caching decorator implementation classes legitimately live) —
   `Internal/AssemblyScope.IsInSectionDataLayer` already answers half of that.
-- Source: [`memory/architecture/caching-transparent.md`](../../memory/architecture/caching-transparent.md)
+- Source: [`design-rules.md`, *Read-model naming*](design-rules.md#read-model-naming)
   ("Never introduce a type named `Cached*` for domain data").
 - Call-site shape: type declaration symbol. Pure name + scope check; same
   shape as HUM0009.
@@ -261,15 +258,10 @@ have the supporting machinery. Each notes the missing piece.
   copy — the mapping has to be written fresh. Land it as a shared helper before
   writing the Include analyzer.
 
-- **`Display sort in repositories/services`** (HARD-ish rule, see
-  [`memory/architecture/display-sort-in-controllers.md`](../../memory/architecture/display-sort-in-controllers.md)).
-  Call-site is `OrderBy` / `OrderByDescending` inside a section's `Services/` or
-  `Data/` folder, but the rule has an inline
-  `// arch:db-sort-ok` opt-out comment. Comment-driven suppression is doable
-  in an analyzer (read trailing trivia on the invocation syntax) but it's a
-  new pattern for this project. **Needs:** a small `TriviaSuppression`
-  helper in `Internal/`. Worth adding once a second rule wants the same
-  comment-suppression shape.
+- **`Display sort in services`** ([`design-rules.md`, *Controllers, services and URLs*](design-rules.md#controllers-services-and-urls)).
+  The repository half shipped as `HUM0079`, reading the `// arch:db-sort-ok` comment off the source
+  lines. A service sorts for many good reasons (a merge, a stored order, a stable export), so its half
+  stays with review.
 
 - **`IsConcurrencyToken in migrations is OK`** (the suppression carve-out for
   HUM0007) — **now a live gap, not a nicety.** The shipped carve-out matches only
@@ -344,14 +336,15 @@ analyzer.
 
 - `NoConcurrencyTokensRule` — replaced by semantic analyzer `HUM0007`.
 - `NoCrossSectionEfJoinsRule` — was replaced by analyzer `HUM0024`; both are gone, the analyzer retired in nobodies-collective/Humans#1278 (per-section `DbContext`s make the join structurally impossible). Do not resurrect either.
-- `NoLinqAtDbLayerRule` — retired. It scanned a hardcoded `src/Humans.Application/Services`, which the section split drained to 28 files while 360 service files moved to `src/Sections/*/Services`; its baseline reached zero through lost coverage, not through fixes. The `no-linq-at-db-layer` rule itself still stands (`memory/architecture/no-linq-at-db-layer.md`) — only the regex ratchet is gone. Do not resurrect it in this form.
+- `NoLinqAtDbLayerRule` — retired. It scanned a hardcoded `src/Humans.Application/Services`, which the section split drained to 28 files while 360 service files moved to `src/Sections/*/Services`; its baseline reached zero through lost coverage, not through fixes. The rule itself still stands ([`design-rules.md`, *Storage rules*](design-rules.md#storage-rules)) — only the regex ratchet is gone. Do not resurrect it in this form.
 - `NoBusinessLogicInControllersRule` — retired (the regex heuristic was noisy and only saw public action signatures; nobodies-collective/Humans#793). Replaced by semantic analyzer `HUM0031` (`ControllerBusinessLogicAnalyzer`): statements > 40 or cyclomatic complexity > 15 on any controller method, **thresholds fixed at 40/15** (Peter, 2026-10-21): a backstop that never ratchets. Statement and branch counts are a smell, not a measure of intent, so whether a controller carries business logic is judged by section-doctor's controller-intent check on every run (the line: a controller may change how a fact looks, never what the fact is). Do not propose moving the numbers. Intent-shaped analyzers that could take part of that judgment are listed under Tier 2.
 - `NoObsoleteNavReadsRule` — was replaced by semantic analyzer `HUM0021`; both are gone, the analyzer retired in nobodies-collective/Humans#1278 as a dead rule (zero live `[Obsolete("Cross-domain nav…")]` markers since nobodies-collective/Humans#996). Do not resurrect either.
 - `NoDestructiveMigrationOpsRule` (`tests/.../Rules/NoDestructiveMigrationOpsRule.cs`) — operates on EF-generated migration files which legitimately contain destructive ops in other contexts. Filesystem-aware. Stay as ratchet.
 - `NoStartupGuardsRule` — retired alongside `NoLinqAtDbLayerRule` (Peter's call). Its scan root `src/Humans.Web` was still valid and its baseline genuinely zero, but it was a regex over one project out of 36+ and saw no section's `Section.Register`. The `no-startup-guards` rule itself still stands (`memory/architecture/no-startup-guards.md`).
-- `DisplaySortInControllersRule` (`tests/.../Rules/DisplaySortInControllersRule.cs`) — accumulated debt + inline `// arch:db-sort-ok` opt-out; baseline-ratcheted today, see Tier 2 for the analyzer prerequisite.
+- `DisplaySortInControllersRule` — replaced by analyzer `HUM0079`, which also sees query syntax and `.Order()`.
 - `ServiceBoundaryArchitectureTests` (`tests/Humans.Web.Tests/Architecture/ServiceBoundaryArchitectureTests.cs`) — boundary scans (marker-attribute presence for services and for repositories, and the entity-read-return ratchet; the Users/Profiles single-section pin went with the merge, and the former repository-injection scans across Web and Application shipped as analyzers). All shaped as reflection/marker tests or baselined ratchets. Stay as tests.
-- `ApplicationServicesTakeNoDbContextRule` / `ApplicationServicesTakeNoMemoryCacheRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) — generalized ctor sweeps over the section assemblies. Their scope comes from `ApplicationSweepScope.Assemblies()`, which resolves through `SectionDiscoveryExtensions.SectionAssemblies()` rather than a hardcoded assembly name — the fix for four silent anchor drifts the section split produced. Stay as tests.
+- `ApplicationServicesTakeNoDbContextRule` — duplicated `HUM0009`, which now has a test for each shape it caught.
+- `ApplicationServicesTakeNoMemoryCacheRule` — replaced by analyzer `HUM0077`. It adds the service markers to the test's `.Services` scope, so a service in a nested namespace (`Services/Checkout`) is covered too.
 - The per-section `*ArchitectureTests.cs` files (in the section's own test project, under `Architecture/` or at its root) — each pins namespace location, ctor shape, no-DbContext-injection, and "owned entities have no cross-domain navs" using reflection on the loaded assemblies. Marker/existence + reflection shape. Stay as tests.
 
 Cited reference for the policy: `docs/architecture/code-analysis.md`
@@ -364,14 +357,14 @@ Cited reference for the policy: `docs/architecture/code-analysis.md`
 These atoms describe rules that can't be enforced mechanically by either an
 analyzer or a test. Listed once so the next sweep doesn't churn on them.
 
-- [`memory/product/humans-terminology.md`](../../memory/product/humans-terminology.md) — "UI says 'humans', never 'members'/'volunteers'/'users'". Localized strings + view text + comments; an analyzer would have a catastrophic false-positive rate on the C# side (variable names, technical comments).
-- [`memory/product/no-event-name-nowhere.md`](../../memory/product/no-event-name-nowhere.md) — "never 'Nowhere' in user-facing text". Distinguishing user-facing from technical strings is the unsolvable part.
+- [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) — "UI says 'humans', never 'members'/'volunteers'/'users'". Localized strings + view text + comments; an analyzer would have a catastrophic false-positive rate on the C# side (variable names, technical comments).
+- [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) — "never 'Nowhere' in user-facing text". Distinguishing user-facing from technical strings is the unsolvable part.
 - [`memory/code/no-hallucinated-content.md`](../../memory/code/no-hallucinated-content.md) — judgment call about whether copy is invented vs. admin-editable.
-- [`memory/code/no-magic-strings.md`](../../memory/code/no-magic-strings.md) — `nameof`-vs-literal preference, but distinguishing "code identifier" strings from legitimate string literals is judgment. Roslynator's `RCS1163`-family covers a fraction.
+- [`design-rules.md`, *Naming*](design-rules.md#naming) — `nameof`-vs-literal preference, but distinguishing "code identifier" strings from legitimate string literals is judgment. Roslynator's `RCS1163`-family covers a fraction.
 - [`memory/architecture/burnername-is-the-display-name.md`](../../memory/architecture/burnername-is-the-display-name.md) — "use `<vc:human>` or `FullProfile.DisplayName`, not `User.DisplayName`". The call-site shape is clean (`PropertyReference` on `User.DisplayName`), but the legitimate fallback paths are everywhere in legacy code; would need a baseline framework + per-section sweep before turning into an analyzer. Tracked as a future Tier-2 candidate, not in scope today.
 - All `memory/process/*` atoms — git workflow, PR rules, issue triage, release notes — none of these touch source code mechanically.
-- [`memory/code/no-extensions-for-owned-classes.md`](../../memory/code/no-extensions-for-owned-classes.md) — "no extensions on types we own". The "we own this type" predicate is doable (assembly + namespace check), but the rule is directional and legitimate carve-outs (BCL helpers re-exposed as project-local extensions) are common enough to need judgment.
-- The date/time-format-string half of [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md) **shipped** as `HUM0030` (custom `.ToString` format, interpolation format clause, NodaTime `*Pattern.Create` literal — all forbidden outside the single home `Humans.Base.Extensions.DateFormattingExtensions`; catalogued in [`code-analysis.md`](code-analysis.md), backed by [`memory/architecture/datetime-format-single-home.md`](../../memory/architecture/datetime-format-single-home.md)). Still review-only (not analyzer-enforced): `csv-and-pagination-helpers` "use shared helpers", and the HUM0030 v1 gaps (`ParseExact` / composite `string.Format` strings and `.cshtml` Razor, which Roslyn analyzers don't see). Reconsider per-rule if any drift back into the codebase.
+- [`design-rules.md`, *Naming*](design-rules.md#naming) — "no extensions on types we own". The "we own this type" predicate is doable (assembly + namespace check), but the rule is directional and legitimate carve-outs (BCL helpers re-exposed as project-local extensions) are common enough to need judgment.
+- The date/time-format-string half of [`conventions.md`, *Date/Time Formatting*](conventions.md#datetime-formatting) **shipped** as `HUM0030` (custom `.ToString` format, interpolation format clause, NodaTime `*Pattern.Create` literal — all forbidden outside the single home `Humans.Base.Extensions.DateFormattingExtensions`; catalogued in [`code-analysis.md`](code-analysis.md), backed by [`conventions.md`, *Date/Time Formatting*](conventions.md#datetime-formatting)). Still review-only (not analyzer-enforced): `csv-and-pagination-helpers` "use shared helpers", and the HUM0030 v1 gaps (`ParseExact` / composite `string.Format` strings and `.cshtml` Razor, which Roslyn analyzers don't see). Reconsider per-rule if any drift back into the codebase.
 
 ---
 

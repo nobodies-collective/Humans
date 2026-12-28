@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using System.Net;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
@@ -128,7 +129,7 @@ public class HumansWebApplicationFactory(string connectionString)
             services.RemoveAll<ICronRunNow>();
             services.AddSingleton(CronRunNowStub);
 
-            RegisteredServices = services.ToList();
+            RegisteredServices = [.. services];
 
         });
     }
@@ -246,10 +247,12 @@ public class HumansWebApplicationFactory(string connectionString)
             .InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).LocalDateTime;
 
         using var scope = Services.CreateScope();
+        using var caller = scope.ServiceProvider.GetRequiredService<ISystemCallerScope>().Enter(nameof(OpenEventSubmissionWindowAsync));
         var saved = await scope.ServiceProvider.GetRequiredService<Humans.Events.Services.IEventManagement>()
             .SaveGuideSettingsAsync(
                 existingId: null, eventId,
                 submissionOpenAt: now.PlusDays(-1), submissionCloseAt: now.PlusDays(30), guidePublishAt: now.PlusDays(60),
+                submissionOverride: null,
                 maxPrintSlots: 10);
         if (!saved)
             throw new InvalidOperationException("The guide settings were not saved for the seeded event.");
@@ -270,8 +273,6 @@ public class HumansWebApplicationFactory(string connectionString)
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(persona);
 
-        var now = SystemClock.Instance.GetCurrentInstant();
-
         // Sign in while nothing is outstanding; see the remarks.
         var slug = persona.Slug.ToLowerInvariant();
         var loginResp = await client.GetAsync($"/dev/login/{slug}");
@@ -282,45 +283,7 @@ public class HumansWebApplicationFactory(string connectionString)
         }
 
         // A required document that did not exist when the persona signed in.
-        var documentId = Guid.NewGuid();
-        using (var scope = Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<LegalDbContext>();
-
-            db.LegalDocuments.Add(new LegalDocument
-            {
-                Id = documentId,
-                Name = $"Mid-onboarding required document ({slug}, {documentId:N})",
-                TeamId = SystemTeamIds.Volunteers,
-                IsRequired = true,
-                IsActive = true,
-                GracePeriodDays = 7,
-                CurrentCommitSha = new string('0', 40),
-                CreatedAt = now,
-                LastSyncedAt = now,
-            });
-            db.DocumentVersions.Add(new DocumentVersion
-            {
-                Id = Guid.NewGuid(),
-                LegalDocumentId = documentId,
-                VersionNumber = "v1",
-                CommitSha = new string('0', 40),
-                Content = new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["en"] = "Required for the mid-onboarding persona.",
-                    ["es"] = "Requerido para la persona a medio registrar.",
-                },
-                EffectiveFrom = now - Duration.FromDays(1),
-                RequiresReConsent = false,
-                CreatedAt = now - Duration.FromDays(1),
-                ChangesSummary = null,
-            });
-
-            await db.SaveChangesAsync();
-        }
-
-        Services.GetRequiredService<CachingLegalDocumentSyncService>().InvalidateAll();
-        Services.GetRequiredService<CachingConsentService>().Clear();
+        var documentId = await PublishVolunteersDocumentAsync($"Mid-onboarding required document ({slug})");
 
         using var idScope = Services.CreateScope();
         var email = $"dev-{slug}@localhost";
@@ -347,6 +310,56 @@ public class HumansWebApplicationFactory(string connectionString)
         }
 
         return userId;
+    }
+
+    /// <summary>
+    /// A document every volunteer must sign, already in force. Written directly because text only ever comes from the
+    /// GitHub repository, which no test reaches; both consent caches are told.
+    /// </summary>
+    /// <returns>The document's id.</returns>
+    public async Task<Guid> PublishVolunteersDocumentAsync(string name)
+    {
+        var now = SystemClock.Instance.GetCurrentInstant();
+        var documentId = Guid.NewGuid();
+        using (var scope = Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LegalDbContext>();
+
+            db.LegalDocuments.Add(new LegalDocument
+            {
+                Id = documentId,
+                Name = name,
+                TeamId = SystemTeamIds.Volunteers,
+                IsRequired = true,
+                IsActive = true,
+                GracePeriodDays = 7,
+                CurrentCommitSha = new string('0', 40),
+                CreatedAt = now,
+                LastSyncedAt = now,
+            });
+            db.DocumentVersions.Add(new DocumentVersion
+            {
+                Id = Guid.NewGuid(),
+                LegalDocumentId = documentId,
+                VersionNumber = "v1",
+                CommitSha = new string('0', 40),
+                Content = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["en"] = "Required of every volunteer.",
+                    ["es"] = "Requerido a cada persona voluntaria.",
+                },
+                EffectiveFrom = now - Duration.FromDays(1),
+                RequiresReConsent = false,
+                CreatedAt = now - Duration.FromDays(1),
+                ChangesSummary = null,
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        Services.GetRequiredService<CachingLegalDocumentSyncService>().InvalidateAll();
+        Services.GetRequiredService<CachingConsentService>().Clear();
+        return documentId;
     }
 
     private static async Task SeedMissingConsentsAsync(LegalDbContext db, Guid userId)
@@ -397,7 +410,7 @@ public class HumansWebApplicationFactory(string connectionString)
                 IpAddress = "127.0.0.1",
                 UserAgent = "integration-test-fixture",
                 ContentHash = contentHash,
-                ExplicitConsent = true
+                ExplicitConsent = true,
             });
         }
 

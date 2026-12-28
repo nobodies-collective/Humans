@@ -48,12 +48,12 @@ Happy path. When something needs fixing it gets more complicated.
    created as an
    *acreedor* (contact type `creditor`), which Holded mints in the **410 series** (e.g. `41000004`)
    — deliberately apart from the **400-series** *proveedores*, the ordinary vendors paid by direct
-   invoice. Members onboarded before this carry a 400-series account and keep it; the binding, not
+   invoice. Members onboarded before this carry a 400-series account and keep it; the link, not
    the range, is what ties an account to a member either way (`/Finance/Creditors` reads the whole
-   `40000000`–`41999999` block). A push leaves an already-linked contact untouched (Holded's PUT is a
-   full replacement that would reset the account); the nightly creditor link check carries a later
-   name or IBAN change to Holded by rewriting the whole contact, and flags a contact whose account
-   moved instead of following it.
+   `40000000`–`41999999` block). The member keeps that contact from
+   then on. A push leaves it untouched (Holded's PUT is a full replacement that would reset the
+   account); a later name or IBAN change is carried to it every night, and before a payout, by
+   reading the whole contact and writing it back.
 5. **Holded tells Humans** that the member with that account is now owed, say, €132.45. Visible
    at the top of `/Expenses` and on `/Finance/Creditors`.
 6. **On pay day the treasurer selects who gets paid** on `/Finance/Creditors`, confirms the batch
@@ -65,12 +65,12 @@ Happy path. When something needs fixing it gets more complicated.
      Spain isn't fast.
 8. **The bank movements sync back to Holded** as individual transfers — visible in Holded's
    Treasury on the Sabadell account as soon as the bank posts them, waiting to be reconciled.
-9. **Humans reads the bank line through Holded, not from the bank.** It never mirrors bank
-   movements; `/Finance/Sepa` asks Holded's treasury feed for the outgoing Sabadell line that paid
+9. **Humans reads the bank line through Holded, not from the bank.** `/Finance/Sepa`
+   looks in Humans' copy of Holded's bank feed for the outgoing Sabadell line that paid
    each transfer, and pairs them on amount and date (Sabadell debits one line per transfer but
    drops the remittance text; a line whose text does name the creditor account is matched on that
-   too). Booking is driven by that line, never by a click alone. Humans mirrors only Holded's
-   *journal*, where the money doesn't appear until booked.
+   too). Booking is driven by that line, never by a click alone. The money doesn't
+   appear in Holded's *journal* until booked.
 10. **Humans tells Holded which creditor account each transfer settles.** Booking posts payments
     against the member's open purchase docs and one journal entry for anything else the balance was
     built from (a loan the member made, say), so the €123 lands on account `40000004` and the math

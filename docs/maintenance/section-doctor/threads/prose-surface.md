@@ -9,7 +9,7 @@ invariant doc, following `docs/sections/SECTION-TEMPLATE.md`; feature specs cite
 `health.md`. Neither is restructured into the other's form.
 
 Docs that are 500 words where 50 would do; missing translations; resource
-keys not prefixed with the section name (`memory/code/resource-key-prefix-matches-section.md` —
+keys not prefixed with the section name (`memory/code/resx-edits.md` —
 report, don't backfill unless the run is *for* that); nav quality — dead ends, missing backlinks,
 discoverability from `AdminNavTree`.
 

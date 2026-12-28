@@ -3,13 +3,7 @@ using NodaTime;
 
 namespace Humans.Camps.Contracts;
 
-/// <summary>
-/// <see cref="PublicYear"/> is Settings' active event year, else the clock year. <see cref="PublicYear"/> and
-/// <see cref="OpenSeasons"/> are the year view kept for sections not yet keyed by event.
-/// </summary>
-public sealed record CampSettingsInfo(
-    int PublicYear,
-    IReadOnlyList<int> OpenSeasons)
+public sealed record CampSettingsInfo
 {
     /// <summary>Settings' active event; null before one exists.</summary>
     public Guid? ActiveEventSettingsId { get; init; }
@@ -28,7 +22,6 @@ public sealed record CampSettingsInfo(
     public IReadOnlyList<CampEventRegistration> OpenEvents => [.. Events.Where(e => e.RegistrationOpen)];
 }
 
-/// <summary>A Settings event and whether camp registration is open for it.</summary>
 public sealed record CampEventRegistration(Guid EventSettingsId, string EventName, int Year, bool RegistrationOpen)
 {
     /// <summary>Gate opening date for event selection and presentation ordering.</summary>
@@ -39,7 +32,7 @@ public sealed record CampEventRegistration(Guid EventSettingsId, string EventNam
 }
 
 /// <summary>
-/// One per camp in the cached projection; year-keyed reads filter it rather than caching separately.
+/// One per camp in the cached projection; event-keyed reads filter it rather than caching separately.
 /// </summary>
 /// <remarks>
 /// <see cref="CampSeasonInfo.EeGrantedCount"/> counts Active rows only, for display. The slot-cap check
@@ -64,8 +57,8 @@ public sealed record CampInfo(
 
     public IReadOnlyList<CampImageSummary> Images { get; init; } = [];
 
-    /// <summary>The latest season by year, whatever its status.</summary>
-    public CampSeasonInfo? Active => Seasons.MaxBy(s => s.Year);
+    /// <summary>The season of the latest event by gate opening, whatever its status.</summary>
+    public CampSeasonInfo? Active => Seasons.MaxBy(s => s.EventGateOpeningDate);
 
     public CampSeasonInfo? GetSeasonForEvent(Guid eventSettingsId, bool fallbackToLatestSeason = false) =>
         Seasons.FirstOrDefault(s => s.EventSettingsId == eventSettingsId)
@@ -86,18 +79,11 @@ public sealed record CampInfo(
     public bool IsLead(Guid userId) => Seasons.Any(season => season.IsLead(userId));
 
     public bool IsEventManager(Guid userId) => Seasons.Any(season => season.IsEventManager(userId));
-
-    public Guid? GetLeadSeasonIdForYear(Guid userId, int year) =>
-        Seasons
-            .Where(season => season.Year == year && season.IsLead(userId))
-            .MinBy(season => season.Id)?.Id;
-
 }
 
 public sealed record CampSeasonInfo(
     Guid Id,
     Guid CampId,
-    int Year,
     LocalDate? NameLockDate,
     string Name,
     string BlurbShort,
@@ -115,11 +101,12 @@ public sealed record CampSeasonInfo(
     int? EeGrantedCount,
     int? JoinedMemberCount)
 {
-    /// <summary>
-    /// Settings' event this season is assigned to. Unassigned legacy seasons retain null; their year does not
-    /// confer event ownership.
-    /// </summary>
-    public Guid? EventSettingsId { get; init; }
+    /// <summary>Settings' event this season belongs to.</summary>
+    public required Guid EventSettingsId { get; init; }
+
+    public string EventName { get; init; } = string.Empty;
+
+    public LocalDate EventGateOpeningDate { get; init; }
 
     public string BlurbLong { get; init; } = string.Empty;
 
@@ -141,24 +128,24 @@ public sealed record CampSeasonInfo(
     public bool IsPublic => Status is CampSeasonStatus.Active or CampSeasonStatus.Full;
 
     public IReadOnlyList<CampSeasonMemberInfo> ActiveMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Active).ToList();
+        [.. Members.Where(member => member.Status == CampMemberStatus.Active)];
 
     public IReadOnlyList<CampSeasonMemberInfo> PendingMembers =>
-        Members.Where(member => member.Status == CampMemberStatus.Pending).ToList();
+        [.. Members.Where(member => member.Status == CampMemberStatus.Pending)];
 
     public CampMembershipState GetMembershipState(Guid userId)
     {
         var member = Members.FirstOrDefault(m => m.UserId == userId);
         if (member is null)
         {
-            return new CampMembershipState(Year, Id, null, CampMemberStatusSummary.None);
+            return new CampMembershipState(EventName, Id, null, CampMemberStatusSummary.None);
         }
 
         var status = member.Status == CampMemberStatus.Active
             ? CampMemberStatusSummary.Active
             : CampMemberStatusSummary.Pending;
 
-        return new CampMembershipState(Year, Id, member.Id, status);
+        return new CampMembershipState(EventName, Id, member.Id, status);
     }
 
     public bool IsLead(Guid userId) => LeadUserIds.Contains(userId);
@@ -182,7 +169,7 @@ public sealed record CampSeasonMemberInfo(
 }
 
 public record CampMembershipState(
-    int? OpenSeasonYear,
+    string? OpenEventName,
     Guid? OpenSeasonId,
     Guid? CampMemberId,
     CampMemberStatusSummary Status);
@@ -193,7 +180,7 @@ public enum CampMemberStatusSummary
     /// <summary>The open season has no row for this human.</summary>
     None,
     Pending,
-    Active
+    Active,
 }
 
 public record CampSeasonData(

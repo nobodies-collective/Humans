@@ -274,6 +274,57 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Note_EmailComposer" xml:space="preserve">
     <value>Gemeinsamer Editor für von Personen verfasste E-Mails: optionaler Betreff, EasyMDE-Markdown-Text (&lt;code&gt;{0}&lt;/code&gt;) und schreibgeschützte Empfängerzeile (Warnung und Bestätigung ab &lt;code&gt;{1}&lt;/code&gt;, standardmäßig 25). Die Vorschau zeigt den bereinigten Versand mit Gestaltung über &lt;code&gt;{2}&lt;/code&gt;, ohne Postausgangszeile. „An mich senden“ reiht ihn über &lt;code&gt;{3}&lt;/code&gt; für die angemeldete Person ein. Alle Nachrichten-, Campkontakt-, Dienst-, Umfrage-, Rückmeldungs-, Kommentar- und Kampagnenformulare nutzen diese Komponente.</value>
   </data>
+  <data name="Development_Reference_Note_PageHero" xml:space="preserve">
+    <value>Der zentrierte Titel einer Einstiegsseite (Start, Über uns, Willkommen) anstelle von &lt;code&gt;{0}&lt;/code&gt;. Sein &lt;code&gt;{1}&lt;/code&gt; ist das einzige &lt;code&gt;{2}&lt;/code&gt; der Seite, in der Größe der Komponente. Alle anderen Kinder (ein Zeichen, der Vorspann, eine Schaltfläche) erscheinen dort, wo sie stehen.</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Title" xml:space="preserve">
+    <value>das einzige &lt;code&gt;{0}&lt;/code&gt; der Seite, dort gezeigt, wo es steht</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Icon" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;: Font-Awesome-Klassen für ein Symbol vor dem Titel, gleich groß (&lt;code&gt;{1}&lt;/code&gt;)</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Mark" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;-Attribute für eine Meldungsseite: ein großes Font-Awesome-Symbol (&lt;code&gt;{1}&lt;/code&gt;) oder ein kurzer Code (&lt;code&gt;{2}&lt;/code&gt;) über dem Titel, der darunter kleiner wird</value>
+  </data>
+  <data name="Development_Reference_Param_PageHero_Tone" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt;, &lt;code&gt;{1}&lt;/code&gt;, &lt;code&gt;{2}&lt;/code&gt; oder &lt;code&gt;{3}&lt;/code&gt;: färbt das Symbol oder den Code, sonst den Titel</value>
+  </data>
+  <data name="Development_Reference_Note_RecordDialog" xml:space="preserve">
+    <value>Ändert einen Eintrag einer Liste oder fügt einen hinzu. Die Seite schreibt die Felder, der Dialog bringt den Rahmen: links eine unauffällige zerstörende Aktion, dann Abbrechen und rechts eine Hauptschaltfläche. Seine Adresse (&lt;code&gt;{0}&lt;/code&gt;) öffnet ihn, eine Tabellenzeile nutzt also &lt;code&gt;{1}&lt;/code&gt;. Nur für Desktop-Seiten (Verwaltung): Wie er auf dem Handy funktioniert, ist noch offen.</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Title" xml:space="preserve">
+    <value>die Adresse des Dialogs und der Eintrag oder die Aufgabe als reiner Text</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Slots" xml:space="preserve">
+    <value>was unter dem Titel steht, meist die Person, und der Status als &lt;code&gt;{0}&lt;/code&gt;</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Form" xml:space="preserve">
+    <value>ein Schritt, von der Seite geschrieben; ein zweites Formular ist ein zweiter Schritt. Ohne Formular ist der Inhalt schreibgeschützt</value>
+  </data>
+  <data name="Development_Reference_Param_RecordDialog_Footer" xml:space="preserve">
+    <value>die Schaltflächen des Formulars: Die Hauptschaltfläche schreibt die Seite, &lt;code&gt;{0}&lt;/code&gt; ist der unauffällige Text, der das zweite Formular öffnet</value>
+  </data>
+  <data name="Development_Reference_Variant_RecordDialog" xml:space="preserve">
+    <value>Über einen Link geöffnet, mit einem zerstörenden zweiten Schritt</value>
+  </data>
+  <data name="Development_Reference_Note_OpenWindow" xml:space="preserve">
+    <value>Bearbeitet, wann etwas geöffnet ist: den Status, die Datumsfelder der Seite und die manuelle Ausnahme. Formular und Speichern-Schaltfläche bleiben bei der Seite.</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Label" xml:space="preserve">
+    <value>was sich öffnet, der aktuelle Status und der Badge-Text für ein Enum ohne gemeinsamen Namen</value>
+  </data>
+  <data name="Development_Reference_Param_OpenWindow_Name" xml:space="preserve">
+    <value>das gesendete Feld und sein Wert; leer heißt, die Daten entscheiden</value>
+  </data>
+  <data name="Development_Reference_Variant_OpenWindow" xml:space="preserve">
+    <value>Geöffnet, nach seinen Daten</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHeroMessage" xml:space="preserve">
+    <value>Meldungsseite mit Code, Ton, Text und Schaltfläche</value>
+  </data>
+  <data name="Development_Reference_Variant_PageHero" xml:space="preserve">
+    <value>Titel mit Symbol, Vorspann und Schaltfläche</value>
+  </data>
   <data name="Development_Reference_Note_PageHeader" xml:space="preserve">
     <value>Seitenkopf: genau ein &lt;code&gt;{0}&lt;/code&gt;, optionales Abzeichen außerhalb der Überschrift, dezenter Untertitel und rechtsbündige Aktionen. Alle Seitentitel nutzen ihn. &lt;code&gt;{1}&lt;/code&gt; liefert einfachen Text, &lt;code&gt;{2}&lt;/code&gt; Inhalte mit Links oder bereinigtem Markdown. Für Symbole, Links oder &lt;code&gt;{3}&lt;/code&gt;-Zusätze dient &lt;code&gt;{4}&lt;/code&gt;. Ein Enum-Status steht als &lt;code&gt;{5}&lt;/code&gt; in &lt;code&gt;{6}&lt;/code&gt;. &lt;code&gt;{7}&lt;/code&gt; aktiviert das Verwaltungsband &lt;code&gt;{8}&lt;/code&gt;. Andere Kinder sind Aktionen.</value>
   </data>
@@ -366,6 +417,9 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_InstanceKey" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — bei mehreren Instanzen auf einer Seite erforderlich</value>
+  </data>
+  <data name="Development_Reference_Param_HumanSearch_Label" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — sichtbare Beschriftung über dem Feld, die auch Screenreader vorlesen</value>
   </data>
   <data name="Development_Reference_Param_HumanSearch_Placeholder" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Platzhalter im Feld (Standard „Nach Namen suchen…“)</value>
@@ -460,6 +514,14 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Reference_Param_StatTile_Model" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — Label, Value, Secondary (dezenter Wertzusatz), Subline, Severity (Farbe von Subline), Extra (Inhalt unter Subline)</value>
   </data>
+  <data name="Development_Reference_Note_PermissionGrid" xml:space="preserve">
+    <value>Ein Raster aus Berechtigungs-Kontrollkästchen: eine Zeile pro Substantiv, Spalten Ansehen, Verwalten und Admin, ein Kontrollkästchen nur dort, wo der Schlüssel deklariert ist. Ein Substantiv mit einem Schlüssel zeigt den Text dieser Berechtigung; mit mehreren zeigt es seinen Namen über je einer Zeile pro Schlüssel. Wer Verwalten ankreuzt, kreuzt Ansehen mit an; wer Ansehen abwählt, wählt Verwalten ab. Jedes Kontrollkästchen wird unter dem Feldnamen des Modells mit seinem Schlüssel als Wert gesendet.</value>
+  </data>
+  <data name="Development_Reference_Param_PermissionGrid_Model" xml:space="preserve">
+    <value>&lt;code&gt;{0}&lt;/code&gt; — FieldName (das gesendete Feld), IdPrefix (hält die IDs eindeutig), Rows (aus &lt;code&gt;{1}&lt;/code&gt;), die drei Spaltenüberschriften</value>
+  </data>
+  <data name="Development_Demo_PermGrid_Manage" xml:space="preserve"><value>Verwalten</value></data>
+  <data name="Development_Demo_PermGrid_Blurb" xml:space="preserve"><value>Was die Inhaber damit tun dürfen.</value></data>
   <data name="Development_Reference_Param_Authorization_AuthorizePolicy" xml:space="preserve">
     <value>&lt;code&gt;{0}&lt;/code&gt; — erforderlich; muss einer registrierten Richtlinie aus &lt;code&gt;{1}&lt;/code&gt; entsprechen</value>
   </data>
@@ -853,6 +915,9 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_ScreenExample_WhyR57" xml:space="preserve">
     <value>Ein Protokoll mit den ältesten Einträgen zuerst: Das Neueste steht ganz unten.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR93" xml:space="preserve">
+    <value>Der Oktober fehlt: Ein leerer Monat ist von einem fehlenden nicht zu unterscheiden.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR60" xml:space="preserve">
     <value>Teams in Statusfarben: Bernstein steht jetzt sowohl für ein Team als auch für Handlungsbedarf.</value>
   </data>
@@ -1194,6 +1259,12 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   </data>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Vier Größen im Auswahlfeld brauchen einen weiteren Klick und sind nicht gleichzeitig sichtbar.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>Die ID eines anderen Systems sagt nichts. Der Name sagt, welches Konto es ist.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Eine bloße Nummer müssen Lesende erst nachschlagen.</value>
   </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Ein Enumname und ein Ressourcenschlüssel sind Wörter für den Code statt für Lesende.</value>
@@ -1564,6 +1635,9 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Markiert und deaktiviert</value>
   </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Optionsfelder</value>
+  </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Ausgewählte Option</value>
   </data>
@@ -1813,17 +1887,26 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_Palette_Heading" xml:space="preserve">
     <value>Überschrift {0} — {1}</value>
   </data>
-  <data name="Development_Palette_LargeSize" xml:space="preserve">
-    <value>Groß ({0}):</value>
-  </data>
   <data name="Development_Palette_RegularSize" xml:space="preserve">
     <value>Normal ({0}):</value>
   </data>
   <data name="Development_Palette_SmallSize" xml:space="preserve">
     <value>Klein ({0}):</value>
   </data>
-  <data name="Development_Palette_CaptionSize" xml:space="preserve">
-    <value>Bildtext ({0}):</value>
+  <data name="Development_DevLogin_NoUsers" xml:space="preserve">
+    <value>Noch keine Konten. Nutze eine Persona-Schaltfläche auf der Anmeldeseite, um eines anzulegen.</value>
+  </data>
+  <data name="Development_Palette_Bold" xml:space="preserve">
+    <value>Fett</value>
+  </data>
+  <data name="Development_Palette_Italic" xml:space="preserve">
+    <value>Kursiv</value>
+  </data>
+  <data name="Development_Palette_AlignLeft" xml:space="preserve">
+    <value>Linksbündig</value>
+  </data>
+  <data name="Development_Palette_AlignCenter" xml:space="preserve">
+    <value>Zentrieren</value>
   </data>
   <data name="Development_Palette_BoldText" xml:space="preserve">
     <value>Fettgedruckter Text.</value>
@@ -1965,5 +2048,11 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   </data>
   <data name="Development_NotShown_PhoneCards" xml:space="preserve">
     <value>die Karten erscheinen nur unter 768px Breite; verkleinere das Fenster bei der Kartenansicht für Mobiltelefone unter /Development/Components.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR99" xml:space="preserve">
+    <value>Die Mediävalziffern der Display-Serif: 110 liest sich wie „IIo“.</value>
+  </data>
+  <data name="Development_NotShown_FloatingControl" xml:space="preserve">
+    <value>ein schwebendes Bedienelement verdeckt die Seite um es herum, nicht ein Beispiel in halber Breite.</value>
   </data>
 </root>

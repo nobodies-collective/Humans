@@ -7,7 +7,7 @@
 
 <page-header title="Stripe payouts" />
 <form method="get" asp-action="Payouts" class="row g-2 align-items-end mb-3">
-    <div class="col-md-3">
+    <div class="col-auto">
         <label class="form-label small mb-0" for="account">Account</label>
         <select id="account" name="account" class="form-select form-select-sm">
             <option value="">Any</option>
@@ -24,7 +24,7 @@
             }
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="col-auto">
         <button type="submit" class="btn btn-sm btn-primary">Filter</button>
     </div>
 </form>
@@ -61,6 +61,7 @@
         .Template("Linked rows", linkedRowsCell, o => o.End(), sortBy: p => p.Automatic ? p.LinkedCount : -1)
         .Template("Linked net", linkedNetCell, o => o.Css("text-nowrap").End(), sortBy: p => p.Automatic ? p.LinkedNet : (decimal?)null)
         .Css("align-middle")
+        .Empty("No payouts to show. A sync mirrors them from Stripe.")
         .Build();
 }
 <partial name="_Table" model="payoutsTable" />

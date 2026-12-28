@@ -25,8 +25,6 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 
-[assembly: Humans.Base.Demo.NoDemoStory("Crosscut: filled by the actions other sections' stories take.")]
-
 namespace Humans.Email;
 
 /// <summary><c>EmailSettings</c> is bound in Shell, not here: many sections read it.</summary>
@@ -53,8 +51,8 @@ public sealed class Section :
             Features =
             [
                 Of("Email outbox", ("Admin", Allowed)),
-            ]
-        }
+            ],
+        },
     ];
 
     public override void Register(IServiceCollection services, IConfiguration configuration)
@@ -110,6 +108,14 @@ public sealed class Section :
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CommunicationPreferenceService>());
         services.AddScoped<IUnsubscribeService, UnsubscribeService>();
 
+        services.AddSingleton<INewsletterSignupRepository, NewsletterSignupRepository>();
+        services.AddScoped<NewsletterEmails>();
+        services.AddScoped<IEmailPreviewContributor, NewsletterEmailPreviews>();
+        services.AddScoped<NewsletterSignupService>();
+        services.AddScoped<INewsletterSignupService>(sp => sp.GetRequiredService<NewsletterSignupService>());
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<NewsletterSignupService>());
+        services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<NewsletterSignupService>());
+
         services.AddScoped<IEmailOutboxProcessor, EmailOutboxProcessor>();
 
         services.AddScoped<ProcessEmailOutboxJob>();
@@ -123,13 +129,14 @@ public sealed class Section :
     [
         AdminGroup([
             AdminLink<EmailController>("Preview", nameof(EmailController.EmailPreview), "fa-solid fa-envelope", PolicyNames.AdminOnly, weight: 0),
-            OutboxLink
-        ])
+            OutboxLink,
+            AdminLink<EmailController>("Newsletter signup", nameof(EmailController.NewsletterSignup), "fa-solid fa-envelope-open-text", PolicyNames.AdminOnly, weight: 20),
+        ]),
     ];
 
     IEnumerable<AdminTile> ISectionAdminTiles.Tiles() =>
     [
-        new("email.outbox", "Email", OutboxAsync, PolicyNames.AdminOnly, Weight: 50) { Tools = [OutboxLink] }
+        new("email.outbox", "Email", OutboxAsync, PolicyNames.AdminOnly, Weight: 50) { Tools = [OutboxLink] },
     ];
 
     private static async ValueTask<AdminTileValue?> OutboxAsync(IServiceProvider sp, CancellationToken ct)
@@ -151,9 +158,9 @@ public sealed class Section :
     {
         configuration.GetRequiredSetting(registry, "Email:SmtpHost", "Email");
         configuration.GetOptionalSetting(registry, "Email:Username", "Email", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: EmailCredentials.SmtpRelay);
         configuration.GetOptionalSetting(registry, "Email:Password", "Email", isSensitive: true,
-            importance: ConfigurationImportance.Recommended);
+            importance: ConfigurationImportance.Recommended, setup: EmailCredentials.SmtpRelay);
         configuration.GetRequiredSetting(registry, "Email:FromAddress", "Email");
         configuration.GetRequiredSetting(registry, "Email:BaseUrl", "Email");
         configuration.GetOptionalSetting(registry, "Email:DpoAddress", "Email",
@@ -178,7 +185,7 @@ public sealed class Section :
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
-        new SettingsTab("email", "Settings_TabEmail", typeof(EmailPauseSettingsTabViewComponent), PolicyNames.AdminOnly)
+        new SettingsTab("email", "Settings_TabEmail", typeof(EmailPauseSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

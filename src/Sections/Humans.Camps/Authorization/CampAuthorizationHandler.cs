@@ -1,10 +1,12 @@
-using Humans.Users.Contracts;
+using Humans.Permissions.Contracts;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Humans.Camps.Authorization;
 
-internal sealed class CampAuthorizationHandler(ICampService campService, IUserService users) : AuthorizationHandler<CampOperationRequirement>
+internal sealed class CampAuthorizationHandler(
+    ICampService campService, IPermissionService permissions)
+    : AuthorizationHandler<CampOperationRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, CampOperationRequirement requirement)
     {
@@ -14,11 +16,19 @@ internal sealed class CampAuthorizationHandler(ICampService campService, IUserSe
             CampInfo campInfo => campInfo.Id,
             Camp campEntity => campEntity.Id,
             Guid id => id,
-            _ => (Guid?)null
+            _ => (Guid?)null,
         };
 
         if (campId is null)
             return;
+
+        // Camp.Manage: a camp's leads hold it on their camp, Camps Admin and Admin on every camp.
+        if (string.Equals(requirement.OperationName, nameof(CampOperationRequirement.Manage), StringComparison.Ordinal))
+        {
+            if (await permissions.HasAsync(CampsPermissions.Manage, CampOwner.Of(campId.Value)))
+                context.Succeed(requirement);
+            return;
+        }
 
         if (CampsRoles.IsCampsAdmin(context.User))
         {
@@ -30,30 +40,12 @@ internal sealed class CampAuthorizationHandler(ICampService campService, IUserSe
         if (userIdClaim is null || !Guid.TryParse(userIdClaim.Value, out var userId))
             return;
 
-        if (requirement.OperationName is not nameof(CampOperationRequirement.Manage)
-            and not nameof(CampOperationRequirement.SubmitEvent))
-        {
+        if (!string.Equals(requirement.OperationName, nameof(CampOperationRequirement.SubmitEvent), StringComparison.Ordinal))
             return;
-        }
-
-        var viewer = await users.GetUserInfoAsync(userId);
-        if (viewer is null) return;
-        userId = viewer.Id;
 
         var camp = resourceCamp ?? await GetActiveEventCampAsync(campId.Value);
-        var allowed = requirement.OperationName switch
-        {
-            nameof(CampOperationRequirement.Manage) =>
-                camp?.IsLead(userId) == true,
-            nameof(CampOperationRequirement.SubmitEvent) =>
-                camp?.IsEventManager(userId) == true,
-            _ => false
-        };
-
-        if (allowed)
-        {
+        if (camp?.IsEventManager(userId) == true)
             context.Succeed(requirement);
-        }
     }
 
     private async Task<CampInfo?> GetActiveEventCampAsync(Guid campId)

@@ -26,9 +26,10 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition AssemblyVoteStopped = new("AssemblyVoteStopped", AuditKept.Forever);
 
+    // No longer written: kept so older audit rows still show their action.
     public static readonly AuditActionDefinition AssemblyVoteExtended = new("AssemblyVoteExtended", AuditKept.Forever);
 
-    // From the temporary seat change on the General Assembly admin page.
+    // No longer written: kept so older audit rows still show their action.
     public static readonly AuditActionDefinition AssemblyVoteSeatsChanged = new("AssemblyVoteSeatsChanged", AuditKept.Forever);
 
     public static readonly AuditActionDefinition AssemblyVoteCancelled = new("AssemblyVoteCancelled", AuditKept.Forever);
@@ -40,6 +41,8 @@ internal sealed class GovernanceAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition AssemblyBallotCast = new("AssemblyBallotCast", AuditKept.Forever);
 
     public static readonly AuditActionDefinition AssemblyBallotChanged = new("AssemblyBallotChanged", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition AssemblyBallotsShredded = new("AssemblyBallotsShredded", AuditKept.Forever);
 
     /// <summary>No longer written: no screen lists ballots. Kept so old rows still read.</summary>
     public static readonly AuditActionDefinition AssemblyBallotsViewed = new("AssemblyBallotsViewed", AuditKept.Forever);

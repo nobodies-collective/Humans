@@ -27,13 +27,13 @@ public class AuditLogViewComponentTests
         var viewContext = new ViewContext
         {
             HttpContext = new DefaultHttpContext(),
-            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+            ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()),
         };
         component.ViewComponentContext = new ViewComponentContext { ViewContext = viewContext };
         return component;
     }
 
-    private static AuditEntry Entry(Instant occurredAt, string description = "entry") => new(
+    private static AuditEntry Entry(Instant occurredAt, string description) => new(
         Id: Guid.NewGuid(), OccurredAt: occurredAt, Action: TestActions.StoreProductPriceChanged,
         ActorUserId: null, ActorDisplayName: null, SubjectType: "StoreProduct", SubjectId: Guid.NewGuid(),
         PersonUserId: null, PersonDisplayName: null, TeamId: null, TeamName: null,

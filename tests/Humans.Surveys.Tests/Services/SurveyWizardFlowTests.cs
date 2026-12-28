@@ -15,15 +15,14 @@ public class SurveyWizardFlowTests
         Guid id, int page, int order, SurveyQuestionType type,
         bool required = false, BranchCondition? showIf = null, params OptionInput[] opts) =>
         new(id, page, order, type, L("Q"), LocalizedText.Empty, required, null, null,
-            LocalizedText.Empty, LocalizedText.Empty, showIf, opts.ToList());
+            LocalizedText.Empty, LocalizedText.Empty, showIf, [.. opts]);
 
     private static QuestionInput Grid(
         Guid id,
-        GridSelectionMode mode,
-        bool required = true) =>
+        GridSelectionMode mode) =>
         new(
             id, 1, 0, SurveyQuestionType.Grid, L("Availability"), LocalizedText.Empty,
-            required, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
+            true, null, null, LocalizedText.Empty, LocalizedText.Empty, null,
             [Opt("morning"), Opt("afternoon")],
             mode,
             [new SurveyGridRow("monday", L("Monday")), new SurveyGridRow("tuesday", L("Tuesday"))]);

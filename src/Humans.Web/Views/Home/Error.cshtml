@@ -3,9 +3,8 @@
     ViewData["Title"] = Localizer["Error_Title"].Value;
 }
 
-<div class="text-center mt-5">
-    <h1 class="display-1 text-danger">@Localizer["Error_Oops"]</h1>
-    <h2>@Localizer["Error_SomethingWentWrong"]</h2>
+<page-hero code="@Model.StatusCode" tone="danger">
+    <page-hero-title>@Localizer["Error_SomethingWentWrong"]</page-hero-title>
     <p class="lead text-muted">@Localizer["Error_TryAgainLater"]</p>
     <p class="text-muted">@Localizer["Error_CodeAndReference", Model.StatusCode, Model.RequestId]</p>
     <div class="mt-4">
@@ -14,9 +13,9 @@
             @Localizer["Common_ReturnHome"]
         </a>
     </div>
-</div>
+</page-hero>
 
 @if (Model.ExceptionDetail is not null)
 {
-    <pre class="mt-4 p-3 bg-light border small text-start pre-wrap">@Model.ExceptionDetail</pre>
+    <pre class="mt-4 p-3 border small text-start pre-wrap">@Model.ExceptionDetail</pre>
 }

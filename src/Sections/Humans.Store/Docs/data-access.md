@@ -13,12 +13,12 @@ Folder: `src/Sections/Humans.Store/Services/` (namespace
 
 ### StoreEvents
 
-Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `CurrentAsync` uses unstamped rows for the current UTC year. No direct repository reads, writes or cache keys.
+Resolves the event for catalog and order operations through `ISettingsService` and the clock. Without an active event, `Current` returns a key that matches no row. No direct repository reads, writes or cache keys.
 
 ### CatalogService (Scoped — `IApplicationService`)
 
 Products, store settings and the account pickers (`Services/CatalogService.cs`). Repository:
-`IStoreRepository`. Cross-section calls via `IHoldedService` (chart mirror for the account
+`IStoreRepository`. Cross-section calls via `IHoldedService` (chart mirror and treasury accounts for the account
 pickers and checks) and `IAuditLogService`.
 
 | Table | R/W |
@@ -70,20 +70,16 @@ payments are recorded as `Paid` on `checkout.session.completed`; SEPA/delayed
 methods are recorded `Pending` (mandate captured, not yet cleared) and
 transitioned to `Paid` / `Failed` via `async_payment_succeeded` /
 `async_payment_failed` webhooks; a pending payment blocks a second checkout
-to prevent double-charge. `GetStripeReconciliationAsync` pairs live Stripe
-Checkout sessions against recorded `store_payments` and classifies each row
-as Recorded / RecordedPending / RecordedFailed / Missing / Unmatched / Unpaid;
+to prevent double-charge. `GetStripeReconciliationAsync` places every live
+transaction of the Store's Stripe account beside the recorded
+`store_payments` and gives each a `StripeReconciliationStatus`;
 `RecordMissingStripePaymentsAsync` back-fills missing `store_payments` rows
-and writes a `StorePaymentsReconciled` audit entry. **Repricing** — Open
-orders reprice live against the single active event-year catalog
-(`store_products`), so legacy `Year = 0` orders still reprice correctly.
+and writes a `StorePaymentsReconciled` audit entry. `StripeCheckJob` (daily)
+runs `SettleStripeRefundsAsync`. **Repricing** — Open
+orders reprice live against their own event's catalog
+(`store_products`).
 All surfaces read/write only Store-owned tables through `IStoreRepository`;
-reconciliation reads live Stripe sessions via `IStripeService`.
-
-Legacy `store_orders.Year = 0` rows are reviewed and repaired through
-`/Store/Admin/OrderYears`. `IStoreRepository.GetOrdersWithMissingYearAsync` reads the
-Store-owned candidates; the service resolves each cross-section season through
-`ICampService`, updates only resolvable rows, and audits every confirmed repair.
+reconciliation reads live Stripe transactions and sessions via `IStripeService`.
 
 `IssueInvoiceAsync` reprices the order's line snapshots from the live catalog, builds one Holded
 line per order line (plus one 21% line per product's kept deposit), creates **and approves** the

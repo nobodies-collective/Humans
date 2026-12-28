@@ -37,15 +37,6 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             .Build();
 
         var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
-        var shiftMgmt = new ShiftManagementService(
-            repo,
-            AuditLog,
-            TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll),
-            serviceProvider,
-            NewCalendarResolver(),
-            Clock,
-            NullLogger<ShiftManagementService>.Instance);
-
         _service = new ShiftSignupService(
             repo,
             Substitute.For<IVolunteerTrackingRepository>(),
@@ -92,7 +83,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             SystemTeamType = SystemTeamType.None,
             ParentTeamId = null,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         TeamsDb.Teams.Add(team);
 
@@ -107,7 +98,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             Period = RotaPeriod.Event,
             PracticalInfo = "Meet at the gate.",
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         rota.EventSettings = es;
         ShiftsDb.Rotas.Add(rota);
@@ -122,7 +113,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             MinVolunteers = 2,
             MaxVolunteers = 5,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         shift.Rota = rota;
         ShiftsDb.Shifts.Add(shift);
@@ -138,7 +129,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
             ShiftId = shift.Id,
             Status = status,
             CreatedAt = TestNow,
-            UpdatedAt = TestNow
+            UpdatedAt = TestNow,
         };
         signup.Shift = shift;
         ShiftsDb.ShiftSignups.Add(signup);
@@ -167,7 +158,7 @@ public sealed class ShiftSignupServiceCalendarFeedTests : ShiftsTestHarness
                     IsHidden: false,
                     IsPromotedToDirectory: false,
                     CreatedAt: TestNow,
-                    Members: [])
+                    Members: []),
             });
         await SaveAllAsync();
 

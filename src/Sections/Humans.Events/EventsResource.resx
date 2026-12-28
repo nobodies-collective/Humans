@@ -44,7 +44,7 @@
   <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Add barrio event</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Add to favourites</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>All categories</value></data>
-  <data name="Events_AllTimesIn" xml:space="preserve"><value>All times in {0}. Playa Time may apply!</value></data>
+  <data name="Events_AllTimesIn" xml:space="preserve"><value>All times in {0}. Playa Time may apply.</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>All times in {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>All venues</value></data>
   <data name="Events_BrowseTitle" xml:space="preserve"><value>Browse Events</value></data>
@@ -54,6 +54,7 @@
   <data name="Events_ColEventName" xml:space="preserve"><value>Event name</value></data>
   <data name="Events_ColPriority" xml:space="preserve"><value>Priority</value></data>
   <data name="Events_ConflictBadge" xml:space="preserve"><value>Time conflict with another favourited event</value></data>
+  <data name="Events_ConflictShort" xml:space="preserve"><value>Conflict</value></data>
   <data name="Events_DownloadCsv" xml:space="preserve"><value>Download events CSV</value></data>
   <data name="Events_DurationMin" xml:space="preserve"><value>{0} min</value></data>
   <data name="Events_DurationHours" xml:space="preserve"><value>{0} h</value></data>
@@ -81,7 +82,7 @@
   <data name="Events_StatPending" xml:space="preserve"><value>Pending</value></data>
   <data name="Events_StatSubmitted" xml:space="preserve"><value>Submitted</value></data>
   <data name="Events_SubmissionWindow" xml:space="preserve"><value>Submission window:</value></data>
-  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>Submission window is not currently open. Contact an admin to configure guide settings.</value></data>
+  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>Submission window is not currently open.</value></data>
   <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Submit new event</value></data>
   <data name="Events_UploadColErrors" xml:space="preserve"><value>Errors</value></data>
   <data name="Events_UploadColEvent" xml:space="preserve"><value>Event</value></data>
@@ -90,6 +91,7 @@
   <data name="Events_UploadFailed" xml:space="preserve"><value>Upload failed.</value></data>
   <data name="Events_UploadFailedDetail" xml:space="preserve"><value>Fix the errors below and try again. No events were saved.</value></data>
   <data name="Events_WithdrawConfirm" xml:space="preserve"><value>Withdraw this event?</value></data>
+  <data name="Events_Withdraw" xml:space="preserve"><value>Withdraw</value></data>
   <data name="Events_Submission_EditTitle" xml:space="preserve"><value>Edit Event</value></data>
   <data name="Events_Submission_SubmitTitle" xml:space="preserve"><value>Submit an Event</value></data>
   <data name="Events_Submission_Edit" xml:space="preserve"><value>Edit</value></data>
@@ -133,7 +135,7 @@
   <data name="Events_SubmittedForReview" xml:space="preserve"><value>Event “{0}” submitted for review.</value><comment>{0} = event title</comment></data>
   <data name="Events_ResubmittedForReview" xml:space="preserve"><value>Event “{0}” resubmitted for review.</value><comment>{0} = event title</comment></data>
   <data name="Events_Withdrawn" xml:space="preserve"><value>Event “{0}” withdrawn.</value><comment>{0} = event title</comment></data>
-  <data name="Events_UploadSelectCsv" xml:space="preserve"><value>Please select a CSV file to upload.</value></data>
+  <data name="Events_UploadSelectCsv" xml:space="preserve"><value>Select a CSV file to upload.</value></data>
   <data name="Events_UploadNoRows" xml:space="preserve"><value>The CSV had no event rows. Add at least one row below the header and try again.</value></data>
   <data name="Events_UploadComplete" xml:space="preserve"><value>Bulk upload complete — {0} created, {1} updated.</value><comment>{0} = created count; {1} = updated count</comment></data>
   <data name="Events_Upload_TitleRequired" xml:space="preserve"><value>Title is required.</value></data>
@@ -171,13 +173,13 @@
   <data name="Events_Email_Rejected_Subject" xml:space="preserve"><value>Your event submission was not approved</value></data>
   <data name="Events_Email_Rejected_Body" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;&lt;p&gt;Your event &lt;strong&gt;{1}&lt;/strong&gt; was not approved for the event guide.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Reason:&lt;/strong&gt; {2}&lt;/p&gt;&lt;p&gt;You can edit and resubmit your event here: &lt;a href="{3}"&gt;Edit event&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Events_Email_ResubmitRequested_Subject" xml:space="preserve"><value>Changes requested for your event submission</value></data>
-  <data name="Events_Email_ResubmitRequested_Body" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;&lt;p&gt;The moderation team has requested changes to your event &lt;strong&gt;{1}&lt;/strong&gt; before it can be approved.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Feedback:&lt;/strong&gt; {2}&lt;/p&gt;&lt;p&gt;Please update and resubmit here: &lt;a href="{3}"&gt;Edit event&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Events_Email_ResubmitRequested_Body" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;&lt;p&gt;The moderation team has requested changes to your event &lt;strong&gt;{1}&lt;/strong&gt; before it can be approved.&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Feedback:&lt;/strong&gt; {2}&lt;/p&gt;&lt;p&gt;Update it and resubmit it here: &lt;a href="{3}"&gt;Edit event&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Events_RecurrenceDaysInvalid" xml:space="preserve"><value>Choose each recurrence day once from this event’s calendar.</value></data>
   <data name="Events_CategoryUnavailable" xml:space="preserve"><value>Choose an active category. The selected category is no longer available.</value></data>
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Choose an active venue. The selected venue is no longer available.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Events</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>One event-search result row ({0}), keyed by event ID. Events builds the {1} link because there is no single-event page. Callers, including this gallery and {2}, check {3}; the component has no feature check of its own. Renders nothing if the ID is not an approved event.</value>
+    <value>One event-search result row ({0}), keyed by event ID. Events builds the {1} link because there is no single-event page. Callers, including this gallery and {2}, check {3}; the component has no feature check of its own. Events Admin and Admin also see unapproved events, with their status.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>The matched approved event.</value>

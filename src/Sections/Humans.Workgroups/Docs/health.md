@@ -163,7 +163,7 @@ loader and must not be gated. The group-loading methods take the check from the 
 - **No grant revocation when the root Drive folder changes.** The root is set once at rollout;
   Peter declined reconciling a replacement on peterdrier/Humans#1650.
 - **No concurrency token on any row** —
-  [`no-concurrency-tokens`](../../../../memory/architecture/no-concurrency-tokens.md).
+  [`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules).
 - **No tombstone on a deleted log entry.** The audit trail is where a deletion stays visible.
 - **No cross-section foreign key.** Every user id is a bare `Guid` with an index at most.
 - **No time-derived value inside the cached snapshot.** Everything that depends on "now" is
@@ -176,7 +176,7 @@ loader and must not be gated. The group-loading methods take the check from the 
 - **`WorkgroupService` is big (~2,200 lines, 17 dependencies) and stays one service.**
   `CachingWorkgroupService` holds the whole register — groups, members, meetings, log, documents,
   comments — as one snapshot, and every write clears it. The one-writer-per-cached-graph rule
-  (`memory/architecture/one-service-class-no-helpers.md`) leaves no seam to cut along.
+  (`docs/architecture/design-rules.md`, *Controllers, services and URLs*) leaves no seam to cut along.
 - **`ct = CancellationToken.None` mid-method is deliberate.** It marks the commit boundary in
   each mutation (above, under Invariants); the parameter is kept so every signature matches.
 - **The nudge fires on exact multiples of the thirty-day window**

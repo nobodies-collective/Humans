@@ -9,13 +9,7 @@ internal sealed class RideshareTrip
 
     public Guid UserId { get; set; }
 
-    /// <summary>The year of the event at creation.</summary>
-    public int Year { get; set; }
-
-    /// <summary>
-    /// The event this row belongs to. Legacy orphan rows may remain null and are excluded from event boards.
-    /// </summary>
-    public Guid? EventSettingsId { get; set; }
+    public Guid EventSettingsId { get; set; }
 
     public RideshareDirection Direction { get; set; }
 
@@ -67,7 +61,7 @@ internal sealed class RideshareTrip
 
     public ICollection<RideshareInterest> Interests { get; set; } = new List<RideshareInterest>();
 
-    internal static LocalDate LastTravelDate(LocalDate departureDate, int expectedDurationDays) =>
+    private static LocalDate LastTravelDate(LocalDate departureDate, int expectedDurationDays) =>
         departureDate.PlusDays(expectedDurationDays - 1);
 
     internal static bool CoversDate(LocalDate departureDate, int expectedDurationDays, LocalDate date) =>

@@ -85,11 +85,10 @@ public sealed class AccountDeletionServiceRealContributorTests : ServiceTestHarn
         var failedId = archived ? source.Id : survivor.Id;
         var profile = new Profile
         {
-            Id = Guid.NewGuid(),
             UserId = failedId,
             EmergencyContactPhone = "Private emergency contact",
             CreatedAt = Clock.GetCurrentInstant(),
-            UpdatedAt = Clock.GetCurrentInstant()
+            UpdatedAt = Clock.GetCurrentInstant(),
         };
         Db.Profiles.Add(profile);
         await SaveAllAsync();

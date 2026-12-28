@@ -18,7 +18,7 @@
 
 # Client Stats (Debug)
 
-Board and Admin use this screen to understand visitor devices and response health without a separate analytics tool. [Debug.md](../Debug.md#telemetry) owns collection, privacy, retention and access rules.
+Board and Admin use this screen to understand visitor devices and response health without a separate analytics tool. The rules are in [Debug.md](../Debug.md#invariants).
 
 ## User Stories
 
@@ -33,6 +33,14 @@ As an operator, I want response-code counts so I can spot an error spike. I can 
 ### US-CS.3: Measure browser resolution
 
 As an operator, I want browser-reported resolution rather than a guess from request headers, without identifying or tracking visitors.
+
+## What is counted
+
+- **Devices** come from successful page views only, not images, data or failed forms. Bots are counted apart.
+- **Screen sizes** are sent by the browser once per session: width and height and nothing else. After about 200 different sizes the rest is counted as Other.
+- **Response codes** cover every response. The count here can be higher than on [HTTP Errors](http-errors.md), because some requests are refused before Humans sees them.
+
+Everything is counted in memory and starts again when the app restarts.
 
 ## Related Features
 

@@ -27,5 +27,7 @@
   { "family": "GPT", "model": "Sol", "version": "6.2", "released": "2026-11-17" },
   { "family": "GPT", "model": "Astra", "version": "6.2", "released": "2026-11-17" },
   { "family": "Gemini", "model": "Neon", "version": "4", "released": "2026-11-18" },
-  { "family": "GPT", "model": "Astra", "version": "6.3", "released": "2026-12-11" }
+  { "family": "GPT", "model": "Astra", "version": "6.3", "released": "2026-12-11" },
+  { "family": "Claude", "model": "Sonnet", "version": "5.6", "released": "2026-12-21" },
+  { "family": "Claude", "model": "Opus", "version": "5.6", "released": "2026-12-21" }
 ]

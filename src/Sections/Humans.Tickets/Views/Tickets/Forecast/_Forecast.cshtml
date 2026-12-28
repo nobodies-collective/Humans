@@ -1,0 +1,130 @@
+@using System.Globalization
+@using System.Text.Json
+@using Humans.Tickets.Services.Forecast
+@using NodaTime
+@model ForecastHistory
+@{
+    var culture = CultureInfo.CurrentUICulture;
+    string Range(ForecastDay day) => day.Low == day.High
+        ? day.Low.ToString("N0", culture)
+        : $"{day.Low.ToString("N0", culture)} – {day.High.ToString("N0", culture)}";
+    StatTileViewModel[] tiles =
+    [
+        new(Localizer["Tickets_Forecast_Expected"].Value, Range(Model.Latest),
+            Subline: Localizer["Tickets_Forecast_AsOf", Model.Latest.Date.ToDate()].Value),
+        new(Localizer["Tickets_Forecast_GatesOpen"].Value, Model.GateOpeningDate.ToDate()),
+    ];
+
+    // Null for the public: tickets sold is internal, so its line, column and data are left out.
+    var showsSold = Model.Latest.Sold is not null;
+
+    // Every day up to the gates, so the empty part shows how long there is still to go.
+    var byDate = Model.Days.ToDictionary(d => d.Date);
+    var start = Model.Days[0].Date;
+    var dates = Enumerable.Range(0, Period.DaysBetween(start, LocalDate.Max(Model.GateOpeningDate, Model.Latest.Date)) + 1)
+        .Select(start.PlusDays).ToList();
+    var chart = JsonSerializer.Serialize(new
+    {
+        labels = dates.Select(d => d.ToMonthDay()),
+        low = dates.Select(d => byDate.GetValueOrDefault(d)?.Low),
+        high = dates.Select(d => byDate.GetValueOrDefault(d)?.High),
+        sold = showsSold ? dates.Select(d => byDate.GetValueOrDefault(d)?.Sold) : null,
+        rangeName = Localizer["Tickets_Forecast_Expected"].Value,
+        soldName = Localizer["Tickets_Forecast_Sold"].Value,
+        locale = culture.Name,
+    });
+
+    var days = TableModel.For(Model.Days.Reverse().ToList())
+        .Column(Localizer["Tickets_Forecast_Date"].Value, d => d.Date, o => o.Date())
+        .Column(Localizer["Tickets_Forecast_Expected"].Value, Range, o => o.NoSort().End());
+    if (showsSold)
+    {
+        days = days.Column(Localizer["Tickets_Forecast_Sold"].Value, d => d.Sold, o => o.Number().End());
+    }
+    var daysTable = days.Empty(Localizer["Tickets_Forecast_NoDays"].Value).Build();
+}
+
+<div class="stats" style="--stats-cols: 2">
+    @foreach (var tile in tiles)
+    {
+        <partial name="_StatTile" model="tile" />
+    }
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="position-relative h-500 w-100">
+            <canvas id="forecast-chart" width="960" role="img" data-forecast="@chart"
+                    aria-label="@Localizer["Tickets_Forecast_Title"]: @Range(Model.Latest)"></canvas>
+        </div>
+    </div>
+</div>
+
+<p class="text-muted">
+    @Localizer["Tickets_Forecast_Explain"]
+    @if (Model.Days.Any(d => d.ModelKey is null))
+    {
+        <text>@Localizer["Tickets_Forecast_ByHand"]</text>
+    }
+</p>
+
+<details class="mb-4">
+    <summary class="py-2">@Localizer["Tickets_Forecast_ByDay"]</summary>
+    <div class="card mt-2">
+        <partial name="_Table" model="daysTable" />
+    </div>
+</details>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async function () {
+        var canvas = document.getElementById('forecast-chart');
+        var data = JSON.parse(canvas.dataset.forecast);
+        var Chart = await Humans.loadChartJs();
+        var styles = getComputedStyle(document.documentElement);
+        var token = function (name) { return styles.getPropertyValue(name).trim(); };
+        var number = new Intl.NumberFormat(data.locale);
+        // A lone first day has no line to draw, so it shows as a dot.
+        var days = data.low.filter(function (v) { return v !== null; }).length;
+        var line = function (label, values, color, extra) {
+            return Object.assign({
+                label: label, data: values, borderColor: color, backgroundColor: color, borderWidth: 2,
+                pointRadius: days === 1 ? 4 : 0, pointHoverRadius: 4, spanGaps: true
+            }, extra);
+        };
+        var range = token('--h-gold');
+        var datasets = [
+            line(data.rangeName, data.low, range),
+            line('', data.high, range, { fill: { target: 0 }, backgroundColor: range + '55' })
+        ];
+        if (data.sold) datasets.push(line(data.soldName, data.sold, token('--h-aged-ink')));
+        new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxTicksLimit: canvas.parentElement.clientWidth < 480 ? 5 : 8, maxRotation: 0 } },
+                    y: { beginAtZero: true, ticks: { callback: function (v) { return number.format(v); } } }
+                },
+                plugins: {
+                    legend: { labels: { filter: function (item) { return item.text !== ''; } }, onClick: null },
+                    tooltip: {
+                        filter: function (item) { return item.datasetIndex !== 1; },
+                        callbacks: {
+                            label: function (item) {
+                                var value = number.format(item.parsed.y);
+                                if (item.datasetIndex === 0) value += ' – ' + number.format(data.high[item.dataIndex]);
+                                return item.dataset.label + ': ' + value;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>

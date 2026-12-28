@@ -3,6 +3,7 @@ using Humans.Events.Services.Dtos;
 using Humans.Base.Caching;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces.Caching;
+using Humans.Base.Models;
 using Humans.Settings.Contracts;
 using Humans.Base.Threading;
 using Humans.Events.Domain;
@@ -21,8 +22,9 @@ namespace Humans.Events.Services;
 /// </summary>
 internal sealed class CachingEventService(
     IServiceScopeFactory scopeFactory,
+    IClock clock,
     ILogger<CachingEventService> logger)
-    : IEventManagement, IUserDataContributor, IUserMerge, IEventSettingsChangeListener, IHostedService
+    : IEventManagement, IEventsSwitch, IUserDataContributor, IUserMerge, IEventSettingsChangeListener, IHostedService
 {
     public const string InnerServiceKey = "event-inner";
 
@@ -34,6 +36,9 @@ internal sealed class CachingEventService(
     private volatile IReadOnlyList<EventCategoryView> _categories = [];
     private volatile IReadOnlyList<EventVenueView> _venues = [];
     private volatile EventGuideSettingsView? _settings;
+
+    // Null until loaded, which counts as closed: a failed warm-up must not open a section that an admin closed.
+    private volatile OpenWindow? _sectionWindow;
 
     // A flag rather than nulling _settings, because null is also the legitimate "no guide settings row" answer.
     private volatile bool _settingsStale;
@@ -53,12 +58,13 @@ internal sealed class CachingEventService(
 
     public Task<bool> SaveGuideSettingsAsync(
         Guid? existingId, Guid eventSettingsId,
-        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, LocalDateTime guidePublishAt,
+        LocalDateTime submissionOpenAt, LocalDateTime submissionCloseAt, bool? submissionOverride,
+        LocalDateTime guidePublishAt,
         int maxPrintSlots, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
             var saved = await WithInnerAsync(inner => inner.SaveGuideSettingsAsync(
-                existingId, eventSettingsId, submissionOpenAt, submissionCloseAt, guidePublishAt,
+                existingId, eventSettingsId, submissionOpenAt, submissionCloseAt, submissionOverride, guidePublishAt,
                 maxPrintSlots, ct));
             if (saved)
             {
@@ -69,12 +75,29 @@ internal sealed class CachingEventService(
             return saved;
         }, ct);
 
+    public bool IsOpen() => _sectionWindow?.IsOpenAt(clock.GetCurrentInstant()) ?? false;
+
+    public async Task<bool> IsOpenAsync(CancellationToken ct = default) =>
+        (await GetSectionWindowAsync(ct)).IsOpenAt(clock.GetCurrentInstant());
+
+    public async Task<OpenWindow> GetSectionWindowAsync(CancellationToken ct = default)
+    {
+        using var gate = await AcquireLoadedAsync(ct);
+        return _sectionWindow!;
+    }
+
+    public Task SaveSectionWindowAsync(
+        LocalDateTime? opensAt, LocalDateTime? closesAt, bool? forced, CancellationToken ct = default) =>
+        MutateAsync(async () =>
+        {
+            await WithInnerAsync(inner => inner.SaveSectionWindowAsync(opensAt, closesAt, forced, ct));
+            _sectionWindow = await WithInnerAsync(inner => inner.GetSectionWindowAsync(ct));
+        }, ct);
+
     public async Task<IReadOnlyList<EventCategoryView>> GetActiveCategoriesAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _categories
-            .Where(c => c.IsActive)
-            .ToList();
+        return [.. _categories.Where(c => c.IsActive)];
     }
 
     // Management counts stay fresh rather than using the warmup snapshot.
@@ -136,9 +159,7 @@ internal sealed class CachingEventService(
     public async Task<IReadOnlyList<EventVenueView>> GetActiveVenuesAsync(CancellationToken ct = default)
     {
         using var gate = await AcquireLoadedAsync(ct);
-        return _venues
-            .Where(v => v.IsActive)
-            .ToList();
+        return [.. _venues.Where(v => v.IsActive)];
     }
 
     // The inner method includes .Events for management counts.
@@ -289,44 +310,40 @@ internal sealed class CachingEventService(
         view.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
         view.Description.Contains(q, StringComparison.OrdinalIgnoreCase);
 
-    // Served entirely from the cache: search must never hit the database.
+    // Approved events come from the cache; only an events admin's unapproved ones reach the database.
     public async Task<IReadOnlyList<EventSearchHit>> SearchAsync(
         string query, int max, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(query) || max <= 0)
             return [];
 
-        using var gate = await AcquireLoadedAsync(ct);
-
         var trimmed = query.Trim();
+        // Before the gate, so a database read never holds up the cached ones.
+        var unapproved = await SearchUnapprovedAsync(trimmed, ct);
+
+        using var gate = await AcquireLoadedAsync(ct);
 
         // A pasted GUID jumps straight to that event.
         if (Guid.TryParse(trimmed, out var id))
         {
             return _eventCache.TryGet(id, out var byId)
                 ? [new EventSearchHit(byId.Id, byId.Title, StringSearchExtensions.ExactNameScore)]
-                : [];
+                : unapproved;
         }
 
-        return _eventCache.Values
+        return [.. _eventCache.Values
             .Where(e => MatchesQuery(e, trimmed))
-            .Select(e => new EventSearchHit(e.Id, e.Title, ScoreEventMatch(e, trimmed)))
+            .Select(e => new EventSearchHit(e.Id, e.Title, EventService.ScoreMatch(e.Title, e.Description, trimmed)))
+            // An event approved between the two reads is listed once, as approved.
+            .UnionBy(unapproved, hit => hit.EventId)
             .OrderByDescending(hit => hit.Score)
             .ThenBy(hit => hit.Title, StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.EventId)
-            .Take(max)
-            .ToList();
+            .Take(max)];
     }
 
-    /// <summary>
-    /// Title: 100/80/60 (exact/prefix/contains). Description only: half that, so it ranks below every Title match
-    /// while description-only rows still order sensibly instead of tying.
-    /// </summary>
-    private static int ScoreEventMatch(ApprovedEventView view, string query)
-    {
-        var titleScore = view.Title.NameMatchScore(query);
-        return titleScore > 0 ? titleScore : view.Description.NameMatchScore(query) / 2;
-    }
+    public Task<IReadOnlyList<EventSearchHit>> SearchUnapprovedAsync(string query, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.SearchUnapprovedAsync(query, ct));
 
     public Task<HashSet<Guid>> GetFavouriteEventIdsAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetFavouriteEventIdsAsync(userId, ct));
@@ -360,7 +377,8 @@ internal sealed class CachingEventService(
         string? submitterEditUrl = null, CancellationToken ct = default) =>
         MutateAsync(async () =>
         {
-            var outcome = await WithInnerAsync(inner => inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
+            var outcome = await WithInnerAsync(
+                inner => inner.ApplyModerationAsync(eventId, actionType, reason, submitterEditUrl, ct));
             if (outcome is not ModerationOutcome.Applied)
                 return outcome;
             // Every moderation action can change approved-ness; reload the one entry from the database.
@@ -449,6 +467,7 @@ internal sealed class CachingEventService(
 
         _categories = categories;
         _venues = venues;
+        _sectionWindow = await WithInnerAsync(inner => inner.GetSectionWindowAsync(ct));
         await RefreshSettingsAsync(ct);
 
         _eventCache.Clear();

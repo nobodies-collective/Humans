@@ -33,15 +33,15 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Search_FilterAll" xml:space="preserve"><value>Tous</value></data>
   <data name="Search_FilterAriaLabel" xml:space="preserve"><value>Filtrer les résultats par type</value></data>
-  <data name="Search_GlobalHint" xml:space="preserve"><value>Tapez au moins 2 caractères pour rechercher parmi : {0}.</value></data>
+  <data name="Search_GlobalHint" xml:space="preserve"><value>Tape au moins 2 caractères pour rechercher parmi : {0}.</value></data>
   <data name="Search_GlobalNoResults" xml:space="preserve"><value>Aucun résultat pour {0}.</value></data>
   <data name="Search_GlobalPlaceholder" xml:space="preserve"><value>Rechercher…</value></data>
   <data name="Search_GlobalTitle" xml:space="preserve"><value>Recherche</value></data>
   <data name="Search_QueryAriaLabel" xml:space="preserve"><value>Requête de recherche</value></data>
   <data name="Search_MinChars" xml:space="preserve">
-    <value>Saisissez au moins 2 caractères pour rechercher.</value>
+    <value>Saisis au moins 2 caractères pour rechercher.</value>
   </data>
   <data name="Search_Unavailable" xml:space="preserve">
-    <value>La recherche est indisponible. Veuillez réessayer.</value>
+    <value>La recherche est indisponible. Réessaie.</value>
   </data>
 </root>

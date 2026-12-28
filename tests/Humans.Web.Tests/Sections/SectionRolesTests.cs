@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Humans.Auth.Contracts;
+using Humans.Auth.Data;
 using Humans.Base;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
@@ -20,7 +21,7 @@ namespace Humans.Web.Tests.Sections;
 
 /// <summary>
 /// The cross-section role invariants over the real discovered <see cref="ISectionRoles"/> contributions: naming,
-/// the admin-shell gate derived from them, and that no name a row was ever stored under has been lost.
+/// the admin-shell gate derived from them, and that no name rows are stored under has been lost.
 /// </summary>
 public class SectionRolesTests
 {
@@ -30,25 +31,24 @@ public class SectionRolesTests
     private static readonly RoleCatalog Catalog = new(Contributors);
 
     /// <summary>
-    /// Every name an auth_role_assignments row has ever been stored under, on QA or production. Nothing is ever removed
-    /// from this list: a rename adds the new name here and the old one to the role's <c>FormerNames</c>, so the
-    /// stored rows keep resolving until the <c>auth.role-renames</c> backfill rewrites them.
+    /// Every name auth_role_assignments rows are stored under on QA and production. A name leaves this list only in
+    /// the PR that registers the handover rewriting its rows.
     /// </summary>
     private static readonly string[] ShippedStoredNames =
     [
         "Admin", "Board",
-        "UsersAdmin", "HumanAdmin",
+        "UsersAdmin",
         "TeamsAdmin",
-        "CampsAdmin", "CampAdmin",
-        "TicketsAdmin", "TicketAdmin",
-        "ConsentAdmin", "ConsentCoordinator",
+        "CampsAdmin",
+        "TicketsAdmin",
+        "ConsentAdmin",
         "EventsAdmin",
         "FinanceAdmin",
         "StoreAdmin",
         "CantinaAdmin",
         "RideshareAdmin",
-        "EarlyEntryAdmin", "EETeamAdmin",
-        "ShiftsAdmin", "VolunteerCoordinator",
+        "EarlyEntryAdmin",
+        "ShiftsAdmin",
         "ShiftsNoInfo", "NoInfoAdmin",
         "GrantsAdmin",
         "SurveysAdmin",
@@ -66,11 +66,27 @@ public class SectionRolesTests
     public void StoredRoleNames_Each_ResolvesToRole()
     {
         var lost = ShippedStoredNames.Except(RetiredStoredNames, StringComparer.Ordinal)
-            .Where(n => !Catalog.Contains(Catalog.Canonical(n))).ToList();
+            .Where(n => !Catalog.Contains(n)).ToList();
 
         lost.Should().BeEmpty(
             because: "a stored role name that no longer resolves silently strips the role from everyone holding it; "
-                   + "rename through FormerNames instead");
+                   + "rename with a handover that rewrites the rows");
+    }
+
+    /// <summary>Retired handovers rerun at every start-up, so a role declared under a frozen name loses its holders on every boot.</summary>
+    [HumansFact]
+    public void DeclaredRoles_FrozenHandoverName_IsRefused()
+    {
+        var frozen = RoleRenamesHandover.Renames.Select(r => (Name: r.Former, Handover: RoleRenamesHandover.Key))
+            .Concat(RetiredRolesHandover.Names.Select(n => (Name: n, Handover: RetiredRolesHandover.Key)))
+            .ToList();
+
+        var reused = Catalog.Roles
+            .SelectMany(role => frozen.Where(f => string.Equals(f.Name, role.Name, StringComparison.Ordinal))
+                .Select(f => $"{role.Name} (frozen by {f.Handover})"))
+            .ToList();
+
+        reused.Should().BeEmpty(because: "a name an Auth handover rewrites or ends is never declared as a role again");
     }
 
     [HumansFact]
@@ -85,9 +101,13 @@ public class SectionRolesTests
     public void SectionRoles_Each_CarriesSectionName()
     {
         // Admin and Board are the two system-wide roles; Auth declares them without a prefix.
-        var offenders = Contributors
+        var sectionRoles = Contributors
             .SelectMany(c => c.Roles.Select(r => (Section: SectionDiscoveryExtensions.SectionName(c.GetType().Assembly), r.Name)))
             .Where(x => x.Name is not (RoleNames.Admin or RoleNames.Board))
+            .ToList();
+        sectionRoles.Should().NotBeEmpty("the sections declare roles; finding none means the sweep is broken");
+
+        var offenders = sectionRoles
             .Where(x => !x.Name.StartsWith(x.Section, StringComparison.Ordinal))
             .ToList();
 
@@ -124,18 +144,22 @@ public class SectionRolesTests
         allowed.Should().Contain([RoleNames.Admin, RoleNames.Board]);
     }
 
-    /// <summary>The Staff page shows each role's blurb from SharedResource, keyed by role name.</summary>
+    /// <summary>The Staff page shows each role's title and blurb from SharedResource, keyed by role name.</summary>
     [HumansFact]
-    public void RoleBlurbs_EveryRole_HasMatchingResource()
+    public void StaffTexts_EveryRole_HasMatchingResource()
     {
         var localizer = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance).Create(typeof(SharedResource));
         var english = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+        Catalog.Roles.Should().NotBeEmpty("the catalog must hold the roles whose blurbs are checked");
         try
         {
             foreach (var role in Catalog.Roles)
+            {
+                localizer["About_Staff_Role_" + role.Name].Value.Should().Be(role.Title);
                 localizer["About_Staff_Blurb_" + role.Name].Value.Should().Be(role.Blurb);
+            }
         }
         finally
         {
@@ -153,6 +177,7 @@ public class SectionRolesTests
     public void GuideHeadings_Parentheticals_NameCataloguedTitles()
     {
         var unknown = new List<string>();
+        var tokens = 0;
         foreach (var file in Directory.GetFiles(Path.Combine(RatchetTestRunner.LocateRepoRoot(), "docs", "guide"), "*.md"))
         {
             foreach (var line in File.ReadLines(file))
@@ -169,6 +194,7 @@ public class SectionRolesTests
                 foreach (var token in match.Groups["paren"].Value
                     .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
+                    tokens++;
                     if (!string.Equals(token, "Camp Lead", StringComparison.OrdinalIgnoreCase)
                         && Catalog.FindByTitle(token) is null)
                     {
@@ -178,6 +204,7 @@ public class SectionRolesTests
             }
         }
 
+        tokens.Should().BePositive("the guide scopes headings by role title; finding none means the heading format changed");
         unknown.Should().BeEmpty(because: "a parenthetical that names no role title reaches nobody");
     }
 }

@@ -17,7 +17,7 @@
         <page-header title="@Model.DocumentName" badge="@($"{Localizer["Consent_Version"].Value} {Model.VersionNumber}")" badge-class="bg-info">
             @if (Model.HasAlreadyConsented)
             {
-                <span class="badge bg-success fs-6">@Localizer["Consent_Review_AlreadyConsented"]</span>
+                <status-badge value="@MemberConsentFlag.Consented" text="@(Localizer["Consent_Review_AlreadyConsented"].Value)" />
             }
         </page-header>
 
@@ -38,7 +38,7 @@
         {
             @if (!string.IsNullOrEmpty(Model.ChangesSummary))
             {
-                <div class="alert alert-info">
+                <div class="alert alert-info" role="status">
                     <strong>@Localizer["Consent_Review_ChangesInVersion"]</strong> @Model.ChangesSummary
                 </div>
             }
@@ -52,7 +52,7 @@
                 ContentId = "contentTabsContent",
                 DefaultLanguage = defaultLang,
                 EmptyMessage = Localizer["Consent_Review_ContentNotAvailable"].Value,
-                ContentCssClass = "tab-content border border-top-0 p-4 bg-white"
+                ContentCssClass = "tab-content border border-top-0 p-4 bg-white mh-500 overflow-y-auto"
             };
             @if (orderedLanguages.Count > 0)
             {
@@ -60,14 +60,14 @@
             }
             else
             {
-                <div class="alert alert-secondary">
+                <div class="alert alert-secondary" role="status">
                     <p class="text-muted mb-0">@Localizer["Consent_Review_ContentNotAvailable"]</p>
                 </div>
             }
 
-            <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mt-4">
                 <a asp-action="Index" class="btn btn-outline-secondary">@Localizer["Consent_Review_BackToList"]</a>
-                <div class="text-end text-muted">
+                <div class="text-sm-end text-muted">
                     @HtmlLocalizer["Consent_AgreedToBy", Model.ConsentedByFullName ?? string.Empty, Model.ConsentedAt.ToDate() ?? string.Empty, Model.ConsentedAt.ToTime() ?? string.Empty]
                 </div>
             </div>

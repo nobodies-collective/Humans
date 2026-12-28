@@ -158,6 +158,7 @@
   <data name="Enum_AuditAction_StoreProductPriceChanged" xml:space="preserve"><value>Prix du produit de la boutique modifié</value></data>
   <data name="Enum_AuditAction_StoreProductDeactivated" xml:space="preserve"><value>Produit du magasin désactivé</value></data>
   <data name="Enum_AuditAction_StoreInvoiceIssued" xml:space="preserve"><value>Facture du magasin émise</value></data>
+  <data name="Enum_AuditAction_StoreInvoiceSent" xml:space="preserve"><value>Facture du magasin envoyée</value></data>
   <data name="Enum_AuditAction_StorePaymentRecorded" xml:space="preserve"><value>Paiement en magasin enregistré</value></data>
   <data name="Enum_AuditAction_StorePaymentSettled" xml:space="preserve"><value>Paiement du magasin réglé</value></data>
   <data name="Enum_AuditAction_StorePaymentFailed" xml:space="preserve"><value>Échec du paiement en magasin</value></data>
@@ -247,6 +248,8 @@
   <data name="Enum_AuditAction_IssueCreated" xml:space="preserve"><value>Problème créé</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransfer" xml:space="preserve"><value>Paiement SEPA transféré</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransferBooked" xml:space="preserve"><value>Virement de paiement SEPA comptabilisé</value></data>
+  <data name="Enum_AuditAction_SepaBookingStarted" xml:space="preserve"><value>Comptabilisation SEPA lancée</value></data>
+  <data name="Enum_AuditAction_PleoRunStarted" xml:space="preserve"><value>Traitement Pleo lancé</value></data>
   <data name="Enum_AuditAction_SepaBankLineSkipped" xml:space="preserve"><value>Ligne bancaire SEPA ignorée</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementOpened" xml:space="preserve"><value>Période d’affectation urbaine ouverte</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementClosed" xml:space="preserve"><value>Période d’affectation urbaine fermée</value></data>
@@ -319,9 +322,10 @@
   <data name="Audit_System" xml:space="preserve"><value>Système</value></data>
   <data name="Audit_SystemJob" xml:space="preserve"><value>Système ({0})</value></data>
   <data name="Audit_InTeam" xml:space="preserve"><value>dans</value></data>
-  <data name="Audit_Anomaly" xml:space="preserve"><value>Anomalie</value></data>
   <data name="Audit_Verb_TeamMemberAdded" xml:space="preserve"><value>a ajouté</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberAdded" xml:space="preserve"><value>a ajouté</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventCreated" xml:space="preserve"><value>a créé l'événement</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventUpdated" xml:space="preserve"><value>a modifié l'événement</value></data>
   <data name="Audit_Verb_TeamMemberRemoved" xml:space="preserve"><value>a retiré</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberRemoved" xml:space="preserve"><value>a retiré</value></data>
   <data name="Audit_Verb_TeamMemberRoleChanged" xml:space="preserve"><value>a modifié le rôle de</value></data>

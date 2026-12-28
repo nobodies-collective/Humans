@@ -21,7 +21,6 @@ public sealed class UserParticipationBackfillServiceTests
         _users.BackfillParticipationsAsync(
                 Event.Id,
                 Arg.Do<IReadOnlyList<(Guid UserId, ParticipationStatus Status)>>(e => _captured = e),
-                _actorId,
                 Arg.Any<CancellationToken>())
             .Returns(ci => ((IReadOnlyList<(Guid UserId, ParticipationStatus Status)>)ci[1]).Count);
 
@@ -39,7 +38,7 @@ public sealed class UserParticipationBackfillServiceTests
         result.Succeeded.Should().BeTrue();
         result.Count.Should().Be(1);
         result.PreviewCsv.Should().Be($"UserId,Status\r\n{userId},Ticketed\r\n");
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
 
         var confirmed = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id, result.PreviewCsv, apply: true);
 
@@ -82,7 +81,7 @@ public sealed class UserParticipationBackfillServiceTests
             Event.Id, $"{Guid.NewGuid()},{status}\n", apply: true);
 
         result.Succeeded.Should().BeFalse();
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -91,7 +90,7 @@ public sealed class UserParticipationBackfillServiceTests
         var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id, "garbage\nmore,garbage\n", apply: true);
 
         result.Succeeded.Should().BeFalse();
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -101,6 +100,6 @@ public sealed class UserParticipationBackfillServiceTests
             Guid.NewGuid(), $"{Guid.NewGuid()},Ticketed\n", apply: true);
 
         result.Succeeded.Should().BeFalse();
-        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, default, Arg.Any<CancellationToken>());
+        await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
     }
 }

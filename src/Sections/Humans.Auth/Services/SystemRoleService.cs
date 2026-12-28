@@ -11,6 +11,7 @@ using Humans.Auth.Domain;
 using Humans.Audit.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Notifications.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 
@@ -26,15 +27,13 @@ internal sealed class SystemRoleService(
     RoleCatalog catalog,
     IClock clock,
     ILogger<SystemRoleService> logger,
-    ICurrentUserContext caller) : ISystemRoleManagement, IUserDataContributor, IUserMerge
+    ICurrentUserContext caller,
+    IEnumerable<ISectionPermissions> sections) : ISystemRoleManagement, IUserDataContributor, IUserMerge
 {
     internal const string SystemRoles = "SystemRoles";
 
     // Audit subject of a role's permission keys; a role has no id, so the subject id is Guid.Empty.
-    private const string RolePermissionSubject = "SystemRole";
-
-    // auth_role_assignments.Notes is varchar(2000).
-    internal const int MaxNotesLength = 2000;
+    internal const string RolePermissionSubject = "SystemRole";
 
     private static readonly ResourceManager NoticeResources = new(typeof(AuthResource));
 
@@ -43,7 +42,7 @@ internal sealed class SystemRoleService(
         CancellationToken ct = default)
     {
         var (items, totalCount) = await repository.GetFilteredAsync(
-            string.IsNullOrWhiteSpace(roleFilter) ? null : catalog.StoredNames(roleFilter), activeOnly, page, pageSize, now, ct);
+            string.IsNullOrWhiteSpace(roleFilter) ? null : roleFilter, activeOnly, page, pageSize, now, ct);
 
         return (await ToSummarySnapshotsAsync(items, ct), totalCount);
     }
@@ -56,7 +55,7 @@ internal sealed class SystemRoleService(
         var user = await userService.GetUserInfoAsync(assignment.UserId, ct);
         return new SystemRoleDetailSnapshot(
             assignment.UserId,
-            catalog.Canonical(assignment.RoleName),
+            assignment.RoleName,
             user?.BurnerName ?? "Unknown");
     }
 
@@ -78,34 +77,26 @@ internal sealed class SystemRoleService(
             ? new Dictionary<Guid, UserInfo>()
             : await userService.GetUserInfosAsync(userIds, ct);
 
-        return assignments.Select(assignment =>
+        return [.. assignments.Select(assignment =>
         {
             users.TryGetValue(assignment.UserId, out var user);
             return new SystemRoleSummarySnapshot(
             assignment.Id,
             assignment.UserId,
             user?.Email,
-            catalog.Canonical(assignment.RoleName),
+            assignment.RoleName,
             assignment.ValidFrom,
             assignment.ValidTo,
-            assignment.Notes,
             assignment.CreatedByUserId);
-        }).ToList();
+        })];
     }
 
     public async Task<SystemRoleResult> AssignRoleAsync(
-        Guid userId, string roleName, Guid assignerId,
-        string? notes,
-        CancellationToken ct = default)
+        Guid userId, string roleName, Guid assignerId, CancellationToken ct = default)
     {
         if (!catalog.Contains(roleName))
         {
             return new SystemRoleResult(false, "UnknownRole");
-        }
-
-        if (notes?.Length > MaxNotesLength)
-        {
-            return new SystemRoleResult(false, "NotesTooLong");
         }
 
         var assignee = await userService.GetRawUserInfoAsync(userId, ct);
@@ -118,7 +109,7 @@ internal sealed class SystemRoleService(
         var now = clock.GetCurrentInstant();
 
         var hasOverlap = await repository.HasOverlappingAssignmentAsync(
-            userId, catalog.StoredNames(roleName), now, validTo: null, ct);
+            userId, roleName, now, validTo: null, ct);
         if (hasOverlap)
         {
             return new SystemRoleResult(false, "RoleAlreadyActive");
@@ -130,9 +121,8 @@ internal sealed class SystemRoleService(
             UserId = userId,
             RoleName = roleName,
             ValidFrom = now,
-            Notes = notes,
             CreatedAt = now,
-            CreatedByUserId = assignerId
+            CreatedByUserId = assignerId,
         };
 
         await repository.AddAsync(systemRole, ct);
@@ -140,8 +130,7 @@ internal sealed class SystemRoleService(
 
         await auditLogService.LogAsync(
             AuthAuditActions.RoleAssigned, AuditSubjectTypes.User, userId,
-            $"'{roleName}'",
-            assignerId);
+            $"'{roleName}'");
 
         await NotifyRoleChangedAsync(userId, roleName, assigned: true);
 
@@ -149,9 +138,7 @@ internal sealed class SystemRoleService(
     }
 
     public async Task<SystemRoleResult> RevokeRoleAsync(
-        Guid assignmentId, Guid revokerId,
-        string? notes,
-        CancellationToken ct = default)
+        Guid assignmentId, Guid revokerId, CancellationToken ct = default)
     {
         var systemRole = await repository.FindForMutationAsync(assignmentId, ct);
 
@@ -167,24 +154,14 @@ internal sealed class SystemRoleService(
             return new SystemRoleResult(false, "RoleNotActive");
         }
 
-        var endedNotes = string.IsNullOrWhiteSpace(notes) ? systemRole.Notes
-            : string.IsNullOrEmpty(systemRole.Notes) ? $"Revoked: {notes}"
-            : $"{systemRole.Notes} | Revoked: {notes}";
-        if (endedNotes?.Length > MaxNotesLength)
-        {
-            return new SystemRoleResult(false, "NotesTooLong");
-        }
-
         systemRole.ValidTo = now;
-        systemRole.Notes = endedNotes;
 
         await repository.UpdateAsync(systemRole, ct);
         rowCache.Clear();
 
         await auditLogService.LogAsync(
             AuthAuditActions.RoleRevoked, AuditSubjectTypes.User, systemRole.UserId,
-            $"'{systemRole.RoleName}'",
-            revokerId);
+            $"'{systemRole.RoleName}'");
 
         await NotifyRoleChangedAsync(systemRole.UserId, systemRole.RoleName, assigned: false);
 
@@ -234,7 +211,7 @@ internal sealed class SystemRoleService(
         HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, cancellationToken);
 
     public Task<bool> HasActiveRoleAsync(Guid userId, string roleName, CancellationToken cancellationToken = default) =>
-        repository.HasActiveRoleAsync(userId, catalog.StoredNames(roleName), clock.GetCurrentInstant(), cancellationToken);
+        repository.HasActiveRoleAsync(userId, roleName, clock.GetCurrentInstant(), cancellationToken);
 
     public Task<bool> HasAnyActiveAssignmentAsync(Guid userId, CancellationToken cancellationToken = default) =>
         repository.HasAnyActiveAssignmentAsync(userId, clock.GetCurrentInstant(), cancellationToken);
@@ -244,7 +221,7 @@ internal sealed class SystemRoleService(
 
     public Task<IReadOnlyList<Guid>> GetActiveUserIdsInRoleAsync(
         string roleName, CancellationToken ct = default) =>
-        repository.GetActiveUserIdsInRoleAsync(catalog.StoredNames(roleName), clock.GetCurrentInstant(), ct);
+        repository.GetActiveUserIdsInRoleAsync(roleName, clock.GetCurrentInstant(), ct);
 
     public async Task<int> RevokeAllActiveAsync(Guid userId, CancellationToken ct = default)
     {
@@ -273,7 +250,7 @@ internal sealed class SystemRoleService(
         // when it throws.
         try
         {
-            await repository.ReassignToUserAsync(sourceUserId, targetUserId, updatedAt, catalog.Canonical, cancellationToken);
+            await repository.ReassignToUserAsync(sourceUserId, targetUserId, updatedAt, cancellationToken);
         }
         finally
         {
@@ -285,24 +262,16 @@ internal sealed class SystemRoleService(
     {
         var now = clock.GetCurrentInstant();
         var all = await repository.GetByUserIdAsync(userId, ct);
-        return all
+        return [.. all
             .Where(ra => ra.IsActive(now))
-            .Select(ra => new SystemRoleSnapshot(catalog.Canonical(ra.RoleName), ra.ValidTo))
-            .ToList();
+            .Select(ra => new SystemRoleSnapshot(ra.RoleName, ra.ValidTo))];
     }
 
-    public async Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default)
-    {
-        var stored = await repository.GetActiveCountsByRoleAsync(clock.GetCurrentInstant(), ct);
-        return stored
-            .GroupBy(entry => catalog.Canonical(entry.Key), StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Value), StringComparer.Ordinal);
-    }
+    public Task<IReadOnlyDictionary<string, int>> GetActiveCountsByRoleAsync(CancellationToken ct = default) =>
+        repository.GetActiveCountsByRoleAsync(clock.GetCurrentInstant(), ct);
 
     public async Task<IReadOnlyList<SystemRolePermissionRow>> GetRolePermissionsAsync(CancellationToken ct = default) =>
-        (await repository.GetRolePermissionsAsync(ct))
-            .Select(p => new SystemRolePermissionRow(p.Id, catalog.Canonical(p.RoleName), p.PermissionKey))
-            .ToList();
+        [.. (await repository.GetRolePermissionsAsync(ct)).Select(p => new SystemRolePermissionRow(p.Id, p.RoleName, p.PermissionKey))];
 
     public async Task<bool> SetRolePermissionsAsync(
         string roleName, IReadOnlyCollection<string> permissionKeys, CancellationToken ct = default)
@@ -319,6 +288,11 @@ internal sealed class SystemRoleService(
             .Where(key => !held.Any(p => string.Equals(p.PermissionKey, key, StringComparison.Ordinal)))
             .Select(key => new SystemRolePermission { Id = Guid.NewGuid(), RoleName = roleName, PermissionKey = key })
             .ToList();
+        // A stored key no section declares would go live, unreviewed, the day a key of that name ships.
+        var declared = sections.SelectMany(s => s.Permissions).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        if (added.Any(p => !declared.Contains(p.PermissionKey)))
+            return false;
+
         var removed = held.Where(p => !wanted.Contains(p.PermissionKey)).ToList();
         if (added.Count == 0 && removed.Count == 0)
             return true;
@@ -335,8 +309,8 @@ internal sealed class SystemRoleService(
     }
 
     /// <summary>
-    /// Never itself a permission: whoever could tick role keys could grant themselves anything. A person must be Admin
-    /// (checked on the survivor of a merged-away cookie); a system caller may, and is null here.
+    /// Never itself a permission: whoever could tick role keys could grant themselves anything. A person must be Admin;
+    /// a system caller may, and is null here.
     /// </summary>
     private async Task<Guid?> RequireAdminAsync(CancellationToken ct)
     {
@@ -344,7 +318,6 @@ internal sealed class SystemRoleService(
             return null;
 
         var userId = caller.RequireUserId();
-        userId = (await userService.GetUserInfoAsync(userId, ct))?.Id ?? userId;
         if (!await IsUserAdminAsync(userId, ct))
             throw new AccessDeniedException("Only an Admin edits the permission keys a system role carries.");
         return userId;
@@ -352,63 +325,8 @@ internal sealed class SystemRoleService(
 
     private Task LogRolePermissionAsync(AuditActionDefinition action, string description, Guid? actorUserId) =>
         actorUserId is { } userId
-            ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, userId)
+            ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description)
             : auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, caller.SystemName!);
-
-    /// <summary>Rows the <c>auth.role-renames</c> backfill still has to rewrite.</summary>
-    internal async Task<IReadOnlyList<(Guid UserId, string StoredName, string CurrentName, Instant? ValidTo)>>
-        GetRowsUnderFormerNamesAsync(CancellationToken ct)
-    {
-        var rows = await repository.GetByRoleNamesForMutationAsync(catalog.AllFormerNames, ct);
-        return [.. rows.Select(r => (r.UserId, r.RoleName, catalog.Canonical(r.RoleName), r.ValidTo))];
-    }
-
-    /// <summary>Idempotent: a second run finds no row under a former name.</summary>
-    internal async Task<int> RewriteFormerNamesAsync(CancellationToken ct)
-    {
-        var rows = await repository.GetByRoleNamesForMutationAsync(catalog.AllFormerNames, ct);
-        foreach (var row in rows)
-        {
-            row.RoleName = catalog.Canonical(row.RoleName);
-        }
-
-        await repository.UpdateManyAsync(rows, ct);
-        rowCache.Clear();
-        return rows.Count;
-    }
-
-    /// <summary>Active rows the <c>auth.end-retired-roles</c> backfill still has to end.</summary>
-    internal async Task<IReadOnlyList<SystemRole>> GetActiveRowsUnderRetiredNamesAsync(CancellationToken ct)
-    {
-        var now = clock.GetCurrentInstant();
-        var retired = (await repository.GetActiveCountsByRoleAsync(now, ct)).Keys
-            .Where(name => !catalog.Contains(catalog.Canonical(name)))
-            .ToList();
-        return [.. (await repository.GetByRoleNamesForMutationAsync(retired, ct)).Where(r => r.IsActive(now))];
-    }
-
-    /// <summary>
-    /// Ends every active row under a name no section declares any more, auditing each as revoked by
-    /// <paramref name="actorUserId"/>. Idempotent: a second run finds nothing active.
-    /// </summary>
-    internal async Task<int> EndRetiredRolesAsync(Guid actorUserId, CancellationToken ct)
-    {
-        var rows = await GetActiveRowsUnderRetiredNamesAsync(ct);
-        var now = clock.GetCurrentInstant();
-        foreach (var row in rows)
-            row.ValidTo = now;
-
-        await repository.UpdateManyAsync(rows, ct);
-        rowCache.Clear();
-
-        foreach (var row in rows)
-        {
-            await auditLogService.LogAsync(
-                AuthAuditActions.RoleRevoked, AuditSubjectTypes.User, row.UserId,
-                $"'{row.RoleName}' (retired role)", actorUserId);
-        }
-        return rows.Count;
-    }
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -416,9 +334,9 @@ internal sealed class SystemRoleService(
 
         var shaped = assignments.Select(ra => new
         {
-            RoleName = catalog.Canonical(ra.RoleName),
+            ra.RoleName,
             ValidFrom = ra.ValidFrom.ToIso8601(),
-            ValidTo = ra.ValidTo.ToIso8601()
+            ValidTo = ra.ValidTo.ToIso8601(),
         }).ToList();
 
         return [new UserDataSlice(SystemRoles, shaped)];
@@ -431,11 +349,19 @@ internal sealed class SystemRoleService(
                 "Partially retained: expired role rows (role name + validity dates, keyed to the " +
                 "user id the Users section tombstones) stay as the association's record of who " +
                 "held which governance office — Ley Orgánica 1/2002 Arts. 11 and 14, GDPR " +
-                "Art. 17(3)(b). Every still-active assignment is ended immediately."
+                "Art. 17(3)(b). Every still-active assignment is ended immediately.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
-        RevokeAllActiveAsync(userId, ct);
+    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
+    {
+        await RevokeAllActiveAsync(userId, ct);
+
+        // Free text about the person, on ended rows too; the role and its dates are the record that stays.
+        var annotated = (await repository.GetByUserIdAsync(userId, ct)).Where(role => role.Notes is not null).ToList();
+        foreach (var role in annotated)
+            role.Notes = null;
+        await repository.UpdateManyAsync(annotated, ct);
+    }
 }

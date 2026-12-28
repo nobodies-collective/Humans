@@ -1,7 +1,8 @@
+using Humans.Base.Interfaces;
 
 namespace Humans.Users.Contracts;
 
-public interface IContactFieldService
+public interface IContactFieldService : IApplicationService
 {
     /// <summary>Filtered to what the caller may see. Served from the <c>UserInfo</c> cache.</summary>
     Task<IReadOnlyList<ContactFieldDto>> GetVisibleContactFieldsAsync(

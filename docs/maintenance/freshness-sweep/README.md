@@ -9,14 +9,10 @@ remember.
 
 - **One home per fact.** A doc holds purpose, intent and business rules the code doesn't make
   clear. It never copies what the code already says, and never states a count or list a reader
-  could derive ([`no-derived-aggregates-in-docs`](../../../memory/process/no-derived-aggregates-in-docs.md)).
+  could derive ([`META.md`, *Writing any doc*](../../../memory/META.md#writing-any-doc)).
   Drift in a copied fact is fixed by deleting the copy, not refreshing it.
-- **The anchor lives on production.** The fork's `main` is reset to `upstream/main` after every
-  production promotion ([`after-prod-merge-reset`](../../../memory/process/after-prod-merge-reset.md)),
-  so a sha recorded only there can vanish. `upstream/main` history is stable.
-- **Between promotions a sweep repeats the last diff.** A merged sweep reaches `upstream/main` only
-  at the next promotion, so the next sweep finds the old anchor and walks the same changes again.
-  Regenerated files already match and the docs are already fixed, so it finds nothing and stops.
+- **The anchor is a commit on `origin/main`.** `main` is never rewritten, so a recorded sha stays
+  valid, and each sweep starts where the last one ended.
 - **A person merges.** One PR per run, never merged by the sweep.
 - **Out of scope:** translation drift (the resx parity tests own it), and every row of
   `docs/architecture/maintenance-log.md` except the sweep's own.
@@ -33,14 +29,13 @@ remember.
 
 ## Unattended runs
 
-The maintenance dispatcher starts the sweep as an unattended run. Never merge, never force-push. `origin` (peterdrier/Humans) gets the push, the PR and any issues; `upstream` (nobodies-collective/Humans) is read-only, used only for the diff anchor.
+The maintenance dispatcher starts the sweep as an unattended run. Never merge, never force-push.
 
-1. If `git remote get-url upstream` fails, run `git remote add upstream https://github.com/nobodies-collective/Humans.git`.
-2. If peterdrier/Humans has 10 or more open PRs, don't sweep: say so in one line and stop. A skipped week is harmless; the next sweep diffs from the last anchor.
-3. Run every phase through opening the PR. If nothing needs sweeping, say so in one line and stop. Wherever a phase says to ask Peter and wait (Phase 5.5 steps 3a and 5, Phase 7.5), don't wait: list each item as a numbered one-line decision under `## Needs Peter` in the PR body, add the `question` label to the PR ([`questions-for-peter`](../../../memory/process/questions-for-peter.md)), and leave the affected content unchanged.
-4. Once the PR exists, run the `pd:spend` skill for this session and post its report as a PR comment whose first line is `**Freshness sweep cost** (pd:spend)`.
-5. Never stall on a permission prompt: [`unattended-runs-never-prompt`](../../../memory/process/unattended-runs-never-prompt.md). Subagent output is the Agent call's returned text, never a task `.output` file.
-6. Tend the PR yourself under `.claude/steward.md`. Stop 3 hours after PR creation or after 3 review rounds, whichever comes first, then unsubscribe. Report only the PR link, the Needs Peter list, and anything that blocks.
+1. If there are 10 or more open PRs, don't sweep: say so in one line and stop. A skipped week is harmless; the next sweep diffs from the last anchor.
+2. Run every phase through opening the PR. If nothing needs sweeping, say so in one line and stop. Wherever a phase says to ask Peter and wait (Phase 5.5 steps 3a and 5, Phase 7.5), don't wait: list each item as a numbered one-line decision under `## Needs Peter` in the PR body, add the `question` label to the PR ([`questions-for-peter`](../../../memory/process/questions-for-peter.md)), and leave the affected content unchanged.
+3. Once the PR exists, run the `pd:spend` skill for this session and post its report as a PR comment whose first line is `**Freshness sweep cost** (pd:spend)`.
+4. Never stall on a permission prompt: [dispatcher.md](../dispatcher.md#unattended-runs-never-prompt). Subagent output is the Agent call's returned text, never a task `.output` file.
+5. Tend the PR yourself under `.claude/steward.md`. Stop 3 hours after PR creation or after 3 review rounds, whichever comes first, then unsubscribe. Report only the PR link, the Needs Peter list, and anything that blocks.
 
 ## Phase 0: Capture repo root
 
@@ -48,10 +43,10 @@ The maintenance dispatcher starts the sweep as an unattended run. Never merge, n
 
 ## Phase 1: Resolve baseline
 
-1. `git fetch upstream main`. Missing remote → error: `git remote add upstream https://github.com/nobodies-collective/Humans.git`.
+1. `git fetch origin main`. The new anchor is `origin/main` HEAD, the same commit Phase 2 branches from.
 2. `--since <ref>`: `previous-anchor = git rev-parse <ref>`. Skip 3-5.
-3. `--full`: previous-anchor = `none`; new anchor = `upstream/main` HEAD → Phase 2.
-4. `git log upstream/main --grep='\(upstream@' --extended-regexp --format=%H -n 1` → `git log -1 <hash> --format=%B` → extract `(upstream@<sha>)` token. Grep on the anchor token (not "freshness sweep") to avoid false positives from revert commits.
+3. `--full`: previous-anchor = `none` → Phase 2.
+4. `git log origin/main --grep='\((main|upstream)@' --extended-regexp --format=%H -n 1` → `git log -1 <hash> --format=%B` → extract the `(main@<sha>)` token (`(upstream@<sha>)` on sweeps before 2026-12-19; the sha is on `main` either way). Grep on the anchor token (not "freshness sweep") to avoid false positives from revert commits.
 5. No prior sweep: warn, previous-anchor = `none`, behave as `--full`.
 
 ## Phase 2: Create the workspace
@@ -72,7 +67,7 @@ else
 fi
 ```
 
-**Scope is frozen here.** The diff anchor (`upstream/main` HEAD) and the worktree base (`origin/main` HEAD) are captured once, now, at the start of the run, and are **immutable for the rest of the sweep**. Do NOT re-fetch, re-resolve, or reconcile against `origin/main` / `upstream/main` if they move while the sweep runs — a parallel session merging a PR mid-run is expected and irrelevant. The PR diffs against `merge-base` (the frozen base), so a later fast-forward of `origin/main` cannot affect this sweep's diff; chasing it only wastes time and is a distraction. Anything that lands after the frozen anchors is the *next* sweep's input, full stop. (If `git merge-base --is-ancestor upstream/main origin/main` is false at start — they've crossed, usually right after a prod promotion — note it once in the report and proceed; still never reconcile mid-run.)
+**Scope is frozen here.** The diff anchor and the worktree base are one commit, `origin/main` HEAD, captured once, now, at the start of the run, and **immutable for the rest of the sweep**. Do NOT re-fetch, re-resolve, or reconcile against `origin/main` if it moves while the sweep runs — a parallel session merging a PR mid-run is expected and irrelevant. The PR diffs against `merge-base` (the frozen base), so a later fast-forward of `origin/main` cannot affect this sweep's diff; chasing it only wastes time and is a distraction. Anything that lands after the frozen anchor is the *next* sweep's input, full stop.
 
 Path/branch collision: error; instruct `git worktree list` / `git worktree remove`.
 
@@ -121,7 +116,7 @@ someone remembering to go look.
      `UNRESOLVED <doc> | <old>` and `FORCE-DIRTY <doc>`.
 2. The script already edited the doc files for every `REPAIRED` line — those
    are real content changes and ride in the sweep's own PR like any other
-   regen (memory/process/freshness-sweep-owns-its-verifier.md). Nothing
+   regen (`docs/maintenance/freshness-sweep/README.md`, *Constraints*). Nothing
    further to do for them.
 3. Carry the `UNRESOLVED` list and the `FORCE-DIRTY` doc list forward:
    - Into **Phase 4**: union the `FORCE-DIRTY` docs into the dirty list,
@@ -137,7 +132,7 @@ someone remembering to go look.
 ## Phase 4: Match dirty entries
 
 1. `--full`/fallback: every candidate dirty.
-2. `git diff --name-only <previous-anchor>..upstream/main` → glob-match against each entry's triggers.
+2. `git diff --name-only <previous-anchor>..<new-anchor>` → glob-match against each entry's triggers.
 3. `--scope <glob>`: filter to mechanical entries whose `id` matches.
 4. Union in the Phase 3.5 `FORCE-DIRTY` set (editorial docs with an unresolved dead trigger) — always dirty this run regardless of diff match.
 5. Empty dirty list → "No entries dirty — nothing to refresh." → Phase 8.
@@ -192,10 +187,10 @@ Goal: every sweep shrinks the historical-doc pile by ~5% (soft target, ~7% soft 
    - **Genuinely can't tell whether it's still a live intention worth keeping** → **ASK Peter inline now** (plain prose, one question; never the `AskUserQuestion` tool per project rule). Do **not** queue it in a "Proposed for review" list for a future pass. Queuing an uncertain item for later is the anti-pattern this step exists to kill — the whole point of the sweep is to resolve, not to generate a human to-do backlog.
 4. **De-duplicate against target.** If the wheat is already in the target doc, drop it.
 5. **Genre-check against EXISTING destinations only.** Allowed:
-   - `docs/sections/*.md` — section invariants only, no rationale narrative (per `SECTION-TEMPLATE.md`)
+   - `docs/sections/*.md` — section docs only, no rationale narrative (per `SECTION-TEMPLATE.md`)
    - `docs/architecture/design-rules.md` — only a rule that stays true for every section (its header states the test). A fact about one section goes to that section's `Docs/<Section>.md`; Base and Shell facts go to `src/Humans.Base/Docs/Base.md` and `src/Humans.Web/Docs/Shell.md`
    - `docs/architecture/conventions.md` — pattern definitions (when to use X, naming, etc.)
-   - **Never** create new design docs, ADR files, or `memory/` atoms during a sweep. `memory/` is for **atomic task-fires rules**, not for narrative-history-of-decisions, and design docs carry weight that needs Peter's review. If verified-true wheat genuinely fits none of the three allowed destinations, **ASK Peter inline** where it should live (don't invent a destination, and don't silently drop durable signal). Asking is fine; queuing for "next pass" is not.
+   - **Never** create new design docs, ADR files, or `memory/` atoms during a sweep. `memory/` is the last resort for cross-cutting, task-triggered rules, not for narrative-history-of-decisions, and design docs carry weight that needs Peter's review. If verified-true wheat genuinely fits none of the three allowed destinations, **ASK Peter inline** where it should live (don't invent a destination, and don't silently drop durable signal). Asking is fine; queuing for "next pass" is not.
 6. **Migrate** the wheat with a `<!-- wheat: <source path> §<section> -->` provenance comment. Preserve original prose voice.
 7. **Scan for inbound refs** to the historical doc across all `.md` files. For each ref:
    - If from a living doc (sections, features, guide, architecture): retarget to the destination of the migrated wheat.
@@ -294,11 +289,11 @@ Unresolved dead triggers are a record, not a delivery — like every other item 
 
 **Do not reconcile a moved base.** The base was frozen in Phase 2 and stays frozen. Do NOT re-fetch or merge `origin/main`, even if it fast-forwarded while the sweep ran — the PR diffs against `merge-base` (the frozen base), so a moved `origin/main` is invisible to this sweep's diff and to the merge-base-scored surface report. Commit and PR directly against the frozen base. Anything that landed after it is the next sweep's input; investigating it now is a distraction, not diligence.
 
-Commit title MUST be `docs: freshness sweep — N entries (upstream@<new-anchor-sha>)`. The `(upstream@<sha>)` token is parsed by the next sweep to locate the prior anchor.
+Commit title MUST be `docs: freshness sweep — N entries (main@<new-anchor-sha>)`. The `(main@<sha>)` token is parsed by the next sweep to locate the prior anchor.
 
 ```bash
 git commit -m "$(cat <<'EOF'
-docs: freshness sweep — N entries (upstream@<sha>)
+docs: freshness sweep — N entries (main@<sha>)
 
 Updated:
 - <entry-id>
@@ -318,8 +313,8 @@ EOF
 
 ```bash
 git push -u origin freshness-sweep/$TS
-gh pr create --repo peterdrier/Humans --base main \
-  --title "docs: freshness sweep — N entries (upstream@<sha>)" \
+gh pr create --base main \
+  --title "docs: freshness sweep — N entries (main@<sha>)" \
   --body "$(cat <<'EOF'
 ## Summary
 <bullets from report>
@@ -356,7 +351,6 @@ Only after Phase 7.5 is resolved. `cd $REPO_ROOT && git worktree remove $WORKTRE
 
 | Failure | Behavior |
 |---|---|
-| No `upstream` remote | Error in Phase 1 |
 | Catalog YAML parse error | Error in Phase 3 → Phase 8 |
 | Marker validation error | That doc → "Skipped (errors)"; others continue |
 | Subagent fails | That entry skipped; recorded in "Skipped (errors)" |
@@ -367,7 +361,8 @@ Only after Phase 7.5 is resolved. `cd $REPO_ROOT && git worktree remove $WORKTRE
 
 ## Constraints
 
+- **The sweep owns its verifier.** A broken script under `docs/scripts/freshness-checks/**` or `docs/scripts/generate-*.sh` is repaired in the same PR without asking, because a verifier that under-reports makes a stale doc look clean. Re-run `diff-mode.sh` after, and check that the test prints a PASS or FAIL line. A new CI check still needs Peter.
 - Only touches files in the catalog, editorial trees, or the prune allowlist (Phase 5.5).
 - Main checkout dirty state is irrelevant — all work is in the worktree.
-- **Must** bump the `Freshness sweep (diff)` (or `(full)`) row in `docs/architecture/maintenance-log.md` — Last Run = today, Next Due = today + cadence, plus a one-line Notes entry — in the sweep's own commit, per [`maintenance-log-update`](../../../memory/process/maintenance-log-update.md). Everything *else* in that file stays hand-maintained; touch only the sweep's row.
+- **Must** bump the `Freshness sweep (diff)` (or `(full)`) row in `docs/architecture/maintenance-log.md` — Last Run = today, Next Due = today + cadence, plus a one-line Notes entry — in the sweep's own commit. Everything *else* in that file stays hand-maintained; touch only the sweep's row.
 - Prune phase (5.5) never touches living architectural docs (`design-rules.md`, `code-review-rules.md`, section invariants, feature specs). It only deletes shipped/historical plans and specs with cited evidence.

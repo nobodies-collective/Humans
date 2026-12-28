@@ -19,7 +19,7 @@ Independence check: pass. Findings 1, 2 and 3 came from the target's shapes and 
 
 ## Findings
 
-1. `IGoogleDriveSync` carried a three-parameter `ReconcileOneAsync` that existed only so already-enqueued Hangfire jobs keep resolving. Standing policy D13 (`memory/process/debt-sweep-standing-policy.md`) says to delete such shims on sight. Its comment also claimed `IGoogleGroupSync` had the same pattern, which it does not.
+1. `IGoogleDriveSync` carried a three-parameter `ReconcileOneAsync` that existed only so already-enqueued Hangfire jobs keep resolving. Standing policy D13 (`debt-sweep-standing-policy`) says to delete such shims on sight. Its comment also claimed `IGoogleGroupSync` had the same pattern, which it does not.
 2. `IGoogleSyncWrite.RemoveUserFromTeamResourcesAsync` is a public no-op: removal waits for the next reconciliation. Users' non-compliant suspension, Teams' `SystemTeamSyncJob` and the outbox processor still call it as if it removed access now.
 3. `IGoogleDriveSync` is public in `Contracts/`, but nothing outside the section calls it; Teams uses only `IGoogleGroupSync`. Making it internal has no precedent for a Hangfire-enqueued interface (nobodies-collective/Humans#1180).
 4. The section docs, feature specs and `docs/guide/GoogleIntegration.md` drifted from the code:

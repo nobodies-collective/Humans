@@ -39,17 +39,17 @@ public class HoldedClientReadTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("expense", "account_num", "missing")]
+    [Xunit.InlineData("expense", "account_num", null)]
     [Xunit.InlineData("expense", "account_num", "null")]
-    [Xunit.InlineData("expense", "id", "missing")]
+    [Xunit.InlineData("expense", "id", null)]
     [Xunit.InlineData("expense", "id", "null")]
-    [Xunit.InlineData("expense", "id", "empty")]
-    [Xunit.InlineData("expense", "id", "whitespace")]
-    [Xunit.InlineData("chart", "id", "missing")]
+    [Xunit.InlineData("expense", "id", "\"\"")]
+    [Xunit.InlineData("expense", "id", "\"   \"")]
+    [Xunit.InlineData("chart", "id", null)]
     [Xunit.InlineData("chart", "id", "null")]
-    [Xunit.InlineData("chart", "id", "empty")]
-    [Xunit.InlineData("chart", "id", "whitespace")]
-    public async Task AccountReads_MissingIdentity_IsRefused(string endpoint, string field, string shape)
+    [Xunit.InlineData("chart", "id", "\"\"")]
+    [Xunit.InlineData("chart", "id", "\"   \"")]
+    public async Task AccountReads_MissingIdentity_IsRefused(string endpoint, string field, string? replacementJson)
     {
         var body = JsonNode.Parse("""
             {"items":[{"id":"a1","name":"Capital","account_num":62900000,"number":10000000,
@@ -57,10 +57,9 @@ public class HoldedClientReadTests
              "cursor":null,"has_more":false}
             """)!;
         var account = body["items"]![0]!.AsObject();
-        if (string.Equals(shape, "missing", StringComparison.Ordinal))
-            account.Remove(field);
-        else
-            account[field] = shape switch { "null" => null, "empty" => "", _ => "   " };
+        account.Remove(field);
+        if (replacementJson is not null)
+            account[field] = JsonNode.Parse(replacementJson);
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body.ToJsonString())));
 
         var act = async () =>
@@ -74,14 +73,22 @@ public class HoldedClientReadTests
         await act.Should().ThrowAsync<HoldedPermanentException>().WithMessage($"*'{field}'*");
     }
 
+    public static Xunit.TheoryData<string, double, Func<Func<HttpRequestMessage, HttpResponseMessage>, Task>> FractionalIdentifiers => new()
+    {
+        { "account_num", 62900000.5, r => Make(new StubHandler(r)).ListExpenseAccountsAsync() },
+        { "number", 10000000.5, r => Make(new StubHandler(r)).ListAccountingAccountsAsync() },
+        { "entry_number", 2064.5, r => ReadLedgerAsync(r) },
+        { "line", 2.5, r => ReadLedgerAsync(r) },
+        { "account", 40000004.5, r => ReadLedgerAsync(r) },
+    };
+
+    private static Task ReadLedgerAsync(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
+        Make(new StubHandler(respond)).ListLedgerEntriesAsync(new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31));
+
     [HumansTheory]
-    [Xunit.InlineData("expense", "account_num", 62900000.5)]
-    [Xunit.InlineData("chart", "number", 10000000.5)]
-    [Xunit.InlineData("ledger", "entry_number", 2064.5)]
-    [Xunit.InlineData("ledger", "line", 2.5)]
-    [Xunit.InlineData("ledger", "account", 40000004.5)]
+    [Xunit.MemberData(nameof(FractionalIdentifiers))]
     public async Task AccountAndLedgerReads_FractionalIdentifier_IsRefused(
-        string endpoint, string field, double value)
+        string field, double value, Func<Func<HttpRequestMessage, HttpResponseMessage>, Task> read)
     {
         var body = JsonNode.Parse("""
             {"items":[{"id":"a1","name":"Capital","account_num":62900000,"number":10000000,
@@ -90,23 +97,8 @@ public class HoldedClientReadTests
              "cursor":null,"has_more":false}
             """)!;
         body["items"]![0]![field] = value;
-        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, body.ToJsonString())));
 
-        var act = async () =>
-        {
-            switch (endpoint)
-            {
-                case "expense":
-                    await client.ListExpenseAccountsAsync();
-                    break;
-                case "chart":
-                    await client.ListAccountingAccountsAsync();
-                    break;
-                case "ledger":
-                    await client.ListLedgerEntriesAsync(new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31));
-                    break;
-            }
-        };
+        var act = async () => await read(_ => Respond(HttpStatusCode.OK, body.ToJsonString()));
 
         await act.Should().ThrowAsync<HoldedPermanentException>();
     }
@@ -482,8 +474,23 @@ public class HoldedClientReadTests
         // An absent debit/credit must not read as 0.00: replace semantics would overwrite the
         // cached line's real amount and still report the sweep as a success.
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+            {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
               "debit":"10.00"}],"cursor":null,"has_more":false}
+            """)));
+
+        var act = async () => await client.ListLedgerEntriesAsync(
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
+
+        await act.Should().ThrowAsync<HoldedPermanentException>();
+    }
+
+    [HumansFact]
+    public async Task ListLedgerEntries_NoEntryId_IsRefused()
+    {
+        // The id is what keeps two entries apart in the mirror: a new entry's number is 0.
+        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
+            {"items":[{"entry_number":0,"line":1,"date":"01/01/2026","account":40000004,
+              "debit":"10.00","credit":"0.00"}],"cursor":null,"has_more":false}
             """)));
 
         var act = async () => await client.ListLedgerEntriesAsync(

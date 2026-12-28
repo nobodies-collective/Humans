@@ -3,9 +3,9 @@
 Empty on purpose.
 
 `Contracts/` holds everything consumed from outside the section (G5-SECTION-TEMPLATE.md
-step 5b). Development is a pure **consumer**: it owns no tables, exposes no service interface,
-and its two controllers return `IActionResult`. Everything it does, it does through other
-sections' surfaces, catalogued in the `Docs/Development.md` Cross-Section Dependencies table.
+step 5b). Development is a pure **consumer**: it exposes no service interface, and its controllers
+return `IActionResult`. Everything it does to another section's data goes through that section's
+surface; [`Docs/data-access.md`](../Docs/data-access.md) lists them.
 
 Two things outside the section still reach it, and neither is a reference to a Development
 type:

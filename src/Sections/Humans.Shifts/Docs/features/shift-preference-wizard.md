@@ -22,7 +22,22 @@ Use focusable chips and time-preference cards with Space or Enter. Skill/languag
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns the preference vocabulary, optional time-choice semantics, persistence and validation. Its architecture notes own translated labels and stable stored values. Food answers belong to Cantina and medical information to Users, rather than this form.
+Saving with an unknown tag is refused: neither the tags nor the profile change. Saving with no tags clears the saved ones.
+
+### The choices
+
+| Step | Choices |
+|---|---|
+| Skills | Bartending, First Aid, Driving, Sound, Electrical, Construction, Cooking, Art, DJ, Other |
+| Work style | Sober Shift, Work In Shade, Quiet Work, Physical Work OK, No Heights |
+| Time of day | One of Early Bird, Night Owl, All Day, No Preference |
+| Languages | English, Spanish, German, French, Italian, Portuguese, Catalan, Other |
+
+- The time of day may be left empty. "No Preference" is a real answer and is saved as one.
+- "Other" takes a text of at most 200 characters, stored behind `Other:`.
+- The English words above are what is stored, whatever language the page is in. A stored value that is no longer a choice survives saving.
+
+Food answers belong to Cantina and medical information to Users, rather than this form.
 
 ## Related Features
 

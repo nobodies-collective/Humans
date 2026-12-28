@@ -81,6 +81,7 @@
     <Project Path="tests/Humans.Testing/Humans.Testing.csproj" />
     <Project Path="tests/Humans.Testing.Tests/Humans.Testing.Tests.csproj" />
     <Project Path="tests/Humans.Audit.Tests/Humans.Audit.Tests.csproj" />
+    <Project Path="tests/Humans.DemoData/Humans.DemoData.csproj" />
     <Project Path="tests/Humans.Integration.Tests/Humans.Integration.Tests.csproj" />
     <Project Path="tests/Humans.Agent.Tests/Humans.Agent.Tests.csproj" />
     <Project Path="tests/Humans.Auth.Tests/Humans.Auth.Tests.csproj" />

@@ -179,7 +179,7 @@ because they produced none.
   `UserManager` scaffolding and renamed the misnamed substitute (findings 12, 13).
 - Applied the merged 2026-08-22 Cantina run's sweep queue: 21 lessons into this skill. Its
   three `memory:` items were **not** applied, correctly: two are marked superseded by
-  peterdrier/Humans#1454, which landed `memory/process/cloud-run-dotnet-bootstrap.md` and was
+  peterdrier/Humans#1454, which landed `cloud-run-dotnet-bootstrap` and was
   then deliberately retired by #1456 when the environment started shipping the toolchain; the
   third (`section-doctor-no-sdk`) was absorbed into the skill's Phase 0 by that same PR.
   Creating any of the three would re-add guidance Peter removed. No `debt:` items in the queue.

@@ -1,3 +1,4 @@
+using Humans.Tasks.Authorization;
 using Humans.Tasks.Domain;
 using Humans.Tasks.Services;
 using NodaTime;
@@ -156,9 +157,7 @@ internal static class TaskTimeline
     {
         var left = Place(Offset(first, span.From), days);
         var width = Share(Offset(span.From, span.To) + 1, days);
-        var waitsOn = task.HeldUpBy
-            .Select(l => visibleIds.Contains(l.Id) ? new DependencyRow(l.Id, l.Title, l.Status) : new DependencyRow(l.Id, null, null))
-            .ToList();
+        var waitsOn = TasksAccess.DependenciesOn(task.HeldUpBy, visibleIds);
         return span.From == span.To
             ? new(task, span.From, span.To, left + width / 2, 0, waitsOn)
             : new(task, span.From, span.To, left, width, waitsOn);

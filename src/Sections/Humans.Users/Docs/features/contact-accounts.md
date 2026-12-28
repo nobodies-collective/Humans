@@ -31,4 +31,11 @@ Imported mailing-list and ticket contacts have ordinary Identity accounts before
 
 ## Functional contract
 
-[Users account provisioning](../Users.md#concepts) and [import triggers](../Users.md#triggers) own account matching, creation and retry behavior. The [contact-import model](../Users.md#contact-import-properties) owns provenance and the unsigned-in contact predicate. First sign-in starts the normal [authentication and onboarding journey](../../../Humans.Auth/Docs/features/authentication.md); it does not bypass names or required consents. [Email](../../../Humans.Email/Docs/Email.md) owns communication preferences.
+- An import looks for the address on any account, confirmed or not, and treats gmail.com and googlemail.com as the same. A sign-in matches confirmed addresses only.
+- When it finds the account, it creates nothing and only fills in where the contact came from, if that was empty.
+- Otherwise it makes an account with the address confirmed and an empty profile. An address on the erased list is refused.
+- When the address is only on someone else's account and was never confirmed there, an import may replace it: the unconfirmed row is removed and the new account made in one step, or neither. This is audited on both accounts.
+- An import that stopped halfway completes the account when it runs again.
+- A contact that has not signed in yet has a [source and no last sign-in](../data-model.md#user).
+
+ First sign-in starts the normal [authentication and onboarding journey](../../../Humans.Auth/Docs/features/authentication.md); it does not bypass names or required consents. [Email](../../../Humans.Email/Docs/Email.md) owns communication preferences.

@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 
-using Humans.CityPlanning.Domain;
 using Humans.CityPlanning.Data;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
@@ -157,19 +156,15 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
         removed.Should().Be(0);
     }
 
-    private static CityPlanningEventKey KeyOf(int year, bool ownsUnstampedRows = true) =>
-        new(EventIdOf(year), year, ownsUnstampedRows);
-
     [HumansFact]
     public async Task MutateSettingsAsync_CreatesStampedRow_WhenMissing()
     {
         var now = Clock.GetCurrentInstant();
 
-        var id = await _repo.MutateSettingsAsync(KeyOf(2028), s => s.PlacementOverride = true, now);
+        var id = await _repo.MutateSettingsAsync(EventIdOf(2028), s => s.PlacementOverride = true, now);
 
-        var result = await _repo.GetSettingsAsync(KeyOf(2028));
+        var result = await _repo.GetSettingsAsync(EventIdOf(2028));
         result!.Id.Should().Be(id);
-        result.Year.Should().Be(2028);
         result.EventSettingsId.Should().Be(EventIdOf(2028));
         result.PlacementOverride.Should().BeTrue();
         result.UpdatedAt.Should().Be(now);
@@ -179,69 +174,10 @@ public sealed class CityPlanningRepositoryTests : CityPlanningTestBase
     public async Task MutateSettingsAsync_Twice_KeepsOneRow()
     {
         var now = Clock.GetCurrentInstant();
-        await _repo.MutateSettingsAsync(KeyOf(2027), _ => { }, now);
-        await _repo.MutateSettingsAsync(KeyOf(2027), _ => { }, now);
+        await _repo.MutateSettingsAsync(EventIdOf(2027), _ => { }, now);
+        await _repo.MutateSettingsAsync(EventIdOf(2027), _ => { }, now);
 
         (await CityPlanningDb.CityPlanningSettings.AsNoTracking().CountAsync()).Should().Be(1);
-    }
-
-    [HumansFact]
-    public async Task MutateSettingsAsync_LegacyRow_StampsIt()
-    {
-        CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
-        {
-            Year = 2026,
-            UpdatedAt = Clock.GetCurrentInstant()
-        });
-        await CityPlanningDb.SaveChangesAsync();
-
-        Clock.Advance(Duration.FromSeconds(10));
-        var now = Clock.GetCurrentInstant();
-
-        await _repo.MutateSettingsAsync(
-            KeyOf(2026),
-            s =>
-            {
-                s.PlacementOverride = true;
-                s.OpenedAt = now;
-            },
-            now);
-
-        var result = await CityPlanningDb.CityPlanningSettings.AsNoTracking().SingleAsync();
-        result.EventSettingsId.Should().Be(EventIdOf(2026));
-        result.PlacementOverride.Should().BeTrue();
-        result.OpenedAt.Should().Be(now);
-        result.UpdatedAt.Should().Be(now);
-    }
-
-    [HumansFact]
-    public async Task GetSettingsAsync_LegacyRowOfAnotherEvent_IsNotRead()
-    {
-        CityPlanningDb.CityPlanningSettings.Add(new CityPlanningSettings
-        {
-            Year = 2026,
-            PlacementOverride = true,
-            UpdatedAt = Clock.GetCurrentInstant()
-        });
-        await CityPlanningDb.SaveChangesAsync();
-
-        (await _repo.GetSettingsAsync(KeyOf(2026, ownsUnstampedRows: false))).Should().BeNull();
-        (await _repo.GetSettingsAsync(KeyOf(2026))).Should().NotBeNull();
-    }
-
-    [HumansFact]
-    public async Task StampEventIdsAsync_StampsOnlyUnstampedRowsOfMappedYears()
-    {
-        var now = Clock.GetCurrentInstant();
-        CityPlanningDb.CityPlanningSettings.AddRange(
-            new CityPlanningSettings { Year = 2025, UpdatedAt = now },
-            new CityPlanningSettings { Year = 2024, UpdatedAt = now });
-        await CityPlanningDb.SaveChangesAsync();
-
-        var stamped = await _repo.StampEventIdsAsync(new Dictionary<int, Guid> { [2025] = EventIdOf(2025) });
-
-        stamped.Should().Be(1);
-        (await _repo.GetUnstampedSettingsAsync()).Should().ContainSingle().Which.Year.Should().Be(2024);
     }
 
     [HumansFact]

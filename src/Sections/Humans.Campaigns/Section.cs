@@ -16,8 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Humans.Audit.Contracts;
 using Humans.Campaigns.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Campaigns;
 
 /// <summary>No caching decorator: the admin pages are the only readers and they are not hot.</summary>
@@ -37,7 +35,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
         services.AddScoped<CampaignService>();
         services.AddScoped<ICampaignManagement>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<ICampaignService>(sp => sp.GetRequiredService<CampaignService>());
-        services.AddScoped<ICampaignWrite>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CampaignService>());
 
@@ -53,8 +50,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<CampaignController>("Campaigns", nameof(CampaignController.Index), "fa-solid fa-bullhorn", PolicyNames.AdminOnly)
-        ])
+            AdminLink<CampaignController>("Campaigns", nameof(CampaignController.Index), "fa-solid fa-bullhorn", PolicyNames.AdminOnly),
+        ]),
     ];
 
     IEnumerable<UserPart> IUserPart.Parts() =>

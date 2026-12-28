@@ -17,9 +17,9 @@ One class (`PreapprovalService.cs`) registered once and resolved as
 
 | Table | R/W |
 |-------|-----|
-| pre_programs | R/W |
-| pre_program_managers | R/W (replaced wholesale per program; deleted on erasure) |
-| pre_grants | R/W (pending applications deleted on erasure; merge re-points) |
+| preapproval_programs | R/W |
+| preapproval_program_managers | R/W (replaced wholesale per program; deleted on erasure) |
+| preapproval_grants | R/W (pending applications deleted on erasure; merge re-points) |
 
 Cross-section calls via `IUserService` (account resolution), `IFinanceService`
 (`ListExpenseAccountsAsync` — the expense account a program books to) and

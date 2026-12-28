@@ -7,7 +7,6 @@ using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Domain;
 using Humans.Settings.Services;
-using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime;
@@ -31,12 +30,10 @@ public sealed class ServiceTests
     private readonly IEventSettingsChangeListener _listenerTwo = Substitute.For<IEventSettingsChangeListener>();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly FakeCurrentUserContext _caller = new FakeCurrentUserContext().AsUser(Actor);
-    private readonly IUserService _users = Substitute.For<IUserService>();
 
     public ServiceTests()
     {
         _clock.GetCurrentInstant().Returns(Now);
-        _users.GetUserInfoAsync(Actor, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(Actor));
         _repository.GetValueAsync(SettingKeys.EventTimeZoneId, Arg.Any<CancellationToken>()).Returns((string?)null);
 
         var services = new ServiceCollection();
@@ -48,7 +45,7 @@ public sealed class ServiceTests
 
     private readonly CachingSettingsService _cache;
 
-    private Service BuildSut() => new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller, _users,
+    private Service BuildSut() => new(_repository, _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller,
         Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
 
     [HumansFact]
@@ -70,7 +67,7 @@ public sealed class ServiceTests
 
         await FluentActions.Awaiting(() => BuildSut().SaveRetentionDaysAsync(90))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _repository.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
     [HumansFact]
@@ -92,7 +89,7 @@ public sealed class ServiceTests
         result.Succeeded.Should().BeTrue();
         await _repository.Received(1).SetValueAsync(RetentionPeriod.Key, "90", Arg.Any<CancellationToken>());
         await _auditLog.Received(1).LogAsync(SettingsAuditActions.RetentionPeriodChanged, SettingsAuditSubjectTypes.RetentionPeriod,
-            Guid.Empty, "Retention period changed from 365 to 90 days.", Actor);
+            Guid.Empty, "Retention period changed from 365 to 90 days.");
     }
 
     [HumansFact]
@@ -148,13 +145,55 @@ public sealed class ServiceTests
         Status = isActive ? EventSettingsStatus.Active : EventSettingsStatus.Inactive,
     };
 
-    [HumansTheory]
-    [Xunit.InlineData("save", 1)]
-    [Xunit.InlineData("timezone", 1)]
-    [Xunit.InlineData("activate", 1)]
-    [Xunit.InlineData("seed", 1)]
-    [Xunit.InlineData("seed", 2)]
-    public async Task EventWrite_LostSaveAcknowledgement_NotifiesAffectedEvents(string operation, int failedSave)
+    [HumansFact]
+    public Task SaveEventSettings_LostSaveAcknowledgement_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, draft, _) => service.SaveEventSettingsAsync(draft),
+        (_, next) => [next],
+        async (verify, _, next) =>
+            (await verify.EventSettings.FindAsync([next]))!.EventName.Should().Be("Revised"));
+
+    [HumansFact]
+    public Task SaveTimeZone_LostSaveAcknowledgement_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, _, _) => service.SaveTimeZoneAsync("Atlantic/Canary"),
+        (previous, next) => [previous, next],
+        async (verify, _, _) =>
+            (await verify.Settings.SingleAsync()).Value.Should().Be("Atlantic/Canary"));
+
+    [HumansFact]
+    public Task ActivateEventSettings_LostSaveAcknowledgement_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, _, next) => service.ActivateEventSettingsAsync(next),
+        (previous, next) => [previous, next],
+        (verify, previous, next) => AssertActivationStoredAsync(verify, previous, next, EventSettingsStatus.Active));
+
+    [HumansFact]
+    public Task CreateActiveEvent_LostFirstSave_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 1,
+        (service, draft, _) => service.CreateActiveEventAsync(draft),
+        (previous, _) => [previous],
+        (verify, previous, next) => AssertActivationStoredAsync(verify, previous, next, EventSettingsStatus.Inactive));
+
+    [HumansFact]
+    public Task CreateActiveEvent_LostSecondSave_NotifiesAffectedEvents() => AssertLostAcknowledgementNotifiesAsync(
+        failedSave: 2,
+        (service, draft, _) => service.CreateActiveEventAsync(draft),
+        (previous, next) => [previous, next],
+        (verify, previous, next) => AssertActivationStoredAsync(verify, previous, next, EventSettingsStatus.Active));
+
+    private static async Task AssertActivationStoredAsync(
+        SettingsDbContext verify, Guid previous, Guid next, EventSettingsStatus nextStatus)
+    {
+        (await verify.EventSettings.FindAsync([previous]))!.Status.Should().Be(EventSettingsStatus.Inactive);
+        (await verify.EventSettings.FindAsync([next]))!.Status.Should().Be(nextStatus);
+    }
+
+    private async Task AssertLostAcknowledgementNotifiesAsync(
+        int failedSave,
+        Func<Service, EventSettingsInfo, Guid, Task> write,
+        Func<Guid, Guid, Guid[]> expectedIds,
+        Func<SettingsDbContext, Guid, Guid, Task> verifyStored)
     {
         var previous = MakeEntity(Guid.NewGuid());
         var next = MakeEntity(Guid.NewGuid(), isActive: false);
@@ -169,50 +208,20 @@ public sealed class ServiceTests
         var writeOptions = new DbContextOptionsBuilder<SettingsDbContext>(options)
             .AddInterceptors(new LostSettingsSaveAcknowledgement(failure, failedSave)).Options;
         var service = new Service(new Repository(new TestDbContextFactory<SettingsDbContext>(writeOptions)),
-            _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller, _users,
+            _auditLog, [_listenerOne, _listenerTwo], _cache, _clock, _caller,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Service>.Instance);
         var draft = MakeDto(next.Id, EventSettingsStatus.Inactive) with
-        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised" };
-        Func<Task> write = operation switch
-        {
-            "save" => async () => { await service.SaveEventSettingsAsync(draft); }
-            ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary"); }
-            ,
-            "activate" => async () => { await service.ActivateEventSettingsAsync(next.Id); }
-            ,
-            _ => () => service.CreateActiveEventAsync(draft),
-        };
+        { GateOpeningDate = next.GateOpeningDate, EventName = "Revised", };
 
-        (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
+        Func<Task> act = () => write(service, draft, next.Id);
 
-        var expectedIds = operation switch
-        {
-            "timezone" or "activate" => new[] { previous.Id, next.Id },
-            "seed" when failedSave == 1 => [previous.Id],
-            "seed" => [previous.Id, next.Id],
-            _ => [next.Id]
-        };
+        (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
+
         foreach (var listener in new[] { _listenerOne, _listenerTwo })
             listener.ReceivedCalls().Select(call => (Guid)call.GetArguments()[0]!)
-                .Should().BeEquivalentTo(expectedIds);
+                .Should().BeEquivalentTo(expectedIds(previous.Id, next.Id));
         await using var verify = new SettingsDbContext(options);
-        switch (operation)
-        {
-            case "save":
-                (await verify.EventSettings.FindAsync([next.Id]))!.EventName.Should().Be("Revised");
-                break;
-            case "timezone":
-                (await verify.Settings.SingleAsync()).Value.Should().Be("Atlantic/Canary");
-                break;
-            case "activate":
-            case "seed":
-                (await verify.EventSettings.FindAsync([previous.Id]))!.Status.Should().Be(EventSettingsStatus.Inactive);
-                (await verify.EventSettings.FindAsync([next.Id]))!.Status.Should().Be(
-                    string.Equals(operation, "seed", StringComparison.Ordinal) && failedSave == 1
-                        ? EventSettingsStatus.Inactive : EventSettingsStatus.Active);
-                break;
-        }
+        await verifyStored(verify, previous.Id, next.Id);
         _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -225,11 +234,23 @@ public sealed class ServiceTests
             ++_saves == failedSave ? throw failure : ValueTask.FromResult(result);
     }
 
-    [HumansTheory]
-    [Xunit.InlineData("save")]
-    [Xunit.InlineData("timezone")]
-    [Xunit.InlineData("activate")]
-    public async Task EventWrite_AuditFailure_StillNotifiesAffectedEvents(string operation)
+    [HumansFact]
+    public Task SaveEventSettings_AuditFailure_StillNotifiesAffectedEvents() => AssertAuditFailureNotifiesAsync(
+        notifiesPrevious: false,
+        (service, next) => service.SaveEventSettingsAsync(
+            MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate }));
+
+    [HumansFact]
+    public Task SaveTimeZone_AuditFailure_StillNotifiesAffectedEvents() => AssertAuditFailureNotifiesAsync(
+        notifiesPrevious: true,
+        (service, _) => service.SaveTimeZoneAsync("Atlantic/Canary"));
+
+    [HumansFact]
+    public Task ActivateEventSettings_AuditFailure_StillNotifiesAffectedEvents() => AssertAuditFailureNotifiesAsync(
+        notifiesPrevious: true,
+        (service, next) => service.ActivateEventSettingsAsync(next.Id));
+
+    private async Task AssertAuditFailureNotifiesAsync(bool notifiesPrevious, Func<Service, EventSettings, Task> write)
     {
         var previous = MakeEntity(Guid.NewGuid());
         var next = MakeEntity(Guid.NewGuid(), isActive: false);
@@ -238,28 +259,18 @@ public sealed class ServiceTests
         _repository.GetEventSettingsByIdAsync(next.Id, Arg.Any<CancellationToken>()).Returns(next);
         _repository.SetActiveEventSettingsAsync(next.Id, Now, Arg.Any<CancellationToken>()).Returns([previous, next]);
         var failure = new IOException("Audit unavailable");
-        _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(), Actor)
+        _auditLog.LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>())
             .Returns(Task.FromException(failure));
         var service = BuildSut();
-        Func<Task> write = operation switch
-        {
-            "save" => async () =>
-            {
-                await service.SaveEventSettingsAsync(
-                MakeDto(next.Id, EventSettingsStatus.Inactive) with { GateOpeningDate = next.GateOpeningDate });
-            }
-            ,
-            "timezone" => async () => { await service.SaveTimeZoneAsync("Atlantic/Canary"); }
-            ,
-            _ => async () => { await service.ActivateEventSettingsAsync(next.Id); }
-        };
 
-        (await write.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
+        Func<Task> act = () => write(service, next);
+
+        (await act.Should().ThrowAsync<IOException>()).Which.Should().BeSameAs(failure);
 
         foreach (var listener in new[] { _listenerOne, _listenerTwo })
         {
             listener.Received(1).EventSettingsChanged(next.Id);
-            if (!string.Equals(operation, "save", StringComparison.Ordinal))
+            if (notifiesPrevious)
                 listener.Received(1).EventSettingsChanged(previous.Id);
         }
     }
@@ -307,7 +318,7 @@ public sealed class ServiceTests
     {
         var read = () => BuildSut().GetActiveEventSettings();
 
-        read.Should().Throw<NotSupportedException>();
+        read.Should().Throw<NotSupportedException>().WithMessage("*CachingSettingsService*");
     }
 
     [HumansFact]
@@ -410,8 +421,7 @@ public sealed class ServiceTests
 
         await _auditLog.Received(1).LogAsync(
             SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, id,
-            Arg.Is<string>(d => d.Contains("Nowhere 2027") && d.Contains("2027-07-08")),
-            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Nowhere 2027") && d.Contains("2027-07-08")));
     }
 
     // At most one Active row: no DB constraint backs it, so the service is where it holds.
@@ -637,7 +647,7 @@ public sealed class ServiceTests
         await _repository.DidNotReceive().UpsertEventSettingsAsync(
             Arg.Any<EventSettings>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
         // A refused save is not audited — nothing happened for the Board to see.
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -722,7 +732,7 @@ public sealed class ServiceTests
         await _repository.DidNotReceiveWithAnyArgs().UpsertEventSettingsAsync(default!, default);
         await _auditLog.Received(1).LogAsync(
             SettingsAuditActions.EventSettingsUpdated, Arg.Any<string>(), next.Id,
-            "Event 'Nowhere 2027' made active; 'Nowhere 2026' set inactive.", Actor);
+            "Event 'Nowhere 2027' made active; 'Nowhere 2026' set inactive.");
         _listenerOne.Received(1).EventSettingsChanged(previous.Id);
         _listenerOne.Received(1).EventSettingsChanged(next.Id);
     }
@@ -744,7 +754,7 @@ public sealed class ServiceTests
 
         result.Succeeded.Should().BeFalse();
         await _repository.DidNotReceiveWithAnyArgs().SetActiveEventSettingsAsync(default, default);
-        await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(null!, default!, default, default!, default(Guid));
+        _auditLog.ReceivedCalls().Should().BeEmpty();
     }
 
     // Settings mints ids for new cycles with no existence check against Shifts: a Shifts knobs
@@ -805,8 +815,7 @@ public sealed class ServiceTests
         await _repository.Received(1).SetValueAsync(SettingKeys.EventTimeZoneId, "Atlantic/Canary", Arg.Any<CancellationToken>());
         await _auditLog.Received(1).LogAsync(
             SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventTimeZone, Guid.Empty,
-            Arg.Is<string>(d => d.Contains("Europe/Madrid") && d.Contains("Atlantic/Canary")),
-            Actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Europe/Madrid") && d.Contains("Atlantic/Canary")));
         _listenerOne.Received(1).EventSettingsChanged(first);
         _listenerOne.Received(1).EventSettingsChanged(second);
     }

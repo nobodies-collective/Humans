@@ -1,7 +1,9 @@
+using JetBrains.Annotations;
 using System.ComponentModel.DataAnnotations;
 
 namespace Humans.Containers.Contracts;
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 public class ContainerFormModel
 {
     [Required(ErrorMessage = "Validation_Required")]
@@ -21,9 +23,8 @@ public class ContainerFormModel
         CampId: campId,
         Name: Name,
         Description: Description,
-        NewImages: Images
+        NewImages: [.. Images
             .Where(f => f.Length > 0)
-            .Select(f => new ContainerImageUpload(f.OpenReadStream(), f.ContentType, f.FileName, f.Length))
-            .ToList(),
+            .Select(f => new ContainerImageUpload(f.OpenReadStream(), f.ContentType, f.FileName, f.Length))],
         RemoveImageIds: RemoveImageIds);
 }

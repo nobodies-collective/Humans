@@ -43,7 +43,7 @@
     -->
     <ProjectReference Include="..\Humans.Expenses\Humans.Expenses.csproj" />
     <!-- Creditor bindings, the category map and SEPA transfers — contracts leaf only, never
-         Humans.Finance itself (memory/architecture/section-project-cycle-fix.md). -->
+         Humans.Finance itself (docs/architecture/design-rules.md#layers-and-projects). -->
     <ProjectReference Include="..\Humans.Finance.Contracts\Humans.Finance.Contracts.csproj" />
     <!-- The purchase-document mirror's sync state, for /api/backdoor/finance/holded-sync. -->
     <ProjectReference Include="..\Humans.Holded\Humans.Holded.csproj" />

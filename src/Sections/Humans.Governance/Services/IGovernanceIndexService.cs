@@ -1,16 +1,17 @@
 using Humans.Base.Interfaces;
 using Humans.Governance.Contracts;
 using Humans.Governance.Domain;
-using Humans.Governance.Services.Dtos;
 using NodaTime;
 
 namespace Humans.Governance.Services;
 
 internal interface IGovernanceIndexService : IApplicationService
 {
-    Task<GovernanceIndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default);
+    /// <summary>The page as the caller sees it.</summary>
+    Task<GovernanceIndexData> GetIndexDataAsync(CancellationToken ct = default);
 
-    /// <summary>The body's members, and its group and files (null when it has none).</summary>
+    /// <summary>The body's members, and its group and files: null when it has none, or when the caller is neither one of its
+    /// members nor Board or Admin. <c>Manage</c> is what is stored, for Board and Admin to edit; null for anyone else.</summary>
     Task<GovernanceBodyPageData> GetBodyPageAsync(GovernanceBody body, CancellationToken ct = default);
 }
 
@@ -27,7 +28,6 @@ internal sealed record GovernanceIndexData(
     int ColaboradorCount,
     int AsociadoCount,
     IReadOnlyList<Guid> BoardMemberIds,
-    IReadOnlyList<AssemblyVoteListItem> OpenVotes,
     int UnvotedApplicationCount,
     IReadOnlyList<GovernanceBodyAccess> YourAccess,
     MembershipTier CurrentTier,
@@ -36,7 +36,8 @@ internal sealed record GovernanceIndexData(
 internal sealed record GovernanceBodyPageData(
     GovernanceBody Body,
     IReadOnlyList<Guid> MemberIds,
-    GovernanceBodyAccess? Links);
+    GovernanceBodyAccess? Links,
+    GovernanceBodyLinks? Manage);
 
 /// <summary>A body's Google group address and files, as shown to members.</summary>
 internal sealed record GovernanceBodyAccess(

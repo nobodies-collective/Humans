@@ -62,8 +62,8 @@
   <data name="Users_Profile_LegalName" xml:space="preserve">
     <value>Nombre legal</value>
   </data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>solo visible para usted y la junta</value>
+  <data name="Users_Profile_NotShownPublicly" xml:space="preserve">
+    <value>No se muestra públicamente.</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Teléfono</value>
@@ -105,10 +105,10 @@
     <value>Idiomas hablados</value>
   </data>
   <data name="Users_Profile_EnterEmail" xml:space="preserve">
-    <value>Por favor, introduzca una dirección de correo electrónico.</value>
+    <value>Introduzca una dirección de correo electrónico.</value>
   </data>
   <data name="Users_Profile_VerificationSent" xml:space="preserve">
-    <value>Correo de verificación enviado a {0}. Por favor, revise su bandeja de entrada.</value>
+    <value>Correo de verificación enviado a {0}. Revise su bandeja de entrada.</value>
     <comment>{0} = email address</comment>
   </data>
   <data name="Users_Profile_InvalidVerificationLink" xml:space="preserve">
@@ -161,7 +161,7 @@
     <value>No tengo experiencia previa en burns</value>
   </data>
   <data name="Users_Profile_BurnerCVRequired" xml:space="preserve">
-    <value>Por favor, añade al menos una entrada de Burner CV o marca la casilla de 'sin experiencia previa en burns'.</value>
+    <value>Añade al menos una entrada de Burner CV o marca la casilla de 'sin experiencia previa en burns'.</value>
   </data>
   <data name="Users_Profile_LegalFirstNames" xml:space="preserve">
     <value>Nombre(s) legal(es)</value>
@@ -205,10 +205,10 @@
     <value>Tu burner name parece coincidir con tu nombre legal. Considera usar un nombre diferente para proteger tu privacidad — este nombre es visible para todos los humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>Hay 1 human más con el nombre '{1}' — ¡asegúrate de que podamos distinguir cuál eres tú!</value>
+    <value>Hay 1 human más con el nombre '{1}' — asegúrate de que podamos distinguir cuál eres tú.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Hay {0} humans más con el nombre '{1}' — ¡asegúrate de que podamos distinguir cuál eres tú!</value>
+    <value>Hay {0} humans más con el nombre '{1}' — asegúrate de que podamos distinguir cuál eres tú.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Necesario para documentos oficiales y firmas.</value>
@@ -388,7 +388,7 @@
     <value>Coordinadores + Junta</value>
   </data>
   <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve">
-    <value>Solo junta</value>
+    <value>Junta + administradores</value>
   </data>
   <data name="Users_Emails_ConfirmRemove" xml:space="preserve">
     <value>¿Seguro que quieres eliminar este correo?</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>Gestionando correos de {0}</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Esta cuenta aún no tiene direcciones de correo. Su titular o un administrador puede añadir una.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>Correo</value>
@@ -590,9 +593,6 @@
   <data name="Users_AdminHuman_UserId" xml:space="preserve">
     <value>ID de usuario</value>
   </data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve">
-    <value>Notas de la junta</value>
-  </data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve">
     <value>Este miembro puede solicitar ver estas notas según el RGPD.</value>
   </data>
@@ -639,7 +639,7 @@
   <data name="Enum_ContactFieldType_Telegram" xml:space="preserve"><value>Telegram</value></data>
   <data name="Enum_ContactFieldType_WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
   <data name="Enum_ContactFieldVisibility_AllActiveProfiles" xml:space="preserve"><value>Todos los humans activos</value></data>
-  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Solo la Junta</value></data>
+  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>La Junta y los administradores</value></data>
   <data name="Enum_ContactFieldVisibility_CoordinatorsAndBoard" xml:space="preserve"><value>Coordinadores + Junta</value></data>
   <data name="Enum_ContactFieldVisibility_MyTeams" xml:space="preserve"><value>Mis equipos (+ coordinadores y Junta)</value></data>
   <data name="Enum_LanguageProficiency_Basic" xml:space="preserve"><value>Básico</value></data>
@@ -654,7 +654,7 @@
 &lt;p&gt;Hola {0},&lt;/p&gt;
 &lt;p&gt;Tu acceso ha sido suspendido temporalmente.&lt;/p&gt;
 &lt;p&gt;&lt;strong&gt;Motivo:&lt;/strong&gt; {1}&lt;/p&gt;
-&lt;p&gt;Para restaurar tu acceso, por favor realiza la acción requerida:&lt;/p&gt;
+&lt;p&gt;Para restaurar tu acceso, realiza la acción requerida:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisar requisitos de consentimiento pendientes&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Selecciona etiquetas que coincidan con el trabajo que te gusta. Los turnos coincidentes se resaltarán con una estrella.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminaciones de cuentas pendientes</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>administradores</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>¿Añadir {0} a tu cuenta?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Confirmar esta dirección</value></data>
@@ -898,4 +896,21 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Equipo de ejemplo</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Cambiar nombre</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Actualmente tenemos tu nombre legal como</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Los cambios necesitan aprobación.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>Pendiente de aprobación: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Enviar solicitud</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>Cambiar tu nombre legal necesita aprobación.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Tu nombre legal ha cambiado</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Hemos aprobado el cambio que pediste.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>Tu cambio de nombre legal ha sido rechazado</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Tu nombre legal sigue como estaba.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Tienes que corregir tu nombre legal</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Tu nombre legal no parece correcto. Escribe tu nombre tal como aparece en tu documento de identidad.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Tienes que corregir tu nombre legal&lt;/h2&gt;
+&lt;p&gt;Hola {0},&lt;/p&gt;
+&lt;p&gt;Tu nombre legal no parece correcto. Escribe tu nombre tal como aparece en tu documento de identidad.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Cambiar nombre&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;El equipo de Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

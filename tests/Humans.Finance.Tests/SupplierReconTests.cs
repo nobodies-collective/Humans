@@ -52,10 +52,11 @@ public class SupplierReconTests
     {
         var bindings = new List<HoldedCreditorContact>
         {
-            new() { HoldedContactId = "c-member", SupplierAccountNum = 41000001 },
+            new() { SupplierAccountNum = 41000001, HoldedContactId = "c-member" },
         };
         var contacts = new List<HoldedContactDto>
         {
+            new() { Id = "c-member", Name = "Ana", SupplierAccountNum = 41000001 },
             new() { Id = "c-twin", Name = "Ana", SupplierAccountNum = 41000001 },
             new() { Id = "c-vendor", Name = "Vendor", SupplierAccountNum = 40000009 },
         };
@@ -183,7 +184,7 @@ public class SupplierReconTests
         lines["missing"].Candidates.Should().BeEmpty();
         lines["in"].Should().Match<SupplierBankLine>(l => l.Kind == SupplierBankLineKind.Incoming && l.Candidates.Count == 0);
 
-        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], lines.Values.ToList());
+        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], [.. lines.Values], []);
         vm.MissingInvoices.Should().Be(1);
         vm.ToReview.Should().HaveCount(4);
     }

@@ -2,7 +2,7 @@
 
 Tracks when recurring maintenance jobs last ran.
 
-**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (prod triage, Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log ([`maintenance-log-update`](../../memory/process/maintenance-log-update.md)).
+**The [dispatcher](../maintenance/dispatcher.md) is the single source of truth for schedules.** A row exists only for a job with a dispatcher slot or its own scheduled task (Codex nightly debt). No slot, no row; one-time work never gets a row either, since PRs and history record it. Each job's doc ends with a step that updates its own row, so this table stays true without anyone running it by hand. Section doctor is the exception: it never edits this log.
 
 **Notes are one line: current state + links.** Run narrative belongs in the run's PR body (or the
 job's own per-run file, e.g. `docs/health/runs/`) — never in this table. A job that opens no PR
@@ -10,16 +10,18 @@ skips its bump, so Last Run means the last run that left something behind.
 
 | Process | Last Run | Next Due | Cadence | Notes |
 |---------|----------|----------|---------|-------|
-| Dependency upgrades | 2026-12-13 | 2026-12-20 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last: peterdrier/Humans#3174; vendored majors: peterdrier/Humans#3173. |
+| Dependency upgrades | 2026-12-27 | 2027-01-03 | Weekly (Sun) | [`dependency-upgrades.md`](../maintenance/dependency-upgrades.md); also covers vendored front-end libraries, Docker tags, SDK band, AI model catalog, About page packages, NuGet vulnerabilities. Last (2026-12-27): 13 NuGet packages, 4 front-end libraries, Playwright, TypeScript, pretix 2026.9.5, Opus 5.6 and Sonnet 5.6. |
 | Section doctor | see `docs/health/runs/` | — | Mon, Tue, Thu, Fri | [`section-doctor/README.md`](../maintenance/section-doctor/README.md); each run writes `docs/health/runs/<date>-<Section>.md` and never this log. |
-| Freshness sweep | 2026-12-02 | 2026-12-09 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. |
+| Freshness sweep | 2026-12-23 | 2026-12-30 | Weekly (Wed) | [`freshness-sweep/README.md`](../maintenance/freshness-sweep/README.md); report at `docs/freshness/last-report.md`. 2026-12-23: 20 entries. |
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
-| Issue drain | 2026-12-18 | 2026-12-19 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-18: Google Maps key and GitHub settings no longer fail `/health/ready` (Recommended, not Critical). |
-| Debt review | 2026-12-18 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: peterdrier/Humans#3212 (13 kept, 0 repaired, 0 reverted). |
-| Questions for Peter | 2026-12-13 | 2026-12-14 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-13: help dialog stays English (peterdrier/Humans#1576); Pleo balance key, MailerLite return path, QA Postgres 18 left as to-dos. |
-| Debt sweep (Codex nightly) | 2026-12-12 | 2026-12-13 | Daily | Own scheduled task; [debt workflow](../../.codex/prompts/daily-debt.md); central and section debt ledgers. |
-| Prod triage (`/triage`) | 2026-07-13 | 2026-07-20 | Weekly | Own scheduled task (needs the prod API key). Logs + agent + in-app issues. Last findings → #926–#931. |
+| Issue drain | 2026-12-28 | 2026-12-29 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-28: MCP argument errors (nobodies-collective/Humans#1683), number alignment (nobodies-collective/Humans#1672), cut-off screens (nobodies-collective/Humans#1668), member-facing text (nobodies-collective/Humans#1667), figures that never change (nobodies-collective/Humans#1666), nightly browser checks (nobodies-collective/Humans#1659). |
+| Debt review | 2026-12-28 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1684 (12 kept, 0 repaired, 0 reverted, 1 finding fixed). |
+| Questions for Peter | 2026-12-27 | 2026-12-28 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-27: 2 answered, 2 settled without asking or by an existing rule. |
+| Debt sweep (Codex nightly) | 2026-12-28 | 2026-12-29 | Daily | [Runbook](../maintenance/nightly-debt.md) · [Last report](../debt/last-report.md). |
+| Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
+| Flaky tests | — | 2026-12-21 | Weekly (Mon) | [`flaky-tests.md`](../maintenance/flaky-tests.md); report in the open `flaky-tests` tracker issue. First run pending. |
+| Section docs trim | 2026-12-27 | 2027-01-03 | Weekly (Sun) | [`section-docs.md`](../maintenance/section-docs.md). Last (2026-12-27): 10 docs shortened. |
 
 ## Section Refactor History
 

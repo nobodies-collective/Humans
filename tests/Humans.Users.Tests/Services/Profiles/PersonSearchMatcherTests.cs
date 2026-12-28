@@ -48,28 +48,23 @@ public class PersonSearchMatcherTests
         string? pronouns = null,
         string? interests = null,
         string? medicalConditions = null,
-        string? adminNotes = null,
         string? boardNotes = null,
         string? emergencyContactName = null,
         string? contactLabel = null,
         bool isRejected = false,
         IEnumerable<(string Value, ContactFieldVisibility Vis)>? contactFields = null,
-        IEnumerable<(string Email, bool Verified, ContactFieldVisibility? Vis)>? emails = null,
-        IEnumerable<(string EventName, string? Description)>? cv = null)
+        IEnumerable<(string Email, bool Verified, ContactFieldVisibility? Vis)>? emails = null)
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
 
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             City = city,
             Bio = bio,
             Pronouns = pronouns,
             ContributionInterests = interests,
             MedicalConditions = medicalConditions,
-            AdminNotes = adminNotes,
             BoardNotes = boardNotes,
             EmergencyContactName = emergencyContactName,
             CreatedAt = At,
@@ -116,18 +111,6 @@ public class PersonSearchMatcherTests
             })
             .ToList();
 
-        var cvEntities = (cv ?? [])
-            .Select(v => new VolunteerHistoryEntry
-            {
-                Id = Guid.NewGuid(),
-                Date = new LocalDate(2025, 7, 1),
-                EventName = v.EventName,
-                Description = v.Description,
-                CreatedAt = At,
-                UpdatedAt = At,
-            })
-            .ToList();
-
         return UserInfoFactory.Create(
             user: user,
             userEmails: emailEntities,
@@ -135,7 +118,7 @@ public class PersonSearchMatcherTests
             profile: profile,
             contactFields: contactEntities,
             profileLanguages: [],
-            volunteerHistory: cvEntities);
+            volunteerHistory: []);
     }
 
     [HumansFact]
@@ -277,8 +260,8 @@ public class PersonSearchMatcherTests
                     new(Guid.NewGuid(), new LocalDate(2024, 7, 1), "Elsewhere 2024", "Gate crew"),
                     new(Guid.NewGuid(), new LocalDate(2026, 7, 1), "Unrelated event", "Kitchen crew"),
                     new(Guid.NewGuid(), new LocalDate(2025, 7, 1), "Elsewhere 2025", "Gate crew"),
-                ]
-            }
+                ],
+            },
         };
 
         var match = PersonSearchMatcher.Match(human, "elsewhere", PersonSearchFields.Bio);
@@ -317,8 +300,8 @@ public class PersonSearchMatcherTests
                     new(Guid.NewGuid(), ContactFieldType.Other, null, "handle-later", visibility, 2),
                     new(Guid.NewGuid(), ContactFieldType.Other, null, "handle-other-bucket", otherVisibility, 0),
                     new(Guid.NewGuid(), ContactFieldType.Other, null, "handle-first", visibility, 1),
-                ]
-            }
+                ],
+            },
         };
 
         var match = PersonSearchMatcher.Match(human, "handle", fields);
@@ -340,7 +323,6 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("adminnote")]
     [InlineData("boardnote")]
     [InlineData("penicillin")]  // medical
     [InlineData("janedoe")]     // emergency contact name
@@ -348,7 +330,6 @@ public class PersonSearchMatcherTests
     {
         var human = Human(
             burnerName: "Sparkle",
-            adminNotes: "adminnote",
             boardNotes: "boardnote",
             medicalConditions: "penicillin allergy",
             emergencyContactName: "Jane Doe");

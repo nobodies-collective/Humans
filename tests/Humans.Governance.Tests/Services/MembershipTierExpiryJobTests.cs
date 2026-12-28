@@ -35,7 +35,7 @@ public sealed class MembershipTierExpiryJobTests
         _tiers.GetAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<MembershipTierRecord>>([]));
         _governance = new MembershipTierService(_tiers, _applications, Substitute.For<IUserService>(),
             Substitute.For<IAuditLogService>(),
-            new CachingGovernanceService(Substitute.For<IServiceScopeFactory>(),
+            new CachingGovernanceService(Substitute.For<IServiceScopeFactory>(), new FakeClock(default),
                 NullLogger<CachingGovernanceService>.Instance),
             new FakeClock(Instant.FromUtc(2028, 1, 1, 0, 5)));
         _job = new MembershipTierExpiryJob(_governance,
@@ -108,7 +108,7 @@ public sealed class MembershipTierExpiryJobTests
             [unknown] = new() { UserId = unknown, Tier = MembershipTier.Colaborador },
         };
         _tiers.GetAllAsync(Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<IReadOnlyList<MembershipTierRecord>>(rows.Values.ToList()));
+            .Returns(_ => Task.FromResult<IReadOnlyList<MembershipTierRecord>>([.. rows.Values]));
         _tiers.UpsertAsync(Arg.Any<MembershipTierRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             var row = call.Arg<MembershipTierRecord>();

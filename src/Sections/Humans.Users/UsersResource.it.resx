@@ -62,8 +62,8 @@
   <data name="Users_Profile_LegalName" xml:space="preserve">
     <value>Nome legale</value>
   </data>
-  <data name="Users_Profile_OnlyVisibleToYouAndBoard" xml:space="preserve">
-    <value>visibile solo a Lei e al Consiglio</value>
+  <data name="Users_Profile_NotShownPublicly" xml:space="preserve">
+    <value>Non visibile pubblicamente.</value>
   </data>
   <data name="Users_Profile_Phone" xml:space="preserve">
     <value>Telefono</value>
@@ -205,10 +205,10 @@
     <value>Il Suo burner name sembra corrispondere al Suo nome legale. Consideri di usare un nome diverso per proteggere la Sua privacy — questo nome è visibile a tutti gli humans.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionOne" xml:space="preserve">
-    <value>C'è 1 altro human con il nome '{1}' — assicurati che si possa capire quale sei tu!</value>
+    <value>C'è 1 altro human con il nome '{1}' — assicurati che si possa capire quale sei tu.</value>
   </data>
   <data name="Users_ProfileEdit_BurnerNameCollisionMany" xml:space="preserve">
-    <value>Ci sono {0} altri humans con il nome '{1}' — assicurati che si possa capire quale sei tu!</value>
+    <value>Ci sono {0} altri humans con il nome '{1}' — assicurati che si possa capire quale sei tu.</value>
   </data>
   <data name="Users_ProfileEdit_LegalNameHelp" xml:space="preserve">
     <value>Richiesto per documenti ufficiali e firme.</value>
@@ -388,7 +388,7 @@
     <value>Coordinatori + Consiglio</value>
   </data>
   <data name="Users_Emails_Visibility_BoardOnly" xml:space="preserve">
-    <value>Solo consiglio</value>
+    <value>Consiglio + amministratori</value>
   </data>
   <data name="Users_Emails_ConfirmRemove" xml:space="preserve">
     <value>Sei sicuro di voler rimuovere questa e-mail?</value>
@@ -400,6 +400,9 @@
   <data name="Users_EmailGrid_AdminContextBannerNamed" xml:space="preserve">
     <value>Gestione delle email di {0}</value>
     <comment>{0} = target user display name</comment>
+  </data>
+  <data name="Users_EmailGrid_Empty" xml:space="preserve">
+    <value>Questo account non ha ancora indirizzi email. Il titolare o un admin può aggiungerne uno.</value>
   </data>
   <data name="Users_EmailGrid_Email" xml:space="preserve">
     <value>Email</value>
@@ -590,9 +593,6 @@
   <data name="Users_AdminHuman_UserId" xml:space="preserve">
     <value>ID utente</value>
   </data>
-  <data name="Users_AdminHuman_AdminNotes" xml:space="preserve">
-    <value>Note del consiglio</value>
-  </data>
   <data name="Users_AdminHuman_AdminNotesGdprHint" xml:space="preserve">
     <value>Questo membro può richiedere di vedere queste note ai sensi del GDPR.</value>
   </data>
@@ -639,7 +639,7 @@
   <data name="Enum_ContactFieldType_Telegram" xml:space="preserve"><value>Telegram</value></data>
   <data name="Enum_ContactFieldType_WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
   <data name="Enum_ContactFieldVisibility_AllActiveProfiles" xml:space="preserve"><value>Tutti gli humans attivi</value></data>
-  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Solo Consiglio</value></data>
+  <data name="Enum_ContactFieldVisibility_BoardOnly" xml:space="preserve"><value>Consiglio e amministratori</value></data>
   <data name="Enum_ContactFieldVisibility_CoordinatorsAndBoard" xml:space="preserve"><value>Coordinatori + Consiglio</value></data>
   <data name="Enum_ContactFieldVisibility_MyTeams" xml:space="preserve"><value>I miei team (+ coordinatori e Consiglio)</value></data>
   <data name="Enum_LanguageProficiency_Basic" xml:space="preserve"><value>Base</value></data>
@@ -793,8 +793,6 @@
   <data name="Users_ProfileEdit_ShiftPreferencesHelp" xml:space="preserve">
     <value>Seleziona i tag che corrispondono al tipo di lavoro che ti piace. I turni corrispondenti saranno evidenziati con una stella.</value>
   </data>
-  <data name="Users_Meter_PendingAccountDeletions" xml:space="preserve"><value>Eliminazioni di account in sospeso</value></data>
-  <data name="Users_Meter_AudienceAdmin" xml:space="preserve"><value>amministratori</value></data>
   <data name="Users_Search_Category" xml:space="preserve"><value>Humans</value></data>
   <data name="Users_ConfirmEmail_Prompt" xml:space="preserve"><value>Aggiungere {0} al tuo account?</value></data>
   <data name="Users_ConfirmEmail_Button" xml:space="preserve"><value>Conferma questo indirizzo</value></data>
@@ -898,4 +896,21 @@
   <data name="Users_Gallery_SampleTeam" xml:space="preserve">
     <value>Team di esempio</value>
   </data>
+  <data name="Users_LegalName_Title" xml:space="preserve"><value>Cambia nome</value></data>
+  <data name="Users_LegalName_Current" xml:space="preserve"><value>Attualmente abbiamo il tuo nome legale come</value></data>
+  <data name="Users_LegalName_NeedsApproval" xml:space="preserve"><value>Le modifiche richiedono approvazione.</value></data>
+  <data name="Users_LegalName_Pending" xml:space="preserve"><value>In attesa di approvazione: {0}</value></data>
+  <data name="Users_LegalName_Send" xml:space="preserve"><value>Invia richiesta</value></data>
+  <data name="Users_LegalName_LockedError" xml:space="preserve"><value>La modifica del tuo nome legale richiede approvazione.</value></data>
+  <data name="Users_LegalName_ApprovedTitle" xml:space="preserve"><value>Il tuo nome legale è stato cambiato</value></data>
+  <data name="Users_LegalName_ApprovedBody" xml:space="preserve"><value>Abbiamo approvato la modifica che hai chiesto.</value></data>
+  <data name="Users_LegalName_DeclinedTitle" xml:space="preserve"><value>La modifica del tuo nome legale è stata rifiutata</value></data>
+  <data name="Users_LegalName_DeclinedBody" xml:space="preserve"><value>Il tuo nome legale resta com'era.</value></data>
+  <data name="Users_LegalName_FixTitle" xml:space="preserve"><value>Il tuo nome legale va corretto</value></data>
+  <data name="Users_LegalName_FixBody" xml:space="preserve"><value>Il tuo nome legale non sembra corretto. Inserisci il nome come appare sul tuo documento d'identità.</value></data>
+  <data name="Users_Email_LegalNameFix_Body" xml:space="preserve"><value>&lt;h2&gt;Il tuo nome legale va corretto&lt;/h2&gt;
+&lt;p&gt;Ciao {0},&lt;/p&gt;
+&lt;p&gt;Il tuo nome legale non sembra corretto. Inserisci il nome come appare sul tuo documento d'identità.&lt;/p&gt;
+&lt;p&gt;&lt;a href="{1}/Profile/Me/LegalName"&gt;Cambia nome&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Il team di Humans&lt;/p&gt;</value><comment>{0} = user name, {1} = base URL</comment></data>
 </root>

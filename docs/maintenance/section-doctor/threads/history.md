@@ -13,6 +13,6 @@ invariant, a landmine that bites if reverted. A load-bearing "why" moves to the 
 not narrated in the file.
 
 **Dated design records** (`src/Sections/*/Docs/20*.md`) are history by design
-(`current-state-docs-no-history`): judged on dangling references and false *current* claims
+([`META.md`, *Writing any doc*](../../../../memory/META.md#writing-any-doc)): judged on dangling references and false *current* claims
 only; deletion is proposed only when the record is over a month old **and** every fact it
 carries is confirmed present elsewhere in the corpus.

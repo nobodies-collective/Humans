@@ -78,7 +78,6 @@
   <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Edita aquesta ocurrència</value></data>
   <data name="Calendar_End" xml:space="preserve"><value>Fi</value></data>
   <data name="Calendar_EndDate" xml:space="preserve"><value>Data de fi</value></data>
-  <data name="Calendar_EndDateHelp" xml:space="preserve"><value>Inclusiva — deixa-la en blanc per a un esdeveniment d'un sol dia.</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>La data d'inici és obligatòria.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>La data de fi ha de ser igual o posterior a la d'inici.</value></data>
   <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Zona horària IANA desconeguda.</value></data>
@@ -159,7 +158,7 @@
     <value>Aquesta sèrie té ocurrències modificades. Conserva el tipus de dia complet o amb hores, o crea una sèrie nova.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>Feed iCal</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Subscriu-te als teus torns i esdeveniments desats a la teva app de calendari:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Subscriu-te als teus torns, esdeveniments desats i reunions a la teva app de calendari:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Copiar</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Això invalidarà l'URL actual. Continuar?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Regenerar l'URL</value></data>
@@ -172,7 +171,7 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Hora d'inici</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>Hora de fi</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>El final és obligatori.</value></data>
-  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vista d’administració del canal iCal personal: els mateixos elements que serialitza &lt;code&gt;{0}&lt;/code&gt; (inscripcions a torns, esdeveniments favorits i reunions dels grups de treball actius de què forma part la persona). No mostra mai l’URL secret del canal.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Vista d’administració del canal iCal personal: els mateixos elements que serialitza &lt;code&gt;{0}&lt;/code&gt;. No mostra mai l’URL secret del canal.</value></data>
   <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>La ubicació d’un element del calendari, enllaçada a l’URL de la reunió; si no hi ha text, es mostra el domini de l’URL. S’utilitza a l’agenda, les pàgines d’esdeveniments i la pàgina del grup de treball.</value></data>
   <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>enllaç absolut http(s) a la reunió, validat pel propietari</value></data>
   <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Sala 1</value></data>

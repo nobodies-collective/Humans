@@ -86,8 +86,8 @@ Base's.
   The review's `Status` and `IsApproved` are never consulted.
   (`src/Sections/Humans.Teams/Services/SystemTeamSyncJob.cs:324`.)
 - **Reject is the only coordinator action with consequences.** It records the rejection
-  (Consent) and `UserState.Rejected` (Users), de-provisions the approval-gated system teams
-  (Volunteers, Colaboradors, Asociados), and notifies the person.
+  (Consent) and `UserState.Rejected` (Users), takes the person out of the Volunteers team,
+  and notifies the person.
   (`Services/OnboardingService.cs:35`; pinned on the success path by
   `RejectSignupAsync_Success_DeprovisionsTeams` in
   `tests/Humans.Onboarding.Tests/Services/OnboardingServiceTests.cs`, which fails if a team sync

@@ -24,6 +24,8 @@
 
 Base is the bottom of the application dependency graph and the only project every section may reference. It owns shared contracts and mechanisms. Sections own business rules and tables. The Shell assembles their contributions. See the [design rules](../../../docs/architecture/design-rules.md) and [Shell](../../Humans.Web/Docs/Shell.md).
 
+Rules for the whole application live in [Application-wide invariants](../../../docs/architecture/design-rules.md#application-wide-invariants).
+
 ## Dependencies and assembly
 
 Base has no application project references. The compiler loads `Humans.Analyzers` through an analyzer-only reference. Base may use NuGet packages and shared frameworks it needs. Its `Microsoft.AspNetCore.App` framework reference flows transitively to consumers, including Contracts projects with a reference path to Base. See the [shared build properties](../../Directory.Build.props).
@@ -32,7 +34,7 @@ Most types use `Humans.Base` namespaces. The Audit, GDPR, Issues, Permissions an
 
 ## Section contracts
 
-- `Interfaces/` and `Attributes/` define architecture roles, section registration and contribution points. The Shell owns discovery and composition. `Demo/` gives sections the shared demo registration contract. See the [Shell contribution contracts](../../Humans.Web/Docs/Shell.md#seam-catalog).
+- `Interfaces/` and `Attributes/` define architecture roles, section registration and contribution points. The Shell owns discovery and composition. See the [Shell contribution contracts](../../Humans.Web/Docs/Shell.md#seam-catalog).
 - `Permissions/` lets sections declare permissions, provide owner kinds and holdings, and check the current caller through `IPermissionService`. `PermissionRequirement` connects checks to ASP.NET authorization. The Permissions section evaluates grants. See [Permissions](../../Sections/Humans.Permissions/Docs/Permissions.md).
 - `IAuditLogService` is the audit append contract. Audit owns reads. `IUserDataContributor` lets sections contribute their own data for export and erasure. `IIssueQueueOwner` lets sections declare ownership of an issue queue.
 
@@ -40,9 +42,9 @@ Most types use `Humans.Base` namespaces. The Audit, GDPR, Issues, Permissions an
 
 `CurrentUserContext` reads the authenticated request's identity. Entering a named system scope hides the HTTP identity in that async flow and disposal restores the previous scope. `RequireUserId` throws `AccessDeniedException` when no person is available.
 
-The MVC and API base controllers are authenticated by default. `GetCurrentUserId` reads the GUID from the principal's name-identifier claim and returns null for a missing or invalid claim. An action that needs the account record uses the Users read contract.
+The MVC and API base controllers are authenticated by default. `GetCurrentUserId` reads the GUID from the principal's name-identifier claim and returns null for a missing or invalid claim. The MVC base also exposes a non-nullable `CurrentUserId` for actions behind `[Authorize]`, which throws when no id is present; an `[AllowAnonymous]` action reads `GetCurrentUserId`. An action that needs the account record uses the Users read contract.
 
-Users owns the tables, EF mapping and cache for `User` and `UserEmail`, whose entities and cross-section read contracts are declared in Base. `IUserService.GetUserInfoAsync` returns the living survivor for a merged ID and null for a missing or erased account. `GetRawUserInfoAsync` exposes the original row, including its tombstone. The batch read resolves merged IDs and retains erased rows for display. `User.Email` and `UserInfo.Email` prefer a verified primary address, keep the first tie in each getter's input order and fall back to the legacy Identity column when no verified row supplies an address. See [Users](../../Sections/Humans.Users/Docs/Users.md).
+Users owns the tables, EF mapping and cache for `User` and `UserEmail`, whose entities and cross-section read contracts are declared in Base. `IUserService.GetUserInfoAsync` returns the living survivor for a merged ID and null for a missing or erased account. `GetRawUserInfoAsync` exposes the original row, including its tombstone. The batch read resolves merged IDs and retains erased rows for display. `User.Email` and `UserInfo.Email` prefer a verified primary address, keep the first tie in each getter's input order and are null when no verified row supplies an address. See [Users](../../Sections/Humans.Users/Docs/Users.md).
 
 The Shell stamps the stored state from the raw Users snapshot, so a merged account keeps its own state. `MembershipRequiredFilter` routes authenticated requests using that claim. Ordinary member actions require Active state. The filter handles public and pre-membership exceptions and sends deleted or merged accounts to the status page unless the route is public or explicitly allows terminal accounts.
 
@@ -55,7 +57,7 @@ The Shell stamps the stored state from the raw Users snapshot, so a merged accou
 - `MemoryCacheExtensions.TryReserveAsync` gives one caller an exclusive reservation for a token or cooldown until expiry.
 - `AddSectionDbContext` registers a scoped context and singleton factory sharing singleton options. One configuration callback supplies query monitoring, registered interceptors exactly once, and development diagnostics for both resolution paths. Design-time and runtime configuration derive the migrations history table from the context name. The migration runner records a baseline without running it only when the history is empty and the section's sentinel table exists. The Shell wires startup migration and database diagnostics.
 
-`ApiClientBase` supplies shared vendor HTTP send and cursor paging. The client owns its error types and the page-fetch delegate owns request cancellation. The Guide and community FAQ content sources share a GitHub Markdown reader for file, folder and tree reads. Each source owns its repository settings and access constraints.
+`ApiClientBase` supplies shared vendor HTTP send and cursor paging. A failure is an `HttpRequestException` with the vendor's status, unless the client brings its own error types; the caller's own cancellation stays a cancellation. The page-fetch delegate owns request cancellation. The Guide and community FAQ content sources share a GitHub Markdown reader for file, folder and tree reads. Each source owns its repository settings and access constraints.
 
 ## Shared Razor behavior
 

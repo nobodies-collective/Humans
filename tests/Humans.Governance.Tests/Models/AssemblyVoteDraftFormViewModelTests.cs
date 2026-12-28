@@ -1,7 +1,5 @@
 using AwesomeAssertions;
 
-using NodaTime;
-
 using Humans.Governance.Models;
 
 namespace Humans.Governance.Tests.Models;
@@ -18,11 +16,11 @@ public class AssemblyVoteDraftFormViewModelTests
             [
                 new() { Label = new(StringComparer.Ordinal) { ["en"] = "Alice" } },
                 new() { Label = new(StringComparer.Ordinal) { ["en"] = " " } },
-                new() { Label = new(StringComparer.Ordinal) { ["en"] = "Bob" } }
-            ]
+                new() { Label = new(StringComparer.Ordinal) { ["en"] = "Bob" } },
+            ],
         };
 
-        var draft = form.ToDraft(DateTimeZone.Utc);
+        var draft = form.ToDraft();
 
         draft.Options.Select(o => (o.Label["en"], o.Order)).Should().Equal(("Alice", 0), ("Bob", 1));
     }

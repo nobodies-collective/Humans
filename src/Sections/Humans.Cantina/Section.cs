@@ -17,8 +17,6 @@ using Microsoft.Extensions.Localization;
 using Humans.Audit.Contracts;
 using Humans.Cantina.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Cantina;
 
 public sealed class Section :
@@ -55,8 +53,8 @@ public sealed class Section :
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
     [
         AdminGroup([
-            AdminLink<CantinaController>("Roster", nameof(CantinaController.Roster), "fa-solid fa-utensils", CantinaPolicies.Read)
-        ])
+            AdminLink<CantinaController>("Roster", nameof(CantinaController.Roster), "fa-solid fa-utensils", CantinaPolicies.Read),
+        ]),
     ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

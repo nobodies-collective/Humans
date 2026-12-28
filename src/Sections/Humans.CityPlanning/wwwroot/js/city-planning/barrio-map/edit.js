@@ -1,4 +1,5 @@
 // Editing mode: toolbar state, draw label updates, popup, button handlers.
+import * as maplibregl from '/lib/maplibre-gl/maplibre-gl.mjs';
 import { appState } from './state.js';
 import { CONFIG } from './config.js';
 import { parseCampFeature } from '../shared/camp-geometry.js';
@@ -41,7 +42,7 @@ export function onCampPolygonClick(e) {
     })();
     const soundZoneWarn = props.soundZoneOutOfRange ? `<div class="text-warning small">⚠️ ${Humans.escapeHtml(CONFIG.SOUND_ZONE_MISMATCH)}</div>` : '';
     const editBtn      = canEdit ? `<button class="btn btn-primary btn-sm js-edit-barrio-btn">${Humans.escapeHtml(CONFIG.EDIT)}</button>` : '';
-    const historyBtn   = `<button class="btn btn-outline-secondary btn-sm js-history-barrio-btn"><i class="fa fa-history me-1"></i>${Humans.escapeHtml(CONFIG.HISTORY)}</button>`;
+    const historyBtn   = `<button class="btn btn-outline-secondary btn-sm js-history-barrio-btn"><i class="fa fa-history me-1" aria-hidden="true"></i>${Humans.escapeHtml(CONFIG.HISTORY)}</button>`;
 
     if (appState.currentPopup) appState.currentPopup.remove();
     const nameHtml = props.campSlug
@@ -177,7 +178,7 @@ export function updateSaveButton() {
     const poly = getAreaFeature(features);
     const editing = poly && appState.activeCampSeasonId;
     const saveButton = document.getElementById('save-btn');
-    saveButton.disabled = !editing || saveButton.dataset.saving === 'true';
+    if (saveButton) saveButton.disabled = !editing || saveButton.dataset.saving === 'true';
     document.getElementById('cancel-btn')?.classList.toggle('d-none', !appState.activeCampSeasonId);
 
     if (poly) {

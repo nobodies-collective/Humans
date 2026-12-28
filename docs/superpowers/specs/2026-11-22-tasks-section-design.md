@@ -68,7 +68,7 @@ Do not copy these from the Roles code, where Tasks differs:
 
 ### Words
 
-Code uses these words. What the screen says is Cupcake's choice, within `memory/product/humans-terminology.md`, except where noted.
+Code uses these words. What the screen says is Cupcake's choice, within `humans-terminology`, except where noted.
 
 | Word | Meaning |
 |---|---|

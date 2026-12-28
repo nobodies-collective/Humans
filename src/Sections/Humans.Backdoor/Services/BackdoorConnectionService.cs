@@ -61,7 +61,6 @@ internal sealed class BackdoorConnectionService(
             BackdoorAuditSubjectTypes.BackdoorConnection,
             connectionId,
             $"Sign in with Humans: {client.ClientName} connected",
-            userId,
             targetId: userId,
             targetType: AuditSubjectTypes.User);
 
@@ -115,7 +114,6 @@ internal sealed class BackdoorConnectionService(
             BackdoorAuditSubjectTypes.BackdoorConnection,
             connectionId,
             $"Sign in with Humans: {BackdoorOAuthClients.DisplayName(connection.ClientId)} connection revoked",
-            actorUserId,
             targetId: connection.UserId,
             targetType: AuditSubjectTypes.User);
         return true;
@@ -155,7 +153,7 @@ internal sealed class BackdoorConnectionService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [BackdoorConnections] = null
+            [BackdoorConnections] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
@@ -182,7 +180,6 @@ internal sealed class BackdoorConnectionService(
                 BackdoorAuditSubjectTypes.BackdoorConnection,
                 id,
                 "Sign in with Humans connection revoked: account merged",
-                actorUserId,
                 targetId: mergedFromUserId,
                 targetType: AuditSubjectTypes.User);
         }

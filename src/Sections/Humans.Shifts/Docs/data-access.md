@@ -63,6 +63,14 @@ cache of its own: Teams' singleton decorator answers it from RAM. Implements
 `IUserMerge`. Also exposes the Cantina-gating predicates
 (`HasQualifyingCantinaSignupAsync`, `GetOnSiteUserIdsAsync`).
 
+**Copy last event.** `CopyEventRotasAsync` (admin only, `/Shifts/Admin/Copy`) reads the source and active events
+through `EventCalendarResolver`, the cached rota rows (`IShiftRotaRows`) and `ITeamService` (active, non-system teams
+without target rotas only). It writes the copied rotas and shifts, with their tag links, in one
+`IShiftManagementRepository.AddRotasAsync` call into the active event, creates the build-period knobs row when absent,
+and writes one `ShiftsCopiedFromEvent` audit entry per copied team. `CachingShiftService` serialises copies with a
+`TrackedLock` and invalidates the rota rows it created. Shifts whose day offset falls outside the target rota's
+bounds are dropped and reported in the returned `RotaCopyResult`.
+
 **Shift Summary by Camp.** `BuildSummaryAsync` assembles the
 read-only by-camp shift summary: confirmed signup totals come from
 the cached rota rows (`IShiftRotaRows`), scoped by `EventSettings` id,
@@ -84,7 +92,9 @@ Repositories: `IShiftManagementRepository`, `IVolunteerTrackingRepository`.
 | GeneralAvailability | R/W (via `IVolunteerTrackingRepository`; R for GDPR export, W for GDPR erasure) |
 | VolunteerBuildStatuses | R/W (via `IVolunteerTrackingRepository`; R for GDPR export, W for GDPR erasure) |
 
-Cross-section calls: see Outbound in [`Shifts.md`](Shifts.md).
+Cross-section calls via `IUserService`, `IAuditLogService`, `INotificationEmitter`,
+`INotificationAutoResolve`, `ISystemRoleService` (Shifts Admins for the weekly digest), `IPermissionLookup`,
+`IPermissionService` (through `ShiftsCaller`), `ITeamService` (lazy) and `ISettingsService` (through `EventCalendarResolver`).
 Holds the GDPR export and erasure that `CachingShiftService` exposes as `IUserDataContributor`. Implements `IUserMerge`, `ICalendarFeedContributor`
 (personal iCal feed contributor — the user's Confirmed and Pending shift
 signups; Cancelled/Bailed/NoShow history excluded). `EraseForUserAsync`
@@ -110,7 +120,7 @@ Repositories: `IVolunteerTrackingRepository`, `IShiftManagementRepository`.
 |-------|-----|------|
 | VolunteerBuildStatuses | R/W | IVolunteerTrackingRepository |
 | GeneralAvailability | R/W | IVolunteerTrackingRepository (availability upsert, set/clear day-off, camp-setup) |
-| ShiftSignups | R | IShiftManagementRepository (`GetEligibleBuildSignupsAsync`) |
+| ShiftSignups | R | IShiftManagementRepository (`GetEligibleBuildSignupsAsync`, `GetConfirmedShiftsInRangeAsync`) |
 | EventSettings | R | IShiftManagementRepository (`GetEligibleBuildSignupsAsync`); active event resolved via `EventCalendarResolver` (Settings), not this repo |
 | Shifts | R | IShiftManagementRepository |
 | Rotas | R | IShiftManagementRepository |
@@ -244,6 +254,14 @@ names from `IUserService`, team scoping from `ITeamService`, all lazy-resolved t
 `IServiceProvider` and stitched in memory. These read methods reuse the service’s dependencies and registration and add no cache.
 | Rotas | R |
 | EventSettings | R |
+
+### ShiftSignupService weekly digest
+
+`SendWeeklyDigestAsync` is run by `ShiftWeeklyDigestJob` (Cron job `shifts-weekly-digest`, Mondays 09:00). It reads the
+active event through `EventCalendarResolver`, the rota rows through `IShiftManagementRepository.GetRotaRowsAsync`, and
+`ITeamService` for the department, then sends each department's coordinators (and Shifts Admins) an informational
+notice via `INotificationEmitter` and writes a `ShiftWeeklyDigestSent` audit entry per department reached. No cache;
+a failure for one department is logged and does not stop the others.
 
 ### ShiftSignupService personal-data reads
 

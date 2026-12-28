@@ -52,7 +52,7 @@ internal enum IssueViewMode
     All,
     Open,    // Non-terminal: Triage, Open, InProgress — wider than the nav badge
     Mine,
-    Closed
+    Closed,
 }
 
 internal sealed class IssuePageViewModel
@@ -143,6 +143,7 @@ internal sealed class PostIssueCommentModel
     public bool ResolveOnPost { get; set; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class UpdateIssueStatusModel
 {
     [Required]

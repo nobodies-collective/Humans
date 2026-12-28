@@ -18,13 +18,13 @@ public class UsersDebugControllerTests
     private readonly ITicketService _tickets = Substitute.For<ITicketService>();
 
     public UsersDebugControllerTests() =>
-        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => _ticketRows.ToList());
+        _tickets.GetAllParticipationsAsync(Arg.Any<CancellationToken>()).Returns(_ => [.. _ticketRows]);
 
     private UserInfo MakeUserInfo(
         Guid id, string displayName, bool hasProfile, bool hasTicket)
     {
         if (hasTicket)
-            _ticketRows.Add(new(id, Guid.NewGuid(), 2026, ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null));
+            _ticketRows.Add(new(id, Guid.NewGuid(), ParticipationStatus.Ticketed, ParticipationSource.TicketSync, null, null));
 
         return new UserInfo(
             id, displayName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
@@ -114,7 +114,7 @@ public class UsersDebugControllerTests
         var no = MakeUserInfo(Guid.NewGuid(), "No", true, false);
         var unknown = MakeUserInfo(Guid.NewGuid(), "Unknown", true, false);
         var users = Substitute.For<IUserService>();
-        users.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new[] { yes, no, unknown });
+        users.GetAllRawUserInfosAsync(Arg.Any<CancellationToken>()).Returns([yes, no, unknown]);
         var preferences = Substitute.For<ICommunicationPreferenceService>();
         preferences.GetPreferencesForCategoryAsync(MessageCategory.Marketing, Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, CommunicationPreferenceSnapshot>

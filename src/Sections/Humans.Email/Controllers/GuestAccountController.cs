@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 using Humans.Email.Contracts;
 using Humans.Email.Models;
 using Humans.Email.Services;
+using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.Localization;
-using NodaTime;
 
 namespace Humans.Email.Controllers;
 
@@ -18,7 +18,7 @@ internal sealed class GuestAccountController(
     ICommunicationPreferenceManagement commPrefService,
     IEnumerable<ICommunicationPreferenceLock> locks,
     IUnsubscribeService unsubscribeService,
-    IClock clock,
+    ISettingsService settings,
     ILogger<GuestAccountController> logger,
     IStringLocalizer<EmailResource> localizer) : HumansControllerBase(userService)
 {
@@ -40,7 +40,7 @@ internal sealed class GuestAccountController(
             var model = new CommunicationPreferencesViewModel
             {
                 Categories = CategoryPreferenceItem.ForActiveCategories(prefs, locked),
-                TicketingYear = clock.GetCurrentInstant().InUtc().Year,
+                TicketingEventName = settings.GetActiveEventSettings()?.EventName,
             };
             model.UnsubscribeToken = utoken;
             model.HighlightCategory = tokenCategory;

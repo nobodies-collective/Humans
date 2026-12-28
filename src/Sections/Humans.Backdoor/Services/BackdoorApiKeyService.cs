@@ -66,7 +66,7 @@ internal sealed class BackdoorApiKeyService(
         var plaintext = NewPlaintext();
         var key = NewKey(ownerUserId, label, actorUserId, plaintext, await ExpiryForAsync(owner, ct));
         await repository.AddAsync(key, ct);
-        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyCreated, key, actorUserId, "created");
+        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyCreated, key, "created");
         return BackdoorKeyCreateResult.Success(plaintext);
     }
 
@@ -79,7 +79,7 @@ internal sealed class BackdoorApiKeyService(
         if (!await repository.RevokeAsync(keyId, actorUserId, clock.GetCurrentInstant(), ct))
             return BackdoorKeyError.AlreadyRevoked;
 
-        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyRevoked, key, actorUserId, "revoked");
+        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyRevoked, key, "revoked");
         return null;
     }
 
@@ -120,8 +120,8 @@ internal sealed class BackdoorApiKeyService(
         if (!await repository.RotateAsync(keyId, actorUserId, clock.GetCurrentInstant(), replacement, ct))
             return BackdoorKeyCreateResult.Failed(BackdoorKeyError.AlreadyRevoked);
 
-        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyRevoked, key, actorUserId, "rotated out");
-        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyCreated, replacement, actorUserId, "created");
+        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyRevoked, key, "rotated out");
+        await AuditAsync(BackdoorAuditActions.BackdoorApiKeyCreated, replacement, "created");
         return BackdoorKeyCreateResult.Success(plaintext);
     }
 
@@ -265,13 +265,12 @@ internal sealed class BackdoorApiKeyService(
             ExpiresAt = expiresAt,
         };
 
-    private Task AuditAsync(AuditActionDefinition action, BackdoorApiKey key, Guid actorUserId, string verb) =>
+    private Task AuditAsync(AuditActionDefinition action, BackdoorApiKey key, string verb) =>
         audit.LogAsync(
             action,
             BackdoorAuditSubjectTypes.BackdoorApiKey,
             key.Id,
             $"Backdoor API key '{key.Label}' ({key.DisplayPrefix}…) {verb}",
-            actorUserId,
             targetId: key.UserId,
             targetType: AuditSubjectTypes.User);
 
@@ -306,7 +305,7 @@ internal sealed class BackdoorApiKeyService(
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            [BackdoorApiKeys] = null
+            [BackdoorApiKeys] = null,
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

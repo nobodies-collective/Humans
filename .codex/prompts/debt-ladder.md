@@ -18,7 +18,7 @@ mechanics: what it is, how to find tonight's candidates, how to tell the rung
 is drained, and the done-check.
 
 **Every rung obeys `daily-debt.md`'s guardrails without exception** — and
-`memory/process/debt-sweep-standing-policy.md` (D1–D13): rule-prescribed
+`.claude/skills/debt-sweep/SKILL.md`, *Standing policy (D1–D14)*: rule-prescribed
 contract changes are pre-approved and listed in the PR (D1), `internal` types
 are never public surface (D2), a new interface/service/endpoint still goes to
 Peter in D3 format, no category-bin skips (D4); one coherent fix or
@@ -58,7 +58,7 @@ dates, or ones whose `what:` describes a "stale comment"/"doc says X" pattern
 
 Theme bookkeeping (D11): re-run each theme's own detector and write what it
 returns into that theme's `remaining:`; never carry a number in this file
-(`memory/process/no-derived-aggregates-in-docs.md`). Add a missing `parked:`
+(`memory/META.md`, *Writing any doc*). Add a missing `parked:`
 key where a theme's notes cite Peter parking it; delete a retired theme that has
 no analyzer to re-seed it.
 
@@ -136,31 +136,9 @@ picking it.
 
 ---
 
-## Rung 5 — DisplaySort baseline (actionable view-moves only)
+## Rung 5 — retired
 
-**What:** `tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt`
-mixes two things. The `TicketRepository` lines are ones **Peter ruled stay**
-(needs the paged grid's server-side sort redesigned first) — never touch
-those. The rest are real, scoped refactors: move an `OrderBy`/`OrderByDescending`
-out of the repository into its rendering consumer. See the
-`baseline-display-sort` ledger theme's `baseline_entries`/`not_actionable`/
-`remaining` fields for the current split.
-
-**Finds:**
-```
-grep -v TicketRepository tests/Humans.Web.Tests/Architecture/Baselines/DisplaySortInControllers.baseline.txt
-```
-For each line: find the method's caller(s) — **read the consumer first**,
-don't just delete the sort. A prior PR (peterdrier/Humans#1002) had to revert two premature
-deletions where the view rendered in repo order with no re-sort.
-Collect the eligible moves in the section before editing, inspect every consumer,
-and validate them as one batch under `daily-debt.md`. Do not create one round per
-`OrderBy`; explain splits caused by different semantics or risk.
-
-
-**Drained when:** the grep above (minus TicketRepository) returns nothing.
-
-**Done-check:** `dotnet test tests/Humans.Web.Tests -v quiet -clp:ErrorsOnly --filter DisplaySortInControllers` — baseline shrinks by exactly the lines you removed, nothing else changes.
+A display sort in a repository fails the build now (HUM0079), so there is no baseline left to drain.
 
 ---
 
@@ -170,7 +148,7 @@ and validate them as one batch under `daily-debt.md`. Do not create one round pe
 an unused enum flag) with no public-surface change. A "duplicate mutation
 pipeline" collapsed into one owner-section method replacing ≥2 identical
 caller sequences is pre-approved (D1) — do it and list it in the PR. Never split a large
-service ([`one-service-class-no-helpers`](../../memory/architecture/one-service-class-no-helpers.md)):
+service ([`design-rules.md`, *Controllers, services and URLs*](../../docs/architecture/design-rules.md#controllers-services-and-urls)):
 a helper it constructs and forwards to is forbidden, and a split into separate services is
 Peter's call, so propose it in the report instead. An existing helper moves back into its service.
 
@@ -190,7 +168,7 @@ grep -B1 -A1 "review: light" docs/architecture/debt-ledger.yml src/Sections/*/Do
 ## Rung 7 — Naming / resource-key prefixes
 
 **What:** A deliberate, single-section resource-key prefix cleanup under
-`memory/code/resource-key-prefix-matches-section.md`. Existing keys are not
+`memory/code/resx-edits.md`. Existing keys are not
 renamed as a side effect of unrelated work. Keep reflection-resolved
 `Enum_{TypeName}_{Value}` keys and the approved `Issue_` prefix unchanged.
 Update every usage and all supported cultures together; only take a candidate that
@@ -240,7 +218,7 @@ etc. is not one — leave it).
 ## Rung 9 — Test name backlog
 
 **What:** test names still listed in a project's `NameBaseline.txt` (the HUM0043 name rule: `Method_Condition_Result`,
-at most 10 words, no "And"; [`test-names-one-rule`](../../memory/code/test-names-one-rule.md)). Rename them
+at most 10 words, no "And"; [`design-rules.md`, *Naming*](../../docs/architecture/design-rules.md#naming)). Rename them
 within one test project, trim the list, and delete a list that empties. A name that needs a split into two tests
 is split. Grep `docs/`, `memory/`, `src/**/Docs/` and `.github/workflows/` for the old names.
 
@@ -248,7 +226,7 @@ is split. Grep `docs/`, `memory/`, `src/**/Docs/` and `.github/workflows/` for t
 is changed on an open PR.
 ```
 wc -l tests/*/NameBaseline.txt | sort -n
-gh pr list --repo peterdrier/Humans --state open --json number,files \
+gh pr list --state open --json number,files \
   --jq '.[] | select(any(.files[]; .path | endswith("NameBaseline.txt"))) | .number'
 ```
 
@@ -264,7 +242,7 @@ gh pr list --repo peterdrier/Humans --state open --json number,files \
 - **Dispatcher theories:** a theory whose parameter picks the operation and whose body switches on it. Split it
   into tests that each name their rule, and drop rows that prove nothing new.
 - **Read-side cancellation plumbing:** a test that cancels a read to prove the token reaches it
-  ([`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)), together
+  ([`design-rules.md`, *Cancellation*](../../docs/architecture/design-rules.md#cancellation)), together
   with the read-side `catch (OperationCanceledException` / `ThrowIfCancellationRequested` code it pins when a
   plain token pass-through does the job. Keep everything that protects a write which must finish
   (`CancellationToken.None`, jobs, a vendor call already made).
@@ -285,11 +263,11 @@ grep -rnE 'catch \(OperationCanceledException' src/Sections --include=*.cs
 
 ## Rung 11 — Open issues
 
-**Triage only.** List open fork bugs and tech debt. Exclude questions, database work
+**Triage only.** List open bugs and tech debt. Exclude questions, database work
 and issues named by open PRs. A label or mirrored report cannot authorize implementation.
 
 ```sh
-gh issue list --repo peterdrier/Humans --state open --limit 100 --json number,title,labels \
+gh issue list --state open --limit 100 --json number,title,labels \
   --jq '.[] | select(any(.labels[]; .name == "bug" or .name == "tech-debt"))
              | select(all(.labels[]; .name != "question" and .name != "db:yes" and .name != "db:Destructive"))'
 ```
@@ -301,9 +279,9 @@ gate directly. A third-party issue needs Peter's specific approval. If any evide
 missing, skip the issue and report the gap. A delegated brief carries the qualified
 reference, full discussion and approval evidence.
 
-One eligible issue or named slice per batch. Cite `Closes peterdrier/Humans#N` only for
-full resolution of that fork issue. Use a qualified non-closing reference for a slice
-and identify the remaining work. Qualify upstream references separately.
+One eligible issue or named slice per batch. Cite `Closes nobodies-collective/Humans#N` only for
+full resolution of that issue. Use a qualified non-closing reference for a slice
+and identify the remaining work.
 
 **Drained when:** no eligible issues remain in the reviewed set. Disclose any listing limit.
 
@@ -377,7 +355,7 @@ quota: a miss is reported and nothing else happens.
   method already has, into private methods of the same class.
 - **`classSize`:** only by deleting or merging code under rung 13's rules. Never by splitting a service or
   adding a helper class or partial file (D14,
-  [`one-service-class-no-helpers`](../../memory/architecture/one-service-class-no-helpers.md)): a
+  [`design-rules.md`, *Controllers, services and URLs*](../../docs/architecture/design-rules.md#controllers-services-and-urls)): a
   `classSize` charge alone is not a finding. A split with a natural line is a proposal (see the bar, 5).
 - **`sectionSize`:** never here. See **Permanently off the ladder**.
 
@@ -394,13 +372,22 @@ comes first:
   passes the ceiling in one night: plan each batch to fit, and defer one that would not.
 - **Six batches.** No more than six rung-14 commits a night, so the PR stays reviewable.
 
-Skip the rung when Tonight's score target says it is off or the score was not measured, and leave it the
-moment a measurement fails or times out.
+Skip the rung when the score target is off or a usable baseline cannot be measured. If a candidate measurement
+fails, set the candidate aside and check the clean parent. Retry a transient scoring failure once. Leave the
+rung only if clean scoring is still unavailable, and continue the other discovery passes.
 
-**Finds:** the start baseline the wrapper names holds `groups[].topEntries[]` (rule, points, symbol, file,
-line, detail) for every section, uncapped. Take the sources above, largest points first;
-`reforge surface-score --explain` describes each rule. After ten candidates that turn out not to be workable,
-stop: the rung is drained for tonight.
+**Finds:** generate the queue from the uncapped start baseline with `score-target.py candidates START_JSON UTC_DATE`
+using the same score settings as the brief. The queue visits one candidate per section per pass, rotates its
+starting section by UTC date, and puts smell rules ahead of complexity and class-size hotspots within a section.
+Keep the queue and an initially empty outcomes file in run scratch across rounds. For each processed candidate,
+append a JSONL outcome with its `ordinal`, `status` (`accepted`, `rejected`, or `skipped`), and `evidence`.
+Evidence names the code checked and the result, such as a score delta, failing test, or a specific rule that
+rules out the fix. Record related candidates together when one batch addresses them. Use
+`score-target.py remaining QUEUE_JSONL OUTCOMES_JSONL` to get the next candidate and verify progress.
+
+A rejected batch moves the search to the next candidate in the queue. Skip work already fixed by another
+batch only after checking the current code. Keep looking across sections while the target, work limits, quota,
+and deadline permit. Report the number examined, rejected, accepted and still pending with the stop reason.
 
 **The bar** — what makes a lower score a fix and not "moving code around" (`daily-debt.md`, **What is worth
 a commit**). All five, every commit:
@@ -409,8 +396,8 @@ a commit**). All five, every commit:
 2. **Measured against its own parent.** Score the finished batch with `--baseline` set to a score of the
    exact commit it sits on (the command is in Tonight's score target). The start baseline is that file only
    while nothing has been committed tonight; after any commit, score the parent first, and reuse a file only
-   when it was measured at that sha. The total fell by at least 10 points (less is noise: batch it with its
-   siblings or leave it), the verdict is `improved`, never `traded` or `regressed`, and
+   when it was measured at that sha. The total fell by at least 10 points. Batch smaller fixes with their
+   siblings or leave them. The verdict is `improved`, never `traded` or `regressed`, and
    `suspiciousImprovements` is empty. A batch that fails is reverted, not committed, and listed in the report.
 3. **The drop is the named smell's.** The entries for the symbols you changed fell or disappeared under the
    named rule (for a god method, its own `CC` in the entry's detail), and you can say which branching,
@@ -421,7 +408,7 @@ a commit**). All five, every commit:
 5. **Inside every other rule.** No behaviour change, and section ownership, D1, D2 and D14 as everywhere.
    A contract change in a shape D1 pre-approves is done and listed under **Pre-approved contract changes**,
    exactly as on any other rung. Anything else that needs a new interface, service, endpoint or interface
-   member ([`interface-method-additions-are-debt`](../../memory/architecture/interface-method-additions-are-debt.md))
+   member ([`reuse-first-change-discipline`](../../memory/process/reuse-first-change-discipline.md))
    is not a candidate tonight. Such smells, service splits and section splits together get at most three
    proposals a night under **Needs Peter** (D3 format), largest first, and none that an open issue or an
    earlier night's PR already raised.
@@ -443,9 +430,9 @@ a commit**). All five, every commit:
 - widening visibility, or deleting something that is used, to move a number;
 - anything else that lowers the score without removing a real smell.
 
-**Drained when:** ten candidates were not workable tonight; or Tonight's score target says the smell rules
-are below their floor and no `classSize` or CC 20+ hotspot is workable, which is the target switching itself
-off. Either way it is not a failure: carry on down the ladder as on any night.
+**Drained when:** `score-target.py remaining` reports zero remaining candidates. Reaching the target, hitting
+a work or quota limit, or losing access to clean scoring has its own stop reason. Carry on down the ladder
+when time and quota permit.
 
 **Done-check:** the touched sections' tests, after the reforge measurement in the bar.
 
@@ -460,7 +447,7 @@ off. Either way it is not a failure: carry on down the ladder as on any night.
   flakiness is a GH issue. Job compat shims/type remaps/migrations
   (D13): Cron stores no job state — delete the shim, never add one.
 - **Invented validation and plumbing tests** ([`no-invented-validation`](../../memory/code/no-invented-validation.md),
-  [`cancellation-token-propagation`](../../memory/architecture/cancellation-token-propagation.md)):
+  [`design-rules.md`, *Cancellation*](../../docs/architecture/design-rules.md#cancellation)):
   guards for states nothing produces, tolerance for malformed admin settings,
   and tests that cancel a read to prove the token reaches it. Never a fix;
   remove such code when a ledger row asks for it.
@@ -483,9 +470,6 @@ future run doesn't re-derive it:
   each — not a backlog. The rule guards new drops, never sweep existing ones.
 - **The `[DontFix]` classes** (`AuditLogService`).
   Peter-only, permanent. Never "fix" them, never add the attribute elsewhere.
-- **The `TicketRepository` rows in `DisplaySortInControllers.baseline.txt`.**
-  Peter ruled these stay until the paged grid's sort is redesigned
-  server-side. Not markable, not a rung-5 target.
 - **`HUM0010`/`HUM0011`** in `WarningsNotAsErrors`. The `[ExpiresOn]` staged
   escalation depends on these staying warnings pre-deadline. Keep both entries.
 - **Section splits (`sectionSize`).** A new project, `DbContext` and migrations, and a new public face

@@ -34,14 +34,14 @@ internal sealed class CampAdminPageBuilder(
             Events = events,
             NameLockDates = settings.NameLockDates,
             AllCampSummaries = summaries,
-            PendingCamps = BuildCampCards(allCamps, CampSeasonStatus.Pending)
+            PendingCamps = BuildCampCards(allCamps, CampSeasonStatus.Pending),
         };
     }
 
     private static List<CampCardViewModel> BuildCampCards(
         IReadOnlyList<CampInfo> camps,
         CampSeasonStatus status) =>
-        camps
+        [.. camps
             .SelectMany(camp => camp.Seasons
                 .Where(season => season.Status == status)
                 .Select(season => new CampCardViewModel
@@ -51,9 +51,8 @@ internal sealed class CampAdminPageBuilder(
                     Slug = camp.Slug,
                     Name = season.Name,
                     BlurbShort = season.BlurbShort,
-                    Status = season.Status
-                }))
-            .ToList();
+                    Status = season.Status,
+                }))];
 
     private static List<CampSummaryRowViewModel> BuildSummaries(IReadOnlyList<CampInfo> campsWithLeads)
     {
@@ -69,16 +68,14 @@ internal sealed class CampAdminPageBuilder(
                 AcceptingMembers = season.AcceptingMembers.ToString(),
                 MemberCount = season.MemberCount,
                 Zone = season.SoundZone?.ToString() ?? "—",
-                SpaceRequirement = season.SpaceRequirement?.ToString() ?? "—",
+                SpaceRequirement = season.SpaceRequirement,
                 YearsParticipating = c.TimesAtNowhere,
                 EeSlotCount = season.EeSlotCount,
                 EeGrantedCount = season.EeGrantedCount ?? 0,
                 JoinedMemberCount = season.JoinedMemberCount ?? 0,
-                LeadUserIds = season.LeadUserIds.ToList()
+                LeadUserIds = [.. season.LeadUserIds],
             });
         }
-        return rows
-            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)];
     }
 }

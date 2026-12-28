@@ -1,4 +1,5 @@
 using Humans.Base.Data;
+using Humans.Base.Models;
 using Humans.Events.Services.Dtos;
 using Humans.Events.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -22,13 +23,27 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         else
         {
             existing.EventSettingsId = settings.EventSettingsId;
-            existing.SubmissionOpenAt = settings.SubmissionOpenAt;
-            existing.SubmissionCloseAt = settings.SubmissionCloseAt;
+            existing.SubmissionWindow = settings.SubmissionWindow;
             existing.GuidePublishAt = settings.GuidePublishAt;
             existing.MaxPrintSlots = settings.MaxPrintSlots;
             existing.UpdatedAt = settings.UpdatedAt;
         }
         await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<OpenWindow?> GetSectionWindowAsync(CancellationToken ct = default) =>
+        (await RunAsync(ctx => ctx.EventSectionSettings.AsNoTracking().FirstOrDefaultAsync(ct), ct))?.OpenWindow;
+
+    public async Task<Guid> UpsertSectionWindowAsync(OpenWindow window, Instant now, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.EventSectionSettings.FirstOrDefaultAsync(ct);
+        if (row is null)
+            ctx.EventSectionSettings.Add(row = new EventSectionSettings { Id = Guid.NewGuid() });
+        row.OpenWindow = window;
+        row.UpdatedAt = now;
+        await ctx.SaveChangesAsync(ct);
+        return row.Id;
     }
 
     public async Task<IReadOnlyList<EventCategory>> GetActiveCategoriesAsync(CancellationToken ct = default) =>
@@ -305,8 +320,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
             .Select(e => new { e.Id, e.CampId, e.Title, e.StartAt, e.DurationMinutes, e.Status, e.IsRecurring, e.RecurrenceDays })
             .ToListAsync(ct);
 
-        return rows.Select(r => new CampEventOverlap(r.Id, r.CampId, r.Title, r.StartAt, r.DurationMinutes, r.Status, r.IsRecurring, r.RecurrenceDays))
-                   .ToList();
+        return [.. rows.Select(r => new CampEventOverlap(r.Id, r.CampId, r.Title, r.StartAt, r.DurationMinutes, r.Status, r.IsRecurring, r.RecurrenceDays))];
     }
 
     public async Task SaveModeratedEventAsync(Event guideEvent, EventModerationAction action, CancellationToken ct = default)
@@ -351,7 +365,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
         catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
         {
             SqlState: Npgsql.PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_event_favourites_UserId_GuideEventId_DayOffset"
+            ConstraintName: "IX_event_favourites_UserId_GuideEventId_DayOffset",
         })
         {
             // Another add stored the same target after the absence check.
@@ -393,7 +407,7 @@ internal sealed class EventRepository(IDbContextFactory<EventGuideDbContext> fac
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 ExcludedCategorySlugs = excludedCategorySlugsJson,
-                UpdatedAt = updatedAt
+                UpdatedAt = updatedAt,
             });
         }
         else

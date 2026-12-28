@@ -4,7 +4,7 @@
 |------|-----------|
 | **Human** | A member of Nobodies Collective. We say "humans", not "members" or "volunteers". |
 | **Barrio** | A themed village or camp at the event. Same thing as a "camp" — we use "barrio" for the placed footprint on the map. |
-| **Camp Polygon** | The polygon a barrio has drawn on the map to claim its physical footprint. One per camp per year. |
+| **Camp Polygon** | The polygon a barrio has drawn on the map to claim its physical footprint. One per camp per event. |
 | **Barrio Lead** | The human responsible for a camp — the only non-admin who can edit that camp's polygon. |
 | **Placement Phase** | The window during which barrio leads can draw or edit their polygons: Open, then Adjustments only (edit an existing polygon, no new ones), then Closed. Runs on its schedule unless a Map Admin forces it open or closed. |
 | **Placement Window / Dates** | The schedule's days, set relative to the event's gate opening: opening day, last day to place, last day to adjust. Shown in the map's help. |

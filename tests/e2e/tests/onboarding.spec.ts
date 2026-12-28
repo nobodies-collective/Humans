@@ -24,7 +24,7 @@ test.describe('Onboarding review access', () => {
       const denied = new URL(page.url());
       expect(denied.pathname).toBe('/Account/AccessDenied');
       expect(denied.searchParams.get('ReturnUrl')).toBe(queue);
-      await expect(page.locator('h1.text-danger')).toBeVisible();
+      await expect(page.locator('.page-hero-danger h1.page-hero-title')).toBeVisible();
     });
   }
 });

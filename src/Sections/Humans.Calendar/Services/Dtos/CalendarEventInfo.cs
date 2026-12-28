@@ -24,7 +24,13 @@ internal sealed record CalendarEventInfo(
     IReadOnlyList<CalendarEventExceptionInfo> Exceptions,
     LocalDate? StartDate = null,
     LocalDate? EndDateExclusive = null,
-    LocalDate? RecurrenceUntilDate = null);
+    LocalDate? RecurrenceUntilDate = null)
+{
+    internal CalendarEventExceptionInfo? FindException(Instant? originalUtc, LocalDate? originalDate) =>
+        Exceptions.FirstOrDefault(x => IsAllDay
+            ? x.OriginalOccurrenceDate == originalDate
+            : x.OriginalOccurrenceStartUtc == originalUtc);
+}
 
 internal sealed record CalendarEventExceptionInfo(
     Guid Id,

@@ -12,7 +12,7 @@ else
         {
             var edge = TaskRowOrder.Edge(item.Priority);
             var filled = Math.Min(item.ConfirmedCount, item.SlotCount);
-            var understaffed = item.Priority == SlotPriority.Critical && !item.IsFinished && item.OpenSlots > 0;
+            var understaffed = item.Priority == SlotPriority.Critical && item.IsOpen;
             var waiting = Model.Blockers.GetValueOrDefault(item.Id) is { } blocker
                 ? Localizer["Tasks_Row_WaitingOnTask", blocker].Value
                 : Localizer["Tasks_Row_WaitingOnHidden"].Value;
@@ -74,7 +74,7 @@ else
                                         }
                                     </span>
                                 }
-                                @Localizer["Tasks_Task_SlotsOf", item.ConfirmedCount, item.SlotCount]@if (item.OpenSlots > 0 && !item.IsFinished)
+                                @Localizer["Tasks_Task_SlotsOf", item.ConfirmedCount, item.SlotCount]@if (item.IsOpen)
                                 {
                                     <text> · @Localizer["Tasks_Row_Needs", item.OpenSlots]</text>
                                 }

@@ -27,7 +27,7 @@ As an operator using an external integration, I list issues, inspect conversatio
 
 ### US-28.4: Notice when a reply or action is needed
 
-As a reporter or handler, I receive the applicable notifications when an issue is submitted, commented on, assigned or changes status. The Issues menu badge helps me find actionable work; handler replies can also reach the reporter by email in their supported preferred language.
+As a handler, I am prompted when an issue is assigned to me; as a reporter, I am told when my issue is closed with a decision. The Issues menu badge helps me find actionable work; handler replies also reach the reporter by email in their supported preferred language.
 
 ### US-28.5: Continue the conversation
 

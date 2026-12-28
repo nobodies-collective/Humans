@@ -21,7 +21,7 @@ internal sealed class CampDirectoryPageBuilder(
 
         var leadCampIds = userId is not { } viewerId
             ? new HashSet<Guid>()
-            : camps.Where(camp => camp.IsLead(viewerId)).Select(camp => camp.Id).ToHashSet();
+            : [.. camps.Where(camp => camp.IsLead(viewerId)).Select(camp => camp.Id)];
 
         var directoryCards = ApplyDirectoryFilters(
             camps
@@ -38,12 +38,11 @@ internal sealed class CampDirectoryPageBuilder(
         var myCamps = new List<CampCardViewModel>();
         if (userId is not null)
         {
-            myCamps = camps
+            myCamps = [.. camps
                 .Where(camp => leadCampIds.Contains(camp.Id))
                 .Select(camp => new { Camp = camp, Season = camp.Seasons.Single() })
                 .Where(row => !row.Season.IsPublic)
-                .Select(row => MapCampCard(row.Camp, row.Season, roleSummaries))
-                .ToList();
+                .Select(row => MapCampCard(row.Camp, row.Season, roleSummaries))];
         }
 
         var pendingCount = camps
@@ -52,10 +51,10 @@ internal sealed class CampDirectoryPageBuilder(
 
         var viewModel = new CampIndexViewModel
         {
-            Year = settings.ActiveEvent?.Year ?? settings.PublicYear,
+            EventName = settings.ActiveEvent?.EventName,
             Camps = cards,
             MyCamps = myCamps,
-            Filters = filters ?? new CampFilterViewModel()
+            Filters = filters ?? new CampFilterViewModel(),
         };
 
         return (viewModel, pendingCount);
@@ -98,7 +97,7 @@ internal sealed class CampDirectoryPageBuilder(
     private static CampCardViewModel MapCampCard(
         CampInfo camp,
         CampSeasonInfo season,
-        IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>? roleSummaries = null) => new()
+        IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>? roleSummaries) => new()
         {
             Id = camp.Id,
             SeasonId = season.Id,
@@ -112,14 +111,14 @@ internal sealed class CampDirectoryPageBuilder(
             SoundZone = season.SoundZone,
             Status = season.Status,
             TimesAtNowhere = camp.TimesAtNowhere,
-            LeadPositionPills = (roleSummaries?.GetValueOrDefault(season.Id, []) ?? [])
+            LeadPositionPills = [.. (roleSummaries?.GetValueOrDefault(season.Id, []) ?? [])
                 .OrderBy(s => s.SortOrder).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(s => new CampLeadPositionPillViewModel
                 {
                     Name = s.Name,
                     FilledCount = s.Filled,
-                    SlotCount = s.SlotCount
-                }).ToList()
+                    SlotCount = s.SlotCount,
+                })],
         };
 
 }

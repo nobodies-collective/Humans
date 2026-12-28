@@ -90,8 +90,7 @@ internal sealed class FinanceOverviewService(
         var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
             .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
         // A posting proves the year exists. Offer its full range only once a sweep has covered December.
-        pastYears = firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through)
-            .OrderDescending().ToList();
+        pastYears = [.. firstByYear.Keys.Where(past => past < today.Year && new LocalDate(past, 12, 31) <= through).OrderDescending()];
         if (start > end) return Unavailable("Choose a start date on or before the end date.");
         if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
         if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
@@ -104,8 +103,8 @@ internal sealed class FinanceOverviewService(
         // A quiet start needs both a prior book and later evidence of this year's coverage.
         int MissingYear(LocalDate begin, LocalDate finish) =>
             Enumerable.Range(begin.Year, finish.Year - begin.Year + 1)
-                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first)
-                    || first > finish && !firstByYear.ContainsKey(y - 1));
+                .FirstOrDefault(candidate => !firstByYear.TryGetValue(candidate, out var first)
+                    || first > finish && !firstByYear.ContainsKey(candidate - 1));
         var gap = MissingYear(start, end);
         if (gap != 0) return Unavailable($"No mirrored postings in {gap} through the end date. Check ledger coverage in Holded.");
         var current = StatementLedger.Build(lines, chart, OrgZone, start, end, mode, report);
@@ -127,18 +126,7 @@ internal sealed class FinanceOverviewService(
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
 
         var syncedAt = await holded.GetLedgerSyncedAtAsync(ct);
-        FinanceLedgerCardsVm? ledger = null;
-        if (syncedAt is not null)
-        {
-            var balances = await holded.GetAccountBalancesAsync(ct);
-            var chart = await holded.GetChartAsync(ct);
-            var filings = await TaxFilingsAsync(chart, today, ct);
-            var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
-                await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
-            sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
-            ledger = BuildLedgerCards(chart, balances, filings, sources,
-                sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
-        }
+        var ledger = syncedAt is null ? null : await GetCashAccountsAsync(ct);
 
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
         var recon = await finance.GetExpenseReconAsync(null, ct);
@@ -152,8 +140,7 @@ internal sealed class FinanceOverviewService(
         FinanceIncomeVm? income = null;
         if (year is not null)
         {
-            if (int.TryParse(year.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var calendarYear))
-                budgetVm = BuildBudget(year, await finance.GetActualsForYearAsync(calendarYear, ct));
+            budgetVm = BuildBudget(year, await finance.GetActualsAsync(ct));
 
             var ticketSales = await cashFlow.GetGrossTicketRevenueAsync(year, ct);
             runway = BuildRunway(CashFlowService.Build(year, "monthly", ticketSales), today);
@@ -170,6 +157,21 @@ internal sealed class FinanceOverviewService(
             runway,
             income,
             BuildSepaInProgress(transfers));
+    }
+
+    /// <summary>The ledger cards behind /Finance's Cash on hand. Null when the ledger mirror never synced.</summary>
+    public async Task<FinanceLedgerCardsVm?> GetCashAccountsAsync(CancellationToken ct = default)
+    {
+        if (await holded.GetLedgerSyncedAtAsync(ct) is null) return null;
+        var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
+        var balances = await holded.GetAccountBalancesAsync(ct);
+        var chart = await holded.GetChartAsync(ct);
+        var filings = await TaxFilingsAsync(chart, today, ct);
+        var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
+            await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetAccountsAsync(ct));
+        sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
+        return BuildLedgerCards(chart, balances, filings, sources,
+            sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
     }
 
     /// <summary>Null when no treasury account is configured: there is then no feed to mirror.</summary>
@@ -217,8 +219,9 @@ internal sealed class FinanceOverviewService(
             y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
             feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
             SupplierRecon.Duplicates(docs, y),
-            docs.Where(d => d.IsProforma && d.Date.Year == y).ToList(),
-            bankLines);
+            [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
+            bankLines,
+            docs);
     }
 
     /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account
@@ -243,7 +246,7 @@ internal sealed class FinanceOverviewService(
         return new StripeReconVm(
             y, await holded.GetLedgerSyncedAtAsync(ct), feedSyncedAt, feedUnavailable,
             StripeLedgerRecon.Build(y, accounts, links, balances, ledger,
-                await stripe.GetEurBalancesAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
+                await stripe.GetAccountsAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
     }
 
     /// <summary>The year, widened by <paramref name="slackDays"/> each side and never past today.</summary>
@@ -288,26 +291,26 @@ internal sealed class FinanceOverviewService(
     internal static Dictionary<int, FinanceAccountSourceVm> StripeSources(
         IEnumerable<int> stripeLedgerAccounts,
         IReadOnlyDictionary<int, string> links,
-        IReadOnlyList<StripeAccountBalance> balances)
+        IReadOnlyList<StripeAccount> accounts)
     {
-        var byAccount = balances.ToDictionary(b => b.AccountId, StringComparer.Ordinal);
+        var byId = accounts.ToDictionary(a => a.Id, StringComparer.Ordinal);
         return stripeLedgerAccounts.Distinct().ToDictionary(num => num, num =>
         {
             if (!links.TryGetValue(num, out var accountId))
                 return new FinanceAccountSourceVm(null, "/Settings#finance",
                     "No Stripe account is linked to this ledger account. Link it on the Settings page, Finance tab.");
-            if (!byAccount.TryGetValue(accountId, out var balance))
+            if (!byId.TryGetValue(accountId, out var account))
                 return new FinanceAccountSourceVm(null, "/Stripe",
                     $"The Stripe mirror holds no EUR balance for {accountId}.");
-            return new FinanceAccountSourceVm(balance.TotalEur, "/Finance/StripeRecon", ReadAt: balance.SyncedAt,
-                Pending: balance.PendingEur);
+            return new FinanceAccountSourceVm(account.TotalEur, "/Finance/StripeRecon", ReadAt: account.SyncedAt,
+                Pending: account.PendingEur);
         });
     }
 
     /// <summary>The 441 ledger accounts /Finance shows (unarchived, or archived while holding money) plus any already
     /// linked, so a save never drops a link the form didn't render; the Stripe accounts the mirror holds a balance
     /// for; and the stored links. Reads mirrors only.</summary>
-    public async Task<(IReadOnlyList<HoldedChartAccountInfo> LedgerAccounts, IReadOnlyList<string> StripeAccounts,
+    public async Task<(IReadOnlyList<HoldedChartAccountInfo> LedgerAccounts, IReadOnlyList<FinanceChoice> StripeAccounts,
         IReadOnlyDictionary<int, string> Links)> GetStripeLinkSettingsAsync(CancellationToken ct = default)
     {
         var links = await repo.GetStripeLedgerLinksAsync(ct);
@@ -316,8 +319,9 @@ internal sealed class FinanceOverviewService(
             .Where(a => (IsStripeGateway(a.Number) || links.ContainsKey(a.Number))
                 && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m || links.ContainsKey(a.Number)))
             .ToList();
-        var stripeAccounts = (await stripe.GetEurBalancesAsync(ct))
-            .Select(b => b.AccountId).Distinct(StringComparer.Ordinal).ToList();
+        var stripeAccounts = (await stripe.GetAccountsAsync(ct))
+            .DistinctBy(a => a.Id, StringComparer.Ordinal)
+            .Select(a => new FinanceChoice(a.Id, a.Name ?? $"No longer configured, {a.Id}")).ToList();
         return (ledger, stripeAccounts, links);
     }
 
@@ -327,7 +331,7 @@ internal sealed class FinanceOverviewService(
     public async Task<string?> SaveStripeLinksAsync(
         IReadOnlyDictionary<int, string?> links, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         var (ledger, stripeAccounts, current) = await GetStripeLinkSettingsAsync(ct);
         var kept = links.Where(l => !string.IsNullOrWhiteSpace(l.Value))
             .ToDictionary(l => l.Key, l => l.Value!.Trim());
@@ -335,7 +339,7 @@ internal sealed class FinanceOverviewService(
             if (ledger.All(account => account.Number != number))
                 return $"Ledger account {number} is not a Stripe ledger account on /Finance.";
         foreach (var (number, account) in kept)
-            if (!stripeAccounts.Contains(account, StringComparer.Ordinal)
+            if (stripeAccounts.All(a => !string.Equals(a.Id, account, StringComparison.Ordinal))
                 && !string.Equals(current.GetValueOrDefault(number), account, StringComparison.Ordinal))
                 return $"The Stripe mirror holds no account {account}.";
 
@@ -343,8 +347,7 @@ internal sealed class FinanceOverviewService(
         await audit.LogAsync(FinanceAuditActions.FinanceStripeLedgerLinksUpdated, "FinanceStripeLedgerLinks", Guid.Empty,
             kept.Count == 0 ? "Stripe ledger links cleared"
                 : "Stripe ledger links: " + string.Join(", ", kept.OrderBy(l => l.Key)
-                    .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Key} → {l.Value}"))),
-            actorUserId);
+                    .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Key} → {l.Value}"))));
         return null;
     }
 
@@ -362,12 +365,11 @@ internal sealed class FinanceOverviewService(
     {
         decimal Balance(int num) => balances.GetValueOrDefault(num);
 
-        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => chart
+        List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => [.. chart
             .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
             .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
                 sources?.GetValueOrDefault(a.Number),
-                a.Number == bankFeedAccount ? bankFeed : null))
-            .ToList();
+                a.Number == bankFeedAccount ? bankFeed : null))];
 
         var receivables = ReceivableGroups
             .Select(g => new FinanceAccountLineVm(
@@ -460,9 +462,9 @@ internal sealed class FinanceOverviewService(
         var vatIn = await LinesAsync("472");
         var irpf = await LinesAsync("4751");
         var settlements = (await LinesAsync("4750")).Concat(await LinesAsync("4700"))
-            .Select(l => l.EntryNumber).ToHashSet();
+            .Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
         var bankEntries = (await LinesAsync("570")).Concat(await LinesAsync("572"))
-            .Select(l => l.EntryNumber).ToHashSet();
+            .Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
 
         return
         [
@@ -474,18 +476,18 @@ internal sealed class FinanceOverviewService(
     /// <summary>Output VAT less input VAT, credit notes netted in. The quarter-end settlement into 4750/4700 is left
     /// out by entry: it zeroes 477 and 472 and would cancel the quarter.</summary>
     internal static decimal VatDue(IEnumerable<HoldedLedgerLineInfo> vatOut, IEnumerable<HoldedLedgerLineInfo> vatIn,
-        IReadOnlySet<int> settlementEntries, LocalDate from, LocalDate to, DateTimeZone zone)
+        IReadOnlySet<string> settlementEntries, LocalDate from, LocalDate to, DateTimeZone zone)
     {
-        bool Counts(HoldedLedgerLineInfo l) => InRange(l, from, to, zone) && !settlementEntries.Contains(l.EntryNumber);
+        bool Counts(HoldedLedgerLineInfo l) => InRange(l, from, to, zone) && !settlementEntries.Contains(l.EntryKey());
         return vatOut.Where(Counts).Sum(l => l.Credit - l.Debit) - vatIn.Where(Counts).Sum(l => l.Debit - l.Credit);
     }
 
     /// <summary>Withholdings less corrections. A debit in an entry that moves a bank account is the payment of an
     /// earlier return, not a correction; a bank-paid payroll entry's withholding credit still counts.</summary>
-    internal static decimal IrpfDue(IEnumerable<HoldedLedgerLineInfo> irpf, IReadOnlySet<int> bankEntries,
+    internal static decimal IrpfDue(IEnumerable<HoldedLedgerLineInfo> irpf, IReadOnlySet<string> bankEntries,
         LocalDate from, LocalDate to, DateTimeZone zone) =>
         irpf.Where(l => InRange(l, from, to, zone))
-            .Sum(l => l.Credit - (bankEntries.Contains(l.EntryNumber) ? 0m : l.Debit));
+            .Sum(l => l.Credit - (bankEntries.Contains(l.EntryKey()) ? 0m : l.Debit));
 
     private static bool InRange(HoldedLedgerLineInfo line, LocalDate from, LocalDate to, DateTimeZone zone)
     {
@@ -510,7 +512,7 @@ internal sealed class FinanceOverviewService(
     }
 
     /// <summary>The 20th of the month after the quarter; Q4's 303 has until 30 January.</summary>
-    internal static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
+    private static LocalDate DueDate(string model, int year, int quarter) => quarter == 4
         ? new LocalDate(year + 1, 1, string.Equals(model, "303", StringComparison.Ordinal) ? 30 : 20)
         : new LocalDate(year, quarter * 3 + 1, 20);
 
@@ -532,10 +534,9 @@ internal sealed class FinanceOverviewService(
 
     /// <summary>Sent to the bank, not booked and not withdrawn.</summary>
     internal static IReadOnlyList<FinanceSepaTransferVm> BuildSepaInProgress(
-        IReadOnlyList<SepaPayoutTransferRow> transfers) => transfers
+        IReadOnlyList<SepaPayoutTransferRow> transfers) => [.. transfers
         .Where(t => !t.IsBooked && !t.IsWithdrawn)
-        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))
-        .ToList();
+        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))];
 
     /// <summary>Ready to pay uses the same service-derived eligibility as the Creditors page and payout planning. An
     /// open transfer either has a Sabadell line paired to it (its own, or one debiting its whole file), so it can be

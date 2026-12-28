@@ -57,7 +57,7 @@ Repositories: `ITicketRepository`, `ITicketTransferRepository`, `IEventParticipa
 | EventParticipations (`ticket_event_participations`) | R (merge-aware member history and all participation snapshots; uncached) |
 | TicketSyncStates | R (archived dashboard timestamp) |
 | TicketSettings | R/W (post-event hold days) |
-| TicketTransferRequests | R/W (R: approved transfers joined into the orders projection — void attendees carry recipient/decided-at; W: GDPR erasure scrubs receiver name/email + free-text reason/notes, via `ITicketTransferRepository.ErasePiiForUserAsync`. Account merge reassigns sender and receiver.) |
+| TicketTransferRequests | R/W (R: approved transfers joined into the orders projection — void attendees carry recipient/decided-at; W: GDPR erasure scrubs receiver name/email + free-text reason, via `ITicketTransferRepository.ErasePiiForUserAsync`. Account merge reassigns sender and receiver.) |
 
 The inner service holds no cache — invalidation methods are no-ops on the
 inner; `CachingTicketQueryService` intercepts. Cross-section calls via
@@ -236,6 +236,23 @@ Gate's `IGateAdmissions` (a ticket already admitted, or with an admitted compani
 Evicts holder entries on `CachingTicketQueryService` via `InvalidateHoldings` after holder
 changes. No `IMemoryCache` of its own.
 
+### TicketDeliveryService (Scoped, `Services/Delivery/`)
+
+No repository, no cache; it reads and writes tickets only through `ITicketCheckoutService`
+(`TicketCheckoutTickets`: a ticket's join-invitation due time, set two days after delivery and cleared once sent).
+`TicketDeliveryHandOff` (the `ITicketDelivery` that checkout calls) starts a Cron run of `tickets-delivery` through
+`ICronRunNow`, so a failure while sending never fails the paid transition. The service sends one ticket email per named
+holder and a receipt to the buyer, resends for the ticketing team, resale and rename notices, and, from the daily
+`tickets-join-invitations` job, the invitation to volunteer. Cross-section calls via `IUserService`,
+`ISettingsService`, `IEmailService` (messages built by `TicketsEmails`) and `IAuditLogService`.
+
+### TicketHolderParticipation (Scoped, `Services/Checkout/`)
+
+Reads `ITicketCheckoutRepository` (`TicketCheckoutTickets`, `TicketingSettings`) and keeps `EventParticipations` in step
+through `IEventParticipationManagement` and `ITicketService`: a live checkout ticket makes its holder `Ticketed` for the
+event, holding none clears only a `TicketSync` `Ticketed` row, and `Attended` is never touched. A failure is logged and
+left to the reconcile job's sweep. No cache.
+
 ### TicketGateLookup (Scoped, `Services/Checkout/`)
 
 Repository: `ITicketCheckoutRepository`. Serves `ITicketGateLookup` to Gate, live with no cache.
@@ -272,3 +289,15 @@ writes, no cross-section service calls, no cache.
 `ticket_checkout_orders`, `ticket_checkout_refunds`, `ticket_checkout_order_events` (append-only), `ticket_checkout_tickets`, `ticket_resale_offers`, `ticket_companion_requests`. Updates load the
 tracked row and copy values in, because the jsonb owned lists cannot be attached detached. `TryClaimPaidAsync` is a conditional `ExecuteUpdate`, and `AddTicketsAsync` returns false on the (`OrderId`, `LineIndex`) unique violation, so concurrent fulfilment issues once. `TicketCheckoutService` is its only writer; `TicketReconService` and `TicketGateLookup` read it. Delivery and the donor list read through `ITicketCheckoutService`. Holder lookups load the
 whole orders table and filter the jsonb lines in memory.
+
+### TicketForecastService (Scoped, `Services/Forecast/`)
+
+Repository: `ITicketForecastRepository` (Singleton), which only this service uses.
+
+| Table | R/W |
+|-------|-----|
+| ticket_forecasts | R/W |
+| ticket_forecast_snapshots | R/W |
+
+Reads ticketing settings and tickets through `ITicketCheckoutService` and events through `ISettingsService`. The range
+comes from the registered `ITicketForecastModel`. No cache.

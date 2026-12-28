@@ -78,7 +78,6 @@
   <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Deze herhaling bewerken</value></data>
   <data name="Calendar_End" xml:space="preserve"><value>Einde</value></data>
   <data name="Calendar_EndDate" xml:space="preserve"><value>Einddatum</value></data>
-  <data name="Calendar_EndDateHelp" xml:space="preserve"><value>Inclusief deze datum — laat leeg voor een evenement van één dag.</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>Startdatum is verplicht.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>De einddatum moet op of na de startdatum liggen.</value></data>
   <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Onbekende IANA-tijdzone.</value></data>
@@ -159,7 +158,7 @@
     <value>Deze reeks bevat gewijzigde herhalingen. Behoud het type (hele dag of met tijd) of maak een nieuwe reeks aan.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>iCal-feed</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonneer je in je agenda-app op je diensten en opgeslagen evenementen:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonneer je in je agenda-app op je diensten, opgeslagen evenementen en vergaderingen:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Kopiëren</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Hierdoor wordt de huidige URL ongeldig. Doorgaan?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>URL opnieuw genereren</value></data>
@@ -172,7 +171,7 @@
   <data name="Calendar_StartTime" xml:space="preserve"><value>Starttijd</value></data>
   <data name="Calendar_EndTime" xml:space="preserve"><value>Eindtijd</value></data>
   <data name="Calendar_EndRequired" xml:space="preserve"><value>Einde is verplicht.</value></data>
-  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Beheerdersweergave van iemands persoonlijke iCal-feed: precies de items die &lt;code&gt;{0}&lt;/code&gt; serialiseert (dienstinschrijvingen, favoriete evenementen en bijeenkomsten van actieve werkgroepen waarvan de persoon lid is). Toont nooit de geheime feed-URL.</value></data>
+  <data name="Calendar_Gallery_FeedDescription" xml:space="preserve"><value>Beheerdersweergave van iemands persoonlijke iCal-feed: precies de items die &lt;code&gt;{0}&lt;/code&gt; serialiseert. Toont nooit de geheime feed-URL.</value></data>
   <data name="Calendar_Gallery_LocationDescription" xml:space="preserve"><value>De locatietekst van een kalenderitem, gekoppeld aan de vergader-URL; zonder tekst wordt de hostnaam van de URL getoond. Gebruikt in de agenda, op evenementpagina’s en op de werkgroeppagina.</value></data>
   <data name="Calendar_Gallery_UrlParameter" xml:space="preserve"><value>absolute http(s)-vergaderlink, gevalideerd door de eigenaar</value></data>
   <data name="Calendar_Gallery_Room" xml:space="preserve"><value>Ruimte 1</value></data>

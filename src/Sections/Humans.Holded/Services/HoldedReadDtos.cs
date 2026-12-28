@@ -12,7 +12,7 @@ internal sealed record HoldedExpenseAccountDto
 /// amounts are euros. <c>date</c> arrives as DD/MM/YYYY and is parsed to org-zone midnight.</summary>
 internal sealed record HoldedLedgerLineDto
 {
-    public required int EntryNumber { get; init; }
+    public required int EntryNumber { get; init; }     // 0 until Holded numbers a new entry
     public required int Line { get; init; }
     public required Instant Date { get; init; }        // `date` (dd/MM/yyyy, org-zone midnight)
     public required int AccountNum { get; init; }      // `account`
@@ -20,8 +20,8 @@ internal sealed record HoldedLedgerLineDto
     public required decimal Credit { get; init; }
     public string? Type { get; init; }                 // e.g. "purchase", "payment"
     public string? Description { get; init; }
-    /// <summary>`id`: the journal entry's id, identical on every line of the entry. Not a line key.</summary>
-    public string? EntryId { get; init; }
+    /// <summary>`id`: the journal entry's id, identical on every line of the entry.</summary>
+    public required string EntryId { get; init; }
     /// <summary>`checked`: Holded's manual tick in its ledger view, not bank reconciliation.</summary>
     public bool Checked { get; init; }
 }

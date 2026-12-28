@@ -65,13 +65,13 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var marker = $"vc-binding-probe-{Guid.NewGuid():N}";
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
+            ActAs(scope.ServiceProvider, adminId);
             var auditLog = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
             await auditLog.LogAsync(
                 new AuditActionDefinition("ShiftSignupBailed", AuditKept.Forever),
                 subjectType: "User",
                 subjectId: adminId,
-                description: marker,
-                actorUserId: adminId);
+                description: marker);
         }
 
         var admin = await Client.GetAsync($"/Users/Admin/{adminId}");
@@ -98,13 +98,13 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         var marker = $"sent-message-probe-{Guid.NewGuid():N}";
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
+            ActAs(scope.ServiceProvider, adminId);
             var auditLog = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
             await auditLog.LogAsync(
                 new AuditActionDefinition("FacilitatedMessageSent", AuditKept.Forever),
                 subjectType: "User",
                 subjectId: volunteerId,
-                description: marker,
-                actorUserId: adminId);
+                description: marker);
         }
 
         var url = $"/Profile/{volunteerId}";
@@ -129,13 +129,13 @@ public class AuditPageRenderTests(HumansTestDatabase database) : IntegrationTest
         // Headers render only when the table has rows.
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
+            ActAs(scope.ServiceProvider, adminId);
             var auditLog = scope.ServiceProvider.GetRequiredService<IAuditLogService>();
             await auditLog.LogAsync(
                 new AuditActionDefinition("FacilitatedMessageSent", AuditKept.Forever),
                 subjectType: "User",
                 subjectId: volunteerId,
-                description: $"header-localization-probe-{Guid.NewGuid():N}",
-                actorUserId: adminId);
+                description: $"header-localization-probe-{Guid.NewGuid():N}");
         }
 
         var url = $"/Profile/{volunteerId}";

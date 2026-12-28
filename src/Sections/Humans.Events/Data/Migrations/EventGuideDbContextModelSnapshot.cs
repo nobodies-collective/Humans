@@ -18,7 +18,7 @@ namespace Humans.Events.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -28,10 +28,6 @@ namespace Humans.Events.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
-
-                    b.Property<string>("AdminNotes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
 
                     b.Property<Guid?>("CampId")
                         .HasColumnType("uuid");
@@ -264,12 +260,6 @@ namespace Humans.Events.Data.Migrations
                     b.Property<int>("MaxPrintSlots")
                         .HasColumnType("integer");
 
-                    b.Property<Instant>("SubmissionCloseAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Instant>("SubmissionOpenAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -337,6 +327,20 @@ namespace Humans.Events.Data.Migrations
                     b.ToTable("event_preferences", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Events.Domain.EventSectionSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("event_section_settings", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Events.Domain.EventVenue", b =>
                 {
                     b.Property<Guid>("Id")
@@ -398,6 +402,37 @@ namespace Humans.Events.Data.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("Humans.Events.Domain.EventGuideSettings", b =>
+                {
+                    b.OwnsOne("Humans.Base.Models.OpenWindow", "SubmissionWindow", b1 =>
+                        {
+                            b1.Property<Guid>("EventGuideSettingsId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Instant>("ClosesAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("SubmissionCloseAt");
+
+                            b1.Property<Instant>("OpensAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("SubmissionOpenAt");
+
+                            b1.Property<bool?>("Override")
+                                .HasColumnType("boolean")
+                                .HasColumnName("SubmissionOverride");
+
+                            b1.HasKey("EventGuideSettingsId");
+
+                            b1.ToTable("event_guide_settings");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EventGuideSettingsId");
+                        });
+
+                    b.Navigation("SubmissionWindow")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Humans.Events.Domain.EventModerationAction", b =>
                 {
                     b.HasOne("Humans.Events.Domain.Event", "Event")
@@ -407,6 +442,37 @@ namespace Humans.Events.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("Humans.Events.Domain.EventSectionSettings", b =>
+                {
+                    b.OwnsOne("Humans.Base.Models.OpenWindow", "OpenWindow", b1 =>
+                        {
+                            b1.Property<Guid>("EventSectionSettingsId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Instant?>("ClosesAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("ClosesAt");
+
+                            b1.Property<Instant?>("OpensAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("OpensAt");
+
+                            b1.Property<bool?>("Override")
+                                .HasColumnType("boolean")
+                                .HasColumnName("Override");
+
+                            b1.HasKey("EventSectionSettingsId");
+
+                            b1.ToTable("event_section_settings");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EventSectionSettingsId");
+                        });
+
+                    b.Navigation("OpenWindow")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Humans.Events.Domain.Event", b =>

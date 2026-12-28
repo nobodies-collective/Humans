@@ -40,23 +40,21 @@
   <data name="Onboarding_BurnerNameExplainer" xml:space="preserve"><value>The name everyone in the system sees. Uniqueness helps but isn't required, though it may be hard to find "Bob" among the few thousand humans here if someone comes looking for you.</value></data>
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>The name everyone will know you by.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continue</value></data>
-  <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We couldn't load the next document you need to sign. Please try again shortly, or contact us if it keeps happening.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>not</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>export this information, and would only disclose it if required by law or a formal audit.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Kept internally, visible only to Admins, and used only where Spanish law requires it — for example, our audit record that you agreed to the Volunteer Agreement on a specific date and time. We explicitly do</value></data>
+  <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We couldn't load the next document you need to sign. Try again shortly, or contact us if it keeps happening.</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>For official records and emergencies. Not shown publicly.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Legal name</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Two short steps before you pick a shift.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Welcome — let's start with your name</value></data>
   <data name="Onboarding_PriorityCritical" xml:space="preserve"><value>Critical</value></data>
   <data name="Onboarding_PriorityImportant" xml:space="preserve"><value>Important</value></data>
   <data name="Onboarding_ShiftsPriorityFilter" xml:space="preserve"><value>Shift priority filter</value></data>
-  <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Only {0}% of the "critical" shifts are filled. Please help us make the event happen by picking up a few where you can.</value></data>
-  <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>If you can come early for set-up or stay for strike, those slots are the hardest to fill — please prioritise them when picking your shifts.</value></data>
-  <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Set-up sign-ups are closed — we're already on site. Please focus on event-time and strike shifts.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>We need you!</value></data>
+  <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Only {0}% of the "critical" shifts are filled. Help us make the event happen by picking up a few where you can.</value></data>
+  <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>If you can come early for set-up or stay for strike, those slots are the hardest to fill — prioritise them when picking your shifts.</value></data>
+  <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Set-up sign-ups are closed — we're already on site. Focus on event-time and strike shifts.</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>We need you.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>There are also {0} "important" shifts open.</value></data>
-  <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>There are {0} "important" shifts open. If you can come early for set-up or stay for strike, please prioritise those.</value></data>
-  <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>There are {0} "important" shifts open — please focus on event-time and strike shifts.</value></data>
+  <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>There are {0} "important" shifts open. If you can come early for set-up or stay for strike, prioritise those.</value></data>
+  <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>There are {0} "important" shifts open — focus on event-time and strike shifts.</value></data>
   <data name="Onboarding_ShiftsNoActiveEvent" xml:space="preserve"><value>No active event right now. You can finish onboarding without picking a shift.</value></data>
   <data name="Onboarding_ShiftsNoCritical" xml:space="preserve"><value>No critical shifts open at the moment — try Important or All.</value></data>
   <data name="Onboarding_ShiftsNoImportant" xml:space="preserve"><value>No important shifts open at the moment — try All.</value></data>
@@ -65,10 +63,7 @@
   <data name="Onboarding_ShiftsSignUpRangeFailed" xml:space="preserve"><value>Could not sign up for date range.</value></data>
   <data name="Onboarding_ShiftsTitle" xml:space="preserve"><value>Pick a shift</value></data>
   <data name="Onboarding_WelcomeTitle" xml:space="preserve"><value>Welcome</value></data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve"><value>You're in.</value></data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve"><value>Your ticket for Elsewhere 2026 is confirmed.</value></data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve"><value>Now let's make this thing happen together.</value></data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve"><value>Elsewhere isn't a festival you show up to — it's one you help build. Every human picks shifts: setting up before, keeping things running during, and taking it all down after.</value></data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve"><value>To browse and sign up for shifts, you need a Humans account. It takes a couple of minutes.</value></data>
   <data name="Onboarding_WelcomeCTA" xml:space="preserve"><value>Sign in or create account</value></data>
   <data name="Onboarding_WelcomeFooter" xml:space="preserve"><value>Already have an account? Same button — sign in and you'll land straight on the shifts page.</value></data>
@@ -108,13 +103,13 @@
 &lt;p&gt;Dear {0},&lt;/p&gt;
 &lt;p&gt;Thank you for your interest in joining us. After careful review, we regret to inform you that we are unable to approve your signup at this time.&lt;/p&gt;
 {1}
-&lt;p&gt;If you have any questions or would like to discuss this decision, please contact us at &lt;a href="mailto:{2}"&gt;{2}&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;If you have any questions or would like to discuss this decision, contact us at &lt;a href="mailto:{2}"&gt;{2}&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Best regards,&lt;br/&gt;The Humans Team&lt;/p&gt;</value><comment>{0} = user name, {1} = reason HTML (or empty), {2} = admin email</comment></data>
   <data name="Onboarding_Email_ReasonLine" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;Reason:&lt;/strong&gt; {0}&lt;/p&gt;</value><comment>{0} = reason text (HTML-encoded by caller)</comment></data>
   <data name="Onboarding_Notification_ProfileRejectedTitle" xml:space="preserve"><value>Your signup has been reviewed</value></data>
   <data name="Onboarding_Notification_ProfileRejectedBody" xml:space="preserve"><value>Your signup could not be approved at this time.</value></data>
   <data name="Onboarding_Notification_ProfileRejectedWithReason" xml:space="preserve"><value>Your signup could not be approved: {0}</value></data>
   <data name="Onboarding_Notification_ViewProfile" xml:space="preserve"><value>View profile</value></data>
-  <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Your profile could not be saved. Please try again.</value></data>
+  <data name="Onboarding_ProfileSaveFailed" xml:space="preserve"><value>Your profile could not be saved. Try again.</value></data>
   <data name="Onboarding_StubProfile_AddName" xml:space="preserve"><value>Add your legal name before signing consents.</value></data>
 </root>

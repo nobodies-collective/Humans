@@ -11,6 +11,7 @@
 `WorkgroupsController` requires `AppAccess`. `WorkgroupsAdminController` requires
 `BoardOrAdmin` for registration, referral, refusal, withdrawal, closing, reactivation,
 coordinator overrides, dispositions, bootstrapping, settings and the budget.
+`WorkgroupsController.RequestStatus` (POST `{slug}/RequestStatus`) carries `BoardOrAdmin` on top of the class policy.
 
 `WorkgroupAuthorizationHandler` is called by the member controller before member-only
 operations and when building page permissions. Its Member requirement allows current

@@ -22,7 +22,9 @@ internal sealed record ShiftBrowsePageRequest(
     IReadOnlyList<Guid>? TagIds,
     string? Sort,
     IReadOnlyList<string>? Periods,
-    ShiftBrowseQueryFlags Flags);
+    ShiftBrowseQueryFlags Flags,
+    IReadOnlyList<int>? AvailableDayOffsets = null,
+    bool AllDates = false);
 
 internal sealed class ShiftBrowsePageBuilder(
     IShiftManagement shiftManagement,
@@ -64,6 +66,11 @@ internal sealed class ShiftBrowsePageBuilder(
             period = null;
         }
 
+        // The viewer's own days are only a default: any date they pick themselves wins.
+        var myDays = request.AvailableDayOffsets ?? [];
+        var canFilterMyDays = myDays.Count > 0 && filterFromDate is null && filterToDate is null;
+        var isMyDaysOnly = canFilterMyDays && !request.AllDates;
+
         var activePeriods = filterDay.HasValue ? [] : ParseActivePeriods(request.Periods, period);
         var allPeriodsSelected = activePeriods.Count == 3 ||
             (activePeriods.Count == 0 && string.IsNullOrEmpty(period));
@@ -92,13 +99,17 @@ internal sealed class ShiftBrowsePageBuilder(
             filterToDate,
             browseFlags), ct);
 
-        var periodFilteredShifts = postFilterByPeriod
-            ? urgentShifts.Where(u => activePeriods.Contains(u.Period)).ToList()
+        var dayFilteredShifts = isMyDaysOnly
+            ? [.. urgentShifts.Where(u => myDays.Contains(u.Shift.DayOffset))]
             : urgentShifts;
+
+        var periodFilteredShifts = postFilterByPeriod
+            ? [.. dayFilteredShifts.Where(u => activePeriods.Contains(u.Period))]
+            : dayFilteredShifts;
 
         var activeTagFilter = request.TagIds?.Where(id => id != Guid.Empty).ToList() ?? [];
         var filteredShifts = activeTagFilter.Count > 0
-            ? periodFilteredShifts.Where(u => u.Rota.Tags.Any(t => activeTagFilter.Contains(t.Id))).ToList()
+            ? [.. periodFilteredShifts.Where(u => u.Rota.Tags.Any(t => activeTagFilter.Contains(t.Id)))]
             : periodFilteredShifts;
 
         var departments = await BuildDepartmentGroupsAsync(filteredShifts, ct);
@@ -111,10 +122,10 @@ internal sealed class ShiftBrowsePageBuilder(
         var (userSignupShiftIds, userSignupStatuses) = ResolveActiveStatuses(request.UserSignups.Select(s => (s.ShiftId, s.Status)));
 
         // Pies use the shift list's date window so the percentages match the filter. Each promoted sub-team renders
-        // right after its parent (memory/architecture/display-sort-in-controllers).
+        // right after its parent (docs/architecture/design-rules.md#controllers-services-and-urls).
         var coveragePies = OrderPiesGroupedByParent(
             await shiftManagement.GetDepartmentCoveragePiesAsync(
-                es.Id, filterFromDate, filterToDate, ct: ct));
+                es.Id, filterFromDate, filterToDate, isMyDaysOnly ? myDays : null, ct));
 
         return new ShiftBrowseViewModel
         {
@@ -123,9 +134,13 @@ internal sealed class ShiftBrowsePageBuilder(
             FilterFromDate = request.FromDate,
             FilterToDate = request.ToDate,
             FilterPeriod = period,
-            FilterPeriods = activePeriods.Select(p => p.ToString()).ToList(),
+            FilterPeriods = [.. activePeriods.Select(p => p.ToString())],
             FilterDay = filterDay.HasValue ? request.Day : null,
             DayOptions = dayOptions,
+            HasMyDays = myDays.Count > 0,
+            CanFilterMyDays = canFilterMyDays,
+            IsMyDaysOnly = isMyDaysOnly,
+            AllDates = request.AllDates,
             UserSignupShiftIds = userSignupShiftIds,
             UserSignupStatuses = userSignupStatuses,
             Departments = departments,
@@ -135,12 +150,12 @@ internal sealed class ShiftBrowsePageBuilder(
             UrgencyRankedRotas = isUrgencySort
                 ? RankRotas(departments.SelectMany(d => d.Rotas), filterDay.HasValue)
                 : [],
-            AllTags = allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList(),
+            AllTags = [.. allTags.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)],
             FilterTagIds = activeTagFilter,
-            UserPreferredTagIds = request.UserTagPreferences.Select(t => t.ShiftTagId).ToHashSet(),
+            UserPreferredTagIds = [.. request.UserTagPreferences.Select(t => t.ShiftTagId)],
             MySignupCount = request.UserSignups.Count(s => s.Status is SignupStatus.Confirmed or SignupStatus.Pending),
             UserActiveSignups = request.UserActiveSignups,
-            CoveragePies = coveragePies
+            CoveragePies = coveragePies,
         };
     }
 
@@ -175,8 +190,8 @@ internal sealed class ShiftBrowsePageBuilder(
     /// </summary>
     private static List<RotaShiftGroup> RankRotas(IEnumerable<RotaShiftGroup> rotas, bool byOpenings) =>
         byOpenings
-            ? rotas.OrderByDescending(r => r.Shifts.Sum(s => s.RemainingSlots)).ToList()
-            : rotas.OrderByDescending(r => r.MaxUrgencyScore).ToList();
+            ? [.. rotas.OrderByDescending(r => r.Shifts.Sum(s => s.RemainingSlots))]
+            : [.. rotas.OrderByDescending(r => r.MaxUrgencyScore)];
 
     /// <summary>Unfiltered, so the option list doesn't shrink as the viewer narrows other filters.</summary>
     private async Task<List<DayFilterOption>> BuildDayOptionsAsync(BurnSettingsInfo es, ShiftBrowseQueryFlags browseFlags, CancellationToken ct)
@@ -184,15 +199,14 @@ internal sealed class ShiftBrowsePageBuilder(
         var allShifts = await shiftManagement.GetBrowseShiftsAsync(
             new ShiftBrowseQuery(es.Id, null, null, null, browseFlags), ct);
 
-        return allShifts
+        return [.. allShifts
             .GroupBy(u => u.Date)
             .OrderBy(g => g.Key)
             .Select(g =>
             {
                 var first = g.First();
                 return new DayFilterOption(g.Key, first.Period, BuildSubPeriodClassifier.Classify(first.Shift.DayOffset, es));
-            })
-            .ToList();
+            })];
     }
 
     private async Task<List<DepartmentShiftGroup>> BuildDepartmentGroupsAsync(
@@ -200,7 +214,7 @@ internal sealed class ShiftBrowsePageBuilder(
     {
         var teamsById = await teamService.GetTeamsAsync(ct);
 
-        return shifts
+        return [.. shifts
             .OrderByDescending(u => u.UrgencyScore)
             .GroupBy(u => u.Rota.TeamId)
             .Select(deptGroup =>
@@ -212,15 +226,13 @@ internal sealed class ShiftBrowsePageBuilder(
                     TeamId = deptGroup.Key,
                     TeamName = deptName,
                     TeamDescription = team?.Description,
-                    Rotas = deptGroup
+                    Rotas = [.. deptGroup
                         .GroupBy(u => u.Shift.RotaId)
                         .Select(rg => ShiftBrowseMapper.BuildRotaGroup(rg, deptName))
-                        .OrderBy(r => r.Rota.Name, StringComparer.Ordinal)
-                        .ToList()
+                        .OrderBy(r => r.Rota.Name, StringComparer.Ordinal)],
                 };
             })
-            .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-            .ToList();
+            .OrderBy(d => d.TeamName, StringComparer.Ordinal)];
     }
 
     private async Task<List<DepartmentOption>> GetDepartmentOptionsAsync(
@@ -229,15 +241,12 @@ internal sealed class ShiftBrowsePageBuilder(
         Guid eventSettingsId, CancellationToken ct)
     {
         if (!departmentId.HasValue)
-            return currentDepartments
-                .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })
-                .ToList();
+            return [.. currentDepartments.Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })];
 
         var depts = await shiftManagement.GetDepartmentsWithRotasAsync(eventSettingsId, ct);
-        return depts
+        return [.. depts
             .OrderBy(d => d.TeamName, StringComparer.Ordinal)
-            .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })
-            .ToList();
+            .Select(d => new DepartmentOption { TeamId = d.TeamId, Name = d.TeamName })];
     }
 
     private static (LocalDate? From, LocalDate? To) ParseDateFilters(string? fromDate, string? toDate)
@@ -279,9 +288,8 @@ internal sealed class ShiftBrowsePageBuilder(
     /// </summary>
     internal static IReadOnlyList<DepartmentCoveragePie> OrderPiesGroupedByParent(
         IReadOnlyList<DepartmentCoveragePie> pies) =>
-        pies
+        [.. pies
             .OrderBy(p => p.ParentTeamName ?? p.TeamName, StringComparer.Ordinal)
             .ThenBy(p => p.IsSubTeam ? 1 : 0)
-            .ThenBy(p => p.TeamName, StringComparer.Ordinal)
-            .ToList();
+            .ThenBy(p => p.TeamName, StringComparer.Ordinal)];
 }

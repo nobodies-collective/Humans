@@ -117,12 +117,13 @@ The shapes imply:
   (`EmailProvisioningService.cs:96`), rejects any address already bound to another human
   or to a team's group (`EmailProvisioningService.cs:60`, `EmailProvisioningService.cs:75`),
   and audits the act (`EmailProvisioningService.cs:124`).
-- **Without credentials the section boots, stubbed**: registration swaps real clients for
-  stubs by configuration alone, in every environment (`Section.cs:82`); the missing
-  credentials surface through the health check, never as a refusal to start. The
+- **Without credentials the section boots**: outside Production registration swaps the real
+  clients for stubs; Production, or a host without an environment name, keeps the real
+  clients, whose calls fail naming the missing setting (`Section.cs`). The missing
+  credentials also surface through the health check, never as a refusal to start. The
   reconciliation job (`GoogleResourceReconciliationJob.cs:39`) and the scoped sync
   schedulers (`CronGoogleDriveAccessSyncScheduler.cs`,
-  `CronGoogleGroupSyncScheduler.cs`) skip rather than reconcile against stubs.
+  `CronGoogleGroupSyncScheduler.cs`) skip rather than reconcile against stubs or fail.
 - **A reconcile never stops mid-list**: one resource's failure is recorded against that
   resource and the walk continues (`GoogleDriveAccessSyncService.cs:220`), and one phase's
   failure in the nightly job does not stop the next phase
@@ -161,7 +162,7 @@ The shapes imply:
   sign-in; the screen is read-only by design.
 - **No resx for the admin screens** (`localization-admin-exempt`); the section's resx keys
   carry the member-facing email and notification copy and the Accounts page's labels.
-- **No unique index on anything user-editable** (`unique-constraints-ids-only`): the
+- **No unique index on anything user-editable** ([`design-rules.md`, *Storage rules*](../../../../docs/architecture/design-rules.md#storage-rules)): the
   outbox's `DeduplicationKey` and the settings row's `ServiceType` are the only non-Id
   unique indexes, both system keys; service guards and tests enforce the rest.
 - **No central membership registry.** Teams and Camps each register as an
@@ -178,13 +179,13 @@ The shapes imply:
   and Drive-access sources) to learn expected access. The source interfaces live here so the
   section never references Teams, Camps or Workgroups for that.
 - **Jobs carry their current signature only.** Legacy signature overloads are forbidden by
-  standing policy D13 (`memory/process/debt-sweep-standing-policy.md`); Cron stores nothing,
+  standing policy D13 (`.claude/skills/debt-sweep/SKILL.md`, *Standing policy (D1–D14)*); Cron stores nothing,
   so a run waiting across a restart is dropped.
 - **Sync verdicts stay in-section** — marking the person's Google identity valid/rejected
   writes Google's own `google_workspace_identities` (Users decomposition
   commit 15); the former cross-section write into Users is gone.
 - **Paired DI registrations per client type** (real vs stub) chosen by
-  `hasGoogleCredentials` in `Section.cs`; the stubs are the test doubles for the whole
+  `hasGoogleCredentials` and the environment in `Section.cs`; the stubs are the test doubles for the whole
   section and are deliberately not in the test project.
 - **`GoogleWorkspaceSyncService` is still the section's largest class**: the facade
   every outside caller sees (via `IGoogleSyncService` / `IGoogleSyncWrite`) plus group

@@ -8,10 +8,9 @@ internal sealed class EarlyEntryService(IEnumerable<IEarlyEntryProvider> provide
     public async Task<IReadOnlyList<EarlyEntryRosterRow>> GetRosterAsync(CancellationToken ct = default)
     {
         var all = await GatherAsync(ct);
-        return all
+        return [.. all
             .GroupBy(g => g.UserId)
-            .Select(grp => Collapse(grp.Key, grp))
-            .ToList();
+            .Select(grp => Collapse(grp.Key, grp))];
     }
 
     public async Task<EarlyEntryRosterRow?> GetForUserAsync(Guid userId, CancellationToken ct = default)
@@ -25,7 +24,7 @@ internal sealed class EarlyEntryService(IEnumerable<IEarlyEntryProvider> provide
     {
         var rows = grants.ToList();
         var sources = rows.Select(g => g.Source).Distinct(StringComparer.Ordinal).ToList();
-        return new(userId, rows.Min(g => g.EntryDate), sources, sources.Count > 1);
+        return new(userId, rows.Min(g => g.EntryDate), sources, sources.Count > 1) { Grants = rows };
     }
 
     private List<EarlyEntryGrant>? _gathered;

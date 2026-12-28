@@ -48,7 +48,7 @@ Workgroups are **intentionally time-bound**, unlike Teams (departments), which r
 - **No decision-making, voting, or delegated authority.** Clause 4. A group proposes; the Board and Assembly decide elsewhere.
 - **No budget.** A group needing money asks the Board separately (two-thirds vote).
 - **No Discord sync.** Discord is a link field. The reserved `SyncServiceType.Discord` stays unused.
-- **No document versioning or collaborative editing.** One Markdown body, last write wins, no concurrency tokens (`memory/architecture/no-concurrency-tokens.md`). Groups draft in their Drive folder (Google Docs) and paste the publishable Markdown.
+- **No document versioning or collaborative editing.** One Markdown body, last write wins, no concurrency tokens (`docs/architecture/design-rules.md`, *Storage rules*). Groups draft in their Drive folder (Google Docs) and paste the publishable Markdown.
 - **No document translation.** UI chrome is localized; content is not.
 - **No anonymous access.** Signed-in humans with an approved profile only, everywhere.
 - **No standing operational teams.** Clause 7: event teams stay in Teams.
@@ -117,7 +117,7 @@ Rules:
 
 ## 7. Data model
 
-Own project `Humans.Workgroups`, own `WorkgroupsDbContext`, migrations under `Migrations/Workgroups`, context added to `SECTION_DB_CONTEXTS` in `build.yml`. Six tables: `workgroups`, `workgroup_members`, `workgroup_meetings`, `workgroup_log_entries`, `workgroup_documents`, `workgroup_document_comments`. Every cross-section reference is a bare Guid (`memory/architecture/no-cross-section-ef-joins.md`). Instants and dates via NodaTime. Enums string-converted.
+Own project `Humans.Workgroups`, own `WorkgroupsDbContext`, migrations under `Migrations/Workgroups`, context added to `SECTION_DB_CONTEXTS` in `build.yml`. Six tables: `workgroups`, `workgroup_members`, `workgroup_meetings`, `workgroup_log_entries`, `workgroup_documents`, `workgroup_document_comments`. Every cross-section reference is a bare Guid (`docs/architecture/design-rules.md`, *No cross-domain joins*). Instants and dates via NodaTime. Enums string-converted.
 
 ### Workgroup — `workgroups`
 
@@ -369,7 +369,7 @@ Authorization per design-rules.md, *Authorization*: `WorkgroupAuthorizationHandl
 - A Workgroups link in the Governance admin sidebar group through `ISectionAdminNav`,
   visible to `BoardOrAdmin` even with an empty queue so initial setup stays reachable.
 
-The `governance-scope` memory atom is updated in this PR: Governance is the layer that runs the association itself (statutes, tiers, Board voting, assemblies, working groups), above the event layer everything else serves. Board usage is still audience, not ownership; Workgroups stays its own section and reaches the Governance page only through the seam.
+The [`Governance.md`, *Invariants*](../../Humans.Governance/Docs/Governance.md#invariants) section doc is updated in this PR: Governance is the layer that runs the association itself (statutes, tiers, Board voting, assemblies, working groups), above the event layer everything else serves. Board usage is still audience, not ownership; Workgroups stays its own section and reaches the Governance page only through the seam.
 
 ## 17. Cross-section dependencies
 

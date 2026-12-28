@@ -31,7 +31,7 @@
     </page-header>
 
     <div class="row g-4">
-        <div class="col-xl-6">
+        <div class="col-auto">
             <h2 class="h5">By human</h2>
             @if (summary.Humans.Count == 0)
             {
@@ -63,7 +63,7 @@
             }
         </div>
 
-        <div class="col-xl-6">
+        <div class="col-auto">
             <h2 class="h5">By camp</h2>
             @{
                 var campTable = TableModel.For(summary.Camps)

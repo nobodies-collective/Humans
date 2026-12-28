@@ -10,7 +10,7 @@ public class SectionAccessMatrixTests
         ((ISectionAccessMatrix)new Section()).AccessMatrices.Should().ContainSingle().Subject;
 
     [HumansFact]
-    public void Contributes_the_Teams_matrix_under_the_key_the_page_calls_it_with()
+    public void Contributes_TeamsMatrix_UnderPageKey()
     {
         var matrix = Matrix();
 
@@ -29,7 +29,7 @@ public class SectionAccessMatrixTests
                 "View teams & join: Volunteer=Allowed, Coordinator=Allowed, Board=Allowed, TeamsAdmin=Allowed",
                 "View team details: Volunteer=Allowed, Coordinator=Allowed, Board=Allowed, TeamsAdmin=Allowed",
                 "Manage members: Volunteer=Denied, Coordinator=Allowed, Board=Denied, TeamsAdmin=Allowed",
-                "Manage roles: Volunteer=Denied, Coordinator=Allowed, Board=Denied, TeamsAdmin=Allowed",
+                "Manage roles: Volunteer=Denied, Coordinator=Allowed, Board=Denied, TeamsAdmin=Denied",
                 "Create teams: Volunteer=Denied, Coordinator=Denied, Board=Denied, TeamsAdmin=Allowed",
                 "Delete teams: Volunteer=Denied, Coordinator=Denied, Board=Denied, TeamsAdmin=Denied",
                 "Google resource sync: Volunteer=Denied, Coordinator=Denied, Board=Denied, TeamsAdmin=Limited");

@@ -1,3 +1,4 @@
+using Humans.Holded.Contracts;
 using NodaTime;
 
 namespace Humans.Holded.Models;
@@ -31,6 +32,12 @@ internal sealed record HoldedSyncStateRow(
 /// <summary>The /Holded/Accounts query string. Archived and empty accounts are hidden unless asked for;
 /// <paramref name="Mismatched"/> narrows to the accounts where the mirror disagrees with Holded.</summary>
 internal sealed record HoldedAccountsFilter(bool ShowArchived = false, bool ShowEmpty = false, bool Mismatched = false);
+
+internal sealed record HoldedAccountLabel(int Number, string Name);
+
+/// <summary><paramref name="AccountsById"/> names each document's booked account.</summary>
+internal sealed record HoldedPurchasesPage(
+    Instant? LastSyncAt, IReadOnlyList<HoldedPurchaseDocInfo> Docs, IReadOnlyDictionary<string, HoldedAccountLabel> AccountsById);
 
 internal sealed record HoldedAccountsPage(
     HoldedAccountsFilter Filter,
@@ -88,5 +95,12 @@ internal sealed record HoldedStatementLine(
 internal sealed record HoldedEntryLine(
     int Line, int AccountNum, string? AccountName, string? Type, string? Description, decimal Amount, bool? Checked = null);
 
-/// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it.</summary>
+/// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it. Number 0 is not one
+/// entry but the legs of every entry Holded has not numbered yet, and has no id.</summary>
 internal sealed record HoldedEntry(int EntryNumber, string? EntryId, IReadOnlyList<HoldedEntryLine> Lines);
+
+/// <summary>The API connection's badge states.</summary>
+internal enum HoldedConnectionState { NotConfigured, Configured, Unreachable, Connected }
+
+/// <summary>The mirror's badge state; disagreements show as a count instead.</summary>
+internal enum HoldedMirrorState { Agrees }

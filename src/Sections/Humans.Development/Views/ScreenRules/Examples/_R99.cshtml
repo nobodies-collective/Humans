@@ -1,0 +1,17 @@
+@* screen-rules: exempt (shows a "don't" example on purpose) *@
+@model RuleExampleSide
+@inject Microsoft.Extensions.Localization.IStringLocalizer<DevelopmentResource> Localizer
+@{
+    if (!Model.Do)
+    {
+        Model.Why = Localizer["Development_ScreenExample_WhyR99"].Value;
+    }
+}
+@if (Model.Do)
+{
+    <div class="display">110</div>
+}
+else
+{
+    <div class="display" style="font-variant-numeric: oldstyle-nums">110</div>
+}

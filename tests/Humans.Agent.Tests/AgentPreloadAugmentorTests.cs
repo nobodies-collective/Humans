@@ -52,6 +52,16 @@ public class AgentPreloadAugmentorTests
         faq.Should().Contain("tickets@nobodies.team");
     }
 
+    /// <summary>/Legal shows the statutes; sending someone there to sign strands them.</summary>
+    [HumansFact]
+    public void RouteMap_SigningDocuments_PointsToConsent()
+    {
+        var routes = Augmentor().BuildRouteMapMarkdown().Split('\n');
+
+        routes.Should().ContainSingle(l => l.Contains("must sign", StringComparison.Ordinal))
+            .Which.Should().StartWith("- /Consent ");
+    }
+
     [HumansFact]
     public void Faq_ShiftWithdrawal_IsExplained()
     {
@@ -211,7 +221,7 @@ public class AgentPreloadAugmentorTests
             AccessMatrixFeature.Of("Join things", ("Volunteer", AccessLevel.Allowed), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
             AccessMatrixFeature.Of("Edit things", ("Volunteer", AccessLevel.Limited), ("Coordinator", AccessLevel.Allowed), ("Admin", AccessLevel.Allowed)),
             AccessMatrixFeature.Of("Delete things", ("Volunteer", AccessLevel.Denied), ("Coordinator", AccessLevel.Denied), ("Admin", AccessLevel.Denied)),
-        ]
+        ],
     };
 
     [HumansFact]

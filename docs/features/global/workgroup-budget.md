@@ -30,7 +30,7 @@ A report selects an active Finance expense account. An ordinary report booked ou
 
 ## Functional contract
 
-- [Workgroups](../../../src/Sections/Humans.Workgroups/Docs/Workgroups.md) owns the allocation, opaque account binding, allowed statuses, amount validation, authorization, form choices, system log and lifecycle hooks.
+- [Workgroups](../../../src/Sections/Humans.Workgroups/Docs/Workgroups.md) owns the allocation, opaque account binding, allowed statuses, amount validation, authorization and lifecycle hooks. An existing account must be an active Holded expense account (60000000–69999999). Every budget change is written to the group's history and the audit log.
 - [Finance](../../../src/Sections/Humans.Finance/Docs/Finance.md) owns account creation/linking, normalized-name deduplication, numbering, active choices and managed-account attribution. It stores no workgroup ID and does not read the allocation.
 - [Expenses](../../../src/Sections/Humans.Expenses/Docs/Expenses.md) owns report account/category mapping, review, account overrides and Holded booking. It does not read the workgroup allocation.
 

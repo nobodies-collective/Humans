@@ -34,13 +34,14 @@ public sealed class HoldedLedgerSyncTests
         _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(new List<HoldedAccountDto>());
         _service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
     private static HoldedLedgerLineDto Dto(int entry, int line, int account, Instant date,
-        decimal debit = 0m, decimal credit = 0m) =>
+        decimal debit = 0m, decimal credit = 0m, string? entryId = null) =>
         new()
         {
+            EntryId = entryId ?? $"e{entry}",
             EntryNumber = entry,
             Line = line,
             AccountNum = account,
@@ -66,11 +67,10 @@ public sealed class HoldedLedgerSyncTests
             .Returns(lines);
 
     private (LocalDate From, LocalDate To, int? Account)[] LedgerCalls() =>
-        _client.ReceivedCalls()
+        [.. _client.ReceivedCalls()
             .Where(c => string.Equals(c.GetMethodInfo().Name, nameof(IHoldedClient.ListLedgerEntriesAsync), StringComparison.Ordinal))
             .Select(c => c.GetArguments())
-            .Select(a => (From: (LocalDate)a[0]!, To: (LocalDate)a[1]!, Account: (int?)a[2]))
-            .ToArray();
+            .Select(a => (From: (LocalDate)a[0]!, To: (LocalDate)a[1]!, Account: (int?)a[2]))];
 
     public enum SyncPath { Ledger, PurchaseDocs, Contacts, BankMovements, Accounts }
     public enum SyncBoundary { Startup, BeforeReplacement, Completion, CompletionFailure }
@@ -134,14 +134,14 @@ public sealed class HoldedLedgerSyncTests
         _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>())
             .Returns(async Task<IReadOnlyList<HoldedAccountDto>> (_) => { await PrepareAsync(SyncPath.Accounts); return []; });
         var service = new Service(repository, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
         Task RunAsync() => path switch
         {
             SyncPath.Ledger => service.SyncLedgerAsync(ct: shutdown.Token),
             SyncPath.PurchaseDocs => service.SyncPurchaseDocumentsAsync(shutdown.Token),
             SyncPath.Contacts => service.SyncContactsAsync(shutdown.Token),
             SyncPath.BankMovements => service.SyncBankMovementsAsync("treasury", Today, Today, ct: shutdown.Token),
-            _ => service.SyncChartAsync(shutdown.Token)
+            _ => service.SyncChartAsync(shutdown.Token),
         };
 
         var error = await Record.ExceptionAsync(RunAsync);
@@ -191,7 +191,7 @@ public sealed class HoldedLedgerSyncTests
             .Returns(async _ => await shutdown.CancelAsync());
         StubWindowFetch();
         var service = new Service(repository, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
         Func<Task> action = chart ? () => service.SyncChartAsync(shutdown.Token)
             : () => service.SyncAccountLedgerAsync(123, shutdown.Token);
 
@@ -210,7 +210,7 @@ public sealed class HoldedLedgerSyncTests
         repository.AddApiCallsAsync(Arg.Any<IReadOnlyList<HoldedApiCall>>(), CancellationToken.None)
             .Returns(Task.FromException(canceled));
         var sync = new Service(repository, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
 
         var action = () => sync.DrainCallLogAsync(CancellationToken.None);
         (await action.Should().ThrowAsync<InvalidOperationException>()).Which.InnerException.Should().BeSameAs(canceled);
@@ -232,7 +232,7 @@ public sealed class HoldedLedgerSyncTests
             .Returns(async _ => await shutdown.CancelAsync());
         StubWindowFetch();
         var service = new Service(repository, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
 
         var action = () => service.SyncLedgerAsync(ct: shutdown.Token);
         await action.Should().ThrowAsync<OperationCanceledException>();
@@ -381,7 +381,7 @@ public sealed class HoldedLedgerSyncTests
         using var cancellation = new CancellationTokenSource();
         var logger = new CapturingLogger<Service>();
         var service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), logger, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), logger, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
             .Returns<IReadOnlyList<HoldedLedgerLineDto>>(_ =>
             {
@@ -407,7 +407,7 @@ public sealed class HoldedLedgerSyncTests
         using var cancellation = new CancellationTokenSource();
         var logger = new CapturingLogger<Service>();
         var service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), logger, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), logger, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
         _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedPurchaseDocListItemDto>());
         _client.ListContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedContactDto>());
         _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
@@ -461,6 +461,25 @@ public sealed class HoldedLedgerSyncTests
         // Every cached line, whatever its date — reconciliation compares this against Holded's
         // own all-time chart balance, so any date narrowing here would manufacture drift.
         (await _service.GetAccountBalancesAsync())[62900105].Should().Be(140m);
+    }
+
+    [HumansFact]
+    public async Task AccountRepull_FreshPayments_SettlesAccount()
+    {
+        // Camp Yes!, 27 Dec 2026: two payments read back before Holded had numbered either.
+        const int camp = 43000002;
+        var paid = Instant.FromUtc(2026, 6, 3, 22, 0);
+        _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), camp, Arg.Any<CancellationToken>())
+            .Returns([
+                Dto(5327, 1, camp, Instant.FromUtc(2026, 8, 9, 22, 0), debit: 1835.42m, entryId: "invoice"),
+                Dto(0, 1, camp, paid, credit: 1832.42m, entryId: "payment-1"),
+                Dto(0, 1, camp, paid, credit: 3m, entryId: "payment-2"),
+            ]);
+
+        await _service.SyncAccountLedgerAsync(camp);
+
+        (await _service.GetAccountBalancesAsync())[camp].Should().Be(0m);
+        (await _repo.GetMirrorCountsAsync()).Should().Be((3, 3));
     }
 
     [HumansFact]

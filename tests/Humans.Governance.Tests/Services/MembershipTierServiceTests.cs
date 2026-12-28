@@ -38,6 +38,7 @@ public sealed class MembershipTierServiceTests : IDisposable
         services.AddKeyedScoped<IGovernanceService>(CachingGovernanceService.InnerServiceKey, (_, _) => _sut!);
         _cache = new CachingGovernanceService(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            _clock,
             NullLogger<CachingGovernanceService>.Instance);
         _sut = new MembershipTierService(
             new ApplicationRepository(factory), new ApplicationRepository(factory), _users, _audit, _cache, _clock);
@@ -45,9 +46,9 @@ public sealed class MembershipTierServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private Guid SeedUser(Guid? id = null)
+    private Guid SeedUser()
     {
-        var userId = id ?? Guid.NewGuid();
+        var userId = Guid.NewGuid();
         var info = UserInfo.Create(
             new User { Id = userId, BurnerName = "Ana", CreatedAt = Now },
             [], [], UserFixtures.Profile());
@@ -142,6 +143,27 @@ public sealed class MembershipTierServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task Read_LapsedTerm_CountsUntilLastDay()
+    {
+        var lapses = SeedUser();
+        await SeedRowAsync(lapses, MembershipTier.Asociado,
+            await SeedApprovedAsync(lapses, MembershipTier.Asociado, Today));
+        var fallsBack = SeedUser();
+        await SeedRowAsync(fallsBack, MembershipTier.Asociado,
+            await SeedApprovedAsync(fallsBack, MembershipTier.Asociado, Today));
+        await SeedApprovedAsync(fallsBack, MembershipTier.Colaborador, Today.PlusDays(400));
+
+        (await _cache.GetMembershipTierAsync(lapses)).Should().Be(MembershipTier.Asociado);
+        (await _cache.GetMembershipTierAsync(fallsBack)).Should().Be(MembershipTier.Asociado);
+        _clock.AdvanceDays(1);
+
+        (await _cache.GetMembershipTierAsync(lapses)).Should().Be(MembershipTier.Volunteer);
+        (await _cache.GetMembershipTierAsync(fallsBack)).Should().Be(MembershipTier.Colaborador);
+        (await _cache.GetMembershipTiersAsync()).Should().BeEquivalentTo(
+            new Dictionary<Guid, MembershipTier> { [fallsBack] = MembershipTier.Colaborador });
+    }
+
+    [HumansFact]
     public async Task Expire_Downgrade_ClearsTheCachedTier()
     {
         var lapsed = SeedUser();
@@ -168,7 +190,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Expire_DowngradesLapsedHolders_KeepsInTermOnes_HonorsAnotherInTermTier()
+    public async Task Expire_DowngradesOnlyLapsedHolders()
     {
         var lapsed = SeedUser();
         await SeedRowAsync(lapsed, MembershipTier.Asociado);
@@ -182,11 +204,11 @@ public sealed class MembershipTierServiceTests : IDisposable
 
         var downgrades = await _sut.ExpireAsync(MembershipTier.Asociado, Today);
 
-        downgrades.Should().BeEquivalentTo(new[]
-        {
+        downgrades.Should().BeEquivalentTo(
+        [
             (lapsed, MembershipTier.Volunteer),
             (fallsBack, MembershipTier.Colaborador),
-        });
+        ]);
         (await RowAsync(lapsed))!.Tier.Should().Be(MembershipTier.Volunteer);
         (await RowAsync(inTerm))!.Tier.Should().Be(MembershipTier.Asociado);
         var fallback = await RowAsync(fallsBack);
@@ -207,12 +229,13 @@ public sealed class MembershipTierServiceTests : IDisposable
     {
         var userId = SeedUser();
         await SeedRowAsync(userId, MembershipTier.Asociado);
+        var injected = new InvalidOperationException("User lookup unavailable");
         _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(new InvalidOperationException("User lookup unavailable"))));
+            .Returns(new ValueTask<UserInfo?>(Task.FromException<UserInfo?>(injected)));
 
         var act = () => _sut.ExpireAsync(MembershipTier.Asociado, Today);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(injected);
         (await RowAsync(userId))!.Tier.Should().Be(MembershipTier.Asociado);
         _audit.ReceivedCalls().Should().BeEmpty();
     }
@@ -240,7 +263,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Expire_FallbackGrantUsesAnActiveApproval_InsteadOfALaterExpiredRenewal()
+    public async Task Expire_FallbackUsesActiveApproval_NotExpiredRenewal()
     {
         var userId = SeedUser();
         await SeedRowAsync(userId, MembershipTier.Asociado);
@@ -275,7 +298,7 @@ public sealed class MembershipTierServiceTests : IDisposable
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public async Task Merge_PreservesTheSourceTierAndGrant_WithoutRevivingExpiredTiers(
+    public async Task Reassign_EitherSideDowngraded_StaysVolunteer(
         bool sourceDowngraded, bool survivorDowngraded)
     {
         var source = SeedUser();

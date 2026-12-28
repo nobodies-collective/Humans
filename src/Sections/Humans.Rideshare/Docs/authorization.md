@@ -22,7 +22,7 @@ non-owner before rendering.
   unauthenticated access to the board.
 - A non-owner **cannot** edit or cancel another human's offer or request, even with `AppAccess`.
 - A non-owner **cannot** accept, decline, or withdraw an interest on a posting they do not own.
-- A human holding neither `RideshareAdmin` nor `Admin` **cannot** reach `/Rideshare/Admin` or
-  `/Rideshare/Admin/Day` — settings, season statistics, and the accepted-rider roster are
-  admin-only; they are never exposed on the member-facing board. `RideshareAdmin` confers
-  nothing outside these two routes.
+- A human holding none of `RideshareAdmin`, `Board` and `Admin` **cannot** reach `/Rideshare/Admin` or
+  `/Rideshare/Admin/Day`: settings, season statistics and the accepted-rider roster never show on the
+  member-facing board. Board **cannot** save the settings. `RideshareAdmin` confers nothing outside these
+  two routes.

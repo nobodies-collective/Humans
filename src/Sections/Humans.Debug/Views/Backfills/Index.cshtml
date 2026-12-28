@@ -39,7 +39,8 @@ else
                     }
                     else
                     {
-                        <span class="badge bg-warning text-dark ms-1">@status.Pending</span>
+                        var pendingCount = status.Pending;
+                        <span class="badge bg-warning text-dark ms-1">@pendingCount</span>
                     }
                 </button>
             </li>
@@ -61,7 +62,7 @@ else
                     </div>
                     @if (status.Done)
                     {
-                        <span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>Done</span>
+                        <status-badge value="@BackfillState.Done" text="Done" />
                     }
                     else
                     {
@@ -83,7 +84,7 @@ else
                         var col = c;
                         pendingBuilder.Column(status.Columns[c], r => r[col]);
                     }
-                    var pendingTable = pendingBuilder.Css("align-middle").Build();
+                    var pendingTable = pendingBuilder.Css("align-middle").Empty("No rows are pending.").Build();
                     <partial name="_Table" model="pendingTable" />
                 }
             </div>

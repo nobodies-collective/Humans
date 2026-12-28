@@ -4,7 +4,6 @@
   src/Humans.Base/Views/Shared/**
   tools/look-audit/shoot.mjs
   tools/look-audit/facts.mjs
-  .claude/razor-lint.sh
 -->
 <!-- freshness:flag-on-change
   The design direction, shared components and checks this file names: review the rules that name them and the "How each rule is checked" tags when they change.
@@ -19,9 +18,11 @@ What every screen passes before it ships. Each rule is yes or no; cite it by num
 - **See the parts:** `/Development/Components` (every shared component) and `/Development` (tokens and type).
 - **Look before you ship:** the `screen-review` skill.
 
-When a rule makes a screen worse for its user, break it, say so in the PR, and propose a change to the rule.
+Passing the rules is not the goal: a screen is judged on how it looks first (R89). When a rule makes a screen worse
+or uglier for its user, break it, say so in the PR, and propose a change to the rule.
 
-Numbers are never reused or moved: findings, review comments and old PRs cite them.
+Numbers are never reused or moved: findings, review comments and old PRs cite them. A new rule takes the next
+number and sits with its topic.
 
 ## The ideas the rules come from
 
@@ -34,10 +35,11 @@ When no rule covers a case, decide by these, in this order.
 4. **Show, do not make people remember.** Labels stay visible, state stays on screen.
 5. **Say what happened.** Every action gets visible feedback; every wait gets an indicator.
 6. **Prevent, then forgive.** Constrain input and offer undo before reaching for warnings and confirmations.
-7. **Interrupt only when a decision is needed.** Inline first, dialog last.
+7. **Never interrupt unasked.** A dialog the app throws up is for a decision that cannot wait. A dialog the person
+   opens to do one small thing is not an interruption.
 8. **Colour supports meaning, never carries it alone.**
 9. **Plain words, the reader's words.** No jargon, no blame, no system internals.
-10. **Less.** Fewer borders, fewer words, fewer options, fewer one-off styles.
+10. **Less.** Fewer borders, fewer words, fewer options, fewer controls on show, fewer one-off styles.
 
 ## How each rule is checked
 
@@ -46,7 +48,7 @@ up this table as checks get built.
 
 | Tag | Checked by | When |
 |---|---|---|
-| `lint` | an analyzer in the build (the screen-rule analyzers are suggestions until 2027-01-22, then warnings), or the Razor lint when an agent commits | the build; the commit |
+| `lint` | an analyzer in the build, or the Razor lint when an agent commits | the build; the commit |
 | `test` | a unit test | `dotnet test` |
 | `measured` | the capture (`tools/look-audit/local.sh`), as a fact in its `index.md` beside the screenshots; a fact is checked against the image | looking at the page |
 | `look` | a person, from screenshots at 1440px and 390px | looking at the page |
@@ -64,8 +66,11 @@ up this table as checks get built.
   spreadsheet, no comparison in cards. `look`
 - R4. One level of container: page, then a card, then content. A card is one topic under one heading; one card is
   primary and the rest recede. No card in a card: inside one, separate with space or a rule line. `look`
-- R5. Width is deliberate: forms and prose are capped at a reading width (`col-lg-8`, `col-lg-6` for a short
-  form), tables and dashboards use the full width, and empty space looks intended. `look`
+- R5. Width is deliberate. A member page caps forms and prose at a reading width (`col-lg-8`, `col-lg-6` for a
+  short form), and tables and dashboards use the full width. An admin-shell page is as wide as its content:
+  nothing stretches to fill the screen, a row's columns are `col-auto` unless equal columns are the point, a
+  field is as wide as what goes in it (`size` on a long one), and a page that needs the whole width opts in
+  with `ViewData["BodyClass"] = "page-wide"`. Empty space looks intended. `look`
 - R6. At most two heading levels show under the title. Secondary text is `text-muted`; bold is not a heading;
   hierarchy comes from weight and colour before size. `look`
 - R7. It looks finished: edges align, gaps are even, nothing touches a container's edge or sticks out of its card,
@@ -75,23 +80,31 @@ up this table as checks get built.
 - R9. Density fits the reader: a member page is generous, one idea per card; an admin page is compact, each row
   scans left to right and a column with no data is hidden. Key numbers are a few `_StatTile`s in a `.stats` grid,
   never a sentence of figures joined by dots. `look`
+- R100. A kiosk page serves staff at a shared device that shows nothing else: today only the Gate terminal
+  (`/Gate`, on `_GateLayout`). Its state card is its heading and the device is locked to it, so it is exempt from
+  R11 and R19, and from R33 for a field with an `aria-label` whose placeholder is the instruction ("Scan a
+  ticket"). Every other rule applies. `read`
 
 ## Layout and reading order
 
 - R10. Source order equals visual order equals task order: title, then context (status, filters), then content,
   then the actions that commit it. `look` `read`
-- R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. The
-  browser title names the page, and heading levels never skip. `lint` `measured` `read`
+- R11. One `<page-header>` gives the page its one `<h1>`: title, status badge beside it, actions on the right. A
+  landing page (home, about, welcome) or a message page (not found, access denied, link expired, thank you) has a
+  `<page-hero>` instead. The browser title names the page, and heading levels never skip. `lint` `measured` `read`
 - R12. A control sits after, or to the right of, the thing it acts on. A filter goes above the list it filters; a
   Save button never sits above its fields. `look`
 - R13. Group by nearness: more space between groups (`mb-4`) than inside one (`mb-3`). Space before borders,
   borders before boxes. `look`
-- R14. Strong left edge: labels, fields, headings and text share one left line. Centred text is for empty states
-  and single-task cards. `look`
+- R14. Strong left edge: labels, fields, headings and text share one left line, and fields side by side share one
+  label line. Centred text is for empty states, single-task cards, and a message or hero page built with
+  `<page-hero>`. `look`
 - R15. Most used first. Reference text, explanations and rare, advanced or dangerous actions go last, or behind a
   `<details>` or a menu. `look`
 - R16. A member page is one column on a phone and works at 390px wide: nothing scrolls sideways, nothing is
   clipped, wide content scrolls inside its own wrapper. Admin-shell pages are desktop only. `measured` `look`
+- R98. A floating control (the help button, a toast, the cookie bar) never covers content, a field, an action or a
+  map's attribution, at 1440px or 390px: the page leaves room for it, or it moves aside. `look`
 
 ## Flow
 
@@ -100,8 +113,9 @@ up this table as checks get built.
 - R18. No dead ends: every state (error, expired, empty, finished, not allowed) says what it is and offers one way
   forward. `use`
 - R19. Every page is reached by a link and has a way back: on a member page below a record, a breadcrumb
-  (`@section Crumbs`) above the title, never a back link at the bottom only. A link's text matches the title of
-  the page it opens. `lint` `use` `look`
+  (`@section Crumbs`) above the title, never a back link at the bottom only; on an admin-shell subpage, a link in
+  the page header that names its parent. A link's text matches the title of the page it opens.
+  `lint` `use` `look`
 - R20. A multi-step form shows the step ("Step 2 of 5"), offers Back, and names the outcome on its last button
   ("Submit application", never "Next"). Then a page says it is done and what happens next. `look`
 - R21. Open before done: what is left to do comes before what is finished. `look`
@@ -121,9 +135,10 @@ up this table as checks get built.
 - R28. "Cancel" only closes without doing anything. Cancelling a real thing names it: "Withdraw application",
   "Bail from shift". `look`
 - R29. Going somewhere is a link; doing something is a button in a form. `read`
-- R30. A control is shown only when it works for this person now, and a shown control does something. A disabled
-  button says why in visible text. `use` `look`
-- R31. At most three buttons in a row; more go in a menu. `look`
+- R30. A control is shown only when it works for this person, on this view, now, and a shown control does
+  something. A disabled button says why in visible text. `use` `look`
+- R31. At most three buttons in a row; more go in a menu. Links that pick a view (a period, a report) are
+  navigation, not a button row or a radio group: they may wrap on a phone. `look`
 - R32. A button that creates, pays or sends does it once, however often it is clicked, and anything that takes
   over a second shows that it is working. `use`
 
@@ -135,13 +150,14 @@ up this table as checks get built.
 - R35. A field that may be left empty says "(optional)" after its label, in words. Never an asterisk or colour
   alone. `lint` `look`
 - R36. An error sits at its field, in words, and says what to do; a format error gives the format with an example.
-  Everything typed is kept after a failed submit. A form longer than one screen adds a summary at the top. `use`
+  Everything typed, and every choice offered, is kept after a failed submit. A form longer than one screen adds a
+  summary at the top. `use`
 - R37. No error before the person has had a chance to answer: validate on submit and on leaving a field, never on
   each keystroke. The error clears as soon as the value is right. `use`
 - R38. The right input for the value: `type="email"`, `tel`, `date`, `inputmode`, and `autocomplete` on personal
   data. Forgiving input is accepted (spaces in an IBAN or a phone number). `read`
-- R39. One column on a member form. A field is as wide as what goes in it. Up to about seven options are radios or
-  checkboxes; more are a select. `look`
+- R39. One column on a member form. A field is as wide as what goes in it. One choice from up to about seven
+  options is radios, from more a select; options ticked independently are checkboxes at any count. `look`
 - R40. Sensible defaults, and never ask for what the app already knows. `use`
 - R41. On a member form that costs something, what you get and what it costs sits beside the form on a laptop and
   directly above the pay button on a phone. The total is display type; the primary button is large and is the
@@ -149,92 +165,143 @@ up this table as checks get built.
 
 ## Messages
 
-- R42. Every save, send, delete and submit gives visible feedback where the change happened. `use`
+- R42. Every save, send, delete and submit gives visible feedback where the change happened. It stays when the
+  controls that caused it close, and its arrival does not move the button just pressed, except for an error at a field
+  above it (R36). `use`
 - R43. An error says what happened and what to do next, in plain words, without blame. Never exception text, an id
-  or "An error occurred". `look`
+  or "An error occurred". A check's result, pass or fail, names what it compared. `look`
 - R44. An error, or anything the person must act on, is never in something that disappears by itself. A toast is
   for a short success on a page a script updates, nothing else. `use`
 - R45. An alert's tone matches its meaning: danger for an error, warning for a risk, info for a note, success for
-  done. Errors carry `role="alert"`, the rest `role="status"`. `lint` `measured` `look` `read`
+  done. Errors carry `role="alert"`, the rest `role="status"`; a view a script refreshes says what changed in one
+  short `role="status"` line, with the table outside it. `lint` `measured` `look` `read`
 - R46. One alert per region; several problems become one alert with a list. `look`
 
 ## Empty states
 
 - R47. Anything that can be empty says what belongs there and offers the next step, or says who can fill it:
-  `.Empty("...")` on a `_Table`, `<empty-state>` elsewhere. Never a header row over nothing. `lint` `look`
+  `.Empty("...")` on a `_Table`, `<empty-state>` elsewhere. An empty `_Table` keeps its header row, with the message under it; a header row over
+  nothing is never right. `lint` `look`
 - R48. Nothing yet, no matches for the filter, and could not load are three different messages. `look` `read`
 
 ## Asking first
 
 - R49. Ask first only for what cannot be undone or reaches other people (delete, reject, send to many), once, with
   a `data-confirm` that names the thing and what will happen: "Delete the survey 'Intake 2027' and its 42
-  responses?" `lint` `use` `read`
+  responses?" The second step of a `<record-dialog>`, with its red button, is that question. `lint` `use` `read`
 - R50. A reversible action does not ask "Are you sure?": it happens, says so, and shows how to reverse it. `use`
-- R51. A dialog is for a short, focused task: a title that names the task as a statement ("Edit shift"), a Cancel
-  path, closes on Escape, never opens a second dialog. More than about eight fields gets a page. `use`
+- R51. A dialog is for a short, focused task: a title that names the task as a statement ("Edit shift") or the
+  record, a Cancel path, closes on Escape, never opens a second dialog. One opened to enter something puts the cursor
+  in its first empty field. More than about eight fields gets a page. `use`
 - R52. Menus, dropdowns and dialogs open fully on screen and above everything else, close on Escape and on a click
   outside, and hand focus back to what opened them. `use`
 
 ## Tables and lists
 
-- R53. A list of rows is a `_Table`, with its empty message. `lint` `read`
+- R53. A list of rows is a `_Table`, with its empty message. A table nested in a table or using `rowspan` is not
+  a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
+  a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
-  Units go in the header, not in every cell. `look`
-- R55. The first column names the thing and is the link that opens it. `look`
+  Units go in the header, not in every cell. Money names no unit at all: every amount here is in euros, so no "€"
+  or "EUR" in a cell, a header, a tile, a label or beside a field. The one price a buyer is asked to pay is the
+  exception (R72); only another currency is named. Nothing else follows a figure: a word behind it ("over", "left")
+  pushes the digits out of line. `lint` `look`
+- R55. The first column names the thing and is the link that opens it. A person's name there links to the person;
+  the rest of the row, and a link in another column, open the record. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
   links. `look`
+- R101. A row is for reading. Changing its record happens in a dialog opened from the row or on the record's own
+  page, never in text fields standing in the row or in a form that opens under it. A row may carry one compact
+  control (a checkbox, a select, a button group, R56). A grid whose whole job is entering values (a budget sheet,
+  a permission matrix) is a form with one Save. `read`
 - R57. The default sort is the one the reader most likely wants: newest first for a log, by name for a directory.
-  Sortable headers show their direction. `look`
-- R58. On a member page a table reads as cards on a phone (`.Phone(...)` on its columns). `look`
+  Sortable headers show their direction. A column sorts only when someone would want its other order: not a lone
+  name column, whose other order is Z to A, nor a column of inputs, which the sorter cannot read (`.NoSort()`).
+  `measured` `look`
+- R58. On a member page a table reads as cards on a phone (`.Phone(...)` on its columns), or as short rows when people
+  scan it (`.Css("table-cards-compact")`). `look`
+- R93. A series over time shows every period, an empty one as a zero or a dash, or says which periods are left out
+  and why. `look`
+- R94. A filter group works one way: every filter applies as it changes, or all wait for one button. One that
+  applies as it changes waits for a complete value and keeps focus where the person is typing, and the page's
+  links carry the filter that shows. `use`
+- R95. A search or filter that matches text inside a closed panel (a `<details>`, a collapsed row) opens the panel
+  or marks where it matched: the person sees why a row is shown. `use`
 
 ## Status
 
 - R59. A state is a `<status-badge>` with a word. Status is never shown by colour alone. `lint` `look` `read`
 - R60. A tone means the same thing everywhere: sage for done and good, amber for needs attention, rust for failed
-  or rejected, plain for not started. Categories, types and counts are not coloured. `look`
+  or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured, except
+  a count that asks for action: it may be amber (pending, gaps, unmatched, overdue), as
+  `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`, or red when it reports a failure or something
+  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`.
+  What is available may be red below zero: the minus sign says it too. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 
 ## Navigation
 
-- R62. The current place is marked in the navigation, by more than colour (`aria-current`). `measured` `read`
+- R62. The current place is marked in the navigation, by more than colour: `aria-current="page"` on the page's
+  own item, `aria-current="true"` on the choice showing in a set of links. `measured` `read`
 - R63. Tabs are sibling views of one thing: two to seven, short noun labels, never nested, never wrapping to a
-  second row. `look`
+  second row. Siblings keep the heading and filters in the same place under the same labels; what one view adds
+  is said in a line under its heading. A view whose tab is showing gets no second button to it; a link that
+  picks one report or record there stays. `look`
 - R64. A page reached from an email link by someone who may not be signed in says who it is from and what it is
   for, in every state, expired and already-done included. `look`
+- R92. A page gated by an admin policy sits in the admin shell and is reached from its nav: its controller has an
+  admin nav item ([`admin-shell.md`](../sections/admin-shell.md)). `read`
 
 ## Words
 
 - R65. Sentence case everywhere: headings, buttons, labels, tabs, badges. Only proper names are capitalised.
   `look`
-- R66. One name per thing, and it is the glossary's ([`CONTEXT.md`](../../CONTEXT.md)): "humans", not "members",
-  "volunteers" or "users"; "birthday", not "date of birth"; never "Nowhere". `read`
+- R66. One name per thing, the same on every page, and the glossary's ([`CONTEXT.md`](../../CONTEXT.md)) where it
+  has one: "humans" for people in general, not "members", "volunteers" or "users"; "member" only for a
+  relationship ("Board member", "camp member"), and "Volunteer" only for the Volunteers team or tier; "birthday",
+  not "date of birth"; never "Nowhere". `read`
 - R67. Short, active, second person: "You have 2 shifts". Say a thing once, in words a first-time visitor knows.
   `read`
 - R68. No internals on screen: no enum names, ids, resource keys, raw timestamps or encoded characters. Every
   value has a label or reads as a sentence. `look` `read`
+- R102. An outside system's id (Holded, Stripe, Pleo) is never the only label of anything that has a name: show the
+  name, or pick it from a list that stores the id. The id may stand beside the name, small and in `<code>`, when an
+  operator needs it. When no name can be found, the page says so beside the id. A document or account number people
+  search by is not an id. `look` `read`
+- R103. A reference to something Humans has its own page for links to that page: an account number to
+  `/Holded/Accounts/{number}`, an entry number to `/Holded/Entries/{number}`, a Pleo entry, a creditor, an order, a
+  camp. In a `_Table` that is `.Link(...)`. It stays plain text when the page does not exist, or for a
+  reader who may not open it (R30).
+  `look` `read`
 - R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `lint` `read`
 - R70. On a member page every word comes from the section's resx, in every culture. Pages only admin or operator
   roles can reach are exempt. `test` `read`
 - R71. A person is shown with `<vc:human>`, link kept; never as a name string. `lint`
 - R72. Dates, times and money come from `DateFormattingExtensions` and `ToEuro()`, in the reader's culture and
-  time zone ("14 Nov 2026"); no ISO date in front of a reader. A value a script reads is invariant.
+  time zone ("14 Nov 2026"); no ISO date in front of a reader. A value a script reads is invariant. `ToEuro()`
+  writes the bare figure (R54); `symbol: true` is for the price a ticket buyer is asked to pay and for emails.
   `lint` `read`
 - R73. What the screen says is true: numbers, dates, counts and badges are the service's values, not worked out
   again in the view, and the copy promises only what the app does. `use` `read`
+- R97. One name, one notation. A thing written two ways on one page (`Section:Key` in a table, `Section__Key` in
+  the instructions) reads as two things: write it one way, or say in words that the two are the same. `read`
 
 ## Colour and type
 
 - R74. Colour is rare, so it means something: gold marks the one main action; sage, amber and rust mark state.
   Nothing is coloured for decoration, and nothing is Bootstrap blue. `look`
-- R75. The display serif is for titles and big numbers; the sans is for everything read or clicked. `look`
+- R75. The display serif is for titles, big numbers and field labels (the shared `.form-label`); the sans is for
+  everything else read or clicked. `look`
 - R76. No hand-picked styling in a view. Colours, radii and shadows come from `--h-*` tokens and spacing from
   Bootstrap's scale: no `style=` (a component's own custom property excepted), `fs-*`, `fa-2x` and up, `display-*`
   off a heading, hard colours (`text-white`, `bg-dark`, `*-subtle`) or hex values, and no CSS class added to dress
-  one view. `lint` `read`
+  one view. A message page's big icon or code is `<page-hero>`'s `icon` or `code`. `lint` `read`
 - R77. Text contrast is at least 4.5:1, large text and control boundaries at least 3:1, in normal and high
   contrast. `measured`
 - R78. Motion is short and stops under `prefers-reduced-motion`. No decorative animation. `read`
+- R99. Where a number is the content (a stat, a count, a total, a table cell) its figures are lining: the display
+  serif's old-style figures read 11 as "II" and 0 as "o". `look`
 
 ## Keyboard, touch and zoom
 
@@ -242,18 +309,22 @@ up this table as checks get built.
   hidden under a sticky bar. `use`
 - R80. On a member page, buttons and other standalone controls are at least 40px tall (the house `.btn` on a
   phone). Links inside a sentence are exempt; a row whose only purpose is one link or one checkbox is all target.
+  A map's own zoom, compass and attribution controls, drawn by the map library, are exempt.
   `measured` `look`
 - R81. No information or control that shows only on hover. A tooltip repeats, never replaces. `use`
-- R82. An image has `alt`, a decorative icon is `aria-hidden`, and a button that is only an icon has an accessible
-  name. `lint` `measured`
+- R82. An image has `alt`, a decorative icon is `aria-hidden` (`IconTagHelper` adds it in a view; a script or C# string
+  writes it), an icon that alone carries a meaning has `role="img"` and an `aria-label`, and a button that is only an
+  icon has an accessible name. `lint` `measured`
 - R83. Text zooms to 200% without loss: no fixed height on a container of text. `use`
+- R96. Link text repeated on a page for different targets ("How to make it", "Edit") names its target in the
+  link's accessible name, as a visually hidden suffix, so a list of the page's links tells them apart. `read`
 
 ## Building blocks
 
 - R84. Built from what exists (the table in [`DESIGN.md`](DESIGN.md)): `<page-header>`, `_Table`, `<status-badge>`,
   `_StatTile`, `<empty-state>`. A widget the table lacks becomes a partial or a shared component, never the same
   block pasted into a second view. `read`
-- R85. Icons are Font Awesome 6 (`fa-solid`); `bi bi-*` renders as nothing. `lint`
+- R85. Icons are Font Awesome 7 (`fa-solid`); `bi bi-*` renders as nothing. `lint`
 - R86. No inline event handlers (`onclick=` and the like): the content security policy blocks them and the control
   does nothing. `lint`
 - R87. A boolean attribute (`disabled`, `checked`, `selected`, `readonly`, `required`) gets a `bool` or `null`,
@@ -263,11 +334,14 @@ up this table as checks get built.
 
 - R88. Before markup, the plan says: who the page is for and the one or two things they come to do; the closest
   reference screen; the title; the one action; what the page shows when empty; the message after each action;
-  where the person lands. `read`
-- R89. The author looks at the rendered page at 1440px and 390px (admin-shell pages at 1440px only) before calling
-  the work done: first asking what the page is for and what looks unfinished, then against these rules.
+  where the person lands. For a new page or a reshaped part it also shows two or three different ways to lay it
+  out, and the best-looking one is built, not the one with the least code. `read`
+- R89. Someone who did not build the screen looks at it rendered, at 1440px and 390px (admin-shell pages at 1440px
+  only), before the work is called done. First the look: a score on the look rubric
+  (`tools/look-audit/rubric.md`) and an answer to "is this ugly, and how could it look better?". A screen scored 2
+  or less, or made worse by the change, is redrawn from its plan, not patched. Then these rules.
 - R90. A finding no rule covers, or a rule that misfired, ends as a proposed edit to this file.
-- R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run with seeded demo data,
+- R91. A screenshot that leaves the machine (a PR, an issue, a chat) comes from a local run on demo data,
   never from QA, a preview or production: those show real people.
 
 ## References
@@ -282,10 +356,9 @@ Start a screen from one that does the same job, not from a blank page.
 
 ## Screens that predate the rules
 
-- Older screens break R53, R59 and R76 in many places: about 400 inline styles, 400 raw badges and 80 hand-written
-  tables when this file was written. That is debt, never precedent.
-- A PR that changes an older screen's layout brings the whole screen to the rules. A PR that only fixes behaviour
-  leaves the look alone and adds no new break.
+- Older screens break R53, R59 and R76 in many places, and some break R101. That is debt, never precedent.
+- A PR brings the part it reshapes to the rules, adds no new break, and leaves the screen looking no worse than it
+  found it. Bringing the rest of an older screen to the rules is its own PR.
 
 ## Sources
 
@@ -307,22 +380,25 @@ rules were first drawn up for a sister project; the books are from memory. Nothi
 | IBM Carbon | One primary per page, primary left on page forms and right in dialogs, danger dialogs name the action, confirm deletes by impact, row overflow menu, mark the minority of required and optional, validate on blur, empty state types, when to show progress | R24, R26, R32, R35, R37, R48, R49, R56 |
 | Shopify Polaris | Page header with a title and at most one primary action, no primary buttons in table rows, right-aligned numbers and money, badges are static and keep one tone per status, toasts for short success only, an empty state says why and what to do | R11, R24, R44, R47, R54, R60, R61 |
 | Salesforce Lightning | Field errors inline plus a summary, an empty state's button answers "what next" | R36, R47 |
-| Shneiderman, Tognazzini, Norman, Gestalt, Wroblewski, Tufte, Refactoring UI, Krug | The ten ideas, and through them every rule no other row names | R1, R3, R4, R6 to R8, R12, R13, R17, R18, R20 to R23, R28, R29, R31, R34, R38, R40, R42, R46, R52, R53, R55, R57, R62 to R64, R67, R68, R78 |
+| Shneiderman, Tognazzini, Norman, Gestalt, Wroblewski, Tufte, Refactoring UI, Krug | The ten ideas, and through them every rule no other row names | R1, R3, R4, R6 to R8, R12, R13, R17, R18, R20 to R23, R28, R29, R31, R34, R38, R40, R42, R46, R52, R53, R55, R57, R62 to R64, R67, R68, R78, R93, R94 |
 
 Rules that are this app's own, with where each is written down:
 
 | Rules | From |
 |---|---|
-| R2, R5, R9, R15, R16, R41, R58, R74, R75, R84, R89 | [`DESIGN.md`](DESIGN.md) |
-| R66 | [`CONTEXT.md`](../../CONTEXT.md), [`humans-terminology`](../../memory/product/humans-terminology.md) |
+| R2, R5, R9, R15, R16, R41, R58, R74, R75, R84, R89, R101 | [`DESIGN.md`](DESIGN.md) |
+| R66 | [`CONTEXT.md`, *Words people see*](../../CONTEXT.md#words-people-see) |
 | R70 | [`localization-admin-exempt`](../../memory/code/localization-admin-exempt.md) |
 | R71 | [`burnername-is-the-display-name`](../../memory/architecture/burnername-is-the-display-name.md) |
-| R72 | [`datetime-format-single-home`](../../memory/architecture/datetime-format-single-home.md), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
-| R73 | [`no-recomputing-a-pure-function-in-a-view`](../../memory/code/no-recomputing-a-pure-function-in-a-view.md), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
-| R76 | [`no-one-off-styling-in-views`](../../memory/code/no-one-off-styling-in-views.md) |
-| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055), `.claude/razor-lint.sh` |
+| R72 | [`conventions.md`, *Date/Time Formatting*](../architecture/conventions.md#datetime-formatting), [`machine-text-is-invariant`](../../memory/code/machine-text-is-invariant.md) |
+| R73 | [`design-rules.md`, *DTO and view model boundary*](../architecture/design-rules.md#dto-and-view-model-boundary), [`no-hallucinated-content`](../../memory/code/no-hallucinated-content.md) |
+| R76 | [`DESIGN.md`, *Layout*](DESIGN.md#layout) |
+| R85, R86, R87 | The analyzers in [`code-analysis.md`](../architecture/code-analysis.md) (R85 is HUM0055) |
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
+| R92 | [`admin-shell.md`](../sections/admin-shell.md), which picks the layout |
+| R102, R103 | Peter, December 2026: "It should say what it is", "you're able to click on an account number" |
+| R95 to R100 | Screen reviews: R95 to R97 from nobodies-collective/Humans#1379, R98 to R100 from nobodies-collective/Humans#1384 (R90) |
 
 ## Where the sources disagree, and where this app differs
 

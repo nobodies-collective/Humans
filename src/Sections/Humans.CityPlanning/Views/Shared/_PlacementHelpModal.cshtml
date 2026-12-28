@@ -6,7 +6,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">@Localizer["CityPlanning_PlacementPhase"]</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@SharedLocalizer["Common_Close"]"></button>
             </div>
             <div class="modal-body">
                 <h6>@Localizer["CityPlanning_Help_WhenIsIt"]</h6>
@@ -86,7 +86,7 @@
                             <img src="~/_content/Humans.CityPlanning/img/city-planning/barrio-overlap.png" class="card-img-top city-map-help-image" alt="@Localizer["CityPlanning_Help_OverlapsImageAlt"]" />
                             <div class="card-body p-2">
                                 <h6 class="card-title mb-1">@Localizer["CityPlanning_Help_OverlapsTitle"]</h6>
-                                <p class="card-text text-muted small mb-0">@Html.Raw(Localizer["CityPlanning_Help_OverlapsBody", $"<a href=\"https://discord.com/channels/1462886445583962245/1467793922074873896\" target=\"_blank\" class=\"text-decoration-none\">{Localizer["CityPlanning_Help_OverlapsDiscordChannel"]}</a>"])</p>
+                                <p class="card-text text-muted small mb-0">@Html.Raw(Localizer["CityPlanning_Help_OverlapsBody", $"<a href=\"https://discord.com/channels/1462886445583962245/1467793922074873896\" target=\"_blank\" rel=\"noopener\" class=\"text-decoration-none\">{Localizer["CityPlanning_Help_OverlapsDiscordChannel"]}</a>"])</p>
                             </div>
                         </div>
                     </div>

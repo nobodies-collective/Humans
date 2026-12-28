@@ -1,6 +1,7 @@
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Tasks.Domain;
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using NodaTime;
 
@@ -14,6 +15,12 @@ namespace Humans.Tasks.Services;
 /// </summary>
 internal interface ITaskService : IApplicationService
 {
+    /// <summary>The slug, custom slug or team id.</summary>
+    Task<TeamInfo?> FindTeamAsync(string slugOrId, CancellationToken ct = default);
+
+    /// <summary>Events not withdrawn, plus the task's current event. Callers sort.</summary>
+    Task<IReadOnlyList<EventSettingsInfo>> GetPickableEventsAsync(Guid? currentEventId, CancellationToken ct = default);
+
     /// <summary>Every task the caller may see. Callers sort.</summary>
     Task<IReadOnlyList<TaskInfo>> GetTasksAsync(CancellationToken ct = default);
 
@@ -172,6 +179,9 @@ internal sealed record TaskInfo(
         IsFinished ? [] : WaitingOn.Where(l => l.Status is not (TaskItemStatus.Done or TaskItemStatus.Cancelled));
 
     public bool IsWaiting => HeldUpBy.Any();
+
+    /// <summary>Unfinished, with a free slot: what the open-tasks board lists.</summary>
+    public bool IsOpen => !IsFinished && OpenSlots > 0;
 
     public bool IsFinished => Status is TaskItemStatus.Done or TaskItemStatus.Cancelled;
 

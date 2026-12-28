@@ -94,12 +94,11 @@ internal interface IUserRepository : IRepository
 
 
     /// <summary>
-    /// The content type (the GDPR gate checked before serving the file) and versioned storage key
-    /// (null at the legacy key). Null when there is no picture, so an anonymized profile is never
-    /// served a stale file.
+    /// The content type (the GDPR gate checked before serving the file) and versioned storage key.
+    /// Null when there is no picture, so an anonymized profile is never served a stale file.
     /// </summary>
     Task<(string ContentType, string? StorageKey)?> GetProfilePictureLocationAsync(
-        Guid profileId, CancellationToken ct = default);
+        Guid userId, CancellationToken ct = default);
 
     /// <summary>Ordered by proficiency descending, then language code.</summary>
     Task<IReadOnlyList<ProfileLanguage>> GetLanguagesAsync(
@@ -211,10 +210,20 @@ internal interface IUserRepository : IRepository
     /// <summary>False when the fingerprint wasn't listed.</summary>
     Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default);
 
+    Task<LegalNameRequest?> GetLegalNameRequestAsync(Guid userId, CancellationToken ct = default);
+
+    Task<LegalNameRequest?> GetLegalNameRequestByIdAsync(Guid requestId, CancellationToken ct = default);
+
+    Task<IReadOnlyList<LegalNameRequest>> GetLegalNameRequestsAsync(CancellationToken ct = default);
+
+    /// <summary>Stores the request in place of the person's earlier one.</summary>
+    Task ReplaceLegalNameRequestAsync(LegalNameRequest request, CancellationToken ct = default);
+
+    /// <summary>Deletes the request, giving the person its name when <paramref name="applyName"/>. False when it is gone.</summary>
+    Task<bool> CloseLegalNameRequestAsync(Guid requestId, bool applyName, CancellationToken ct = default);
+
     Task<bool> MarkUserEmailVerifiedAsync(
         Guid emailId, Instant now, CancellationToken ct = default);
-
-    Task<bool> RemoveUserEmailByIdAsync(Guid emailId, CancellationToken ct = default);
 
     /// <summary>Rows matching any of <paramref name="emails"/>, case-insensitive, read-only.</summary>
     Task<IReadOnlyList<UserEmail>> GetUserEmailsByEmailsAsync(

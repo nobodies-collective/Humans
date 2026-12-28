@@ -234,7 +234,7 @@ internal sealed class AccountProvisioningService(
             if (await userService.EnsureStubProfileAsync(
                 existingUser.Id, burnerName, firstName, lastName, ct))
                 await auditLogService.LogAsync(UsersAuditActions.StubProfileBackfilled, AuditSubjectTypes.User, existingUser.Id,
-                    "Completed missing profile after interrupted magic-link signup.", existingUser.Id);
+                    "Completed missing profile after interrupted magic-link signup.", nameof(AccountProvisioningService));
             await userService.RecordSignInAsync(existingUser.Id, ct);
             return new SignInLinkSignupResult(
                 SignInLinkSignupOutcome.ExistingUser,
@@ -254,7 +254,7 @@ internal sealed class AccountProvisioningService(
             BurnerName = burnerName,
             PreferredLanguage = language.IsSupportedCultureCode() ? language : CultureCatalog.DefaultCultureCode,
             CreatedAt = now,
-            LastSignInAt = now
+            LastSignInAt = now,
         };
 
         var createResult = await userManager.CreateAsync(user);
@@ -315,7 +315,7 @@ internal sealed class AccountProvisioningService(
             Id = userId,
             BurnerName = burnerName,
             CreatedAt = createdAt,
-            LastSignInAt = lastSignInAt
+            LastSignInAt = lastSignInAt,
         });
         return [.. result.Errors.Select(e => e.Description)];
     }

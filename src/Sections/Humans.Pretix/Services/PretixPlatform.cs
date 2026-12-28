@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Humans.Base.Http;
 using Humans.Stripe.Contracts;
 using Humans.Tickets.Contracts;
 using Microsoft.Extensions.Logging;
@@ -33,7 +34,7 @@ internal sealed partial class PretixPlatform(
     HttpClient http,
     IOptions<PretixSettings> options,
     ILogger<PretixPlatform> logger,
-    IStripeService stripe) : ITicketingPlatform
+    IStripeService stripe) : ApiClientBase(http, options.Value.BaseUrl), ITicketingPlatform
 {
     public const string PlatformKey = "pretix";
     /// <summary>The <c>Stripe:MirrorAccounts</c> entry for the account pretix's Stripe settings charge into.</summary>
@@ -65,6 +66,8 @@ internal sealed partial class PretixPlatform(
     public string Key => PlatformKey;
 
     public bool IsConfigured => Settings.IsConfigured;
+
+    protected override string ApiName => PlatformKey;
 
     public async Task<PlatformOrderSession> CreateOrderAsync(PlatformOrderRequest request, CancellationToken ct = default)
     {
@@ -412,8 +415,7 @@ internal sealed partial class PretixPlatform(
                     : new(false, $"The event has {count} active items with internal name {name}; it needs exactly one."));
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException
-            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
         {
             findings.Add(new(false, $"pretix could not be read: {ex.Message}"));
         }
@@ -460,8 +462,8 @@ internal sealed partial class PretixPlatform(
                 line.AmountMinor, line.FeeMinor, humansOrderId, line.Description));
         }
 
-        return new PaymentLedger(entries, account.Payouts.Select(p => new PaymentPayout(
-            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount)).ToList());
+        return new PaymentLedger(entries, [.. account.Payouts.Select(p => new PaymentPayout(
+            p.Id, p.CreatedAt, p.ArrivalAt, p.AmountMinor, p.Status, p.ContentsNetMinor, p.ContentsCount))]);
     }
 
     private async Task<Guid?> HumansOrderOfAsync(
@@ -511,7 +513,7 @@ internal sealed partial class PretixPlatform(
         var orders = await ReadAllPagesAsync<PretixOrder>(
             $"{EventPath(platformEventRef)}orders/?created_since={Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(from))}"
             + $"&created_before={Uri.EscapeDataString(InstantPattern.ExtendedIso.Format(to))}&ordering=datetime", ct);
-        return orders.Select(order => Summarize(platformEventRef, order, ticketItems)).ToList();
+        return [.. orders.Select(order => Summarize(platformEventRef, order, ticketItems))];
     }
 
     private const int PageSafetyCap = 500;
@@ -849,7 +851,7 @@ internal sealed partial class PretixPlatform(
         if (body is not null)
             message.Content = JsonContent.Create(body);
 
-        using var response = await http.SendAsync(message, ct);
+        using var response = await SendRawAsync(message, ct, $"{method} {path}");
         return new RawResponse(response.StatusCode, await response.Content.ReadAsStringAsync(ct));
     }
 

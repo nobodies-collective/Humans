@@ -54,7 +54,10 @@
   <data name="Backdoor_Status_DisabledHint" xml:space="preserve"><value>Son titulaire ne peut plus détenir de clé, donc toute requête avec elle est refusée.</value></data>
   <data name="Backdoor_Status_Active" xml:space="preserve"><value>Active</value></data>
   <data name="Backdoor_Rotate" xml:space="preserve"><value>Renouveler</value></data>
+  <data name="Backdoor_RotateConfirm" xml:space="preserve"><value>Renouveler la clé « {0} » ? La clé actuelle cesse aussitôt de fonctionner et tu en reçois une nouvelle à copier.</value></data>
   <data name="Backdoor_Revoke" xml:space="preserve"><value>Révoquer</value></data>
+  <data name="Backdoor_RevokeConfirm" xml:space="preserve"><value>Révoquer la clé « {0} » ? Tout ce qui l'utilise cesse aussitôt de fonctionner. C'est irréversible.</value></data>
+  <data name="Backdoor_Connections_RevokeConfirm" xml:space="preserve"><value>Révoquer la connexion avec « {0} » ? L'accès est coupé aussitôt, jusqu'à ce que tu la reconnectes.</value></data>
   <data name="Backdoor_Empty" xml:space="preserve"><value>Aucune clé pour l'instant.</value></data>
   <data name="Backdoor_About" xml:space="preserve"><value>Une clé agit en ton nom : chaque requête faite avec elle t'est attribuée, et elle n'atteint que ce que tu peux atteindre toi-même. Envoie-la dans l'en-tête X-Api-Key.</value></data>
   <data name="Backdoor_ShortLived" xml:space="preserve"><value>Les clés de toute personne autre qu'Admin et le Bureau expirent après {0} jours. Renouvelle une clé pour la prolonger.</value></data>

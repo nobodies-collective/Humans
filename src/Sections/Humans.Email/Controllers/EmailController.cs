@@ -33,7 +33,7 @@ internal sealed class EmailController(
         var viewModel = new EmailOutboxViewModel(
             stats,
             emailSettings.Value.OutboxBatchSize,
-            dailyCounts.ByDay.OrderByDescending(r => r.Date).ToList(),
+            [.. dailyCounts.ByDay.OrderByDescending(r => r.Date)],
             dailyCounts.TopTemplates);
 
         return View(viewModel);
@@ -99,6 +99,23 @@ internal sealed class EmailController(
 
         SetSuccess($"Message to {recipient} discarded.");
         return RedirectToAction(nameof(EmailOutbox));
+    }
+
+    [HttpGet("NewsletterSignup")]
+    public IActionResult NewsletterSignup() => View(NewsletterSignupViewModel.Default());
+
+    [HttpPost("NewsletterSignup")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> NewsletterSignup(
+        NewsletterSignupViewModel model, [FromServices] INewsletterSignupService signups, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        await signups.RequestAsync(
+            new NewsletterSignupRequest(model.Email, model.Name, model.Language, model.Categories),
+            RequestOrigin.Of(HttpContext), ct);
+        SetSuccess("Signup received.");
+        return RedirectToAction(nameof(NewsletterSignup));
     }
 
     [HttpGet("EmailPreview")]

@@ -82,7 +82,7 @@ done
 # base lists. Ignore comments and references outside a class declaration.
 HANDLERS=""
 if [ ${#HANDLER_DIRS[@]} -gt 0 ]; then
-  HANDLERS=$(find "${HANDLER_DIRS[@]}" -type f -name '*.cs' -exec awk '
+  if ! HANDLERS=$(find "${HANDLER_DIRS[@]}" -type f -name '*.cs' -exec awk '
     function emit(    decl, name) {
       gsub(/\/\*([^*]|\*+[^*/])*\*+\//, " ", buf)
       while (match(buf, /(^|[^[:alnum:]_])class[[:space:]]+[[:alnum:]_]+[^{;]*/)) {
@@ -98,7 +98,10 @@ if [ ${#HANDLER_DIRS[@]} -gt 0 ]; then
     FNR == 1 { emit(); buf = ""; prev = FILENAME }
     { sub(/\/\/.*/, ""); buf = buf " " $0 }
     END { emit() }
-  ' {} + | sort -u)
+  ' {} + | sort -u); then
+    echo "FAIL [authorization-inventory]: could not enumerate authorization handlers"
+    exit 1
+  fi
 fi
 
 MISSING_HND=""

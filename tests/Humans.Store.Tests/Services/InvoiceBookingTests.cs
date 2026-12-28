@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Store.Tests.Services;
 
@@ -40,7 +41,7 @@ public class InvoiceBookingTests
 
     public InvoiceBookingTests()
     {
-        _order = new Order { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), Year = 2026, State = OrderState.InvoiceIssued, CounterpartyEmail = "lead@camp.example" };
+        _order = new Order { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, State = OrderState.InvoiceIssued, CounterpartyEmail = "lead@camp.example" };
         _order.IssuedInvoiceId = Guid.NewGuid();
         _invoice = new Invoice
         {
@@ -56,7 +57,7 @@ public class InvoiceBookingTests
         _holded.IsConfigured.Returns(true);
         _holded.SyncBankMovementsAsync(default!, default, default).ReturnsForAnyArgs(true);
         _holded.GetBankMovementsAsync(Gateway, Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
-            .Returns(_ => new HoldedBankMovementMirror(null, _feed.ToList()));
+            .Returns(_ => new HoldedBankMovementMirror(null, [.. _feed]));
         _holded.SyncAccountLedgerAsync(CampAccount, Arg.Any<CancellationToken>()).Returns(true);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [CampAccount] = 0m });
@@ -71,7 +72,7 @@ public class InvoiceBookingTests
                 ContactId = "contact-1",
                 ContactAccountNum = CampAccount,
                 PaymentsPending = 100m - _invoicePayments.Sum(p => p.Amount),
-                Payments = _invoicePayments.ToList(),
+                Payments = [.. _invoicePayments],
                 Lines = [],
                 RawJson = "{}",
             });
@@ -176,8 +177,11 @@ public class InvoiceBookingTests
         await _write.DidNotReceiveWithAnyArgs().SendSalesDocumentAsync(default, default!, default);
     }
 
-    [HumansFact]
-    public async Task Book_Refund_GoesBackToContact()
+    [HumansTheory]
+    [Xunit.InlineData("re_1")]
+    [Xunit.InlineData("pyr_1")]
+    [Xunit.InlineData("du_1")]
+    public async Task Book_Refund_GoesBackToContact(string refundId)
     {
         // EUR 110 charged on a EUR 100 invoice, EUR 10 refunded in Stripe.
         Charge("pi_1", 110m, FirstCharge);
@@ -189,13 +193,15 @@ public class InvoiceBookingTests
             AmountEur = -10m,
             MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
-            ExternalRef = "re_1",
+            ExternalRef = refundId,
             ReceivedAt = refundedAt,
         });
         // Recorded by hand at entry time: the feed line is found by Stripe's own creation second.
         _order.Payments.Last().ReceivedAt = Instant.FromUtc(2026, 6, 12, 0, 0);
         _stripe.ListStoreRefundsAsync("pi_1", Arg.Any<CancellationToken>())
-            .Returns([new StoreRefundData("re_1", "pi_1", 10m, "succeeded", refundedAt)]);
+            .Returns([new StoreRefundData(refundId, "pi_1", 10m, "succeeded", refundedAt)]);
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StoreTransactionData("txn_1", refundedAt, "dispute", -10m, "EUR", null, "du_1", null, "pi_1")]);
         _feed.Add(new HoldedBankMovementDto { Id = "line-re_1", Date = new LocalDate(2026, 6, 10), BookedAt = refundedAt, Amount = -10m, Status = "pending" });
 
         var state = await BookAsync();
@@ -204,6 +210,35 @@ public class InvoiceBookingTests
         await _write.Received(1).CreateTreasuryPaymentAsync(HoldedTreasuryPaymentKind.Payment, "contact-1", Gateway, 10m,
             new LocalDate(2026, 6, 10), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         _feed.Should().OnlyContain(m => m.Status == "reconciled");
+    }
+
+    [HumansFact]
+    public async Task Book_ChargebackGivenBack_IsNotPosted()
+    {
+        Charge("pi_1", 110m, FirstCharge);
+        var takenAt = Instant.FromUtc(2026, 6, 10, 9, 0, 0);
+        _order.Payments.Add(new Payment
+        {
+            Id = Guid.NewGuid(),
+            OrderId = _order.Id,
+            AmountEur = -10m,
+            MethodName = PaymentMethod.Refund,
+            Status = PaymentStatus.Paid,
+            ExternalRef = "du_1",
+            ReceivedAt = takenAt,
+        });
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new StoreTransactionData("txn_1", takenAt, "dispute", -10m, "EUR", null, "du_1", null, "pi_1"),
+            new StoreTransactionData("txn_2", takenAt + Duration.FromDays(5), "dispute_reversal", 10m, "EUR", null, "du_1", null, "pi_1"),
+        ]);
+        _feed.Add(new HoldedBankMovementDto { Id = "line-du_1", Date = new LocalDate(2026, 6, 10), BookedAt = takenAt, Amount = -10m, Status = "pending" });
+
+        var state = await BookAsync();
+
+        state.Should().NotBe(InvoiceBookingState.Booked);
+        _invoice.BookingNote.Should().Contain("Stripe shows 0.00");
+        await _write.DidNotReceiveWithAnyArgs().CreateTreasuryPaymentAsync(default, default!, default!, default, default, default);
     }
 
     [HumansFact]
@@ -230,12 +265,118 @@ public class InvoiceBookingTests
         var state = await BookAsync();
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
-        _invoice.BookingNote.Should().Contain("collection EUR 10.00");
+        _invoice.BookingNote.Should().Contain("collection 10.00");
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
         _write.ClearReceivedCalls();
 
         (await BookAsync()).Should().Be(InvoiceBookingState.NeedsReview);
         _write.ReceivedCalls().Should().BeEmpty();
     }
+
+    [HumansFact]
+    public async Task CheckAgain_HoldedAgrees_SendsInvoice()
+    {
+        await HandOrderOverAsync();
+        CampAccountReads(0m);
+
+        var state = await BookAsync();
+
+        state.Should().Be(InvoiceBookingState.Booked);
+        _invoice.BookingNote.Should().BeNull();
+        _write.ReceivedCalls().Select(c => c.GetMethodInfo().Name)
+            .Should().Equal(nameof(IHoldedWrite.SendSalesDocumentAsync));
+        await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Is<string>(d => d.Contains("nothing posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
+    }
+
+    public enum Disagreement { AccountOff, InvoicePending, FeedLineOpen, FeedLineGone, NoGateway, HoldedDown }
+
+    [HumansTheory]
+    [InlineData(Disagreement.AccountOff)]
+    [InlineData(Disagreement.InvoicePending)]
+    [InlineData(Disagreement.FeedLineOpen)]
+    [InlineData(Disagreement.FeedLineGone)]
+    [InlineData(Disagreement.NoGateway)]
+    [InlineData(Disagreement.HoldedDown)]
+    public async Task CheckAgain_HoldedDisagrees_PostsNothing(Disagreement disagreement)
+    {
+        await HandOrderOverAsync();
+        CampAccountReads(disagreement == Disagreement.AccountOff ? 12.5m : 0m);
+        if (disagreement == Disagreement.InvoicePending) _invoicePayments.Clear();
+        if (disagreement == Disagreement.FeedLineOpen) _feed[0] = _feed[0] with { Status = "pending" };
+        if (disagreement == Disagreement.FeedLineGone) _feed.Clear();
+        if (disagreement == Disagreement.NoGateway)
+            _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings());
+        if (disagreement == Disagreement.HoldedDown)
+            _holded.SyncAccountLedgerAsync(CampAccount, Arg.Any<CancellationToken>())
+                .Returns<bool>(_ => throw new HoldedTransientException("Holded is down"));
+
+        // Twice: a state that lets the second press post would be as bad as posting on the first.
+        await BookAsync();
+        var state = await BookAsync();
+
+        state.Should().Be(InvoiceBookingState.NeedsReview);
+        _write.ReceivedCalls().Should().BeEmpty();
+        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment 100.00", "check again");
+    }
+
+    [HumansFact]
+    public async Task CheckAgain_SaveFails_StaysUnderReview()
+    {
+        await HandOrderOverAsync();
+        CampAccountReads(0m);
+        var failed = false;
+        _repo.SaveInvoiceBookingAsync(_invoice, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (failed) return Task.CompletedTask;
+            failed = true;
+            throw new InvalidOperationException("database away");
+        });
+
+        await BookAsync();
+
+        _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview, "Stopped would let Retry post again");
+        _invoice.BookingNote.Should().Contain("Already posted: invoice payment 100.00");
+    }
+
+    [HumansFact]
+    public async Task Book_LongHoldedError_KeepsPostedList()
+    {
+        Charge("pi_1", 110m, FirstCharge);
+        _write.WhenForAnyArgs(w => w.ReconcileBankMovementAsync(default!, default!, default!))
+            .Do(_ => throw new HoldedPermanentException(new string('x', 5000)));
+
+        await BookAsync();
+
+        // The column holds 2000: an overlong note fails the save, and the order would read as never booked.
+        _invoice.BookingNote!.Length.Should().BeLessThan(2000);
+        _invoice.BookingNote.Should().Contain("collection 10.00");
+    }
+
+    [HumansFact]
+    public async Task Book_ManyPayments_NoteFitsColumn()
+    {
+        for (var i = 0; i < 40; i++) Charge($"pi_{i}", 2.5m, FirstCharge + Duration.FromMinutes(i));
+        CampAccountReads(12.5m);
+
+        await BookAsync();
+
+        _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview);
+        _invoice.BookingNote!.Length.Should().BeLessThanOrEqualTo(2000);
+    }
+
+    /// <summary>One charge posted and reconciled, then an end check that read the camp's account wrong.</summary>
+    private async Task HandOrderOverAsync()
+    {
+        Charge("pi_1", 100m, FirstCharge);
+        CampAccountReads(100m);
+        (await BookAsync()).Should().Be(InvoiceBookingState.NeedsReview);
+        _write.ClearReceivedCalls();
+        _audit.ClearReceivedCalls();
+    }
+
+    private void CampAccountReads(decimal balance) =>
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, decimal> { [CampAccount] = balance });
 }

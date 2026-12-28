@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Base.Models;
 using Humans.Events.Data;
 using Humans.Events.Domain;
 using Humans.Events.Services;
@@ -57,6 +58,17 @@ public sealed class EventRepositoryTests : IDisposable
 
         result.Select(c => c.Id).Should().BeEquivalentTo([first.Id, second.Id]);
         result.Should().NotContain(c => c.Id == inactive.Id);
+    }
+
+    [HumansFact]
+    public async Task UpsertSectionWindowAsync_SavedTwice_KeepsOneRow()
+    {
+        (await _repo.GetSectionWindowAsync()).Should().BeNull();
+        await _repo.UpsertSectionWindowAsync(new OpenWindow(Override: false), _clock.GetCurrentInstant());
+        await _repo.UpsertSectionWindowAsync(new OpenWindow(), _clock.GetCurrentInstant());
+
+        (await _repo.GetSectionWindowAsync()).Should().Be(new OpenWindow());
+        (await _db.EventSectionSettings.CountAsync()).Should().Be(1);
     }
 
     [HumansFact]
@@ -305,7 +317,7 @@ public sealed class EventRepositoryTests : IDisposable
         counts.Should().ContainKey(EventStatus.Pending).WhoseValue.Should().Be(unscoped ? 3 : 1);
         overlaps.Select(e => e.Id).Should().BeEquivalentTo(unscoped
             ? new[] { current.Id, unassigned.Id, other.Id }
-            : new[] { current.Id });
+            : [current.Id]);
     }
 
     [HumansFact]
@@ -418,7 +430,7 @@ public sealed class EventRepositoryTests : IDisposable
         (await _repo.GetFavouritesForContributorAsync(target)).Select(f => (f.GuideEventId, f.DayOffset))
             .Should().BeEquivalentTo(new (Guid, int?)[]
             {
-                (wholeOnTarget, null), (wholeOnSource, 3), (sameDay, 5), (otherDay, 4), (otherDay, 2)
+                (wholeOnTarget, null), (wholeOnSource, 3), (sameDay, 5), (otherDay, 4), (otherDay, 2),
             });
         (await _repo.GetFavouritesForContributorAsync(source)).Should().BeEmpty();
         (await _repo.GetPreferenceAsync(target)).Should().BeEquivalentTo(targetPreference);
@@ -462,7 +474,7 @@ public sealed class EventRepositoryTests : IDisposable
             Name = name,
             Slug = slug,
             DisplayOrder = displayOrder,
-            IsActive = isActive
+            IsActive = isActive,
         };
         _db.EventCategories.Add(category);
         return category;
@@ -474,7 +486,7 @@ public sealed class EventRepositoryTests : IDisposable
         {
             Id = Guid.NewGuid(),
             Name = name,
-            DisplayOrder = displayOrder
+            DisplayOrder = displayOrder,
         };
         _db.EventVenues.Add(venue);
         return venue;
@@ -503,7 +515,7 @@ public sealed class EventRepositoryTests : IDisposable
             SubmittedAt = submittedAt,
             LastUpdatedAt = submittedAt,
             CampId = campId,
-            GuideSharedVenueId = venueId
+            GuideSharedVenueId = venueId,
         };
         _db.Events.Add(guideEvent);
         return guideEvent;
@@ -516,7 +528,7 @@ public sealed class EventRepositoryTests : IDisposable
             UserId = userId,
             GuideEventId = guideEventId,
             DayOffset = dayOffset,
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 
     private EventPreference BuildPreference(Guid userId, string excludedSlugsJson)
@@ -525,7 +537,7 @@ public sealed class EventRepositoryTests : IDisposable
             Id = Guid.NewGuid(),
             UserId = userId,
             ExcludedCategorySlugs = excludedSlugsJson,
-            UpdatedAt = _clock.GetCurrentInstant()
+            UpdatedAt = _clock.GetCurrentInstant(),
         };
 
     private EventModerationAction BuildModerationAction(Guid guideEventId, Guid actorUserId, EventModerationActionType action)
@@ -536,6 +548,6 @@ public sealed class EventRepositoryTests : IDisposable
             ActorUserId = actorUserId,
             Action = action,
             Reason = action is EventModerationActionType.Approved ? null : "Needs detail",
-            CreatedAt = _clock.GetCurrentInstant()
+            CreatedAt = _clock.GetCurrentInstant(),
         };
 }

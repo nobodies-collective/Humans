@@ -10,7 +10,6 @@ using Humans.Finance.Domain;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Users.Contracts;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -39,13 +38,13 @@ public class HoldedDuplicateTests
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
 
-    private Service MakeService(ILogger<Service>? logger = null) => new(
+    private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), _holded, _write, _expenses, new FakeClock(FixedNow),
-        _audit, Substitute.For<IAuditViewerService>(), Substitute.For<IUserService>(),
+        _audit, Substitute.For<IUserService>(),
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), logger ?? NullLogger<Service>.Instance);
+        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
 
     public HoldedDuplicateTests()
     {
@@ -68,23 +67,21 @@ public class HoldedDuplicateTests
     private static HoldedContactDto Contact(string id, int account, string name = "Catherine Morgaine Ryan") =>
         new() { Id = id, Name = name, SupplierAccountNum = account };
 
-    private static HoldedCreditorContact Binding(string contactId, Guid? userId = null) => new()
+    private static HoldedCreditorContact Binding(string contactId, Guid? userId = null) => new() // no number yet: named by its contact
     {
         UserId = userId ?? UserId,
         HoldedContactId = contactId,
-        SupplierAccountNum = Account,
         Source = CreditorContactSource.Auto,
     };
 
     private static ExpenseHoldedBooking Booking(
-        string docId, decimal amount = 120m, string description = "ER: Train to Madrid", Guid? user = null, string contactId = "c1",
-        Guid? report = null) =>
-        new(report ?? ReportId, Guid.NewGuid(), user ?? UserId, contactId, docId, description, $"Expense report {report ?? ReportId}", amount);
+        string docId, decimal amount = 120m, string description = "ER: Train to Madrid", Guid? report = null) =>
+        new(report ?? ReportId, Guid.NewGuid(), UserId, docId, description, $"Expense report {report ?? ReportId}", amount);
 
     /// <summary>A list item, as the v2 purchase list returns it: never any notes.</summary>
     private static HoldedPurchaseDocInfo Doc(
         string id, decimal total = 120m, string description = "ER: Train to Madrid", string contactId = "c1",
-        decimal? pending = null, bool? draft = false) => new HoldedPurchaseDocInfo(
+        decimal? pending = null, bool? draft = false) => new(
             id, id, "Catherine Morgaine Ryan", contactId, description, FixedNow.InZone(DateTimeZoneProviders.Tzdb["Europe/Madrid"]).Date, total, draft == false, null, [], null, "", pending ?? total);
 
     private static readonly IReadOnlyDictionary<Guid, IReadOnlySet<string>> NoExtraContacts =
@@ -302,7 +299,7 @@ public class HoldedDuplicateTests
             id => _notes.TryGetValue(id, out var n) ? n : $"Expense report {ReportId}");
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(mirror with
         {
-            Docs = mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d).ToList(),
+            Docs = [.. mirror.Docs.Select(d => string.Equals(d.Id, "doc-c", StringComparison.Ordinal) ? d with { PaymentsPending = null } : d)],
         });
 
         var vm = await MakeService().GetHoldedDuplicatesAsync();
@@ -364,12 +361,11 @@ public class HoldedDuplicateTests
         await _write.DidNotReceive().DeleteContactAsync("c1", Arg.Any<CancellationToken>());
 
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, "ExpenseLine", Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("doc-b") && d.Contains("kept doc-a") && d.Contains("41000067")),
-            Actor, UserId, nameof(User));
+            Arg.Is<string>(d => d.Contains("doc-b") && d.Contains("kept doc-a") && d.Contains("41000067")), UserId, nameof(User));
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, "ExpenseLine", Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("doc-c")), Actor, UserId, nameof(User));
+            Arg.Is<string>(d => d.Contains("doc-c")), UserId, nameof(User));
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, nameof(User), UserId,
-            Arg.Is<string>(d => d.Contains("contact c2") && d.Contains("kept c1")), Actor);
+            Arg.Is<string>(d => d.Contains("contact c2") && d.Contains("kept c1")));
     }
 
     [HumansFact]
@@ -387,8 +383,7 @@ public class HoldedDuplicateTests
         member.Failures.Should().ContainSingle().Which.Should().Contain("doc-b");
         await _write.DidNotReceive().DeletePurchaseDocumentByIdAsync("doc-paid", Arg.Any<CancellationToken>());
         await _write.DidNotReceive().DeleteContactAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await _audit.DidNotReceive().LogAsync(Arg.Any<AuditActionDefinition>(), Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -435,7 +430,7 @@ public class HoldedDuplicateTests
 
         result.Members.Single().DeletedDocIds.Should().Equal("doc-b2");
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedDuplicateRemoved, "ExpenseLine", line2.LineId,
-            Arg.Is<string>(d => d.Contains("doc-b2") && d.Contains("kept doc-b")), Actor, UserId, nameof(User));
+            Arg.Is<string>(d => d.Contains("doc-b2") && d.Contains("kept doc-b")), UserId, nameof(User));
     }
 
     [HumansFact]

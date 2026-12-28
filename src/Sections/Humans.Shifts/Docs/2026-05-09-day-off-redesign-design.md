@@ -437,5 +437,5 @@ None at design lock. Anything ambiguous in implementation will surface in code r
 
 - [`docs/features/47-volunteer-tracking.md`](../../features/47-volunteer-tracking.md) — feature doc for the parent volunteer-tracking page.
 - [`docs/sections/Shifts.md`](../../sections/Shifts.md) — section invariant doc; the `VolunteerBuildStatus` sub-section is the canonical entity reference.
-- [`memory/architecture/no-cross-section-ef-joins.md`](../../../memory/architecture/no-cross-section-ef-joins.md) — why `UserId` stays a bare `Guid`.
-- [`memory/architecture/display-sort-in-controllers.md`](../../../memory/architecture/display-sort-in-controllers.md) — why the row sort lives in the controller.
+- [`design-rules.md`, *No cross-domain joins*](../../../../docs/architecture/design-rules.md#no-cross-domain-joins) — why `UserId` stays a bare `Guid`.
+- [`design-rules.md`, *Controllers, services and URLs*](../../../../docs/architecture/design-rules.md#controllers-services-and-urls) — why the row sort lives in the controller.

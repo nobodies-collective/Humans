@@ -42,7 +42,11 @@ public class HandoverRegistrationTests
         var backfillKeys = sections.OfType<ISectionBackfills>()
             .SelectMany(s => s.Backfills()).Select(m => m.Key).ToList();
 
-        Violations(handovers, backfillKeys, ShippedChains()).Should().BeEmpty();
+        var chains = ShippedChains();
+        chains.Should().NotBeEmpty("the check reads the compiled migrations; none found means it lost them");
+        handovers.Should().NotBeEmpty("no handover was found: discovery broke, or the last one went and so should this test");
+
+        Violations(handovers, backfillKeys, chains).Should().BeEmpty();
     }
 
     [HumansFact]
