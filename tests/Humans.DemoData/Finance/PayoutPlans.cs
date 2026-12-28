@@ -38,6 +38,9 @@ internal sealed record PayoutPlan(int Day, BankAnswer Bank, params string[] To)
 
     /// <summary>Holded takes the payment, but fails to tie it to the bank's line. The bookkeeper then tied half of it by hand.</summary>
     public bool IsHalfMatched { get; init; }
+
+    /// <summary>The treasurer has not been back yet to book what the bank paid.</summary>
+    public bool IsUnbooked { get; init; }
 }
 
 internal static class PayoutPlans
@@ -64,7 +67,7 @@ internal static class PayoutPlans
                 ["production-second"] = BankAnswer.Silent,
             },
         },
-        new(-72, BankAnswer.Silent, "infrastructure-second", "infrastructure-lead"),
+        new(-72, BankAnswer.Named, "infrastructure-second", "infrastructure-lead") { But = Only("infrastructure-lead", BankAnswer.Silent), IsUnbooked = true },
     ];
 
     private static Dictionary<string, BankAnswer> Only(string who, BankAnswer answer) => new(StringComparer.Ordinal) { [who] = answer };

@@ -36,7 +36,8 @@ internal static class PayoutScenes
             yield break;
         if (plan.Bank is not BankAnswer.Refused)
             yield return new Scene(plan.Day + 1, "The bank made the transfers", world => AnswerAsync(world, plan)) { Time = new LocalTime(12, 0) };
-        yield return new Scene(plan.Day + 1, "The treasurer goes through the transfers", world => SettleAsync(world, plan)) { Time = new LocalTime(21, 30) };
+        if (!plan.IsUnbooked)
+            yield return new Scene(plan.Day + 1, "The treasurer goes through the transfers", world => SettleAsync(world, plan)) { Time = new LocalTime(21, 30) };
     }
 
     private static async Task PayAsync(World world, PayoutPlan plan)
