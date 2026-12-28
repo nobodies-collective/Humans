@@ -205,8 +205,12 @@ public class FinanceOverviewServiceTests
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new FinanceSettings { PleoHoldedContactId = "gone", PleoHoldedTreasuryId = "t-pleo" });
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(syncedAt,
-            [new HoldedContactDto { Id = "c-pleo", Name = "Pleo card purchases", SupplierAccountNum = 40000060 }]));
-        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<HoldedTreasuryAccountInfo>?)null);
+            [new HoldedContactDto { Id = "c-pleo", Name = "Pleo card purchases", SupplierAccountNum = 40000060 },
+                new HoldedContactDto { Id = "c-nameless", Name = null, TradeName = "Shop" }]));
+        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>()).Returns([
+            new HoldedTreasuryAccountInfo("t-bank", "Sabadell", IsGateway: false, 57200001),
+            new HoldedTreasuryAccountInfo("t-pleo", "Pleo", IsGateway: false, PleoBooking.PleoTreasury),
+        ]);
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, Substitute.For<IPleoService>(), _holded,
             Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), TestFinanceCaller.Create(Caller), SystemClock.Instance,
             NullLogger<PleoBooking>.Instance);
@@ -233,7 +237,8 @@ public class FinanceOverviewServiceTests
             .Equal(("acct_A", "A name"), ("acct_a", "a name"), ("acct_z", "z name"));
         model.PleoContact.Choices!.Select(c => c.Label).Should().Equal("Pleo card purchases (40000060)");
         model.PleoContact.IsMissing.Should().BeTrue();
-        model.PleoTreasury.Should().Match<FinancePicker>(p => p.Saved == "t-pleo" && p.Choices == null && !p.IsMissing);
+        model.PleoTreasury.Choices!.Select(c => c.Id).Should().Equal("t-pleo");
+        model.PleoTreasury.IsMissing.Should().BeFalse();
     }
 
     [HumansFact]

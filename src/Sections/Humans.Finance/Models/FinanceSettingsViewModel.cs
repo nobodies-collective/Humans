@@ -24,6 +24,6 @@ internal sealed record FinancePicker(string Field, string Label, string? Saved, 
 {
     public FinanceChoice? Selected => Choices?.FirstOrDefault(c => string.Equals(c.Id, Saved, StringComparison.Ordinal));
 
-    /// <summary>A saved record Holded no longer lists: shown and flagged, never dropped.</summary>
+    /// <summary>A saved record that is no longer a choice: shown and flagged, never dropped.</summary>
     public bool IsMissing => Saved is not null && Choices is not null && Selected is null;
 }

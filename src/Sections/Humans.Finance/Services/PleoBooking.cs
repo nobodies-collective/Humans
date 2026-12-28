@@ -374,11 +374,12 @@ internal sealed partial class PleoBooking(
         var settings = await repo.GetSettingsAsync(ct);
         settings.PleoHoldedContactId = Clean(contactId);
         settings.PleoHoldedTreasuryId = Clean(treasuryId);
-        await repo.SaveSettingsAsync(settings, ct);
         var contact = (await holded.GetContactsAsync(ct)).Contacts
             .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))?.Name;
         var treasury = (await holded.GetTreasuryAccountsAsync(ct))?
             .FirstOrDefault(t => string.Equals(t.Id, settings.PleoHoldedTreasuryId, StringComparison.Ordinal))?.Name;
+        // The names are read first: nothing that can fail stands between the save and its audit entry.
+        await repo.SaveSettingsAsync(settings, ct);
         await audit.LogAsync(FinanceAuditActions.FinancePleoSettingsUpdated, "FinanceSettings", Guid.Empty,
             $"Pleo booking: Holded contact {Named(settings.PleoHoldedContactId, contact)}, treasury {Named(settings.PleoHoldedTreasuryId, treasury)}");
 

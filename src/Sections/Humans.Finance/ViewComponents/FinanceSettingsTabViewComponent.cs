@@ -19,10 +19,12 @@ internal sealed class FinanceSettingsTabViewComponent(
             [.. ledger.OrderBy(a => a.Number).Select((a, i) => new FinanceStripeLinkRow(i, a.Number, a.Name, links.GetValueOrDefault(a.Number)))],
             [.. stripeAccounts.OrderBy(a => a.Label, StringComparer.Ordinal)],
             new FinancePicker("contactId", "Supplier in Holded", pleoContact, contacts.LastSyncAt is null ? null :
-                [.. contacts.Contacts.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(c => new FinanceChoice(c.Id, c.Name ?? c.TradeName ?? c.Id, c.SupplierAccountNum))]),
+                [.. contacts.Contacts.Where(c => c.Name is not null).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(c => new FinanceChoice(c.Id, c.Name!, c.SupplierAccountNum))]),
             new FinancePicker("treasuryId", "Bank account in Holded", pleoTreasury, treasuries is null ? null :
-                [.. treasuries.OrderBy(t => t.LedgerAccountNum).ThenBy(t => t.Name, StringComparer.Ordinal)
+                // Reconciliation reads this one account. Holded may leave the number out; the name then decides.
+                [.. treasuries.Where(t => t.LedgerAccountNum is null or PleoBooking.PleoTreasury)
+                    .OrderBy(t => t.LedgerAccountNum is null).ThenBy(t => t.Name, StringComparer.Ordinal)
                     .Select(t => new FinanceChoice(t.Id, t.Name, t.LedgerAccountNum))])));
     }
 }

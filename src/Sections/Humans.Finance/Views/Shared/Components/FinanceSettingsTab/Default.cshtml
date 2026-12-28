@@ -1,4 +1,5 @@
 @model FinanceSettingsViewModel
+@using Humans.Finance.Services
 
 @* Explicit asp-controller/asp-action: inside /Settings, ambient route data would resolve against the wrong controller. *@
 <section class="mw-760 mb-5">
@@ -62,7 +63,7 @@
 
 <section class="mw-760">
     <h2 class="h5">Pleo booking</h2>
-    <p class="text-muted">Every Pleo charge and refund is booked as a purchase from this supplier and paid from this bank account. While either is not set, nothing is booked.</p>
+    <p class="text-muted">Every Pleo charge and refund is booked as a purchase from this supplier and paid from this bank account, which must be @PleoBooking.PleoTreasury in the books. While either is not set, nothing is booked.</p>
     <dl class="row mb-2">
         @foreach (var picker in new[] { Model.PleoContact, Model.PleoTreasury })
         {
@@ -86,7 +87,7 @@
                 }
                 else
                 {
-                    <span class="text-warning-emphasis">Set, but no longer in Holded</span> <code class="small">@picker.Saved</code>
+                    <span class="text-warning-emphasis">Set to one that can't be used</span> <code class="small">@picker.Saved</code>
                 }
             </dd>
         }

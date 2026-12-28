@@ -9,7 +9,7 @@
         <option value="">Not set</option>
         @if (Model.IsMissing)
         {
-            <option value="@Model.Saved" selected>Saved one, no longer in Holded</option>
+            <option value="@Model.Saved" selected>Saved one, not in this list</option>
         }
         @foreach (var choice in choices)
         {
@@ -18,7 +18,7 @@
     </select>
     @if (Model.IsMissing)
     {
-        <div class="invalid-feedback" id="@id-note">Holded no longer lists the saved one, so Pleo booking may fail. Pick another.</div>
+        <div class="invalid-feedback" id="@id-note">The saved one is not in this list, so Pleo booking may fail. Pick another.</div>
     }
 }
 else
