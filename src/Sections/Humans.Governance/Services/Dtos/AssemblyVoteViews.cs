@@ -88,8 +88,8 @@ internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
 
 /// <summary>Authored content for a draft vote, as submitted by the Board.</summary>
 /// <remarks>
-/// With <paramref name="GeneralAssemblyId"/> set, the saved <c>AssemblyDate</c> comes from that
-/// assembly and <paramref name="AssemblyDate"/> is ignored.
+/// <paramref name="AssemblyDate"/> and <paramref name="ClosesAt"/> are ignored: both come from the
+/// assembly.
 /// </remarks>
 internal sealed record AssemblyVoteDraft(
     IReadOnlyDictionary<string, string> Title,

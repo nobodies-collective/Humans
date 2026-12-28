@@ -111,7 +111,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
-    public async Task MailVotingOpenedToAsync_DraftItems_OpensNothing()
+    public async Task MailVotingOpenedToMeAsync_DraftItems_OpensNothing()
     {
         var (asociado, _) = StubTwoTiers();
         var assemblyId = await CreateAssemblyAsync();
@@ -126,7 +126,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
-    public async Task MailAnnouncementToAsync_OneMember_LeavesAgendaUnpublished()
+    public async Task MailAnnouncementToMeAsync_OneMember_LeavesAgendaUnpublished()
     {
         var (asociado, _) = StubTwoTiers();
         var assemblyId = await CreateAssemblyAsync();
@@ -740,6 +740,26 @@ public sealed class GeneralAssemblyTests : IDisposable
 
         (await _fx.AsBoard().GetBallotShredAsync(_startedAssembly))!.UnlocksAt.Should().BeNull();
         (await _fx.AsBoard().ShredBallotsAsync(_startedAssembly)).Result.Should().Be(AssemblyVoteActionResult.WrongState);
+    }
+
+    [HumansFact]
+    public async Task ShredBallotsAsync_CloseStillFinishing_ReturnsWrongState()
+    {
+        var (secretary, vocales) = await StartElectionsAsync();
+        await _fx.AsAdmin(_actorId).StopAsync(secretary);
+        await _fx.AsAdmin(_actorId).StopAsync(vocales);
+        _fx.Clock.Advance(Duration.FromDays(41));
+        var uncounted = await _fx.Db.AssemblyVotes.SingleAsync(v => v.Id == vocales);
+        uncounted.ResultJson = null;
+        uncounted.UpdatedAt = _fx.Clock.GetCurrentInstant();
+        await _fx.Db.SaveChangesAsync();
+        _fx.Db.ChangeTracker.Clear();
+
+        var (result, _) = await _fx.AsBoard().ShredBallotsAsync(_startedAssembly);
+
+        result.Should().Be(AssemblyVoteActionResult.WrongState);
+        (await _fx.Db.AssemblyBallots.AsNoTracking().ToListAsync()).Should().OnlyContain(
+            b => b.Choice != null, "an uncounted item's ballots are the only record of its outcome");
     }
 
     [HumansFact]

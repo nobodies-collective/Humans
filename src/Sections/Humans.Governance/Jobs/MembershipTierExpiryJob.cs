@@ -6,8 +6,8 @@ using Humans.Governance.Services;
 namespace Humans.Governance.Jobs;
 
 /// <summary>
-/// System-team membership does not wait on this job: Teams' sync reads the date-filtered active
-/// approvals, so a lapsed term leaves the team on the first sync after the date turns.
+/// Nothing waits on this job: tier reads and body rosters ignore a lapsed term by date. It
+/// rewrites the stored tier and audits the change.
 /// </summary>
 internal sealed class MembershipTierExpiryJob(
     MembershipTierService governance,

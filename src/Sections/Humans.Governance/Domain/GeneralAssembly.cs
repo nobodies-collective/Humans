@@ -3,7 +3,7 @@ using NodaTime;
 namespace Humans.Governance.Domain;
 
 /// <summary>
-/// A General Assembly meeting. Its agenda items are the draft <see cref="AssemblyVote"/>s that
+/// A General Assembly meeting. Its agenda items are the <see cref="AssemblyVote"/>s that
 /// point at it, so nothing is copied when voting starts. Carries no user ids: the audit log
 /// holds who created, edited and announced it.
 /// </summary>

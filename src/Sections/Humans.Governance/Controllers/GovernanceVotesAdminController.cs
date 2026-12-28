@@ -1,5 +1,4 @@
 using Humans.Base.Authorization;
-using Humans.Base.Interfaces;
 using Humans.Base.Controllers;
 using Humans.Base.Extensions;
 using Humans.Governance.Models;
@@ -22,7 +21,6 @@ namespace Humans.Governance.Controllers;
 internal sealed class GovernanceVotesAdminController(
     IUserService userService,
     IAssemblyVoteService voteService,
-    IOrgTimeZone orgTimeZone,
     IStringLocalizer<GovernanceResource> localizer,
     ILogger<GovernanceVotesAdminController> logger) : HumansControllerBase(userService)
 {
@@ -43,7 +41,7 @@ internal sealed class GovernanceVotesAdminController(
         }
 
         ApplyRole(model);
-        var draft = model.ToDraft(orgTimeZone.Zone);
+        var draft = model.ToDraft();
         var (voteId, result) = await voteService.CreateDraftAsync(draft);
         if (voteId is null)
         {
@@ -74,7 +72,7 @@ internal sealed class GovernanceVotesAdminController(
         var draft = await voteService.GetDraftAsync(voteId);
         if (draft is null) return NotFound();
 
-        return await FormAsync(EditView, AssemblyVoteDraftFormViewModel.FromDraft(voteId, draft, orgTimeZone.Zone));
+        return await FormAsync(EditView, AssemblyVoteDraftFormViewModel.FromDraft(voteId, draft));
     }
 
     [HttpPost("{voteId:guid}/Edit")]
@@ -86,7 +84,7 @@ internal sealed class GovernanceVotesAdminController(
             return await RedisplayEditAsync(voteId, model, BindingProblem());
 
         ApplyRole(model);
-        var draft = model.ToDraft(orgTimeZone.Zone);
+        var draft = model.ToDraft();
         var result = await voteService.UpdateDraftAsync(voteId, draft);
         if (result == AssemblyVoteActionResult.Ok && IsTranslate(submitAction))
         {
@@ -103,7 +101,8 @@ internal sealed class GovernanceVotesAdminController(
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
             case AssemblyVoteActionResult.WrongState:
-                return await RedisplayEditAsync(voteId, model, AgendaLockedMessage);
+                return await RedisplayEditAsync(voteId, model,
+                    "Not saved: this item is no longer a draft, or voting on the chosen assembly has opened.");
             case AssemblyVoteActionResult.ChainLocked:
                 return await RedisplayEditAsync(voteId, model, ChainLockedMessage);
             default:
@@ -162,20 +161,17 @@ internal sealed class GovernanceVotesAdminController(
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Cancel(Guid voteId, Guid assemblyId, AssemblyVoteCancelFormModel model)
     {
-        if (string.IsNullOrWhiteSpace(model.Reason))
-            return Error("A cancellation reason is required.", assemblyId);
-
         var result = await voteService.CancelAsync(voteId, model.Reason);
         return result switch
         {
             AssemblyVoteActionResult.Ok => Success("Vote cancelled.", assemblyId),
             AssemblyVoteActionResult.NotFound => NotFound(),
             AssemblyVoteActionResult.WrongState => Error("Only an open vote can be cancelled.", assemblyId),
-            _ => Error("A cancellation reason is required.", assemblyId),
+            _ => Error("A cancellation reason is required, up to 4000 characters.", assemblyId),
         };
     }
 
-    /// <summary>Live tally for an Admin making a call at the assembly. Every call is audited by the service, choice content included.</summary>
+    /// <summary>Live tally for an Admin making a call at the assembly. The service audits every look at an open vote.</summary>
     [HttpGet("{voteId:guid}/Peek")]
     [Authorize(Policy = PolicyNames.AdminOnly)]
     public async Task<IActionResult> Peek(Guid voteId)

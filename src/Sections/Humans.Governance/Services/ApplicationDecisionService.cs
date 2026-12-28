@@ -422,7 +422,7 @@ internal sealed class ApplicationDecisionService(
                 "(Ley Orgánica 1/2002 Art. 14 — register of members and book of Board acts; " +
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
                 "about them — motivation, additional info, contribution, role understanding, " +
-                "review and decision notes, and their own Board-vote notes " +
+                "the decision note, and their own Board-vote notes " +
                 "— is cleared.",
             [BoardVotes] =
                 "Partially retained: a vote on an application that is still open stays until the Board decides, as part " +
@@ -570,7 +570,7 @@ internal sealed class ApplicationDecisionService(
         }
     }
 
-    /// <summary>The caller's own, newest first.</summary>
+    /// <summary>The caller's own, unordered.</summary>
     public async Task<IReadOnlyList<UserApplicationSnapshot>> GetOwnApplicationsAsync(CancellationToken ct = default) =>
         await GetUserApplicationsAsync(caller.RequireUserId(), ct);
 
@@ -731,6 +731,7 @@ internal sealed class ApplicationDecisionService(
             RoleUnderstanding: application.RoleUnderstanding,
             AsociadoCriteria: application.AsociadoCriteria,
             SubmittedAt: application.SubmittedAt,
+            IsUndecided: application.Status == ApplicationStatus.Submitted,
             Votes: ProjectBoardVotes(application));
     }
 

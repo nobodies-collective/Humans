@@ -92,40 +92,40 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card mb-4" authorize-policy="BoardOnly">
-            <div class="card-header">@Localizer["Governance_BoardVoting_CastVote"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
-            <div class="card-body">
-                <form asp-action="Vote" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
-
-                    <div>
-                        <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
-                        <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
-                            @foreach (var choice in Enum.GetValues<VoteChoice>())
-                            {
-                                var btnClass = choice switch
-                                {
-                                    VoteChoice.Yay => "btn-outline-success",
-                                    VoteChoice.Maybe => "btn-outline-warning",
-                                    VoteChoice.No => "btn-outline-danger",
-                                    _ => "btn-outline-secondary"
-                                };
-                                var isActive = Model.CurrentUserVote == choice;
-                                <button type="submit" name="vote" value="@choice"
-                                        class="btn @(isActive ? btnClass.Replace("outline-", "", StringComparison.Ordinal) : btnClass)">
-                                    @choice
-                                </button>
-                            }
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        @if (Model.CanFinalize)
+        @if (Model.IsUndecided)
         {
-            <div class="card border-danger mb-4">
+            <div class="card mb-4" authorize-policy="BoardOnly">
+                <div class="card-header">@Localizer["Governance_BoardVoting_CastVote"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
+                <div class="card-body">
+                    <form asp-action="Vote" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
+
+                        <div>
+                            <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
+                            <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
+                                @foreach (var choice in Enum.GetValues<VoteChoice>())
+                                {
+                                    var btnClass = choice switch
+                                    {
+                                        VoteChoice.Yay => "btn-outline-success",
+                                        VoteChoice.Maybe => "btn-outline-warning",
+                                        VoteChoice.No => "btn-outline-danger",
+                                        _ => "btn-outline-secondary"
+                                    };
+                                    var isActive = Model.CurrentUserVote == choice;
+                                    <button type="submit" name="vote" value="@choice"
+                                            class="btn @(isActive ? btnClass.Replace("outline-", "", StringComparison.Ordinal) : btnClass)">
+                                        @choice
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-danger mb-4" authorize-policy="AdminOnly">
                 <div class="card-header text-danger">@Localizer["Governance_BoardVoting_FinalizeDecision"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
                 <div class="card-body">
                     <form asp-action="Finalize" method="post">

@@ -26,7 +26,7 @@ public class SectionHelpTests
         var entry = Entry("Governance");
 
         entry.Guide.Should().StartWith("## Governance & Tiers");
-        entry.Guide.Should().EndWith("- Tier assignments expire after 2 years — you can reapply", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().EndWith("- Terms end on 31 December of an odd year; apply again to continue", "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Governance Glossary");
         entry.Glossary.Should().Contain("| **Human** | A member of Nobodies Collective. We say \"humans\", not \"members\" or \"volunteers\". |");
     }

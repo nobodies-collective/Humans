@@ -11,8 +11,7 @@ namespace Humans.Governance.Tests.Services;
 
 /// <summary>
 /// The embargo: no read path returns tally or ballot content for an Open vote except the
-/// audited Admin peek; official and indicative results stay separate — see
-/// <c>Docs/features/assembly-votes.md</c>'s Implementation checklist.
+/// audited Admin peek; official and indicative results stay separate.
 /// </summary>
 public sealed class AssemblyVoteEmbargoTests : IDisposable
 {
@@ -88,6 +87,17 @@ public sealed class AssemblyVoteEmbargoTests : IDisposable
 
         await _fx.Audit.Received(1).LogAsync(
             GovernanceAuditActions.AssemblyVotePeeked, Arg.Any<string>(), vote.Id, Arg.Any<string>());
+    }
+
+    [HumansFact]
+    public async Task PeekAsync_AuditFails_ShowsNoTally()
+    {
+        var vote = await _fx.AddVoteAsync();
+        _fx.Audit.LogAsync(GovernanceAuditActions.AssemblyVotePeeked, Arg.Any<string>(), vote.Id, Arg.Any<string>())
+            .Returns(Task.FromException(new InvalidOperationException("audit down")));
+
+        await FluentActions.Awaiting(() => _fx.AsAdmin(Guid.NewGuid()).PeekAsync(vote.Id))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("audit down");
     }
 
     [HumansFact]

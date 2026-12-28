@@ -61,7 +61,6 @@ internal sealed class GovernanceBoardVotingController(
             return NotFound();
 
         var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == CurrentUserId);
-        var isAdmin = RoleChecks.IsAdmin(User);
 
         var viewModel = new BoardVotingDetailViewModel
         {
@@ -78,7 +77,7 @@ internal sealed class GovernanceBoardVotingController(
             SubmittedAt = application.SubmittedAt,
             Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
-            CanFinalize = isAdmin,
+            IsUndecided = application.IsUndecided,
         };
 
         return View("~/Views/Governance/BoardVoting/Detail.cshtml", viewModel);
