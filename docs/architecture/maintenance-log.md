@@ -16,7 +16,7 @@ skips its bump, so Last Run means the last run that left something behind.
 | Drift radar | 2026-12-12 | 2026-12-19 | Weekly (Sat) | [`drift-radar.md`](../maintenance/drift-radar.md); the first Saturday of the month runs Reality check instead. Last: peterdrier/Humans#3137 (signed-in id guard answers four ways). |
 | Reality check | — | 2027-01-02 | Monthly (first Sat); quarterly items Jan/Apr/Jul/Oct | [`reality-check.md`](../maintenance/reality-check.md); first run pending. |
 | Issue drain | 2026-12-27 | 2026-12-28 | Daily | [`issue-drain.md`](../maintenance/issue-drain.md). 2026-12-27: budget page fixes (nobodies-collective/Humans#1607), an "Other" diet (nobodies-collective/Humans#1113), help guide answers (nobodies-collective/Humans#1270). |
-| Debt review | 2026-12-26 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1620 (3 kept, 1 repaired, 0 reverted). |
+| Debt review | 2026-12-28 | — | When a `codex/daily-debt/*` PR is open | [`debt-review/README.md`](../maintenance/debt-review/README.md). Last: nobodies-collective/Humans#1684 (12 kept, 0 repaired, 0 reverted, 1 finding fixed). |
 | Questions for Peter | 2026-12-27 | 2026-12-28 | Daily, when a `question` is open | [`questions-for-peter.md`](../maintenance/questions-for-peter.md). 2026-12-27: 2 answered, 2 settled without asking or by an existing rule. |
 | Debt sweep (Codex nightly) | 2026-12-28 | 2026-12-29 | Daily | [Runbook](../maintenance/nightly-debt.md) · [Last report](../debt/last-report.md). |
 | Prod triage | — | — | Every 6 hours | [`prod-triage.md`](../maintenance/prod-triage.md); production logs through the Humans MCP server. Files issues, opens no PR, so never bumps this row. |
