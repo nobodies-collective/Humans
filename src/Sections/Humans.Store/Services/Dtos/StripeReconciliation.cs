@@ -56,6 +56,11 @@ internal sealed record StripeReconciliationRow(
 {
     public string? OrderLabel { get; init; }
 
+    /// <summary>For money sent back: the order whose payment it returns, which may not be the one it is recorded on.</summary>
+    public Guid? StripeOrderId { get; init; }
+
+    public string? StripeOrderLabel { get; init; }
+
     /// <summary>Stripe's words for a payment; always there on kind <see cref="StripeRowKind.Other"/>.</summary>
     public string? Description { get; init; }
 

@@ -1084,7 +1084,9 @@ internal sealed class Service(
             stripeService.IsStoreWebhookConfigured,
             CheckoutsQueried: sessions is not null,
             StripeQueried: transactions is not null,
-            [.. rows.Select(r => r with { OrderLabel = r.OrderId is { } id ? orders.GetValueOrDefault(id)?.CounterpartyDisplayName : null })]);
+            [.. rows.Select(r => r with { OrderLabel = LabelOf(r.OrderId), StripeOrderLabel = LabelOf(r.StripeOrderId) })]);
+
+        string? LabelOf(Guid? orderId) => orderId is { } id ? orders.GetValueOrDefault(id)?.CounterpartyDisplayName : null;
     }
 
     // Stripe's reporting categories: https://docs.stripe.com/reports/reporting-categories
@@ -1137,12 +1139,17 @@ internal sealed class Service(
             }).ToList();
 
         var inLedger = rows.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
-        rows.AddRange(recorded.Where(p => !inLedger.Contains(p.PaymentIntentId)).Select(p => new StripeReconciliationRow(
-            StripeRowKind.Payment, p.PaymentIntentId, p.AmountEur, 0m, p.ReceivedAt, p.OrderId,
-            transactions is not null && p.Status == PaymentStatus.Paid ? StripeReconciliationStatus.NotInStripe
-                : sessionByPi.TryGetValue(p.PaymentIntentId, out var s) && IsPaid(s)
-                    ? Classify(p.Status, PaymentStatus.Paid, isOrderKnown: true, isSameOrder: true, p.AmountEur == s.AmountEur)
-                    : Unchecked(p.Status))));
+        rows.AddRange(recorded.Where(p => !inLedger.Contains(p.PaymentIntentId)).Select(p =>
+        {
+            var isMissing = transactions is not null && p.Status == PaymentStatus.Paid;
+            var paid = !isMissing && sessionByPi.TryGetValue(p.PaymentIntentId, out var s) && IsPaid(s) ? s : null;
+            return new StripeReconciliationRow(
+                StripeRowKind.Payment, p.PaymentIntentId, p.AmountEur, paid?.AmountEur ?? 0m, p.ReceivedAt, p.OrderId,
+                isMissing ? StripeReconciliationStatus.NotInStripe
+                    : paid is not null
+                        ? Classify(p.Status, PaymentStatus.Paid, isOrderKnown: true, isSameOrder: true, p.AmountEur == paid.AmountEur)
+                        : Unchecked(p.Status));
+        }));
 
         // A paid checkout still tells of a missing payment when the transactions can't be read or don't show it yet.
         var listed = rows.Select(r => r.Reference).ToHashSet(StringComparer.Ordinal);
@@ -1175,7 +1182,10 @@ internal sealed class Service(
                 : first.RefundStatus is { } said ? RefundStatusOf(said) : PaymentStatus.Paid;
             var payment = first.PaymentIntentId is { } pi ? paymentByPi.GetValueOrDefault(pi) : null;
             StripeReconciliationRow Row(RecordedStripeRefund? here, decimal moved, StripeReconciliationStatus status) => new(
-                kind, g.Key, here?.AmountEur ?? sent, moved, first.CreatedAt, here?.OrderId ?? payment?.OrderId, status);
+                kind, g.Key, here?.AmountEur ?? sent, moved, first.CreatedAt, here?.OrderId ?? payment?.OrderId, status)
+            {
+                StripeOrderId = payment?.OrderId,
+            };
 
             var copies = recordedById[g.Key].OrderBy(r => r.OrderId != payment?.OrderId).ThenBy(r => r.ReceivedAt).ToList();
             var owner = copies.FirstOrDefault();
@@ -1308,12 +1318,7 @@ internal sealed class Service(
                 if (existing.Status == status || existing.Status == PaymentStatus.Failed
                     || (existing.Status == PaymentStatus.Paid && status == PaymentStatus.Pending))
                     continue;
-                await repo.UpdatePaymentStatusAsync(existing.Id, status, ct);
-                var (action, verb) = status == PaymentStatus.Paid
-                    ? (StoreAuditActions.StorePaymentSettled, "completed")
-                    : (StoreAuditActions.StorePaymentFailed, $"{refund.Status} in Stripe, no longer counted");
-                await audit.LogAsync(action, StoreAuditSubjectTypes.Payment, existing.Id,
-                    string.Create(CultureInfo.InvariantCulture, $"Stripe refund {refund.RefundId} of EUR {existing.AmountEur:0.00} {verb}"), orderId, StoreAuditSubjectTypes.Order);
+                await MoveRefundAsync(existing, orderId, status, refund.Status, ct);
                 if (status == PaymentStatus.Paid) settled++;
                 else if (string.Equals(refund.Status, "canceled", StringComparison.Ordinal)) canceled++;
                 else failed++;
@@ -1364,6 +1369,16 @@ internal sealed class Service(
             doubts.Count == 0 ? null : string.Join(' ', doubts));
     }
 
+    private async Task MoveRefundAsync(Payment refund, Guid orderId, PaymentStatus status, string inStripe, CancellationToken ct)
+    {
+        await repo.UpdatePaymentStatusAsync(refund.Id, status, ct);
+        var (action, verb) = status == PaymentStatus.Paid
+            ? (StoreAuditActions.StorePaymentSettled, "completed")
+            : (StoreAuditActions.StorePaymentFailed, $"{inStripe} in Stripe, no longer counted");
+        await audit.LogAsync(action, StoreAuditSubjectTypes.Payment, refund.Id,
+            string.Create(CultureInfo.InvariantCulture, $"Stripe refund {refund.ExternalRef} of EUR {refund.AmountEur:0.00} {verb}"), orderId, StoreAuditSubjectTypes.Order);
+    }
+
     private static IEnumerable<string> PaidIntentsOf(Order order) => order.Payments
         .Where(p => p.MethodName == PaymentMethod.Stripe && p.Status == PaymentStatus.Paid)
         .Select(p => p.StripePaymentIntentId).OfType<string>();
@@ -1398,6 +1413,35 @@ internal sealed class Service(
             total = total.Plus(result.Refusal is null ? result : result with { Refusal = $"{row.OrderLabel}: {result.Refusal}" });
         }
         return total;
+    }
+
+    /// <summary>
+    /// The daily check: moves booked refunds to Paid or Failed once Stripe has, and returns what then still differs.
+    /// It records nothing new; that stays with a person.
+    /// </summary>
+    public async Task<StripeReconciliationReport> SettleStripeRefundsAsync(CancellationToken ct = default)
+    {
+        var report = await GetStripeReconciliationAsync(ct);
+        var stale = report.Rows.Where(r => r.NeedsRefundCheck && r.Status != StripeReconciliationStatus.Missing).ToList();
+        if (stale.Count == 0) return report;
+
+        using (await StripePaymentLock.AcquireAsync(logger, ct))
+        {
+            foreach (var row in stale)
+            {
+                var status = row.Status == StripeReconciliationStatus.SettledInStripe ? PaymentStatus.Paid : PaymentStatus.Failed;
+                var orderId = row.OrderId!.Value;
+                var refund = (await repo.GetOrderWithLinesAsync(orderId, ct))?.Payments.FirstOrDefault(p =>
+                    p.MethodName == PaymentMethod.Refund && string.Equals(p.ExternalRef, row.Reference, StringComparison.Ordinal));
+                // A person may have run the check or deleted it since the report was read.
+                if (refund is null || refund.Status == status || refund.Status == PaymentStatus.Failed) continue;
+                await MoveRefundAsync(refund, orderId, status, "failed", ct);
+                // Once Failed on both sides it leaves the review list, but the camp still waits for its money.
+                if (status == PaymentStatus.Failed)
+                    logger.LogError("Stripe refund {Reference} of order {OrderId} failed: the camp did not get its money back", row.Reference, orderId);
+            }
+        }
+        return await GetStripeReconciliationAsync(ct);
     }
 
     /// <summary>Stripe's <c>pending</c> and <c>requires_action</c> are money on its way out; <c>failed</c> and

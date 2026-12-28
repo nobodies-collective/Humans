@@ -68,7 +68,7 @@ Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store
 Every time you open it, the page compares Stripe with what is recorded on orders. Whatever differs is listed at the top under **Needs review**, with what is wrong:
 
 - **A payment not recorded here.** Payments normally record themselves; if one slipped through, one click records all the missing ones, with the amount taken from Stripe.
-- **A refund that is missing or out of date**, for example completed in Stripe but still pending here. **Update refunds from Stripe** fixes all of them (Finance Admin, Admin). Nothing does this by itself.
+- **A refund that is missing or out of date**, for example completed in Stripe but still pending here. **Update refunds from Stripe** fixes all of them (Finance Admin, Admin). Once a day Humans also updates pending refunds by itself; a missing one waits for the button.
 - **A chargeback**, when the payer's bank took the money back. Record it on the order as a refund, with the reference shown.
 - **Anything else that does not match**: recorded here but not in Stripe, recorded twice, another amount or camp, or a kind of movement Humans does not know. Look into it by hand; nothing is ever removed automatically.
 

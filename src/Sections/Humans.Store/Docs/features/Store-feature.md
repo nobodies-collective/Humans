@@ -69,13 +69,14 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 - Reconciliation starts from every transaction on the Store's Stripe account, not from the kinds of money Humans expects. Each one is placed once: on an order, as a payout or fee, or under review. A kind Humans does not know is always under review.
 - A chargeback under review is settled by recording it on the order as a refund, with Stripe's dispute id as reference.
 - What is recorded here and unknown to Stripe is flagged, never removed. A payment or refund still on its way in Stripe is not a difference.
+- A chargeback Stripe has given back stops the invoice booking until its record is removed from the order.
 - Reconciliation reports success only if Stripe's transactions and checkouts were read and nothing is under review.
 
 ### Refunds and hand-entered payments
 
 - The refund check reads every refund of the order's paid Stripe payments. A succeeded refund is booked as Paid, one still in progress as Pending, and a failed or cancelled one is not booked.
 - A booked refund moves forward with Stripe on later checks: Pending to Paid, or Pending or Paid to Failed. It never moves back. If any payment's refunds cannot be read, nothing is booked.
-- Nothing runs that check by itself. The payments page flags the orders that need it each time it opens, and runs it on all of them when a FinanceAdmin asks.
+- A daily job moves booked refunds the same way, and logs an error for a refund that failed and for every difference left. It records no new payment or refund: the payments page flags those, and a person records them there.
 - A refund entered by hand under a Stripe refund id (`re_…`, `pyr_…`) or dispute id (`du_…`, `dp_…`) must be a refund or chargeback of this order's payments, for Stripe's amount, and takes Stripe's status. A payment id, or an id already recorded on any order, is refused. A refund that may already be on the order under another reference, or is recorded on another order, is not booked; the check says which.
 - Bank transfers and refunds have no upper limit against the order, because a camp may have overpaid. Amounts are entered positive; a refund is stored negative.
 - The value date becomes the payment date; without one it is the moment of entry. References hold 200 characters and notes 1000.

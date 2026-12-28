@@ -717,9 +717,10 @@ internal sealed class InvoiceService(
     {
         if (p.IsStripeDispute)
         {
-            var taken = (await stripeService.ListStoreTransactionsAsync(ct))?
-                .FirstOrDefault(t => t.Amount < 0m && string.Equals(t.SourceId, p.ExternalRef, StringComparison.Ordinal));
-            return taken is null ? (p.AmountEur, null) : (taken.Amount, taken.CreatedAt);
+            var moves = (await stripeService.ListStoreTransactionsAsync(ct) ?? [])
+                .Where(t => string.Equals(t.SourceId, p.ExternalRef, StringComparison.Ordinal)).ToList();
+            // The sum: a chargeback Stripe gave back took nothing, and then no longer matches the order.
+            return moves.Find(t => t.Amount < 0m) is { } taken ? (moves.Sum(t => t.Amount), taken.CreatedAt) : (p.AmountEur, null);
         }
         if (p.AmountEur < 0m)
         {

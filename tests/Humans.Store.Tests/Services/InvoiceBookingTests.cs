@@ -213,6 +213,35 @@ public class InvoiceBookingTests
     }
 
     [HumansFact]
+    public async Task Book_ChargebackGivenBack_IsNotPosted()
+    {
+        Charge("pi_1", 110m, FirstCharge);
+        var takenAt = Instant.FromUtc(2026, 6, 10, 9, 0, 0);
+        _order.Payments.Add(new Payment
+        {
+            Id = Guid.NewGuid(),
+            OrderId = _order.Id,
+            AmountEur = -10m,
+            MethodName = PaymentMethod.Refund,
+            Status = PaymentStatus.Paid,
+            ExternalRef = "du_1",
+            ReceivedAt = takenAt,
+        });
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new StoreTransactionData("txn_1", takenAt, "dispute", -10m, "EUR", null, "du_1", null, "pi_1"),
+            new StoreTransactionData("txn_2", takenAt + Duration.FromDays(5), "dispute_reversal", 10m, "EUR", null, "du_1", null, "pi_1"),
+        ]);
+        _feed.Add(new HoldedBankMovementDto { Id = "line-du_1", Date = new LocalDate(2026, 6, 10), BookedAt = takenAt, Amount = -10m, Status = "pending" });
+
+        var state = await BookAsync();
+
+        state.Should().NotBe(InvoiceBookingState.Booked);
+        _invoice.BookingNote.Should().Contain("Stripe shows EUR 0.00");
+        await _write.DidNotReceiveWithAnyArgs().CreateTreasuryPaymentAsync(default, default!, default!, default, default, default);
+    }
+
+    [HumansFact]
     public async Task Book_CampAccountOffZero_HandsOrderOver()
     {
         Charge("pi_1", 100m, FirstCharge);

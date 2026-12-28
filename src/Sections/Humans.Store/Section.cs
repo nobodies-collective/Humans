@@ -8,6 +8,7 @@ using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
+using Humans.Store.Jobs;
 using Humans.Store.Mcp;
 using Humans.Store.Models;
 using Humans.Store.Services;
@@ -28,6 +29,7 @@ public sealed class Section :
     ISectionRoles,
     ISectionAdminNav,
     ISectionHandovers,
+    ISectionJobs,
     ISectionPermissions,
     ISectionPolicies,
     ISectionSettings
@@ -81,6 +83,7 @@ public sealed class Section :
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<StoreTransferBooking>();
+        services.AddScoped<StripeCheckJob>();
 
         services.AddScoped<IAuthorizationHandler, OrderAuthorizationHandler>();
 
@@ -110,6 +113,12 @@ public sealed class Section :
     [
         new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage),
     ];
+
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
+    {
+        yield return new RecurringJobDescriptor("store-stripe-check", typeof(StripeCheckJob), "25 4 * * *",
+            "Settles Store refunds that Stripe has finished, and logs an error when Stripe and Humans differ. See `/Store/Admin/Payments`.");
+    }
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 

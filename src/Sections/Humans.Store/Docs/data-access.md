@@ -74,7 +74,8 @@ to prevent double-charge. `GetStripeReconciliationAsync` places every live
 transaction of the Store's Stripe account beside the recorded
 `store_payments` and gives each a `StripeReconciliationStatus`;
 `RecordMissingStripePaymentsAsync` back-fills missing `store_payments` rows
-and writes a `StorePaymentsReconciled` audit entry. **Repricing** — Open
+and writes a `StorePaymentsReconciled` audit entry. `StripeCheckJob` (daily)
+runs `SettleStripeRefundsAsync`. **Repricing** — Open
 orders reprice live against their own event's catalog
 (`store_products`).
 All surfaces read/write only Store-owned tables through `IStoreRepository`;

@@ -9,22 +9,22 @@
     var needsRefundCheck = Model.NeedsReview.Any(r => r.NeedsRefundCheck);
     StatTileViewModel[] tiles =
     [
-        MoneyTile("Paid in", "payment", Model.PaidIn),
-        MoneyTile("Refunded", "refund", Model.SentBack),
+        MoneyTile("Paid in", "payment", Model.PaidIn, Model.PendingInCount > 0 ? $", {Model.PendingInCount} more pending" : ""),
+        MoneyTile("Refunded", "refund", Model.SentBack,
+            Model.SentBack.Count(r => r.Status == StripeReconciliationStatus.Pending) is > 0 and var pending ? $", {pending} pending" : ""),
         new("Needs review", Model.NeedsReview.Count.ToString(System.Globalization.CultureInfo.CurrentUICulture),
             Subline: report.IsReconciled ? "Stripe and Humans agree" : Model.NeedsReview.Count > 0 ? "listed below" : "not fully checked",
             Severity: Model.NeedsReview.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal),
     ];
-    StatTileViewModel MoneyTile(string label, string noun, IReadOnlyList<StripeReconciliationRow> rows)
+    StatTileViewModel MoneyTile(string label, string noun, IReadOnlyList<StripeReconciliationRow> rows, string pendingText)
     {
         if (!report.StripeQueried)
         {
             return new(label, "—", Subline: "Stripe could not be read");
         }
-        var pending = rows.Count(r => r.Status == StripeReconciliationStatus.Pending);
         var unrecorded = rows.Count(r => r.Status is StripeReconciliationStatus.Missing or StripeReconciliationStatus.Unmatched);
         return new(label, rows.Sum(r => r.StripeAmountEur).ToEuro(), Subline: Count(rows.Count, noun)
-            + (pending > 0 ? $", {pending} pending" : "") + (unrecorded > 0 ? $", {unrecorded} not recorded" : ""));
+            + pendingText + (unrecorded > 0 ? $", {unrecorded} not recorded" : ""));
     }
     (PaymentsView View, string Label)[] views =
     [
@@ -74,7 +74,9 @@
     {
         (StripeRowKind.Other, _) => $"Money in Stripe that Humans has no place for: {row.Description}",
         (_, StripeReconciliationStatus.Duplicate) => "Recorded more than once in Humans, but Stripe sent it once",
-        (_, StripeReconciliationStatus.Mismatch) => "Recorded in Humans with another amount, or on another order, than in Stripe",
+        (_, StripeReconciliationStatus.Mismatch) when row.StripeOrderId is not null && row.StripeOrderId != row.OrderId =>
+            $"Recorded on the wrong order: in Stripe it returns a payment by {row.StripeOrderLabel ?? "another order"}",
+        (_, StripeReconciliationStatus.Mismatch) => $"Recorded with the wrong amount: Stripe has {row.StripeAmountEur.ToEuro()}",
         (_, StripeReconciliationStatus.NotInStripe) => "Recorded in Humans, but Stripe has no transaction for it",
         (StripeRowKind.Payment, StripeReconciliationStatus.Missing) => "Paid in Stripe, not recorded in Humans",
         (StripeRowKind.Payment, StripeReconciliationStatus.Unmatched) => "Paid in Stripe, but it belongs to no camp order in Humans"
