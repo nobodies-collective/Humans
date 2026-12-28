@@ -475,19 +475,37 @@ internal sealed partial class PleoBooking(
             if (kind == PleoRunKind.Corrections) await holded.SyncLedgerAsync(full: false, CancellationToken.None);
             else await holded.SyncPurchaseDocumentsAsync(CancellationToken.None);
             await holded.SyncAccountLedgerAsync(PleoTreasury, CancellationToken.None);
-            // A card payment is booked on its own date, often before the nightly ledger window. The nightly balance check
-            // then fetches the expense side, but the purchase and its payment cancel out on the supplier account.
+            // A card payment is booked on its own date, often before the nightly ledger window, and the nightly balance
+            // check re-reads only a few accounts and never the supplier's, where a purchase and its payment cancel out.
             // Not only after a booking: pressing Book again repairs a re-read that failed or was skipped.
-            if (kind == PleoRunKind.Book && (await holded.GetContactsAsync(CancellationToken.None)).Contacts
-                    .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
-                    ?.SupplierAccountNum is { } supplier)
-                await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
+            if (kind == PleoRunKind.Book)
+            {
+                if ((await holded.GetContactsAsync(CancellationToken.None)).Contacts
+                        .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
+                        ?.SupplierAccountNum is { } supplier)
+                    await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
+
+                await holded.SyncChartAsync(CancellationToken.None);
+                foreach (var account in await ExpenseAccountsToRereadAsync(lines))
+                    await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+            }
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
             logger.LogWarning(ex, "Could not re-read Holded after a Pleo {Kind} run", kind);
         }
         return refused;
+    }
+
+    /// <summary>The expense accounts this run posted to, plus any whose mirrored lines disagree with Holded's balance:
+    /// an earlier run's re-read that failed, or a half-done purchase created on another account than Pleo's today.</summary>
+    private async Task<IReadOnlyList<int>> ExpenseAccountsToRereadAsync(IReadOnlyList<PleoBookingLine> lines)
+    {
+        var mirrored = await holded.GetAccountBalancesAsync(CancellationToken.None);
+        var drifted = (await holded.GetChartAsync(CancellationToken.None))
+            .Where(a => !a.Archived && a.HoldedBalance != mirrored.GetValueOrDefault(a.Number))
+            .Select(a => a.Number);
+        return [.. lines.Select(l => l.Account).Concat(drifted).Where(IsExpenseAccount).Distinct()];
     }
 
     private async Task<string?> BookRowsAsync(

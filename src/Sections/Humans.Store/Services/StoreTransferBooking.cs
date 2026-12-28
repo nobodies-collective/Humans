@@ -295,12 +295,15 @@ internal sealed partial class StoreTransferBooking(
     {
         try
         {
-            foreach (var account in results.Select(r => r.Row.TransferAccount!.Value).Distinct())
+            // Both sides: entries are dated month-end, often before the nightly ledger window. The chart too, or its
+            // older balances disagree with the lines just read.
+            await holded.SyncChartAsync(CancellationToken.None);
+            foreach (var account in results.SelectMany(r => new[] { r.Row.Sides.Debit, r.Row.Sides.Credit }).Distinct())
                 await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
-            logger.LogWarning(ex, "Could not re-read the transfer accounts after a store transfer run");
+            logger.LogWarning(ex, "Could not re-read Holded after a store transfer run");
         }
     }
 

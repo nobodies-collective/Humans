@@ -144,6 +144,10 @@ public class TransferBookingTests
         await write.Received(1).PostJournalEntryAsync(new LocalDate(2026, 6, 30), DeptAccount, TransferAccount, 20m,
             StoreTransferBooking.Description(2026, new YearMonth(2026, 6), Team, Ice, "Ice Crew", "Ice"),
             Arg.Any<CancellationToken>());
+        // The transfer account before posting and after; the department side only after.
+        await holded.Received(2).SyncAccountLedgerAsync(TransferAccount, Arg.Any<CancellationToken>());
+        await holded.Received(1).SyncAccountLedgerAsync(DeptAccount, CancellationToken.None);
+        await holded.Received(1).SyncChartAsync(CancellationToken.None);
     }
 
     private static StoreEvents Events()
