@@ -45,7 +45,7 @@ internal static class StripeLedgerRecon
             var lines = ledger.GetValueOrDefault(account.Number) ?? [];
             string? unknown = stripeId is null
                 ? "No Stripe account is linked to this ledger account. Link it on the Settings page, Finance tab."
-                : balance is null ? $"The Stripe mirror holds no EUR balance for {stripeId}." : null;
+                : stripeAccount is null ? $"The Stripe mirror holds no EUR balance for {stripeId}." : null;
 
             var (opening, months) = Months(year, stripe?.Months ?? [], lines, zone);
             var claimedCredits = new HashSet<HoldedLedgerLineInfo>();
