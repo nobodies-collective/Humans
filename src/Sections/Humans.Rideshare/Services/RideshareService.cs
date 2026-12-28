@@ -658,12 +658,12 @@ internal sealed class RideshareService(
     private static Guid PostingOwner(RideshareInterest interest) =>
         interest.Request?.UserId ?? interest.Trip.UserId;
 
-    internal static int AcceptedSeats(RideshareTrip trip) =>
+    private static int AcceptedSeats(RideshareTrip trip) =>
         trip.Interests.Where(i => i.Status == InterestStatus.Accepted).Sum(i => i.Seats);
 
-    internal static int SeatsRemaining(RideshareTrip trip) => trip.SeatsOffered - AcceptedSeats(trip);
+    private static int SeatsRemaining(RideshareTrip trip) => trip.SeatsOffered - AcceptedSeats(trip);
 
-    public async Task<(GeoPoint Point, RideshareRefusal? Refusal)> ResolvePointAsync(
+    private async Task<(GeoPoint Point, RideshareRefusal? Refusal)> ResolvePointAsync(
         string label, double? latitude, double? longitude, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(label))
@@ -678,7 +678,7 @@ internal sealed class RideshareService(
     }
 
     /// <summary>Geocodes each label; a label already on the trip keeps its point (no provider call).</summary>
-    public async Task<(IReadOnlyList<Waypoint> Waypoints, RideshareRefusal? Refusal)> GeocodeWaypointsAsync(
+    private async Task<(IReadOnlyList<Waypoint> Waypoints, RideshareRefusal? Refusal)> GeocodeWaypointsAsync(
         IReadOnlyList<string> labels, IReadOnlyList<Waypoint> existing, CancellationToken ct)
     {
         var result = new List<Waypoint>();
@@ -706,7 +706,7 @@ internal sealed class RideshareService(
     /// Waypoints are stored in travel order, so they read the same way in both directions.
     /// A null route is stored as null and never blocks the save.
     /// </summary>
-    public async Task<string?> RouteAsync(
+    private async Task<string?> RouteAsync(
         RideshareDirection direction, GeoPoint member, IReadOnlyList<Waypoint> waypoints, GeoPoint destination, CancellationToken ct)
     {
         var points = new List<GeoPoint>(waypoints.Count + 2);

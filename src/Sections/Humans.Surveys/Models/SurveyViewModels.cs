@@ -300,13 +300,13 @@ internal sealed class SurveyBuilderViewModel
     internal static Dictionary<string, string> ToDict(LocalizedText text)
         => new(text.Values, StringComparer.OrdinalIgnoreCase);
 
-    internal static Instant? ToInstant(LocalDateTime? local, DateTimeZone zone)
+    private static Instant? ToInstant(LocalDateTime? local, DateTimeZone zone)
         => local?.InZoneLeniently(zone).ToInstant();
 
-    internal static Instant? ToStartOfDayInstant(LocalDate? date, DateTimeZone zone)
+    private static Instant? ToStartOfDayInstant(LocalDate? date, DateTimeZone zone)
         => date?.AtStartOfDayInZone(zone).ToInstant();
 
-    internal static LocalDateTime? FromInstant(Instant? instant, DateTimeZone zone)
+    private static LocalDateTime? FromInstant(Instant? instant, DateTimeZone zone)
         => instant?.InZone(zone).LocalDateTime;
 }
 
