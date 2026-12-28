@@ -1,5 +1,9 @@
 @model Humans.Finance.Models.FinanceOverviewVm
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @{
+    // The Settings tab behind the link is for those who can change it.
+    var canManage = (await Authorization.AuthorizeAsync(User, Humans.Finance.Contracts.FinancePolicies.Manage)).Succeeded;
     ViewData["Title"] = "Overview";
     var ledger = Model.Ledger;
     var cash = Model.Cash;
@@ -10,7 +14,8 @@
     string Money(decimal? amount) => amount?.ToEuro() ?? unread;
     // A tile's figure is display type: the words go under a dash.
     StatTileViewModel Tile(string label, decimal? amount, string? sub, bool critical = false) => new(
-        label, amount?.ToEuro() ?? "—", Subline: sub ?? (amount is null ? unread : null),
+        label, amount?.ToEuro() ?? "—",
+        Subline: amount is null && sub?.StartsWith(unread, StringComparison.Ordinal) != true ? unread : sub,
         Severity: critical ? TileSeverity.Critical : TileSeverity.Normal);
     string Counted(int count, string one, string many) => count.ToString(invariant) + " " + (count == 1 ? one : many);
     string Queued(FinanceCashRow row) => string.Join(", ", row.Items.GroupBy(i => i.Kind).OrderBy(g => g.Key).Select(g => g.Key switch
@@ -49,7 +54,7 @@
         {
             <span class="text-muted" title="@item.Unknown">@unread</span>
         }
-        else if (item.Unexplained == 0m && item.UnexplainedLines == 0)
+        else if (item.Unexplained == 0m && item.UnexplainedLines == 0 && item.OrdersInReview.Count == 0)
         {
             <span class="text-muted">–</span>
         }
@@ -60,6 +65,12 @@
             {
                 <div class="small text-muted">@Counted(item.UnexplainedLines, "bank line", "bank lines")</div>
             }
+            if (item.OrdersInReview is { Count: > 0 } stuck)
+            {
+                <div class="small">
+                    <a href="@(stuck.Count == 1 ? $"/Store/Order/{stuck[0]}" : "/Finance/ToDo#fix")">@Counted(stuck.Count, "camp booking in review", "camp bookings in review")</a>
+                </div>
+            }
         }
     </text>;
     Func<FinanceCashRow, IHtmlContent> reallyCell = @<text>
@@ -69,7 +80,14 @@
             <div class="small text-muted">
                 @if (Humans.Finance.Services.FinanceOverviewService.IsStripeGateway(item.AccountNum))
                 {
-                    <a href="/Settings#finance">no Stripe account linked</a>
+                    if (canManage)
+                    {
+                        <a href="/Settings#finance">no Stripe account linked</a>
+                    }
+                    else
+                    {
+                        @:no Stripe account linked
+                    }
                 }
                 else
                 {
@@ -126,10 +144,17 @@
     var position = new List<AmountRow>
     {
         new("Cash really there", Money(cash?.Really), Bold: true),
-        new("Owed to us", Money(ledger?.ReceivablesTotal), Bold: true),
+        new("Owed to us", Money(Model.OwedToUs), Bold: true),
     };
     position.AddRange((ledger?.Receivables ?? []).Select(r =>
-        new AmountRow(r.Name, r.Amount.ToEuro(), Indent: true, AmountCss: r.Amount == 0m ? "text-muted" : "")));
+    {
+        // Camps are customers: what they have paid and Holded does not hold comes off that group.
+        var received = r.AccountNum == 430 ? Model.ReceivedNotBooked : 0m;
+        var amount = r.Amount - received;
+        return new AmountRow(r.Name, amount.ToEuro(), Indent: true, AmountCss: amount == 0m ? "text-muted" : "",
+            Note: received == 0m ? null
+                : $"Holded says {r.Amount.ToEuro()}; {received.ToEuro()} of it is received and waits to be booked");
+    }));
     position.Add(new("We owe", Money(-owed.Total), Bold: true));
     if (owed.Unavailable is { } owedUnavailable)
     {
@@ -148,7 +173,8 @@
 
     var off = cash?.Rows.Where(r => r.Unexplained is not (null or 0m)).Select(r => r.Name).ToList() ?? [];
     var offNames = off.Count == 0 ? null : string.Join(", ", off);
-    var unexplainedSub = cash?.Unexplained is null
+    var unexplainedSub = cash is null ? unread
+        : cash.Unexplained is null
         ? unread + ": " + string.Join(", ", cash?.Rows.Where(r => r.Unknown is not null).Select(r => r.Name) ?? []) + (offNames is null ? "" : $". Off: {offNames}")
         : offNames;
 }

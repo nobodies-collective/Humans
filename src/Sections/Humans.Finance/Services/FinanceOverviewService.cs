@@ -141,7 +141,8 @@ internal sealed class FinanceOverviewService(
 
         var owed = BuildOwed(creditors, todo.Ledger?.TaxesOwed, todo.Cash) with { Unavailable = creditorsUnavailable };
         return new FinanceOverviewVm(
-            todo.LedgerSyncedAt, todo.Cash, todo.Ledger, owed, todo.NeedCount, todo.BreakCount, budgetVm, runway, income);
+            todo.LedgerSyncedAt, todo.Cash, todo.Ledger, owed, todo.NeedCount, todo.BreakCount, budgetVm, runway, income,
+            todo.ReceivedNotBooked);
     }
 
     /// <summary>The ledger cards behind /Finance's cash table. Null when the ledger mirror never synced.</summary>

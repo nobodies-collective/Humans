@@ -46,12 +46,12 @@ public class FinanceCashTests
     private static FinanceCashTable Build(
         IReadOnlyList<FinanceAccountLineVm> accounts, FinanceBankSources? bank = null,
         IReadOnlyList<PleoSpendRow>? spend = null, IReadOnlyList<PleoTopUpRow>? topUps = null, decimal reserve = 0m,
-        IReadOnlyList<(Guid, decimal)>? campCards = null, string? cardsUnread = null) =>
+        IReadOnlyList<(Guid, decimal)>? campCards = null, IReadOnlyList<Guid>? cardsInReview = null) =>
         FinanceCash.Build(new FinanceCashSources(
             new FinanceLedgerCardsVm([.. accounts.Where(a => a.AccountNum / 100000 != 441)],
                 [.. accounts.Where(a => a.AccountNum / 100000 == 441)], [], 0m, []),
             Bank, bank, spend ?? [], topUps ?? [], new Dictionary<int, decimal> { [StoreStripe] = reserve }, StoreStripe,
-            campCards ?? [], cardsUnread));
+            campCards ?? [], cardsInReview));
 
     private static FinanceCashRow BankRow(FinanceBankSources feed, decimal holded = 1000m) =>
         Build([Account(Bank, holded)], feed).Rows.Single();
@@ -156,11 +156,28 @@ public class FinanceCashTests
     }
 
     [HumansFact]
-    public void Build_StoreBookingNeedsReview_LeavesSplitUnknown()
+    public void Build_CardBookingInReview_IsUnexplained()
     {
-        var row = Build([Account(StoreStripe, 10m, 90m)], campCards: [(Order, 30m)], cardsUnread: "needs review")
-            .Rows.Single();
+        var table = Build([Account(StoreStripe, 10m, 90m)], campCards: [(Guid.NewGuid(), 30m)], cardsInReview: [Order]);
 
-        (row.Really, row.StillToBook, row.Unexplained, row.Unknown).Should().Be((90m, null, null, "needs review"));
+        var row = table.Rows.Single();
+        (row.StillToBook, row.Unexplained).Should().Be((30m, 50m));
+        (row.Holded + row.StillToBook + row.Unexplained).Should().Be(row.Really);
+        (table.StillToBook, table.Unexplained).Should().Be((30m, 50m));
+        row.OrdersInReview.Should().Equal(Order);
+    }
+
+    [HumansFact]
+    public void BankRow_BookingInReview_IsUnexplained()
+    {
+        var feed = Feed([Line("l", 60m)]) with
+        {
+            ReviewLines = new Dictionary<string, Guid>(StringComparer.Ordinal) { ["l"] = Order },
+        };
+
+        var row = BankRow(feed);
+
+        (row.StillToBook, row.Unexplained, row.Really).Should().Be((0m, 60m, 1060m));
+        row.OrdersInReview.Should().Equal(Order);
     }
 }

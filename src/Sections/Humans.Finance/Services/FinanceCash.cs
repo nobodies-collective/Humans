@@ -7,20 +7,21 @@ namespace Humans.Finance.Services;
 /// <summary><paramref name="Lines"/> are the feed's unreconciled lines as <see cref="SupplierRecon.BankLines"/>
 /// classes them. <paramref name="Unread"/> says why there is no feed at all, <paramref name="SplitUnread"/> why the
 /// lines cannot be told apart. <paramref name="CampLines"/> maps a feed line id to the camp order whose unbooked bank
-/// payment names it.</summary>
+/// payment names it, <paramref name="ReviewLines"/> to the order whose half-booked invoice does.</summary>
 internal sealed record FinanceBankSources(
     IReadOnlyList<SupplierBankLine> Lines,
     IReadOnlyList<SepaPayoutTransferRow> Transfers,
     IReadOnlyList<PleoTopUpRow> TopUps,
     IReadOnlyDictionary<string, Guid> CampLines,
     string? Unread = null,
-    string? SplitUnread = null);
+    string? SplitUnread = null,
+    IReadOnlyDictionary<string, Guid>? ReviewLines = null);
 
 /// <summary>What the cash table is built from. <paramref name="BankAccount"/> is the ledger account Holded's bank
 /// feed is mirrored for, null when none is configured. <paramref name="Reserves"/> is Stripe's held reserve by ledger
 /// account, with a key for every account linked to Stripe; <paramref name="CampCards"/> the unbooked card money of each camp order, which sits on
-/// <paramref name="StoreAccount"/>. <paramref name="CampCardsUnread"/> says which order's card money Store cannot
-/// tell.</summary>
+/// <paramref name="StoreAccount"/>. <paramref name="CardsInReview"/> are the orders whose card money Store cannot
+/// tell: it stays unexplained.</summary>
 internal sealed record FinanceCashSources(
     FinanceLedgerCardsVm Ledger,
     int? BankAccount,
@@ -30,7 +31,7 @@ internal sealed record FinanceCashSources(
     IReadOnlyDictionary<int, decimal> Reserves,
     int? StoreAccount,
     IReadOnlyList<(Guid OrderId, decimal Amount)> CampCards,
-    string? CampCardsUnread = null);
+    IReadOnlyList<Guid>? CardsInReview = null);
 
 /// <summary>
 /// The one definition of Overview's cash table and To do's Book section. Pure, so a test seeds it directly. Every
@@ -55,11 +56,6 @@ internal static class FinanceCash
 
     private static FinanceCashRow Unread(FinanceAccountLineVm a, FinanceCashKind kind, string why) =>
         new(a.AccountNum, a.Name, kind, a.Amount, null, null, null, [], why);
-
-    /// <summary>The balance is known, what part of the gap is still to book is not. The items Humans can name
-    /// stay.</summary>
-    private static FinanceCashRow Unsplit(FinanceCashRow row, string why) =>
-        row with { StillToBook = null, Unexplained = null, Unknown = why, UnexplainedLines = 0, UnexplainedSince = null };
 
     private static FinanceCashRow PleoRow(FinanceAccountLineVm a, FinanceCashSources s)
     {
@@ -86,7 +82,7 @@ internal static class FinanceCash
         if (s.Reserves.GetValueOrDefault(a.AccountNum) is var reserve && reserve != 0m)
             items.Add(new FinanceStillToBook(FinanceTodoKind.StripeReserve, a.AccountNum, -reserve));
         var row = Row(a, FinanceCashKind.Stripe, balance, items);
-        return a.AccountNum == s.StoreAccount && s.CampCardsUnread is { } why ? Unsplit(row, why) : row;
+        return a.AccountNum == s.StoreAccount ? row with { InReview = s.CardsInReview } : row;
     }
 
     /// <summary>Really there is the ledger plus every unreconciled line's money the ledger does not hold. Each line
@@ -110,6 +106,7 @@ internal static class FinanceCash
         var really = a.Amount;
         var items = new List<FinanceStillToBook>();
         var unexplained = new List<LocalDate>();
+        var inReview = new List<Guid>();
         foreach (var line in lines)
         {
             // Booked transfers on this line are in the ledger and only wait for Holded's reconcile.
@@ -138,7 +135,10 @@ internal static class FinanceCash
             else if (bank.CampLines.TryGetValue(line.MovementId, out var order))
                 items.Add(new FinanceStillToBook(FinanceTodoKind.CampPayments, a.AccountNum, left, order.ToString()));
             else
+            {
                 unexplained.Add(line.Date);
+                if (bank.ReviewLines?.TryGetValue(line.MovementId, out var stuck) == true) inReview.Add(stuck);
+            }
             really += left;
         }
 
@@ -146,8 +146,11 @@ internal static class FinanceCash
         {
             UnexplainedLines = unexplained.Count,
             UnexplainedSince = unexplained.Count == 0 ? null : unexplained.Min(),
+            InReview = [.. inReview.Distinct()],
         };
-        return bank.SplitUnread is { } split ? Unsplit(row, split) : row;
+        // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
+        return bank.SplitUnread is not { } split ? row
+            : row with { StillToBook = null, Unexplained = null, Unknown = split, UnexplainedLines = 0, UnexplainedSince = null };
     }
 
     private static bool Pays(SepaPayoutTransferRow t, string movementId) =>

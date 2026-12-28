@@ -79,23 +79,15 @@
             <strong>@(Model.Cash!.StillToBook?.ToEuro() ?? "could not be read")</strong>
         }
     </text>;
-    var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
-    Func<TodoLine, IHtmlContent> buttonCell = @<text>
-        @if (item.Row is { } row)
-        {
-            @* A reader who cannot act only opens the page. *@
-            <a href="@row.ButtonUrl" class="btn btn-sm btn-outline-secondary">@(canManage ? row.Button : "Open")</a>
-        }
-    </text>;
     var rowsTable = TableModel.For(lines)
         .Template("", nameCell, o => o.Css("text-nowrap"))
         .Template("", whatCell)
         .Template("Amount", amountCell, o => o.End().Css("text-nowrap"))
-        .Template("", buttonCell, o => o.Css("text-nowrap"))
         .GroupBy(l => l.Section.ToString(), headingCell)
         .Empty("Nothing needs doing.")
         .Build();
 
+    var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
     var manual = Model.ManualItems;
     Func<ManualTodoItemVm, IHtmlContent> markDoneCell = @<text>
         <form asp-action="MarkToDoItemDone" asp-route-id="@item.Id" method="post" class="d-inline">

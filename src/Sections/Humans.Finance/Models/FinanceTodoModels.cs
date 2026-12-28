@@ -48,12 +48,13 @@ internal static class FinanceTodoKinds
     };
 }
 
-/// <summary>One row. <paramref name="Amount"/> is from the association's side (plus is money in), null when the row
-/// is not about an amount. <paramref name="Member"/> is shown under the name; <paramref name="Details"/> are the
+/// <summary>One row. <paramref name="Name"/> says what to do and links <paramref name="Url"/>, the page that does it.
+/// <paramref name="Amount"/> is from the association's side (plus is money in), null when the row is not about an
+/// amount. <paramref name="Member"/> is shown under the name; <paramref name="Details"/> are the
 /// items a row stands for when no page lists them; <paramref name="WhatUrl"/> links <paramref name="What"/> when it
 /// names an account or entry.</summary>
 internal sealed record FinanceTodoRow(
-    FinanceTodoKind Kind, string Name, string Url, string What, decimal? Amount, string Button, string ButtonUrl,
+    FinanceTodoKind Kind, string Name, string Url, string What, decimal? Amount,
     Guid? Member = null, IReadOnlyList<FinanceTodoDetail>? Details = null, string? WhatUrl = null)
 {
     public FinanceTodoSection Section => Kind.Section();
@@ -72,7 +73,8 @@ internal sealed record FinanceTodoVm(
     Instant? LedgerSyncedAt,
     IReadOnlyList<FinanceTodoRow> Rows,
     IReadOnlyList<string> NotShown,
-    IReadOnlyList<ManualTodoItemVm> ManualItems)
+    IReadOnlyList<ManualTodoItemVm> ManualItems,
+    decimal ReceivedNotBooked = 0m)
 {
     public int NeedCount => Rows.Count(r => r.Section != FinanceTodoSection.ComingUp) + ManualItems.Count;
 

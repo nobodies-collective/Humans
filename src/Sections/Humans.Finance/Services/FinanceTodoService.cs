@@ -68,8 +68,15 @@ internal sealed class FinanceTodoService(
             await expenseReports.GetReviewQueueAsync(ct), await finance.GetUnmatchedAsync(ct), camps);
         var (rows, notShown) = FinanceTodo.Build(sources);
         return new FinanceTodoVm(today, orgTimeZone.Zone, cash, ledger, await holded.GetLedgerSyncedAtAsync(ct),
-            rows, notShown, await GetManualItemsAsync(ct));
+            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps));
     }
+
+    /// <summary>Camp money already received on an invoiced order that Holded does not hold: it is in the cash and
+    /// still in the camp's 430 account. Never more than the invoice, and nothing for an Open order, which has no
+    /// receivable.</summary>
+    internal static decimal ReceivedNotBooked(IEnumerable<AccountingCampInvoicingDto> camps) =>
+        camps.Where(c => c.State != OrderState.Open)
+            .Sum(c => Math.Min((c.UnbookedCardEur ?? 0m) + (c.UnbookedBankEur ?? 0m), c.TotalEur));
 
     private async Task<FinanceCashTable> BuildCashAsync(
         FinanceLedgerCardsVm ledger, PleoReconcileVm pleoRecon, SupplierReconVm suppliers,
@@ -81,18 +88,19 @@ internal sealed class FinanceTodoService(
 
         // A bank transfer Store recorded names its feed line; its order says whether Holded holds it yet.
         var unbookedBank = camps.Where(c => c.UnbookedBankEur is not (null or 0m)).Select(c => c.OrderId).ToHashSet();
-        var campLines = payments
-            .Where(p => p.ExternalRef is not null && unbookedBank.Contains(p.OrderId))
+        var campLines = LinesOf(unbookedBank);
+        Dictionary<string, Guid> LinesOf(HashSet<Guid> orders) => payments
+            .Where(p => p.ExternalRef is not null && orders.Contains(p.OrderId))
             .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().OrderId, StringComparer.Ordinal);
 
         // Pairing matters only while a transfer is open.
         var splitUnread = suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet"
             : pairingUnavailable is not null && transfers.Any(t => !t.IsBooked && !t.IsWithdrawn) ? pairingUnavailable
-            : camps.FirstOrDefault(c => c.UnbookedBankEur is null) is { } bankReview ? NeedsReview(bankReview)
             : null;
         var bank = new FinanceBankSources(
-            suppliers.BankLines, transfers, pleoRecon.View.TopUps, campLines, suppliers.FeedUnavailable, splitUnread);
+            suppliers.BankLines, transfers, pleoRecon.View.TopUps, campLines, suppliers.FeedUnavailable, splitUnread,
+            LinesOf([.. camps.Where(c => c.UnbookedBankEur is null).Select(c => c.OrderId)]));
 
         var links = await repo.GetStripeLedgerLinksAsync(ct);
         var reserves = (await stripe.GetAccountActivityAsync(ct))
@@ -107,11 +115,8 @@ internal sealed class FinanceTodoService(
         return FinanceCash.Build(new FinanceCashSources(
             ledger, bankAccount, bank, pleoRecon.View.Spend, pleoRecon.View.TopUps,
             links.ToDictionary(l => l.Key, l => reserves.GetValueOrDefault(l.Value)), storeAccount, campCards,
-            camps.FirstOrDefault(c => c.UnbookedCardEur is null) is { } cardReview ? NeedsReview(cardReview) : null));
+            [.. camps.Where(c => c.UnbookedCardEur is null).Select(c => c.OrderId)]));
     }
-
-    private static string NeedsReview(AccountingCampInvoicingDto camp) =>
-        $"the booking of {camp.CampName}'s invoice needs review, so what Holded holds of it is unknown";
 
     /// <summary>Open items, oldest first.</summary>
     private async Task<IReadOnlyList<ManualTodoItemVm>> GetManualItemsAsync(CancellationToken ct = default) =>

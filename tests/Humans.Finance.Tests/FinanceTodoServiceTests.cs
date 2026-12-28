@@ -87,6 +87,21 @@ public class FinanceTodoServiceTests
         vm.Rows.Should().ContainSingle(r => r.Kind == FinanceTodoKind.CampPayments);
     }
 
+    [HumansFact]
+    public void NetPosition_InvoicedPaidUnbooked_CountsOnce()
+    {
+        AccountingCampInvoicingDto Paid(OrderState state) =>
+            new(Guid.NewGuid(), "Camp", state, 100m, 0m, null, Now, 100m, 0m);
+
+        var received = FinanceTodoService.ReceivedNotBooked([Paid(OrderState.InvoiceIssued), Paid(OrderState.Open)]);
+
+        // The 100 is in the cash and, until booked, still in the camp's 430 account.
+        var cash = new FinanceCashTable([new FinanceCashRow(44100003, "Stripe", FinanceCashKind.Stripe, 0m, 100m, 0m, 100m, [])]);
+        var ledger = new FinanceLedgerCardsVm([], [], [new FinanceAccountLineVm(430, "Customers", 100m)], 0m, []);
+        new FinanceOverviewVm(Now, cash, ledger, new FinanceOwedVm(0m, 0m, 0m, 0m, 0m, PaidKnown: true), 0, 0, null,
+            null, null, received).NetPosition.Should().Be(100m);
+    }
+
     [HumansTheory]
     [InlineData("   ", "Write what is still open.")]
     [InlineData(null, "Keep the item to 200 characters; it has 201.")]

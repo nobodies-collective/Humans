@@ -13,11 +13,15 @@ internal sealed record FinanceOverviewVm(
     int BreakCount,
     FinanceBudgetVm? Budget,
     FinanceRunwayVm? Runway,
-    FinanceIncomeVm? Income)
+    FinanceIncomeVm? Income,
+    decimal ReceivedNotBooked = 0m)
 {
+    /// <summary>What Holded says others owe us, less what has arrived and waits to be booked.</summary>
+    public decimal? OwedToUs => Ledger is { } l ? l.ReceivablesTotal - ReceivedNotBooked : null;
+
     /// <summary>Cash really there plus what others owe us, less what we owe. Null until every part is known.</summary>
-    public decimal? NetPosition => Cash?.Really is { } cash && Ledger is { } l && Owed.Total is { } owed
-        ? cash + l.ReceivablesTotal - owed
+    public decimal? NetPosition => Cash?.Really is { } cash && OwedToUs is { } due && Owed.Total is { } owed
+        ? cash + due - owed
         : null;
 }
 
