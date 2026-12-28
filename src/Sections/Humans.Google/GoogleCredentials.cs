@@ -15,7 +15,7 @@ internal static class GoogleCredentials
             + "Its roles are given in [Google Admin](https://admin.google.com) → **Account** → **Admin roles**.",
         Permissions =
         [
-            new("API: Google Drive API", "Read and change sharing on team folders, create subfolders, restrict inherited access.", IsVerified: false),
+            new("API: Google Drive API", "List shared drives, files and sharing permissions for the inventory. Read and change sharing on team folders, create subfolders, restrict inherited access. Uses https://www.googleapis.com/auth/drive.", IsVerified: false),
             new("API: Google Drive Activity API", "Spot sharing changes made outside Humans.", IsVerified: false),
             new("API: Admin SDK API", "List and manage `@nobodies.team` accounts, group members, backup codes.", IsVerified: false),
             new("API: Cloud Identity API", "Create and look up team Google Groups; the health check."),
@@ -39,7 +39,7 @@ internal static class GoogleCredentials
         ],
         Environments = "Production, where every Google call fails without it. Any other environment pretends while no key is set. Whether QA and previews carry a key is not verified. Demo data refuses to load where the key is set and any sync is switched on.",
         Verify = "`/health` shows `google-workspace`, which proves Cloud Identity only. The rest by page, all Admin: `/Google/AllGroups` (groups), `/Google/Accounts` (accounts), "
-            + "**Check Group Settings** on `/Google`, a sync preview there (Drive sharing and group members), and **Check Drive Activity Now** on `/Audit`. Translation has no check: translate a survey. "
+            + "**Check Group Settings** on `/Google`, a sync preview there (Drive sharing and group members), **Scan drives** on `/Google/ExternalSharing`, and **Check Drive Activity Now** on `/Audit`. Translation has no check: translate a survey. "
             + "Once they pass, delete the old key on the service account's **Keys** tab.",
         Unverified =
         [

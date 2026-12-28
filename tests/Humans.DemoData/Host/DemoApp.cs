@@ -8,6 +8,7 @@ using Humans.Consent.Services;
 using Humans.Cron.Services;
 using Humans.DemoData.Telling;
 using Humans.Email.Services;
+using Humans.Google.Services.Workspace;
 using Humans.Holded.Services;
 using Humans.LLMs.Services.Anthropic;
 using Humans.Pleo.Services;
@@ -176,6 +177,7 @@ internal sealed class DemoApp(string connectionString, DemoFiles files, PretendL
     /// <summary>Only what is on the other end of the line changes: the sections keep their own clients.</summary>
     private void AddVendors(IServiceCollection services)
     {
+        services.Replace(ServiceDescriptor.Singleton<IDriveInventoryClient, PretendDrive>());
         services.AddSingleton(sp => new PretendHolded(files, sp.GetRequiredService<IClock>()));
         services.AddHttpClient<IHoldedClient, HoldedClient>()
             .ConfigurePrimaryHttpMessageHandler(sp => sp.GetRequiredService<PretendHolded>().NewLine());
