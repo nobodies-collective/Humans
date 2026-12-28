@@ -224,10 +224,39 @@ body.admin-shell.page-wide .admin-page {
 }
 
 /* What has no width of its own gets one, so it neither stretches a page nor collapses in it:
-   prose is capped at a reading width and a textarea is given that width. A dd in a .row keeps its
-   column's width: narrower, it lets the next label up beside it. */
-body.admin-shell .admin-page :is(p, :not(.row) > dd, .alert, .form-text) {
+   prose is capped at a reading width, wherever it stands, and a textarea is given that width. */
+body.admin-shell .admin-page :is(p, dd, .alert, .form-text, div.text-muted:not(.text-center), small.d-block),
+body.admin-shell .admin-page :is(td:not([colspan]), [data-table-empty] > td) {
     max-width: 40rem;
+}
+
+/* These fill their card but ask the page for no more than that. A percent min-width counts as nothing
+   when the page measures its content, and wins over max-width once it is laid out. */
+body.admin-shell .admin-page :is(.card-footer.small:not(.d-flex), .list-group, pre) {
+    max-width: 40rem;
+    min-width: 100%;
+}
+
+/* A footer's note is prose too: its padding keeps the lines at a reading width. */
+body.admin-shell .admin-page .card-footer.small:not(.d-flex) {
+    padding-right: max(var(--bs-card-cap-padding-x), 100% - 40rem);
+}
+
+/* Labels beside their values: percent columns would leave a quarter of the page between the two. */
+body.admin-shell .admin-page dl.row {
+    display: grid;
+    grid-template-columns: fit-content(20rem) auto;
+    justify-content: start;
+}
+
+body.admin-shell .admin-page dl.row > dt {
+    grid-column: 1;
+    width: auto;
+}
+
+body.admin-shell .admin-page dl.row > dd {
+    grid-column: 2;
+    width: auto;
 }
 
 body.admin-shell .admin-page textarea.form-control {

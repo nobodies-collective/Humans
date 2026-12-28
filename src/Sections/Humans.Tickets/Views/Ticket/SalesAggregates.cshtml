@@ -145,15 +145,13 @@
             @if (Model.MonthlySales.Count > 0)
             {
                 <partial name="_Table" model="monthlyTable" />
-                <div class="px-3 py-2">
-                    <small class="text-muted">
-                        <i class="fa-solid fa-circle-info"></i>
-                        Paid orders by purchase month (org time zone). Ticket Income is the VAT base: Valid and
-                        CheckedIn seats up to 315 each, less the order discount. Refunded Gross is the original amount of orders
-                        since refunded, by purchase month, and their processing fees stay in the fee columns, so
-                        the row reconciles against the Stripe statement.
-                    </small>
-                </div>
+                <p class="small text-muted px-3 py-2 mb-0">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Paid orders by purchase month (org time zone). Ticket Income is the VAT base: Valid and
+                    CheckedIn seats up to 315 each, less the order discount. Refunded Gross is the original amount of orders
+                    since refunded, by purchase month, and their processing fees stay in the fee columns, so
+                    the row reconciles against the Stripe statement.
+                </p>
             }
             else
             {
@@ -170,14 +168,12 @@
             @if (Model.QuarterlySales.Count > 0)
             {
                 <partial name="_Table" model="quarterlyTable" />
-                <div class="px-3 py-2">
-                    <small class="text-muted">
-                        <i class="fa-solid fa-circle-info"></i>
-                        VAT is computed at 10% on ticket revenue only (up to @TicketConstants.VipThresholdEuros.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture) EUR per ticket).
-                        Amounts above this threshold are classified as VIP donations (VAT-free).
-                        Standalone donations from TicketTailor are also VAT-free.
-                    </small>
-                </div>
+                <p class="small text-muted px-3 py-2 mb-0">
+                    <i class="fa-solid fa-circle-info"></i>
+                    VAT is computed at 10% on ticket revenue only (up to @TicketConstants.VipThresholdEuros.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture) EUR per ticket).
+                    Amounts above this threshold are classified as VIP donations (VAT-free).
+                    Standalone donations from TicketTailor are also VAT-free.
+                </p>
             }
             else
             {
@@ -194,14 +190,12 @@
             @if (Model.ByTicketType.Count > 0)
             {
                 <partial name="_Table" model="ticketTypeTable" />
-                <div class="px-3 py-2">
-                    <small class="text-muted">
-                        <i class="fa-solid fa-circle-info"></i>
-                        Face value is the listed ticket price — order-level discounts and donations are excluded,
-                        so totals here won't match Gross Revenue in the tables above.
-                        Discounts applied are broken out below.
-                    </small>
-                </div>
+                <p class="small text-muted px-3 py-2 mb-0">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Face value is the listed ticket price — order-level discounts and donations are excluded,
+                    so totals here won't match Gross Revenue in the tables above.
+                    Discounts applied are broken out below.
+                </p>
             }
             else
             {
@@ -218,16 +212,14 @@
             @if (Model.ByDiscountCampaign.Count > 0)
             {
                 <partial name="_Table" model="campaignTable" />
-                <div class="px-3 py-2">
-                    <small class="text-muted">
-                        <i class="fa-solid fa-circle-info"></i>
-                        Codes granted comes from the campaign that issued them; the amounts come from the paid
-                        orders that redeemed them, so "Each" is the average discount per redeeming order.
-                        Every campaign that granted codes is listed, including ones with no paid redemptions yet.
-                        Codes redeemed on paid orders that match no campaign grant are grouped under
-                        "No campaign (vendor codes)", where nothing was granted.
-                    </small>
-                </div>
+                <p class="small text-muted px-3 py-2 mb-0">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Codes granted comes from the campaign that issued them; the amounts come from the paid
+                    orders that redeemed them, so "Each" is the average discount per redeeming order.
+                    Every campaign that granted codes is listed, including ones with no paid redemptions yet.
+                    Codes redeemed on paid orders that match no campaign grant are grouped under
+                    "No campaign (vendor codes)", where nothing was granted.
+                </p>
             }
             else
             {

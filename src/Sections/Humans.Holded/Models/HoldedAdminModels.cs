@@ -1,3 +1,4 @@
+using Humans.Holded.Contracts;
 using NodaTime;
 
 namespace Humans.Holded.Models;
@@ -25,8 +26,15 @@ internal sealed record HoldedSyncNowResult(IReadOnlyList<string> Failed, bool Al
 internal sealed record HoldedMonthlyCalls(
     int Year, int Month, int Total, IReadOnlyDictionary<string, int> ByEndpoint);
 
+/// <summary><paramref name="TreasuryId"/> is set on a bank feed's row. <paramref name="Treasury"/> is null when Holded
+/// can't be read or no longer lists that account.</summary>
 internal sealed record HoldedSyncStateRow(
-    string Kind, string Status, Instant? LastSyncAt, string? LastError, int LastCount);
+    string Label, string Status, Instant? LastSyncAt, string? LastError, int LastCount,
+    string? TreasuryId = null, HoldedTreasuryAccountInfo? Treasury = null)
+{
+    /// <summary>The label with the bank account's name, or its id when there is no name.</summary>
+    public string FullName => TreasuryId is null ? Label : $"{Label} · {Treasury?.Name ?? TreasuryId}";
+}
 
 /// <summary>The /Holded/Accounts query string. Archived and empty accounts are hidden unless asked for;
 /// <paramref name="Mismatched"/> narrows to the accounts where the mirror disagrees with Holded.</summary>

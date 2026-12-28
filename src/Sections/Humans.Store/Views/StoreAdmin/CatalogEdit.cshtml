@@ -33,11 +33,13 @@
                     <input asp-for="Name" class="form-control" size="40" autofocus />
                     <span asp-validation-for="Name" class="text-danger small"></span>
                 </div>
-                <div class="col-12">
-                    <label asp-for="Description" class="form-label">Description</label>
-                    <textarea asp-for="Description" class="form-control" rows="6"></textarea>
-                    <span asp-validation-for="Description" class="text-danger small"></span>
-                </div>
+            </div>
+            <div class="my-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="6"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="row g-3">
                 <div class="col-auto">
                     <label asp-for="UnitPriceEur" class="form-label">Unit price ex. VAT (€)</label>
                     <input asp-for="UnitPriceEur" id="priceExVat" type="number" step="0.01" min="0" class="form-control" />
@@ -63,13 +65,11 @@
                     <input asp-for="OrderableUntil" type="date" class="form-control" />
                     <span asp-validation-for="OrderableUntil" class="text-danger small"></span>
                 </div>
-                <div class="col-12">
-                    <div class="form-check">
-                        <input asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label">Active (visible to camp leads)</label>
-                        <span asp-validation-for="IsActive" class="text-danger small"></span>
-                    </div>
-                </div>
+            </div>
+            <div class="form-check mt-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Active (visible to camp leads)</label>
+                <span asp-validation-for="IsActive" class="text-danger small"></span>
             </div>
 
             <h2 class="h5 mt-4">Accounting</h2>

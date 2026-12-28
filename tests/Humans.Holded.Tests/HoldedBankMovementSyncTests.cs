@@ -115,13 +115,28 @@ public sealed class HoldedBankMovementSyncTests
             .Should().BeOfType<HoldedTransientException>();
 
         var rows = (await _service.GetSummaryAsync()).SyncStates;
-        rows.Should().ContainSingle(r => r.Kind == "BankMovements · t1")
+        rows.Should().ContainSingle(r => r.FullName == "Bank movements · t1")
             .Which.Should().Match<HoldedSyncStateRow>(r =>
                 r.Status == "Idle" && r.LastCount == 2 && r.LastError == null && r.LastSyncAt == FixedNow);
-        rows.Should().ContainSingle(r => r.Kind == "BankMovements · t2")
+        rows.Should().ContainSingle(r => r.FullName == "Bank movements · t2")
             .Which.Should().Match<HoldedSyncStateRow>(r =>
                 r.Status == "Error" && r.LastError == "t2 down" && r.LastSyncAt == null);
         (await _service.GetBankMovementsAsync("t2", from, to)).LastSyncAt.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task Summary_BankFeeds_AreNamedByTheirAccount()
+    {
+        LocalDate from = new(2026, 8, 1), to = new(2026, 8, 9);
+        Feed();
+        await _service.SyncBankMovementsAsync("t1", from, to);
+        await _service.SyncBankMovementsAsync("closed", from, to);
+        _client.IsConfigured.Returns(true);
+        _client.ListTreasuryAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001)]);
+
+        (await _service.GetSummaryAsync()).SyncStates.Select(r => (r.FullName, r.Treasury?.LedgerAccountNum))
+            .Should().BeEquivalentTo([("Bank movements · Sabadell", (int?)57200001), ("Bank movements · closed", null)]);
     }
 }
 

@@ -292,9 +292,8 @@ public sealed class HoldedAdminOverviewTests
         var summary = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeOfType<HoldedSummary>().Which;
 
-        summary.SyncStates.Select(row => row.Kind).Should().Equal("Accounts", "FullSync", "Ledger");
-        var row = summary.SyncStates.Single(row => string.Equals(row.Kind, "Ledger", StringComparison.Ordinal));
-        row.Kind.Should().Be("Ledger");
+        summary.SyncStates.Select(row => row.FullName).Should().Equal("Chart of accounts", "Full resync", "Ledger");
+        var row = summary.SyncStates.Single(row => string.Equals(row.Label, "Ledger", StringComparison.Ordinal));
         row.Status.Should().Be("Idle");
         row.LastCount.Should().Be(17);
         row.LastError.Should().Contain("57200001");

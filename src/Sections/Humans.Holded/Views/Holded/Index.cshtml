@@ -60,11 +60,13 @@
                 {
                     <span class="text-muted">never read</span>
                 }
-                <form authorize-policy="@FinancePolicies.Manage" asp-action="RefreshUsage" method="post" class="d-inline ms-2">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">refresh (one call)</button>
-                </form>
-                <a asp-action="Calls" class="small ms-2">by month and endpoint</a>
+                <div class="d-flex gap-3 align-items-baseline">
+                    <form authorize-policy="@FinancePolicies.Manage" asp-action="RefreshUsage" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">refresh (one call)</button>
+                    </form>
+                    <a asp-action="Calls" class="small">by month and endpoint</a>
+                </div>
             </dd>
 
             <dt class="col-sm-3">Mirror</dt>
@@ -108,12 +110,34 @@
     @{
         Func<HoldedSyncStateRow, IHtmlContent> statusCell =
             @<text><span class="badge @StatusBadge(item.Status)">@item.Status</span></text>;
+        Func<HoldedSyncStateRow, IHtmlContent> nameCell = @<text>
+            @item.Label
+            @if (item.Treasury is { } treasury)
+            {
+                <text>· </text>
+                @if (treasury.LedgerAccountNum is { } number)
+                {
+                    <a asp-action="Account" asp-route-number="@number">@treasury.Name</a>
+                }
+                else
+                {
+                    @treasury.Name
+                }
+            }
+            else if (item.TreasuryId is not null)
+            {
+                <span class="text-muted">· no name from Holded <code class="small">@item.TreasuryId</code></span>
+            }
+            @if (item.LastError is not null)
+            {
+                <div class="small text-muted">@item.LastError</div>
+            }
+        </text>;
         var syncTable = TableModel.For(o.SyncStates)
-            .Column("Kind", s => s.Kind)
+            .Template("What", nameCell, sortBy: s => s.FullName)
             .Template("Status", statusCell, sortBy: s => s.Status)
             .Template("Last run", s => new HtmlContentBuilder().Append(Stamp(s.LastSyncAt)), c => c.Css("text-nowrap"), sortBy: s => s.LastSyncAt ?? Instant.MinValue)
             .Template("Count", s => new HtmlContentBuilder().Append(N(s.LastCount)), c => c.End(), sortBy: s => s.LastCount)
-            .Column("Last error", s => s.LastError ?? "", c => c.Css("small text-muted"))
             .Empty("Never synced.")
             .Css("align-middle")
             .Build();

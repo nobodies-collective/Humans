@@ -70,7 +70,9 @@ up this table as checks get built.
   short form), and tables and dashboards use the full width. An admin-shell page is as wide as its content:
   nothing stretches to fill the screen, a row's columns are `col-auto` unless equal columns are the point, a
   field is as wide as what goes in it (`size` on a long one), and a page that needs the whole width opts in
-  with `ViewData["BodyClass"] = "page-wide"`. Empty space looks intended. `look`
+  with `ViewData["BodyClass"] = "page-wide"`. A page's main table takes the height it needs and the page scrolls: a
+  box of fixed height that scrolls (`mh-*`) is only for a side panel, or a list beside other content. Empty space
+  looks intended. `measured` `look`
 - R6. At most two heading levels show under the title. Secondary text is `text-muted`; bold is not a heading;
   hierarchy comes from weight and colour before size. `look`
 - R7. It looks finished: edges align, gaps are even, nothing touches a container's edge or sticks out of its card,

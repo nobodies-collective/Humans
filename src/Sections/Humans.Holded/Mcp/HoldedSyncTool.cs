@@ -11,7 +11,7 @@ namespace Humans.Holded.Mcp;
 
 /// <summary>
 /// The sync table <c>/Holded</c> shows, so an agent knows how fresh the mirror is before trusting a balance. Read only;
-/// it never calls Holded.
+/// it asks Holded only for its bank accounts' names, at most once an hour.
 /// </summary>
 [McpServerToolType]
 [Authorize(Policy = FinancePolicies.Read)]
@@ -25,8 +25,8 @@ internal sealed class HoldedSyncTool(IHoldedAdminService holded)
         return new HoldedSyncView(
             summary.IsConfigured,
             summary.MismatchCount,
-            [.. summary.SyncStates.OrderBy(s => s.Kind, StringComparer.Ordinal).Select(s => new HoldedSyncRow(
-                s.Kind, s.Status, s.LastSyncAt.ToIso8601(), s.LastCount,
+            [.. summary.SyncStates.OrderBy(s => s.FullName, StringComparer.Ordinal).Select(s => new HoldedSyncRow(
+                s.FullName, s.Status, s.LastSyncAt.ToIso8601(), s.LastCount,
                 s.LastError is null ? null : IbanFormatter.MaskAllIn(s.LastError)))]);
     }
 }

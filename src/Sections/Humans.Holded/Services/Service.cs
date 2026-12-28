@@ -131,13 +131,17 @@ internal sealed class Service(
 
         var states = await repo.GetSyncStatesAsync(ct);
         var usage = states.FirstOrDefault(s => s.Kind == HoldedSyncKind.Usage);
+        var treasuries = states.Any(s => s.Kind == HoldedSyncKind.BankMovements && s.Scope.Length > 0)
+            ? await treasuryAccounts.ListAsync(ct)
+            : null;
         var syncStates = states
             .Where(s => s.Kind != HoldedSyncKind.Usage)
             // The bank feed's state is per treasury; the unscoped row predates that and describes no feed.
             .Where(s => s.Kind != HoldedSyncKind.BankMovements || s.Scope.Length > 0)
             .Select(s => new HoldedSyncStateRow(
-                s.Scope.Length == 0 ? s.Kind.ToString() : $"{s.Kind} · {s.Scope}",
-                s.SyncStatus.ToString(), s.LastSyncAt, s.LastError, s.LastCount))
+                SyncLabel(s.Kind), s.SyncStatus.ToString(), s.LastSyncAt, s.LastError, s.LastCount,
+                s.Scope.Length == 0 ? null : s.Scope,
+                treasuries?.FirstOrDefault(t => string.Equals(t.Id, s.Scope, StringComparison.Ordinal))))
             .ToList();
 
         var (lineCount, entryCount) = await repo.GetMirrorCountsAsync(ct);
@@ -154,6 +158,15 @@ internal sealed class Service(
             MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled),
             FullSyncCalls: (lineCount + LedgerPageSize - 1) / LedgerPageSize + 1);
     }
+
+    private static string SyncLabel(HoldedSyncKind kind) => kind switch
+    {
+        HoldedSyncKind.Accounts => "Chart of accounts",
+        HoldedSyncKind.FullSync => "Full resync",
+        HoldedSyncKind.PurchaseDocs => "Purchase documents",
+        HoldedSyncKind.BankMovements => "Bank movements",
+        _ => kind.ToString(),
+    };
 
     public async Task<IReadOnlyList<HoldedMonthlyCalls>> GetCallsByMonthAsync(CancellationToken ct = default)
     {
