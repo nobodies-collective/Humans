@@ -81,7 +81,7 @@ What the code does on purpose, and a change could easily break:
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.
-- **Removing a member removes their roles in the same save**, so nobody keeps a role, or the lead, in a camp they left. Withdrawing a request that was never accepted, or leaving an older season while still in a later one, leaves the lead alone.
+- **Removing a member removes their roles in the same save**, so nobody keeps a role, or the lead, in a camp they left. Withdrawing a request that was never accepted leaves the lead alone.
 
 ## Reference
 

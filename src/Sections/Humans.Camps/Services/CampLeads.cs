@@ -28,8 +28,8 @@ internal sealed class CampLeads(
         repo.GetSeasonLeadsAsync(ct);
 
     /// <summary>
-    /// The camps whose lead role this person may fill: those they lead, and one they registered and are still in that is
-    /// waiting for approval and has no lead, so that registering it can make them its first.
+    /// The camps whose lead role this person may fill: those they lead, and one they registered that is waiting for
+    /// approval and has no lead, so that registering it can make them its first.
     /// </summary>
     public async Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default)
     {
@@ -44,6 +44,12 @@ internal sealed class CampLeads(
     public async Task<IReadOnlyList<CampRoleHolder>> GetRoleHoldersAsync(
         IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
         await repo.GetRoleHoldersAsync(eventSettingsIds, await ListAsync(ct), ct);
+
+    /// <summary>How many leads each camp has places for. A camp without a lead role is left out.</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> GetSlotCountsAsync(CancellationToken ct = default) =>
+        (await roles.GetRolesAsync(ct))
+            .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, CampOwner.Kind, StringComparison.Ordinal))
+            .ToDictionary(r => r.Owner.Id, r => r.SlotCount);
 
     /// <summary>Makes the signed-in person the first lead of the camp they just registered.</summary>
     public async Task AddFirstAsync(Guid campId, Guid userId, CancellationToken ct = default)

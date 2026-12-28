@@ -1,4 +1,5 @@
 using Humans.Google.Contracts;
+using Humans.Roles.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Humans.Notifications.Contracts;
 using AwesomeAssertions;
@@ -632,6 +633,25 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var summaries = await _service.GetDirectoryRoleSummariesAsync(Event2026.EventSettingsId);
 
         summaries[season.Id].Single().Should().BeEquivalentTo(new CampDirectoryRoleSummary("LNT", 0, 1));
+    }
+
+    [HumansFact]
+    public async Task DirectoryRoleSummaries_CampChangedLeadPlaces_ShowsCampsNumber()
+    {
+        var (camp, season) = await SeedCampWithSeasonAsync();
+        var lead = await SeedDefinitionAsync("Camp Lead", slotCount: 2, minimumRequired: 1);
+        lead.SpecialRole = CampSpecialRole.Lead;
+        await SaveAllAsync();
+        var role = await Roles.CreateAsync(CampOwner.Of(camp.Id), new RoleInput(
+            "Camp Lead", null, null, 5, [], 0, RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: true, []));
+        await Roles.AssignAsync(role.Role!.Id, Guid.NewGuid());
+
+        _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
+            .Returns([(camp.Id, season.Name, camp.Slug, season.Id, season.Status, season.MemberCount, null)]);
+
+        var summaries = await _service.GetDirectoryRoleSummariesAsync(Event2026.EventSettingsId);
+
+        summaries[season.Id].Single().Should().BeEquivalentTo(new CampDirectoryRoleSummary("Camp Lead", 1, 5));
     }
 
     [HumansFact]

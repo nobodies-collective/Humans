@@ -484,6 +484,7 @@ internal sealed class CampRoleService(
         // with SlotCount as the denominator.
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
         var holders = (await leads.GetRoleHoldersAsync([eventSettingsId], ct)).ToLookup(h => (h.CampSeasonId, h.Definition.Id));
+        var leadSlots = await leads.GetSlotCountsAsync(ct);
 
         return seasons.ToDictionary(
             season => season.CampSeasonId,
@@ -491,7 +492,7 @@ internal sealed class CampRoleService(
                 .Select(def => new CampDirectoryRoleSummary(
                     def.Name,
                     holders[(season.CampSeasonId, def.Id)].Count(),
-                    def.SlotCount)
+                    def.SpecialRole == CampSpecialRole.Lead ? leadSlots.GetValueOrDefault(season.CampId, def.SlotCount) : def.SlotCount)
                 { SortOrder = def.SortOrder })]);
     }
 

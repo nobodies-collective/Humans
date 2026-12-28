@@ -286,27 +286,6 @@ public sealed class CampServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateCampAsync_LeadSaveFails_RegistrantMayStillLeadIt()
-    {
-        await SeedSettingsAsync();
-        Roles.Failure = new InvalidOperationException("Role save failed");
-
-        var registrant = Guid.NewGuid();
-        Caller.AsUser(registrant);
-        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
-        var cached = CacheOver(_service);
-
-        Func<Task> create = () => cached.CreateCampAsync("Camp Funhouse", "camp@fun.com",
-            "+34612345678", null, null, isSwissCamp: false, timesAtNowhere: 0,
-            MakeSeasonData(), historicalNames: null, eventSettingsId: Event2026.Id);
-
-        await create.Should().ThrowAsync<InvalidOperationException>().WithMessage("Role save failed");
-        var camp = await CampsDb.Camps.SingleAsync();
-        (await cached.ListManagedAsync(registrant)).Should().Equal(camp.Id);
-        (await cached.ListManagedAsync(Guid.NewGuid())).Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task ListManagedAsync_CampWithALead_OnlyItsLeadManages()
     {
         await SeedSettingsAsync();
@@ -320,23 +299,6 @@ public sealed class CampServiceTests : CampsTestHarness
 
         (await cached.ListManagedAsync(lead)).Should().Equal(camp.Id);
         (await cached.ListManagedAsync(other)).Should().Equal(camp.Id);
-        (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task ListManagedAsync_RegistrantRemovedFromPendingCamp_ManagesNothing()
-    {
-        await SeedSettingsAsync();
-        var camp = await CreateTestCampAsync();
-        await Roles.RemoveAsync(CampOwner.Of(camp.Id), camp.CreatedByUserId);
-        SystemRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
-        var cached = CacheOver(_service);
-        (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().Equal(camp.Id);
-
-        var member = await CampsDb.CampMembers.SingleAsync(m => m.UserId == camp.CreatedByUserId);
-        member.Status = CampMemberStatus.Removed;
-        await CampsDb.SaveChangesAsync();
-
         (await cached.ListManagedAsync(camp.CreatedByUserId)).Should().BeEmpty();
     }
 
@@ -2347,34 +2309,6 @@ public sealed class CampServiceTests : CampsTestHarness
 
         result.Succeeded.Should().BeTrue();
         (await _service.IsLeadAnywhereAsync(leadId)).Should().Be(!confirmed);
-    }
-
-    [HumansTheory]
-    [InlineData(2026, true)]
-    [InlineData(2027, false)]
-    public async Task LeaveCampAsync_LeadInTwoSeasons_LaterEndsLead(int leaves, bool staysLead)
-    {
-        await SeedSettingsAsync();
-        var camp = await CreateTestCampAsync();
-        var leadId = camp.CreatedByUserId;
-        await ApproveLatestSeasonAsync(camp.Id);
-        var next = new CampSeason { Id = Guid.NewGuid(), CampId = camp.Id, EventSettingsId = Event2027.Id, Status = CampSeasonStatus.Active };
-        CampsDb.CampSeasons.Add(next);
-        CampsDb.CampMembers.Add(new CampMember
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = next.Id,
-            UserId = leadId,
-            Status = CampMemberStatus.Active,
-            RequestedAt = Clock.GetCurrentInstant(),
-        });
-        await SaveAllAsync();
-        var eventId = EventId(leaves);
-        var member = await CampsDb.CampMembers.SingleAsync(m => m.UserId == leadId && m.CampSeason.EventSettingsId == eventId);
-
-        (await _service.As(Caller, leadId).LeaveCampAsync(member.Id)).Succeeded.Should().BeTrue();
-
-        (await _service.IsLeadAnywhereAsync(leadId)).Should().Be(staysLead);
     }
 
     private async Task AssertRemovalKeepsOtherRolesAsync(

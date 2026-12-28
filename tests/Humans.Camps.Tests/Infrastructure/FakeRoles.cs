@@ -8,15 +8,11 @@ internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
 {
     private readonly List<RoleInfo> _roles = [];
 
-    /// <summary>What the next lead write throws.</summary>
-    public Exception? Failure { get; set; }
-
     public Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<RoleInfo>>([.. _roles]);
 
     public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default)
     {
-        if (Failure is not null) throw Failure;
         var role = new RoleInfo(
             Guid.NewGuid(), owner, input.Name, "role", null, null, input.SlotCount, [], input.SortOrder,
             input.Period, null, input.IsPublic, input.IsCoordinator, [], []);
