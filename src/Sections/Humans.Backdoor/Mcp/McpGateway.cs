@@ -1,8 +1,7 @@
 using System.ComponentModel;
-using System.Globalization;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
@@ -74,60 +73,32 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         if (args is null || !schema.TryGetProperty("properties", out var properties))
             return null;
 
-        foreach (var property in properties.EnumerateObject())
+        foreach (var parameter in tool.Metadata.OfType<MethodInfo>().Single().GetParameters())
         {
-            if (args.TryGetValue(property.Name, out var value) && !Fits(value, property.Value))
-                return $"Argument '{property.Name}' for tool '{tool.ProtocolTool.Name}' must be {TypeOf(property.Value)}.";
+            if (properties.TryGetProperty(parameter.Name!, out var expected)
+                && args.TryGetValue(parameter.Name!, out var value) && !Binds(value, parameter.ParameterType))
+                return $"Argument '{parameter.Name}' for tool '{tool.ProtocolTool.Name}' must be {TypeOf(expected)}.";
         }
 
         return null;
     }
 
     /// <summary>
-    /// Whether <paramref name="value"/> binds to an argument with this schema. Looser than the schema where the SDK's
-    /// own binding is: null, a number as text, and an enum in any letter case or as its number.
+    /// Whether the SDK can turn <paramref name="value"/> into <paramref name="type"/>. Asks the serializer it binds
+    /// with, because the schema is stricter: a number as text and an enum in any letter case both bind.
     /// </summary>
-    private static bool Fits(JsonElement value, JsonElement schema)
+    private static bool Binds(JsonElement value, Type type)
     {
-        if (value.ValueKind == JsonValueKind.Null)
+        try
+        {
+            value.Deserialize(McpJsonUtilities.DefaultOptions.GetTypeInfo(type));
             return true;
-        if (schema.TryGetProperty("enum", out var names))
-        {
-            return value.ValueKind == JsonValueKind.Number
-                || (value.ValueKind == JsonValueKind.String && names.EnumerateArray()
-                    .Any(n => string.Equals(n.GetString(), value.GetString(), StringComparison.OrdinalIgnoreCase)));
         }
-
-        if (schema.TryGetProperty("type", out var type)
-            && !(type.ValueKind == JsonValueKind.Array ? type.EnumerateArray() : Enumerable.Repeat(type, 1))
-                .Any(t => IsKind(value, t.GetString())))
+        catch (JsonException)
+        {
             return false;
-        if (value.ValueKind == JsonValueKind.String)
-        {
-            return schema.TryGetProperty("format", out var format) && string.Equals(format.GetString(), "uuid", StringComparison.Ordinal)
-                ? value.TryGetGuid(out _)
-                : !schema.TryGetProperty("pattern", out var pattern)
-                    || Regex.IsMatch(value.GetString()!, pattern.GetString()!, RegexOptions.None, TimeSpan.FromSeconds(1));
         }
-
-        return value.ValueKind != JsonValueKind.Array || !schema.TryGetProperty("items", out var items)
-            || value.EnumerateArray().All(item => Fits(item, items));
     }
-
-    private static bool IsKind(JsonElement value, string? type) => type switch
-    {
-        "string" => value.ValueKind == JsonValueKind.String,
-        "integer" => value.ValueKind == JsonValueKind.Number
-            ? value.TryGetInt64(out _)
-            : value.ValueKind == JsonValueKind.String && long.TryParse(value.GetString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _),
-        "number" => value.ValueKind == JsonValueKind.Number
-            || (value.ValueKind == JsonValueKind.String && decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
-        "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
-        "array" => value.ValueKind == JsonValueKind.Array,
-        "object" => value.ValueKind == JsonValueKind.Object,
-        "null" => value.ValueKind == JsonValueKind.Null,
-        _ => true,
-    };
 
     [McpServerTool(Name = "find_tools", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Start here: the Humans tools you may use, read or write, and what each does.")]

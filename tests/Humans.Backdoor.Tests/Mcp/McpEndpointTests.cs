@@ -373,6 +373,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [InlineData("count", "1.5", "integer")]
     [InlineData("count", "\"many\"", "integer")]
     [InlineData("size", "\"many\"", "integer")]
+    [InlineData("size", "2147483648", "integer")]
     public async Task Read_WrongArgumentType_NamesItWithoutLoggingError(string argument, string json, string expected)
     {
         await using var client = await ConnectAsync(TasksKey, extraTool: true);
@@ -390,6 +391,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     [InlineData("size", "\"5\"", "5")]
     [InlineData("day", "\"monday\"", "Monday")]
     [InlineData("day", "1", "Monday")]
+    [InlineData("day", "\"1\"", "Monday")]
     [InlineData("days", "[\"monday\",2]", "Monday,Tuesday")]
     [InlineData("id", "\"0b7e6c1e-6d0c-4b43-9a51-0d5b6f3a9c11\"", "0b7e6c1e-6d0c-4b43-9a51-0d5b6f3a9c11")]
     [InlineData("unknown", "5", "")]
