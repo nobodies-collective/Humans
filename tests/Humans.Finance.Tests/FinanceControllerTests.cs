@@ -1193,7 +1193,7 @@ public class FinanceControllerTests
         var html = await RenderAsync("ExpenseRecon", report);
 
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice())
-            .And.Contain("#4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
+            .And.Contain("Entry 4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
             .And.NotContain(name);
         html.Should().Contain(HtmlEncoder.Default.Encode(new ResourceManager(typeof(SharedResource))
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)!), Exactly.Twice());

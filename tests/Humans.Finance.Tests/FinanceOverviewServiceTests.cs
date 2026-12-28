@@ -231,7 +231,7 @@ public class FinanceOverviewServiceTests
         model.Rows.Last().StripeAccountId.Should().Be("acct_old");
         model.StripeAccounts.Select(a => (a.Id, a.Label)).Should()
             .Equal(("acct_A", "A name"), ("acct_a", "a name"), ("acct_z", "z name"));
-        model.PleoContact.Choices.Should().Equal(new FinanceChoice("c-pleo", "Pleo card purchases (40000060)"));
+        model.PleoContact.Choices!.Select(c => c.Label).Should().Equal("Pleo card purchases (40000060)");
         model.PleoContact.IsMissing.Should().BeTrue();
         model.PleoTreasury.Should().Match<FinancePicker>(p => p.Saved == "t-pleo" && p.Choices == null && !p.IsMissing);
     }

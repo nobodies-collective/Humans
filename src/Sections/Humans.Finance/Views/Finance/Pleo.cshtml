@@ -422,6 +422,6 @@ else if (Model.NotConfigured is { } why)
 <p class="small text-muted">
     Each Pleo charge is a purchase numbered <code>Pleo-{id}</code> on the "Pleo card purchases" contact, gross with no tax,
     on its category's account, paid in full from <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a>, with its receipts attached. A refund is the
-    same with a negative amount, paid back into @PleoBooking.PleoTreasury. A purchase is never edited once created.
+    same with a negative amount, paid back into <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a>. A purchase is never edited once created.
     Loads are booked from the Sabadell line; out-of-pocket entries never touched the wallet and go through expense claims.
 </p>

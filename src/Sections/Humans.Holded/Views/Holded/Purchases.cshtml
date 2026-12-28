@@ -47,8 +47,8 @@ else
                 }
                 else if (Model.AccountsById.GetValueOrDefault(item.BookedAccountId) is { } account)
                 {
-                    <a asp-action="Account" asp-route-number="@account.Number">@account.Number</a>
-                    <div class="text-muted">@account.Name</div>
+                    @account.Name
+                    <div><a asp-action="Account" asp-route-number="@account.Number">@account.Number</a></div>
                 }
                 else
                 {

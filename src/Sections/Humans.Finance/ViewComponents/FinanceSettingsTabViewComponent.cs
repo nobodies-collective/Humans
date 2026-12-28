@@ -1,4 +1,3 @@
-using System.Globalization;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
@@ -19,14 +18,11 @@ internal sealed class FinanceSettingsTabViewComponent(
         return View(new FinanceSettingsViewModel(
             [.. ledger.OrderBy(a => a.Number).Select((a, i) => new FinanceStripeLinkRow(i, a.Number, a.Name, links.GetValueOrDefault(a.Number)))],
             [.. stripeAccounts.OrderBy(a => a.Label, StringComparer.Ordinal)],
-            new FinancePicker("contactId", "Holded contact (supplier)", pleoContact, contacts.LastSyncAt is null ? null :
+            new FinancePicker("contactId", "Supplier in Holded", pleoContact, contacts.LastSyncAt is null ? null :
                 [.. contacts.Contacts.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(c => new FinanceChoice(c.Id, WithNumber(c.Name ?? c.TradeName ?? c.Id, c.SupplierAccountNum)))]),
-            new FinancePicker("treasuryId", "Holded bank account", pleoTreasury, treasuries is null ? null :
+                    .Select(c => new FinanceChoice(c.Id, c.Name ?? c.TradeName ?? c.Id, c.SupplierAccountNum))]),
+            new FinancePicker("treasuryId", "Bank account in Holded", pleoTreasury, treasuries is null ? null :
                 [.. treasuries.OrderBy(t => t.LedgerAccountNum).ThenBy(t => t.Name, StringComparer.Ordinal)
-                    .Select(t => new FinanceChoice(t.Id, WithNumber(t.Name, t.LedgerAccountNum)))])));
+                    .Select(t => new FinanceChoice(t.Id, t.Name, t.LedgerAccountNum))])));
     }
-
-    private static string WithNumber(string name, int? account) =>
-        account is { } number ? string.Create(CultureInfo.InvariantCulture, $"{name} ({number})") : name;
 }
