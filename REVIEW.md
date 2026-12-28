@@ -41,7 +41,7 @@ In this repository, trace roles, policies and authorization handlers through con
 
 ## 5. Report verified, consequential findings
 
-Each finding needs severity, a precise location and impact. A finding about behavior also says who here would run into it, doing what, in a normal year. If nobody would, it isn't a finding, however possible the code makes it. Someone trying to get in who shouldn't counts as somebody. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
+Each finding needs severity, a precise location and impact. A finding about behavior also says who here would run into it, doing what, in a normal year. If nobody would, it isn't a finding, however possible the code makes it. Someone trying to get in who shouldn't counts as somebody. A broken repository rule is a finding either way. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
 
 **Not findings here:** a missing guard on a cheap `[AllowAnonymous]` read with no data-leak risk; pagination or query tuning at this scale; a missing concurrency token or row version (adding one is itself a finding); users without an email; EF-InMemory tests.
 
