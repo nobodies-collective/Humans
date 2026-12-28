@@ -257,7 +257,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
     /// <summary>Adds a frozen electorate row for a test vote.</summary>
     /// <remarks>
     /// <paramref name="notified"/>: whether the row already got its vote-opened email, as every
-    /// row of a real open vote has. Pass false for a row the send never reached — what the sweep retries.
+    /// row of a real open vote has. Pass false for a row the send never reached, which the reminder skips.
     /// </remarks>
     public async Task<AssemblyVoteRoster> AddRosterRowAsync(
         Guid voteId, Guid userId, bool isOfficial, MembershipTier tier = MembershipTier.Volunteer,

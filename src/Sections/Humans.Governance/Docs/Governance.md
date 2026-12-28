@@ -9,7 +9,7 @@
 
 ## Purpose
 
-Governance is where the association decides things about itself on the record: who becomes a Colaborador or Asociado, for how long, and what the Asociados vote on. It also answers, for the rest of the app, "is this person in good standing?"
+Governance is where the association decides things about itself on the record: who becomes a Colaborador or Asociado, for how long, and what the Asociados vote on. It also tells the rest of the app which tier a person holds.
 
 **What good looks like.** Every decision has a recorded owner, date and reason. A member can see their own standing and history without asking anyone. A binding vote cannot be read early without leaving a trace, cannot change after it closes, and can be checked by hand from the published result.
 
@@ -33,7 +33,7 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-28.** One person gets at most one seat: elections are decided in agenda order.
 
 [How an election is counted](features/assembly-votes.md#how-an-election-is-counted) has the full method.
-- **Governance-33.** 24 hours before the assembly, everyone who has not voted gets an email reminder.
+- **Governance-33.** In the 24 hours before the assembly, everyone who was told voting is open and has not voted on every open item gets one email reminder.
 - **Governance-34.** A person counts as Colaborador or Asociado only through an approved application, up to and including the last day of its term.
 - **Governance-35.** A term ends on 31 December of the next odd year, or of the same year if approved before 1 October of an odd year.
 - **Governance-39.** An application is decided only after a Board vote.
@@ -68,7 +68,7 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 
 ## Triggers
 
-- **Erasing a person** keeps their ballots, tier record and application decisions, because the law requires these records (LO 1/2002 art. 14; GDPR art. 17(3)).
+- **Erasing a person** keeps their ballots, tier record and application decisions, without the free text, because the law requires these records (LO 1/2002 art. 14; GDPR art. 17(3)).
 
 ## Architecture
 

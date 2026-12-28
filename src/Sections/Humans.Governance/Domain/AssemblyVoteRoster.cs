@@ -9,8 +9,8 @@ namespace Humans.Governance.Domain;
 /// </summary>
 /// <remarks>
 /// Written exactly once, when the vote opens, and never recomputed: members approved,
-/// expired, suspended or erased during the vote keep their row. The only later write is
-/// Art. 17 erasure, which nulls <see cref="UserId"/> and leaves the row as a tombstone so
+/// expired, suspended or erased during the vote keep their row. Later writes only
+/// stamp the two emails, or null <see cref="UserId"/> on Art. 17 erasure, leaving a tombstone so
 /// counts and the stored result stay valid.
 /// </remarks>
 internal sealed class AssemblyVoteRoster

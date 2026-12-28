@@ -7,11 +7,6 @@
 
 <page-header title="@("Edit agenda item")" />
 
-<div class="alert alert-info" role="status">
-    This is a draft: every field here is editable and the draft can be deleted. Once
-    <strong>opened</strong>, everything below is locked — only Stop and Cancel remain available.
-</div>
-
 <div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
 
 <form asp-action="Edit" asp-route-voteId="@Model.VoteId" method="post">
@@ -44,7 +39,7 @@
         <div class="card-header fw-semibold">Official text (Markdown)</div>
         <div class="card-body">
             <p class="text-muted small">
-                One culture's text is binding (choose it as the <strong>official culture</strong> below);
+                One language's text is binding (choose it as the <strong>official language</strong> below);
                 the others are shown to readers as translations.
             </p>
             @foreach (var culture in Model.Cultures)
@@ -57,7 +52,7 @@
             }
             <div class="row g-3 mt-1">
                 <div class="col-md-4">
-                    <label asp-for="OfficialCulture" class="form-label small">Official culture (binding text)</label>
+                    <label asp-for="OfficialCulture" class="form-label small">Official language (binding text)</label>
                     <select asp-for="OfficialCulture" class="form-select form-select-sm">
                         @foreach (var culture in Model.Cultures)
                         {
@@ -74,16 +69,14 @@
         </div>
     </div>
 
-    <div class="d-flex justify-content-between mb-5">
-        <a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.GeneralAssemblyId" class="btn btn-outline-secondary">Cancel</a>
-        <div class="d-flex gap-2">
-            @* Fills only the cultures left blank, from the official culture. Authored text is
-               never overwritten, so translating twice is safe. *@
-            <button type="submit" name="submitAction" value="save-translate" class="btn btn-outline-primary">
-                Save &amp; translate blanks
-            </button>
-            <button type="submit" class="btn btn-primary">Save draft</button>
-        </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-5">
+        <button type="submit" class="btn btn-primary">Save draft</button>
+        @* Fills only the cultures left blank, from the official culture. Authored text is
+           never overwritten, so translating twice is safe. *@
+        <button type="submit" name="submitAction" value="save-translate" class="btn btn-outline-primary">
+            Save &amp; translate blanks
+        </button>
+        <a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.GeneralAssemblyId" class="ms-2">Cancel</a>
     </div>
 </form>
 

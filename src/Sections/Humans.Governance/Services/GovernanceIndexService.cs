@@ -54,7 +54,7 @@ internal sealed class GovernanceIndexService(
             latestApplication?.SubmittedAt,
             latestApplication?.ResolvedAt,
             latestApplication?.TermExpiresAt,
-            latestApplication is null || latestApplication.Status != ApplicationStatus.Submitted,
+            !applications.Any(a => a.Status == ApplicationStatus.Submitted),
             isApprovedColaborador,
             colaboradores.Count,
             rosters[GovernanceBody.Asociados].Count,
@@ -68,10 +68,14 @@ internal sealed class GovernanceIndexService(
     public async Task<GovernanceBodyPageData> GetBodyPageAsync(GovernanceBody body, CancellationToken ct = default)
     {
         var roster = (await GetRostersAsync(ct))[body];
-        var seesLinks = await caller.IsBoardOrAdminAsync(ct)
-            || (caller.UserId is { } userId && roster.Contains(userId));
+        var mayManage = await caller.IsBoardOrAdminAsync(ct);
+        var seesLinks = mayManage || (caller.UserId is { } userId && roster.Contains(userId));
         var links = seesLinks ? (await bodyLinks.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body) : null;
-        return new GovernanceBodyPageData(body, roster, links is not null && HasAnyLink(links) ? ToAccess(links) : null);
+        return new GovernanceBodyPageData(
+            body,
+            roster,
+            links is not null && HasAnyLink(links) ? ToAccess(links) : null,
+            mayManage ? links ?? new GovernanceBodyLinks { Body = body } : null);
     }
 
     /// <summary>Approved tier in term, or the Board role, for accounts that are still active members.</summary>

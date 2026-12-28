@@ -36,10 +36,8 @@
   <!-- Common / Shared          -->
   <!-- ======================== -->
   <data name="Governance_Title" xml:space="preserve"><value>Governance</value></data>
-  <data name="Governance_Application_Title" xml:space="preserve"><value>Governance Application</value></data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve"><value>Application Details</value></data>
   <data name="Governance_NotYetApplied" xml:space="preserve"><value>Not Yet Applied</value></data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve"><value>Asociados are the formal voting members of Nobodies Collective. As an asociado, you can attend general assemblies, vote on collective decisions, and participate in elections.</value></data>
   <data name="Governance_Optional" xml:space="preserve"><value>This is optional. Most humans don't need to become asociados. You already have access to resources once you've completed your profile and consents.</value></data>
   <data name="Governance_ApplyButton" xml:space="preserve"><value>Apply to Become an Asociado</value></data>
   <data name="Governance_ColaboradorCanApply" xml:space="preserve"><value>Colaboradores may also apply for Asociado status if they wish to participate in governance.</value></data>
@@ -100,7 +98,7 @@
   <data name="Governance_ApplicationDetail_NoHistory" xml:space="preserve"><value>No history available.</value></data>
   <data name="Governance_ApplicationDetail_By" xml:space="preserve"><value>by</value></data>
   <data name="Governance_ApplicationDetail_BackToApplications" xml:space="preserve"><value>Back to Applications</value></data>
-  <data name="Governance_AdminApplications_Title" xml:space="preserve"><value>Asociado Applications</value></data>
+  <data name="Governance_AdminApplications_Title" xml:space="preserve"><value>Applications</value></data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve"><value>Review Application</value></data>
   <data name="Governance_AdminAppDetail_ApplicationReview" xml:space="preserve"><value>Application Review</value></data>
   <data name="Governance_AdminAppDetail_Motivation" xml:space="preserve"><value>Motivation</value></data>
@@ -150,7 +148,7 @@
   <data name="Governance_Votes_ViewResults" xml:space="preserve"><value>View results</value></data>
   <data name="Governance_Votes_MoreInfo" xml:space="preserve"><value>More information</value></data>
   <data name="Governance_Votes_OfficialTextHeading" xml:space="preserve"><value>Official text</value></data>
-  <data name="Governance_Votes_TranslationNotice" xml:space="preserve"><value>This is shown as a translation. The text in {0} is the binding version.</value><comment>{0} = culture code of the binding text</comment></data>
+  <data name="Governance_Votes_TranslationNotice" xml:space="preserve"><value>This is shown as a translation. The text in {0} is the binding version.</value><comment>{0} = language name of the binding text</comment></data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Governance_Votes_Choice_No" xml:space="preserve"><value>No</value></data>
   <data name="Governance_Votes_Choice_Abstain" xml:space="preserve"><value>Abstain</value></data>
@@ -198,7 +196,6 @@
   <data name="Governance_Votes_TotalRevisionsLabel" xml:space="preserve"><value>Total revisions</value></data>
   <data name="Governance_Votes_LastBallotAtLabel" xml:space="preserve"><value>Last ballot</value></data>
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve"><value>No ballots yet</value></data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve"><value>Closing time</value></data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve"><value>This vote was cancelled.</value></data>
   <data name="Governance_Votes_CancelReasonLabel" xml:space="preserve"><value>Reason</value></data>
   <data name="Governance_Votes_BallotRecorded" xml:space="preserve"><value>Your ballot has been recorded.</value></data>
