@@ -38,7 +38,7 @@ public class FinanceTodoTests
             new PleoReconcileVm(wallet, 0m, Instant.FromUtc(2026, 12, 20, 3, 0), null,
                 new PleoLedgerView([], [], [], [], [], [], [], new HashSet<string>(StringComparer.Ordinal)), [], null),
             new SupplierReconVm(2026, Instant.FromUtc(2026, 12, 20, 3, 0), Instant.FromUtc(2026, 12, 20, 3, 0), null, null,
-                [], [], [], []),
+                [], [], [], [], new HashSet<int>()),
             [], creditorsUnavailable, [], manual ?? [], []);
 
     [HumansFact]
