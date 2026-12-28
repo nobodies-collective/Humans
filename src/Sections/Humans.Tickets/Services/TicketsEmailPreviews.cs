@@ -22,7 +22,7 @@ internal sealed class TicketsEmailPreviews(TicketsEmails emails, TicketCodeImage
             new EmailPreviewSample("ticket-reconciliation-alert", "Ticket Reconciliation — Team Alert",
                 emails.ReconciliationAlert(
                     [
-                        "boxoffice orders: out of balance; Humans 412 paid orders, 9,870.00 € net; platform 413, 9,995.00 € net; 1 order(s) differ: extra at platform 1",
+                        "boxoffice orders: out of balance; Humans 412 paid orders, 9,870.00 net; platform 413, 9,995.00 net; 1 order(s) differ: extra at platform 1",
                         "boxoffice payments and payouts: 2 movement(s) differ: fee differs from Humans' 2",
                     ],
                     "/Tickets/Admin/Sales/Recon?from=2026-12-01&to=2027-01-09")),

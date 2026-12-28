@@ -19,7 +19,7 @@
     var byPrice = TableModel.For(r.ByPrice)
         .Column("Priced at", x => x.Label)
         .Column("Tickets", x => x.Count, o => o.Number().End())
-        .Column("Amount (€)", x => x.AmountMinor / 100m, o => o.Currency().End())
+        .Column("Amount", x => x.AmountMinor / 100m, o => o.Currency().End())
         .Empty("No tickets issued yet.")
         .Build();
 
@@ -28,8 +28,8 @@
     var byDay = TableModel.For(days)
         .Column("Day", x => x.Row.Day, o => o.Date())
         .Column("Tickets", x => x.Row.Tickets, o => o.Number().End())
-        .Column("Tickets (€)", x => x.Row.TicketsMinor / 100m, o => o.Currency().End())
-        .Column("Donations (€)", x => x.Row.DonationsMinor / 100m, o => o.Currency().End())
+        .Column("Ticket revenue", x => x.Row.TicketsMinor / 100m, o => o.Currency().End())
+        .Column("Donations", x => x.Row.DonationsMinor / 100m, o => o.Currency().End())
         .Column("Running tickets", x => x.Running, o => o.Number().End())
         .Empty("Nothing paid yet.")
         .Build();
@@ -37,14 +37,14 @@
     var donations = TableModel.For(r.DonationsByPurpose)
         .Column("Purpose", x => x.Purpose ?? "General")
         .Column("Gifts", x => x.Count, o => o.Number().End())
-        .Column("Amount (€)", x => x.AmountMinor / 100m, o => o.Currency().End())
+        .Column("Amount", x => x.AmountMinor / 100m, o => o.Currency().End())
         .Empty("No donations yet.")
         .Build();
 
     var refunds = TableModel.For(r.RefundsByState)
         .Column("State", x => x.State, o => o.EnumBadge())
         .Column("Refunds", x => x.Count, o => o.Number().End())
-        .Column("Amount (€)", x => x.AmountMinor / 100m, o => o.Currency().End())
+        .Column("Amount", x => x.AmountMinor / 100m, o => o.Currency().End())
         .RowHref(x => Url.Action("Refunds", new { id = Model.TicketingSettingsId, state = x.State }))
         .Empty("No refunds asked.")
         .Build();
@@ -52,7 +52,7 @@
     var resale = TableModel.For(r.ResaleByState)
         .Column("Offers", x => x.State, o => o.EnumBadge())
         .Column("Count", x => x.Count, o => o.Number().End())
-        .Column("Paid by holders (€)", x => x.OwedMinor / 100m, o => o.Currency().End())
+        .Column("Paid by holders", x => x.OwedMinor / 100m, o => o.Currency().End())
         .Empty("Nobody has put a ticket up for resale.")
         .Build();
 }

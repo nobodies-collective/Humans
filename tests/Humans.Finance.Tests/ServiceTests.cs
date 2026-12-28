@@ -1414,7 +1414,7 @@ public class HoldedFinanceServiceTests
     {
         string amount;
         using (new CultureScope(expectedCulture))
-            amount = 12.34m.ToEuro();
+            amount = 12.34m.ToEuro(symbol: true);
         using var actorCulture = new CultureScope("fr");
         // Generation is when the treasurer hands the file to the bank, so it is when the member
         // is told the money is on its way.

@@ -14,7 +14,7 @@
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />
-    <!-- The screen rules read the neutral resx text (R69, HUM0067). Views arrive from the Razor SDK. -->
+    <!-- The screen rules read the neutral resx text (R54, HUM0080; R69, HUM0067). Views arrive from the Razor SDK. -->
     <AdditionalFiles Include="**/*.resx" Exclude="**/*.??.resx;**/*.??-??.resx;bin/**;obj/**" />
   </ItemGroup>
 

@@ -12,7 +12,7 @@
     {
         <div class="stat buy-summary">
             <div class="label">@Localizer["Tickets_Buy_YourPrice"]</div>
-            <div class="value buy-total">@((own.AmountMinor / 100m).ToEuro())</div>
+            <div class="value buy-total">@((own.AmountMinor / 100m).ToEuro(symbol: true))</div>
             <dl class="buy-lines">
                 <dt>@own.Wave.Name</dt>
                 <dd>@((own.Wave.PriceMinor / 100m).ToEuro())</dd>
@@ -114,7 +114,7 @@ else
                 {
                     var childTypes = sale.Ticketing.ChildTypes;
                     string ChildTypeText(TicketChildType t) => Localizer["Tickets_Buy_ChildType", t.Name,
-                        t.UnderAge.ToString(System.Globalization.CultureInfo.CurrentCulture), (t.PriceMinor / 100m).ToEuro()].Value;
+                        t.UnderAge.ToString(System.Globalization.CultureInfo.CurrentCulture), (t.PriceMinor / 100m).ToEuro(symbol: true)].Value;
                     <hr class="my-4" />
                     <h3 class="h4">@Localizer["Tickets_Buy_Children"]</h3>
                     <p class="small text-muted mb-1">@Localizer["Tickets_Buy_ChildrenHelp"]</p>
@@ -138,7 +138,7 @@ else
                                     <select class="form-select" name="childTypes" aria-label="@Localizer["Tickets_Buy_ChildTypeLabel", c + 1]">
                                         @foreach (var t in childTypes)
                                         {
-                                            <option value="@t.Name">@t.Name, @((t.PriceMinor / 100m).ToEuro())</option>
+                                            <option value="@t.Name">@t.Name, @((t.PriceMinor / 100m).ToEuro(symbol: true))</option>
                                         }
                                     </select>
                                 </div>
@@ -161,7 +161,7 @@ else
                         {
                             <div class="form-check mb-2">
                                 <input class="form-check-input" type="radio" name="vipTotalMinor" id="vip-@total-@p" value="@total" />
-                                <label class="form-check-label" for="vip-@total-@p">@Localizer["Tickets_Buy_VipOption", (total / 100m).ToEuro(), ((total - own.AmountMinor) / 100m).ToEuro()]</label>
+                                <label class="form-check-label" for="vip-@total-@p">@Localizer["Tickets_Buy_VipOption", (total / 100m).ToEuro(symbol: true), ((total - own.AmountMinor) / 100m).ToEuro(symbol: true)]</label>
                             </div>
                         }
                     </fieldset>
@@ -172,7 +172,7 @@ else
             {
                 <hr class="my-4" />
                 <h3 class="h4">@Localizer["Tickets_Buy_Others"]</h3>
-                <p class="small text-muted">@Localizer["Tickets_Buy_OthersHelp", (sale.PublicPrice!.AmountMinor / 100m).ToEuro()]</p>
+                <p class="small text-muted">@Localizer["Tickets_Buy_OthersHelp", (sale.PublicPrice!.AmountMinor / 100m).ToEuro(symbol: true)]</p>
                 <div class="row g-2" data-buy-others>
                     @for (var o = 0; o < 3; o++)
                     {
@@ -194,8 +194,8 @@ else
                 <div class="row g-2 mb-2">
                     <div class="col-7 col-md-4">
                         <div class="input-group">
+                            <span class="input-group-text">@SharedLocalizer["Common_Amount"]</span>
                             <input class="form-control" name="donation" type="number" min="0" step="1" aria-label="@Localizer["Tickets_Buy_Donation"]" />
-                            <span class="input-group-text">€</span>
                         </div>
                     </div>
                     @if (sale.Ticketing.DonationPurposes is [_, ..] purposes)

@@ -139,7 +139,7 @@ internal sealed class PreapprovalService(
         return (grant, null);
     }
 
-    internal static string Euros(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture) + " €";
+    internal static string Euros(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
     private Task AuditGrantAsync(
         AuditActionDefinition action, PreapprovalGrant grant, string description,
         Guid? expenseReportId = null) =>

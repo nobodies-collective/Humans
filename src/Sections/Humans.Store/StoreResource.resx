@@ -85,7 +85,7 @@
   <data name="Store_RecordPaymentValueDate" xml:space="preserve"><value>Value date</value></data>
   <data name="Enum_PaymentMethod_DepositReturn" xml:space="preserve"><value>Deposit return</value></data>
   <data name="Enum_PaymentMethod_Refund" xml:space="preserve"><value>Refund</value></data>
-  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Amount (EUR)</value></data>
+  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Amount</value></data>
   <data name="Store_RecordPaymentRef" xml:space="preserve"><value>Reference</value></data>
   <data name="Store_RecordPaymentRefHint" xml:space="preserve"><value>Holded bank movement id or Stripe refund id</value></data>
   <data name="Store_RecordPaymentNotes" xml:space="preserve"><value>Notes</value></data>
@@ -99,7 +99,7 @@
   <data name="Enum_PaymentStatus_Pending" xml:space="preserve"><value>Pending settlement</value></data>
   <data name="Enum_PaymentStatus_Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Store_AddLine" xml:space="preserve"><value>Add line</value></data>
-  <data name="Store_AmountToPay" xml:space="preserve"><value>Amount to pay (EUR)</value></data>
+  <data name="Store_AmountToPay" xml:space="preserve"><value>Amount to pay</value></data>
   <data name="Store_BalanceOwed" xml:space="preserve"><value>Balance owed</value></data>
   <data name="Store_ChooseProduct" xml:space="preserve"><value>Choose a product…</value></data>
   <data name="Store_ColAddress" xml:space="preserve"><value>Address</value></data>

@@ -202,9 +202,9 @@ up this table as checks get built.
   a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
-  Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
-  its own, so its header does not repeat it. Nothing follows the figure: a word behind it ("over", "left") pushes
-  the digits out of line. `look`
+  Units go in the header, not in every cell. Money names no unit at all: every amount here is in euros, so no "€"
+  or "EUR" in a cell, a header, a tile, a label or beside a field. Only another currency is named. Nothing follows the
+  figure: a word behind it ("over", "left") pushes the digits out of line. `lint` `look`
 - R55. The first column names the thing and is the link that opens it. A person's name there links to the person;
   the rest of the row, and a link in another column, open the record. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
@@ -269,7 +269,8 @@ up this table as checks get built.
   roles can reach are exempt. `test` `read`
 - R71. A person is shown with `<vc:human>`, link kept; never as a name string. `lint`
 - R72. Dates, times and money come from `DateFormattingExtensions` and `ToEuro()`, in the reader's culture and
-  time zone ("14 Nov 2026"); no ISO date in front of a reader. A value a script reads is invariant.
+  time zone ("14 Nov 2026"); no ISO date in front of a reader. A value a script reads is invariant. `ToEuro()`
+  writes the bare figure (R54); `symbol: true` is for the price a ticket buyer is asked to pay and for emails.
   `lint` `read`
 - R73. What the screen says is true: numbers, dates, counts and badges are the service's values, not worked out
   again in the view, and the copy promises only what the app does. `use` `read`

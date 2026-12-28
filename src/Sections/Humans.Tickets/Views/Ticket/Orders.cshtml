@@ -106,7 +106,7 @@
             .Column("Purchaser", o => o.BuyerName, c => c.Sort("name"))
             .Template("Email", emailCell)
             .Link("Tickets", o => o.AttendeeCount, o => Url.Action("Attendees", new { filterOrderId = o.VendorOrderId }), c => c.Number().Sort("tickets", descendingFirst: true))
-            .Column("Amount (€)", o => o.TotalAmount, c => c.Currency().Sort("amount", descendingFirst: true).End())
+            .Column("Amount", o => o.TotalAmount, c => c.Currency().Sort("amount", descendingFirst: true).End())
             .Template("Discount", discountCell, c => c.End())
             .Template("Donation", donationCell, c => c.End())
             .Template("VAT", vatCell, c => c.End())

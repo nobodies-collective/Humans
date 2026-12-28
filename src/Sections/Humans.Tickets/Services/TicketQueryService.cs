@@ -542,7 +542,6 @@ internal sealed class TicketQueryService(
                 BuyerName = o.BuyerName,
                 TicketCount = s.TicketsByOrder[o.Id].Count(),
                 Amount = (o.TotalMinor - CheckoutOrderProjection.ReturnedMinor(o)) / 100m,
-                Currency = o.Currency,
                 PurchasedAt = CheckoutOrderProjection.PurchasedAt(o),
                 IsMatched = true,
                 PaymentStatus = CheckoutOrderProjection.PaymentStatus(o),
@@ -860,8 +859,7 @@ internal sealed class TicketQueryService(
             o.BuyerName,
             o.PurchasedAt,
             o.Attendees.Count,
-            o.TotalAmount,
-            o.Currency)).ToList();
+            o.TotalAmount)).ToList();
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
