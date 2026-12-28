@@ -2,7 +2,7 @@
 @using Humans.Finance.Services
 
 <h5>Stripe gateways</h5>
-<p class="text-muted">Each Stripe ledger account (441) on /Finance is compared with the balance of the Stripe account linked here.</p>
+<p class="text-muted mw-760">Each Stripe ledger account (441) on /Finance is compared with the balance of the Stripe account linked here.</p>
 
 @if (Model.Rows.Count == 0)
 {
@@ -26,7 +26,7 @@ else
     </text>;
 
     @* Explicit asp-controller/asp-action: inside /Settings, ambient route data would resolve against the wrong controller. *@
-    <form method="post" asp-controller="Finance" asp-action="SaveStripeLinks">
+    <form class="mw-760" method="post" asp-controller="Finance" asp-action="SaveStripeLinks">
         <div class="card">
             @{
                 var table = TableModel.For(Model.Rows)
@@ -43,8 +43,8 @@ else
 }
 
 <h5 class="mt-5">Pleo booking</h5>
-<p class="text-muted">Every Pleo charge and refund is booked as a purchase on this Holded contact and paid from this bank account, which is <a asp-controller="Holded" asp-action="Account" asp-route-number="@PleoBooking.PleoTreasury">@PleoBooking.PleoTreasury</a> in the books. While either is not set, nothing is booked.</p>
-<form method="post" asp-controller="Finance" asp-action="SavePleoSettings">
+<p class="text-muted mw-760">Every Pleo charge and refund is booked as a purchase on this Holded contact and paid from this bank account, which is <a asp-controller="Holded" asp-action="Account" asp-route-number="@PleoBooking.PleoTreasury">@PleoBooking.PleoTreasury</a> in the books. While either is not set, nothing is booked.</p>
+<form class="mw-540" method="post" asp-controller="Finance" asp-action="SavePleoSettings">
     <div class="mb-3"><partial name="Components/FinanceSettingsTab/_Picker" model="Model.PleoContact" /></div>
     <div class="mb-3"><partial name="Components/FinanceSettingsTab/_Picker" model="Model.PleoTreasury" /></div>
     <button type="submit" class="btn btn-primary mt-3">Save Pleo settings</button>
