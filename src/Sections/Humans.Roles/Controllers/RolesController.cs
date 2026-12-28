@@ -227,25 +227,37 @@ internal sealed class RolesController(
     [HttpPost("Handover/{id:guid}/Complete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CompleteHandover(Guid id) =>
-        Answer(await handoverService.CompleteHandoverAsync(id), "Roles_Handover_Completed", nameof(Handover), new { id });
+        Answer(await handoverService.CompleteHandoverAsync(id), "Roles_Handover_Completed", id);
 
     [HttpPost("Handover/{id:guid}/CantTalk")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeclineTalk(Guid id) =>
-        Answer(await handoverService.DeclineTalkAsync(id), "Roles_Handover_Declined", nameof(Handover), new { id });
+        Answer(await handoverService.DeclineTalkAsync(id), "Roles_Handover_Declined", id);
 
     [HttpPost("Handover/{id:guid}/KeepRole")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> KeepRole(Guid id) =>
-        Answer(await handoverService.KeepRoleAsync(id), "Roles_KeepRole_Done", nameof(Index), null);
+    public async Task<IActionResult> KeepRole(Guid id)
+    {
+        if (await FindHandoverAsync(id) is not { } handover) return NotFound();
 
-    private RedirectToActionResult Answer(HandoverResult result, string successKey, string action, object? route)
+        var result = await handoverService.KeepRoleAsync(id);
+        if (!result.Succeeded)
+        {
+            SetError(result.Refusal!);
+            return RedirectToAction(nameof(Handover), new { id });
+        }
+
+        SetSuccess(localizer["Roles_KeepRole_Done"].Value);
+        return Redirect(RoleUrl((await roles.GetOwnersAsync()).First(o => o.Owner == handover.Role.Owner), handover.Role));
+    }
+
+    private RedirectToActionResult Answer(HandoverResult result, string successKey, Guid id)
     {
         if (result.Succeeded)
             SetSuccess(localizer[successKey].Value);
         else
             SetError(result.Refusal!);
-        return RedirectToAction(action, route);
+        return RedirectToAction(nameof(Handover), new { id });
     }
 
     private LocalDate Today => clock.TodayIn(orgTimeZone.Zone);
@@ -313,7 +325,7 @@ internal sealed class RolesController(
             canManage ? choices : [],
             isRolesAdmin,
             editForm,
-            CanStepDown: role.Holders.Any(h => h.UserId == userId) && !handovers.Any(h => h.IsMine && !h.HasLeft),
+            StepsDownAs: handovers.Any(h => h.IsMine && !h.HasLeft) ? null : userId,
             handovers);
     }
 

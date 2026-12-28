@@ -51,7 +51,7 @@ The person stepping down is left out, and nobody gets it twice. **Leave team** s
 
 It has two parts. The first always happens, the second only when there is somebody to hand over to.
 
-**1. The note.** Its page asks four short questions: what is in progress, where things are kept, who to talk to, and what you wish you had known. It says not to put passwords or confidential cases in it. It suggests putting work that still has to be done on the team's tasks page.
+**1. The note.** Its page asks four short questions: what is in progress, where things are kept, who to talk to, and what you wish you had known. It says not to put passwords or confidential cases in it. It says that work still to be done belongs in the team's tasks.
 
 **2. The conversation.** Who it is with depends on the role:
 
@@ -82,7 +82,7 @@ To let the new person start before the old one stops, a manager adds a slot to t
 
 ### Why not a task
 
-Creating a task for each handover was considered. A task belongs to the team, so anyone could claim it, it would be listed for everyone, and it could not wait for a person who does not exist yet. Roles would also have to write into Tasks, while Tasks reads from Roles for the checklist, which closes a cycle. The handover is a small record in Roles, and the two dashboard items do the reminding. Real leftover work does belong in Tasks, and the note's page links there.
+Creating a task for each handover was considered. A task belongs to the team, so anyone could claim it, it would be listed for everyone, and it could not wait for a person who does not exist yet. Roles would also have to write into Tasks, while Tasks reads from Roles for the checklist, which closes a cycle. The handover is a small record in Roles, and the two dashboard items do the reminding. Real leftover work does belong in Tasks, and the note's page says so.
 
 ## The flow at the start of an event
 

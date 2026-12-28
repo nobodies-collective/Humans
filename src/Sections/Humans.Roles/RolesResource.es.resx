@@ -114,7 +114,7 @@
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Elige una persona de la lista.</value></data>
   <data name="Enum_HandoverState_NoteMissing" xml:space="preserve"><value>Falta la nota</value></data>
   <data name="Enum_HandoverState_Waiting" xml:space="preserve"><value>En espera</value></data>
-  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Toca hablar</value></data>
+  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Nota lista</value></data>
   <data name="Enum_HandoverState_Done" xml:space="preserve"><value>Hecho</value></data>
   <data name="Roles_Role_Until" xml:space="preserve"><value>hasta el {0}</value></data>
   <data name="Roles_StepDown" xml:space="preserve"><value>Dejar el rol</value></data>
@@ -133,7 +133,7 @@
   <data name="Roles_Handovers" xml:space="preserve"><value>Traspasos</value></data>
   <data name="Roles_Handover_Open" xml:space="preserve"><value>Abrir traspaso</value></data>
   <data name="Roles_Handover_Title" xml:space="preserve"><value>Traspaso: {0}</value></data>
-  <data name="Roles_Handover_From" xml:space="preserve"><value>Deja el rol</value></data>
+  <data name="Roles_Handover_From" xml:space="preserve"><value>De</value></data>
   <data name="Roles_Handover_LastDay" xml:space="preserve"><value>Último día: {0}</value></data>
   <data name="Roles_Handover_Next" xml:space="preserve"><value>Tiene el rol ahora</value></data>
   <data name="Roles_Handover_Suggested" xml:space="preserve"><value>Propuesta para el rol</value></data>
@@ -166,12 +166,12 @@
   <data name="Roles_Handover_CloseConfirm" xml:space="preserve"><value>¿Cerrar el traspaso de {0}? Ya no se le recordará a nadie.</value></data>
   <data name="Roles_Handover_NoNote" xml:space="preserve"><value>No hay nota.</value></data>
   <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Escribe tu traspaso</value></data>
-  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Dejas el rol {0}, {1}. Deja una nota para quien venga después.</value></data>
+  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Deja una nota para quien tome después el rol {0} ({1}).</value></data>
   <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Escribir nota</value></data>
   <data name="Roles_Todo_TalkToNext_Title" xml:space="preserve"><value>Hablad del traspaso</value></data>
-  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Otra persona tiene ahora el rol {0}, {1}.</value></data>
+  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Otra persona tiene ahora el rol {0} ({1}).</value></data>
   <data name="Roles_Todo_TalkToPrevious_Title" xml:space="preserve"><value>Lee el traspaso</value></data>
-  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>Hay una nota para ti sobre {0}, {1}. Léela y después hablad.</value></data>
+  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>Hay una nota para ti sobre {0} ({1}).</value></data>
   <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>No tienes este rol.</value></data>
   <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Ya estás dejando este rol.</value></data>
   <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Elige un día entre hoy y dentro de dos meses.</value></data>
@@ -181,13 +181,13 @@
   <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Cada respuesta puede tener 2000 caracteres como máximo.</value></data>
   <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Responde primero al menos a una pregunta.</value></data>
   <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Hola, {0}:&lt;/p&gt;</value></data>
-  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} deja el rol {1}, {2}</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} deja el rol {1} ({2})</value></data>
   <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; deja el rol &lt;strong&gt;{1}&lt;/strong&gt; ({2}). Su último día es el {3}.&lt;/p&gt;&lt;p&gt;Si nadie más tiene el rol, hará falta alguien nuevo.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Abrir el rol&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Tu traspaso de {0}, {1}</value></data>
+  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Tu traspaso de {0} ({1})</value></data>
   <data name="Roles_Email_NoteReminder_Body" xml:space="preserve"><value>&lt;p&gt;Aún no has terminado tu nota de traspaso de &lt;strong&gt;{0}&lt;/strong&gt; ({1}). Unas líneas le ahorran mucha búsqueda a la próxima persona.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Escribir la nota&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Hablad del traspaso de {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Hablad del traspaso de {0} ({1})</value></data>
   <data name="Roles_Email_TalkToNext_Body" xml:space="preserve"><value>&lt;p&gt;Otra persona tiene ahora el rol &lt;strong&gt;{0}&lt;/strong&gt; ({1}) y puede leer tu nota. Hablad también, para que pueda preguntar lo que no dice.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Ver quién tiene el rol&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>Un traspaso para ti: {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>Un traspaso para ti: {0} ({1})</value></data>
   <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; ha dejado una nota de traspaso sobre el rol &lt;strong&gt;{1}&lt;/strong&gt; ({2}), que ahora tienes tú. Léela y después hablad.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Leer la nota&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Abrir traspaso</value></data>
   <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Abrir traspaso</value></data>

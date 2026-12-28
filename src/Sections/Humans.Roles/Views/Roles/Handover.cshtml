@@ -40,35 +40,11 @@
 </page-header>
 
 <div class="row g-4">
-    <div class="col-lg-8">
+    <div class="col-lg-8 order-last order-lg-first">
         @if (explanation is not null)
         {
             <p class="lead">@Localizer[explanation]</p>
         }
-        @if (talks)
-        {
-            <div class="d-flex flex-wrap gap-2 mb-4">
-                <form action="@Url.Action("CompleteHandover", route)" method="post">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-primary">@Localizer[handover.TalkDeclined ? "Roles_Handover_NoteEnough" : "Roles_Handover_Talked"]</button>
-                </form>
-                @if (handover.IsMine)
-                {
-                    <form action="@Url.Action("DeclineTalk", route)" method="post">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_Handover_CantTalk"]</button>
-                    </form>
-                }
-                else if (!handover.TalkDeclined)
-                {
-                    <form action="@Url.Action("CompleteHandover", route)" method="post">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_Handover_NoteEnough"]</button>
-                    </form>
-                }
-            </div>
-        }
-
         @if (handover.Task is HandoverTask.WriteNote)
         {
             <partial name="_HandoverForm" model="Model" />
@@ -95,9 +71,33 @@
             {
                 <empty-state>@Localizer["Roles_Handover_NoNote"]</empty-state>
             }
+            if (talks)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <form action="@Url.Action("CompleteHandover", route)" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary">@Localizer[handover.TalkDeclined ? "Roles_Handover_NoteEnough" : "Roles_Handover_Talked"]</button>
+                    </form>
+                    @if (handover.IsMine)
+                    {
+                        <form action="@Url.Action("DeclineTalk", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_Handover_CantTalk"]</button>
+                        </form>
+                    }
+                    else if (!handover.TalkDeclined)
+                    {
+                        <form action="@Url.Action("CompleteHandover", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_Handover_NoteEnough"]</button>
+                        </form>
+                    }
+                </div>
+            }
             if (handover.IsMine && handover.State != HandoverState.Done)
             {
-                <details>
+                @* A refused save keeps what was typed in sight. *@
+                <details open="@(Model.Note != handover.Note)">
                     <summary>@Localizer["Roles_Handover_ChangeNote"]</summary>
                     <div class="mt-3"><partial name="_HandoverForm" model="Model" /></div>
                 </details>

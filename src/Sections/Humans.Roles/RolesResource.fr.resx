@@ -114,7 +114,7 @@
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Choisis une personne dans la liste.</value></data>
   <data name="Enum_HandoverState_NoteMissing" xml:space="preserve"><value>Note manquante</value></data>
   <data name="Enum_HandoverState_Waiting" xml:space="preserve"><value>En attente</value></data>
-  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>À discuter</value></data>
+  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Note prête</value></data>
   <data name="Enum_HandoverState_Done" xml:space="preserve"><value>Terminé</value></data>
   <data name="Roles_Role_Until" xml:space="preserve"><value>jusqu'au {0}</value></data>
   <data name="Roles_StepDown" xml:space="preserve"><value>Quitter le rôle</value></data>
@@ -133,7 +133,7 @@
   <data name="Roles_Handovers" xml:space="preserve"><value>Passations</value></data>
   <data name="Roles_Handover_Open" xml:space="preserve"><value>Ouvrir la passation</value></data>
   <data name="Roles_Handover_Title" xml:space="preserve"><value>Passation : {0}</value></data>
-  <data name="Roles_Handover_From" xml:space="preserve"><value>Quitte le rôle</value></data>
+  <data name="Roles_Handover_From" xml:space="preserve"><value>De</value></data>
   <data name="Roles_Handover_LastDay" xml:space="preserve"><value>Dernier jour : {0}</value></data>
   <data name="Roles_Handover_Next" xml:space="preserve"><value>A le rôle maintenant</value></data>
   <data name="Roles_Handover_Suggested" xml:space="preserve"><value>Proposition pour le rôle</value></data>
@@ -166,12 +166,12 @@
   <data name="Roles_Handover_CloseConfirm" xml:space="preserve"><value>Clore la passation de {0} ? Plus personne ne recevra de rappel.</value></data>
   <data name="Roles_Handover_NoNote" xml:space="preserve"><value>Il n'y a pas de note.</value></data>
   <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Écris ta passation</value></data>
-  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Tu quittes le rôle {0}, {1}. Laisse une note à la personne suivante.</value></data>
+  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Laisse une note à la personne qui prendra le rôle {0} ({1}).</value></data>
   <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Écrire la note</value></data>
   <data name="Roles_Todo_TalkToNext_Title" xml:space="preserve"><value>Discutez de la passation</value></data>
-  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Quelqu'un d'autre a maintenant le rôle {0}, {1}.</value></data>
+  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Quelqu'un d'autre a maintenant le rôle {0} ({1}).</value></data>
   <data name="Roles_Todo_TalkToPrevious_Title" xml:space="preserve"><value>Lis la passation</value></data>
-  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>Il y a une note pour toi sur {0}, {1}. Lis-la, puis discutez.</value></data>
+  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>Il y a une note pour toi sur {0} ({1}).</value></data>
   <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>Tu n'as pas ce rôle.</value></data>
   <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Tu quittes déjà ce rôle.</value></data>
   <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Choisis un jour entre aujourd'hui et dans deux mois.</value></data>
@@ -181,13 +181,13 @@
   <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Chaque réponse peut avoir 2000 caractères au maximum.</value></data>
   <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Réponds d'abord à au moins une question.</value></data>
   <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Salut {0},&lt;/p&gt;</value></data>
-  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} quitte le rôle {1}, {2}</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} quitte le rôle {1} ({2})</value></data>
   <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; quitte le rôle &lt;strong&gt;{1}&lt;/strong&gt; ({2}). Son dernier jour est le {3}.&lt;/p&gt;&lt;p&gt;Si personne d'autre n'a le rôle, il faudra trouver quelqu'un.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Ouvrir le rôle&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Ta passation pour {0}, {1}</value></data>
+  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Ta passation pour {0} ({1})</value></data>
   <data name="Roles_Email_NoteReminder_Body" xml:space="preserve"><value>&lt;p&gt;Tu n'as pas encore terminé ta note de passation pour &lt;strong&gt;{0}&lt;/strong&gt; ({1}). Quelques lignes éviteront bien des recherches à la prochaine personne.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Écrire la note&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Discutez de la passation de {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Discutez de la passation de {0} ({1})</value></data>
   <data name="Roles_Email_TalkToNext_Body" xml:space="preserve"><value>&lt;p&gt;Quelqu'un d'autre a maintenant le rôle &lt;strong&gt;{0}&lt;/strong&gt; ({1}) et peut lire ta note. Discutez aussi, pour répondre à ce qu'elle ne dit pas.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Voir qui a le rôle&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>Une passation pour toi : {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>Une passation pour toi : {0} ({1})</value></data>
   <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; a laissé une note de passation sur le rôle &lt;strong&gt;{1}&lt;/strong&gt; ({2}), que tu as maintenant. Lis-la, puis discutez.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Lire la note&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Ouvrir la passation</value></data>
   <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Ouvrir la passation</value></data>

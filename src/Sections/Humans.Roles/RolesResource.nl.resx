@@ -114,7 +114,7 @@
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Kies een persoon uit de lijst.</value></data>
   <data name="Enum_HandoverState_NoteMissing" xml:space="preserve"><value>Notitie ontbreekt</value></data>
   <data name="Enum_HandoverState_Waiting" xml:space="preserve"><value>Wacht</value></data>
-  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Tijd om te praten</value></data>
+  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Notitie klaar</value></data>
   <data name="Enum_HandoverState_Done" xml:space="preserve"><value>Klaar</value></data>
   <data name="Roles_Role_Until" xml:space="preserve"><value>tot {0}</value></data>
   <data name="Roles_StepDown" xml:space="preserve"><value>Rol neerleggen</value></data>
@@ -133,7 +133,7 @@
   <data name="Roles_Handovers" xml:space="preserve"><value>Overdrachten</value></data>
   <data name="Roles_Handover_Open" xml:space="preserve"><value>Overdracht openen</value></data>
   <data name="Roles_Handover_Title" xml:space="preserve"><value>Overdracht: {0}</value></data>
-  <data name="Roles_Handover_From" xml:space="preserve"><value>Legt de rol neer</value></data>
+  <data name="Roles_Handover_From" xml:space="preserve"><value>Van</value></data>
   <data name="Roles_Handover_LastDay" xml:space="preserve"><value>Laatste dag: {0}</value></data>
   <data name="Roles_Handover_Next" xml:space="preserve"><value>Heeft de rol nu</value></data>
   <data name="Roles_Handover_Suggested" xml:space="preserve"><value>Voorgesteld voor de rol</value></data>
@@ -166,12 +166,12 @@
   <data name="Roles_Handover_CloseConfirm" xml:space="preserve"><value>De overdracht van {0} sluiten? Niemand krijgt er nog een herinnering aan.</value></data>
   <data name="Roles_Handover_NoNote" xml:space="preserve"><value>Er is geen notitie.</value></data>
   <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Schrijf je overdracht</value></data>
-  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Je legt de rol {0}, {1}, neer. Laat een notitie achter voor wie na jou komt.</value></data>
+  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Laat een notitie achter voor wie na jou de rol {0} ({1}) krijgt.</value></data>
   <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Notitie schrijven</value></data>
   <data name="Roles_Todo_TalkToNext_Title" xml:space="preserve"><value>Praat over de overdracht</value></data>
-  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Iemand anders heeft nu de rol {0}, {1}.</value></data>
+  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Iemand anders heeft nu de rol {0} ({1}).</value></data>
   <data name="Roles_Todo_TalkToPrevious_Title" xml:space="preserve"><value>Lees de overdracht</value></data>
-  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>Er is een notitie voor je over {0}, {1}. Lees hem en praat daarna met elkaar.</value></data>
+  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>Er is een notitie voor je over {0} ({1}).</value></data>
   <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>Je hebt deze rol niet.</value></data>
   <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Je legt deze rol al neer.</value></data>
   <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Kies een dag tussen vandaag en over twee maanden.</value></data>
@@ -181,13 +181,13 @@
   <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Elk antwoord mag hoogstens 2000 tekens hebben.</value></data>
   <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Beantwoord eerst minstens één vraag.</value></data>
   <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Hoi {0},&lt;/p&gt;</value></data>
-  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} legt de rol {1}, {2}, neer</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} legt de rol {1} ({2}) neer</value></data>
   <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; legt de rol &lt;strong&gt;{1}&lt;/strong&gt; ({2}) neer. De laatste dag is {3}.&lt;/p&gt;&lt;p&gt;Als niemand anders de rol heeft, is er iemand nieuw nodig.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Rol openen&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Je overdracht voor {0}, {1}</value></data>
+  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Je overdracht voor {0} ({1})</value></data>
   <data name="Roles_Email_NoteReminder_Body" xml:space="preserve"><value>&lt;p&gt;Je overdrachtsnotitie voor &lt;strong&gt;{0}&lt;/strong&gt; ({1}) is nog niet af. Een paar regels besparen de volgende persoon veel zoekwerk.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Notitie schrijven&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Praat over de overdracht van {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Praat over de overdracht van {0} ({1})</value></data>
   <data name="Roles_Email_TalkToNext_Body" xml:space="preserve"><value>&lt;p&gt;Iemand anders heeft nu de rol &lt;strong&gt;{0}&lt;/strong&gt; ({1}) en kan je notitie lezen. Praat ook met elkaar, dan is er ruimte voor vragen.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Bekijk wie de rol heeft&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>Een overdracht voor jou: {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>Een overdracht voor jou: {0} ({1})</value></data>
   <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; liet een overdrachtsnotitie achter over de rol &lt;strong&gt;{1}&lt;/strong&gt; ({2}), die jij nu hebt. Lees hem en praat daarna met elkaar.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Notitie lezen&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Overdracht openen</value></data>
   <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Overdracht openen</value></data>

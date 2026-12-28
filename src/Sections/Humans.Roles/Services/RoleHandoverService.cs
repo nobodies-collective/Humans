@@ -111,7 +111,7 @@ internal sealed class RoleHandoverService(
         var byId = (await roles.GetRolesAsync(ct)).ToDictionary(r => r.Id);
         var manages = new Dictionary<Owner, (bool Any, bool Coordinators)>();
         var views = new List<HandoverView>();
-        foreach (var handover in handovers.OrderByDescending(h => h.StartedAt))
+        foreach (var handover in handovers.OrderBy(h => h.CompletedAt is not null).ThenByDescending(h => h.StartedAt))
         {
             var role = byId[handover.RoleId];
             if (!manages.TryGetValue(role.Owner, out var may))

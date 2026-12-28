@@ -50,7 +50,7 @@ internal sealed record RolePageViewModel(
     IReadOnlyList<Permission> Permissions,
     bool CanSetCoordinator,
     RoleForm EditForm,
-    bool CanStepDown,
+    Guid? StepsDownAs,
     IReadOnlyList<HandoverView> Handovers);
 
 /// <summary>The step-down form, filled again after a refusal.</summary>
