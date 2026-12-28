@@ -170,6 +170,9 @@ internal enum AssemblyVoteActionResult
     /// email links to the agenda page, which members cannot see until then.
     /// </summary>
     NotAnnounced = 9,
+
+    /// <summary>Voting has opened on the assembly this item would join, so its agenda takes no more items.</summary>
+    AgendaLocked = 10,
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>

@@ -37,6 +37,14 @@ the member help and many comments described an older app.
     and several refusals had no test.
 13. Changing the seats of an open election is marked temporary, for the December test assembly, and is still there.
 14. `BoardVote.Note` is never written.
+15. Moving a draft to an assembly whose voting has opened, and saving an item that is no longer a draft, gave
+    one joined message.
+16. On screen: a withdrawn applicant has no link to apply again; the binding-text notice shows a language
+    code; the agenda item form says nothing can change after opening; decided applications show no outcome;
+    several headings, labels and buttons break `docs/design/screen-rules.md`.
+17. The Governance page tells everyone but the Board that nothing is open for a decision, also during a vote.
+18. The Applications statistics card pushes the list down and disagrees with its total.
+19. The agenda item form opens seven titles and seven editors at once.
 
 ## Debt verified
 
@@ -59,6 +67,8 @@ No open rows in Docs/debt.yml (preflight skipped 3f).
   and the Admin-only assembly actions. Reviewer removed the guards in a copy: each new service test failed.
   The reviewer first rejected the peek test for a too-broad exception check; it now names the message.
 - 14: filed as GOVERNANCE-20.
+- 15: each cause has its own result and message; test added. Found in review of the pull request.
+- 16: fixed and looked at again on local demo data; the full list is in the screens comment on the pull request.
 
 ## Skipped
 
@@ -83,6 +93,9 @@ The new one is written around three jobs: tiers, assemblies, bodies.
 ## Needs Peter
 
 - [ ] 13 — remove the seat change on open elections?
+- [ ] 17 — show "Needs a decision" only to someone who has something to decide?
+- [ ] 18 — remove the statistics card above the applications list?
+- [ ] 19 — open only the official language on the agenda item form?
 
 ## File coverage
 
@@ -360,3 +373,4 @@ The new one is written around three jobs: tiers, assemblies, bodies.
 | History | main | opus | none |
 | Comments | subagent (`doctor-reader`) | opus-low | 4, 7 |
 | Inbox | main | opus | none |
+| Screens | two subagents (`doctor-reader`) | opus-low | 16, 17, 18, 19 |

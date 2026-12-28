@@ -731,7 +731,7 @@ internal sealed class ApplicationDecisionService(
             RoleUnderstanding: application.RoleUnderstanding,
             AsociadoCriteria: application.AsociadoCriteria,
             SubmittedAt: application.SubmittedAt,
-            IsUndecided: application.Status == ApplicationStatus.Submitted,
+            Status: application.Status,
             Votes: ProjectBoardVotes(application));
     }
 

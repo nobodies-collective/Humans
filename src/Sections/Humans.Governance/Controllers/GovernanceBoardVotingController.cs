@@ -77,7 +77,7 @@ internal sealed class GovernanceBoardVotingController(
             SubmittedAt = application.SubmittedAt,
             Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
-            IsUndecided = application.IsUndecided,
+            Status = application.Status,
         };
 
         return View("~/Views/Governance/BoardVoting/Detail.cshtml", viewModel);

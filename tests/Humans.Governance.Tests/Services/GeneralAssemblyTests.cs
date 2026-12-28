@@ -655,7 +655,7 @@ public sealed class GeneralAssemblyTests : IDisposable
     }
 
     [HumansFact]
-    public async Task CreateDraftAsync_AssemblyVotingOpened_ReturnsWrongState()
+    public async Task CreateDraftAsync_AssemblyVotingOpened_ReturnsAgendaLocked()
     {
         var (assemblyId, _) = await OpenTwoItemsAsync();
         var text = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Late item" };
@@ -667,7 +667,18 @@ public sealed class GeneralAssemblyTests : IDisposable
                 _fx.Clock.GetCurrentInstant() + Duration.FromDays(16), [], assemblyId, 3));
 
         id.Should().BeNull();
-        result.Should().Be(AssemblyVoteActionResult.WrongState);
+        result.Should().Be(AssemblyVoteActionResult.AgendaLocked);
+    }
+
+    [HumansFact]
+    public async Task UpdateDraftAsync_MovedToOpenedAssembly_ReturnsAgendaLocked()
+    {
+        var (opened, _) = await OpenTwoItemsAsync();
+        var (id, _) = await _fx.AsBoard(_actorId).CreateDraftAsync(RankedDraft(await CreateAssemblyAsync(), 3));
+
+        var result = await _fx.AsBoard(_actorId).UpdateDraftAsync(id!.Value, RankedDraft(opened, 3));
+
+        result.Should().Be(AssemblyVoteActionResult.AgendaLocked);
     }
 
     [HumansFact]

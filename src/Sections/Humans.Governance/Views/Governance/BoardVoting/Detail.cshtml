@@ -3,10 +3,12 @@
     ViewData["Title"] = Localizer["Governance_BoardVoting_Title"].Value;
 }
 
-@section Crumbs {
-    <span><vc:human user-id="@Model.UserId" /></span>
-}
-
+<page-header>
+    <page-header-title><vc:human user-id="@Model.UserId" /></page-header-title>
+    <page-header-badge>
+        <span class="badge @EnumBadgeMap.For(Model.Status)">@SharedLocalizer["ApplicationStatus_" + Model.Status.ToString()]</span>
+    </page-header-badge>
+</page-header>
 
 <div class="row">
     <div class="col-md-8">
@@ -92,7 +94,7 @@
     </div>
 
     <div class="col-md-4">
-        @if (Model.IsUndecided)
+        @if (Model.Status == ApplicationStatus.Submitted)
         {
             <div class="card mb-4" authorize-policy="BoardOnly">
                 <div class="card-header">@Localizer["Governance_BoardVoting_CastVote"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
@@ -134,7 +136,7 @@
 
                         <div class="mb-3">
                             <label for="boardMeetingDate" class="form-label">@Localizer["Governance_BoardVoting_MeetingDate"]</label>
-                            <input type="date" id="boardMeetingDate" name="BoardMeetingDate" class="form-control" />
+                            <input type="date" id="boardMeetingDate" name="BoardMeetingDate" class="form-control" required />
                         </div>
 
                         <div class="mb-3">
@@ -144,11 +146,11 @@
                         </div>
 
                         <div class="d-grid gap-2">
-                            <button type="submit" name="Approved" value="true" class="btn btn-success"
+                            <button type="submit" name="Approved" value="true" class="btn btn-primary"
                                     data-confirm="@Localizer["Governance_BoardVoting_ApproveConfirm"].Value">
                                 <i class="fa-solid fa-check me-1"></i> @Localizer["Governance_BoardVoting_Approve"]
                             </button>
-                            <button type="submit" name="Approved" value="false" class="btn btn-danger"
+                            <button type="submit" name="Approved" value="false" class="btn btn-outline-danger"
                                     data-confirm="@Localizer["Governance_BoardVoting_RejectConfirm"].Value">
                                 <i class="fa-solid fa-xmark me-1"></i> @Localizer["Governance_BoardVoting_Reject"]
                             </button>

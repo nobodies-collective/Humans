@@ -1174,7 +1174,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         result.ErrorKey.Should().Be("NotSubmitted");
         (await _governanceDb.BoardVotes.AnyAsync()).Should().BeFalse();
-        (await AsBoard().GetBoardVotingDetailAsync(application.Id))!.IsUndecided.Should().BeFalse();
+        (await AsBoard().GetBoardVotingDetailAsync(application.Id))!.Status.Should().NotBe(ApplicationStatus.Submitted);
     }
 
     [HumansFact]

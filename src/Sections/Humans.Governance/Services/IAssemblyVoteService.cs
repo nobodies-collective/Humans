@@ -59,7 +59,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Creates a draft. Returns its id, or a null id with why the draft was rejected
     /// (<see cref="AssemblyVoteActionResult.Invalid"/>, <see cref="AssemblyVoteActionResult.ChainLocked"/>, or
-    /// <see cref="AssemblyVoteActionResult.WrongState"/> when its assembly's voting has opened).
+    /// <see cref="AssemblyVoteActionResult.AgendaLocked"/> when its assembly's voting has opened).
     /// </summary>
     Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, CancellationToken ct = default);
@@ -70,7 +70,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
     /// is Open. Moving it onto an
-    /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.WrongState"/>.
+    /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.AgendaLocked"/>.
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateDraftAsync(
         Guid voteId, AssemblyVoteDraft draft, CancellationToken ct = default);

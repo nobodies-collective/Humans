@@ -48,7 +48,7 @@ internal sealed class GovernanceVotesAdminController(
             SetError(result switch
             {
                 AssemblyVoteActionResult.ChainLocked => ChainLockedMessage,
-                AssemblyVoteActionResult.WrongState => AgendaLockedMessage,
+                AssemblyVoteActionResult.AgendaLocked => AgendaLockedMessage,
                 _ => await voteService.FindDraftProblemAsync(draft) ?? NotSaved,
             });
             return await FormAsync(CreateView, model);
@@ -101,8 +101,9 @@ internal sealed class GovernanceVotesAdminController(
             case AssemblyVoteActionResult.NotFound:
                 return NotFound();
             case AssemblyVoteActionResult.WrongState:
-                return await RedisplayEditAsync(voteId, model,
-                    "Not saved: this item is no longer a draft, or voting on the chosen assembly has opened.");
+                return await RedisplayEditAsync(voteId, model, "Not saved: this item is no longer a draft.");
+            case AssemblyVoteActionResult.AgendaLocked:
+                return await RedisplayEditAsync(voteId, model, AgendaLockedMessage);
             case AssemblyVoteActionResult.ChainLocked:
                 return await RedisplayEditAsync(voteId, model, ChainLockedMessage);
             default:
