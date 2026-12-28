@@ -23,7 +23,7 @@ Who may use them: [authorization](authorization.md). A page a person may not kno
 | `/Governance/Assembly/{id}/Vote`, `/Vote/{voteId}`, `/Vote/Summary` | Voting item by item; "Your votes" |
 | `/Governance/Assembly/{id}/Results` | The results of the whole assembly |
 
-`POST /Governance/Votes/{voteId}/Ballot` casts or changes a ballot, from the voting flow.
+`POST /Governance/Votes/{voteId}/Ballot` casts or changes a ballot, from the voting flow. `POST /Governance/Applications/Withdraw/{id}` withdraws your pending application.
 
 ## For the Board and Admins
 
@@ -33,15 +33,16 @@ Who may use them: [authorization](authorization.md). A page a person may not kno
 | `/Governance/BoardVoting`, `/BoardVoting/{applicationId}` | Applications to vote on; one of them |
 | `/Governance/Assembly/Admin` | Every assembly, with Create and Edit |
 | `/Governance/Assembly/Admin/{id}/Edit` | An assembly, its items, and every action on them. Votes have no admin list of their own |
+| `/Governance/Assembly/Admin/{id}/AnnouncePreview`, `/VotingOpenedPreview` | The email, before it is sent |
 | `/Governance/Votes/Admin/Create?assemblyId=`, `/Admin/{voteId}/Edit` | One agenda item's form |
-| `/Governance/Votes/Admin/{voteId}/Peek` | The running totals. Opening the page is what gets recorded |
+| `/Governance/Votes/Admin/{voteId}/Peek` | The running totals. Opening the page while the vote is open is what gets recorded |
 
 | Action (POST) | Does |
 |------|-------|
-| `/Governance/Board/Add`, `/End`, `/Position` | Board seats and offices |
+| `/Governance/Board/Add`, `/End`, `/Position` | Board seats and offices, for Users Admin and Admin |
 | `/Governance/{body}/Group`, `/Files/*` | A body's Google group and files |
 | `/Governance/BoardVoting/Vote`, `/Finalize` | A Board member's vote; the decision |
-| `/Governance/Assembly/Admin/{id}/Announce`, `/OpenVoting`, `/MailVotingOpened`, `/StopVoting`, `/ShredBallots` | Actions on a whole agenda |
+| `/Governance/Assembly/Admin/{id}/Announce`, `/OpenVoting`, `/MailVotingOpened`, `/StopVoting`, `/ShredBallots`, `/Delete` | Actions on a whole agenda |
 | `/Governance/Assembly/Admin/{id}/Items/{voteId}/Seats` | Change the seats of an open election |
 | `/Governance/Assembly/Admin/{id}/AnnounceToMe`, `/VotingOpenedToMe` | Send the email to yourself only |
 | `/Governance/Votes/Admin/{voteId}/Stop`, `/Cancel`, `/Delete` | Actions on one item |
