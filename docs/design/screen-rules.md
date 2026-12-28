@@ -203,8 +203,9 @@ up this table as checks get built.
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
   Units go in the header, not in every cell. Money names no unit at all: every amount here is in euros, so no "€"
-  or "EUR" in a cell, a header, a tile, a label or beside a field. Only another currency is named. Nothing follows the
-  figure: a word behind it ("over", "left") pushes the digits out of line. `lint` `look`
+  or "EUR" in a cell, a header, a tile, a label or beside a field. The one price a buyer is asked to pay is the
+  exception (R72); only another currency is named. Nothing else follows a figure: a word behind it ("over", "left")
+  pushes the digits out of line. `lint` `look`
 - R55. The first column names the thing and is the link that opens it. A person's name there links to the person;
   the rest of the row, and a link in another column, open the record. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
