@@ -101,14 +101,6 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid voteId, CancellationToken ct = default);
 
     /// <summary>
-    /// TEMPORARY (December 2026 test GA): changes how many seats an open election fills.
-    /// Ballots store rankings only and seats are read at counting time, so ballots already cast
-    /// stay valid and count toward the new number. Remove once the seat count is clear on entry.
-    /// </summary>
-    Task<AssemblyVoteActionResult> ChangeSeatsAsync(
-        Guid voteId, int seats, CancellationToken ct = default);
-
-    /// <summary>
     /// Cancels an open vote with a required reason: ballots are retained for the record, no
     /// result is computed, and the roster is emailed. Terminal. This is the exit for an
     /// assembly that refuses electronic voting (statutes Art. 8.2).

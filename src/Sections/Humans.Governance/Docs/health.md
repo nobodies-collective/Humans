@@ -38,11 +38,11 @@ list. Board seats and the four offices are given and ended there.
 |---|---|---|---|
 | S1 | *What have I applied for, and what happened?* | the applicant | `GetOwnApplicationsAsync`, `GetUserApplicationDetailAsync`; `/Governance/Applications` |
 | S2 | *What tier does this person hold today?* | every section | `IGovernanceService`, the section's whole public surface |
-| S3 | *What is still on the Board's plate?* | Board, Admin | `GetUnvotedApplicationCountAsync`, `GetPendingApplicationCountAsync`, `GetAdminStatsAsync`, `GetBoardVotingDashboardAsync` |
+| S3 | *What is still on the Board's plate?* | Board, Admin | `GetUnvotedApplicationCountAsync`, `GetPendingApplicationCountAsync`, `GetBoardVotingDashboardAsync` |
 | S4 | *Move one application along* | applicant, Board, Admin | `SubmitAsync`, `WithdrawAsync`, `CastBoardVoteAsync`, `ApproveAsync`, `RejectAsync` |
 | S5 | *Whose term is ending or has ended?* | two jobs | `GetExpiringApplicationsNeedingReminderAsync`, `MembershipTierService.ExpireAsync` |
 | S6 | *Prepare a meeting and its agenda* | Board, Admin | `CreateAssemblyAsync`, `UpdateAssemblyAsync`, `DeleteAssemblyAsync`, `CreateDraftAsync`, `UpdateDraftAsync`, `DeleteDraftAsync`, `PreFillTranslationsAsync`, `PreFillAssemblyTranslationsAsync` |
-| S7 | *Run the meeting* | Admin | `AnnounceAsync`, `OpenAgendaAsync`, `MailAgendaOpenedAsync`, `StopAgendaAsync`, `StopAsync`, `CancelAsync`, `ChangeSeatsAsync` |
+| S7 | *Run the meeting* | Admin | `AnnounceAsync`, `OpenAgendaAsync`, `MailAgendaOpenedAsync`, `StopAgendaAsync`, `StopAsync`, `CancelAsync` |
 | S8 | *What is on, and what is left for me?* | members | `GetUpcomingAgendasAsync`, `GetAgendaAsync`, `GetVotesForMemberAsync`, `AssemblyVoteSteps` |
 | S9 | *Record what I choose* | people on the voter list | `CastBallotAsync` |
 | S10 | *What was decided, and who looked early?* | members; the peek for Admin | `GetAssemblyResultsAsync`, `GetResultsAsync`, `PeekAsync`, `GetPastAssembliesAsync` |

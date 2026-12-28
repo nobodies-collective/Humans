@@ -92,10 +92,10 @@ The new one is written around three jobs: tiers, assemblies, bodies.
 
 ## Needs Peter
 
-- [ ] 13 — remove the seat change on open elections?
-- [ ] 17 — show "Needs a decision" only to someone who has something to decide?
-- [ ] 18 — remove the statistics card above the applications list?
-- [ ] 19 — open only the official language on the agenda item form?
+- [x] 13 — remove the seat change on open elections? Yes (Peter, 2026-12-28).
+- [x] 17 — show "Needs a decision" only to someone who has something to decide? Yes (Peter, 2026-12-28).
+- [x] 18 — remove the statistics card above the applications list? Yes (Peter, 2026-12-28).
+- [x] 19 — open only the official language on the agenda item form? Yes (Peter, 2026-12-28).
 
 ## File coverage
 

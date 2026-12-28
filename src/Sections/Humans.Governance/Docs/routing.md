@@ -43,6 +43,5 @@ Who may use them: [authorization](authorization.md). A page a person may not kno
 | `/Governance/{body}/Group`, `/Files/*` | A body's Google group and files |
 | `/Governance/BoardVoting/Vote`, `/Finalize` | A Board member's vote; the decision |
 | `/Governance/Assembly/Admin/{id}/Announce`, `/OpenVoting`, `/MailVotingOpened`, `/StopVoting`, `/ShredBallots`, `/Delete` | Actions on a whole agenda |
-| `/Governance/Assembly/Admin/{id}/Items/{voteId}/Seats` | Change the seats of an open election |
 | `/Governance/Assembly/Admin/{id}/AnnounceToMe`, `/VotingOpenedToMe` | Send the email to yourself only |
 | `/Governance/Votes/Admin/{voteId}/Stop`, `/Cancel`, `/Delete` | Actions on one item |

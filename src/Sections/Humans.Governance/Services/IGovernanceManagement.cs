@@ -33,8 +33,6 @@ internal interface IGovernanceManagement : IApplicationService
     Task MarkRenewalReminderSentAsync(
         Guid applicationId, Instant sentAt, CancellationToken ct = default);
 
-    Task<ApplicationAdminStats> GetAdminStatsAsync(CancellationToken ct = default);
-
     /// <summary>Count of Submitted applications.</summary>
     Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default);
 }

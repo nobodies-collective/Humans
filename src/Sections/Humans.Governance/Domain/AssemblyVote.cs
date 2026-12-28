@@ -53,10 +53,7 @@ internal sealed class AssemblyVote
     /// <summary>Position on the assembly's agenda, ascending.</summary>
     public int? AgendaOrder { get; set; }
 
-    /// <summary>
-    /// How many people a RankedChoice vote elects; null means one. An Admin can still change it
-    /// while Open (ChangeSeatsAsync, temporary).
-    /// </summary>
+    /// <summary>How many people a RankedChoice vote elects; null means one.</summary>
     public int? Seats { get; set; }
 
     /// <summary>
