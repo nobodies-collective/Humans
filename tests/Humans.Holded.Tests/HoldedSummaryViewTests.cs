@@ -98,7 +98,7 @@ public sealed class HoldedSummaryViewTests
 
         html.Should().Contain(">Sabadell</a>").And.NotContain(">t1<")
             .And.Contain("no name from Holded").And.Contain("t2-closed")
-            .And.Contain("Did not sync: Contacts.").And.NotContain("Holded did not answer").And.NotContain("Unreconciled");
+            .And.Contain("Last sync failed: Contacts.").And.NotContain("Holded did not answer").And.NotContain("Unreconciled");
         html.Should().Contain("Skipped nightly syncs").And.Contain(entry.Description)
             .And.Contain("Holded nightly sync").And.Contain("datetime=\"2026-12-03T03:00:00Z\"");
         await viewer.Received(1).GetFilteredAsync(HoldedAuditActions.SyncSubjectType, null, null,

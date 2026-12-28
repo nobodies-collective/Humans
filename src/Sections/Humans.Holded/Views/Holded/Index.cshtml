@@ -94,7 +94,7 @@
 @if (failed.Count > 0)
 {
     <div class="alert alert-danger" role="alert">
-        Did not sync: @string.Join(", ", failed). What you see is the last good copy. Sync again; if it still fails, the reason is in the app's log.
+        Last sync failed: @string.Join(", ", failed). "Last run" is the last time it worked. The reason is in the app's log.
     </div>
 }
 
