@@ -65,9 +65,6 @@ internal interface IApplicationRepository : IRepository
     Task<int> GetUnvotedCountForBoardMemberAsync(
         Guid boardMemberUserId, CancellationToken ct = default);
 
-    /// <summary>Unordered applications excluding <see cref="ApplicationStatus.Withdrawn"/>.</summary>
-    Task<IReadOnlyList<MemberApplication>> GetNonWithdrawnAsync(CancellationToken ct = default);
-
     /// <summary>
     /// Returns the latest Approved application per user and tier when its <c>TermExpiresAt</c> falls
     /// between <paramref name="today"/> (inclusive) and

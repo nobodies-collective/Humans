@@ -508,35 +508,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         (await _service.GetUserApplicationsAsync(userId)).Should().NotContain(a => a.Status == ApplicationStatus.Submitted);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetAdminStats_WithdrawnApplications_AreNotCounted(bool populated)
-    {
-        if (populated)
-        {
-            var applicantId = Guid.NewGuid();
-            await SeedSubmittedApplicationAsync(applicantId);
-            var approvedColaborador = await SeedSubmittedApplicationAsync(applicantId);
-            approvedColaborador.Approve(Guid.NewGuid(), null, _clock);
-            var approvedAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            approvedAsociado.Approve(Guid.NewGuid(), null, _clock);
-            var rejected = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            rejected.Reject(Guid.NewGuid(), "Reason", _clock);
-            var withdrawnColaborador = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-            withdrawnColaborador.Withdraw(_clock);
-            var withdrawnAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            withdrawnAsociado.Withdraw(_clock);
-            await SaveAllAsync();
-        }
-
-        var result = await AsBoard().GetAdminStatsAsync();
-
-        result.Should().Be(populated
-            ? new ApplicationAdminStats(4, 2, 1, 2, 2)
-            : new ApplicationAdminStats(0, 0, 0, 0, 0));
-    }
-
     [HumansFact]
     public async Task ApproveAsync_SubmittedApplication_SetsApproved()
     {

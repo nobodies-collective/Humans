@@ -28,7 +28,6 @@
 | `GovernanceAssemblyAdminController.VotingOpenedPreview` / `.VotingOpenedToMe` | Action | `Admin` | `PolicyNames.AdminOnly` (the voting-opened mail: preview, and a send to the caller only) |
 | `GovernanceAssemblyAdminController.OpenVoting` | Action | `Admin` | `PolicyNames.AdminOnly` |
 | `GovernanceAssemblyAdminController.MailVotingOpened` | Action | `Admin` | `PolicyNames.AdminOnly` (tells the electorate voting is open, after an opening that mailed the Board only) |
-| `GovernanceAssemblyAdminController.ChangeSeats` | Action | `Admin` | `PolicyNames.AdminOnly` (changes a vote's seat count) |
 | `GovernanceAssemblyAdminController.StopVoting` | Action | `Admin` | `PolicyNames.AdminOnly` |
 
 Services check the caller themselves, through `GovernanceCaller`.

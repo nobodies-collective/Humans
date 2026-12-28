@@ -145,12 +145,6 @@ internal sealed class ApplicationRepository(IDbContextFactory<GovernanceDbContex
                  !a.BoardVotes.Any(v => v.BoardMemberUserId == boardMemberUserId),
             ct), ct);
 
-    public async Task<IReadOnlyList<MemberApplication>> GetNonWithdrawnAsync(CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.Applications
-            .AsNoTracking()
-            .Where(a => a.Status != ApplicationStatus.Withdrawn)
-            .ToListAsync(ct), ct);
-
     public async Task<IReadOnlyList<MemberApplication>> GetExpiringApplicationsNeedingReminderAsync(
         LocalDate today, LocalDate reminderThreshold, CancellationToken ct = default)
     {
