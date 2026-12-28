@@ -304,6 +304,45 @@ internal sealed class StripeService(
         return results;
     }
 
+    public async Task<IReadOnlyList<StoreTransactionData>?> ListStoreTransactionsAsync(CancellationToken ct = default)
+    {
+        using var _ = logger.TimeOperation();
+        if (Reader(StoreAccountName) is not var (client, request))
+        {
+            logger.LogWarning("Store transactions requested without a configured Store mirror account; Stripe not queried.");
+            return null;
+        }
+
+        try
+        {
+            var transactions = await StripeMirrorClient.AllPagesAsync(
+                after => new BalanceTransactionService(client).ListAsync(
+                    new BalanceTransactionListOptions { Limit = 100, StartingAfter = after, Expand = ["data.source"] }, request, ct),
+                t => t.Id, "Store balance transactions", ct);
+            return
+            [
+                .. transactions.Select(t => new StoreTransactionData(
+                    t.Id, InstantOf(t.Created), t.ReportingCategory ?? "", FromStripeMinorUnits(t.Amount),
+                    (t.Currency ?? "").ToUpperInvariant(), t.Description,
+                    t.Source?.Id, (t.Source as Refund)?.Status,
+                    t.Source switch
+                    {
+                        Charge c => c.PaymentIntentId,
+                        Refund r => r.PaymentIntentId,
+                        Dispute d => d.PaymentIntentId,
+                        _ => null,
+                    })),
+            ];
+        }
+        catch (StripeException ex) when (StripeStartupSmokeService.IsPermissionError(ex))
+        {
+            logger.LogWarning(
+                "Stripe permission_error listing Store transactions: the Store account's read key is missing a read scope. {Message}",
+                ex.Message);
+            return null;
+        }
+    }
+
     public async Task<StoreChargeData?> GetStoreChargeAsync(string paymentIntentId, CancellationToken ct = default)
     {
         using var _ = logger.TimeOperation();

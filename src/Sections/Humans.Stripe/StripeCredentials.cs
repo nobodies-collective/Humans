@@ -52,7 +52,7 @@ internal static class StripeCredentials
         [
             new("Checkout Sessions: Write", "Create, read, list and expire Store checkouts."),
         ],
-        PermissionsNote = RestrictedKeyRules + " Store refunds are read through the organization key, not this one.",
+        PermissionsNote = RestrictedKeyRules + " Store transactions and refunds are read through the organization key, not this one.",
         Steps =
         [
             "In the Stripe Dashboard switch to the Store account and to live mode.",

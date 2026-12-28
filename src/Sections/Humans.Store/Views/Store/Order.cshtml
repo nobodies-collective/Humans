@@ -520,12 +520,5 @@ else
 }
 
 @section Scripts {
-    <script nonce="@Context.Items["CspNonce"]">
-        // A recorded payment can't be undone, so a double-click must not post it twice.
-        document.querySelectorAll('form[data-submit-once]').forEach(function (form) {
-            form.addEventListener('submit', function () {
-                form.querySelector('[type=submit]').disabled = true;
-            });
-        });
-    </script>
+    <partial name="_SubmitOnceScript" />
 }
