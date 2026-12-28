@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
+using Humans.Users.Contracts;
 using Humans.Users.Models;
 using Humans.Users.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +15,7 @@ namespace Humans.Users.Controllers;
 [Authorize(Policy = PolicyNames.AdminOnly)]
 [Route("Users/Admin/ErasedAddresses")]
 internal sealed class UsersAdminErasedAddressesController(
-    IUserManagement userService,
+    IUserService userService,
     ErasedAddressService erasedAddresses) : HumansControllerBase(userService)
 {
     [HttpGet("")]
