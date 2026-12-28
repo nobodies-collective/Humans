@@ -15,6 +15,8 @@
 
 - Rows nest by the ` / ` path in the account's Holded name, to any depth. A name with no path goes under *Other*.
 - An account is listed when it moved in the year, is mapped to the year's budget, or has a purchase, Store take or card spend of the year.
+- Budget and Left are the selected year's own, active or not. An account only another year's budget maps to says
+  so ("2025 budget"): every year has its own accounts under the same names.
 - A budget category with no account is listed with its budget and "no account yet". Income categories are left out, account or not.
 - An account row opens to its ledger lines; each line links to its entry.
 
@@ -37,6 +39,7 @@ Signs are the association's: spending and budgets are negative.
 
 ## Limits
 
-- Budget publishes the active year only: any other year has no Budget or Left.
+- Budget publishes no list of years: a past year is found through the category map, so a year none of whose
+  categories ever got an account has no Budget or Left.
 - In such a year a team's Store take lands on the account named `Departments / <team>`.
 - A source that cannot be read is named over its column, never shown as zero.

@@ -388,7 +388,7 @@
                             </h3>
                             <div id="cat-@catId" class="accordion-collapse collapse">
                                 <div class="accordion-body p-0">
-                                    @if (year.Status == BudgetYearStatus.Active && catBudget < 0)
+                                    @if (year.Status != BudgetYearStatus.Draft && catBudget < 0)
                                     {
                                         <div class="px-4 py-2">
                                             <a href="/Finance/Spending?year=@year.Year&category=@cat.Id#budget-@catId">@cat.Name on Spending</a>

@@ -9,11 +9,11 @@ using NodaTime;
 namespace Humans.Finance.Services;
 
 /// <summary>The reads behind /Finance/Spending. A null list is a source that could not be read;
-/// <paramref name="ActiveBudget"/> is Budget's active year, whichever year is asked for.</summary>
+/// <paramref name="BudgetYears"/> are the active year and every year the category map reaches, active first.</summary>
 internal sealed record SpendingSources(
     IReadOnlyList<HoldedLedgerLineInfo>? Ledger,
     IReadOnlyList<HoldedChartAccountInfo> Chart,
-    BudgetYearDetail? ActiveBudget,
+    IReadOnlyList<BudgetYearDetail> BudgetYears,
     IReadOnlyList<HoldedCategoryMap> Map,
     IReadOnlyList<HoldedManagedAccount> Managed,
     IReadOnlyList<AttributedDoc>? Docs,
@@ -77,9 +77,9 @@ internal static class SpendingTree
 
         var accountByCategory = s.Map.GroupBy(m => m.BudgetCategoryId)
             .ToDictionary(g => g.Key, g => g.First().HoldedAccountNumber);
-        var budget = s.ActiveBudget is { } active
-            && string.Equals(active.Year, year.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-                ? active : null;
+        var budget = s.BudgetYears.FirstOrDefault(b =>
+            string.Equals(b.Year, year.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        var otherYears = OtherYears(s, budget, accountByCategory);
 
         Leaf CategoryLeaf(BudgetGroupDetail group, BudgetCategoryDetail category) =>
             accountByCategory.TryGetValue(category.Id, out var number)
@@ -178,8 +178,9 @@ internal static class SpendingTree
                 read.Committed ? l.Committed : null,
                 left,
                 read.Ledger ? l.Ledger : null);
+            var otherYear = l.Budget is null && l.Account is { } number ? otherYears.GetValueOrDefault(number) : null;
             return new SpendingRow(l.Id, l.Path[^1], l.Account, figures, [], l.Lines, l.Categories, l.Orders.Count,
-                [.. l.Products], l.CardEntries, 1, left < 0m ? 1 : 0);
+                [.. l.Products], l.CardEntries, 1, left < 0m ? 1 : 0, otherYear);
         }
 
         List<SpendingRow> Nest(IEnumerable<Leaf> under, int depth, string prefix)
@@ -195,7 +196,7 @@ internal static class SpendingTree
                 var id = prefix + "-" + Slug(group.Key);
                 var children = Nest(group, depth + 1, id);
                 rows.Add(new SpendingRow(id, group.Key, null, Sum(children), children, [], [], 0, [], 0,
-                    children.Sum(c => c.Leaves), children.Sum(c => c.OverBudget)));
+                    children.Sum(c => c.Leaves), children.Sum(c => c.OverBudget), null));
             }
             return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Account)];
         }
@@ -221,6 +222,22 @@ internal static class SpendingTree
             read.Store,
             read.Committed,
             s.Docs?.Count(d => d.IsUnmatched));
+    }
+
+    /// <summary>For each account only another year's budget maps to: that year, the latest if several.</summary>
+    private static Dictionary<int, string> OtherYears(
+        SpendingSources s, BudgetYearDetail? selected, Dictionary<Guid, int> accountByCategory)
+    {
+        IEnumerable<int> Accounts(BudgetYearDetail b) => b.Groups.SelectMany(g => g.Categories)
+            .Where(c => accountByCategory.ContainsKey(c.Id))
+            .Select(c => accountByCategory[c.Id]);
+
+        var own = selected is null ? [] : Accounts(selected).ToHashSet();
+        return s.BudgetYears.Where(b => b != selected)
+            .SelectMany(b => Accounts(b).Select(number => (Number: number, b.Year)))
+            .Where(a => !own.Contains(a.Number))
+            .GroupBy(a => a.Number)
+            .ToDictionary(g => g.Key, g => g.Max(a => a.Year)!);
     }
 
     /// <summary>A column nothing in it has a value for stays empty rather than becoming zero.</summary>

@@ -1,6 +1,7 @@
 using Humans.Base.Interfaces;
 using Humans.Budget.Contracts;
 using Humans.Finance.Data;
+using Humans.Finance.Domain;
 using Humans.Finance.Models;
 using Humans.Holded.Contracts;
 using Humans.Pleo.Contracts;
@@ -41,15 +42,41 @@ internal sealed class SpendingService(
             synced is null || await pleo.GetWalletBalanceAsync(ct) is null
                 ? null : await pleoBooking.GetReadyAsync(ct));
 
+        var map = await repo.GetCategoryMapAsync(ct);
+
         return SpendingTree.Build(new SpendingSources(
             ledger,
             await holded.GetChartAsync(ct),
-            await budget.GetActiveYearAsync(ct),
-            await repo.GetCategoryMapAsync(ct),
+            await LoadBudgetYearsAsync(budget, map, ct),
+            map,
             await repo.GetManagedAccountsAsync(ct),
             docs,
             storeLines,
             cardReady), y, current, orgTimeZone.Zone);
+    }
+
+    /// <summary>The active year, then every other year a mapped category belongs to. Budget publishes no list of years,
+    /// so each is reached through one of its categories: two reads a year.</summary>
+    internal static async Task<IReadOnlyList<BudgetYearDetail>> LoadBudgetYearsAsync(
+        IBudgetService budget, IReadOnlyList<HoldedCategoryMap> map, CancellationToken ct = default)
+    {
+        var years = new List<BudgetYearDetail>();
+        var loaded = new HashSet<Guid>();
+        void Keep(BudgetYearDetail year)
+        {
+            years.Add(year);
+            loaded.UnionWith(year.Groups.SelectMany(g => g.Categories).Select(c => c.Id));
+        }
+
+        if (await budget.GetActiveYearAsync(ct) is { } active) Keep(active);
+        foreach (var id in map.Select(m => m.BudgetCategoryId))
+        {
+            // A category deleted since it was mapped reads as null.
+            if (loaded.Contains(id) || (await budget.GetCategoryByIdAsync(id, ct))?.BudgetGroup is not { } group) continue;
+            if (await budget.GetYearByIdAsync(group.BudgetYearId, ct) is { } year) Keep(year);
+        }
+
+        return years;
     }
 
     /// <summary>Every posted line, loaded as the statements load it: null when never synced, empty, or caught in the

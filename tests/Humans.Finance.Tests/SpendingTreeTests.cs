@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Humans.Budget.Contracts;
 using Humans.Finance.Domain;
@@ -7,6 +8,7 @@ using Humans.Holded.Contracts;
 using Humans.Pleo.Contracts;
 using Humans.Store.Contracts;
 using NodaTime;
+using NSubstitute;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -174,7 +176,70 @@ public class SpendingTreeTests
     }
 
     [HumansFact]
-    public void Build_YearNotTheBudgets_HasNoBudgetOrLeft()
+    public void Build_YearOtherThanActive_UsesItsOwnBudget()
+    {
+        var old = Guid.NewGuid();
+        var last = Budget(Year - 1, Category(old, "La Cantina", -800m, CantinaTeam));
+        var sources = Sources(budget: Budget(Category(CantinaCategory, "La Cantina", -1000m, CantinaTeam)),
+            store: [Order(CantinaTeam, 50m, year: Year - 1)]) with
+        {
+            Map = [.. Map(), new() { BudgetCategoryId = old, HoldedAccountNumber = Power }],
+        };
+
+        var vm = Build(sources with { BudgetYears = [.. sources.BudgetYears, last] }, Year - 1);
+
+        vm.BudgetYearId.Should().Be(last.Id);
+        var row = Row(vm, "Departments", "Site").Children.Single();
+        row.Figures.Budget.Should().Be(-800m);
+        row.Figures.Store.Should().Be(-50m);
+        row.Figures.Left.Should().Be(750m);
+    }
+
+    [HumansFact]
+    public void Build_AccountOfAnotherYearsBudget_NamesThatYear()
+    {
+        var old = Guid.NewGuid();
+        var sources = Sources(budget: Budget(Category(CantinaCategory, "La Cantina", -1000m)),
+            ledger: [.. Spend(1, Power, 10m), .. Spend(2, Rent, 10m)]) with
+        {
+            Map = [.. Map(), new() { BudgetCategoryId = old, HoldedAccountNumber = Power }],
+        };
+
+        var vm = Build(sources with
+        {
+            BudgetYears = [.. sources.BudgetYears, Budget(Year - 1, Category(old, "Power", -500m))],
+        });
+
+        Row(vm, "Departments", "Site").Children.Single().OtherBudgetYear.Should().Be("2025");
+        Row(vm, "Other", "Alquiler").OtherBudgetYear.Should().BeNull();
+        Row(vm, "Departments", "La Cantina").OtherBudgetYear.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task LoadBudgetYears_AnotherYearsCategory_LoadsItOnce()
+    {
+        Guid old = Guid.NewGuid(), older = Guid.NewGuid();
+        var active = Budget(Category(CantinaCategory, "La Cantina", -1000m));
+        var last = Budget(Year - 1, Category(old, "Power", -500m), Category(older, "Rent", -100m));
+        var budget = Substitute.For<IBudgetService>();
+        budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(active);
+        budget.GetCategoryByIdAsync(old, Arg.Any<CancellationToken>()).Returns(new BudgetCategorySnapshot(old, Guid.Empty,
+            "Power", -500m, default, null, 0, new BudgetCategoryGroupSnapshot(last.Id, "Departments", false, false, null), []));
+        budget.GetYearByIdAsync(last.Id, Arg.Any<CancellationToken>()).Returns(last);
+        HoldedCategoryMap[] map =
+        [
+            .. Map(), new() { BudgetCategoryId = old }, new() { BudgetCategoryId = older },
+            new() { BudgetCategoryId = Guid.NewGuid() },
+        ];
+
+        var years = await SpendingService.LoadBudgetYearsAsync(budget, map);
+
+        years.Should().Equal(active, last);
+        await budget.Received(1).GetYearByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public void Build_NoBudgetYear_LeavesLeftEmpty()
     {
         var vm = Build(Sources(budget: Budget(Category(CantinaCategory, "La Cantina", -1000m, CantinaTeam)),
             ledger: [.. Spend(1, Cantina, 10m, new LocalDate(Year - 1, 6, 1))],
@@ -190,7 +255,7 @@ public class SpendingTreeTests
     [HumansFact]
     public void Build_UnreadableSource_IsNotZero()
     {
-        var vm = Build(new SpendingSources(null, Chart, Budget(Category(CantinaCategory, "La Cantina", -1000m)),
+        var vm = Build(new SpendingSources(null, Chart, [Budget(Category(CantinaCategory, "La Cantina", -1000m))],
             Map(), [], null, null, null));
 
         var row = Row(vm, "Departments", "La Cantina");
@@ -210,15 +275,17 @@ public class SpendingTreeTests
     private static SpendingSources Sources(
         HoldedLedgerLineInfo[]? ledger = null, BudgetYearDetail? budget = null, AttributedDoc[]? docs = null,
         AccountingOrderLineDto[]? store = null, PleoSpendRow[]? cards = null) =>
-        new(ledger ?? [], Chart, budget, Map(), [], docs ?? [], store ?? [], cards ?? []);
+        new(ledger ?? [], Chart, budget is null ? [] : [budget], Map(), [], docs ?? [], store ?? [], cards ?? []);
 
     private static HoldedCategoryMap[] Map() =>
         [new() { BudgetCategoryId = CantinaCategory, HoldedAccountNumber = Cantina }];
 
     private static HoldedChartAccountInfo Account(int number, string name) => new(number, name, null, false, 0m);
 
-    private static BudgetYearDetail Budget(params BudgetCategoryDetail[] categories) => new(
-        Guid.NewGuid(), "2026", "2026", BudgetYearStatus.Active, false,
+    private static BudgetYearDetail Budget(params BudgetCategoryDetail[] categories) => Budget(Year, categories);
+
+    private static BudgetYearDetail Budget(int year, params BudgetCategoryDetail[] categories) => new(
+        Guid.NewGuid(), year.ToString(CultureInfo.InvariantCulture), "Event", BudgetYearStatus.Active, false,
         [new BudgetGroupDetail(Guid.NewGuid(), Guid.NewGuid(), "Departments", 0, false, true, false, null, categories)]);
 
     private static BudgetCategoryDetail Category(Guid id, string name, decimal amount, Guid? team = null) =>

@@ -52,9 +52,9 @@
             ? new HtmlString(Money(v))
             : new HtmlString("<span class=\"text-muted\">–</span>");
 
-    IHtmlContent Budgeted(decimal? value) =>
+    IHtmlContent Budgeted(decimal? value, string? otherYear) =>
         value is { } v ? new HtmlString(Money(v))
-        : new HtmlString($"<span class=\"text-muted\">{(yearKnown ? "not in the budget" : "–")}</span>");
+        : new HtmlString($"<span class=\"text-muted\">{(otherYear is not null ? Html.Encode(otherYear) + " budget" : yearKnown ? "not in the budget" : "–")}</span>");
 
     IHtmlContent Left(decimal? value) =>
         value is not { } v ? new HtmlString("<span class=\"text-muted\">–</span>")
@@ -180,7 +180,7 @@
                                 }
                             </div>
                         </td>
-                        <td class="text-end text-nowrap">@Budgeted(row.Figures.Budget)</td>
+                        <td class="text-end text-nowrap">@Budgeted(row.Figures.Budget, row.OtherBudgetYear)</td>
                         <td class="text-end text-nowrap">@Spent(row.Figures.Actual)</td>
                         <td class="text-end text-nowrap">@Spent(row.Figures.Store)</td>
                         <td class="text-end text-nowrap">@Spent(row.Figures.Committed)</td>

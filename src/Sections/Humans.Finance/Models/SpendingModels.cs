@@ -11,7 +11,8 @@ internal sealed record SpendingLine(LocalDate Date, int EntryNumber, string? Des
 
 /// <summary>A group of the account-name path, an expense account, or (no <paramref name="Account"/>, no
 /// <paramref name="Children"/>) a budget category or Store counterparty with no account. <paramref name="Id"/> is
-/// stable across requests; <paramref name="OverBudget"/> counts the rows below whose Left is negative.</summary>
+/// stable across requests; <paramref name="OverBudget"/> counts the rows below whose Left is negative.
+/// <paramref name="OtherBudgetYear"/> is set on an account only another year's budget maps to.</summary>
 internal sealed record SpendingRow(
     string Id,
     string Name,
@@ -24,15 +25,16 @@ internal sealed record SpendingRow(
     IReadOnlyList<string> StoreProducts,
     int CardEntries,
     int Leaves,
-    int OverBudget)
+    int OverBudget,
+    string? OtherBudgetYear)
 {
     public bool IsGroup => Children.Count > 0;
     public bool HasDetail => Lines.Count > 0 || StoreOrders > 0 || CardEntries > 0;
 }
 
-/// <summary>/Finance/Spending for <paramref name="Year"/>. <paramref name="BudgetYearId"/> is set only when the year is
-/// the active budget year, the one Budget publishes. <paramref name="UnmatchedCount"/> is null when the purchase
-/// documents could not be read.</summary>
+/// <summary>/Finance/Spending for <paramref name="Year"/>. <paramref name="BudgetYearId"/> is the year's budget year, null
+/// when there is none to read. <paramref name="UnmatchedCount"/> is null when the purchase documents could not be
+/// read.</summary>
 internal sealed record SpendingVm(
     int Year,
     IReadOnlyList<int> Years,
