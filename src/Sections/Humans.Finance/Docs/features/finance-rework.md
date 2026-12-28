@@ -125,7 +125,7 @@ Finance
 4. **Tidy**: no money moves. Purchases with no department, department Store transfers.
 5. **Coming up**: nothing to do yet. Tax dates.
 
-A source that could not be read is named above all five. Each row is a verb, what is waiting, one amount and one button to the page that does it. Amounts are never added across sections.
+A source that could not be read is named above all five. Each row is a name that opens the page that does the job, what is waiting, and one amount. No button per row. Amounts are never added across sections.
 
 **Every page, and what becomes of it:**
 
@@ -157,7 +157,7 @@ New public surface needs Peter's yes. Nothing else in this plan adds any.
 
 | # | Where | Change | Needed by | Why not what exists |
 |---|---|---|---|---|
-| 1 | Store, `AccountingCampInvoicingDto` | Three members: the order's card money and its bank money not yet booked in Holded, refunds taken off, and the Holded treasury of Store's Stripe gateway. An order whose booking stopped half-way is named so, never guessed | Overview's cash table | Store holds each payment and where its invoice's booking stands; today it publishes neither, so Finance cannot tell an unbooked payment from a booked one |
+| 1 | Store, `AccountingCampInvoicingDto` | Two members: the order's card money and its bank money not yet booked in Holded, refunds taken off. An order whose booking stopped half-way has neither: its money shows as unexplained, with the order named | Overview's cash table | Store holds each payment and where its invoice's booking stands; today it publishes neither, so Finance cannot tell an unbooked payment from a booked one |
 | 2 | Base, `AdminNavItem` | One property: an item that draws no tab and lights another section's tab for its controller's pages | Sources tab | Without it the three sources are three tabs, or leave the admin shell |
 | 3 | Holded, bank movement | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
 | 4 | Store, `IStoreAccountingRead` | The result of Store's own payments check (how many payments are off) | Breaks' count | Until then Breaks lists that check as "on its own page" |
