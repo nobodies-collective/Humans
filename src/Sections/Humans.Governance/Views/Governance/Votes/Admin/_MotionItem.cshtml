@@ -27,8 +27,8 @@
             @{ await Wording(Model.OfficialCulture); }
         </div>
 
-        <details id="otherWordings" class="mt-3">
-            <summary>Other languages</summary>
+        <details id="otherWordings" class="mt-2">
+            <summary class="py-2">Other languages</summary>
             @foreach (var culture in others)
             {
                 await Wording(culture);
