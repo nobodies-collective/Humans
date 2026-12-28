@@ -55,7 +55,7 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 | Public interface | For |
 |---|---|
-| `IStripeService` | Payment pages, webhooks, charges and refunds (Store); account ledger, fees and key check (Box Office, Pretix, HiEvents) |
+| `IStripeService` | Payment pages, webhooks, every transaction, charges and refunds (Store); account ledger, fees and key check (Box Office, Pretix, HiEvents) |
 | `IStripeMirrorService` | Balances and activity from the copy (Finance) |
 
 | Key | Used for | Set where |

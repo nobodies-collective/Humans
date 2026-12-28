@@ -2084,7 +2084,7 @@ public class ServiceTests
             .Returns(MakeDepositOrder(orderId, depositTotal: 50m));
         var maximum = notesField ? 1000 : 200;
         var value = new string('x', maximum + (oversized ? 1 : 0));
-        var reference = notesField ? "re_123" : $" {value} ";
+        var reference = notesField ? "bank-123" : $" {value} ";
         var notes = notesField ? $" {value} " : null;
 
         var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, method, 1m, reference, notes,
@@ -2101,7 +2101,7 @@ public class ServiceTests
         {
             result.Succeeded.Should().BeTrue(result.Refusal);
             await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p =>
-                p.ExternalRef == (notesField ? "re_123" : value) && p.Notes == (notesField ? value : null)),
+                p.ExternalRef == (notesField ? "bank-123" : value) && p.Notes == (notesField ? value : null)),
                 Arg.Any<CancellationToken>());
         }
     }
@@ -2118,7 +2118,7 @@ public class ServiceTests
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(MakeDepositOrder(orderId, depositTotal: 150m));
 
-        await _service.As(Caller, actor).RecordAdminPaymentAsync(orderId, method, entered, " re_123 ", "2 of 3 fences back", null, productId: DepositProductId);
+        await _service.As(Caller, actor).RecordAdminPaymentAsync(orderId, method, entered, " bank-123 ", "2 of 3 fences back", null, productId: DepositProductId);
 
         await _repo.Received(1).AddPaymentAsync(
             Arg.Is<Payment>(p =>
@@ -2126,7 +2126,7 @@ public class ServiceTests
                 p.AmountEur == stored &&
                 p.MethodName == method &&
                 p.Status == PaymentStatus.Paid &&
-                p.ExternalRef == "re_123" &&
+                p.ExternalRef == "bank-123" &&
                 p.Notes == "2 of 3 fences back" &&
                 p.RecordedByUserId == actor),
             Arg.Any<CancellationToken>());
@@ -2147,7 +2147,7 @@ public class ServiceTests
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(order.Id, method,
-            decimal.Parse(text, CultureInfo.InvariantCulture), "re_test", null, null);
+            decimal.Parse(text, CultureInfo.InvariantCulture), "bank-test", null, null);
 
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain("decimal places");
@@ -2170,7 +2170,7 @@ public class ServiceTests
         _repo.GetOrderWithLinesAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
 
         var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(order.Id, method,
-            amount, "re_test", null, null, productId: DepositProductId);
+            amount, "bank-test", null, null, productId: DepositProductId);
 
         result.Succeeded.Should().BeTrue();
         var expected = method == PaymentMethod.Refund ? -amount : amount;
@@ -2334,9 +2334,50 @@ public class ServiceTests
         _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>())
             .Returns(MakeDepositOrder(orderId, depositTotal: 100m));
 
-        await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.Refund, 5000m, "re_123", null, null);
+        await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.Refund, 5000m, "bank-movement", null, null);
 
         await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p => p.AmountEur == -5000m), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData("re_1", 40, null)]
+    [InlineData("re_1", 4, "is EUR 40.00 in Stripe")]
+    [InlineData("re_other", 40, "no refund re_other on this order")]
+    [InlineData("re_failed", 40, "is failed in Stripe")]
+    [InlineData("re_here", 40, "already recorded on this order")]
+    [InlineData("du_there", 40, "already recorded on another order")]
+    [InlineData("pi_1", 40, "id of the payment")]
+    [InlineData("du_other", 40, "no chargeback du_other on this order")]
+    [InlineData("du_won", 40, "gave chargeback du_won back")]
+    [InlineData("du_1", 4, "is EUR 40.00 in Stripe")]
+    public async Task RecordAdminPaymentAsync_StripeRefund_MustBeThatRefund(string reference, int amount, string? refusal)
+    {
+        var orderId = Guid.NewGuid();
+        var order = MakeDepositOrder(orderId, depositTotal: 100m);
+        order.Payments = [new Payment { Id = Guid.NewGuid(), AmountEur = 500m, MethodName = PaymentMethod.Stripe, StripePaymentIntentId = "pi_1" }];
+        _repo.GetOrderWithLinesAsync(orderId, Arg.Any<CancellationToken>()).Returns(order);
+        _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new RecordedStripeRefund("re_here", orderId, -40m, default, PaymentStatus.Paid),
+            new RecordedStripeRefund("du_there", Guid.NewGuid(), -40m, default, PaymentStatus.Paid),
+        ]);
+        _stripeService.ListStoreRefundsAsync("pi_1", Arg.Any<CancellationToken>()).Returns(
+        [
+            new StoreRefundData("re_1", "pi_1", 40m, "pending", default),
+            new StoreRefundData("re_failed", "pi_1", 40m, "failed", default),
+        ]);
+        StoreTransactionData Dispute(string id, decimal moved, string pi) => new($"txn_{id}{(moved < 0 ? "out" : "in")}", default, "dispute", moved, "EUR", null, id, null, pi);
+        _stripeService.ListStoreTransactionsAsync(Arg.Any<CancellationToken>()).Returns(
+            [Dispute("du_1", -40m, "pi_1"), Dispute("du_other", -40m, "pi_elsewhere"), Dispute("du_won", -40m, "pi_1"), Dispute("du_won", 40m, "pi_1")]);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.Refund, amount, reference, null, null);
+
+        if (refusal is null)
+            result.Succeeded.Should().BeTrue();
+        else
+            result.Refusal.Should().Contain(refusal);
+        await _repo.Received(refusal is null ? 1 : 0).AddPaymentAsync(
+            Arg.Is<Payment>(p => p.AmountEur == -40m && p.Status == PaymentStatus.Pending), Arg.Any<CancellationToken>());
     }
 
     private static readonly Guid DepositProductId = Guid.NewGuid();

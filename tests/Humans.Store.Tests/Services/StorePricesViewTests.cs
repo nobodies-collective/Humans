@@ -173,7 +173,7 @@ public class StorePricesViewTests
 
     [HumansTheory]
     [Xunit.InlineData((int)StripeReconciliationStatus.RecordedFailed, false, false)]
-    [Xunit.InlineData((int)StripeReconciliationStatus.RecordedPending, false, false)]
+    [Xunit.InlineData((int)StripeReconciliationStatus.SettledInStripe, false, false)]
     [Xunit.InlineData((int)StripeReconciliationStatus.Unmatched, false, false)]
     [Xunit.InlineData((int)StripeReconciliationStatus.Recorded, true, false)]
     [Xunit.InlineData((int)StripeReconciliationStatus.Recorded, false, true)]
@@ -181,15 +181,16 @@ public class StorePricesViewTests
         int status, bool orphan, bool expectedSuccess)
     {
         var now = Instant.FromUtc(2026, 6, 4, 12, 0);
-        var row = new StripeReconciliationRow("pi", 100m, now, Guid.NewGuid(), "Camp", (StripeReconciliationStatus)status);
-        var report = new StripeReconciliationReport(true, true, true, [row],
-            orphan ? [new StripeOrphanPayment("pi_orphan", Guid.NewGuid(), "Camp", 100m, now)] : []);
+        var row = new StripeReconciliationRow(
+            StripeRowKind.Payment, "pi", 100m, 100m, now, Guid.NewGuid(), (StripeReconciliationStatus)status)
+        { OrderLabel = "Camp" };
+        var report = new StripeReconciliationReport(true, true, true,
+            orphan ? [row, row with { Reference = "pi_orphan", Status = StripeReconciliationStatus.NotInStripe }] : [row]);
         report.IsReconciled.Should().Be(expectedSuccess);
-        report.RecordedFailedCount.Should().Be(status == (int)StripeReconciliationStatus.RecordedFailed ? 1 : 0);
 
-        var html = await RenderAsync("Payments", report, viewPath: "/Views/StoreAdmin/Payments.cshtml");
+        var html = await RenderAsync("Payments", new PaymentsViewModel(report, PaymentsView.All), viewPath: "/Views/StoreAdmin/Payments.cshtml");
 
-        html.Contains("Stripe and the ledger are reconciled.", StringComparison.Ordinal).Should().Be(expectedSuccess);
+        html.Contains("Stripe and Humans agree", StringComparison.Ordinal).Should().Be(expectedSuccess);
     }
 
     [HumansTheory]

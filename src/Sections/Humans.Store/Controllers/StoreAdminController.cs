@@ -1,4 +1,5 @@
 using System.Globalization;
+using Humans.Finance.Contracts;
 using Humans.Store.Contracts;
 using Humans.Store.Services;
 using Humans.Store.Services.Dtos;
@@ -47,14 +48,10 @@ internal sealed class StoreAdminController(
     }
 
     [HttpGet("Payments")]
-    public async Task<IActionResult> Payments()
+    public async Task<IActionResult> Payments(PaymentsView show = PaymentsView.All)
     {
         var report = await storeService.GetStripeReconciliationAsync();
-        var rows = report.Rows
-            .OrderByDescending(r => r.RequiresReview)
-            .ThenByDescending(r => r.CreatedAt)
-            .ToList();
-        return View(report with { Rows = rows });
+        return View(new PaymentsViewModel(report, show));
     }
 
     [HttpGet("Transfers")]
@@ -93,6 +90,17 @@ internal sealed class StoreAdminController(
             SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling {result.TotalEur:0.00}."));
         else
             SetInfo("No missing Stripe payments to record — Stripe and the Store ledger are already reconciled.");
+        return RedirectToAction(nameof(Payments));
+    }
+
+    [HttpPost("Payments/CheckRefunds")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CheckRefunds()
+    {
+        var result = await storeService.RecordAllStripeRefundsAsync();
+        if (result.IsProblem) SetError(result.Message);
+        else SetSuccess(result.Message);
         return RedirectToAction(nameof(Payments));
     }
 
