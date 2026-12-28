@@ -1260,6 +1260,12 @@ Zweite Zeile (pre-wrap erhält diesen Umbruch)</value>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Vier Größen im Auswahlfeld brauchen einen weiteren Klick und sind nicht gleichzeitig sichtbar.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>Die ID eines anderen Systems sagt nichts. Der Name sagt, welches Konto es ist.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Eine bloße Nummer müssen Lesende erst nachschlagen.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Ein Enumname und ein Ressourcenschlüssel sind Wörter für den Code statt für Lesende.</value>
   </data>
