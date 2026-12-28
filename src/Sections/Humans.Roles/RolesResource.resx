@@ -112,4 +112,83 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>A role description can't be longer than 2000 characters.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>There are too many slots with these priorities. Reduce the number of slots.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Pick a person from the list.</value></data>
+  <data name="Enum_HandoverState_NoteMissing" xml:space="preserve"><value>Note missing</value></data>
+  <data name="Enum_HandoverState_Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Time to talk</value></data>
+  <data name="Enum_HandoverState_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Roles_Role_Until" xml:space="preserve"><value>until {0}</value></data>
+  <data name="Roles_StepDown" xml:space="preserve"><value>Step down</value></data>
+  <data name="Roles_StepDown_Title" xml:space="preserve"><value>Step down from {0}</value></data>
+  <data name="Roles_StepDown_Intro" xml:space="preserve"><value>You stay on the team. You keep the role until your last day, and can change your mind until then.</value></data>
+  <data name="Roles_StepDown_Date" xml:space="preserve"><value>Last day</value></data>
+  <data name="Roles_StepDown_Suggest" xml:space="preserve"><value>Someone you'd suggest (optional)</value></data>
+  <data name="Roles_StepDown_SuggestHelp" xml:space="preserve"><value>They have not been asked and are not told. Only whoever fills the role sees it.</value></data>
+  <data name="Roles_StepDown_Next" xml:space="preserve"><value>Next you write a short handover for whoever comes after you.</value></data>
+  <data name="Roles_StepDown_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Roles_StepDown_Done" xml:space="preserve"><value>Your last day as {0} is {1}. Now write your handover.</value></data>
+  <data name="Roles_KeepRole" xml:space="preserve"><value>Keep the role</value></data>
+  <data name="Roles_KeepRole_Confirm" xml:space="preserve"><value>Keep {0}? What you wrote in the handover is deleted.</value></data>
+  <data name="Roles_KeepRole_Done" xml:space="preserve"><value>You keep the role.</value></data>
+  <data name="Roles_Handover" xml:space="preserve"><value>Handover</value></data>
+  <data name="Roles_Handovers" xml:space="preserve"><value>Handovers</value></data>
+  <data name="Roles_Handover_Open" xml:space="preserve"><value>Open handover</value></data>
+  <data name="Roles_Handover_Title" xml:space="preserve"><value>Handover: {0}</value></data>
+  <data name="Roles_Handover_From" xml:space="preserve"><value>Stepping down</value></data>
+  <data name="Roles_Handover_LastDay" xml:space="preserve"><value>Last day: {0}</value></data>
+  <data name="Roles_Handover_Next" xml:space="preserve"><value>Has the role now</value></data>
+  <data name="Roles_Handover_Suggested" xml:space="preserve"><value>Suggested for the role</value></data>
+  <data name="Roles_Handover_InProgress" xml:space="preserve"><value>What is in progress?</value></data>
+  <data name="Roles_Handover_WhereThingsAre" xml:space="preserve"><value>Where are things kept?</value></data>
+  <data name="Roles_Handover_WhoToTalkTo" xml:space="preserve"><value>Who should the next person talk to?</value></data>
+  <data name="Roles_Handover_WishIdKnown" xml:space="preserve"><value>What do you wish you had known at the start?</value></data>
+  <data name="Roles_Handover_NoteHelp" xml:space="preserve"><value>A few lines each is enough. No passwords and no confidential cases: tell those in person. Work that still has to be done belongs in the team's tasks.</value></data>
+  <data name="Roles_Handover_Finish" xml:space="preserve"><value>Finish note</value></data>
+  <data name="Roles_Handover_SaveForLater" xml:space="preserve"><value>Save for later</value></data>
+  <data name="Roles_Handover_SaveChanges" xml:space="preserve"><value>Save changes</value></data>
+  <data name="Roles_Handover_ChangeNote" xml:space="preserve"><value>Change the note</value></data>
+  <data name="Roles_Handover_Nothing" xml:space="preserve"><value>Nothing to hand over</value></data>
+  <data name="Roles_Handover_NothingConfirm" xml:space="preserve"><value>End the handover of {0} without a note? The next person starts from nothing.</value></data>
+  <data name="Roles_Handover_Saved" xml:space="preserve"><value>Note saved.</value></data>
+  <data name="Roles_Handover_Finished" xml:space="preserve"><value>Note finished.</value></data>
+  <data name="Roles_Handover_MissingOther" xml:space="preserve"><value>The note is not written yet.</value></data>
+  <data name="Roles_Handover_WaitingMine" xml:space="preserve"><value>Your note is done. When someone takes the role, you both get an email to have a chat.</value></data>
+  <data name="Roles_Handover_WaitingOther" xml:space="preserve"><value>Nobody has the role yet. The note waits for whoever takes it.</value></data>
+  <data name="Roles_Handover_TalkMine" xml:space="preserve"><value>Someone else has the role now. Have a chat, so they can ask what the note doesn't say.</value></data>
+  <data name="Roles_Handover_TalkOther" xml:space="preserve"><value>Read the note, then have a chat about it.</value></data>
+  <data name="Roles_Handover_DeclinedMine" xml:space="preserve"><value>You can't have a chat, so the note has to do.</value></data>
+  <data name="Roles_Handover_DeclinedOther" xml:space="preserve"><value>A chat isn't possible, so the note has to do.</value></data>
+  <data name="Roles_Handover_Talked" xml:space="preserve"><value>We've talked</value></data>
+  <data name="Roles_Handover_NoteEnough" xml:space="preserve"><value>The note is enough</value></data>
+  <data name="Roles_Handover_CantTalk" xml:space="preserve"><value>I can't have a chat</value></data>
+  <data name="Roles_Handover_Declined" xml:space="preserve"><value>Noted. The note stays available.</value></data>
+  <data name="Roles_Handover_Completed" xml:space="preserve"><value>Handover done.</value></data>
+  <data name="Roles_Handover_Close" xml:space="preserve"><value>Close handover</value></data>
+  <data name="Roles_Handover_CloseConfirm" xml:space="preserve"><value>Close the handover of {0}? Nobody is reminded of it any more.</value></data>
+  <data name="Roles_Handover_NoNote" xml:space="preserve"><value>There is no note.</value></data>
+  <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Write your handover</value></data>
+  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>You are stepping down from {0}, {1}. Leave a note for whoever comes next.</value></data>
+  <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Write note</value></data>
+  <data name="Roles_Todo_TalkToNext_Title" xml:space="preserve"><value>Have a handover chat</value></data>
+  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Someone else has the role {0}, {1}, now.</value></data>
+  <data name="Roles_Todo_TalkToPrevious_Title" xml:space="preserve"><value>Read the handover</value></data>
+  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>There is a note for you about {0}, {1}. Read it, then have a chat.</value></data>
+  <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>You don't have this role.</value></data>
+  <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>You are already stepping down from this role.</value></data>
+  <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Pick a day between today and two months from now.</value></data>
+  <data name="Roles_Refusal_NoHandover" xml:space="preserve"><value>This handover doesn't exist, or isn't yours to change.</value></data>
+  <data name="Roles_Refusal_AlreadyLeft" xml:space="preserve"><value>You have already left this role.</value></data>
+  <data name="Roles_Refusal_HandoverDone" xml:space="preserve"><value>This handover is already done.</value></data>
+  <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Keep each answer under 2000 characters.</value></data>
+  <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Answer at least one question first.</value></data>
+  <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} is stepping down as {1}, {2}</value></data>
+  <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; is stepping down from the role &lt;strong&gt;{1}&lt;/strong&gt; ({2}). Their last day is {3}.&lt;/p&gt;&lt;p&gt;If nobody else has the role, it will need someone new.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Open the role&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Your handover for {0}, {1}</value></data>
+  <data name="Roles_Email_NoteReminder_Body" xml:space="preserve"><value>&lt;p&gt;You haven't finished your handover note for &lt;strong&gt;{0}&lt;/strong&gt; ({1}). A few lines save the next person a lot of searching.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Write the note&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Have a handover chat about {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToNext_Body" xml:space="preserve"><value>&lt;p&gt;Someone else has the role &lt;strong&gt;{0}&lt;/strong&gt; ({1}) now. They can read your note. Have a chat too, so they can ask what it doesn't say.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;See who has the role&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>A handover for you: {0}, {1}</value></data>
+  <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; left a handover note about the role &lt;strong&gt;{1}&lt;/strong&gt; ({2}), which you have now. Read it, then have a chat.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Read the note&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Open handover</value></data>
+  <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Open handover</value></data>
 </root>

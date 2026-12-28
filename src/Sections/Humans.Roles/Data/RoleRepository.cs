@@ -1,6 +1,7 @@
 using Humans.Base.Data;
 using Humans.Roles.Domain;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using Npgsql;
 
 namespace Humans.Roles.Data;
@@ -66,32 +67,38 @@ internal sealed class RoleRepository(
         }
     }
 
-    public async Task<bool> RemoveAssignmentAsync(Guid roleId, Guid userId, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        return await db.RoleAssignments
-            .Where(a => a.RoleId == roleId && a.UserId == userId)
-            .ExecuteDeleteAsync(ct) > 0;
-    }
-
     public async Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-        Guid userId, IReadOnlyCollection<Guid>? roleIds, CancellationToken ct = default)
+        Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleHandover> opened, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
         var rows = await db.RoleAssignments
-            .Where(a => a.UserId == userId && (roleIds == null || roleIds.Contains(a.RoleId)))
+            .Where(a => a.UserId == userId && roleIds.Contains(a.RoleId))
+            .ToListAsync(ct);
+        var handovers = await db.RoleHandovers
+            .Where(h => h.UserId == userId && h.FreedAt == null && roleIds.Contains(h.RoleId))
             .ToListAsync(ct);
         db.RoleAssignments.RemoveRange(rows);
+        foreach (var handover in handovers)
+            handover.FreedAt = now;
+        db.RoleHandovers.AddRange(opened);
         await db.SaveChangesAsync(ct);
         return [.. rows.Select(a => a.RoleId)];
+    }
+
+    public async Task EraseUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        db.RoleAssignments.RemoveRange(await db.RoleAssignments.Where(a => a.UserId == userId).ToListAsync(ct));
+        db.RoleHandovers.RemoveRange(await db.RoleHandovers.Where(h => h.UserId == userId).ToListAsync(ct));
+        foreach (var handover in await db.RoleHandovers.Where(h => h.SuggestedUserId == userId && h.UserId != userId).ToListAsync(ct))
+            handover.SuggestedUserId = null;
+        await db.SaveChangesAsync(ct);
     }
 
     public async Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
         var rows = await db.RoleAssignments.Where(a => a.UserId == fromUserId).ToListAsync(ct);
-        if (rows.Count == 0)
-            return 0;
 
         var survivorRoleIds = await db.RoleAssignments
             .Where(a => a.UserId == toUserId)
@@ -106,7 +113,42 @@ internal sealed class RoleRepository(
                 row.UserId = toUserId;
         }
 
+        var handovers = await db.RoleHandovers
+            .Where(h => h.UserId == fromUserId || h.SuggestedUserId == fromUserId)
+            .ToListAsync(ct);
+        foreach (var handover in handovers)
+        {
+            if (handover.SuggestedUserId == fromUserId)
+                handover.SuggestedUserId = toUserId;
+            if (handover.UserId != fromUserId)
+                continue;
+            if (handover.FreedAt is null && survivorRoleIds.Contains(handover.RoleId))
+                db.RoleHandovers.Remove(handover);
+            else
+                handover.UserId = toUserId;
+        }
+
         await db.SaveChangesAsync(ct);
         return rows.Count(r => r.UserId == toUserId);
+    }
+
+    public async Task<IReadOnlyList<RoleHandover>> GetHandoversAsync(CancellationToken ct = default) =>
+        await RunAsync(db => db.RoleHandovers.AsNoTracking().ToListAsync(ct), ct);
+
+    public Task AddHandoverAsync(RoleHandover handover, CancellationToken ct = default) =>
+        InsertAsync(handover, ct);
+
+    public async Task UpdateHandoverAsync(RoleHandover handover, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        db.Entry(handover).State = EntityState.Modified;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteHandoverAsync(Guid handoverId, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        db.RoleHandovers.RemoveRange(await db.RoleHandovers.Where(h => h.Id == handoverId).ToListAsync(ct));
+        await db.SaveChangesAsync(ct);
     }
 }

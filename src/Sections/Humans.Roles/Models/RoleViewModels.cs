@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
 using Humans.Roles.Services;
+using NodaTime;
 
 namespace Humans.Roles.Models;
 
@@ -48,7 +49,18 @@ internal sealed record RolePageViewModel(
     IReadOnlyList<Permission> GrantedPermissions,
     IReadOnlyList<Permission> Permissions,
     bool CanSetCoordinator,
-    RoleForm EditForm);
+    RoleForm EditForm,
+    bool CanStepDown,
+    IReadOnlyList<HandoverView> Handovers);
+
+/// <summary>The step-down form, filled again after a refusal.</summary>
+internal sealed record StepDownViewModel(OwnerView Owner, RoleInfo Role, LocalDate StopsOn, LocalDate Earliest, LocalDate Latest, Guid? SuggestedUserId);
+
+/// <summary><paramref name="Note"/> is what the form shows: the stored note, or what a refused post sent.</summary>
+internal sealed record HandoverPageViewModel(OwnerView Owner, HandoverView Handover, HandoverNote Note, string? RoleUrl);
+
+/// <summary>One question of the note, to answer.</summary>
+internal sealed record HandoverQuestion(string Name, string? Answer);
 
 internal sealed record RolesCardViewModel(IReadOnlyList<RoleRow> Roles, bool CanManage, string ManageUrl);
 

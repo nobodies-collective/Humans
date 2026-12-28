@@ -1,5 +1,7 @@
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
+using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using Humans.Roles.Contracts;
 using Humans.Roles.Models;
 using Humans.Roles.Services;
@@ -7,6 +9,7 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using NodaTime;
 
 namespace Humans.Roles.Controllers;
 
@@ -14,8 +17,11 @@ namespace Humans.Roles.Controllers;
 [Route("Roles")]
 internal sealed class RolesController(
     IRoleManagementService roles,
+    IRoleHandoverService handoverService,
     IUserService userService,
     IStringLocalizer<RolesResource> localizer,
+    IClock clock,
+    IOrgTimeZone orgTimeZone,
     ILogger<RolesController> logger) : HumansControllerBase(userService)
 {
     [HttpGet("")]
@@ -166,6 +172,98 @@ internal sealed class RolesController(
         return RedirectToAction(nameof(Owner), new { kind, key });
     }
 
+    [HttpGet("{kind}/{key}/{slug}/StepDown")]
+    public async Task<IActionResult> StepDown(string kind, string key, string slug)
+    {
+        if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
+        if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
+        if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
+
+        return View(StepDownPage(owner, role, Today.PlusWeeks(2), null));
+    }
+
+    [HttpPost("{kind}/{key}/{slug}/StepDown")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StepDown(string kind, string key, string slug, LocalDate? stopsOn, Guid? suggestedUserId)
+    {
+        if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
+        if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
+        // The page names the role, which may be private.
+        if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
+
+        var lastDay = stopsOn ?? default;
+        var result = await handoverService.StepDownAsync(role.Id, lastDay, suggestedUserId);
+        if (!result.Succeeded)
+        {
+            SetError(result.Refusal!);
+            return View(StepDownPage(owner, role, stopsOn ?? Today.PlusWeeks(2), suggestedUserId));
+        }
+
+        SetSuccess(localizer["Roles_StepDown_Done", role.Name, lastDay.ToDate()].Value);
+        return RedirectToAction(nameof(Handover), new { id = result.HandoverId });
+    }
+
+    [HttpGet("Handover/{id:guid}")]
+    public async Task<IActionResult> Handover(Guid id) =>
+        await FindHandoverAsync(id) is { } handover ? await HandoverPageAsync(handover, handover.Note) : NotFound();
+
+    [HttpPost("Handover/{id:guid}/Note")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveNote(Guid id, HandoverNote note, bool finish)
+    {
+        if (await FindHandoverAsync(id) is not { } handover) return NotFound();
+
+        var result = await handoverService.SaveNoteAsync(id, note, finish);
+        if (!result.Succeeded)
+        {
+            SetError(result.Refusal!);
+            return await HandoverPageAsync(handover, note);
+        }
+
+        SetSuccess(localizer[finish ? "Roles_Handover_Finished" : "Roles_Handover_Saved"].Value);
+        return RedirectToAction(nameof(Handover), new { id });
+    }
+
+    [HttpPost("Handover/{id:guid}/Complete")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteHandover(Guid id) =>
+        Answer(await handoverService.CompleteHandoverAsync(id), "Roles_Handover_Completed", nameof(Handover), new { id });
+
+    [HttpPost("Handover/{id:guid}/CantTalk")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeclineTalk(Guid id) =>
+        Answer(await handoverService.DeclineTalkAsync(id), "Roles_Handover_Declined", nameof(Handover), new { id });
+
+    [HttpPost("Handover/{id:guid}/KeepRole")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> KeepRole(Guid id) =>
+        Answer(await handoverService.KeepRoleAsync(id), "Roles_KeepRole_Done", nameof(Index), null);
+
+    private RedirectToActionResult Answer(HandoverResult result, string successKey, string action, object? route)
+    {
+        if (result.Succeeded)
+            SetSuccess(localizer[successKey].Value);
+        else
+            SetError(result.Refusal!);
+        return RedirectToAction(action, route);
+    }
+
+    private LocalDate Today => clock.TodayIn(orgTimeZone.Zone);
+
+    private StepDownViewModel StepDownPage(OwnerView owner, RoleInfo role, LocalDate stopsOn, Guid? suggestedUserId) =>
+        new(owner, role, stopsOn, Today, Today.PlusMonths(2), suggestedUserId);
+
+    private async Task<HandoverView?> FindHandoverAsync(Guid id) =>
+        (await handoverService.GetHandoversAsync()).FirstOrDefault(h => h.Id == id);
+
+    private async Task<IActionResult> HandoverPageAsync(HandoverView handover, HandoverNote note)
+    {
+        var owner = (await roles.GetOwnersAsync()).First(o => o.Owner == handover.Role.Owner);
+        // Someone who left a private role can still write its handover, but no longer open the role.
+        var seesRole = (await roles.GetVisibleRolesAsync(CurrentUserId)).Any(r => r.Id == handover.Role.Id);
+        return View(nameof(Handover), new HandoverPageViewModel(owner, handover, note, seesRole ? RoleUrl(owner, handover.Role) : null));
+    }
+
     private async Task<IActionResult> ChangeAsync(
         string kind, string key, string slug,
         Func<RoleInfo, Task<RoleResult>> change, string successKey)
@@ -199,6 +297,7 @@ internal sealed class RolesController(
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
         var isRolesAdmin = await roles.CanTouchAsync(owner.Owner, true);
         var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
+        var handovers = (await handoverService.GetHandoversAsync()).Where(h => h.Role.Id == role.Id).ToList();
         var granted = (role.IsCoordinator
                 ? choices
                 : choices.Where(p => role.PermissionKeys.Contains(p.Key, StringComparer.Ordinal)))
@@ -213,7 +312,9 @@ internal sealed class RolesController(
             granted,
             canManage ? choices : [],
             isRolesAdmin,
-            editForm);
+            editForm,
+            CanStepDown: role.Holders.Any(h => h.UserId == userId) && !handovers.Any(h => h.IsMine && !h.HasLeft),
+            handovers);
     }
 
     private async Task<OwnerView?> FindOwnerAsync(string kind, string key) =>

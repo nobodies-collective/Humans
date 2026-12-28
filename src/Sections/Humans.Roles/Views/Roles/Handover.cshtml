@@ -1,0 +1,154 @@
+@model HandoverPageViewModel
+@{
+    var handover = Model.Handover;
+    var role = handover.Role;
+    var owner = Model.Owner;
+    ViewData["Title"] = Localizer["Roles_Handover_Title", role.Name].Value;
+    var route = new { id = handover.Id };
+    var talks = handover.Task is HandoverTask.TalkToNext or HandoverTask.TalkToPrevious;
+    var explanation = (handover.State, handover.IsMine) switch
+    {
+        (HandoverState.NoteMissing, false) => "Roles_Handover_MissingOther",
+        (HandoverState.Waiting, true) => "Roles_Handover_WaitingMine",
+        (HandoverState.Waiting, false) => "Roles_Handover_WaitingOther",
+        (HandoverState.Talk, true) => handover.TalkDeclined ? "Roles_Handover_DeclinedMine" : "Roles_Handover_TalkMine",
+        (HandoverState.Talk, false) => handover.TalkDeclined ? "Roles_Handover_DeclinedOther" : "Roles_Handover_TalkOther",
+        _ => null,
+    };
+    (string Question, string? Answer)[] answers =
+    [
+        (nameof(HandoverNote.InProgress), handover.Note.InProgress),
+        (nameof(HandoverNote.WhereThingsAre), handover.Note.WhereThingsAre),
+        (nameof(HandoverNote.WhoToTalkTo), handover.Note.WhoToTalkTo),
+        (nameof(HandoverNote.WishIdKnown), handover.Note.WishIdKnown),
+    ];
+    var written = answers.Where(a => a.Answer is not null).ToList();
+}
+
+@section Crumbs {
+    <a href="@owner.Url">@owner.Name</a>
+    @if (Model.RoleUrl is { } roleUrl)
+    {
+        <a href="@roleUrl">@role.Name</a>
+    }
+    <span>@Localizer["Roles_Handover"]</span>
+}
+
+<page-header title="@Localizer["Roles_Handover_Title", role.Name].Value">
+    <page-header-subtitle><a href="@owner.Url">@owner.Name</a></page-header-subtitle>
+    <page-header-badge><status-badge value="@handover.State" localizer="@Localizer" /></page-header-badge>
+</page-header>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        @if (explanation is not null)
+        {
+            <p class="lead">@Localizer[explanation]</p>
+        }
+        @if (talks)
+        {
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <form action="@Url.Action("CompleteHandover", route)" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">@Localizer[handover.TalkDeclined ? "Roles_Handover_NoteEnough" : "Roles_Handover_Talked"]</button>
+                </form>
+                @if (handover.IsMine)
+                {
+                    <form action="@Url.Action("DeclineTalk", route)" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_Handover_CantTalk"]</button>
+                    </form>
+                }
+                else if (!handover.TalkDeclined)
+                {
+                    <form action="@Url.Action("CompleteHandover", route)" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_Handover_NoteEnough"]</button>
+                    </form>
+                }
+            </div>
+        }
+
+        @if (handover.Task is HandoverTask.WriteNote)
+        {
+            <partial name="_HandoverForm" model="Model" />
+            <form action="@Url.Action("CompleteHandover", route)" method="post" class="mt-3">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-link px-0" data-confirm="@Localizer["Roles_Handover_NothingConfirm", role.Name].Value">@Localizer["Roles_Handover_Nothing"]</button>
+            </form>
+        }
+        else if (handover.State != HandoverState.NoteMissing)
+        {
+            if (written.Count > 0)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        @foreach (var (question, answer) in written)
+                        {
+                            <h2 class="h5">@Localizer[$"Roles_Handover_{question}"]</h2>
+                            <p class="pre-wrap">@answer</p>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <empty-state>@Localizer["Roles_Handover_NoNote"]</empty-state>
+            }
+            if (handover.IsMine && handover.State != HandoverState.Done)
+            {
+                <details>
+                    <summary>@Localizer["Roles_Handover_ChangeNote"]</summary>
+                    <div class="mt-3"><partial name="_HandoverForm" model="Model" /></div>
+                </details>
+            }
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item">
+                    <div class="small text-muted">@Localizer["Roles_Handover_From"]</div>
+                    <vc:human user-id="@handover.UserId" />
+                    <div class="small">@Localizer["Roles_Handover_LastDay", handover.StopsOn.ToDate()]</div>
+                </li>
+                @if (handover.NextPeople.Count > 0)
+                {
+                    <li class="list-group-item">
+                        <div class="small text-muted">@Localizer["Roles_Handover_Next"]</div>
+                        @foreach (var person in handover.NextPeople)
+                        {
+                            <div><vc:human user-id="@person" /></div>
+                        }
+                    </li>
+                }
+                @if (handover.SuggestedUserId is { } suggested)
+                {
+                    <li class="list-group-item">
+                        <div class="small text-muted">@Localizer["Roles_Handover_Suggested"]</div>
+                        <vc:human user-id="@suggested" />
+                    </li>
+                }
+                @if (handover.IsMine && !handover.HasLeft)
+                {
+                    <li class="list-group-item">
+                        <form action="@Url.Action("KeepRole", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-confirm="@Localizer["Roles_KeepRole_Confirm", role.Name].Value">@Localizer["Roles_KeepRole"]</button>
+                        </form>
+                    </li>
+                }
+                @if (handover.CanClose && !talks && handover.State != HandoverState.Done)
+                {
+                    <li class="list-group-item">
+                        <form action="@Url.Action("CompleteHandover", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-confirm="@Localizer["Roles_Handover_CloseConfirm", role.Name].Value">@Localizer["Roles_Handover_Close"]</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

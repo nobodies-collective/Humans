@@ -16,6 +16,7 @@ using Humans.DemoData.Host;
 using Humans.DemoData.People;
 using Humans.DemoData.Programme;
 using Humans.DemoData.Surveys;
+using Humans.DemoData.Roles;
 using Humans.DemoData.Teams;
 using Humans.DemoData.Telling;
 using Humans.DemoData.Tickets;
@@ -147,6 +148,8 @@ internal sealed class PageExamples(DemoApp app, Cast cast)
         "Google/Resource" => Admin(Chair, (await GroupAsync()).Name, (await GroupAsync()).Id),
         "Roles/Owner" => Admin(GateLead, TeamPlans.Of(TeamPlans.Gate).Name, TeamOwner.Kind, await TeamSlugAsync(TeamPlans.Gate)),
         "Roles/Role" => Page(Volunteer, "Night captain", TeamOwner.Kind, await TeamSlugAsync(TeamPlans.Gate), await RoleSlugAsync("Night captain")),
+        "Roles/StepDown" => Page(RoleScenes.FirstHolder("Shift desk"), "Shift desk", TeamOwner.Kind, await TeamSlugAsync(TeamPlans.SiteOperations), await RoleSlugAsync("Shift desk")),
+        "Roles/Handover" => Page(RoleScenes.FirstHolder("Teekanne vom Dienst"), "Teekanne vom Dienst", cast.Id("handover:Teekanne vom Dienst")),
 
         "ShiftAdmin/Index" or "ShiftAdmin/EmailTeamRotas" or "Shifts/SummaryTeam" =>
             Admin(ShiftsAdmin, TeamPlans.Of(TeamPlans.Gate).Name, await TeamSlugAsync(TeamPlans.Gate)),

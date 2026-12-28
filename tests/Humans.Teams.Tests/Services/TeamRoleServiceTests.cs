@@ -110,7 +110,7 @@ public sealed class TeamRoleServiceTests : TeamsTestHarness
 
         var memberInDb = await TeamsDb.TeamMembers.AsNoTracking().FirstOrDefaultAsync(m => m.Id == member.Id);
         memberInDb!.LeftAt.Should().NotBeNull();
-        await _roleWrite.Received(1).RemoveAsync(TeamOwner.Of(team.Id), user.Id, Arg.Any<CancellationToken>());
+        await _roleWrite.Received(1).LeaveAsync(TeamOwner.Of(team.Id), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

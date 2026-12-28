@@ -15,6 +15,10 @@
 | `RolesController.Admin` (`/Roles/Admin`) | Action | `RolesAdmin, Board, Admin` | `RolesPolicies.Read` (read-only) |
 | `RolesController.Owner` / `Add` / `Edit` / `Delete` | In-method | Admin, RolesAdmin, or a coordinator of the owner or an ancestor, else `Forbid()` | `IRoleManagementService.CanManageAsync`; the service re-checks on every write |
 | `RolesController.Assign` / `Unassign` | In-method | As above; a coordinator role's holders change only for Admin and RolesAdmin | `IRoleManagementService.CanManageAsync` in the service |
+| `RolesController.StepDown` | In-method | The role's holders, for themselves, else `Forbid()` | The service reads the caller and checks they hold the role |
+| `RolesController.Handover` | In-method | Who steps down, the role's other holders, and whoever manages the owner's roles, else `NotFound()` | `IRoleHandoverService.GetHandoversAsync`. The suggestion shows only to its author and to whoever can fill the role |
+| `RolesController.SaveNote` / `KeepRole` / `DeclineTalk` | In-method | Who steps down | `IRoleHandoverService` |
+| `RolesController.CompleteHandover` | In-method | Who steps down; another holder once the note is finished; whoever can fill the role | `IRoleHandoverService` |
 
 Every POST carries `[ValidateAntiForgeryToken]`.
 

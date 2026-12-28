@@ -131,6 +131,67 @@ namespace Humans.Roles.Data.Migrations
                     b.ToTable("role_assignments", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Roles.Domain.RoleHandover", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Instant?>("FreedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InProgress")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Instant?>("NoteFinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RemindersSent")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<LocalDate>("StopsOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("SuggestedUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant?>("TalkDeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("WhereThingsAre")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("WhoToTalkTo")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("WishIdKnown")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("role_handovers", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Roles.Domain.RoleAssignment", b =>
                 {
                     b.HasOne("Humans.Roles.Domain.Role", "Role")
@@ -140,6 +201,15 @@ namespace Humans.Roles.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Humans.Roles.Domain.RoleHandover", b =>
+                {
+                    b.HasOne("Humans.Roles.Domain.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Humans.Roles.Domain.Role", b =>

@@ -25,12 +25,14 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Roles-3.** A team has at most one coordinator role.
 - **Roles-4.** Only an Admin or a Roles Admin decides who gets a coordinator role.
 - **Roles-16.** The permissions of a role come and go with holding it.
+- **Roles-17.** Anyone may step down from a role they hold, the coordinator role included, and from nobody else's.
+- **Roles-18.** The last day ends the role, whether or not the handover is done. The handover stays on their dashboard until it is.
 
 ## Actors & Roles
 
 | Actor | May |
 |-------|-----|
-| Member | See the public roles, their holders and whom to talk to |
+| Member | See the public roles, their holders and whom to talk to; step down from their own roles |
 | Coordinator | Make, change, fill, empty and delete the other roles of their department and its sub-teams |
 | Sub-team Manager | The same, for their sub-team |
 | Board | See every role, private ones too, and the overview at `/Roles/Admin`; change nothing |
@@ -42,22 +44,25 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 - **Role**: a standing responsibility with a description, a period, an estimate of hours and a number of places (slots).
 - **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager.
 - **Priority**: how badly each place needs filling: Critical, Important, Nice to have, or none.
+- **Handover**: what someone stepping down leaves for the next person: a note, then a chat once somebody else has the role.
 - **Who to talk to**: the holders of the nearest coordinator role, looking upwards from the owner.
 
 ## Triggers
 
-None.
+- **Someone steps down, or leaves the team**: whoever can fill the role gets an email.
+- **Somebody takes a role whose handover note was waiting**: both people get an email.
+- **Every day** (`roles-daily`): frees the roles whose last day has come, and reminds people of an unwritten note after 7 and 14 days.
 
 ## Architecture
 
-**Owning services:** `RoleService` behind `CachingRoleService`, `RoleGoogleGroupSource` (role email addresses)
-**Owned tables:** `role_definitions`, `role_assignments`
+**Owning services:** `RoleService` behind `CachingRoleService`, `RoleHandoverService` (stepping down and handovers), `RoleGoogleGroupSource` (role email addresses)
+**Owned tables:** `role_definitions`, `role_assignments`, `role_handovers`
 **Caching:** every role with its holders in memory, cleared on every write.
 
 | Public interface | For |
 |---|---|
 | `IRoleService` | Reading roles (Teams, Shifts) |
-| `IRoleWrite` | Teams, to take someone out of all roles when their membership ends |
+| `IRoleWrite` | Teams, when a membership ends: `LeaveAsync` when the person leaves, which opens handovers; `RemoveAsync` otherwise, which opens none |
 | `IRoleOwner` | A section whose things have roles implements it (Teams). It makes the person a member first, or refuses |
 | `RolesCard` | The roles card on the team page |
 | `IRoleSeeding` | Dev personas and tests |
@@ -78,6 +83,7 @@ What the code does on purpose, and a change could easily break:
 - [Data model](data-model.md): tables and fields
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which service uses which table and which other sections
+- [Stepping down](features/stepping-down.md): giving up a role and handing it over
 - [Planning through MCP](features/mcp-planning.md): the agent tools and their checks
 
 Pages:
@@ -87,4 +93,6 @@ Pages:
 | `/Roles` | The board: every role the viewer may see, open and most needed first |
 | `/Roles/{kind}/{key}` | An owner's roles, to manage them, such as `/Roles/Team/cantina` |
 | `/Roles/{kind}/{key}/{slug}` | One role |
+| `/Roles/{kind}/{key}/{slug}/StepDown` | The form to step down from it |
+| `/Roles/Handover/{id}` | One handover: the note, and what is left to do |
 | `/Roles/Admin` | Every active owner with its coordinators and open places |

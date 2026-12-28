@@ -47,3 +47,28 @@ One person in one place. The row is deleted when they leave it.
 | AssignedAt | Instant | |
 
 **Indexes:** unique (RoleId, Slot); unique (RoleId, UserId); UserId
+
+## RoleHandover
+
+One person stepping down from one role. Deleted when they change their mind, with the role, or with their account.
+
+**Table:** `role_handovers`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| Id | Guid | PK |
+| RoleId | Guid | FK → role_definitions; deleted with the role |
+| UserId | Guid | Who steps down; no foreign key |
+| StartedAt | Instant | |
+| StopsOn | LocalDate | Their last day |
+| FreedAt | Instant? | When their place was emptied |
+| SuggestedUserId | Guid? | Who they would suggest; that person is not told |
+| InProgress / WhereThingsAre / WhoToTalkTo / WishIdKnown | string(2000)? | The note's four answers |
+| NoteFinishedAt | Instant? | |
+| TalkDeclinedAt | Instant? | They can't have a chat |
+| CompletedAt | Instant? | |
+| RemindersSent | int | |
+
+The next person is not stored: it is whoever else holds the role.
+
+**Indexes:** RoleId; UserId

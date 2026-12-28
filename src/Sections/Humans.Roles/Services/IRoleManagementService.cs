@@ -2,6 +2,7 @@ using Humans.Base.Authorization;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
+using Humans.Roles.Domain;
 using NodaTime;
 
 namespace Humans.Roles.Services;
@@ -37,8 +38,11 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// </summary>
     Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Who to talk to about the owner's roles: its coordinators, or the nearest ancestor's.</summary>
-    Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, CancellationToken ct = default);
+    /// <summary>
+    /// Who to talk to about the owner's roles: its coordinators, or the nearest ancestor's, looking past
+    /// <paramref name="except"/>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, Guid? except = null, CancellationToken ct = default);
 
     /// <summary>The declared permissions a role on this owner may carry.</summary>
     Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default);
@@ -53,6 +57,13 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 
     Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// For stepping down: takes the person out of the roles without a permission check, inserts <paramref name="opened"/>
+    /// in the same save, and audits each as <paramref name="what"/> role.
+    /// </summary>
+    Task VacateAsync(
+        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleHandover> opened, string what, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>

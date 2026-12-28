@@ -1,6 +1,6 @@
 # Stepping down, role check-in and event start checklist: design
 
-**Status: proposed, nothing built.** Worked out by Cupcake and Claude on 22–28 Dec 2026, checked against `main` at `77c069d5f`. The community rules behind it are Part 1 (sections 2, 3.1 and 4) and Part 2 (1.3) of "How the community runs itself"; Cupcake confirms the core tasks of a department are decided. Items under [Needs Peter](#needs-peter) are not agreed.
+**Status: phase 1 (stepping down) is built on this branch and described in [stepping-down.md](../../../src/Sections/Humans.Roles/Docs/features/stepping-down.md); phases 2 to 4 are proposed.** Worked out by Cupcake and Claude on 22–28 Dec 2026, checked against `main` at `77c069d5f`. The community rules behind it are Part 1 (sections 2, 3.1 and 4) and Part 2 (1.3) of "How the community runs itself"; Cupcake confirms the core tasks of a department are decided. Items under [Needs Peter](#needs-peter) are not agreed.
 
 ## What it does
 
@@ -68,7 +68,7 @@ When there is a new person, both get an email and a dashboard item that links to
 |---|---|---|
 | Person stepping down | "Write your handover for Contact point, Power" | The note is marked finished, or **Nothing to hand over** is pressed |
 | Person stepping down | "Bo is taking over Contact point. Have a handover chat" | Either presses **We've talked**, or you press **I can't** |
-| New person, or whoever still holds the role | "Read Ana's handover and have a chat" | They press **We've talked** or **I've read it** |
+| New person, or whoever still holds the role | "Read Ana's handover and have a chat" | They press **We've talked** or **The note is enough** |
 
 Neither side can switch an item off without choosing one of these. While nobody has taken the role, the person who left sees nothing: their note is done and there is nothing they can do. Emails remind about an unwritten note after 7 and 14 days. After that, the team's coordinators see it as missing on the role's page, and they or RolesAdmin can close it if the person can't be reached.
 
@@ -185,7 +185,7 @@ All in Roles. Shifts and Tasks need no schema change.
 
 | Table | Columns |
 |---|---|
-| `role_handovers` | id, role id, user id, started at, stops on, freed at, note, note finished at, suggested user id, new person's user id, completed at |
+| `role_handovers` | Built: see the [data model](../../../src/Sections/Humans.Roles/Docs/data-model.md). The new person is not stored: it is whoever else holds the role |
 | `role_check_ins` | id, event id, opened at/by, closed at, reminders sent |
 | `role_check_in_answers` | id, event id, role id, user id, staying, answered at |
 | `role_core_choices` | id, event id, owner kind, owner id, core role, kept by, kept at. Only "I'll do this"; a created or linked role speaks for itself |
@@ -206,11 +206,11 @@ Two existing rules in Roles stop someone from stepping down:
 
 So Roles gets an internal step-down path that only ever touches the caller's own role. The job then frees the roles whose date has come, and nothing else.
 
-Leaving a team and deleting an account both reach Roles through `IRoleWrite.RemoveAsync` with the person as actor, so it can't tell them apart. It gains an optional parameter, set by **Leave team**, that opens the handovers.
+Leaving a team and deleting an account both reached Roles through `IRoleWrite.RemoveAsync`, so it couldn't tell them apart. **Leave team** now calls `IRoleWrite.LeaveAsync`, which opens the handovers.
 
 ### Dashboard
 
-`ThingsToDoEntry` carries one link today. It gains an optional list of actions (`Text`, `Href`, `IsPost`); the existing single action keeps working. `IsPost` renders an antiforgery form, for the sub-team's one-click yes and for buttons such as **We've talked**.
+`ThingsToDoEntry` carries one link today. It gains an optional list of actions (`Text`, `Href`, `IsPost`); the existing single action keeps working. `IsPost` renders an antiforgery form, for the sub-team's one-click yes. Phase 1 does without: its items link to the handover page, which has the buttons.
 
 ### Routes
 
@@ -219,8 +219,8 @@ Leaving a team and deleting an account both reach Roles through `IRoleWrite.Remo
 | Route | Who |
 |---|---|
 | `GET/POST /Roles/{kind}/{key}/{slug}/StepDown` | Holders of the role, for themselves |
-| `GET /Roles/{kind}/{key}/{slug}/Handover/{id}` | See who may read a note, below |
-| `POST` to the same, to write, finish, decline, confirm or close | The person stepping down, the new person, or whoever manages the role, each only for their own buttons |
+| `GET /Roles/Handover/{id}` | See who may read a note, below |
+| `POST` under it, to write, finish, decline, confirm or close | The person stepping down, the new person, or whoever manages the role, each only for their own buttons |
 | `GET/POST /Roles/CheckIn/{kind}/{key}` | Holders of that owner's coordinator role, for themselves |
 | `POST /Roles/CheckIn/{kind}/{key}/Core` | Holders of the department's coordinator role |
 | `GET /Roles/Admin/CheckIn` | The new system-wide permission `Roles.CheckIn`; RolesAdmin and Admin hold it |
@@ -254,7 +254,7 @@ Leaving a team and deleting an account both reach Roles through `IRoleWrite.Remo
 - **Languages:** dashboard items, step-down form, handover page, check-in page, core role texts, step titles and emails in all seven. The overview is an admin page, English only. The emails join the gallery at `/Email/EmailPreview`.
 - **Audit:** stepping down, cancelling it, automatic freeing, handover note finished, declined, completed or closed by someone else; check-in open, close, answer, change of answer; core choice.
 - **GDPR:** export covers a person's answers, their handovers with notes and who they suggested, handovers where they are the new person, and that they were suggested. Erasure deletes their answers and handovers, notes included, and clears them as new person or suggestion. Merge moves answers and handovers to the survivor, keeping the latest answer. "Kept by" only records who clicked for the team, so it is not exported.
-- **Demo:** Roles has no demo story yet. It gets one (replacing its `NoDemoStory`), with a missing note, a written note waiting for someone, a handover chat to have, a department halfway through its checklist, and a silent coordinator.
+- **Demo:** the missing note, the waiting note and the chat to have are there. Still to add: a department halfway through its checklist, and a silent coordinator.
 - **Docs:** `Roles.md` with its data-access and authorization files, `Shifts.md`, `Tasks.md`, feature specs `stepping-down.md` and `role-check-in.md` in `Humans.Roles/Docs/features/`, and the words above in `CONTEXT.md`.
 - **Look:** the new pages go through the `design-page` and `screen-review` skills, desktop and phone.
 
@@ -267,8 +267,6 @@ Phase 1 is useful by itself, so it is its own PR and can ship first. Phases 2 to
 3. **Core roles:** the check-in page's hand-over rows, one-click create and link.
 4. **Checklist:** the step interface, the two Roles steps, then the Shifts and Tasks steps.
 
-**Before phase 2 ships:** every department's coordinators must be in Roles. Neither stepping down nor the check-in reads the old team roles, so `teams.move-roles` (`/Debug/Backfills`) has to be finished in production.
-
 ## Not in this version
 
 Asking holders of other roles. An admin-edited list of core roles. Panel representative. Asking a suggested person in the app, and endorsements. A shadowing period before a role changes hands. Copying tasks between events. Team-made checklist steps.
@@ -277,4 +275,4 @@ Asking holders of other roles. An admin-edited list of core roles. Panel represe
 
 1. **People may step down from their own roles.** Today only someone who manages the role can take you out of it, and only Admin or RolesAdmin for a coordinator role. This lets every holder give up their own role, never anybody else's. Needed for phase 1.
 2. **Who in R&R may see the overview.** By the community's rules R&R follows up but can't remove anyone, so RolesAdmin is too much. This grants whoever holds `Roles.CheckIn` read access to every coordinator's answer and every handover note and suggestion. Admin ticks it onto a system role on Auth's role permissions page. Proposal: put it on an existing role R&R already holds, or add a small one if none fits. They would also be emailed when a coordinator steps down. Permissions has no read today for who holds a system-wide permission, so that email needs one, or the role named directly.
-3. **New public surface:** `ISectionEventStartSteps` with its record, the `Roles.CheckIn` key, the actions list on `ThingsToDoEntry` (phase 1), and the optional parameter on `IRoleWrite.RemoveAsync` (phase 1). Rejected: Roles reading Shifts and Tasks directly (Shifts already references Roles, so it closes a cycle), and one dashboard item per section (the checklist would not be one list).
+3. **New public surface:** `ISectionEventStartSteps` with its record, the `Roles.CheckIn` key, the actions list on `ThingsToDoEntry` (phase 2), and `IRoleWrite.LeaveAsync` (phase 1). Rejected: Roles reading Shifts and Tasks directly (Shifts already references Roles, so it closes a cycle), and one dashboard item per section (the checklist would not be one list).

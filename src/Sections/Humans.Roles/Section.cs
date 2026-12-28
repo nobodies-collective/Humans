@@ -1,9 +1,11 @@
 using Humans.Audit.Contracts;
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
+using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
 using Humans.Permissions.Contracts;
@@ -11,17 +13,19 @@ using Humans.Roles.Authorization;
 using Humans.Roles.Mcp;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
+using Humans.Roles.Jobs;
 using Humans.Roles.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Humans.Roles.Controllers;
 
 namespace Humans.Roles;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies,
-    ISectionHandovers
+    ISectionHandovers, ISectionThingsToDo, ISectionJobs
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -37,6 +41,31 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         [AdminGroup([AdminLink<RolesController>("Roles", nameof(RolesController.Admin), "fa-solid fa-user-tag", RolesPolicies.Read)])];
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [TeamRolesHandover.Handover];
+
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services) =>
+    [
+        new(RolesDailyJob.JobId, typeof(RolesDailyJob), "15 5 * * *",
+            "Takes people out of the roles they stepped down from once their last day has come, and reminds them of a handover note they haven't written."),
+    ];
+
+    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(IServiceProvider services, CancellationToken ct)
+    {
+        if (services.GetRequiredService<ICurrentUserContext>().UserId is null)
+            return [];
+
+        var due = (await services.GetRequiredService<IRoleHandoverService>().GetHandoversAsync(ct)).Where(h => h.Task is not null).ToList();
+        if (due.Count == 0)
+            return [];
+
+        var owners = (await services.GetRequiredService<IRoleManagementService>().GetOwnersAsync(ct)).ToDictionary(o => o.Owner, o => o.Name);
+        var localizer = services.GetRequiredService<IStringLocalizer<RolesResource>>();
+        return due.Select(h => new ThingsToDoEntry($"role-handover-{h.Id}", localizer[$"Roles_Todo_{h.Task}_Title"].Value,
+            "fa-solid fa-people-arrows", RawHref: $"/Roles/Handover/{h.Id}", Weight: 20)
+        {
+            Description = localizer[$"Roles_Todo_{h.Task}_Description", h.Role.Name, owners[h.Role.Owner]].Value,
+            ActionText = localizer[$"Roles_Todo_{h.Task}_Action"].Value,
+        });
+    }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
@@ -58,6 +87,11 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             [RolePeriod.Build] = "bg-info",
             [RolePeriod.Event] = "bg-success",
             [RolePeriod.Strike] = "bg-secondary",
+
+            [HandoverState.NoteMissing] = "bg-warning text-dark",
+            [HandoverState.Waiting] = "bg-secondary",
+            [HandoverState.Talk] = "bg-warning text-dark",
+            [HandoverState.Done] = "bg-success",
         });
 
         services.AddScoped<IAuthorizationHandler, RolesManagerHandler>();
@@ -79,6 +113,11 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         // Erasure and the merge change cached rows, so the fan-outs bind to the decorator.
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingRoleService>());
+
+        services.AddScoped<IRoleHandoverService, RoleHandoverService>();
+        services.AddScoped<RolesEmails>();
+        services.AddScoped<IEmailPreviewContributor, RolesEmailPreviews>();
+        services.AddScoped<RolesDailyJob>();
 
         services.AddScoped<IGoogleGroupMembershipSource, RoleGoogleGroupSource>();
 

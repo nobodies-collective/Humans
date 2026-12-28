@@ -1,0 +1,40 @@
+@model StepDownViewModel
+@{
+    var role = Model.Role;
+    var owner = Model.Owner;
+    var route = new { kind = owner.Owner.Kind, key = owner.Key, slug = role.CustomSlug ?? role.Slug };
+    ViewData["Title"] = Localizer["Roles_StepDown_Title", role.Name].Value;
+}
+
+@section Crumbs {
+    <a href="@owner.Url">@owner.Name</a>
+    <a href="@Url.Action("Role", route)">@role.Name</a>
+    <span>@Localizer["Roles_StepDown"]</span>
+}
+
+<page-header title="@Localizer["Roles_StepDown_Title", role.Name].Value" />
+
+<div class="row">
+    <div class="col-lg-6">
+        <p>@Localizer["Roles_StepDown_Intro"]</p>
+        <form action="@Url.Action("StepDown", route)" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label" for="stopsOn">@Localizer["Roles_StepDown_Date"]</label>
+                <input type="date" id="stopsOn" name="stopsOn" class="form-control w-auto" required
+                       value="@Model.StopsOn.ToInvariantDate()" min="@Model.Earliest.ToInvariantDate()" max="@Model.Latest.ToInvariantDate()" />
+            </div>
+            <div class="mb-4">
+                <vc:human-search field-name="suggestedUserId" scope="Name" selected-user-id="Model.SuggestedUserId"
+                                 exclude-user-ids="role.Holders.Select(h => h.UserId).ToList()"
+                                 label="@Localizer["Roles_StepDown_Suggest"].Value" placeholder="@Localizer["Roles_Role_FindPerson"].Value" />
+                <div class="form-text">@Localizer["Roles_StepDown_SuggestHelp"]</div>
+            </div>
+            <p class="text-muted">@Localizer["Roles_StepDown_Next"]</p>
+            <div class="d-flex align-items-center gap-3">
+                <button type="submit" class="btn btn-primary btn-lg">@Localizer["Roles_StepDown"]</button>
+                <a href="@Url.Action("Role", route)">@Localizer["Roles_StepDown_Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</div>

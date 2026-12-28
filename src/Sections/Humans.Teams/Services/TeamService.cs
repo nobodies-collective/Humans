@@ -1206,7 +1206,7 @@ internal sealed class TeamService(
 
         var wasCoordinator = member.Role == TeamMemberRole.Coordinator;
 
-        await RoleWrite.RemoveAsync(TeamOwner.Of(teamId), userId, cancellationToken);
+        await RoleWrite.LeaveAsync(TeamOwner.Of(teamId), cancellationToken);
         await MarkMemberLeftWithOutboxAsync(member, null, cancellationToken);
 
         await auditLogService.LogAsync(

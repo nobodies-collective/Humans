@@ -72,6 +72,7 @@ public sealed class RoleServiceTests
             _users,
             _audit,
             _groupSync,
+            Substitute.For<IRoleHandoverService>(),
             new FakeClock(Instant.FromUtc(2026, 11, 21, 12, 0)),
             new KeyLocalizer(),
             new KeyLocalizerFactory(),
@@ -796,18 +797,11 @@ public sealed class RoleServiceTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> RemoveAssignmentAsync(Guid roleId, Guid userId, CancellationToken ct = default)
-        {
-            var role = Roles.Single(r => r.Id == roleId);
-            var row = role.Assignments.FirstOrDefault(a => a.UserId == userId);
-            return Task.FromResult(row is not null && role.Assignments.Remove(row));
-        }
-
         public Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-            Guid userId, IReadOnlyCollection<Guid>? roleIds, CancellationToken ct = default)
+            Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleHandover> opened, CancellationToken ct = default)
         {
             var removed = new List<Guid>();
-            foreach (var role in Roles.Where(r => roleIds is null || roleIds.Contains(r.Id)))
+            foreach (var role in Roles.Where(r => roleIds.Contains(r.Id)))
             {
                 if (role.Assignments.FirstOrDefault(a => a.UserId == userId) is { } row && role.Assignments.Remove(row))
                     removed.Add(role.Id);
@@ -818,5 +812,16 @@ public sealed class RoleServiceTests
 
         public Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) =>
             Task.FromResult(0);
+
+        public Task EraseUserAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<RoleHandover>> GetHandoversAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<RoleHandover>>([]);
+
+        public Task AddHandoverAsync(RoleHandover handover, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task UpdateHandoverAsync(RoleHandover handover, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task DeleteHandoverAsync(Guid handoverId, CancellationToken ct = default) => Task.CompletedTask;
     }
 }

@@ -23,6 +23,10 @@ internal static class RoleScenes
         {
             yield return new(plan.Day + 25, "Somebody gives a role back", world => HandOverAsync(world, plan));
         }
+        if (plan.StepsDown is { } stepsDown)
+        {
+            yield return new(stepsDown.Day, "Somebody steps down from a role", world => StepDownAsync(world, plan, stepsDown));
+        }
     }
 
     private static Task AddAsync(World world, RolePlan plan) => world.AsAsync(world.Cast[NamedPeople.TeamsAdmin], async services =>
@@ -42,11 +46,28 @@ internal static class RoleScenes
         Done(await roles.AssignAsync(world.Cast.Id(KeyOf(plan)), world.Cast[Candidates(plan).ElementAt(plan.Filled).Role].Id));
     });
 
+    private static Task StepDownAsync(World world, RolePlan plan, StepDownPlan stepsDown) => world.AsAsync(world.Cast[FirstHolder(plan)], async services =>
+    {
+        var handovers = services.GetRequiredService<IRoleHandoverService>();
+        var handover = Done(await handovers.StepDownAsync(world.Cast.Id(KeyOf(plan)), world.Today, suggestedUserId: null));
+        world.Cast.Add($"handover:{plan.Name}", handover);
+        if (stepsDown.Note is { } note)
+            Done(await handovers.SaveNoteAsync(handover, note, finish: true));
+    });
+
+    /// <summary>Who got the role first.</summary>
+    public static string FirstHolder(string role) => FirstHolder(RolePlans.All.Single(p => string.Equals(p.Name, role, StringComparison.Ordinal)));
+
+    private static string FirstHolder(RolePlan plan) => Candidates(plan).First().Role;
+
     /// <summary>People who have been in the team for a while, last ones first: the others have the coordinators' jobs.</summary>
     private static IEnumerable<Character> Candidates(RolePlan plan) =>
         TeamScenes.Members(TeamPlans.Of(plan.Team)).Where(p => p.Joined < plan.Day - 60).Reverse();
 
     private static string KeyOf(RolePlan plan) => $"role:{plan.Team}:{plan.Name}";
+
+    private static Guid Done(HandoverResult result) =>
+        result.HandoverId ?? throw new InvalidOperationException($"The handover was refused: {result.Refusal}");
 
     private static RoleInfo Done(RoleResult result) =>
         result.Role ?? throw new InvalidOperationException($"The role was refused: {result.Refusal}");

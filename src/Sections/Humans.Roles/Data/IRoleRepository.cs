@@ -1,5 +1,6 @@
 using Humans.Base.Interfaces.Repositories;
 using Humans.Roles.Domain;
+using NodaTime;
 
 namespace Humans.Roles.Data;
 
@@ -24,12 +25,29 @@ internal interface IRoleRepository : IRepository
     /// <summary>False when the slot or the person is already taken on that role.</summary>
     Task<bool> AddAssignmentAsync(RoleAssignment assignment, CancellationToken ct = default);
 
-    Task<bool> RemoveAssignmentAsync(Guid roleId, Guid userId, CancellationToken ct = default);
-
-    /// <summary>Removes the person from every role matched by <paramref name="roleIds"/>; returns the roles they left.</summary>
+    /// <summary>
+    /// One save: takes the person out of <paramref name="roleIds"/>, marks their handovers there freed at
+    /// <paramref name="now"/> and inserts <paramref name="opened"/>. Returns the roles they left.
+    /// </summary>
     Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-        Guid userId, IReadOnlyCollection<Guid>? roleIds, CancellationToken ct = default);
+        Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleHandover> opened, CancellationToken ct = default);
 
-    /// <summary>Moves every assignment to the survivor, dropping one where the survivor already holds that role; returns how many moved.</summary>
+    /// <summary>Deletes the person's assignments and handovers, and clears them where they were suggested.</summary>
+    Task EraseUserAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Moves every assignment, handover and suggestion to the survivor. Where the survivor already holds the role, the
+    /// assignment is dropped, and so is a step-down still to come: it would end the survivor's own. Returns how many
+    /// assignments moved.
+    /// </summary>
     Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default);
+
+    /// <summary>Every handover, untracked.</summary>
+    Task<IReadOnlyList<RoleHandover>> GetHandoversAsync(CancellationToken ct = default);
+
+    Task AddHandoverAsync(RoleHandover handover, CancellationToken ct = default);
+
+    Task UpdateHandoverAsync(RoleHandover handover, CancellationToken ct = default);
+
+    Task DeleteHandoverAsync(Guid handoverId, CancellationToken ct = default);
 }

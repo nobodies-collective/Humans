@@ -14,4 +14,14 @@ internal sealed class RolesAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition HolderAdded = new("RoleHolderAdded", AuditKept.Forever);
 
     public static readonly AuditActionDefinition HolderRemoved = new("RoleHolderRemoved", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition StepDown = new("RoleStepDown", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition StepDownCancelled = new("RoleStepDownCancelled", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition HandoverNoteFinished = new("RoleHandoverNoteFinished", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition HandoverTalkDeclined = new("RoleHandoverTalkDeclined", AuditKept.Forever);
+
+    public static readonly AuditActionDefinition HandoverCompleted = new("RoleHandoverCompleted", AuditKept.Forever);
 }
