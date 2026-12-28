@@ -84,6 +84,8 @@ One row per cash account, on Overview only.
 
 A feed line whose payment is already in the ledger and only waits to be reconciled counts as nothing: its money is in *Holded says*.
 
+**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, bill, camp transfer. A line a payout transfer claims is never offered to a bill, and gets no Link button.
+
 **What we owe** gets the same treatment in the Position card: Holded's figure less what is already paid and waiting to be booked, so a payout the bank has paid is not counted against cash and again as debt.
 
 ### Spending measures
@@ -96,10 +98,10 @@ One row per expense account, grouped by the path in its name (`Departments / La 
 | Actual | Approved purchases, with VAT, dated in the year | Holded's purchase documents (Finance-4, Finance-7) |
 | Store | What the department took from the Store, without VAT; plus for the service that sold it. Zero in total | Store's team orders |
 | Committed | See above | Finance's card booking; later the supplier queue |
-| Left | Budget − Actual − Store − Committed. Red below zero | |
+| Left | What is used taken off the budget. With the signs above: Actual + Store + Committed − Budget. A budget of −1,000 with −100 spent leaves 900. Red below zero | |
 | Ledger | What the account holds in Holded for the year, without reclaimable VAT | Holded's ledger |
 
-Budget, Actual and Left are with VAT; Ledger is without, and the page says so. The difference is the VAT that comes back: the margin, in nobody's budget. An account outside the map shows its Ledger and "not in the budget". A row opens to its ledger lines, and each line to its entry.
+Budget, Actual and Left are with VAT; Ledger is without, and the page says so. The VAT that comes back is the margin, in nobody's budget. Ledger also differs from Actual by what is posted with no purchase behind it (Store transfers, corrections), so the page never calls the gap between the two VAT. An account outside the map shows its Ledger and "not in the budget". A row opens to its ledger lines, and each line to its entry.
 
 ## Structure
 
@@ -155,7 +157,7 @@ New public surface needs Peter's yes. Nothing else in this plan adds any.
 
 | # | Where | Change | Needed by | Why not what exists |
 |---|---|---|---|---|
-| 1 | Store, `AccountingCampInvoicingDto` | Three members: the order's card money and its bank money not yet booked in Holded, and the Holded treasury of Store's Stripe gateway | Overview's cash table | Store works these out already and drops them at the boundary; Finance cannot tell an unbooked payment from a booked one |
+| 1 | Store, `AccountingCampInvoicingDto` | Three members: the order's card money and its bank money not yet booked in Holded, refunds taken off, and the Holded treasury of Store's Stripe gateway. An order whose booking stopped half-way is named so, never guessed | Overview's cash table | Store holds each payment and where its invoice's booking stands; today it publishes neither, so Finance cannot tell an unbooked payment from a booked one |
 | 2 | Base, `AdminNavItem` | One property: an item that draws no tab and lights another section's tab for its controller's pages | Sources tab | Without it the three sources are three tabs, or leave the admin shell |
 | 3 | Holded, bank movement | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
 | 4 | Store, `IStoreAccountingRead` | The result of Store's own payments check (how many payments are off) | Breaks' count | Until then Breaks lists that check as "on its own page" |
