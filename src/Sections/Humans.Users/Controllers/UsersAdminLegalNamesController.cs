@@ -1,5 +1,6 @@
 using Humans.Base.Authorization;
 using Humans.Base.Controllers;
+using Humans.Users.Contracts;
 using Humans.Users.Models;
 using Humans.Users.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -11,11 +12,11 @@ namespace Humans.Users.Controllers;
 [Authorize(Policy = PolicyNames.ConsentAdminBoardOrAdmin)]
 [Route("Users/Admin/LegalNames")]
 internal sealed class UsersAdminLegalNamesController(
-    IUserManagement userService,
+    IUserService userService,
     LegalNameService legalNames) : HumansControllerBase(userService)
 {
     private const string StaleMessage = "That request was replaced or already handled. Check the list again.";
-    private readonly IUserManagement _userService = userService;
+    private readonly IUserService _userService = userService;
 
     [HttpGet("")]
     public async Task<IActionResult> Index()

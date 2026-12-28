@@ -10,7 +10,8 @@ internal sealed class HoldedLedgerLine
 {
     public Guid Id { get; init; }
 
-    /// <summary>Unique together with <see cref="Line"/>.</summary>
+    /// <summary>0 until Holded numbers the entry, a moment after it is posted: several entries can carry it at once,
+    /// so it never identifies one.</summary>
     public int EntryNumber { get; set; }
 
     public int Line { get; set; }
@@ -27,7 +28,9 @@ internal sealed class HoldedLedgerLine
 
     public decimal Credit { get; set; }
 
-    /// <summary>Holded's journal-entry id (<c>id</c>): the same on every line of one entry, so not a line key.</summary>
+    /// <summary>Holded's journal-entry id (<c>id</c>), the same on every line of one entry; unique together with
+    /// <see cref="Line"/>. Nullable so the column could be added to the existing table; null means the line was last
+    /// synced before Humans read it.</summary>
     public string? EntryId { get; set; }
 
     /// <summary>Holded's manual tick in its ledger view (<c>checked</c>), not bank reconciliation. Nullable so the

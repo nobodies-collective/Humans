@@ -140,8 +140,7 @@ internal sealed class FinanceOverviewService(
         FinanceIncomeVm? income = null;
         if (year is not null)
         {
-            if (int.TryParse(year.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var calendarYear))
-                budgetVm = BuildBudget(year, await finance.GetActualsForYearAsync(calendarYear, ct));
+            budgetVm = BuildBudget(year, await finance.GetActualsAsync(ct));
 
             var ticketSales = await cashFlow.GetGrossTicketRevenueAsync(year, ct);
             runway = BuildRunway(CashFlowService.Build(year, "monthly", ticketSales), today);
@@ -462,9 +461,9 @@ internal sealed class FinanceOverviewService(
         var vatIn = await LinesAsync("472");
         var irpf = await LinesAsync("4751");
         var settlements = (await LinesAsync("4750")).Concat(await LinesAsync("4700"))
-            .Select(l => l.EntryNumber).ToHashSet();
+            .Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
         var bankEntries = (await LinesAsync("570")).Concat(await LinesAsync("572"))
-            .Select(l => l.EntryNumber).ToHashSet();
+            .Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
 
         return
         [
@@ -476,18 +475,18 @@ internal sealed class FinanceOverviewService(
     /// <summary>Output VAT less input VAT, credit notes netted in. The quarter-end settlement into 4750/4700 is left
     /// out by entry: it zeroes 477 and 472 and would cancel the quarter.</summary>
     internal static decimal VatDue(IEnumerable<HoldedLedgerLineInfo> vatOut, IEnumerable<HoldedLedgerLineInfo> vatIn,
-        IReadOnlySet<int> settlementEntries, LocalDate from, LocalDate to, DateTimeZone zone)
+        IReadOnlySet<string> settlementEntries, LocalDate from, LocalDate to, DateTimeZone zone)
     {
-        bool Counts(HoldedLedgerLineInfo l) => InRange(l, from, to, zone) && !settlementEntries.Contains(l.EntryNumber);
+        bool Counts(HoldedLedgerLineInfo l) => InRange(l, from, to, zone) && !settlementEntries.Contains(l.EntryKey());
         return vatOut.Where(Counts).Sum(l => l.Credit - l.Debit) - vatIn.Where(Counts).Sum(l => l.Debit - l.Credit);
     }
 
     /// <summary>Withholdings less corrections. A debit in an entry that moves a bank account is the payment of an
     /// earlier return, not a correction; a bank-paid payroll entry's withholding credit still counts.</summary>
-    internal static decimal IrpfDue(IEnumerable<HoldedLedgerLineInfo> irpf, IReadOnlySet<int> bankEntries,
+    internal static decimal IrpfDue(IEnumerable<HoldedLedgerLineInfo> irpf, IReadOnlySet<string> bankEntries,
         LocalDate from, LocalDate to, DateTimeZone zone) =>
         irpf.Where(l => InRange(l, from, to, zone))
-            .Sum(l => l.Credit - (bankEntries.Contains(l.EntryNumber) ? 0m : l.Debit));
+            .Sum(l => l.Credit - (bankEntries.Contains(l.EntryKey()) ? 0m : l.Debit));
 
     private static bool InRange(HoldedLedgerLineInfo line, LocalDate from, LocalDate to, DateTimeZone zone)
     {

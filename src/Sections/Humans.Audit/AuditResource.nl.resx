@@ -158,6 +158,7 @@
   <data name="Enum_AuditAction_StoreProductPriceChanged" xml:space="preserve"><value>Prijs van winkelproduct gewijzigd</value></data>
   <data name="Enum_AuditAction_StoreProductDeactivated" xml:space="preserve"><value>Winkelproduct gedeactiveerd</value></data>
   <data name="Enum_AuditAction_StoreInvoiceIssued" xml:space="preserve"><value>Winkelfactuur uitgegeven</value></data>
+  <data name="Enum_AuditAction_StoreInvoiceSent" xml:space="preserve"><value>Winkelfactuur verzonden</value></data>
   <data name="Enum_AuditAction_StorePaymentRecorded" xml:space="preserve"><value>Winkelbetaling geregistreerd</value></data>
   <data name="Enum_AuditAction_StorePaymentSettled" xml:space="preserve"><value>Winkelbetaling vereffend</value></data>
   <data name="Enum_AuditAction_StorePaymentFailed" xml:space="preserve"><value>Winkelbetaling mislukt</value></data>
@@ -323,6 +324,8 @@
   <data name="Audit_InTeam" xml:space="preserve"><value>in</value></data>
   <data name="Audit_Verb_TeamMemberAdded" xml:space="preserve"><value>voegde toe</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberAdded" xml:space="preserve"><value>voegde toe</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventCreated" xml:space="preserve"><value>heeft het evenement aangemaakt</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventUpdated" xml:space="preserve"><value>heeft het evenement bijgewerkt</value></data>
   <data name="Audit_Verb_TeamMemberRemoved" xml:space="preserve"><value>verwijderde</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberRemoved" xml:space="preserve"><value>verwijderde</value></data>
   <data name="Audit_Verb_TeamMemberRoleChanged" xml:space="preserve"><value>wijzigde de rol van</value></data>

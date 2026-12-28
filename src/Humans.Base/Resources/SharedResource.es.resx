@@ -1466,6 +1466,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Arquitectos de la colaboración. Organizan los grupos de trabajo, facilitan recursos y se aseguran de que cada equipo tenga lo que necesita para prosperar.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Hacen aparecer las entradas desde las API del proveedor, asocian las compras a cada human y se aseguran de que las cuentas cuadren antes de que se abran las puertas.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Guardianes del directorio de humans. Gestionan perfiles, se ocupan de las asignaciones de roles y crean las cuentas de Workspace. Si existes en este sistema, probablemente tuvieron algo que ver.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Junta directiva</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Administración</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Administración de barrios</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Administración de la cantina</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Administración de consentimientos</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Administración de entrada temprana</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Administración de eventos</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Administración de finanzas</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Administración de concesiones</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Administración de viajes compartidos</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Administración de roles</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Administración de turnos</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Administración de la tienda</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Administración de encuestas</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Administración de tareas</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Administración de equipos</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Administración de entradas</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Administración de usuarios</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>No hay datos para mostrar.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>No hay resultados coincidentes. Cambia o borra los filtros.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Explorar eventos</value></data>

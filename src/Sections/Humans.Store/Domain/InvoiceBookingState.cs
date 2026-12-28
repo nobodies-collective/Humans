@@ -16,6 +16,7 @@ internal enum InvoiceBookingState
     Stopped = 3,
 
     /// <summary>Booking stopped after posting to Holded; the note lists what was posted. Never rerun, since a rerun
-    /// could post a collection or refund payment twice: the rest is done in Holded by hand.</summary>
+    /// could post a collection or refund payment twice: the rest is done in Holded by hand, and Check again, which
+    /// posts nothing, moves it to <see cref="Booked"/> once Holded agrees.</summary>
     NeedsReview = 4,
 }

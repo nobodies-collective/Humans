@@ -11,7 +11,7 @@ Who may use them: [authorization](authorization.md).
 
 | Page | Shows |
 |---|---|
-| `/Store` | The orders you may see, with create, edit and delete |
+| `/Store` | The orders you may see, one row each, with create and delete. If your camp or department has the only order you may see, it opens that order, which then shows the catalog too |
 | `/Store/Order/{id}` | One order: lines, totals, payments, invoice, billing details, history |
 | `/Store/Order/{id}/Invoice` | The invoice PDF, read live from Holded |
 | `/Store/Admin/Catalog?eventSettingsId=` | Products of one event |
@@ -33,7 +33,7 @@ Who may use them: [authorization](authorization.md).
 | `/Store/Order/{id}/Payment/{paymentId}/Delete` | Deletes a payment row |
 | `/Store/Order/{id}/CheckStripeRefunds` | Books refunds made in the Stripe dashboard |
 | `/Store/Order/{id}/IssueInvoice` | Issues the invoice, or finishes one that stopped halfway |
-| `/Store/Order/{id}/BookInvoice` | Retries booking the invoice's money |
+| `/Store/Order/{id}/BookInvoice` | Retries booking the invoice's money; after a stop that posted, only checks Holded again |
 | `/Store/Order/{id}/ResendInvoice` | Has Holded email the invoice again |
 | `/Store/Admin/Catalog/Save`, `/Catalog/Deactivate/{id}`, `/Catalog/Accounts` | Changes products |
 | `/Store/Admin/Payments/RecordMissing` | Records every paid checkout Humans missed |

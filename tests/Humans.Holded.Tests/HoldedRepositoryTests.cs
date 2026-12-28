@@ -20,10 +20,12 @@ public sealed class HoldedRepositoryTests
     }
 
     private static HoldedLedgerLine Line(
-        int entryNumber, int line, int accountNum, Instant date, decimal debit = 0m, decimal credit = 0m) =>
+        int entryNumber, int line, int accountNum, Instant date, decimal debit = 0m, decimal credit = 0m,
+        string? entryId = null) =>
         new()
         {
             Id = Guid.NewGuid(),
+            EntryId = entryId ?? $"e{entryNumber}",
             EntryNumber = entryNumber,
             Line = line,
             AccountNum = accountNum,
@@ -147,6 +149,89 @@ public sealed class HoldedRepositoryTests
 
         var lines = await AllLinesAsync();
         lines.Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_UnnumberedEntries_StoresEach()
+    {
+        // Holded answers entry number 0 for an entry it has only just taken.
+        var day = Instant.FromUtc(2026, 6, 4, 0, 0);
+        var first = Line(0, 1, 43000002, day, credit: 1832.42m, entryId: "a");
+        var second = Line(0, 1, 43000002, day, credit: 3m, entryId: "b");
+        var repeat = Line(0, 1, 43000002, day, credit: 1832.42m, entryId: "a");
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null, [first, second, repeat], Now);
+
+        (await AllLinesAsync()).Select(l => l.Credit).Should().BeEquivalentTo([1832.42m, 3m]);
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_UnnumberedAcrossAccounts_StoresEach()
+    {
+        var day = Instant.FromUtc(2026, 6, 4, 0, 0);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 62990001,
+            [Line(0, 2, 62990001, day, credit: 40m, entryId: "a")], Now);
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 62990002,
+            [Line(0, 2, 62990002, day, credit: 50m, entryId: "b")], Now);
+
+        (await AllLinesAsync()).Select(l => (l.AccountNum, l.Credit))
+            .Should().BeEquivalentTo([(62990001, 40m), (62990002, 50m)]);
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_EntryGetsNumber_KeepsOneRow()
+    {
+        var day = Instant.FromUtc(2026, 6, 4, 0, 0);
+        await SeedAsync(Line(0, 1, 43000002, day, credit: 3m, entryId: "b"));
+
+        // Outside the window, so only the entry's id can tie the two reads together.
+        await _repo.ReplaceLedgerWindowAsync(WindowTo, Now, null,
+            [Line(5329, 1, 43000002, WindowTo, credit: 3m, entryId: "b")], Now);
+
+        (await AllLinesAsync()).Should().ContainSingle().Which.EntryNumber.Should().Be(5329);
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_OtherLegNumbered_NumbersWholeEntry()
+    {
+        // The camp's leg settles its account and is dated months back, so no later sync reads it again.
+        var day = Instant.FromUtc(2026, 6, 4, 0, 0);
+        await SeedAsync(Line(0, 1, 43000002, day, credit: 3m, entryId: "b"));
+
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 44100003,
+            [Line(5329, 2, 44100003, day, debit: 3m, entryId: "b")], Now);
+
+        (await AllLinesAsync()).Select(l => (l.AccountNum, l.EntryNumber))
+            .Should().BeEquivalentTo([(43000002, 5329), (44100003, 5329)]);
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_RowsWithoutId_AdoptEntryId()
+    {
+        var old = Line(1, 1, 40000004, WindowFrom, credit: 100m);
+        var otherLeg = Line(1, 2, 57200001, WindowFrom, debit: 100m);
+        old.EntryId = otherLeg.EntryId = null;
+        await SeedAsync(old, otherLeg);
+
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, 40000004,
+            [Line(1, 1, 40000004, WindowFrom, credit: 100m, entryId: "a")], Now);
+
+        // The bank leg was not read again, yet reports must still see one entry.
+        (await AllLinesAsync()).Select(l => (l.AccountNum, l.EntryId))
+            .Should().BeEquivalentTo([(40000004, "a"), (57200001, "a")]);
+    }
+
+    [HumansFact]
+    public async Task ReplaceLedgerWindow_ReusedNumber_LeavesOldEntry()
+    {
+        var old = Line(1, 1, 40000004, Instant.FromUtc(2026, 1, 9, 0, 0), credit: 100m);
+        old.EntryId = null;
+        await SeedAsync(old);
+
+        await _repo.ReplaceLedgerWindowAsync(WindowFrom, WindowTo, null,
+            [Line(1, 1, 57200001, WindowFrom, debit: 7m, entryId: "new")], Now);
+
+        (await AllLinesAsync()).Select(l => (l.AccountNum, l.EntryId, l.Credit - l.Debit))
+            .Should().BeEquivalentTo([(40000004, null, 100m), (57200001, "new", -7m)]);
     }
 
     [HumansFact]

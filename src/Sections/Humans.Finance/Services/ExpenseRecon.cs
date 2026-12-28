@@ -55,6 +55,7 @@ internal static partial class ExpenseRecon
         }
 
         // The same count rule: a marked line left over that a matched line would have taken is that line's twin.
+        // A legacy document's text has no marker, so its look-alike may be a hand-entered bill: an other movement.
         var duplicates = new Dictionary<ExpenseHoldedReconLine, List<Purchase>>(ReferenceEqualityComparer.Instance);
         foreach (var p in purchases.Values.SelectMany(ps => ps).Where(p => p.ClaimedBy is null && IsMarked(p.Text)))
         {
@@ -114,21 +115,16 @@ internal static partial class ExpenseRecon
         int? AccountOf(ExpenseHoldedReconLine l) => accountByUser.TryGetValue(l.CreditorUserId, out var a) ? a : null;
     }
 
-    /// <summary>Amount always; then the description the push wrote, or for a legacy report-level document (which
-    /// predates per-line descriptions) the report id.</summary>
+    /// <summary>Amount always; then the description the push wrote.</summary>
     private static bool Matches(ExpenseHoldedReconLine line, Purchase p)
     {
         if (p.Amount != line.BookedAmount) return false;
-        var reportId = line.ExpenseReportId.ToString();
-        if (line.LineId is null)
-            return p.Text.Contains(reportId, StringComparison.OrdinalIgnoreCase);
-
         var description = Normalize(line.Description);
         if (EndsWithField(p.Text, description)) return true;
         var bare = description.StartsWith(DescriptionMarker, StringComparison.Ordinal)
             ? description[DescriptionMarker.Length..]
             : description;
-        return p.Text.EndsWith(bare + OldReportMarker + reportId, StringComparison.OrdinalIgnoreCase);
+        return p.Text.EndsWith(bare + OldReportMarker + line.ExpenseReportId, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool EndsWithField(string text, string field) =>

@@ -335,6 +335,7 @@ internal sealed class DiscountCodeOrderRow
     public string BuyerName { get; init; } = string.Empty;
     public string BuyerEmail { get; init; } = string.Empty;
     public string VendorOrderId { get; init; } = string.Empty;
+    public Instant PurchasedAt { get; init; }
     public decimal? DiscountAmount { get; init; }
     public bool IsPaid { get; init; }
 }

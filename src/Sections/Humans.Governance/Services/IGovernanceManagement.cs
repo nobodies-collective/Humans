@@ -7,7 +7,7 @@ namespace Humans.Governance.Services;
 
 internal interface IGovernanceManagement : IApplicationService
 {
-    /// <summary>Newest first.</summary>
+    /// <summary>Unordered.</summary>
     Task<IReadOnlyList<UserApplicationSnapshot>> GetUserApplicationsAsync(
         Guid userId, CancellationToken ct = default);
 
@@ -32,8 +32,6 @@ internal interface IGovernanceManagement : IApplicationService
     /// </summary>
     Task MarkRenewalReminderSentAsync(
         Guid applicationId, Instant sentAt, CancellationToken ct = default);
-
-    Task<ApplicationAdminStats> GetAdminStatsAsync(CancellationToken ct = default);
 
     /// <summary>Count of Submitted applications.</summary>
     Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default);

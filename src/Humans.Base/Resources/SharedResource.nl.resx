@@ -1466,6 +1466,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architecten van samenwerking. Ze organiseren de werkgroepen, regelen middelen en zorgen dat elk team heeft wat het nodig heeft om te bloeien.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Ze toveren tickets uit de API's van de leverancier, koppelen aankopen aan humans en zorgen dat de cijfers kloppen voordat de poorten opengaan.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>De hoeders van het humans-register. Ze beheren profielen, regelen roltoewijzingen en maken Workspace-accounts aan. Besta je in dit systeem, dan hebben zij waarschijnlijk geholpen.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Bestuur</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Beheer</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Barriobeheer</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Kantinebeheer</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Toestemmingsbeheer</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Beheer vroege toegang</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Evenementenbeheer</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Financieel beheer</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Toekenningenbeheer</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Carpoolbeheer</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Rollenbeheer</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Shiftbeheer</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Winkelbeheer</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Enquêtebeheer</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Takenbeheer</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Teambeheer</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Ticketbeheer</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Gebruikersbeheer</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Geen gegevens om weer te geven.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Geen overeenkomende resultaten. Wijzig of wis de filters.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Evenementen bekijken</value></data>

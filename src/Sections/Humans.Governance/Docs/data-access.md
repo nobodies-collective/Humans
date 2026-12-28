@@ -3,28 +3,25 @@
 ## Governance
 
 Project: `src/Sections/Humans.Governance`; services under `Services/`,
-repository under `Data/`. **DbContext:**
-`GovernanceDbContext`. `ApplicationRepository`
-and `AssemblyVoteRepository` inject
-`IDbContextFactory<GovernanceDbContext>` directly. Owns
+repositories under `Data/`. **DbContext:**
+`GovernanceDbContext`. Owns
 `Applications`, `MembershipTiers` (`governance_membership_tiers`), `BoardVotes`,
 `AssemblyVotes`, `AssemblyVoteOptions`, `AssemblyVoteRosterEntries`,
 `AssemblyBallots`, `AssemblyBallotHistories`, `AssemblyVotePeeks`, `GeneralAssemblies` (`governance_general_assemblies`), `GovernanceBodyLinks` (`governance_body_links`),
 `GovernanceBodyFiles` (`governance_body_files`), `GovernanceBoardPositions` (`governance_board_positions`).
 
-All four repositories (`GovernanceBodyRepository` included) are registered **Singleton** in `Section.cs`; they hold no state
+`ApplicationRepository`, `AssemblyVoteRepository` and `GovernanceBodyRepository` are registered **Singleton** in `Section.cs`; they hold no state
 and take an `IDbContextFactory`. The services below are Scoped.
 
 `IGovernanceManagement` (internal) carries application reads, admin counts and renewal reminders
 on `ApplicationDecisionService`. `MembershipTierService` implements the public
-`IGovernanceService`. Both are keyed inner services behind Singleton caching decorators. Readers outside this section inject
-`IGovernanceService` — tier reads from Users (popover, human summary, admin detail, duplicate
-accounts), Onboarding, Workgroups, Tickets, Surveys, Agent and Teams. Nothing outside the section
+`IGovernanceService`. Both are keyed inner services behind Singleton caching decorators. [Governance.md](Governance.md#architecture)
+names the readers outside this section. Nothing outside the section
 writes Governance data: the section's own `MembershipTierExpiryJob` calls
 the existing `MembershipTierService.ExpireAsync` directly; `MembershipTierService` records each `TierDowngraded` audit after its tier mutation commits.
 
 Cross-section reads inside the section go through the read surfaces
-(`IUserService`, `ITeamService`, `IConsentService`).
+(`IUserService`, `ITeamService`, `ILegalDocumentService`).
 
 ### ApplicationDecisionService (Scoped)
 
@@ -40,7 +37,7 @@ each Board member's unvoted count, loaded on first read. This service clears it 
 approve, reject and merge, and evicts the voter's entry after a Board vote.
 
 Cross-section calls via `IUserService`,
-`ISystemRoleService`, `IEmailService`, `IUserEmailService`, `INotificationEmitter`,
+`ISystemRoleService`, `IEmailService`, `INotificationEmitter`, `INotificationAutoResolve`,
 `IAuditLogService`, the section's `GovernanceBodySync`,
 and the section's own `GovernanceEmails` builder. Implements `IGovernanceManagement`, `IUserDataContributor`, `IUserMerge`.
 `EraseForUserAsync` withdraws an open application, then calls `IApplicationRepository.ScrubFreeTextForUserAsync`,
@@ -55,7 +52,7 @@ delegate to `MembershipTierService`.
 ### MembershipTierService (Scoped, internal)
 
 Repositories: `IMembershipTierRepository`, plus `IApplicationRepository` (read-only — grant
-and term data for expiry). Both interfaces resolve to `ApplicationRepository`; its membership-tier partial owns tier access so approvals can commit the tier and application together.
+and term data for expiry). Both interfaces resolve to `ApplicationRepository`, so approvals can commit the tier and application together.
 
 | Table | R/W |
 |-------|-----|
@@ -64,7 +61,7 @@ and term data for expiry). Both interfaces resolve to `ApplicationRepository`; i
 
 Cached by `CachingGovernanceService` (Singleton `TrackedCache<Guid, MembershipTier>`, `Governance.MembershipTiers`),
 which wraps `IGovernanceService`: each looked-up member's tier, loaded on first read. This service clears it after
-an expiry downgrade or a merge; `ApplicationDecisionService` clears it when an approval grants a tier.
+an expiry downgrade or a merge; `ApplicationDecisionService` clears it when an approval grants a tier. It also empties at each new UTC day.
 
 Cross-section reads: `IUserService` resolves the merge chain for single-user reads and export.
 Implements `IUserDataContributor` (slice `MembershipTier`; erasure retains the row — register
@@ -97,7 +94,7 @@ Repository: `IGovernanceBodyRepository` (`GovernanceBodyRepository`).
 
 Each body's (Asociados, Colaboradores, Board) Google group prefix and Google files, and their edits from the
 Manage card (audited, then `GovernanceBodySync`). Cross-section read: for adding a file,
-`ITeamResourceService.LookUpDriveLinkAsync`. The retired `governance.body-links-from-teams` copy is a handover
+`ITeamResourceService.LookUpDriveLinkAsync`; for a group address, `IGoogleGroupSync.IsClaimedAsync`. The retired `governance.body-links-from-teams` copy is a handover
 (`Data/GovernanceBodyLinksHandover.cs`): its statements read `teams` (the old system team's `GoogleGroupPrefix`) and
 `google_resources` (its active non-Group resources) directly, which only a handover may do. Writes `IAuditLogService`. No personal data.
 
@@ -155,7 +152,7 @@ the section's own `GovernanceEmails` builder, `INotificationEmitter`,
 and retains the linked ballot and history rows unlinked — the vote is a
 legal record of the association (GDPR Art. 17(3)(b) / (e)), and the
 tombstone keeps the turnout counts and the stored `ResultJson` valid. It also
-nulls `AssemblyVoteOptions.UserId` on every candidate linked to the member
+nulls `AssemblyVoteOptions.UserId` and `Url` on every candidate linked to the member
 (`UnlinkCandidaciesAsync`); the label stays. The candidacies export slice reads
 the in-memory `GetAllAsync` set rather than a query of its own.
 `ReassignAsync` (`ReassignVoteActorsToUserAsync`) moves only the vote actor
@@ -170,7 +167,7 @@ many roster rows they hold.
 
 **The embargo is a data-access property, not a UI one.** Only
 `GetResultsAsync` (stored result, Closed only) and `PeekAsync` (AdminOnly,
-audited, writes its peek row in the same unit of work) return anything derived
+audited, its peek row saved before it counts) return anything derived
 from ballot content, and both return totals only. `IAssemblyVoteRepository.GetParticipationAsync`
 aggregates roster and ballot rows without reading `Choice` or `Ranking`,
 which is what makes the live stats safe to show to everyone.
@@ -179,8 +176,8 @@ which is what makes the live stats safe to show to everyone.
 
 Not a service and not in the `IApplicationService` inventory: a pure
 static counting function over ballot values with no clock, no repository
-and no DI. `AssemblyVoteService` calls it once per close and stores the
-output.
+and no DI. `AssemblyVoteService` counts once per close and stores the counts;
+who is elected is worked out from them on each read.
 
 ### GovernanceMetricsService (Hosted, `PolledGaugeService`)
 

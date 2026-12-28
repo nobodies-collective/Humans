@@ -3,7 +3,7 @@ using NodaTime;
 
 namespace Humans.Holded.Contracts;
 
-/// <summary>Reads never call Holded. Amounts are Holded's raw bookkeeping sign (Σdebit − Σcredit) unless a member
+/// <summary>Reads never call Holded unless a member says so. Amounts are Holded's raw bookkeeping sign (Σdebit − Σcredit) unless a member
 /// says otherwise; callers flip for display.</summary>
 public interface IHoldedService : IApplicationService
 {
@@ -80,4 +80,9 @@ public interface IHoldedService : IApplicationService
     Task<bool> SyncBankMovementsAsync(
         string treasuryAccountId, LocalDate from, LocalDate to, IReadOnlySet<string>? skipUnreadableDateIds = null,
         CancellationToken ct = default);
+
+    /// <summary>Holded's active treasury accounts, unordered, for picking one by name. No mirror holds them: read from
+    /// Holded and kept for an hour, so an account just added there can take that long to show. Null when Holded is not
+    /// configured or can't be read, never an empty list.</summary>
+    Task<IReadOnlyList<HoldedTreasuryAccountInfo>?> GetTreasuryAccountsAsync(CancellationToken ct = default);
 }

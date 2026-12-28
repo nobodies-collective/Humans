@@ -7,11 +7,6 @@
 
 <page-header title="@ViewData["Title"]" />
 
-<div class="alert alert-info" role="status">
-    This is a draft: every field here is editable and the draft can be deleted. Once
-    <strong>opened</strong>, everything below is locked — only Stop and Cancel remain available.
-</div>
-
 <div asp-validation-summary="All" class="alert alert-danger" role="alert" hidden="@ViewData.ModelState.IsValid"></div>
 
 <form asp-action="Create" method="post">
@@ -20,69 +15,16 @@
     <partial name="~/Views/Governance/Votes/Admin/_AgendaItemSettings.cshtml" model="Model" />
     <partial name="~/Views/Governance/Votes/Admin/_ElectionItem.cshtml" model="Model" />
 
-    @{
-        var hideForElection = Model.ItemType == AgendaItemType.Election;
-    }
-    <div class="card mb-3" data-item="other" hidden="@hideForElection">
-        <div class="card-header fw-semibold">Title</div>
-        <div class="card-body">
-            @foreach (var culture in Model.Cultures)
-            {
-                Model.Title.TryGetValue(culture, out var value);
-                <div class="row g-2 mb-2">
-                    <label for="title-@culture" class="col-sm-3 col-md-2 col-form-label col-form-label-sm">@culture.ToDisplayLanguageName()</label>
-                    <div class="col-sm-9 col-md-10">
-                        <input type="text" id="title-@culture" name="Title[@culture]" class="form-control form-control-sm" value="@value" maxlength="200" />
-                    </div>
-                </div>
-            }
-        </div>
-    </div>
+    <partial name="~/Views/Governance/Votes/Admin/_MotionItem.cshtml" model="Model" />
 
-    <div class="card mb-3" data-item="other" hidden="@hideForElection">
-        <div class="card-header fw-semibold">Official text (Markdown)</div>
-        <div class="card-body">
-            <p class="text-muted small">
-                One culture's text is binding (choose it as the <strong>official culture</strong> below);
-                the others are shown to readers as translations.
-            </p>
-            @foreach (var culture in Model.Cultures)
-            {
-                Model.OfficialText.TryGetValue(culture, out var value);
-                <div class="mb-2">
-                    <label for="official-text-@culture" class="form-label small fw-semibold mb-1">@culture.ToDisplayLanguageName()</label>
-                    <markdown-editor name="OfficialText[@culture]" id="official-text-@culture" value="@value" rows="4" />
-                </div>
-            }
-            <div class="row g-3 mt-1">
-                <div class="col-md-4">
-                    <label asp-for="OfficialCulture" class="form-label small">Official culture (binding text)</label>
-                    <select asp-for="OfficialCulture" class="form-select form-select-sm">
-                        @foreach (var culture in Model.Cultures)
-                        {
-                            <option value="@culture">@culture.ToDisplayLanguageName()</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-8">
-                    <label asp-for="InfoUrl" class="form-label small">Information link (optional)</label>
-                    <input asp-for="InfoUrl" type="url" class="form-control form-control-sm" maxlength="2000" placeholder="https://…" data-off-when-hidden />
-                    <span asp-validation-for="InfoUrl" class="text-danger small"></span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="d-flex justify-content-between mb-5">
-        <a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.GeneralAssemblyId" class="btn btn-outline-secondary">Cancel</a>
-        <div class="d-flex gap-2">
-            @* Fills only the cultures left blank, from the official culture. Authored text is
-               never overwritten, so translating twice is safe. *@
-            <button type="submit" name="submitAction" value="save-translate" class="btn btn-outline-primary">
-                Save &amp; translate blanks
-            </button>
-            <button type="submit" class="btn btn-primary">Save draft</button>
-        </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-5">
+        <button type="submit" class="btn btn-primary">Save draft</button>
+        @* Fills only the cultures left blank, from the official culture. Authored text is
+           never overwritten, so translating twice is safe. *@
+        <button type="submit" name="submitAction" value="save-translate" class="btn btn-outline-primary">
+            Save &amp; translate blanks
+        </button>
+        <a asp-controller="GovernanceAssemblyAdmin" asp-action="Edit" asp-route-assemblyId="@Model.GeneralAssemblyId" class="ms-2">Cancel</a>
     </div>
 </form>
 

@@ -68,7 +68,7 @@ internal sealed class CampAdminPageBuilder(
                 AcceptingMembers = season.AcceptingMembers.ToString(),
                 MemberCount = season.MemberCount,
                 Zone = season.SoundZone?.ToString() ?? "—",
-                SpaceRequirement = season.SpaceRequirement?.ToString() ?? "—",
+                SpaceRequirement = season.SpaceRequirement,
                 YearsParticipating = c.TimesAtNowhere,
                 EeSlotCount = season.EeSlotCount,
                 EeGrantedCount = season.EeGrantedCount ?? 0,

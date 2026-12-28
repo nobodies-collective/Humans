@@ -20,7 +20,7 @@ Good looks like: every balance a member or admin sees comes from the cache, the 
 - **Holded-3.** An account whose copied lines do not add up to Holded's own total is shown as a mismatch.
 - **Holded-9.** A payment or journal entry that Holded accepted is never reported as failed, so nobody sends it twice.
 - **Holded-10.** Nothing already booked in Holded is edited: a mistake gets a new entry, or a corrective invoice.
-- **Holded-13.** Pages show our own copy of Holded's data and never wait for Holded.
+- **Holded-13.** Pages show our own copy of Holded's data and never wait for Holded, except for the list of treasury accounts, and then five seconds at most.
 - **Holded-1.** A copy that could not be read completely never replaces the last good one.
 
 ## Actors & Roles
@@ -48,11 +48,11 @@ None.
 
 **Owning services:** `Service` (the mirrors, their syncs and the pages), `HoldedWrite` (changes other sections ask for), `HoldedNightlySync` (the nightly run)
 **Owned tables:** `holded_ledger_lines`, `holded_accounts`, `holded_purchase_docs`, `holded_bank_movements`, `holded_contacts`, `holded_sync_states`, `holded_api_calls`
-**Caching:** the mirror tables are the cache; nothing is held in memory.
+**Caching:** the mirror tables are the cache. Only the list of treasury accounts is held in memory instead, for an hour (`HoldedTreasuryAccounts`).
 
 | Public interface | For |
 |---|---|
-| `IHoldedService` | Reading and refreshing the mirrors (Finance, Expenses, Store, Workgroups, Backdoor); reading one sales document live (Store) |
+| `IHoldedService` | Reading and refreshing the mirrors (Finance, Expenses, Store, Workgroups, Backdoor); reading one sales document live and the treasury accounts (Store) |
 | `IHoldedWrite` | Expense accounts, contacts, documents, payments, bank reconciling and journal entries (Finance, Expenses, Store) |
 
 The caller writes the audit entry, because it knows why it wrote. The API's own rules and quirks are in [Holded-connector.md](Holded-connector.md).
@@ -67,7 +67,7 @@ What the code does on purpose, and a change could easily break:
 - **Holded's own totals can leave out unconfirmed entries**, so a mismatch is something to look at, not a failure.
 - **Holded's purchase list has no notes and no way to ask for only what changed.** The whole list is read each time, and notes one document at a time, newest first.
 - **Only euros are handled.** A document in another currency is logged and its amounts are read as euros.
-- **The entry id is shared by all lines of an entry**, so a line is known by entry number and line number.
+- **A ledger line is known by its entry's Holded id and its line number, never by the entry number.** Holded gives every new entry the number 0 and numbers it a moment later, so several entries can be 0 at once.
 - **`checked` is a manual tick in Holded's ledger**, not bank reconciliation.
 - **Holded gives no contra account.** The counterparty is worked out from the other legs of the entry, by sign, because Holded posts a negative amount on its normal side.
 - **The sign on the pages is for display only.** Accounts in groups 1 to 5 show debit less credit, 6 to 9 credit less debit. Comparisons use the raw figures.

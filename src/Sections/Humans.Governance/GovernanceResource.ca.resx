@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Governança</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Sol·licitud de governança</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Detalls de la sol·licitud</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Encara no has sol·licitat</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Els associats són els membres amb dret a vot de Nobodies Collective. Com a associat, pots assistir a assemblees generals, votar en decisions col·lectives i participar en eleccions.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Això és opcional. La majoria dels humans no necessiten convertir-se en associats. Ja tens accés als recursos un cop hagis completat el teu perfil i consentiments.</value>
@@ -234,7 +228,7 @@
     <value>Torna a sol·licituds</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Sol·licituds d'associat</value>
+    <value>Sol·licituds</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Revisar sol·licitud</value>
@@ -525,9 +519,6 @@
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Encara no hi ha vots</value>
   </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Hora de tancament</value>
-  </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Aquesta votació ha estat cancel·lada.</value>
   </data>
@@ -699,7 +690,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ja és a la Junta.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} no és a la Junta.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Pendent de decisió</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Ara mateix no hi ha res obert per decidir.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Totes les votacions</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vota</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Sol·licituds de nivell pendents del teu vot: {0}</value></data>

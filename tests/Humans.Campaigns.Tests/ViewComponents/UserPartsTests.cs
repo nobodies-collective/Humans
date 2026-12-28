@@ -26,7 +26,7 @@ public class UserPartsTests
 
     private CampaignGrantSummary Grant(string title) => new(
         Guid.NewGuid(), title, "CODE-" + title, _userId,
-        Instant.FromUtc(2026, 1, 1, 0, 0), null);
+        Instant.FromUtc(2026, 1, 1, 0, 0));
 
     [HumansFact]
     public void Parts_Profile_GetsMyCodes()

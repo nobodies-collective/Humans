@@ -152,7 +152,7 @@
         .Template("Balance", balanceCell, o => o.Sort("balance").End().Css("text-nowrap"), sortBy: r => r.Balance ?? 0m)
         .Template("Open docs", openDocsCell, o => o.Sort("opendocs").End(), sortBy: r => r.OpenDocs ?? -1)
         .Template("Checks", checksCell, o => o.Css("text-nowrap").NoSort())
-        .Template("Member", memberCell, o => o.Sort("member").Css("text-nowrap"), sortBy: r => r.MemberSortKey)
+        .Template("Member", memberCell, o => o.Sort("member"), sortBy: r => r.MemberSortKey)
         .RowCss(_ => "creditor-row")
         .RowData("owed", r => r.Balance is > 0m ? "1" : "0")
         .Css("align-middle w-auto")

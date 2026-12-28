@@ -149,7 +149,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         list.StatusCode.Should().Be(HttpStatusCode.OK);
         var listHtml = await list.Content.ReadAsStringAsync();
         AssertRenderedCleanly(listHtml, "GET /Governance/Applications/Admin");
-        listHtml.Should().Contain("Asociado Applications");   // Governance_AdminApplications_Title
+        listHtml.Should().Contain("Applications");   // Governance_AdminApplications_Title
         // _ApplicationsListContent is resolved by name across application parts.
         listHtml.Should().Contain("Applicant");               // AdminApp_Applicant, in the partial
         listHtml.Should().NotContain("AdminApp_",

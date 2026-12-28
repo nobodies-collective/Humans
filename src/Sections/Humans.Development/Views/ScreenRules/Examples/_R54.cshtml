@@ -12,9 +12,12 @@
     {
         Model.Why = Localizer["Development_ScreenExample_WhyR54"].Value;
     }
-    var table = TableModel.For(Lines)
-        .Column(Localizer["Development_ScreenExample_Item"].Value, l => l.Item, c => c.NoSort())
-        .Column(SharedLocalizer["Common_Amount"].Value + " (€)", l => l.Amount, c => { c.NoSort().Currency(); if (Model.Do) c.End(); })
+    var amount = SharedLocalizer["Common_Amount"].Value + " (€)";
+    var lines = TableModel.For(Lines)
+        .Column(Localizer["Development_ScreenExample_Item"].Value, l => l.Item, c => c.NoSort());
+    var table = (Model.Do
+            ? lines.Column(amount, l => l.Amount, c => c.NoSort().Currency())
+            : lines.Column(amount, l => l.Amount.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture), c => c.NoSort()))
         .Build();
 }
 <partial name="_Table" model="table" />

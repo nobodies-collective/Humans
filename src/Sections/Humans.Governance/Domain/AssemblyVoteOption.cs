@@ -12,10 +12,7 @@ internal sealed class AssemblyVoteOption
 
     public AssemblyVote Vote { get; set; } = null!;
 
-    /// <summary>
-    /// Authored order. Disclosed on the results page as the final instant-runoff
-    /// elimination tie-break, so it is part of the published method, not a display detail.
-    /// </summary>
+    /// <summary>Authored order, for display. It never decides a tie.</summary>
     public int Order { get; set; }
 
     /// <summary>Stable key recorded in ballots; never renumbered once Open.</summary>

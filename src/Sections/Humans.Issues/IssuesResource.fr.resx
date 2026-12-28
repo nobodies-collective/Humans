@@ -272,9 +272,7 @@
   <data name="Issues_QuickFilters" xml:space="preserve"><value>Filtres rapides</value></data>
   <data name="Issues_Close" xml:space="preserve"><value>Fermer</value></data>
   <data name="Issues_SystemActor" xml:space="preserve"><value>Système</value></data>
-  <data name="Issue_ColStatus" xml:space="preserve"><value>Statut</value></data>
   <data name="Issue_ColTitle" xml:space="preserve"><value>Titre</value></data>
-  <data name="Issue_ColUpdated" xml:space="preserve"><value>Mis à jour</value></data>
   <data name="Issue_CountSummary" xml:space="preserve"><value>{0} ouvert(s) · {1} au total</value></data>
   <data name="Issues_Email_IssueComment_Subject" xml:space="preserve">
     <value>Nouveau commentaire sur ton issue : {0}</value>

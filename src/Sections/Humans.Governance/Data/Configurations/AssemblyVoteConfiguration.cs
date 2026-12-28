@@ -48,7 +48,7 @@ internal sealed class AssemblyVoteConfiguration : IEntityTypeConfiguration<Assem
 
         builder.HasIndex(v => v.Status);
 
-        // Drives the hourly lapse-and-reminder sweep.
+        // Drives the hourly lapse sweep.
         builder.HasIndex(v => new { v.Status, v.ClosesAt });
     }
 }

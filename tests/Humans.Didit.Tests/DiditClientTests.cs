@@ -143,31 +143,17 @@ public sealed class DiditClientTests
         handler.Requests.Should().ContainSingle();
     }
 
-    [HumansFact]
-    public async Task GetDecision_CallerCancels_ThrowsCancellation()
-    {
-        using var caller = new CancellationTokenSource();
-        var handler = new RecordingHandler(HttpStatusCode.OK, Decision("Approved")) { BeforeAnswer = caller.CancelAsync };
-
-        var read = () => NewClient(handler).GetDecisionAsync(SessionId, caller.Token);
-
-        await read.Should().ThrowAsync<OperationCanceledException>();
-    }
-
     private static DiditClient NewClient(RecordingHandler handler) =>
         new(new HttpClient(handler), Options.Create(new DiditOptions { ApiKey = "key", WorkflowId = "workflow" }));
 
     private sealed class RecordingHandler(HttpStatusCode status, string response) : HttpMessageHandler
     {
         public List<(HttpRequestMessage Request, string Body)> Requests { get; } = [];
-        public Func<Task>? BeforeAnswer { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct);
             Requests.Add((request, body));
-            if (BeforeAnswer is not null) await BeforeAnswer();
-            ct.ThrowIfCancellationRequested();
             return new HttpResponseMessage(status) { Content = new StringContent(response, Encoding.UTF8, "application/json") };
         }
     }

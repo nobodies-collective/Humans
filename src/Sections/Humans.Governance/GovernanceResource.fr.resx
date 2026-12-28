@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Gouvernance</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Candidature de gouvernance</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Détails de la candidature</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Pas encore de candidature</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Les asociados sont les membres votants de Nobodies Collective. En tant qu'asociado, tu peux assister aux assemblées générales, voter sur les décisions collectives et participer aux élections.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Cela est facultatif. La plupart des humans n'ont pas besoin de devenir asociados. Tu as déjà accès aux ressources une fois ton profil et tes consentements complétés.</value>
@@ -234,7 +228,7 @@
     <value>Retour aux candidatures</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Candidatures asociado</value>
+    <value>Candidatures</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Examiner la candidature</value>
@@ -525,9 +519,6 @@
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Aucun vote pour l'instant</value>
   </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Heure de clôture</value>
-  </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Ce vote a été annulé.</value>
   </data>
@@ -699,7 +690,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} fait déjà partie du Bureau.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} ne fait pas partie du Bureau.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>En attente de décision</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Rien n'est ouvert à la décision pour le moment.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Tous les votes</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Voter</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Candidatures en attente de ton vote : {0}</value></data>

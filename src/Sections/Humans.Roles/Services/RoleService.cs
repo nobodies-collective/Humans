@@ -469,7 +469,7 @@ internal sealed class RoleService(
         if (others.Any(r => string.Equals(r.Name, input.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
             return localizer["Roles_Refusal_NameTaken"];
 
-        var slug = SlugHelper.GenerateSlug(input.Name.Trim());
+        var slug = SlugFor(input, siblings.FirstOrDefault(r => r.Id == excluding));
         var customSlug = string.IsNullOrWhiteSpace(input.CustomSlug) ? null : SlugHelper.GenerateSlug(input.CustomSlug);
         if (slug.Length == 0)
             return localizer["Roles_Refusal_NameNoLetters"];
@@ -570,10 +570,16 @@ internal sealed class RoleService(
     private static readonly Regex GroupPrefixPattern =
         new("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
 
+    /// <summary>A role that keeps its name keeps its link, also when names are spelled into links differently since.</summary>
+    private static string SlugFor(RoleInput input, Role? existing) =>
+        string.Equals(existing?.Name, input.Name.Trim(), StringComparison.Ordinal)
+            ? existing!.Slug
+            : SlugHelper.GenerateSlug(input.Name.Trim());
+
     private static void Apply(Role role, RoleInput input, Instant now)
     {
+        role.Slug = SlugFor(input, role);
         role.Name = input.Name.Trim();
-        role.Slug = SlugHelper.GenerateSlug(role.Name);
         role.CustomSlug = string.IsNullOrWhiteSpace(input.CustomSlug) ? null : SlugHelper.GenerateSlug(input.CustomSlug);
         role.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description;
         role.SlotCount = input.SlotCount;

@@ -272,9 +272,7 @@
   <data name="Issues_QuickFilters" xml:space="preserve"><value>Snelfilters</value></data>
   <data name="Issues_Close" xml:space="preserve"><value>Sluiten</value></data>
   <data name="Issues_SystemActor" xml:space="preserve"><value>Systeem</value></data>
-  <data name="Issue_ColStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Issue_ColTitle" xml:space="preserve"><value>Titel</value></data>
-  <data name="Issue_ColUpdated" xml:space="preserve"><value>Bijgewerkt</value></data>
   <data name="Issue_CountSummary" xml:space="preserve"><value>{0} open · {1} totaal</value></data>
   <data name="Issues_Email_IssueComment_Subject" xml:space="preserve">
     <value>Nieuwe reactie op je melding: {0}</value>

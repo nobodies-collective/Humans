@@ -21,7 +21,8 @@ every sync (a drifted account gets one targeted full-history re-pull,
 capped per run and rotated by day), and drains the connector's
 API-call log (`HoldedApiCalls`, metering against `HoldedSectionOptions.MonthlyCallBudget`).
 Every cross-section read is served from this cache, through
-`IHoldedService` — no per-page Holded API calls.
+`IHoldedService` — no per-page Holded API calls. The treasury accounts have no table:
+`HoldedTreasuryAccounts` (singleton `TrackedCache`) reads them from Holded and keeps them an hour.
 
 ### HoldedService (Scoped — class name `Service`, implements `IHoldedService` + `IHoldedAdminService`)
 
@@ -29,7 +30,7 @@ Repository: `IHoldedMirrorRepository`.
 
 | Table | R/W |
 |-------|-----|
-| HoldedLedgerLines | R/W (replace-window upsert via `SyncLedgerAsync` — full history on cold cache or `full: true`, else a 45-day trailing window; one account's full history via `SyncAccountLedgerAsync`; read by account (optional window and type), by entry numbers, and as per-account / per-account-and-type / windowed sums grouped in SQL — never the whole table) |
+| HoldedLedgerLines | R/W (replace-window upsert via `SyncLedgerAsync` — full history on cold cache or `full: true`, else a 45-day trailing window; one account's full history via `SyncAccountLedgerAsync`; read by account (optional window and type), by entry number or id, and as per-account / per-account-and-type / windowed sums grouped in SQL — never the whole table) |
 | HoldedSyncStates | R/W (one row per `HoldedSyncKind`: Ledger, FullSync, Accounts, PurchaseDocs, Contacts, BankMovements, Usage) |
 | HoldedBankMovements | R/W (window replace via `SyncBankMovementsAsync`; read by treasury and date window by `GetBankMovementsAsync`) |
 | HoldedPurchaseDocs | R/W (full replace via `SyncPurchaseDocumentsAsync`, an unfetched note keeps the stored one; named documents' notes re-read by `SyncPurchaseDocumentNotesAsync`; read whole by `GetPurchaseDocumentsAsync`, which Finance attributes on read) |

@@ -146,9 +146,9 @@ public class AssemblyVoteTests(HumansTestDatabase database) : GovernanceTestBase
         (await MainOfAsync(board.Client, $"/Governance/Assembly/{assemblyId}/Results")).Should().Contain(Totals(1, 0));
     }
 
-    /// <summary>Governance-19: a vote nobody looked at closes at its announced time, counted, without older ballots.</summary>
+    /// <summary>Governance-19: a vote nobody looked at closes at its deadline, counted, without older ballots.</summary>
     [HumansFact(Timeout = 120000)]
-    public async Task LapseJob_NobodyLooked_ClosesAtAnnouncedTime()
+    public async Task LapseJob_NobodyLooked_ClosesAtDeadline()
     {
         var admin = await SignInAsync(DevPersona.Admin);
         var board = await SignInAsync(DevPersona.Board);

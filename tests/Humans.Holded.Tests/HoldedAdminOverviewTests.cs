@@ -37,7 +37,7 @@ public sealed class HoldedAdminOverviewTests
             .Returns(36L);
         _client.IsConfigured.Returns(true);
         _service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
     /// <summary>Every non-archived row of /Holded/Accounts, empty ones included, in page order.</summary>
@@ -79,6 +79,7 @@ public sealed class HoldedAdminOverviewTests
         int line = 1, Instant? date = null) => new()
         {
             Id = Guid.NewGuid(),
+            EntryId = $"e{entry}",
             EntryNumber = entry,
             Line = line,
             AccountNum = account,
@@ -467,7 +468,7 @@ public sealed class HoldedAdminOverviewTests
     {
         var service = new Service(_repo, _client, _callLog, new FakeClock(FixedNow),
             Options.Create(new HoldedSectionOptions { MonthlyCallBudget = 5000 }),
-            NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
 
         (await service.GetSummaryAsync()).MonthlyCallBudget.Should().Be(5000);
     }

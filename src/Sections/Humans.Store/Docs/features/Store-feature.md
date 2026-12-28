@@ -48,7 +48,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Stripe gateway treasury | unset | The Holded treasury id of the Store's Stripe feed (production: `6a22e0f6e5e9f791670d311a`, ledger 44100003). While unset, invoices are issued but Stripe money is not booked. |
+| Stripe gateway treasury | unset | The Holded payment gateway with the Store's Stripe feed (production: Stripe - Barrio Store, 44100003), picked by name from Holded's list and stored as its Holded id. While Holded can't be read it can't be changed, and a save keeps it. While unset, invoices are issued but Stripe money is not booked. |
 | Simplified invoice limit | €400 | The highest order total that may be invoiced without the buyer's details. Spanish law allows €400 in general and €3,000 for retail to consumers. |
 
 ### Reports and exports
@@ -101,7 +101,7 @@ Booking runs right after issuing and again on Retry.
 3. Lines already reconciled and payments already on the invoice are skipped.
 4. Check that the invoice owes nothing, the camp's 430 account reads 0.00 and every feed line is reconciled.
 
-A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice.
+A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice. Once it is finished there, or if Holded was right all along, **Check again** repeats step 4 only. It posts nothing: when everything agrees the order becomes Booked and the invoice is sent, otherwise it stays as it is with the reason.
 
 ### Team transfers
 

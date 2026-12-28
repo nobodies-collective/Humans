@@ -21,10 +21,10 @@
                 <input type="hidden" name="userId" />
                 <button type="submit" class="btn btn-primary">Give grant</button>
             </form>
-            <form method="post" asp-action="Remove" class="lowincome-form d-flex gap-2 align-items-end"
+            <form method="post" asp-action="Remove" class="lowincome-form mw-100 d-flex flex-wrap gap-2 align-items-end"
                   data-confirm="Remove this person's Low Income grant? They are told.">
                 <input type="hidden" name="userId" />
-                <div>
+                <div class="mw-100">
                     <label class="form-label small" for="lowincome-reason">Reason (optional, they see it)</label>
                     <input type="text" name="reason" id="lowincome-reason" class="form-control" maxlength="500" />
                 </div>

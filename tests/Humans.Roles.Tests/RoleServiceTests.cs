@@ -326,6 +326,21 @@ public sealed class RoleServiceTests
         result.Role.PermissionKeys.Should().Equal("Shifts.Manage");
     }
 
+    [HumansTheory]
+    [InlineData("Café lead", "caf-lead")]
+    [InlineData("Café chief", "cafe-chief")]
+    public async Task UpdateAsync_AccentedName_KeepsLinkUntilRenamed(string name, string expected)
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Café lead");
+        role.Slug = "caf-lead";
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input(name));
+
+        result.Role!.Slug.Should().Be(expected);
+    }
+
     public static TheoryData<string, string[]> RefusedInputs => new()
     {
         { "shift planner", [] },

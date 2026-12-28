@@ -270,10 +270,8 @@ public sealed class ApplicationRepositoryTests : IDisposable
         remaining.Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [Xunit.InlineData(false)]
-    [Xunit.InlineData(true)]
-    public async Task ApplicationMutation_PreservesExistingChildren(bool finalize)
+    [HumansFact]
+    public async Task FinalizeAsync_DetachedApplication_RewritesNoChildRow()
     {
         var app = SeedApp();
         app.BoardVotes.Add(new BoardVote
@@ -291,20 +289,12 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var repo = new ApplicationRepository(new TestDbContextFactory<GovernanceDbContext>(options));
         var detached = (await repo.GetByIdAsync(app.Id))!;
         var clock = new FakeClock(app.SubmittedAt + Duration.FromHours(1));
-        if (finalize)
-        {
-            detached.Approve(Guid.NewGuid(), "Approved", clock);
-            await repo.FinalizeAsync(detached);
-        }
-        else
-        {
-            detached.Withdraw(clock);
-            await repo.UpdateAsync(detached);
-        }
+        detached.Approve(Guid.NewGuid(), "Approved", clock);
+        await repo.FinalizeAsync(detached);
 
         var stored = (await repo.GetByIdAsync(app.Id))!;
-        stored.Status.Should().Be(finalize ? ApplicationStatus.Approved : ApplicationStatus.Withdrawn);
-        stored.BoardVotes.Should().HaveCount(finalize ? 0 : 1);
+        stored.Status.Should().Be(ApplicationStatus.Approved);
+        stored.BoardVotes.Should().BeEmpty();
         recorder.ModifiedChildren.Should().Be(0);
     }
 
@@ -347,18 +337,6 @@ public sealed class ApplicationRepositoryTests : IDisposable
         var ids = await _repo.GetVoterIdsForApplicationAsync(app.Id);
 
         ids.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task UpdateAsync_PersistsMutations()
-    {
-        var app = SeedApp();
-        app.Withdraw(new FakeClock(Instant.FromUtc(2026, 3, 1, 12, 0)));
-
-        await _repo.UpdateAsync(app);
-
-        var reloaded = await _dbContext.Applications.FindAsync(app.Id);
-        reloaded!.Status.Should().Be(ApplicationStatus.Withdrawn);
     }
 
     [HumansFact]

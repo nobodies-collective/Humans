@@ -214,7 +214,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         lines[0].HoldedDocId.Should().Be("doc-w");
         lines[0].ReportStatus.Should().Be(ExpenseReportStatus.Withdrawn);
         lines[1].Should().Match<ExpenseHoldedReconLine>(l =>
-            l.LineId == null && l.HoldedDocId == "doc-legacy" && l.BookedAmount == 50m
+            l.LineId == null && l.HoldedDocId == "doc-legacy" && l.Description == "Team expenses" && l.BookedAmount == 50m
             && l.SyncState == ExpenseHoldedSyncState.NotQueued);
     }
 

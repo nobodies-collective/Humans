@@ -307,6 +307,8 @@ public class MarkdownEditorTagHelper(
     }}
     document.addEventListener('shown.bs.collapse', refreshWithin);
     document.addEventListener('shown.bs.modal', refreshWithin);
+    // toggle does not bubble.
+    document.addEventListener('toggle', refreshWithin, true);
     // shown.bs.tab targets the trigger button, not the pane that just became visible.
     document.addEventListener('shown.bs.tab', function(e) {{
         var sel = e.target.getAttribute('data-bs-target') || e.target.getAttribute('href');
