@@ -112,7 +112,7 @@
   <data name="Store_LineWrongOrder" xml:space="preserve"><value>Diese Position gehört nicht zu dieser Bestellung.</value></data>
   <data name="Store_CheckoutUnconfigured" xml:space="preserve"><value>Stripe-Zahlungen sind nicht eingerichtet. Wende dich an einen Administrator.</value></data>
   <data name="Store_PaymentPositive" xml:space="preserve"><value>Der Zahlungsbetrag muss größer als null sein.</value></data>
-  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Der Zahlungsbetrag darf den offenen Betrag nicht überschreiten (EUR {0:0.00}).</value></data>
+  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Der Zahlungsbetrag darf den offenen Betrag nicht überschreiten ({0:0.00}).</value></data>
   <data name="Store_PaymentPending" xml:space="preserve"><value>Eine Zahlung für diese Bestellung wird noch abgewickelt. Warte, bis sie abgeschlossen oder fehlgeschlagen ist, bevor du erneut zahlst.</value></data>
   <data name="Store_CampSeasonMissing" xml:space="preserve"><value>Diese Campsaison existiert nicht mehr.</value></data>
   <data name="Store_CampOrderExists" xml:space="preserve"><value>Diese Campsaison hat bereits eine Shop-Bestellung.</value></data>
@@ -126,7 +126,7 @@
   <data name="Store_UnknownCounterparty" xml:space="preserve"><value>(unbekannt)</value></data>
   <data name="Store_CheckoutCampOrder" xml:space="preserve"><value>Bestellung des Camps</value></data>
   <data name="Store_PaymentPrecision" xml:space="preserve"><value>Gib einen Betrag mit höchstens zwei Nachkommastellen ein.</value></data>
-  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Der Zahlungsbetrag darf {0:0.00} EUR pro Zahlung nicht überschreiten. Bezahle den Restbetrag in einer weiteren Zahlung.</value></data>
+  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Der Zahlungsbetrag darf {0:0.00} pro Zahlung nicht überschreiten. Bezahle den Restbetrag in einer weiteren Zahlung.</value></data>
   <data name="Store_HistoryTitle" xml:space="preserve"><value>Bestellverlauf</value></data>
   <data name="Store_NoHistory" xml:space="preserve"><value>Für diese Bestellung ist noch nichts erfasst.</value></data>
   <data name="Store_ColWho" xml:space="preserve"><value>Wer</value></data>

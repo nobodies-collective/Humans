@@ -136,7 +136,7 @@ public sealed class StoreCampsToolTests
         var row = RowOf(await ListAsync(), order);
 
         row.Status.Should().Be("not ready");
-        row.Reason.Should().Be("The camp still owes EUR 4.20; it must pay, or the shortfall be written off, before invoicing.");
+        row.Reason.Should().Be("The camp still owes 4.20; it must pay, or the shortfall be written off, before invoicing.");
     }
 
     [HumansFact]
@@ -147,7 +147,7 @@ public sealed class StoreCampsToolTests
         var row = RowOf(await ListAsync(), order);
 
         row.Status.Should().Be("not ready");
-        row.Reason.Should().Be("An order of EUR 121.00 needs a full factura: fill in the counterparty's "
+        row.Reason.Should().Be("An order of 121.00 needs a full factura: fill in the counterparty's "
             + "name, address and tax id (or passport number) first.");
     }
 

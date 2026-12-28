@@ -889,7 +889,7 @@ internal sealed class ExpenseReportService(
 
     internal static string MaxAmountDetail(decimal? maxAmount) =>
         maxAmount is { } cap
-            ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)} EUR."
+            ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)}."
             : "";
 
     private static string DescribeGrant(Guid? grantId) =>

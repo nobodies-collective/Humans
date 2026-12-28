@@ -2319,7 +2319,7 @@ public class ServiceTests
         var result = await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 70.01m, null, null, null, productId: DepositProductId);
 
         result.Succeeded.Should().BeFalse();
-        result.Refusal.Should().Match("Deposit return of EUR 70.01 exceeds the EUR 70.00 of this product's deposit still held*");
+        result.Refusal.Should().Match("Deposit return of 70.01 exceeds the 70.00 of this product's deposit still held*");
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
 
         await _service.As(Caller, Guid.NewGuid()).RecordAdminPaymentAsync(orderId, PaymentMethod.DepositReturn, 70m, null, null, null, productId: DepositProductId);
@@ -2341,7 +2341,7 @@ public class ServiceTests
 
     [HumansTheory]
     [InlineData("re_1", 40, null)]
-    [InlineData("re_1", 4, "is EUR 40.00 in Stripe")]
+    [InlineData("re_1", 4, "is 40.00 in Stripe")]
     [InlineData("re_other", 40, "no refund re_other on this order")]
     [InlineData("re_failed", 40, "is failed in Stripe")]
     [InlineData("re_here", 40, "already recorded on this order")]
@@ -2349,7 +2349,7 @@ public class ServiceTests
     [InlineData("pi_1", 40, "id of the payment")]
     [InlineData("du_other", 40, "no chargeback du_other on this order")]
     [InlineData("du_won", 40, "gave chargeback du_won back")]
-    [InlineData("du_1", 4, "is EUR 40.00 in Stripe")]
+    [InlineData("du_1", 4, "is 40.00 in Stripe")]
     public async Task RecordAdminPaymentAsync_StripeRefund_MustBeThatRefund(string reference, int amount, string? refusal)
     {
         var orderId = Guid.NewGuid();

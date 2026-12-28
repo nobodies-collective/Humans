@@ -227,7 +227,7 @@ internal sealed class TicketQueryService(
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
             "Tickets", Guid.Empty,
-            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"));
+            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2}"));
 
         return rows;
     }

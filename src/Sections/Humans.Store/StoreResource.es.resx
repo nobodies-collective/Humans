@@ -120,7 +120,7 @@
   <data name="Store_LineWrongOrder" xml:space="preserve"><value>Esta línea no pertenece a este pedido.</value></data>
   <data name="Store_CheckoutUnconfigured" xml:space="preserve"><value>El pago con Stripe no está configurado. Contacta con un administrador.</value></data>
   <data name="Store_PaymentPositive" xml:space="preserve"><value>El importe del pago debe ser mayor que cero.</value></data>
-  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>El importe del pago no puede superar el saldo pendiente (EUR {0:0.00}).</value></data>
+  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>El importe del pago no puede superar el saldo pendiente ({0:0.00}).</value></data>
   <data name="Store_PaymentPending" xml:space="preserve"><value>Un pago de este pedido está pendiente de liquidación. Espera a que se complete o falle antes de volver a pagar.</value></data>
   <data name="Store_CampSeasonMissing" xml:space="preserve"><value>Esta temporada del campamento ya no existe.</value></data>
   <data name="Store_CampOrderExists" xml:space="preserve"><value>Esta temporada del campamento ya tiene un pedido de la tienda.</value></data>
@@ -134,7 +134,7 @@
   <data name="Store_UnknownCounterparty" xml:space="preserve"><value>(desconocido)</value></data>
   <data name="Store_CheckoutCampOrder" xml:space="preserve"><value>Pedido del campamento</value></data>
   <data name="Store_PaymentPrecision" xml:space="preserve"><value>Introduce un importe con un máximo de dos decimales.</value></data>
-  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>El importe del pago no puede superar los {0:0.00} EUR por operación. Paga el saldo restante en otra operación.</value></data>
+  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>El importe del pago no puede superar los {0:0.00} por operación. Paga el saldo restante en otra operación.</value></data>
   <data name="Store_HistoryTitle" xml:space="preserve"><value>Historial del pedido</value></data>
   <data name="Store_NoHistory" xml:space="preserve"><value>Aún no hay nada registrado para este pedido.</value></data>
   <data name="Store_ColWho" xml:space="preserve"><value>Quién</value></data>

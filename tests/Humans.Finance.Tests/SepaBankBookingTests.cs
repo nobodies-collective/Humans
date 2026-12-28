@@ -245,7 +245,7 @@ public class SepaBankBookingTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("resumed (30.00 EUR already posted)", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("resumed (30.00 already posted)", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -270,8 +270,8 @@ public class SepaBankBookingTests
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("OVERPAID", StringComparison.Ordinal)
-                                && d.Contains("owed 20.00 EUR", StringComparison.Ordinal)
-                                && d.Contains("10.00 EUR in credit", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
+                                && d.Contains("owed 20.00", StringComparison.Ordinal)
+                                && d.Contains("10.00 in credit", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -505,7 +505,7 @@ public class SepaBankBookingTests
         logger.Entries.Should().Contain(e =>
             e.Level == LogLevel.Warning
             && e.Message.Contains(MovementId, StringComparison.Ordinal)
-            && e.Message.Contains("600.00 EUR", StringComparison.Ordinal)
+            && e.Message.Contains("600.00", StringComparison.Ordinal)
             && e.Message.Contains("partial", StringComparison.Ordinal)
             && e.Message.Contains("pay-d1,", StringComparison.Ordinal)
             && e.Message.Contains("pay-d60", StringComparison.Ordinal));
@@ -851,8 +851,8 @@ public class SepaBankBookingTests
 
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("d1 10.00 EUR pay-d1", StringComparison.Ordinal)
-                                && d.Contains("journal entry for 20.00 EUR (confirmed)", StringComparison.Ordinal)
+            Arg.Is<string>(d => d.Contains("d1 10.00 pay-d1", StringComparison.Ordinal)
+                                && d.Contains("journal entry for 20.00 (confirmed)", StringComparison.Ordinal)
                                 && d.Contains(MovementId, StringComparison.Ordinal)
                                 && d.Contains("2026-04-28", StringComparison.Ordinal)
                                 && d.Contains(AnaIbanMasked, StringComparison.Ordinal)
@@ -930,7 +930,7 @@ public class SepaBankBookingTests
         var result = await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain("not the 30.00 EUR this transfer pays");
+        result.Message.Should().Contain("not the 30.00 this transfer pays");
         await AssertNothingPostedAsync();
     }
 
@@ -1374,8 +1374,8 @@ public class SepaBankBookingTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("resumed (5.00 EUR already posted)", StringComparison.Ordinal)
-                                && d.Contains("15.00 EUR in credit", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("resumed (5.00 already posted)", StringComparison.Ordinal)
+                                && d.Contains("15.00 in credit", StringComparison.Ordinal)), Service.SepaBookingJobName, Arg.Any<Guid?>(), Arg.Any<string>());
     }
 
     [HumansFact]
@@ -1813,7 +1813,7 @@ public class SepaBankBookingTests
         row.CanBook.Should().BeFalse();
         row.CandidateBankMovementId.Should().BeNull();
         row.NotBookableReason.Should().BeNull();
-        unmatched.Should().ContainSingle().Which.Reason.Should().Contain("no unbooked transfer of 30.00 EUR on account 40000004");
+        unmatched.Should().ContainSingle().Which.Reason.Should().Contain("no unbooked transfer of 30.00 on account 40000004");
     }
 
     [HumansFact]
@@ -2175,10 +2175,10 @@ public class SepaBankBookingTests
         var result = await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
         result.Succeeded.Should().BeTrue();
-        result.Message.Should().Contain("journal entry for 20.00 EUR (unconfirmed)");
+        result.Message.Should().Contain("journal entry for 20.00 (unconfirmed)");
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
-            Arg.Is<string>(d => d.Contains("journal entry for 20.00 EUR (unconfirmed)", StringComparison.Ordinal)), Service.SepaBookingJobName, _userId, Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("journal entry for 20.00 (unconfirmed)", StringComparison.Ordinal)), Service.SepaBookingJobName, _userId, Arg.Any<string>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
             TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(),
             "pay-d1,entry:20.00", Arg.Any<CancellationToken>());
@@ -2318,7 +2318,7 @@ public class SepaBankBookingTests
         var (result, _, unmatched, _, _) = await MakeService().GetSepaPayoutsAsync();
 
         result.Should().OnlyContain(r => r.BatchLine == null);
-        unmatched.Should().ContainSingle().Which.Reason.Should().Contain("2 payout files total 100.00 EUR");
+        unmatched.Should().ContainSingle().Which.Reason.Should().Contain("2 payout files total 100.00");
     }
 
     [HumansFact]
@@ -2430,7 +2430,7 @@ public class SepaBankBookingTests
         var result = await MakeService().BookSepaFileAsync(BatchFileId, BatchMovementId, Guid.NewGuid());
 
         result.Succeeded.Should().BeFalse();
-        result.Message.Should().Contain("not the 100.00 EUR this file totals");
+        result.Message.Should().Contain("not the 100.00 this file totals");
         await AssertNothingPostedAsync();
     }
 

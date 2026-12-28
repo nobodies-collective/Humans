@@ -194,8 +194,8 @@ internal sealed class Service(
 
         await audit.LogAsync(
             StoreAuditActions.StoreLineAdded, StoreAuditSubjectTypes.OrderLine, line.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Added {qty} × '{product.Name}' at EUR {product.UnitPriceEur:0.00} + {product.VatRatePercent:0.##}% VAT")
-                + (product.DepositAmountEur is { } deposit ? string.Create(CultureInfo.InvariantCulture, $" + EUR {deposit:0.00} deposit") : string.Empty)
+            string.Create(CultureInfo.InvariantCulture, $"Added {qty} × '{product.Name}' at {product.UnitPriceEur:0.00} + {product.VatRatePercent:0.##}% VAT")
+                + (product.DepositAmountEur is { } deposit ? string.Create(CultureInfo.InvariantCulture, $" + {deposit:0.00} deposit") : string.Empty)
                 + (deadlinePassed ? $" (past order deadline {LocalDatePattern.Iso.Format(product.OrderableUntil)})" : string.Empty), order.Id, StoreAuditSubjectTypes.Order);
 
         return MutationResult.Success;
@@ -224,7 +224,7 @@ internal sealed class Service(
         await repo.RemoveLineAsync(lineId, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreLineRemoved, StoreAuditSubjectTypes.OrderLine, lineId,
-            string.Create(CultureInfo.InvariantCulture, $"Removed {ctx.Qty} × '{ctx.ProductName}' (added at EUR {ctx.UnitPriceSnapshot:0.00})")
+            string.Create(CultureInfo.InvariantCulture, $"Removed {ctx.Qty} × '{ctx.ProductName}' (added at {ctx.UnitPriceSnapshot:0.00})")
                 + (deadlinePassed ? $" (past order deadline {LocalDatePattern.Iso.Format(ctx.ProductOrderableUntil)})" : string.Empty), ctx.OrderId, StoreAuditSubjectTypes.Order);
         return MutationResult.Success;
     }
@@ -293,7 +293,7 @@ internal sealed class Service(
         var balance = BalanceCalculator.Compute(order, currentPrices).BalanceEur;
         if (balance != 0m)
             return RefuseAdminMutation(orderId, actorUserId,
-                string.Create(CultureInfo.InvariantCulture, $"Order {orderId} has a non-zero balance (EUR {balance:0.00}); only zero-balance orders may be deleted."));
+                string.Create(CultureInfo.InvariantCulture, $"Order {orderId} has a non-zero balance ({balance:0.00}); only zero-balance orders may be deleted."));
 
         await repo.DeleteOrderAsync(orderId, ct);
         await audit.LogAsync(
@@ -377,8 +377,8 @@ internal sealed class Service(
             var remaining = depositTotal - alreadyReturned;
             if (amountEur > remaining)
                 return RefuseAdminMutation(orderId, actorUserId,
-                    string.Create(CultureInfo.InvariantCulture, $"Deposit return of EUR {amountEur:0.00} exceeds the EUR {remaining:0.00} of this product's deposit ")
-                    + string.Create(CultureInfo.InvariantCulture, $"still held (EUR {depositTotal:0.00} deposited, EUR {alreadyReturned:0.00} already returned)."));
+                    string.Create(CultureInfo.InvariantCulture, $"Deposit return of {amountEur:0.00} exceeds the {remaining:0.00} of this product's deposit ")
+                    + string.Create(CultureInfo.InvariantCulture, $"still held ({depositTotal:0.00} deposited, {alreadyReturned:0.00} already returned)."));
         }
         if (method == PaymentMethod.WriteOff)
         {
@@ -409,8 +409,8 @@ internal sealed class Service(
         await audit.LogAsync(
             StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
             (method == PaymentMethod.WriteOff
-                ? string.Create(CultureInfo.InvariantCulture, $"Wrote off a shortfall of EUR {signed:0.00}: {notes}")
-                : string.Create(CultureInfo.InvariantCulture, $"Recorded {MethodDescription(method)} of EUR {signed:0.00}"))
+                ? string.Create(CultureInfo.InvariantCulture, $"Wrote off a shortfall of {signed:0.00}: {notes}")
+                : string.Create(CultureInfo.InvariantCulture, $"Recorded {MethodDescription(method)} of {signed:0.00}"))
                 + (payment.ExternalRef is null ? string.Empty : $" (ref {payment.ExternalRef})")
                 + (valueDate is { } d ? $", value date {LocalDatePattern.Iso.Format(d)}" : string.Empty), orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
@@ -443,7 +443,7 @@ internal sealed class Service(
                 return Refuse($"Stripe gave chargeback {reference} back, so no money was lost.");
             return taken == amountEur
                 ? (PaymentStatus.Paid, null)
-                : Refuse(string.Create(CultureInfo.InvariantCulture, $"Chargeback {reference} is EUR {taken:0.00} in Stripe, not EUR {amountEur:0.00}."));
+                : Refuse(string.Create(CultureInfo.InvariantCulture, $"Chargeback {reference} is {taken:0.00} in Stripe, not {amountEur:0.00}."));
         }
         if (!Payment.IsStripeRefundId(reference))
             return (PaymentStatus.Paid, null);
@@ -453,7 +453,7 @@ internal sealed class Service(
         if (refunds.Find(r => string.Equals(r.RefundId, reference, StringComparison.Ordinal)) is not { } refund)
             return Refuse($"Stripe has no refund {reference} on this order's payments.");
         if (refund.AmountEur != amountEur)
-            return Refuse(string.Create(CultureInfo.InvariantCulture, $"Refund {reference} is EUR {refund.AmountEur:0.00} in Stripe, not EUR {amountEur:0.00}."));
+            return Refuse(string.Create(CultureInfo.InvariantCulture, $"Refund {reference} is {refund.AmountEur:0.00} in Stripe, not {amountEur:0.00}."));
         var status = RefundStatusOf(refund.Status);
         return status == PaymentStatus.Failed
             ? Refuse($"Refund {reference} is {refund.Status} in Stripe, so no money was sent back.")
@@ -475,7 +475,7 @@ internal sealed class Service(
         await repo.DeletePaymentAsync(paymentId, ct);
         await audit.LogAsync(
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, payment.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.MethodName} payment of EUR {payment.AmountEur:0.00} ({payment.Status}), ")
+            string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.MethodName} payment of {payment.AmountEur:0.00} ({payment.Status}), ")
                 + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
                 + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}", orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
@@ -1259,7 +1259,7 @@ internal sealed class Service(
         {
             await audit.LogAsync(
                 StoreAuditActions.StorePaymentsReconciled, StoreAuditSubjectTypes.Store, Guid.Empty,
-                string.Create(CultureInfo.InvariantCulture, $"Reconciled {count} Stripe payment(s) totalling EUR {total:0.00} from the Store Stripe account"));
+                string.Create(CultureInfo.InvariantCulture, $"Reconciled {count} Stripe payment(s) totalling {total:0.00} from the Store Stripe account"));
         }
 
         return new StripeReconciliationResult(count, total);
@@ -1337,7 +1337,7 @@ internal sealed class Service(
             if (unknown.Find(p => p.CitesStripe || p.AmountEur == -refund.AmountEur) is { } twin)
             {
                 doubts.Add(string.Create(CultureInfo.InvariantCulture,
-                    $"Stripe refund {refund.RefundId} of EUR {refund.AmountEur:0.00} was not recorded: it may already be on the order as the refund with reference {twin.ExternalRef ?? "(none)"}. ")
+                    $"Stripe refund {refund.RefundId} of {refund.AmountEur:0.00} was not recorded: it may already be on the order as the refund with reference {twin.ExternalRef ?? "(none)"}. ")
                     + "If it is, have an Admin delete that entry and check again; if not, record Stripe's by hand under its id.");
                 continue;
             }
@@ -1357,7 +1357,7 @@ internal sealed class Service(
             await repo.AddPaymentAsync(payment, ct);
             await audit.LogAsync(
                 StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
-                string.Create(CultureInfo.InvariantCulture, $"Recorded {(status == PaymentStatus.Pending ? "pending " : "")}Stripe refund {refund.RefundId} of EUR {payment.AmountEur:0.00}"), orderId, StoreAuditSubjectTypes.Order);
+                string.Create(CultureInfo.InvariantCulture, $"Recorded {(status == PaymentStatus.Pending ? "pending " : "")}Stripe refund {refund.RefundId} of {payment.AmountEur:0.00}"), orderId, StoreAuditSubjectTypes.Order);
             recorded++;
             total += refund.AmountEur;
             if (status == PaymentStatus.Pending) pending++;
@@ -1376,7 +1376,7 @@ internal sealed class Service(
             ? (StoreAuditActions.StorePaymentSettled, "completed")
             : (StoreAuditActions.StorePaymentFailed, $"{inStripe} in Stripe, no longer counted");
         await audit.LogAsync(action, StoreAuditSubjectTypes.Payment, refund.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Stripe refund {refund.ExternalRef} of EUR {refund.AmountEur:0.00} {verb}"), orderId, StoreAuditSubjectTypes.Order);
+            string.Create(CultureInfo.InvariantCulture, $"Stripe refund {refund.ExternalRef} of {refund.AmountEur:0.00} {verb}"), orderId, StoreAuditSubjectTypes.Order);
     }
 
     private static IEnumerable<string> PaidIntentsOf(Order order) => order.Payments
@@ -1561,7 +1561,7 @@ internal sealed class Service(
         };
         await audit.LogAsync(
             StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
-            string.Create(CultureInfo.InvariantCulture, $"{settlement} of EUR {amountEur:0.00} (PI {paymentIntentId})"),
+            string.Create(CultureInfo.InvariantCulture, $"{settlement} of {amountEur:0.00} (PI {paymentIntentId})"),
             "StripeWebhook",
             orderId, StoreAuditSubjectTypes.Order);
     }
@@ -1733,7 +1733,7 @@ internal sealed class Service(
         var verb = target == PaymentStatus.Paid ? "settled" : "failed";
         await audit.LogAsync(
             action, StoreAuditSubjectTypes.Payment, existing.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Stripe payment of EUR {existing.AmountEur:0.00} {verb} (PI {paymentIntentId})"),
+            string.Create(CultureInfo.InvariantCulture, $"Stripe payment of {existing.AmountEur:0.00} {verb} (PI {paymentIntentId})"),
             "StripeWebhook",
             existing.OrderId, StoreAuditSubjectTypes.Order);
     }
@@ -1757,7 +1757,7 @@ internal sealed class Service(
         await repo.DeletePaymentAsync(existing.Id, ct);
         await audit.LogAsync(
             StoreAuditActions.StorePaymentExpired, StoreAuditSubjectTypes.Payment, existing.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Removed orphan pending Stripe payment of EUR {existing.AmountEur:0.00} after session expiry (PI {paymentIntentId})"),
+            string.Create(CultureInfo.InvariantCulture, $"Removed orphan pending Stripe payment of {existing.AmountEur:0.00} after session expiry (PI {paymentIntentId})"),
             "StripeWebhook",
             existing.OrderId, StoreAuditSubjectTypes.Order);
     }

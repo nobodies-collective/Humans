@@ -1733,7 +1733,7 @@ public class HoldedFinanceServiceTests
             [new SepaPayoutSelection(40000004, 30.01m)], 50m);
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("more than the 30.00 EUR owed");
+        result.ErrorMessage.Should().Contain("more than the 30.00 owed");
         await _repo.DidNotReceive().AddSepaPayoutAsync(
             Arg.Any<SepaPayoutFile>(), Arg.Any<IReadOnlyList<SepaPayoutTransfer>>(), Arg.Any<CancellationToken>());
     }
@@ -2108,7 +2108,7 @@ public class HoldedFinanceServiceTests
         var result = await MakeService().BookSepaTransferAsync(BookableTransferId, BookableMovementId, actor);
 
         result.Succeeded.Should().BeTrue();
-        result.Message.Should().Contain("and a journal entry for 20.00 EUR");
+        result.Message.Should().Contain("and a journal entry for 20.00");
         await _write.Received(1).PayPurchaseDocumentAsync("d1", 10m, "treasury-1", Arg.Any<LocalDate>(),
             "SEPA payout E11111111111111111111111111111111", Arg.Any<CancellationToken>());
         await _write.Received(1).PostJournalEntryAsync(
@@ -2119,7 +2119,7 @@ public class HoldedFinanceServiceTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), BookableTransferId,
-            Arg.Is<string>(d => d.Contains("journal entry for 20.00 EUR (confirmed)", StringComparison.Ordinal)), Service.SepaBookingJobName, userId, Arg.Any<string>());
+            Arg.Is<string>(d => d.Contains("journal entry for 20.00 (confirmed)", StringComparison.Ordinal)), Service.SepaBookingJobName, userId, Arg.Any<string>());
     }
 
     [HumansFact]

@@ -173,8 +173,8 @@ internal static class SepaPaymentFileBuilder
 
             if (t.Amount > request.MaxAmountPerTransfer)
                 throw new SepaPaymentFileException(
-                    $"The amount for {t.CreditorName} ({Money(t.Amount)} EUR) is above the "
-                    + $"{Money(request.MaxAmountPerTransfer)} EUR per-transfer cap — nothing was generated.");
+                    $"The amount for {t.CreditorName} ({Money(t.Amount)}) is above the "
+                    + $"{Money(request.MaxAmountPerTransfer)} per-transfer cap — nothing was generated.");
         }
     }
 
