@@ -85,6 +85,18 @@ internal sealed class FinanceController(
         return RedirectToAction(nameof(ToDo), new { year });
     }
 
+    /// <summary><paramref name="open"/> names the rows standing open; <paramref name="category"/> opens the way to one
+    /// budget category's row.</summary>
+    [HttpGet("Spending")]
+    public async Task<IActionResult> Spending(int? year, [FromQuery] string[] open, Guid? category,
+        [FromServices] SpendingService spending, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || year is < MinReconYear or > MaxReconYear) return BadRequest();
+        ViewData["Open"] = open.ToHashSet(StringComparer.Ordinal);
+        ViewData["Category"] = category;
+        return View(await spending.GetAsync(year, ct));
+    }
+
     [HttpGet("TaxForms")]
     public async Task<IActionResult> TaxForms(int? year, int? quarter, CancellationToken ct)
     {

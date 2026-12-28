@@ -56,6 +56,7 @@ internal static class FinanceScenes
         .. BookDays[..^1].Where(day => day > CardSpending.TopUps[0].Day).Select(day =>
             new Scene(day + 1, "Card payments go into the books", BookCardsAsync) { Time = new LocalTime(16, 0) }),
         new(-298, "The treasurer sorts the Pleo categories", SortCategoriesAsync),
+        new(-82, "The treasurer adds this year's card categories", AddThisYearsCardCategoriesAsync) { Time = new LocalTime(17, 0) },
         new(-119, "The treasurer rebuilds the copy of the books while the nightly one starts", RebuildLateAsync) { Time = new LocalTime(2, 59) },
         new(-74, "Holded doesn't answer about a card payment", LoseAnswerAsync) { Time = new LocalTime(16, 0) },
 
@@ -150,6 +151,20 @@ internal static class FinanceScenes
         var known = (await pleo.GetCategoriesPageAsync()).Categories.Single(c => c.Name is "Dept - LNT");
         Accepted(await pleo.LinkCategoryAsync(CardSpending.CleaningUp, known.Id, treasurer));
     });
+
+    private static async Task AddThisYearsCardCategoriesAsync(World world)
+    {
+        string[] names = [CardSpending.PowerThisYear, CardSpending.InfrastructureThisYear];
+        // The newest of that name: every year's budget has its own accounts.
+        var accounts = await world.Outside<PretendHolded>().ReadAsync(books => names
+            .Select(name => (Name: name, Number: books.Chart.Where(a => string.Equals(a.Name, name, StringComparison.Ordinal)).Max(a => a.Number)))
+            .ToList());
+        await world.Outside<PretendPleo>().WriteAsync(cards =>
+        {
+            foreach (var (name, number) in accounts)
+                cards.Sort(name, number, name);
+        });
+    }
 
     private static Task AddTodosAsync(World world) => AsTreasurerAsync<FinanceTodoService>(world, async todo =>
     {

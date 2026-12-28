@@ -13,6 +13,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Fina
 |------|-------|
 | `/` | Overview: cash, position, work to do, budget against actuals, tax calendar |
 | `/ToDo?year=` | What is open before the year closes |
+| `/Spending?year=` | [Spending](features/spending.md): expenses by account path, against budget |
 | `/Statements` | [Financial statements](features/financial-statements.md) |
 | `/CashFlow?period=` | Cash forecast, `weekly` or `monthly` |
 | `/TaxForms?year=&quarter=` | [Tax comparison](features/tax-forms.md) |

@@ -59,6 +59,13 @@ the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `financ
 `IFinanceRepository`, sorting what the repository returns unordered. Injected by `FinanceController` and
 `DailyDifferenceJob`.
 
+### SpendingService (Scoped, section-internal)
+
+No tables, no cache, writes nothing. Composes `/Finance/Spending` from `IHoldedService` (every account's ledger lines,
+chart), `Service.AttributedDocsAsync`, `IBudgetService.GetActiveYearAsync`, `IStoreAccountingRead.GetOrderLinesAsync`,
+`IPleoService.GetWalletBalanceAsync`, `PleoBooking.GetReadyAsync`, and the category map and managed accounts through
+`IFinanceRepository`; the rules are the pure `SpendingTree`. Injected by `FinanceController` only.
+
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 
 Orchestrates Pleo → Holded; no cache. Reads `IPleoService.GetSettledEntriesAsync` / `GetWalletBalanceAsync` /
