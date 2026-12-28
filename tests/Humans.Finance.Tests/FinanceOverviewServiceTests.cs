@@ -133,7 +133,10 @@ public class FinanceOverviewServiceTests
         _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(57200001, "Bank", null, false, 5m)]);
         _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal>
         {
-            [57200001] = 5m, [57200009] = 7m, [57200010] = 0m, [44100009] = 3m,
+            [57200001] = 5m,
+            [57200009] = 7m,
+            [57200010] = 0m,
+            [44100009] = 3m,
         });
 
         var cards = await TaxService().GetCashAccountsAsync();
