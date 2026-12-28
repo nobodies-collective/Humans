@@ -7,11 +7,20 @@ What teams put on the calendar, and the feed that puts a human's own commitments
 Example: Kitchen adds "Planning call", every Tuesday.
 
 **Calendar event**:
-Something a **Team** puts on the **Community calendar**, once or repeating. Calendar's own pages say "event"; everywhere else says "calendar event", because Event alone means the yearly event.
+Something a **Team** puts on the calendar, once or repeating. Calendar's own pages say "event"; everywhere else says "calendar event", because Event alone means the yearly event.
 
 **Repeating event**:
 A **Calendar event** that happens on more than one **Date**.
 _Avoid_: series, parent event
+
+**Public event**:
+A **Calendar event** that is for everyone, such as a community call.
+
+**Team event**:
+A **Calendar event** for the people on its **Team**.
+
+**Favourite**:
+Put an event that isn't yours on **My calendar**, the same way as a workshop in the event guide.
 
 **Date**:
 One day a **Repeating event** happens on (Tuesday the 5th).
@@ -34,7 +43,7 @@ The team a **Calendar event** belongs to.
 _Avoid_: owning team
 
 **Item**:
-Anything shown on the **Community calendar** or in an **iCal feed**. A workgroup's meeting or a General Assembly is an item, never a **Calendar event**.
+Anything shown on **My calendar** or in an **iCal feed**. A workgroup's meeting or a General Assembly is an item, never a **Calendar event**.
 _Avoid_: community item, contribution
 
 **Location**:
@@ -46,20 +55,20 @@ _Avoid_: location URL, location link
 
 ## Views
 
-**Community calendar**:
-The calendar everyone shares. The menu says "Calendar".
+**My calendar**:
+What one human sees on the Calendar page: public, team and personal events, each of which they can hide.
 
 **Month** / **List** / **Upcoming**:
-The three views of the **Community calendar**: a month as a grid, the same month day by day, and what comes next from today.
+The three views of **My calendar**: a month as a grid, the same month day by day, and what comes next from today.
 _Avoid_: Grid, Agenda
 
 **Team calendar**:
-The **Community calendar** showing one team's **Calendar events**.
+One team's **Calendar events**.
 
 ## iCal feed
 
 **iCal feed**:
-One human's **Items**, sent to the calendar app they already use: what is for everyone, such as General Assemblies, plus what is theirs, such as their shifts and their workgroups' meetings.
+**My calendar**, sent to the calendar app a human already uses.
 _Avoid_: personal feed
 
 **Feed link**:
