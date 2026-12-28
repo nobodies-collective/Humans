@@ -619,6 +619,19 @@ public class HoldedClientReadTests
         account.Archived.Should().BeFalse();
     }
 
+    [HumansFact]
+    public async Task ListAccountingAccounts_ArchivedList_IsReadToo()
+    {
+        static string Page(int number, string archived) =>
+            $$"""{"items":[{"id":"a{{number}}","number":{{number}},"name":"x","debit":"0.00","credit":"0.00","balance":"0.00","archived":{{archived}}}]}""";
+        var client = Make(new StubHandler(r => Respond(HttpStatusCode.OK,
+            r.RequestUri!.Query.Contains("archived=true", StringComparison.Ordinal) ? Page(40000060, "true") : Page(40000004, "false"))));
+
+        var accounts = await client.ListAccountingAccountsAsync();
+
+        accounts.Select(a => (a.Number, a.Archived)).Should().Equal((40000004, false), (40000060, true));
+    }
+
     [HumansTheory]
     [Xunit.InlineData(0L)]
     [Xunit.InlineData(36L)]

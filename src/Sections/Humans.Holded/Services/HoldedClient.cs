@@ -169,9 +169,12 @@ internal sealed class HoldedClient(
         CancellationToken ct = default)
     {
         const int pageSafetyCap = 5; // a few hundred accounts, unpaginated in practice — headroom
+        // The plain list leaves archived accounts out; archived=true lists only those.
         var items = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200", pageSafetyCap, ct);
+        items.AddRange(await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200&archived=true", pageSafetyCap, ct));
         try
         {
+            // An account archived between the two reads is in both.
             return [.. items.Select(n => new HoldedAccountDto
             {
                 Id = ReadRequiredString(Prop(n, "id"), "id"),
@@ -184,7 +187,7 @@ internal sealed class HoldedClient(
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
                 Balance = ReadRequiredDecimalV2(Prop(n, "balance"), "balance"),
                 Archived = Prop(n, "archived")?.GetValue<bool>() ?? false,
-            })];
+            }).DistinctBy(a => a.Number)];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)

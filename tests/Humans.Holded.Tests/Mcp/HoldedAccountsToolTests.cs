@@ -32,7 +32,7 @@ public sealed class HoldedAccountsToolTests
 
     private async Task SeedAsync()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(57200001, "Bancos e instituciones de crédito c/c vista, euros", 100m),
             Account(57200002, "Caja vieja", 5m, archived: true),
