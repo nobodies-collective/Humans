@@ -171,7 +171,8 @@ up this table as checks get built.
   controls that caused it close, and its arrival does not move the button just pressed, except for an error at a field
   above it (R36). `use`
 - R43. An error says what happened and what to do next, in plain words, without blame. Never exception text, an id
-  or "An error occurred". A check's result, pass or fail, names what it compared. `look`
+  or "An error occurred", and never inside a table cell: the row's badge says it failed, one alert above the
+  table says what to do. A check's result, pass or fail, names what it compared. `look`
 - R44. An error, or anything the person must act on, is never in something that disappears by itself. A toast is
   for a short success on a page a script updates, nothing else. `use`
 - R45. An alert's tone matches its meaning: danger for an error, warning for a risk, info for a note, success for
@@ -265,8 +266,10 @@ up this table as checks get built.
   not "date of birth"; never "Nowhere". `read`
 - R67. Short, active, second person: "You have 2 shifts". Say a thing once, in words a first-time visitor knows.
   `read`
-- R68. No internals on screen: no enum names, ids, resource keys, raw timestamps or encoded characters. Every
-  value has a label or reads as a sentence. `look` `read`
+- R68. No internals on screen: no enum names, ids, resource keys, setting names, raw timestamps, encoded characters
+  or text written for a log. No paragraph on how the app does its work (calls, sweeps, page sizes): a button's
+  label says what it does. This holds for admin pages too, and for text a change only moves. Every value has a
+  label or reads as a sentence. `look` `read`
 - R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `lint` `read`
 - R70. On a member page every word comes from the section's resx, in every culture. Pages only admin or operator
   roles can reach are exempt. `test` `read`

@@ -226,7 +226,7 @@ public sealed class HoldedAdminOverviewTests
 
         var summary = await _service.GetSummaryAsync();
 
-        summary.Usage.Should().Be(new HoldedUsageReading(36, "2026-08", FixedNow, "holded down"));
+        summary.Usage.Should().Be(new HoldedUsageReading(36, new YearMonth(2026, 8), FixedNow, "holded down"));
         summary.SyncStates.Should().BeEmpty("the usage reading is not a mirror sync");
         await _client.Received(2).GetUsageAsync(Arg.Any<CancellationToken>());
     }

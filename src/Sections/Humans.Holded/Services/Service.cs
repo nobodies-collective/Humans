@@ -24,7 +24,6 @@ internal sealed class Service(
     HoldedTreasuryAccounts treasuryAccounts) : IHoldedService, IHoldedAdminService, IRetentionPeriodContributor
 {
     /// <summary>The connector's ledger-entries page size, for the full-resync cost estimate.</summary>
-    private const int LedgerPageSize = 200;
 
     public bool IsConfigured => client.IsConfigured;
 
@@ -159,8 +158,7 @@ internal sealed class Service(
             LedgerLineCount: lineCount,
             EntryCount: entryCount,
             AccountCount: rows.Count(r => !r.Archived),
-            MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled),
-            FullSyncCalls: (lineCount + LedgerPageSize - 1) / LedgerPageSize + 1);
+            MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled));
     }
 
     private static string SyncLabel(HoldedSyncKind kind) => kind switch
@@ -194,7 +192,7 @@ internal sealed class Service(
     {
         var month = s.LastSyncAt?.InZone(OrgZone).Date;
         return new HoldedUsageReading(
-            s.LastCount, month is { } d ? string.Create(CultureInfo.InvariantCulture, $"{d.Year:D4}-{d.Month:D2}") : null, s.LastSyncAt,
+            s.LastCount, month?.ToYearMonth(), s.LastSyncAt,
             s.SyncStatus == HoldedSyncStatus.Error ? s.LastError : null);
     }
 

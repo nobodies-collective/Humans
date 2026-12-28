@@ -82,12 +82,13 @@ public sealed class HoldedSummaryViewTests
         {
             Model = new HoldedSummary(true, null, 2000,
                 [
-                    new HoldedSyncStateRow("Ledger", "Idle", Instant.FromUtc(2026, 12, 2, 3, 0), null, 500),
+                    new HoldedSyncStateRow("Ledger", "Idle", Instant.FromUtc(2026, 12, 2, 3, 0), "Unreconciled: 57200001", 500),
+                    new HoldedSyncStateRow("Contacts", "Error", null, "Holded did not answer", 0),
                     new HoldedSyncStateRow("Bank movements", "Idle", null, null, 3, "t1",
                         new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001)),
                     new HoldedSyncStateRow("Bank movements", "Idle", null, null, 3, "t2-closed"),
                 ],
-                500, 100, 10, 0, 4),
+                500, 100, 10, 0),
         };
         using var writer = new StringWriter();
         var context = new ViewContext(action, view.View!, data,
@@ -96,7 +97,8 @@ public sealed class HoldedSummaryViewTests
         var html = writer.ToString();
 
         html.Should().Contain(">Sabadell</a>").And.NotContain(">t1<")
-            .And.Contain("no name from Holded").And.Contain("t2-closed");
+            .And.Contain("no name from Holded").And.Contain("t2-closed")
+            .And.Contain("Did not sync: Contacts.").And.NotContain("Holded did not answer").And.NotContain("Unreconciled");
         html.Should().Contain("Skipped nightly syncs").And.Contain(entry.Description)
             .And.Contain("Holded nightly sync").And.Contain("datetime=\"2026-12-03T03:00:00Z\"");
         await viewer.Received(1).GetFilteredAsync(HoldedAuditActions.SyncSubjectType, null, null,

@@ -3,8 +3,7 @@ using NodaTime;
 
 namespace Humans.Holded.Models;
 
-/// <summary>/Holded. <paramref name="FullSyncCalls"/> estimates a full resync's cost: one call per 200-line page plus
-/// the chart.</summary>
+/// <summary>The /Holded page.</summary>
 internal sealed record HoldedSummary(
     bool IsConfigured,
     HoldedUsageReading? Usage,
@@ -13,12 +12,11 @@ internal sealed record HoldedSummary(
     int LedgerLineCount,
     int EntryCount,
     int AccountCount,
-    int MismatchCount,
-    int FullSyncCalls);
+    int MismatchCount);
 
 /// <summary>The stored usage reading, never a live call. <paramref name="ReadAt"/> is null until a refresh succeeds;
 /// <paramref name="LastError"/> is set when the latest refresh failed, and the earlier reading stays.</summary>
-internal sealed record HoldedUsageReading(int Calls, string? Period, Instant? ReadAt, string? LastError);
+internal sealed record HoldedUsageReading(int Calls, YearMonth? Period, Instant? ReadAt, string? LastError);
 
 /// <summary>Sync now's outcome: the parts that threw, and whether every part ran (false when a gate skipped one).</summary>
 internal sealed record HoldedSyncNowResult(IReadOnlyList<string> Failed, bool AllRan);

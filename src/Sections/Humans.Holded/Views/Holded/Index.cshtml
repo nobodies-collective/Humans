@@ -18,6 +18,8 @@
         _ => "bg-success"
     };
 
+    var failed = o.SyncStates.Where(s => s.Status == "Error").Select(s => s.FullName).ToList();
+
     string N(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 }
 
@@ -53,8 +55,8 @@
             <dd class="col-sm-9">
                 @if (o.Usage is { ReadAt: not null } u)
                 {
-                    <text>@N(u.Calls) of @N(o.MonthlyCallBudget) calls in @u.Period</text>
-                    <span class="text-muted small">(read @Stamp(u.ReadAt); budget from <code>Holded:MonthlyCallBudget</code>)</span>
+                    <text>@N(u.Calls) of @N(o.MonthlyCallBudget) calls in @(u.Period?.ToMonthYear())</text>
+                    <span class="text-muted small">as of @Stamp(u.ReadAt)</span>
                 }
                 else
                 {
@@ -88,6 +90,13 @@
         </dl>
     </div>
 </div>
+
+@if (failed.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        Did not sync: @string.Join(", ", failed). What you see is the last good copy. Sync again; if it still fails, the reason is in the app's log.
+    </div>
+}
 
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -128,10 +137,6 @@
             {
                 <span class="text-muted">· no name from Holded <code class="small">@item.TreasuryId</code></span>
             }
-            @if (item.LastError is not null)
-            {
-                <div class="small text-muted">@item.LastError</div>
-            }
         </text>;
         var syncTable = TableModel.For(o.SyncStates)
             .Template("What", nameCell, sortBy: s => s.FullName)
@@ -143,13 +148,6 @@
             .Build();
     }
     <partial name="_Table" model="syncTable" />
-    <div class="card-footer text-muted small">
-        <strong>Sync now</strong> re-reads the purchase-document list (a few calls, plus up to 50 for
-        missing notes), sweeps the last 45 days of the ledger (one or two calls), refreshes the chart and
-        re-pulls up to 10 drifted accounts. <strong>Last run</strong> is the last success; a failed run
-        shows Error and leaves it. <strong>Full resync</strong> rebuilds the mirror from
-        inception: about @N(o.FullSyncCalls) calls today, one per 200 lines plus the chart.
-    </div>
 </div>
 
 <vc:audit-log subject-type="@HoldedAuditActions.SyncSubjectType"
