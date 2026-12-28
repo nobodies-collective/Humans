@@ -161,7 +161,8 @@ New public surface needs Peter's yes. Nothing else in this plan adds any.
 | 2 | Base, `AdminNavItem` | One property: an item that draws no tab and lights another section's tab for its controller's pages | Sources tab | Without it the three sources are three tabs, or leave the admin shell |
 | 3 | Holded, bank movement | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
 | 4 | Store, `IStoreAccountingRead` | The result of Store's own payments check (how many payments are off) | Breaks' count | Until then Breaks lists that check as "on its own page" |
-| 5 | Budget, `IBudgetService` | A year by its calendar year | Spending for a past year | Budget publishes the active year only; until then a past year shows the ledger with no budget |
+
+Spending needs none: a past year's budget is found through Finance's account map and the reads Budget already publishes.
 
 Changes to Finance's own rules, in the slice that makes them:
 
