@@ -20,27 +20,11 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 ## Invariants
 
-### Money
-
-- **Stripe-1.** Humans never sends money out through Stripe, except a ticketing platform refunding one paid ticket order, for at most what its tickets cost.
-- **Stripe-2.** Production holds only restricted Stripe keys, never a full secret key; a read-only organization key and test-mode keys are fine. Only the ticketing key may hold refund-write; no key holds payout or transfer scope.
-- **Stripe-3.** Repeating a payment attempt gives back the same payment page, and a replaced one is closed first, so a buyer cannot pay both.
-- **Stripe-4.** If the earlier payment page was already paid, no new one is made.
-- **Stripe-5.** A payment counts only in euros: one in another currency, or with none stated, is refused and never turned into euros.
-
-### Answers
-
-- **Stripe-6.** A Stripe message about a payment is believed only if its signature is valid and it is complete.
-- **Stripe-7.** Stripe reads follow the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
-- **Stripe-8.** A fee Stripe cannot confirm is reported as unknown.
-- **Stripe-9.** A fee that cannot be read never holds up a paid order.
-
-### The copy
-
-- **Stripe-10.** An account's copy is replaced completely or not at all, and an account that fails leaves the others untouched.
-- **Stripe-11.** An incomplete answer from Stripe fails that account's update instead of being stored.
-- **Stripe-12.** Totals add up euros only; amounts in other currencies are shown and flagged, never summed.
-- **Stripe-13.** Card and address details are never stored.
+- **Stripe-1.** Humans never sends money out through Stripe, except to refund a paid ticket order.
+- **Stripe-3.** A buyer is never charged twice for the same payment.
+- **Stripe-5.** Payments are in euros only.
+- **Stripe-13.** Humans never stores the card, bank or address details that a buyer gives to Stripe.
+- **Stripe-2.** Each Stripe key can do only what Humans needs it for.
 
 ## Actors & Roles
 
@@ -48,14 +32,6 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 |-------|--------------|
 | Board | Read the `/Stripe` pages |
 | FinanceAdmin, Admin | All Board capabilities. Additionally: refresh the copy with Sync now |
-
-## Negative Access Rules
-
-- Any other human **cannot** open a `/Stripe` page.
-- Board **cannot** refresh the copy.
-- Finance and Board **cannot** export buyers' names and emails in bulk; a search only shows matching rows on screen.
-- Finance and Board **cannot** issue a refund, payout or chargeback from these pages.
-- This section **cannot** decide what a payment means or change an order; that is for the Store and Tickets.
 
 ## Concepts
 
@@ -69,11 +45,7 @@ Stripe is the one place Humans talks to Stripe, the company that takes our card 
 
 ## Triggers
 
-- Every night each account is copied again. A failed account keeps its old copy, shows the error and makes the job fail.
-- At start-up Humans tries the ticketing and Store keys once and logs a warning if one is missing or lacks a permission. It never stops the app.
-- A preview environment registers its own Store webhook at start-up and removes those of closed pull requests.
 - **A data export** holds every payment whose buyer email is one of the member's verified addresses.
-- **Erasing a member** keeps those payments, because the law requires financial records to be kept.
 
 ## Architecture
 

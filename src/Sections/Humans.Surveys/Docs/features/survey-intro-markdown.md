@@ -22,7 +22,7 @@ Authors use paragraphs, emphasis, links and lists to make introductory copy read
 
 The intro is stored as raw Markdown and sanitized when shown. Question help text works the same way. Titles, prompts, answer labels and thank-you copy are plain text.
 
-Machine translation fills only blank languages and may damage Markdown punctuation, so the author reviews it. What happens to translations when the original text changes is in [Surveys invariants](../Surveys.md#invariants).
+Machine translation fills only blank languages and may damage Markdown punctuation, so the author reviews it. Changing the original text removes its translations.
 
 ## Related Features
 

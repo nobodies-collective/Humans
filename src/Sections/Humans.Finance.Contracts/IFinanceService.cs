@@ -16,7 +16,8 @@ public interface IFinanceService : IApplicationService
     /// all-time.</summary>
     Task<ExpenseReconReport> GetExpenseReconAsync(int? year, CancellationToken ct = default);
 
-    Task<IReadOnlyList<CategoryActualRow>> GetActualsForYearAsync(int calendarYear, CancellationToken ct = default);
+    /// <summary>What was spent on every budget category that has documents, of any budget year.</summary>
+    Task<IReadOnlyList<CategoryActualRow>> GetActualsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<UnmatchedDocRow>> GetUnmatchedAsync(CancellationToken ct = default);
 
     /// <summary>The active Holded expense-account id mapped to this budget category, or null when there is none.</summary>
@@ -32,15 +33,13 @@ public interface IFinanceService : IApplicationService
     Task<CreditorStatus?> GetCreditorStatusAsync(
         int? supplierAccountNum, CancellationToken ct = default);
 
-    /// <summary>Every 400000xx creditor account, each binding placed by the account its Holded contact is on.</summary>
-    /// <returns><c>Unresolved</c> is the bindings whose contact Holded's list lacks or carries no 400000xx, which no
-    /// account row can carry. Nothing retries their resolution, so returning them here is what keeps them bindable.
-    /// <c>UnavailableReason</c> is set, and both lists empty, when Holded's contact list is unreadable: no binding can
-    /// be placed, and a binding's stored number is never used instead.</returns>
+    /// <summary>Every 400000xx creditor account and the members linked to it.</summary>
+    /// <returns><c>Unresolved</c> is the members whose contact has no creditor account yet. <c>UnavailableReason</c> is set, and both lists empty, when Holded's contact list is unreadable.</returns>
     Task<(IReadOnlyList<CreditorAccountRow> Accounts, IReadOnlyList<CreditorContactBinding> Unresolved,
             string? UnavailableReason)>
         ListCreditorAccountsAsync(CancellationToken ct = default);
 
+    /// <summary>Null when the member is not linked to a Holded account.</summary>
     Task<CreditorContactBinding?> GetCreditorContactByUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>Every journal line the Holded mirror holds for the account, with no window of its own. Null when

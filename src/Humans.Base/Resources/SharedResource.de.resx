@@ -196,7 +196,7 @@
     <value>Etwas ist schiefgelaufen. Versuche es später erneut.</value>
   </data>
   <data name="Common_ActInPlaceUnknown" xml:space="preserve">
-    <value>Wir konnten nicht bestätigen, ob das geklappt hat, daher wurde die Seite neu geladen. Bitte prüfe den aktuellen Stand.</value>
+    <value>Wir konnten nicht bestätigen, ob das geklappt hat, daher wurde die Seite neu geladen. Prüfe den aktuellen Stand.</value>
   </data>
   <data name="Common_Unknown" xml:space="preserve">
     <value>Unbekannt</value>
@@ -352,7 +352,7 @@
     <value>Profil</value>
   </data>
   <data name="LinkPreview_Profile_Description" xml:space="preserve">
-    <value>Ein Mitgliedsprofil auf Humans.</value>
+    <value>Ein Profil auf Humans.</value>
   </data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve">
     <value>Mitfahrgelegenheit</value>
@@ -364,7 +364,7 @@
     <value>Suche</value>
   </data>
   <data name="LinkPreview_Search_Description" xml:space="preserve">
-    <value>Mitglieder, Teams und mehr finden.</value>
+    <value>Humans, Teams und mehr finden.</value>
   </data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve">
     <value>Einstellungen</value>
@@ -613,9 +613,6 @@
   </data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve">
     <value>Wir sehen keins mit deinem Konto verknüpft.</value>
-  </data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve">
-    <value>Hol dir dein Ticket</value>
   </data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve">
     <value>Mit anderer Email gekauft?</value>
@@ -1156,9 +1153,6 @@
     <value>Wenn Sie mit unserer Antwort nicht zufrieden sind, haben Sie das Recht, eine Beschwerde bei der Spanischen Datenschutzbehörde (AEPD) unter {0} einzureichen.</value>
     <comment>{0} = AEPD URL</comment>
   </data>
-  <data name="Common_NotAvailable" xml:space="preserve">
-    <value>k. A.</value>
-  </data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve">
     <value>Dieses Google-Konto konnte nicht verknüpft werden. Wenn es, oder seine Adresse, schon zu einem anderen Konto von dir gehört, füge die Adresse stattdessen unter "E-Mail hinzufügen" hinzu und folge dem Link, den wir dir schicken, um beide zusammenzuführen.</value>
   </data>
@@ -1399,12 +1393,12 @@
   <data name="EmailComposer_To" xml:space="preserve"><value>An</value></data>
   <data name="EmailComposer_RecipientCountOne" xml:space="preserve"><value>1 Empfänger</value></data>
   <data name="EmailComposer_RecipientCountMany" xml:space="preserve"><value>{0} Empfänger</value></data>
-  <data name="EmailComposer_LargeSendWarning" xml:space="preserve"><value>Großer Versand – vor dem Senden bitte prüfen.</value></data>
+  <data name="EmailComposer_LargeSendWarning" xml:space="preserve"><value>Großer Versand – vor dem Senden prüfen.</value></data>
   <data name="EmailComposer_ConfirmLargeSend" xml:space="preserve"><value>Diese E-Mail an {0} Empfänger senden?</value></data>
   <data name="EmailComposer_SendToMe" xml:space="preserve"><value>An mich senden</value></data>
   <data name="EmailComposer_SendToMeSent" xml:space="preserve"><value>Test-E-Mail an {0} eingereiht.</value></data>
   <data name="EmailComposer_SendToMeError" xml:space="preserve"><value>Die Test-E-Mail konnte nicht gesendet werden. Versuche es erneut.</value></data>
-  <data name="EmailComposer_SendToMeRateLimited" xml:space="preserve"><value>Zu viele Test-E-Mails. Bitte eine Minute warten und erneut versuchen.</value></data>
+  <data name="EmailComposer_SendToMeRateLimited" xml:space="preserve"><value>Zu viele Test-E-Mails. Warte eine Minute und versuche es erneut.</value></data>
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Dein Konto hat keine E-Mail-Adresse, an die gesendet werden kann.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>Dieses Feld ist erforderlich.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Gib höchstens {1} Zeichen ein.</value></data>
@@ -1441,7 +1435,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Bekannte Einschränkungen</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>Wir prüfen die Seiten mit einem automatischen Werkzeug und mit der Tastatur, haben sie aber noch nicht mit Screenreadern wie NVDA oder VoiceOver getestet.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>Die Karten der Stadtplanung sind visuell und lassen sich mit Tastatur oder Screenreader nicht vollständig bedienen. Schreib uns, und wir helfen dir mit allem, was du daraus brauchst.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhalte, die Mitglieder hinzufügen, etwa Bilder und Veranstaltungsbeschreibungen, haben nicht immer Textalternativen.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Inhalte, die Humans hinzufügen, etwa Bilder und Veranstaltungsbeschreibungen, haben nicht immer Textalternativen.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Einige Schritte finden bei anderen Diensten statt, die wir nicht kontrollieren, etwa die Google-Anmeldung, Zahlungen und Ticketshops.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Rückmeldung</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>Wenn dich auf Humans etwas behindert, sag uns Bescheid:</value></data>

@@ -92,7 +92,7 @@ public sealed class ExpenseClaimFlowTests(HumansTestDatabase database) : MoneyFl
         await OweAsync(await App.CreateMemberAsync("Ada"), 30m, 12.50m);
 
         var actuals = await App.AsSystemAsync(sp => sp.GetRequiredService<IFinanceService>()
-            .GetActualsForYearAsync(FakeHolded.Today(App.Clock).Year));
+            .GetActualsAsync());
 
         actuals.Single(a => a.BudgetCategoryId == CategoryId).Actual.Should().Be(42.50m);
     }

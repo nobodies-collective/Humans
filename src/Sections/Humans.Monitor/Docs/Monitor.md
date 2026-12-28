@@ -24,11 +24,9 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Invariants
 
-- **Monitor-1.** Every permission change on a managed Drive folder that Humans' own Google account did not make is recorded in the audit log, with the folder, who did it and what changed.
-- **Monitor-2.** A change made by Humans itself is never reported.
-- **Monitor-3.** Each check starts where the last complete one ended; a check that could not read every folder does not move that point.
-- **Monitor-4.** Changes found by an incomplete check are still recorded.
-- **Monitor-5.** A check that could read no folder at all counts as failed, never as "nothing found".
+- **Monitor-1.** Every change made outside Humans to who can open a managed Drive folder is recorded in the audit log.
+- **Monitor-6.** Monitor only reports; a person decides what to do about it.
+- **Monitor-5.** A check that could not read the folders counts as failed, never as "nothing found".
 
 ## Actors & Roles
 
@@ -37,11 +35,6 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 | Admin | Start a check from the audit log |
 | Board, Admin | Read what was found, in the audit log |
 
-## Negative Access Rules
-
-- The Board **cannot** start a check.
-- Any other member **cannot** start a check or read the results.
-
 ## Concepts
 
 - **Anomalous permission change**: access given or taken away on a managed folder by anyone but Humans' own Google account, which is called the service account.
@@ -49,8 +42,7 @@ What operators do here is in the [feature spec](features/drive-activity-monitori
 
 ## Triggers
 
-- **Every hour**, and when an Admin asks, the folders are checked.
-- **Each change found** writes an audit entry, which can hold the email addresses of the people involved, also of people outside the association.
+None.
 
 ## Architecture
 

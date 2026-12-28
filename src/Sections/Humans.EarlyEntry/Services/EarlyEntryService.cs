@@ -24,7 +24,7 @@ internal sealed class EarlyEntryService(IEnumerable<IEarlyEntryProvider> provide
     {
         var rows = grants.ToList();
         var sources = rows.Select(g => g.Source).Distinct(StringComparer.Ordinal).ToList();
-        return new(userId, rows.Min(g => g.EntryDate), sources, sources.Count > 1);
+        return new(userId, rows.Min(g => g.EntryDate), sources, sources.Count > 1) { Grants = rows };
     }
 
     private List<EarlyEntryGrant>? _gathered;

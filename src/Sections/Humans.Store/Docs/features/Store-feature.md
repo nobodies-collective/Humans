@@ -38,7 +38,7 @@ Choose an event and compare counterparty orders, product demand and the quantity
 
 ## Functional Contract
 
-[Store invariants](../Store.md#invariants) owns the rules on orders, pricing, deadlines, balances, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).
+[Store invariants](../Store.md#invariants) owns the rules on orders, pricing, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).
 
 The Stripe keys and the preview webhooks are in [Stripe's architecture](../../../Humans.Stripe/Docs/Stripe.md#architecture).
 
@@ -48,7 +48,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Stripe gateway treasury | unset | The Holded treasury id of the Store's Stripe feed (production: `6a22e0f6e5e9f791670d311a`, ledger 44100003). While unset, invoices are issued but Stripe money is not booked. |
+| Stripe gateway treasury | unset | The Holded payment gateway with the Store's Stripe feed (production: Stripe - Barrio Store, 44100003), picked by name from Holded's list and stored as its Holded id. While Holded can't be read it can't be changed, and a save keeps it. While unset, invoices are issued but Stripe money is not booked. |
 | Simplified invoice limit | €400 | The highest order total that may be invoiced without the buyer's details. Spanish law allows €400 in general and €3,000 for retail to consumers. |
 
 ### Reports and exports

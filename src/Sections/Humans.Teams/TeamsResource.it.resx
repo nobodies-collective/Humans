@@ -412,12 +412,6 @@
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve">
     <value>Aggiungi membro</value>
   </data>
-  <data name="Teams_TeamAdmin_SearchHumans" xml:space="preserve">
-    <value>Cerca humans</value>
-  </data>
-  <data name="Teams_TeamAdmin_SearchPlaceholder" xml:space="preserve">
-    <value>Digita un nome o email...</value>
-  </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
     <value>Membro aggiunto.</value>
   </data>
@@ -445,7 +439,7 @@
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Benvenuto/a in {1}!&lt;/h2&gt;
+    <value>&lt;h2&gt;Benvenuto/a in {1}&lt;/h2&gt;
 &lt;p&gt;Ciao {0},&lt;/p&gt;
 &lt;p&gt;Sei stato/a aggiunto/a al team &lt;strong&gt;{1}&lt;/strong&gt;.&lt;/p&gt;
 {2}
@@ -473,7 +467,7 @@
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Abilita l'ingresso anticipato</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Quando attivato, i coordinatori di questo team e gli amministratori dell'ingresso anticipato possono concedere l'ingresso anticipato ai progetti di questo team.</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>La tua richiesta di unirti a {0} è stata approvata</value></data>
-  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Ti diamo il benvenuto in {0}!</value></data>
+  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Ti diamo il benvenuto in {0}.</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Visualizza il team</value></data>
   <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>La tua richiesta di unirti a {0} non è stata approvata</value></data>
   <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Non fai più parte di {0}</value></data>
@@ -508,11 +502,8 @@
   </data>
   <data name="Teams_SendMessage_OptedOut" xml:space="preserve"><value>Questa persona ha scelto di non ricevere messaggi.</value></data>
   <data name="Teams_Notification_JoinRequestSubmitted" xml:space="preserve"><value>Nuova richiesta di adesione a {0}</value></data>
-  <data name="Teams_Notification_MemberJoined" xml:space="preserve"><value>{0} ora fa parte di {1}</value></data>
   <data name="Teams_Notification_JoinRequestSubmittedBody" xml:space="preserve"><value>{0} ha chiesto di unirsi a {1}.</value></data>
-  <data name="Teams_Notification_MemberJoinedBody" xml:space="preserve"><value>{0} ora fa parte di {1}.</value></data>
   <data name="Teams_Notification_ReviewRequest" xml:space="preserve"><value>Esamina richiesta</value></data>
-  <data name="Teams_Notification_ViewMembers" xml:space="preserve"><value>Visualizza membri</value></data>
   <data name="Teams_Notification_Someone" xml:space="preserve"><value>Qualcuno</value></data>
   <data name="Teams_Meter_JoinRequestsPending" xml:space="preserve"><value>Richieste di adesione ai team in sospeso</value></data>
   <data name="Teams_Meter_AudienceAdmin" xml:space="preserve"><value>amministratori</value></data>

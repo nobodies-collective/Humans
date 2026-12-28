@@ -39,7 +39,7 @@ public sealed class Section : SectionBase, ISectionAdminNav
         services.AddScoped<ContactScrubber>();
         services.AddSingleton<IAuditActionContributor, DevelopmentAuditActions>();
 
-        // Nothing reads demo_ledger any more. The context stays until a migration drops the table.
+        // Owns no table any more; it stays until its last migration has dropped demo_ledger everywhere.
         services.AddSectionDbContext<DevelopmentDbContext>(sentinelTable: "demo_ledger");
     }
 

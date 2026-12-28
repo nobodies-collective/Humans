@@ -321,7 +321,6 @@
   <data name="Audit_System" xml:space="preserve"><value>Systeem</value></data>
   <data name="Audit_SystemJob" xml:space="preserve"><value>Systeem ({0})</value></data>
   <data name="Audit_InTeam" xml:space="preserve"><value>in</value></data>
-  <data name="Audit_Anomaly" xml:space="preserve"><value>Afwijking</value></data>
   <data name="Audit_Verb_TeamMemberAdded" xml:space="preserve"><value>voegde toe</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberAdded" xml:space="preserve"><value>voegde toe</value></data>
   <data name="Audit_Verb_TeamMemberRemoved" xml:space="preserve"><value>verwijderde</value></data>

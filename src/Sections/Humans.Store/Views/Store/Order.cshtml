@@ -29,15 +29,22 @@
 }
 
 @section Crumbs {
-    <a asp-action="Index">@Localizer["Store_Title"]</a>
+    @if (Model.Home is null)
+    {
+        <a asp-action="Index">@Localizer["Store_Title"]</a>
+    }
+    else
+    {
+        <span>@Localizer["Store_Title"]</span>
+    }
     <span>@Model.Order.CounterpartyDisplayName</span>
     <span>@Localizer["Store_Order"]</span>
 }
 
-<page-header title="@(Localizer["Store_Order"].Value)">
+<page-header title="@(Localizer["Store_Order"].Value)" subtitle="@order.CounterpartyDisplayName">
     <div class="d-flex align-items-center gap-2">
         <span class="badge bg-secondary">@Localizer.EnumDisplay(order.CounterpartyType)</span>
-        <span class="badge bg-secondary">@Localizer.EnumDisplay(order.State)</span>
+        <status-badge value="@order.State" localizer="Localizer" />
         @if (Model.CanIssueInvoice && Model.InvoicePlan is { } plan)
         {
             var issueConfirm = Localizer["Store_IssueInvoiceConfirm"].Value
@@ -62,7 +69,7 @@
             <form asp-action="Delete" asp-route-id="@order.Id" method="post" class="mb-0">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-sm btn-outline-danger"
-                        data-confirm="@Localizer["Store_DeleteOrderConfirm"].Value">
+                        data-confirm="@Localizer["Store_DeleteOrderConfirm", order.CounterpartyDisplayName].Value">
                     <i class="fa-solid fa-trash me-1"></i> @Localizer["Store_Delete"]
                 </button>
             </form>
@@ -222,6 +229,14 @@
 else
 {
     <div class="mb-4"></div>
+}
+
+@if (Model.Home is { } store)
+{
+    <details class="mb-4">
+        <summary class="py-2">@Localizer["Store_CatalogHeading", store.EventLabel]</summary>
+        <partial name="_Catalog" model="store" />
+    </details>
 }
 
 @* The audit log is the order's history: entries about the order, its lines, payments and invoice, plus price changes

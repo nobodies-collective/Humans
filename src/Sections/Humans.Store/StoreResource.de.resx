@@ -42,9 +42,14 @@
   </resheader>
   <data name="Enum_OrderCounterpartyType_Camp" xml:space="preserve"><value>Camp</value></data>
   <data name="Enum_OrderCounterpartyType_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Enum_BalanceState_ToPay" xml:space="preserve"><value>Zu zahlen</value></data>
+  <data name="Enum_BalanceState_ToRefund" xml:space="preserve"><value>Zu erstatten</value></data>
   <data name="Store_AdminCatalog" xml:space="preserve"><value>Katalog</value></data>
   <data name="Store_AdminPayments" xml:space="preserve"><value>Zahlungen</value></data>
   <data name="Store_AdminSummary" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="Store_CampsHeading" xml:space="preserve"><value>Camps</value></data>
+  <data name="Store_TeamsHeading" xml:space="preserve"><value>Teams</value></data>
+  <data name="Store_WithoutOrder" xml:space="preserve"><value>Ohne Bestellung ({0})</value></data>
   <data name="Store_CatalogHeading" xml:space="preserve"><value>Katalog ({0})</value></data>
   <data name="Store_ColBalance" xml:space="preserve"><value>Saldo</value></data>
   <data name="Store_ColDeposit" xml:space="preserve"><value>Kaution</value></data>
@@ -56,13 +61,11 @@
   <data name="Store_ColOrderBy" xml:space="preserve"><value>Bestellen bis</value></data>
   <data name="Store_ColState" xml:space="preserve"><value>Status</value></data>
   <data name="Store_ColUnitPrice" xml:space="preserve"><value>Einzelpreis (inkl. MwSt.)</value></data>
-  <data name="Store_CreateOrder" xml:space="preserve"><value>Bestellung erstellen</value></data>
-  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Diese Bestellung mit Saldo null löschen? Dies kann nicht rückgängig gemacht werden.</value></data>
+  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Bestellung von {0} löschen? Dies kann nicht rückgängig gemacht werden.</value></data>
   <data name="Store_DeleteOrderTitle" xml:space="preserve"><value>Löschen (Saldo null)</value></data>
   <data name="Store_NoCounterpartiesAlert" xml:space="preserve"><value>Du leitest keine Camps und koordinierst keine Abteilungen mit einer aktiven Saison in diesem Jahr. Der Katalog unten ist schreibgeschützt.</value></data>
   <data name="Store_NoOrders" xml:space="preserve"><value>Noch keine Bestellungen.</value></data>
   <data name="Store_NoProducts" xml:space="preserve"><value>Für {0} sind keine Produkte aktiv.</value></data>
-  <data name="Store_OpenOrder" xml:space="preserve"><value>Öffnen</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Bestellung starten</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
   <data name="Store_CheckoutFailed" xml:space="preserve"><value>Stripe Checkout konnte nicht gestartet werden. Versuche es erneut oder kontaktiere eine Administration.</value></data>
@@ -76,7 +79,7 @@
   <data name="Store_RemoveLineFailed" xml:space="preserve"><value>Position konnte nicht entfernt werden.</value></data>
   <data name="Store_LineRemoved" xml:space="preserve"><value>Position entfernt.</value></data>
   <data name="Store_UpdateCounterpartyFailed" xml:space="preserve"><value>Gegenpartei konnte nicht aktualisiert werden.</value></data>
-  <data name="Store_CounterpartyTooLong" xml:space="preserve"><value>Die Rechnungsangaben sind zu lang. Bitte kürzen und erneut versuchen.</value></data>
+  <data name="Store_CounterpartyTooLong" xml:space="preserve"><value>Die Rechnungsangaben sind zu lang. Kürze sie und versuche es erneut.</value></data>
   <data name="Store_CounterpartyUpdated" xml:space="preserve"><value>Gegenpartei aktualisiert.</value></data>
   <data name="Store_PaymentRecorded" xml:space="preserve"><value>Erfasst.</value></data>
   <data name="Store_RecordPaymentHeading" xml:space="preserve"><value>Zahlung, Kautionsrückgabe oder Erstattung erfassen</value></data>

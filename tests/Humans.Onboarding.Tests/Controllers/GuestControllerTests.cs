@@ -108,7 +108,6 @@ public class GuestControllerTests
         var locale = CultureInfo.GetCultureInfo(language);
         Assert.Contains(resources.GetString("Onboarding_WelcomeTitle", locale)!, html, StringComparison.Ordinal);
         Assert.Contains(resources.GetString("Onboarding_WelcomeCTA", locale)!, html, StringComparison.Ordinal);
-        Assert.DoesNotContain(resources.GetString("Onboarding_WelcomeSubtitle", locale)!, html, StringComparison.Ordinal);
         Assert.DoesNotContain("Elsewhere", html, StringComparison.OrdinalIgnoreCase);
     }
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using AwesomeAssertions;
+using Humans.Base.Enums;
 using Humans.Base.ViewComponents;
 using Humans.Calendar.Models;
 using Microsoft.AspNetCore.Builder;
@@ -34,7 +35,7 @@ public sealed class CalendarTeamViewTests
         {
             OwningTeamId = owner,
             TeamOptions = [new Humans.Teams.Contracts.TeamInfo(available ? owner : other,
-                "Active team", null, "active", true, false, Humans.Base.Enums.SystemTeamType.None,
+                "Active team", null, "active", true, false, SystemTeamType.None,
                 false, false, false, false, now, [])],
         };
         var state = new ModelStateDictionary();

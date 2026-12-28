@@ -133,7 +133,7 @@
         <a asp-action="ExpenseRecon" asp-route-year="@y"
            class="btn btn-sm @(Model.Year == y ? "btn-secondary" : "btn-outline-secondary")">@y</a>
     }
-    <span class="ms-auto text-muted small">Ledger synced @Model.MirrorSyncedAt?.ToInvariantTimestamp()</span>
+    <span class="ms-auto text-muted small">Ledger synced @Model.MirrorSyncedAt?.ToDateTime()</span>
 </div>
 
 <div class="card mb-4">

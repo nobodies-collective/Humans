@@ -140,8 +140,7 @@ internal sealed class FinanceOverviewService(
         FinanceIncomeVm? income = null;
         if (year is not null)
         {
-            if (int.TryParse(year.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var calendarYear))
-                budgetVm = BuildBudget(year, await finance.GetActualsForYearAsync(calendarYear, ct));
+            budgetVm = BuildBudget(year, await finance.GetActualsAsync(ct));
 
             var ticketSales = await cashFlow.GetGrossTicketRevenueAsync(year, ct);
             runway = BuildRunway(CashFlowService.Build(year, "monthly", ticketSales), today);

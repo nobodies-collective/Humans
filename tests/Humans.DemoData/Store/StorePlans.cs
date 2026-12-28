@@ -231,7 +231,11 @@ internal static class StorePlans
         {
             Paid = [new(-106, Paying.Card, 500m), new(-79, Paying.Card)],
         },
-        new(BarrioPlans.Workshop, -107, (Container, 2), (MuchPower, 1), (Water, 3), (Shade, 2), (Clean, 1)) { Paid = [new(-95, Paying.Bank)] },
+        new(BarrioPlans.Workshop, -107, (Container, 2), (MuchPower, 1), (Water, 3), (Shade, 2), (Clean, 1))
+        {
+            // One shade cloth less after they paid, and nobody has sent the difference back yet.
+            Paid = [new(-95, Paying.Bank)], Changed = (-88, Shade, 1),
+        },
         new(BarrioPlans.Loud, -106, (Container, 4), (MuchPower, 3), (Water, 10), (Toilet, 3), (Extinguisher, 5), (Clean, 1))
         {
             Paid = [new(-104, Paying.Card, 2500m), new(-82, Paying.Bank, 1500m)],

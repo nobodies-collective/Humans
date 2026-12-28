@@ -8,7 +8,7 @@
 
 # Google Group Membership Sync
 
-Group membership follows the rosters supplied by its owning sections. [Google's invariants](../Google.md#invariants) own who is owed access and what happens when two sections claim one group. Retries and refusals are below.
+Group membership follows the rosters supplied by its owning sections. [Google's invariants](../Google.md#invariants) own who is owed access. Retries and refusals are below.
 
 ## Use Cases
 
