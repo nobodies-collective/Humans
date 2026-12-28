@@ -38,7 +38,7 @@ Choose an event and compare counterparty orders, product demand and the quantity
 
 ## Functional Contract
 
-[Store invariants](../Store.md#invariants) owns the rules on orders, pricing, deadlines, balances, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).
+[Store invariants](../Store.md#invariants) owns the rules on orders, pricing, payments and invoices; the detail behind the payment, invoice, booking and transfer rules is below. See also the [actors](../Store.md#actors--roles), [data model](../data-model.md) and [routes](../routing.md).
 
 The Stripe keys and the preview webhooks are in [Stripe's architecture](../../../Humans.Stripe/Docs/Stripe.md#architecture).
 
@@ -48,7 +48,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| Stripe gateway treasury | unset | The Holded treasury id of the Store's Stripe feed (production: `6a22e0f6e5e9f791670d311a`, ledger 44100003). While unset, invoices are issued but Stripe money is not booked. |
+| Stripe gateway treasury | unset | The Holded payment gateway with the Store's Stripe feed (production: Stripe - Barrio Store, 44100003), picked by name from Holded's list and stored as its Holded id. While Holded can't be read it can't be changed, and a save keeps it. While unset, invoices are issued but Stripe money is not booked. |
 | Simplified invoice limit | €400 | The highest order total that may be invoiced without the buyer's details. Spanish law allows €400 in general and €3,000 for retail to consumers. |
 
 ### Reports and exports
@@ -66,13 +66,18 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 - An expired checkout removes a leftover Pending payment, never a Paid or Failed one.
 - Paying the same amount again reopens the same Stripe checkout. A changed amount, or changed billing details, expires the old checkout first. If the old one was already completed, no new one opens and the camp is told a payment is pending.
 - The open checkout is cleared when it completes, expires, or its missing payment is recorded.
-- Reconciliation calls a payment Recorded only when the row here is Paid; Pending and Failed rows are listed as differences and never recorded again. It reports success only if Stripe was read and nothing is missing, unmatched, pending, failed or orphaned.
+- Reconciliation starts from every transaction on the Store's Stripe account, not from the kinds of money Humans expects. Each one is placed once: on an order, as a payout or fee, or under review. A kind Humans does not know is always under review.
+- A chargeback under review is settled by recording it on the order as a refund, with Stripe's dispute id as reference.
+- What is recorded here and unknown to Stripe is flagged, never removed. A payment or refund still on its way in Stripe is not a difference.
+- A chargeback Stripe has given back stops the invoice booking until its record is removed from the order.
+- Reconciliation reports success only if Stripe's transactions and checkouts were read and nothing is under review.
 
 ### Refunds and hand-entered payments
 
 - The refund check reads every refund of the order's paid Stripe payments. A succeeded refund is booked as Paid, one still in progress as Pending, and a failed or cancelled one is not booked.
 - A booked refund moves forward with Stripe on later checks: Pending to Paid, or Pending or Paid to Failed. It never moves back. If any payment's refunds cannot be read, nothing is booked.
-- A Stripe refund entered by hand must carry its `re_` id as reference; under any other reference the check books it a second time.
+- A daily job moves booked refunds the same way, and logs an error for a refund that failed and for every difference left. It records no new payment or refund: the payments page flags those, and a person records them there.
+- A refund entered by hand under a Stripe refund id (`re_…`, `pyr_…`) or dispute id (`du_…`, `dp_…`) must be a refund or chargeback of this order's payments, for Stripe's amount, and takes Stripe's status. A payment id, or an id already recorded on any order, is refused. A refund that may already be on the order under another reference, or is recorded on another order, is not booked; the check says which.
 - Bank transfers and refunds have no upper limit against the order, because a camp may have overpaid. Amounts are entered positive; a refund is stored negative.
 - The value date becomes the payment date; without one it is the moment of entry. References hold 200 characters and notes 1000.
 - Deposit returns recorded before returns named a product count as returning every deposit on their order.
@@ -101,7 +106,7 @@ Booking runs right after issuing and again on Retry.
 3. Lines already reconciled and payments already on the invoice are skipped.
 4. Check that the invoice owes nothing, the camp's 430 account reads 0.00 and every feed line is reconciled.
 
-A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice.
+A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice. Once it is finished there, or if Holded was right all along, **Check again** repeats step 4 only. It posts nothing: when everything agrees the order becomes Booked and the invoice is sent, otherwise it stays as it is with the reason.
 
 ### Team transfers
 

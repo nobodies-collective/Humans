@@ -24,17 +24,21 @@
         }
     </text>;
 
-    var table = TableModel.For(Model.Votes)
-        .Template(Localizer["Governance_Votes_ItemHeader"].Value, titleCell, o => o.Phone(PhonePriority.Key))
-        .Template(SharedLocalizer["Common_Status"].Value, statusCell)
-        .Column(Localizer["Governance_Votes_YourBallotHeader"].Value, v =>
+    var builder = TableModel.For(Model.Votes)
+        .Template(Localizer["Governance_Votes_ItemHeader"].Value, titleCell, o => o.Phone(PhonePriority.Primary))
+        .Template(SharedLocalizer["Common_Status"].Value, statusCell);
+    if (Model.Votes.Any(v => v.IsOnRoster))
+    {
+        builder.Column(Localizer["Governance_Votes_YourBallotHeader"].Value, v =>
             !v.IsOnRoster ? Localizer["Governance_Votes_NotOnRosterShort"].Value
             : v.HasBallot ? Localizer["Governance_Votes_BallotIn"].Value
-            : Localizer["Governance_Votes_BallotNotIn"].Value)
+            : Localizer["Governance_Votes_BallotNotIn"].Value);
+    }
+    var table = builder
         .Column(Localizer["Governance_Votes_TurnoutHeader"].Value, v => Localizer["Governance_Votes_Turnout",
             v.Participation.OfficialCast + v.Participation.IndicativeCast,
             v.Participation.OfficialRoster + v.Participation.IndicativeRoster].Value)
-        .Template("", resultsCell, o => o.End())
+        .Template("", resultsCell, o => o.End().Phone(PhonePriority.Action))
         .GroupBy(v => v.GeneralAssemblyId?.ToString() ?? "", groupHeading)
         .Empty(Localizer["Governance_Votes_NoVotes"].Value)
         .Build();

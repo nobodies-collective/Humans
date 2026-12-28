@@ -8,8 +8,8 @@ namespace Humans.Expenses.Contracts;
 /// </summary>
 /// <remarks>
 /// <list type="bullet">
-/// <item><paramref name="LineId"/> is null for a legacy report-level document, which carries the whole payable and was
-/// written before per-line descriptions; only its id identifies it.</item>
+/// <item><paramref name="LineId"/> is null for a legacy report-level document, which carries the whole payable;
+/// <paramref name="Description"/> is then the report's note, as that push wrote it.</item>
 /// <item><paramref name="DocumentDate"/> is the date the push gives the document.</item>
 /// <item><paramref name="SyncState"/> and <paramref name="SyncSettledAt"/> are the report's latest create event in
 /// the Holded outbox.</item>

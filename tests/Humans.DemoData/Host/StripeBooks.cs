@@ -137,7 +137,7 @@ internal sealed class StripeBooks
         public string? PayoutId { get; set; }
 
         /// <summary>A refund the buyer's bank hasn't taken yet.</summary>
-        public bool IsOnItsWay { get; init; }
+        public bool IsOnItsWay { get; set; }
 
         public long Net => Amount - Fee;
     }

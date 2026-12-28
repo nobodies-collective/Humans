@@ -27,9 +27,13 @@ test.describe('Profile (02-profiles)', () => {
     await expect(page.locator('textarea[name="Bio"]')).toBeAttached();
     await expect(page.locator('.EasyMDEContainer .CodeMirror')).toBeVisible();
 
-    // Private section (legal name)
-    await expect(page.locator('input[name="FirstName"]')).toBeVisible();
-    await expect(page.locator('input[name="LastName"]')).toBeVisible();
+    // Private section: once accepted, the legal name is shown rather than typed, and changing it is a request.
+    const firstName = await page.locator('input[name="FirstName"]').inputValue();
+    const lastName = await page.locator('input[name="LastName"]').inputValue();
+    expect(firstName).not.toBe('');
+    expect(lastName).not.toBe('');
+    await expect(page.getByText(`${firstName} ${lastName}`, { exact: true })).toBeVisible();
+    await expect(page.locator('main a[href$="/LegalName"]')).toBeVisible();
 
     // Save button
     await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();

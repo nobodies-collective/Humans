@@ -20,7 +20,7 @@ internal sealed class FinanceEmails(
         return new EmailMessage(
             userEmail, userName, userId,
             localizer["Finance_Email_SepaPayoutGenerated_Subject"].Value,
-            localizer["Finance_Email_SepaPayoutGenerated_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(), WebUtility.HtmlEncode(ibanMasked)],
+            localizer["Finance_Email_SepaPayoutGenerated_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(symbol: true), WebUtility.HtmlEncode(ibanMasked)],
             "sepa_payout_generated", MessageCategory.System);
     }
 
@@ -33,7 +33,7 @@ internal sealed class FinanceEmails(
         return new EmailMessage(
             userEmail, userName, userId,
             localizer["Finance_Email_SepaPayoutWithdrawn_Subject"].Value,
-            localizer["Finance_Email_SepaPayoutWithdrawn_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(), WebUtility.HtmlEncode(ibanMasked),
+            localizer["Finance_Email_SepaPayoutWithdrawn_Body", WebUtility.HtmlEncode(userName), amount.ToEuro(symbol: true), WebUtility.HtmlEncode(ibanMasked),
                 announcedOn.ToString("d", CultureInfo.CurrentCulture)],
             "sepa_payout_withdrawn", MessageCategory.System);
     }

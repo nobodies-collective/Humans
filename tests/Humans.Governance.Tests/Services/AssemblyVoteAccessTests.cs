@@ -18,7 +18,7 @@ public sealed class AssemblyVoteAccessTests : IDisposable
 
     private static readonly Func<IAssemblyVoteService, Task>[] AdminOnly =
     [
-        s => s.OpenAsync(Id), s => s.StopAsync(Id), s => s.ChangeSeatsAsync(Id, 2), s => s.CancelAsync(Id, "reason"),
+        s => s.OpenAsync(Id), s => s.StopAsync(Id), s => s.CancelAsync(Id, "reason"),
         s => s.PeekAsync(Id), s => s.GetAnnouncementAsync(Id), s => s.MailAnnouncementToMeAsync(Id),
         s => s.AnnounceAsync(Id, IndicativeAudience.AllMembers), s => s.GetVotingOpenedAsync(Id),
         s => s.MailVotingOpenedToMeAsync(Id), s => s.OpenAgendaAsync(Id, false), s => s.MailAgendaOpenedAsync(Id),

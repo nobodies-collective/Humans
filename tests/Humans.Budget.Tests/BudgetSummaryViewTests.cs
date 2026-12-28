@@ -279,10 +279,10 @@ public class BudgetSummaryViewTests
         var admin = await RenderDocumentAsync("CategoryDetail", Snapshot(category), "BudgetAdmin");
 
         using var assertions = new AwesomeAssertions.Execution.AssertionScope();
-        AvailableCells(index).Should().Equal((label + " (€)", expected, warns));
-        AvailableTile(index).Should().Be((label, expected + " €", warns));
-        AvailableTile(member).Should().Be((label, expected + " €", warns));
-        AvailableTile(admin).Should().Be((label, expected + " €", warns));
+        AvailableCells(index).Should().Equal((label, expected, warns));
+        AvailableTile(index).Should().Be((label, expected, warns));
+        AvailableTile(member).Should().Be((label, expected, warns));
+        AvailableTile(admin).Should().Be((label, expected, warns));
     }
 
     [HumansFact]
@@ -294,10 +294,10 @@ public class BudgetSummaryViewTests
             Group("Departments", Category("Gate", -14500m, -10915.50m), Category("Infrastructure", -62000m, -67950m)),
             Group("Other income", Category("Barrio contributions", 24000m, 22550m), Category("Bank fees", -300m, -200m))));
 
-        AvailableTile(index).Should().Be(("Available", "-3,715.50 €", true));
+        AvailableTile(index).Should().Be(("Available", "-3,715.50", true));
         AvailableCells(index).Should().Equal(
-            ("Available (€)", "3,584.50", false), ("Available (€)", "-5,950.00", true),
-            ("Vs target (€)", "-1,450.00", true), ("Vs target (€)", "100.00", false));
+            ("Available", "3,584.50", false), ("Available", "-5,950.00", true),
+            ("Vs target", "-1,450.00", true), ("Vs target", "100.00", false));
         index.QuerySelectorAll(AvailableCell).Select(cell => cell.GetAttribute("data-sort-value"))
             .Should().Equal("3584.50", "-5950", "-1450", "100");
     }
@@ -341,7 +341,7 @@ public class BudgetSummaryViewTests
     private static async Task<IHtmlDocument> RenderDocumentAsync(string page, object model, string controller = "Budget") =>
         await new HtmlParser().ParseDocumentAsync(await RenderAsync(page, model, controller));
 
-    private const string AvailableCell = "td[data-label='Available (€)'], td[data-label='Vs target (€)']";
+    private const string AvailableCell = "td[data-label='Available'], td[data-label='Vs target']";
 
     private static (string Label, string Text, bool Warns) AvailableTile(IHtmlDocument page)
     {

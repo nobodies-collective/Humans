@@ -177,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Wat heb je gekocht?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>bijv. Werk van de opbouwploeg, factuur 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>bijv. Hout voor de schaduwconstructie</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Bedrag (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Bedrag</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>De factuur (pdf of foto)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>De bon (foto of pdf)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Opslaan en bonnen toevoegen</value></data>
@@ -262,8 +262,8 @@
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Je hebt nog {0} tegoed</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>De indiener heeft nog {0} tegoed</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Inclusief {0} overig (voorgeschoten / correcties in Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} betaald — saldo €0</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} betaald op {1} — saldo €0</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} betaald — saldo 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} betaald op {1} — saldo 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>In afwachting van betaling</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Klaar om in te dienen?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Zorg dat alle regels een bijlage hebben en dat je IBAN is ingesteld.</value></data>

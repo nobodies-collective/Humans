@@ -165,7 +165,7 @@ internal static class SepaPaymentFileBuilder
 
             if (t.Amount < 0.01m)
                 throw new SepaPaymentFileException(
-                    $"The amount for {t.CreditorName} must be at least €0.01.");
+                    $"The amount for {t.CreditorName} must be at least 0.01.");
 
             if (decimal.Round(t.Amount, 2) != t.Amount)
                 throw new SepaPaymentFileException(
@@ -173,8 +173,8 @@ internal static class SepaPaymentFileBuilder
 
             if (t.Amount > request.MaxAmountPerTransfer)
                 throw new SepaPaymentFileException(
-                    $"The amount for {t.CreditorName} ({Money(t.Amount)} EUR) is above the "
-                    + $"{Money(request.MaxAmountPerTransfer)} EUR per-transfer cap — nothing was generated.");
+                    $"The amount for {t.CreditorName} ({Money(t.Amount)}) is above the "
+                    + $"{Money(request.MaxAmountPerTransfer)} per-transfer cap — nothing was generated.");
         }
     }
 

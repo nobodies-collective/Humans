@@ -230,6 +230,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Frühen Einlass entziehen</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Frühen Einlass gewähren</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>EE gewähren</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>Diesen Human entfernen?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Dies ist ein Eintrag, damit die App weiß, wer zu welchem Camp gehört. Eine Genehmigung hier nimmt niemanden in dein Camp auf — das geschieht über den eigenen Aufnahmeprozess deines Camp.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Genehmigen</value></data>

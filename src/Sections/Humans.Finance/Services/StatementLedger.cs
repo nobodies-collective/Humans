@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Finance.Models;
 using Humans.Holded.Contracts;
 using NodaTime;
@@ -8,6 +9,11 @@ namespace Humans.Finance.Services;
 /// Each opening replaces the previous book after reconciliation, never adds to it.</summary>
 internal static class StatementLedger
 {
+    /// <summary>Which journal entry a line belongs to: Holded's entry id, since every entry it has not numbered yet
+    /// carries number 0. The number stands in for a line synced before Humans read the id.</summary>
+    internal static string EntryKey(this HoldedLedgerLineInfo line) =>
+        line.EntryId ?? line.EntryNumber.ToString(CultureInfo.InvariantCulture);
+
     internal static StatementPeriod Build(
         IReadOnlyList<HoldedLedgerLineInfo> lines, IReadOnlyDictionary<int, HoldedChartAccountInfo> chart,
         DateTimeZone zone, LocalDate from, LocalDate to, StatementMode mode, StatementReport report)
@@ -20,12 +26,12 @@ internal static class StatementLedger
         var flows = new List<(CashActivity Activity, StatementSource Source)>();
         var assetSuppliers = new Dictionary<int, (int Purchase, bool OnlyAssets)>();
         var entries = lines.Where(l => l.Date.InZone(zone).Date <= to)
-            .GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber))
+            .GroupBy(l => (Day: l.Date.InZone(zone).Date, Entry: l.EntryKey()))
             .Select(g =>
             {
                 var entry = g.ToList();
                 var net = entry.Sum(l => l.Credit - l.Debit);
-                return (g.Key.Day, g.Key.EntryNumber, Entry: entry, Net: net, Kind: Identify(entry, g.Key.Day, net));
+                return (g.Key.Day, EntryNumber: g.Max(l => l.EntryNumber), Entry: entry, Net: net, Kind: Identify(entry, g.Key.Day, net));
             })
             .GroupBy(g => g.Day).OrderBy(day => day.Key)
             // Order each day before applying it so a January sale cannot obscure an exact reopening.
@@ -41,8 +47,6 @@ internal static class StatementLedger
         {
             if (net != 0m)
                 issues.Add(new("Entry does not balance. Check for missing legs.", Entry: number, Difference: net));
-            if (entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
-                issues.Add(new("Different Holded entries share this journal number. Verify the source lines.", Entry: number));
 
             var kind = IdentifyBoundary(identified, entry, day, closing, lastYear, issues);
             if (lastYear != day.Year)
@@ -300,12 +304,8 @@ internal static class StatementLedger
     private static EntryKind Identify(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day, decimal net)
     {
         var accounts = entry.Select(l => l.AccountNum / 100000).ToArray();
-        var yearEnd = day is { Month: 12, Day: 31 };
         // A labelled close can be incomplete in the mirror. It still cannot represent cash activity.
-        if (yearEnd && accounts.All(a => a < 600) && Marks().Overlaps(["closing", "closing entry",
-            "cierre", "cierre ejercicio", "cierre del ejercicio", "asiento de cierre",
-            "asiento de cierre ejercicio", "asiento de cierre del ejercicio"]))
-            return EntryKind.Closing;
+        if (IsClosing(entry, day)) return EntryKind.Closing;
         if (net != 0m) return EntryKind.Ordinary;
         if (accounts.Contains(129) && accounts.Any(a => a is >= 600 and < 800)
             && accounts.All(a => a is 129 or >= 600 and < 800))
@@ -314,19 +314,30 @@ internal static class StatementLedger
             && accounts.All(a => a is >= 130 and <= 139 || IsDirect(a)))
             return EntryKind.Transfer;
 
-        if (yearEnd && accounts.All(a => a is >= 600 and < 800)
-            && Marks().Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
+        if (day is { Month: 12, Day: 31 } && accounts.All(a => a is >= 600 and < 800)
+            && Marks(entry, day).Overlaps(["regularization", "regularización", "regularizacion", "asiento de regularización", "closing"]))
             return EntryKind.Transfer;
-        if (day.DayOfYear == 1 && accounts.All(a => a < 600) && Marks().Overlaps(["opening", "opening entry", "opening balance",
-            "apertura", "apertura ejercicio", "apertura del ejercicio", "asiento de apertura",
-            "asiento de apertura ejercicio", "asiento de apertura del ejercicio"]))
-            return EntryKind.Opening;
-        return EntryKind.Ordinary;
+        return IsOpening(entry, day) ? EntryKind.Opening : EntryKind.Ordinary;
+    }
 
-        HashSet<string> Marks() => entry.SelectMany(l => new[] { l.Type, l.Description })
+    /// <summary>Labelled as the year-end entry that empties every balance account.</summary>
+    internal static bool IsClosing(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day) =>
+        day is { Month: 12, Day: 31 } && entry.All(l => l.AccountNum / 100000 < 600)
+        && Marks(entry, day).Overlaps(["closing", "closing entry",
+            "cierre", "cierre ejercicio", "cierre del ejercicio", "asiento de cierre",
+            "asiento de cierre ejercicio", "asiento de cierre del ejercicio"]);
+
+    /// <summary>Labelled as the 1 January entry that puts the balances back.</summary>
+    internal static bool IsOpening(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day) =>
+        day.DayOfYear == 1 && entry.All(l => l.AccountNum / 100000 < 600)
+        && Marks(entry, day).Overlaps(["opening", "opening entry", "opening balance",
+            "apertura", "apertura ejercicio", "apertura del ejercicio", "asiento de apertura",
+            "asiento de apertura ejercicio", "asiento de apertura del ejercicio"]);
+
+    private static HashSet<string> Marks(IReadOnlyList<HoldedLedgerLineInfo> entry, LocalDate day) =>
+        entry.SelectMany(l => new[] { l.Type, l.Description })
             .OfType<string>().Select(t => t.Trim().ToLowerInvariant())
             .Select(t => t.EndsWith($" {day.Year}", StringComparison.Ordinal) ? t[..^5] : t).ToHashSet(StringComparer.Ordinal);
-    }
 
     private static bool CheckBoundary(
         Dictionary<int, decimal> book, IReadOnlyList<HoldedLedgerLineInfo> entry, bool closingEntry, List<StatementIssue>? issues)

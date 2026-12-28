@@ -36,6 +36,7 @@ All Drive resources are on **Shared Drives only** (no personal My Drive), and th
 - **Workspace accounts** (`/Google/Accounts`) — every `@nobodies.team` account, with link-to-human search.
 - **Sync audit** — per-human (`/Google/Human/{id}`) and per-resource (`/Google/Resource/{id}`).
 - **Team resources** (`/Google/Teams/{slug}/Resources`) — where coordinators link, unlink, and sync a team's Drive folders, files, and Groups.
+- **External sharing** (`/Google/ExternalSharing`) — a searchable tree of shared files, folders and recipients.
 - **Drive activity** — anomalous changes land in `/Audit` under the "Anomalous Permissions" filter.
 
 ## As a [Volunteer](Glossary.md#volunteer)
@@ -92,6 +93,16 @@ At `/Google/Accounts`, list every workspace account, search humans by name, and 
 ### Check group settings and email renames
 
 From `/Google`, **Check Group Settings** lists every group whose settings (who-can-post, membership visibility, external members, archive) have drifted from expected values; the nightly reconciliation job also remediates drift automatically when Groups sync is not `None`. **Check Email Renames** surfaces humans whose stored Google service email no longer matches Google Directory's record (`/Google/EmailRenames`). Separately, **Email flag violations** (`/Google/EmailFlagViolations`) lists users whose email rows break the one-verified-Google-email / one-primary-email rules — open the user's email grid to fix.
+
+### Find external shares
+
+Open **Google → External sharing** and select **Scan drives**. The scan reads all Shared Drives visible to the service account, including files outside team folders. Check **gaps** for files or folders it could not read.
+
+Start with **High priority** for public links and unexpected external writers. The drive tree counts high-priority shares and distinct shared items. Select a folder to see who has direct access and which files have their own permissions. Expand **Same direct access** to see the individual files.
+
+Choose **Recipients** to group the current results by address. Select an address in **Items** to see all its shares across drives. Internal groups can include outsiders.
+
+**Scan again** keeps the previous results available until you select **Show new results**. The timestamp is when the scan finished. Restarting Humans clears the inventory. Scanning leaves permissions unchanged.
 
 ### Monitor Drive activity
 

@@ -11,7 +11,7 @@ using CountableBallot = AssemblyVoteCounting.CountableBallot;
 
 /// <summary>
 /// The pure counting rules: YesNo majorities and ranked pairs, with no clock and no
-/// repository — see <c>Docs/features/assembly-votes.md</c>'s Implementation checklist.
+/// repository.
 /// </summary>
 public sealed class AssemblyVoteCountingTests
 {

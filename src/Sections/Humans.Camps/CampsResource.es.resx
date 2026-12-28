@@ -230,6 +230,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Revocar entrada temprana</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Conceder entrada temprana</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>Conceder EE</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>¿Eliminar a este human?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Este es un registro para que la aplicación sepa quién está en cada barrio. Aprobar aquí no admite a alguien en tu barrio; eso se hace mediante el proceso propio de tu barrio.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Aprobar</value></data>

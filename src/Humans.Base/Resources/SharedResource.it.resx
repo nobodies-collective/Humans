@@ -1466,6 +1466,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architetti della collaborazione. Organizzano i gruppi di lavoro, mettono a disposizione le risorse e si assicurano che ogni team abbia ciò che serve per crescere.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Evocano i biglietti dalle API del fornitore, abbinano gli acquisti agli humans e si assicurano che i conti tornino prima dell'apertura dei cancelli.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>I custodi dell'elenco degli humans. Gestiscono i profili, si occupano delle assegnazioni dei ruoli e creano gli account Workspace. Se esisti in questo sistema, probabilmente ci hanno messo lo zampino.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Consiglio direttivo</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Amministrazione</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Amministrazione dei barrio</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Amministrazione della mensa</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Amministrazione dei consensi</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Amministrazione dell'ingresso anticipato</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Amministrazione degli eventi</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Amministrazione delle finanze</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Amministrazione delle concessioni</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Amministrazione dei passaggi condivisi</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Amministrazione dei ruoli</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Amministrazione dei turni</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Amministrazione del negozio</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Amministrazione dei sondaggi</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Amministrazione delle attività</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Amministrazione dei team</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Amministrazione dei biglietti</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Amministrazione degli utenti</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Nessun dato da mostrare.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Nessun risultato corrispondente. Modifica o rimuovi i filtri.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Sfoglia gli eventi</value></data>

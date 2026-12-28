@@ -149,7 +149,7 @@ Only elections have options.
 
 **Table:** `governance_assembly_ballot_history`
 
-One row for every version of a ballot: `BallotId`, `Revision` (unique together), `Choice`, `Ranking` and when it was cast. FK → AssemblyBallot, cascade.
+One row for every version of a ballot: `BallotId`, `Revision` (unique together), `Choice`, `Ranking` and when it was cast. FK → AssemblyBallot, cascade. Deleted when the vote closes.
 
 ## AssemblyVotePeek
 
@@ -187,11 +187,13 @@ One row for every Peek: `VoteId` (FK → AssemblyVote, cascade), `AdminUserId` a
 |----------|------|-------|
 | Position | BoardPosition | PK. An office nobody holds has no row |
 | UserId | Guid | Unique |
+| UpdatedAt | Instant | |
 
 ## Enums
 
 - `MembershipTier`: Volunteer, Colaborador, Asociado
 - `ApplicationStatus`: Submitted = 0, Approved = 2, Rejected = 3, Withdrawn = 4. The number 1 is not used
+- `AsociadoCriteria`: OriginalElector = 1, EventLead = 2, VolunteerAndBurnContributor = 4, RepeatAttendeeAndBurnLead = 8, SustainedRole = 16
 - `VoteChoice`: Yay, Maybe, No, Abstain
 - `AssemblyVoteKind`: YesNo, RankedChoice
 - `AssemblyVoteStatus`: Draft, Open, Closed, Cancelled

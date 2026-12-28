@@ -74,7 +74,7 @@ There is no Google-photo import; humans upload pictures via US-14.1 only.
 
 ## Functional contract
 
-[Users' invariants](../Users.md#invariants) say what is removed from an upload and when a picture stops being shown.
+[Users' invariants](../Users.md#invariants) say what is removed from an upload.
 
 - A picture's file cannot be fetched directly; only `/Profile/Picture` serves it, after checking that it is still in use.
 - Each upload gets a new file. The old one is deleted once nothing points to it. If the new file cannot be written, the old picture stays and the rest of the profile is saved.

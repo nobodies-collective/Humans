@@ -76,11 +76,6 @@ Sidebar groups, alphabetical: Agent, Audit, Backdoor, Barrios, Box Office, Budge
 - The `body.admin-shell` CSS class scopes all admin-shell styles — no styles bleed into member-facing pages.
 - A page in the shell is as wide as its content (`.admin-page`, `width: fit-content`), never the screen by default. Full width is opt-in per page: `ViewData["BodyClass"] = "page-wide"`. The tab strip stays full width.
 
-## Negative Access Rules
-
-- A user with no admin-shaped role **cannot** reach the `/Admin` dashboard: `[Authorize(Policy = PolicyNames.AnyAdminRole)]` on `AdminController.Index` rejects them before the shell renders. Section admin actions are individually gated, most by their section's `Manage` policy (section admin role + Admin; Board is not in it).
-- An admin-role user **cannot** see sidebar items they are not authorized for — items are individually gated, not globally shown.
-
 ## Triggers
 
 None — this section is a pure rendering surface with no DB writes and no side effects.

@@ -271,7 +271,7 @@ internal sealed class CampSummaryRowViewModel
     public string AcceptingMembers { get; set; } = string.Empty;
     public int MemberCount { get; set; }
     public string Zone { get; set; } = string.Empty;
-    public string SpaceRequirement { get; set; } = string.Empty;
+    public SpaceSize? SpaceRequirement { get; set; }
     public int YearsParticipating { get; set; }
     public List<Guid> LeadUserIds { get; set; } = [];
     /// <summary>EE slot cap for this season (CampAdmin-managed).</summary>

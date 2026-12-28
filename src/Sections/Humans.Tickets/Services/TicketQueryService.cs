@@ -227,7 +227,7 @@ internal sealed class TicketQueryService(
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
             "Tickets", Guid.Empty,
-            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"));
+            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2}"));
 
         return rows;
     }
@@ -542,7 +542,6 @@ internal sealed class TicketQueryService(
                 BuyerName = o.BuyerName,
                 TicketCount = s.TicketsByOrder[o.Id].Count(),
                 Amount = (o.TotalMinor - CheckoutOrderProjection.ReturnedMinor(o)) / 100m,
-                Currency = o.Currency,
                 PurchasedAt = CheckoutOrderProjection.PurchasedAt(o),
                 IsMatched = true,
                 PaymentStatus = CheckoutOrderProjection.PaymentStatus(o),
@@ -598,17 +597,29 @@ internal sealed class TicketQueryService(
     {
         var campaignData = await campaignService.GetCodeTrackingAsync(ct);
 
+        // The paid order carrying a code is what redeems it; the grant itself never learns.
+        var orderByCode = (await ticketRepository.GetOrdersWithDiscountCodesAsync(ct))
+            .Where(o => o.IsPaid)
+            .GroupBy(o => o.DiscountCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.MinBy(o => o.PurchasedAt), StringComparer.OrdinalIgnoreCase);
+        var redeemedByCampaign = campaignData.Grants
+            .Where(g => orderByCode.ContainsKey(g.Code ?? string.Empty))
+            .CountBy(g => g.CampaignId)
+            .ToDictionary();
+
         var campaignSummaries = campaignData.Campaigns
-            .Select(c => new CampaignCodeSummaryDto
+            .Select(c =>
             {
-                CampaignId = c.CampaignId,
-                CampaignTitle = c.CampaignTitle,
-                CreatedAt = c.CreatedAt,
-                TotalGrants = c.TotalGrants,
-                Redeemed = c.Redeemed,
-                RedemptionRate = c.TotalGrants > 0
-                    ? Math.Round(c.Redeemed * 100m / c.TotalGrants, 1)
-                    : 0,
+                var redeemed = redeemedByCampaign.GetValueOrDefault(c.CampaignId);
+                return new CampaignCodeSummaryDto
+                {
+                    CampaignId = c.CampaignId,
+                    CampaignTitle = c.CampaignTitle,
+                    CreatedAt = c.CreatedAt,
+                    TotalGrants = c.TotalGrants,
+                    Redeemed = redeemed,
+                    RedemptionRate = c.TotalGrants > 0 ? Math.Round(redeemed * 100m / c.TotalGrants, 1) : 0,
+                };
             })
             .ToList();
 
@@ -621,11 +632,6 @@ internal sealed class TicketQueryService(
                 g.RecipientName.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
         }
 
-        var ordersWithCodes = await ticketRepository.GetOrdersWithDiscountCodesAsync(ct);
-        var orderByCode = ordersWithCodes
-            .GroupBy(o => o.DiscountCode, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
         var codeRows = allGrants.Select(g =>
         {
             var code = g.Code;
@@ -635,8 +641,8 @@ internal sealed class TicketQueryService(
                 Code = code ?? "—",
                 RecipientUserId = g.UserId,
                 CampaignTitle = g.CampaignTitle,
-                Status = g.RedeemedAt is not null ? "Redeemed" : "Pending",
-                RedeemedAt = g.RedeemedAt,
+                Status = matchedOrder is not null ? "Redeemed" : "Pending",
+                RedeemedAt = matchedOrder?.PurchasedAt,
                 RedeemedByName = matchedOrder?.BuyerName,
                 RedeemedByEmail = matchedOrder?.BuyerEmail,
                 RedeemedOrderVendorId = matchedOrder?.VendorOrderId,
@@ -853,8 +859,7 @@ internal sealed class TicketQueryService(
             o.BuyerName,
             o.PurchasedAt,
             o.Attendees.Count,
-            o.TotalAmount,
-            o.Currency)).ToList();
+            o.TotalAmount)).ToList();
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees

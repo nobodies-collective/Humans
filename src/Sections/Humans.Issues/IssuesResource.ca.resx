@@ -272,9 +272,7 @@
   <data name="Issues_QuickFilters" xml:space="preserve"><value>Filtres ràpids</value></data>
   <data name="Issues_Close" xml:space="preserve"><value>Tancar</value></data>
   <data name="Issues_SystemActor" xml:space="preserve"><value>Sistema</value></data>
-  <data name="Issue_ColStatus" xml:space="preserve"><value>Estat</value></data>
   <data name="Issue_ColTitle" xml:space="preserve"><value>Títol</value></data>
-  <data name="Issue_ColUpdated" xml:space="preserve"><value>Actualitzada</value></data>
   <data name="Issue_CountSummary" xml:space="preserve"><value>{0} obertes · {1} en total</value></data>
   <data name="Issues_Email_IssueComment_Subject" xml:space="preserve">
     <value>Nou comentari a la teva issue: {0}</value>

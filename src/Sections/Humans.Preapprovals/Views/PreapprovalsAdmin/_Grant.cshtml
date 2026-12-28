@@ -55,10 +55,7 @@
                 <div class="mb-3">
                     <label for="grant-amount-@g.Id" class="form-label">Amount</label>
                     <input type="hidden" name="__Invariant" value="amount" />
-                    <div class="input-group mw-240">
-                        <input type="number" id="grant-amount-@g.Id" name="amount" step="0.01" min="0.01" class="form-control" value="@((applied ? g.RequestedAmount : g.MaxAmount)?.ToString(CultureInfo.InvariantCulture))" required />
-                        <span class="input-group-text">€</span>
-                    </div>
+                    <input type="number" id="grant-amount-@g.Id" name="amount" step="0.01" min="0.01" class="form-control mw-240" value="@((applied ? g.RequestedAmount : g.MaxAmount)?.ToString(CultureInfo.InvariantCulture))" required />
                 </div>
             }
             @Facts()

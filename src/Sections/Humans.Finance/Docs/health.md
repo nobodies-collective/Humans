@@ -73,7 +73,7 @@ The section's methods, grouped by the question each one answers.
 | Shape | The question | Methods | Asked by |
 |---|---|---|---|
 | **A — Accounts to spend against** | Which accounts exist for spending, and make the missing ones | `GetProvisioningPlanAsync`, `ProvisionAsync`, `GetHoldedAccountIdForCategoryAsync`, `GetCategoryMapAsync`, `CreateOrLinkExpenseAccountAsync`, `SetExpenseAccountActiveAsync`, `ListExpenseAccountsAsync` | Finance's own page; Expenses, to book a line; Workgroups; Backdoor |
-| **B — What was spent** | The per-category total over Holded's purchase mirror, what didn't attribute, how the pull went | `GetActualsForYearAsync`, `GetUnmatchedAsync` | Budget's year page; Finance's own pages; Backdoor |
+| **B — What was spent** | The per-category total over Holded's purchase mirror, what didn't attribute, how the pull went | `GetActualsAsync`, `GetUnmatchedAsync` | Budget's year page; Finance's own pages; Backdoor |
 | **C — Whose account is this** | Which Holded creditor account is this member's — set it, correct it, clear it | `GetCreditorContactByUserAsync`, `EnsureCreditorContactAsync`, `SetCreditorAccountNumAsync`, `SetCreditorContactAsync`, `ClearCreditorContactAsync`, `CheckCreditorLinksAsync` | Expenses' push path and views; Finance's own page and nightly job |
 | **D — What is owed** | What does the org owe this member, the journal behind it, and does it match the reports | `GetCreditorStatusAsync`, `GetCreditorLedgerAsync`, `ListCreditorAccountsAsync`, `GetExpenseReconAsync` | Expenses; Finance's own pages; Backdoor |
 | **E — Paying it** | Is payout configured; make the bank file; what files exist; withdraw a cancelled transfer | `GetSepaPayoutSettings`, `GenerateSepaPayoutAsync`, `GetSepaPayoutsAsync`, `GetSepaTransfersAsync`, `WithdrawSepaTransferAsync` | Finance's own pages; Backdoor |
@@ -153,7 +153,7 @@ What the shapes say about the inside:
 - Board, `FinanceAdmin` and `Admin` read every `/Finance/*` page this controller serves; every POST
   needs `FinanceAdmin` or `Admin` (`src/Sections/Humans.Finance/Controllers/FinanceController.cs:17`,
   `src/Sections/Humans.Finance/Section.cs:134`, `src/Sections/Humans.Finance/Section.cs:137`).
-- The creditor statement shows the full IBAN on purpose (Finance-3). On a member's admin page only
+- The creditor statement shows the full IBAN on purpose, because the treasurer needs it. On a member's admin page only
   `Admin` can reveal it, and every reveal is audited
   (`src/Sections/Humans.Finance/Controllers/PaymentDetailsAdminController.cs:12`,
   `src/Sections/Humans.Finance/Services/PaymentDetailsService.cs:52`).

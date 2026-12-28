@@ -203,13 +203,15 @@ internal sealed class Service(
         var managed = await repo.GetManagedAccountsAsync(ct);
         var labels = (await ActiveYearCategoriesAsync(ct))
             .ToDictionary(c => c.Key, c => $"{c.Value.Group} / {c.Value.Name}");
+        var chartNames = (await holded.GetChartAsync(ct)).ToDictionary(a => a.Number, a => a.Name);
 
         // A map row whose category is not in the active year still labels old reports but takes no new booking, so it
-        // is inactive here and dropped with activeOnly.
+        // is inactive here and dropped with activeOnly. Its account in Holded still carries the category's name.
         var options = map
             .Select(m => new ExpenseAccountOption(
                 m.HoldedAccountNumber, m.HoldedAccountId,
-                labels.GetValueOrDefault(m.BudgetCategoryId, $"Category {m.HoldedAccountNumber}"),
+                labels.GetValueOrDefault(m.BudgetCategoryId)
+                    ?? chartNames.GetValueOrDefault(m.HoldedAccountNumber, $"Category {m.HoldedAccountNumber}"),
                 IsBudgetCategory: true, IsActive: labels.ContainsKey(m.BudgetCategoryId)))
             .Where(o => !activeOnly || o.IsActive)
             .Concat(managed
@@ -287,8 +289,8 @@ internal sealed class Service(
         {
             rows.Add(new HoldedProvisioningRow(
                 BudgetCategoryId: m.BudgetCategoryId,
-                CategoryName: "(deleted)",
-                GroupName: "(deleted)",
+                CategoryName: remoteAccounts.FirstOrDefault(a => a.Number == m.HoldedAccountNumber)?.Name ?? "(deleted)",
+                GroupName: "(not in the active year)",
                 ExistingAccountNum: m.HoldedAccountNumber,
                 ProposedAccountNum: null,
                 Tag: m.Tag,
@@ -424,14 +426,13 @@ internal sealed class Service(
             .ToList());
     }
 
-    public async Task<IReadOnlyList<CategoryActualRow>> GetActualsForYearAsync(
-        int calendarYear, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CategoryActualRow>> GetActualsAsync(CancellationToken ct = default)
     {
         // Doc-derived, not ledger balances: the budget pages are gross/IVA-inclusive while a 629
         // balance is net, and the ledger carries drafts Holded has not approved.
         var (_, docs) = await AttributedDocsAsync(ct);
         return [.. docs
-            .Where(d => d.Doc.IsApproved && d.Doc.Date.Year == calendarYear && d.Match.CategoryId is not null)
+            .Where(d => d.Doc.IsApproved && d.Match.CategoryId is not null)
             .GroupBy(d => d.Match.CategoryId!.Value)
             .Select(g => new CategoryActualRow(
                 g.Key,
@@ -813,18 +814,20 @@ internal sealed class Service(
 
         // From the purchase-document mirror, as stale as the ledger balances beside it. Same OpenDocs filter the
         // booking applies. The docs also feed the duplicate check: an inflated balance makes the row unpayable, and
-        // null (never synced) is refused too. Open counts stay unknown until every doc carries its payments pending.
-        Dictionary<string, int>? openDocsByContact = null;
+        // null (never synced) is refused too. One approved doc without its payments pending leaves that contact's count
+        // unknown, nobody else's.
+        Dictionary<string, int?>? openDocsByContact = null;
         HashSet<Guid>? flaggedUsers = null;
         var mirror = await holded.GetPurchaseDocumentsAsync(ct);
         if (mirror.LastSyncAt is not null)
         {
             var purchaseDocs = mirror.Docs;
-            if (mirror.Docs.All(d => d.PaymentsPending is not null))
-                openDocsByContact = OpenDocs(purchaseDocs)
-                    .Where(d => !string.IsNullOrEmpty(d.ContactId))
-                    .GroupBy(d => d.ContactId!, StringComparer.Ordinal)
-                    .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            openDocsByContact = purchaseDocs
+                .Where(d => !string.IsNullOrEmpty(d.ContactId))
+                .GroupBy(d => d.ContactId!, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key,
+                    g => g.Any(d => d.IsApproved && d.PaymentsPending is null) ? (int?)null : OpenDocs([.. g]).Count,
+                    StringComparer.Ordinal);
             flaggedUsers = [.. (await FindDuplicateDocumentsAsync(purchaseDocs, contactById, ct)).Select(m => m.Booking.CreditorUserId)];
         }
 
@@ -857,7 +860,7 @@ internal sealed class Service(
                         ? null
                         : IbanFormatter.Mask(contact.Iban),
                     OpenDocumentCount: bound is { Count: 1 } && openDocsByContact is not null
-                        ? openDocsByContact.GetValueOrDefault(bound[0].HoldedContactId ?? "")
+                        ? openDocsByContact.GetValueOrDefault(bound[0].HoldedContactId ?? "", 0)
                         : null,
                     PendingPayoutFileName: pendingFileByAccount.GetValueOrDefault(num),
                     HasDuplicateDocuments: bound is { Count: 1 }

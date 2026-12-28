@@ -29,15 +29,22 @@
 }
 
 @section Crumbs {
-    <a asp-action="Index">@Localizer["Store_Title"]</a>
+    @if (Model.Home is null)
+    {
+        <a asp-action="Index">@Localizer["Store_Title"]</a>
+    }
+    else
+    {
+        <span>@Localizer["Store_Title"]</span>
+    }
     <span>@Model.Order.CounterpartyDisplayName</span>
     <span>@Localizer["Store_Order"]</span>
 }
 
-<page-header title="@(Localizer["Store_Order"].Value)">
+<page-header title="@(Localizer["Store_Order"].Value)" subtitle="@order.CounterpartyDisplayName">
     <div class="d-flex align-items-center gap-2">
         <span class="badge bg-secondary">@Localizer.EnumDisplay(order.CounterpartyType)</span>
-        <span class="badge bg-secondary">@Localizer.EnumDisplay(order.State)</span>
+        <status-badge value="@order.State" localizer="Localizer" />
         @if (Model.CanIssueInvoice && Model.InvoicePlan is { } plan)
         {
             var issueConfirm = Localizer["Store_IssueInvoiceConfirm"].Value
@@ -62,7 +69,7 @@
             <form asp-action="Delete" asp-route-id="@order.Id" method="post" class="mb-0">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-sm btn-outline-danger"
-                        data-confirm="@Localizer["Store_DeleteOrderConfirm"].Value">
+                        data-confirm="@Localizer["Store_DeleteOrderConfirm", order.CounterpartyDisplayName].Value">
                     <i class="fa-solid fa-trash me-1"></i> @Localizer["Store_Delete"]
                 </button>
             </form>
@@ -89,11 +96,11 @@
                               InvoiceBookingState.NeedsReview => "Finish in Holded by hand",
                               _ => "Not booked",
                           })" />
-            @if (bookingState is not (InvoiceBookingState.Booked or InvoiceBookingState.NeedsReview))
+            @if (bookingState != InvoiceBookingState.Booked)
             {
                 <form asp-action="BookInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate me-1"></i> Retry</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate me-1"></i> @(bookingState == InvoiceBookingState.NeedsReview ? "Check again" : "Retry")</button>
                 </form>
             }
             <form asp-action="ResendInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
@@ -181,17 +188,18 @@
         }
     </text>;
     var linesTable = TableModel.For(order.Lines)
-        .Column(Localizer["Store_ColProduct"].Value, l => l.ProductName)
-        .Column(Localizer["Store_ColQty"].Value, l => l.Qty, c => c.End());
+        .Css("table-cards-compact")
+        .Column(Localizer["Store_ColProduct"].Value, l => l.ProductName, c => c.Phone(PhonePriority.Primary))
+        .Column(Localizer["Store_ColQty"].Value, l => l.Qty, c => c.End().Css("with-label"));
     if (!isTeamOrder)
     {
         linesTable = linesTable
-            .Column(Localizer["Store_ColUnitPrice"].Value, l => l.EffectiveUnitPriceInclVat, c => c.Currency().End())
-            .Column(Localizer["Store_ColDeposit"].Value, l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End())
-            .Column(Localizer["Store_ColLineTotal"].Value, l => l.TotalEur, c => c.Currency().End());
+            .Column(Localizer["Store_ColUnitPrice"].Value, l => l.EffectiveUnitPriceInclVat, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColDeposit"].Value, l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColLineTotal"].Value, l => l.TotalEur, c => c.Currency().End().Css("with-label"));
     }
     linesTable = linesTable
-        .Template(string.Empty, removeLineCell, c => c.NoSort().End())
+        .Template(string.Empty, removeLineCell, c => c.NoSort().End().Phone(isTeamOrder ? PhonePriority.Action : PhonePriority.Detail))
         .Empty(Localizer["Store_NoLines"].Value);
 }
 <div class="mb-2">
@@ -222,6 +230,14 @@
 else
 {
     <div class="mb-4"></div>
+}
+
+@if (Model.Home is { } store)
+{
+    <details class="mb-4">
+        <summary class="py-2">@Localizer["Store_CatalogHeading", store.EventLabel]</summary>
+        <partial name="_Catalog" model="store" />
+    </details>
 }
 
 @* The audit log is the order's history: entries about the order, its lines, payments and invoice, plus price changes
@@ -281,11 +297,12 @@ else
         </text>;
         var hasActions = canRefundInStripe || Model.CanDeletePayment;
         var paymentsTable = TableModel.For(order.Payments.OrderBy(p => p.ReceivedAt).ToList())
+            .Css("table-cards-compact")
             .Column(Localizer["Store_ColDate"].Value, p => p.ReceivedAt, c => c.DateTime())
-            .Template(Localizer["Store_ColMethod"].Value, methodCell)
-            .Template(Localizer["Store_ColStatus"].Value, statusCell)
-            .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code())
-            .Column(Localizer["Store_ColAmount"].Value, p => p.AmountEur, c => c.Currency().End())
+            .Template(Localizer["Store_ColMethod"].Value, methodCell, c => c.Phone(PhonePriority.Primary))
+            .Template(Localizer["Store_ColStatus"].Value, statusCell, c => c.Css("on-title-line"))
+            .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColAmount"].Value, p => p.AmountEur, c => c.Currency().End().Css("with-label"))
             .RowCss(p => p.Status switch
             {
                 PaymentStatus.Pending => "table-warning",
@@ -294,7 +311,7 @@ else
             });
         if (hasActions)
         {
-            paymentsTable = paymentsTable.Template(string.Empty, actionsCell, c => c.NoSort().End().Css("text-nowrap"));
+            paymentsTable = paymentsTable.Template(string.Empty, actionsCell, c => c.NoSort().End().Css("text-nowrap").Phone(PhonePriority.Detail));
         }
         TableFooterCell[] FooterRow(string label, decimal amount, string css)
         {
@@ -426,7 +443,7 @@ else
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="method" value="@PaymentMethod.WriteOff" />
                     <div class="col-6 col-md-2">
-                        <label class="form-label small mb-1" for="writeOffAmount">Amount (EUR)</label>
+                        <label class="form-label small mb-1" for="writeOffAmount">Amount</label>
                         <input id="writeOffAmount" type="number" name="amountEur" class="form-control form-control-sm" min="0.01" step="0.01" required
                                value="@order.BalanceEur.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
                     </div>
@@ -503,12 +520,5 @@ else
 }
 
 @section Scripts {
-    <script nonce="@Context.Items["CspNonce"]">
-        // A recorded payment can't be undone, so a double-click must not post it twice.
-        document.querySelectorAll('form[data-submit-once]').forEach(function (form) {
-            form.addEventListener('submit', function () {
-                form.querySelector('[type=submit]').disabled = true;
-            });
-        });
-    </script>
+    <partial name="_SubmitOnceScript" />
 }

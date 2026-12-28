@@ -21,7 +21,7 @@
     </span>;
     var table = TableModel.For(Expenses)
         .Column(Localizer["Development_ScreenExample_Item"].Value, e => e.Item, c => c.NoSort())
-        .Column(SharedLocalizer["Common_Amount"].Value + " (€)", e => e.Amount, c => c.NoSort().Currency().End())
+        .Column(SharedLocalizer["Common_Amount"].Value, e => e.Amount, c => c.NoSort().Currency().End())
         .Template("", Model.Do ? buttons : links, c => c.NoSort().End())
         .Build();
 }

@@ -8,8 +8,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace Humans.Analyzers;
 
 /// <summary>
-/// The screen rules (<c>docs/design/screen-rules.md</c>) a machine can check from a view's markup, plus R69 over the
-/// neutral resx text.
+/// The screen rules (<c>docs/design/screen-rules.md</c>) a machine can check from a view's markup, plus R54 and R69 over
+/// the neutral resx text.
 /// </summary>
 /// <remarks>
 /// Reads the files themselves: the Razor SDK hands every <c>.cshtml</c> to the compilation as an additional file, and
@@ -63,6 +63,10 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
         "HUM0070", "R86", "Inline event handler",
         "'{0}' is blocked by the content security policy, so the control does nothing: use a data-* attribute and addEventListener in a script");
 
+    public static readonly DiagnosticDescriptor EuroSign = ScreenRule.Create(
+        "HUM0080", "R54", "Euro sign on a screen",
+        "a euro sign{0}: every amount in Humans is in euros, so write the bare figure, in the cell, the header and the label");
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
 
     private static readonly Regex Exempt = new(@"@\*\s*screen-rules:\s*exempt\b", RegexOptions.CultureInvariant, Timeout);
@@ -100,10 +104,12 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
         RegexOptions.CultureInvariant | RegexOptions.Singleline, Timeout);
     private static readonly Regex Filler = new(@"\b(?:successfully|please|oops|sorry)\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, Timeout);
 
+    private static readonly Regex Euro = new(@"€|&euro;|&#8364;|&#x20ac;|\\u20ac", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, Timeout);
+
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     [
         OneOffStyle, RawBadge, HandWrittenTable, PageTitle, HandRolledBreadcrumb, AsteriskMark, AlertWithoutRole,
-        NestedConfirm, PoliteFiller, NoTextAlternative, InlineEventHandler,
+        NestedConfirm, PoliteFiller, NoTextAlternative, InlineEventHandler, EuroSign,
     ];
 
     public override void Initialize(AnalysisContext context)
@@ -167,6 +173,8 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
 
         foreach (var (start, end) in view.StyleBodies)
             CheckStyleBody(view.Text, start, end, report);
+        foreach (Match sign in Euro.Matches(view.Text))
+            report.At(EuroSign, sign.Index, sign.Length, "");
     }
 
     /// <summary>
@@ -361,6 +369,8 @@ public sealed class ScreenRulesAnalyzer : DiagnosticAnalyzer
             var value = entry.Groups["value"];
             foreach (Match word in Filler.Matches(value.Value))
                 report.At(PoliteFiller, value.Index + word.Index, word.Length, word.Value, entry.Groups["key"].Value);
+            foreach (Match sign in Euro.Matches(value.Value))
+                report.At(EuroSign, value.Index + sign.Index, sign.Length, " in " + entry.Groups["key"].Value);
         }
     }
 

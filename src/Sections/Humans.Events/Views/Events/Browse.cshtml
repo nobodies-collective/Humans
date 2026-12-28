@@ -140,7 +140,7 @@ else
                     </div>
                     @if (!string.IsNullOrEmpty(item.Description))
                     {
-                        <p class="mt-2 mb-0 small">@item.Description</p>
+                        <div class="mt-2 small">@Html.SanitizedMarkdown(item.Description)</div>
                     }
                 </div>
             }

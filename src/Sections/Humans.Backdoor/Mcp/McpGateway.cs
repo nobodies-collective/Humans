@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -41,8 +42,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         options.ToolCollection = gateway;
         options.Filters.Request.CallToolFilters.Add(next => async (context, ct) =>
             context.MatchedPrimitive is McpServerTool tool && Names.Contains(tool.ProtocolTool.Name)
-            && MissingArgument(tool, context.Params.Arguments) is { } missing
-                ? Refuse(context, tool.ProtocolTool.Name, MissingMessage(tool, missing))
+            && BadArgument(tool, context.Params.Arguments) is { } reason
+                ? Refuse(context, tool.ProtocolTool.Name, reason)
                 : await next(context, ct));
     }
 
@@ -61,13 +62,43 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         };
     }
 
-    private static string MissingMessage(McpServerTool tool, string argument) =>
-        $"Missing required argument '{argument}' for tool '{tool.ProtocolTool.Name}'.";
+    /// <summary>What the caller got wrong in <paramref name="args"/>, or null when the tool can take them.</summary>
+    private static string? BadArgument(McpServerTool tool, IDictionary<string, JsonElement>? args)
+    {
+        var schema = tool.ProtocolTool.InputSchema;
+        if (schema.TryGetProperty("required", out var required)
+            && required.EnumerateArray().Select(name => name.GetString()!).FirstOrDefault(name => args?.ContainsKey(name) != true) is { } missing)
+            return $"Missing required argument '{missing}' for tool '{tool.ProtocolTool.Name}'.";
 
-    private static string? MissingArgument(McpServerTool tool, IDictionary<string, JsonElement>? args) =>
-        tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required)
-            ? required.EnumerateArray().Select(name => name.GetString()!).FirstOrDefault(name => args?.ContainsKey(name) != true)
-            : null;
+        if (args is null || !schema.TryGetProperty("properties", out var properties))
+            return null;
+
+        foreach (var parameter in tool.Metadata.OfType<MethodInfo>().Single().GetParameters())
+        {
+            if (properties.TryGetProperty(parameter.Name!, out var expected)
+                && args.TryGetValue(parameter.Name!, out var value) && !Binds(value, parameter.ParameterType))
+                return $"Argument '{parameter.Name}' for tool '{tool.ProtocolTool.Name}' must be {TypeOf(expected)}.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the SDK can turn <paramref name="value"/> into <paramref name="type"/>. Asks the serializer it binds
+    /// with, because the schema is stricter: a number as text and an enum in any letter case both bind.
+    /// </summary>
+    private static bool Binds(JsonElement value, Type type)
+    {
+        try
+        {
+            value.Deserialize(McpJsonUtilities.DefaultOptions.GetTypeInfo(type));
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
 
     [McpServerTool(Name = "find_tools", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Start here: the Humans tools you may use, read or write, and what each does.")]
@@ -162,8 +193,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
             return Refuse(context, name, UnknownMessage(name));
         if (IsRead(tool) != read)
             return Refuse(context, name, read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.");
-        if (MissingArgument(tool, args) is { } missing)
-            return Refuse(context, name, MissingMessage(tool, missing));
+        if (BadArgument(tool, args) is { } reason)
+            return Refuse(context, name, reason);
 
         try
         {

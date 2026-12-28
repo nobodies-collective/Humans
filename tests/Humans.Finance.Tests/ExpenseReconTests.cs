@@ -42,6 +42,9 @@ public class ExpenseReconTests
         new(report ?? ReportA, Guid.NewGuid(), ExpenseReportStatus.Approved, user ?? Alice, docId, description,
             amount, date ?? Submitted, state, settled ?? Submitted);
 
+    private static ExpenseHoldedReconLine Legacy(string note) =>
+        Line(amount: 250m, description: note) with { LineId = null };
+
     private static HoldedLedgerLineInfo Ledger(
         int account, string? type, string? description, decimal debit = 0m, decimal credit = 0m,
         LocalDate? date = null) =>
@@ -162,16 +165,35 @@ public class ExpenseReconTests
         report.Totals.Problems.Should().Be(2);
     }
 
-    [HumansFact]
-    public void Recon_LegacyReportDocument_MatchesOnReportId()
+    [HumansTheory]
+    [InlineData("Market stall signs", "Purchase, Alice Example, Market stall signs, 28/08/2026")]
+    [InlineData("Market stall signs", "Compra, Alice, Market stall signs, 14/05/2026")]
+    [InlineData("Market stall signs ", "Purchase, Alice Example, Market stall signs, 28/08/2026")]
+    public void Recon_LegacyReportDocument_MatchesOnReportNote(string note, string ledgerText)
     {
-        var legacy = Line(amount: 250m, description: "") with { LineId = null };
-
-        var report = Build(
-            [legacy],
-            Ledger(AliceAccount, "purchase", $"Purchase, Alice, Expense report {ReportA}, 01/09/2026", credit: 250m));
+        var report = Build([Legacy(note)], Ledger(AliceAccount, "purchase", ledgerText, credit: 250m));
 
         report.Lines.Single().Status.Should().Be(ExpenseReconLineStatus.Booked);
+        report.Members.Single().Status.Should().Be(ExpenseReconMemberStatus.Balanced);
+    }
+
+    [HumansFact]
+    public void Recon_LegacyNoteAtAnotherAmount_IsMissing()
+    {
+        var report = Build([Legacy("Market stall signs")], Purchase(251m, "Market stall signs"));
+
+        report.Lines.Single().Status.Should().Be(ExpenseReconLineStatus.Missing);
+    }
+
+    [HumansFact]
+    public void Recon_SecondUnmarkedLegacyPurchase_IsOtherMovement()
+    {
+        var report = Build(
+            [Legacy("Market stall signs")],
+            Purchase(250m, "Market stall signs"), Purchase(250m, "Market stall signs"));
+
+        report.Lines.Single().Status.Should().Be(ExpenseReconLineStatus.Booked);
+        report.Members.Single().OtherMovements.Should().ContainSingle().Which.Amount.Should().Be(-250m);
     }
 
     [HumansFact]

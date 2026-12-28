@@ -93,7 +93,7 @@
         Func<HoldedProvisioningRow, IHtmlContent> notesCell = @<text>
             @if (string.Equals(item.State, "Orphan", StringComparison.Ordinal))
             {
-                <span>Account exists in Holded but has no matching category — nothing is removed here or in Holded.</span>
+                <span>The account of a category outside the active year — nothing is removed here or in Holded.</span>
             }
         </text>;
         var planRows = Model.Rows

@@ -7,8 +7,7 @@ namespace Humans.Governance.Domain;
 /// listed on the results page after close.
 /// </summary>
 /// <remarks>
-/// The embargo has exactly one hole, and this table is what makes it honest: a peek is
-/// written in the same unit of work as the read it permits, so members can always see
+/// The embargo's one hole. The row is saved before the tally is read, so members can always see
 /// whether anyone looked early, and who.
 /// </remarks>
 internal sealed class AssemblyVotePeek

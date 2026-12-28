@@ -7,8 +7,8 @@ public static class PersonSearchOrderingExtensions
     /// <summary>
     /// Canonical display order for person-search results: relevance score descending
     /// (exact-name &gt; prefix &gt; token-prefix &gt; contains &gt; non-name field), then
-    /// BurnerName as a stable alphabetical tiebreak. The service returns matches unordered
-    /// (src/Sections/Humans.Users/Docs/Users.md#invariants); every people-search surface orders through here
+    /// BurnerName as a stable alphabetical tiebreak. The service returns matches unordered;
+    /// every people-search surface orders through here
     /// so the literal "Ian" lands above "Adrian"/"Brian" instead of one alphabetical list.
     /// </summary>
     /// <remarks>

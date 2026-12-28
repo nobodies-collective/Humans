@@ -10,6 +10,10 @@ internal sealed class IndexViewModel
     public string EventLabel { get; init; } = string.Empty;
     public IReadOnlyList<ProductDto> Catalog { get; init; } = [];
     public IReadOnlyList<CounterpartyOrders> Counterparties { get; init; } = [];
+
+    /// <summary>The viewer sees every counterparty, not just their own.</summary>
+    public bool ReadsAllOrders { get; init; }
+
     /// <summary>
     /// Keyed by counterparty: may the viewer Create (no order) or Delete (has one). Resolved per row, since privileged
     /// readers see counterparties they cannot manage.
@@ -18,9 +22,22 @@ internal sealed class IndexViewModel
         new Dictionary<Guid, bool>();
 }
 
+/// <summary>Which way an outstanding balance goes; a settled order has none.</summary>
+internal enum BalanceState
+{
+    ToPay,
+    ToRefund,
+}
+
 internal sealed class OrderViewModel
 {
     public OrderDto Order { get; init; } = null!;
+
+    /// <summary>
+    /// Set when this order is all the Store holds for the viewer. <c>/Store</c> then sends them here, so this page shows
+    /// the catalog too and does not link back.
+    /// </summary>
+    public IndexViewModel? Home { get; init; }
     public IReadOnlyList<ProductDto> Catalog { get; init; } = [];
     public bool CanEdit { get; init; }
     public bool CanPay { get; init; }

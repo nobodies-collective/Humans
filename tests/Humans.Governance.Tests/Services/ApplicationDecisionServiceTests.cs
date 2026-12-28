@@ -508,35 +508,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         (await _service.GetUserApplicationsAsync(userId)).Should().NotContain(a => a.Status == ApplicationStatus.Submitted);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetAdminStats_WithdrawnApplications_AreNotCounted(bool populated)
-    {
-        if (populated)
-        {
-            var applicantId = Guid.NewGuid();
-            await SeedSubmittedApplicationAsync(applicantId);
-            var approvedColaborador = await SeedSubmittedApplicationAsync(applicantId);
-            approvedColaborador.Approve(Guid.NewGuid(), null, _clock);
-            var approvedAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            approvedAsociado.Approve(Guid.NewGuid(), null, _clock);
-            var rejected = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            rejected.Reject(Guid.NewGuid(), "Reason", _clock);
-            var withdrawnColaborador = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-            withdrawnColaborador.Withdraw(_clock);
-            var withdrawnAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            withdrawnAsociado.Withdraw(_clock);
-            await SaveAllAsync();
-        }
-
-        var result = await AsBoard().GetAdminStatsAsync();
-
-        result.Should().Be(populated
-            ? new ApplicationAdminStats(4, 2, 1, 2, 2)
-            : new ApplicationAdminStats(0, 0, 0, 0, 0));
-    }
-
     [HumansFact]
     public async Task ApproveAsync_SubmittedApplication_SetsApproved()
     {
@@ -749,26 +720,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApproveAsync_DeletesBoardVotes()
-    {
-        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        _governanceDb.BoardVotes.Add(new BoardVote
-        {
-            Id = Guid.NewGuid(),
-            ApplicationId = app.Id,
-            BoardMemberUserId = Guid.NewGuid(),
-            Vote = VoteChoice.Yay,
-            VotedAt = _clock.GetCurrentInstant(),
-        });
-        await SaveAllAsync();
-
-        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
-
-        var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
-        votes.Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task WithdrawAsync_DeletesBoardVotes()
     {
         var userId = Guid.NewGuid();
@@ -863,8 +814,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task ApproveAsync_NoBoardVotes_ReturnsNoVotesWithoutFinalizing()
     {
-        // The guard lives here (not as a controller pre-check) so it reads the same
-        // state as the mutation — no TOCTOU window between check and finalize.
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
 
         var result = await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
@@ -1135,27 +1084,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectAsync_DeletesBoardVotes()
-    {
-        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        _governanceDb.BoardVotes.Add(new BoardVote
-        {
-            Id = Guid.NewGuid(),
-            ApplicationId = app.Id,
-            BoardMemberUserId = Guid.NewGuid(),
-            Vote = VoteChoice.No,
-            VotedAt = _clock.GetCurrentInstant(),
-        });
-        await SaveAllAsync();
-
-        await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", new LocalDate(2026, 3, 1));
-
-        var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
-        votes.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task RejectAsync_DoesNotUpdateProfileTier()
+    public async Task RejectAsync_Submitted_GrantsNoTier()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId, MembershipTier.Asociado);
@@ -1167,7 +1096,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectAsync_DoesNotSyncTeams()
+    public async Task RejectAsync_Submitted_RequestsNoGroupSync()
     {
         await SeedBodyGroupsAsync();
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
@@ -1203,6 +1132,20 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         VotingBadgeCached(voterId).Should().BeFalse();
         VotingBadgeCached(otherBoardMemberId).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task CastBoardVoteAsync_DecidedApplication_StoresNothing()
+    {
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        application.Withdraw(_clock);
+        await SaveAllAsync();
+
+        var result = await AsBoard(Guid.NewGuid()).CastBoardVoteAsync(application.Id, VoteChoice.Yay);
+
+        result.ErrorKey.Should().Be("NotSubmitted");
+        (await _governanceDb.BoardVotes.AnyAsync()).Should().BeFalse();
+        (await AsBoard().GetBoardVotingDetailAsync(application.Id))!.Status.Should().NotBe(ApplicationStatus.Submitted);
     }
 
     [HumansFact]

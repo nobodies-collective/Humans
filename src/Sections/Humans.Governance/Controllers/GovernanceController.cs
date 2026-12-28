@@ -102,7 +102,6 @@ internal sealed class GovernanceController(
             return NotFound();
 
         var data = await governanceIndexService.GetBodyPageAsync(parsed);
-        var mayManageLinks = await MayManageLinksAsync();
         var infos = await UserService.GetUserInfosAsync(data.MemberIds);
         var positions = parsed == GovernanceBody.Board
             ? await boardSeats.GetPositionsAsync()
@@ -115,7 +114,7 @@ internal sealed class GovernanceController(
             Positions = positions,
             Links = data.Links,
             CanManageBoard = parsed == GovernanceBody.Board && await MayManageBoardAsync(),
-            Manage = mayManageLinks ? await GetManageAsync(parsed) : null,
+            Manage = data.Manage is { } stored ? ToManageModel(stored) : null,
         });
     }
 
@@ -153,17 +152,10 @@ internal sealed class GovernanceController(
         return RedirectToAction(nameof(Body), new { body = parsed.ToString() });
     }
 
-    private async Task<GovernanceBodyManageModel> GetManageAsync(GovernanceBody body)
-    {
-        var stored = (await bodyLinks.GetAllAsync()).SingleOrDefault(l => l.Body == body);
-        return new GovernanceBodyManageModel(
-            stored?.GoogleGroupPrefix,
-            [.. (stored?.Files ?? []).OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(f => new GovernanceBodyManageFile(f.Id, f.Name, f.Url, f.PermissionLevel))]);
-    }
-
-    private async Task<bool> MayManageLinksAsync() =>
-        (await authorization.AuthorizeAsync(User, PolicyNames.BoardOrAdmin)).Succeeded;
+    private static GovernanceBodyManageModel ToManageModel(GovernanceBodyLinks stored) => new(
+        stored.GoogleGroupPrefix,
+        [.. stored.Files.OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(f => new GovernanceBodyManageFile(f.Id, f.Name, f.Url, f.PermissionLevel))]);
 
     [HttpPost("Board/Add")]
     [ValidateAntiForgeryToken]

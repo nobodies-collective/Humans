@@ -66,9 +66,6 @@ internal sealed class HoldedBooks
     public Contact ContactOf(string id) => Contacts.Find(c => string.Equals(c.Id, id, StringComparison.Ordinal))
         ?? throw new InvalidOperationException($"The books have no contact {id}.");
 
-    public Bill BillOf(string id) => Bills.Find(b => string.Equals(b.Id, id, StringComparison.Ordinal))
-        ?? throw new InvalidOperationException($"The books have no bill {id}.");
-
     public Bill Draft(Contact from, LocalDate date, string text, string? number, IReadOnlyList<BillRow> rows, string? notes = null, string? tag = null)
     {
         var bill = new Bill(NewId(), number ?? string.Create(CultureInfo.InvariantCulture, $"C{date.Year % 100:00}{++LastBill:0000}"), from.Id, date, text, [.. rows])
@@ -318,8 +315,8 @@ internal sealed class HoldedBooks
         public bool IsUnconfirmed { get; set; }
     }
 
-    /// <summary>A bank account in Holded, and the ledger account it is booked on.</summary>
-    internal sealed record Treasury(string Id, int Account);
+    /// <summary>A bank account in Holded, or what we have at Stripe, and the ledger account it is booked on.</summary>
+    internal sealed record Treasury(string Id, int Account, string Name, bool IsGateway = false);
 
     internal sealed record BankLine(string Id, string TreasuryId, LocalDate Date, decimal Amount, string Text)
     {
