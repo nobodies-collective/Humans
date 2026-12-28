@@ -65,11 +65,11 @@ internal sealed class GrantService(
             [.. p.Grants.Select(g => ToInfo(g, p, evt))]);
     }
 
-    internal static EventSettingsInfo EventOf(GrantProgram p, IReadOnlyList<EventSettingsInfo> events) =>
+    private static EventSettingsInfo EventOf(GrantProgram p, IReadOnlyList<EventSettingsInfo> events) =>
         events.FirstOrDefault(e => e.Id == p.EventSettingsId)
         ?? throw new InvalidOperationException($"Event {p.EventSettingsId} of grant program {p.Id} does not exist.");
 
-    internal async Task<string> EventNameOfAsync(GrantProgram p, CancellationToken ct) =>
+    private async Task<string> EventNameOfAsync(GrantProgram p, CancellationToken ct) =>
         EventOf(p, await settingsService.GetAllEventSettingsAsync(ct)).EventName;
 
     private static GrantInfo ToInfo(Grant g, GrantProgram p, EventSettingsInfo evt) => new(
@@ -78,13 +78,13 @@ internal sealed class GrantService(
         g.RevokedByUserId, g.RevokeReason);
 
     /// <summary>The survivor id first, followed by every merged id, so writes and holding checks identify one person.</summary>
-    internal async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct)
     {
         var info = await users.GetUserInfoAsync(userId, ct);
         return info is null ? [userId] : info.AllUserIds;
     }
 
-    internal async Task<IReadOnlyList<Guid>?> ResolveAvailablePersonIdsAsync(Guid userId, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>?> ResolveAvailablePersonIdsAsync(Guid userId, CancellationToken ct)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
         if (person is not null) return person.AllUserIds;
@@ -93,18 +93,18 @@ internal sealed class GrantService(
         return null;
     }
 
-    internal static bool IsOpenSource(GrantProgram program, string sourceKey) =>
+    private static bool IsOpenSource(GrantProgram program, string sourceKey) =>
         program.IssuedBy == GrantIssuer.Source && program.Status == GrantProgramStatus.Open
         && string.Equals(program.SourceKey, sourceKey, StringComparison.Ordinal);
 
-    internal static string? Trimmed(string? text) =>
+    private static string? Trimmed(string? text) =>
         string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    internal Task AuditGrantAsync(AuditActionDefinition action, Grant grant, string description) =>
+    private Task AuditGrantAsync(AuditActionDefinition action, Grant grant, string description) =>
         auditLog.LogAsync(action, GrantsAuditSubjectTypes.Grant, grant.Id, description,
             targetId: grant.UserId, targetType: AuditSubjectTypes.User);
 
-    internal Task AuditProgramAsync(
+    private Task AuditProgramAsync(
         AuditActionDefinition action, GrantProgram program, string description, Guid? relatedUserId = null) =>
         auditLog.LogAsync(action, GrantsAuditSubjectTypes.Program, program.Id, description,
             targetId: relatedUserId,
@@ -114,10 +114,10 @@ internal sealed class GrantService(
 
     internal const string ProfileUrl = "/Profile/Me";
 
-    internal Task AnnounceIssuedAsync(Grant grant, GrantProgram program, CancellationToken ct) =>
+    private Task AnnounceIssuedAsync(Grant grant, GrantProgram program, CancellationToken ct) =>
         AnnounceAsync(grant, program, GrantNoticeKind.Issued, GrantsNotificationSources.GrantReceived, ct);
 
-    internal Task AnnounceRevokedAsync(Grant grant, GrantProgram program, CancellationToken ct) =>
+    private Task AnnounceRevokedAsync(Grant grant, GrantProgram program, CancellationToken ct) =>
         AnnounceAsync(grant, program, GrantNoticeKind.Revoked, GrantsNotificationSources.GrantRevoked, ct);
 
     private async Task AnnounceAsync(
