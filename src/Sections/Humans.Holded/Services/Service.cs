@@ -187,6 +187,11 @@ internal sealed class Service(
                     .ToDictionary(e => e.Key, e => e.Count(), StringComparer.Ordinal)))];
     }
 
+    public async Task<IReadOnlyDictionary<string, HoldedAccountLabel>> GetAccountsByIdAsync(CancellationToken ct = default) =>
+        (await repo.GetAccountsAsync(ct)).Where(a => a.HoldedId.Length > 0)
+            .GroupBy(a => a.HoldedId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => new HoldedAccountLabel(g.First().Number, g.First().Name), StringComparer.Ordinal);
+
     // The period is the org-zone month of the read: Holded reports the current month.
     private HoldedUsageReading ToReading(HoldedSyncState s)
     {

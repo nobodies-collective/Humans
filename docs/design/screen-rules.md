@@ -270,6 +270,15 @@ up this table as checks get built.
   or text written for a log. No paragraph on how the app does its work (calls, sweeps, page sizes): a button's
   label says what it does. This holds for admin pages too, and for text a change only moves. Every value has a
   label or reads as a sentence. `look` `read`
+- R102. An outside system's id (Holded, Stripe, Pleo) is never the only label of anything that has a name: show the
+  name, or pick it from a list that stores the id. The id may stand beside the name, small and in `<code>`, when an
+  operator needs it. When no name can be found, the page says so beside the id. A document or account number people
+  search by is not an id. `look` `read`
+- R103. A reference to something Humans has its own page for links to that page: an account number to
+  `/Holded/Accounts/{number}`, an entry number to `/Holded/Entries/{number}`, a Pleo entry, a creditor, an order, a
+  camp. In a `_Table` that is `.Link(...)`. It stays plain text when the page does not exist, or for a
+  reader who may not open it (R30).
+  `look` `read`
 - R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `lint` `read`
 - R70. On a member page every word comes from the section's resx, in every culture. Pages only admin or operator
   roles can reach are exempt. `test` `read`
@@ -393,6 +402,7 @@ Rules that are this app's own, with where each is written down:
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 | R92 | [`admin-shell.md`](../sections/admin-shell.md), which picks the layout |
+| R102, R103 | Peter, December 2026: "It should say what it is", "you're able to click on an account number" |
 | R95 to R100 | Screen reviews: R95 to R97 from nobodies-collective/Humans#1379, R98 to R100 from nobodies-collective/Humans#1384 (R90) |
 
 ## Where the sources disagree, and where this app differs

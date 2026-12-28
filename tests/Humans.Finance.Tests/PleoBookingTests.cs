@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -325,6 +326,22 @@ public class PleoBookingTests
 
         second.Refused.Should().Contain("Another Pleo run");
         await _write.ReceivedWithAnyArgs(1).CreatePurchaseDocumentAsync(default!);
+    }
+
+    [HumansFact]
+    public async Task SaveSettings_NamesUnreadable_ChangesNothing()
+    {
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("database"));
+        var caller = new FakeCurrentUserContext();
+        var audit = Substitute.For<IAuditLogService>();
+        var booking = new PleoBooking(FixedOrgTimeZone.Madrid, _pleo, _holded, _write, _repo, audit, _state,
+            TestFinanceCaller.Create(caller), SystemClock.Instance, NullLogger<PleoBooking>.Instance);
+
+        var save = () => booking.As(caller, Guid.NewGuid()).SaveSettingsAsync("c-new", "t-new");
+
+        await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("database");
+        await _repo.DidNotReceiveWithAnyArgs().SaveSettingsAsync(default!);
+        audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

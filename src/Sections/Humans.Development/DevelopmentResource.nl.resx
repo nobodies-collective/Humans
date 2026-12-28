@@ -1260,6 +1260,12 @@ Tweede regel (pre-wrap behoudt dit regeleinde)</value>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Vier maten in een keuzelijst kosten een extra klik en zijn niet tegelijk zichtbaar.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>De id van een ander systeem zegt niets. De naam zegt welke rekening het is.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Een kaal nummer moet de lezer zelf gaan opzoeken.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Een enumnaam en een resourcesleutel zijn woorden voor de code, niet voor de lezer.</value>
   </data>

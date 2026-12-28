@@ -300,6 +300,17 @@ public sealed class HoldedAdminOverviewTests
     }
 
     [HumansFact]
+    public async Task Accounts_ByHoldedId_AreNamed()
+    {
+        var account = Account(62900128, 10m);
+        account.HoldedId = "769a24bd6f7fc8d252a42bf1";
+        await _repo.UpsertAccountsAsync([account], FixedNow);
+
+        (await _service.GetAccountsByIdAsync())["769a24bd6f7fc8d252a42bf1"]
+            .Should().Be(new HoldedAccountLabel(62900128, account.Name));
+    }
+
+    [HumansFact]
     public async Task GetAccountStatement_UnknownNumber_ReturnsNull()
     {
         await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m)], FixedNow);

@@ -20,6 +20,9 @@ internal interface IHoldedAdminService : IApplicationService
 
     Task<HoldedAccountsPage> GetAccountsPageAsync(HoldedAccountsFilter filter, CancellationToken ct = default);
 
+    /// <summary>The chart by Holded's own account id, which is how a purchase document names its account.</summary>
+    Task<IReadOnlyDictionary<string, HoldedAccountLabel>> GetAccountsByIdAsync(CancellationToken ct = default);
+
     /// <summary>Null when the number is neither in the chart cache nor on a cached line.</summary>
     Task<HoldedAccountStatement?> GetAccountStatementAsync(int number, CancellationToken ct = default);
 

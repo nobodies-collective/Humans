@@ -1260,6 +1260,12 @@ Deuxième ligne (pre-wrap conserve ce saut)</value>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Quatre tailles cachées dans une liste exigent un clic de plus et ne sont pas visibles ensemble.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>L’identifiant d’un autre système ne dit rien. Le nom dit de quel compte il s’agit.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Un numéro sans lien oblige à aller le chercher.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Un nom d’énumération et une clé de ressource parlent au code, pas au lectorat.</value>
   </data>
