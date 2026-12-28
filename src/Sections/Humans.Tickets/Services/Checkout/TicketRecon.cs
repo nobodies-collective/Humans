@@ -68,7 +68,7 @@ internal static class TicketReconLabels
     };
 
     public static string Eur(long minor) =>
-        (minor / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        (minor / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " €";
 
     /// <summary>"total differs 2, duplicate 1": each label with how often it occurs.</summary>
     public static string Counted(IEnumerable<string> labels) =>
