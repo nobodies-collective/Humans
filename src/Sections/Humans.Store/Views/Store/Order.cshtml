@@ -188,17 +188,17 @@
         }
     </text>;
     var linesTable = TableModel.For(order.Lines)
-        .Column(Localizer["Store_ColProduct"].Value, l => l.ProductName)
+        .Column(Localizer["Store_ColProduct"].Value, l => l.ProductName, c => c.Phone(PhonePriority.Primary))
         .Column(Localizer["Store_ColQty"].Value, l => l.Qty, c => c.End());
     if (!isTeamOrder)
     {
         linesTable = linesTable
-            .Column(Localizer["Store_ColUnitPrice"].Value, l => l.EffectiveUnitPriceInclVat, c => c.Currency().End())
-            .Column(Localizer["Store_ColDeposit"].Value, l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End())
+            .Column(Localizer["Store_ColUnitPrice"].Value, l => l.EffectiveUnitPriceInclVat, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColDeposit"].Value, l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End().Phone(PhonePriority.Detail))
             .Column(Localizer["Store_ColLineTotal"].Value, l => l.TotalEur, c => c.Currency().End());
     }
     linesTable = linesTable
-        .Template(string.Empty, removeLineCell, c => c.NoSort().End())
+        .Template(string.Empty, removeLineCell, c => c.NoSort().End().Phone(PhonePriority.Action))
         .Empty(Localizer["Store_NoLines"].Value);
 }
 <div class="mb-2">
@@ -297,9 +297,9 @@ else
         var hasActions = canRefundInStripe || Model.CanDeletePayment;
         var paymentsTable = TableModel.For(order.Payments.OrderBy(p => p.ReceivedAt).ToList())
             .Column(Localizer["Store_ColDate"].Value, p => p.ReceivedAt, c => c.DateTime())
-            .Template(Localizer["Store_ColMethod"].Value, methodCell)
+            .Template(Localizer["Store_ColMethod"].Value, methodCell, c => c.Phone(PhonePriority.Primary))
             .Template(Localizer["Store_ColStatus"].Value, statusCell)
-            .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code())
+            .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code().Phone(PhonePriority.Detail))
             .Column(Localizer["Store_ColAmount"].Value, p => p.AmountEur, c => c.Currency().End())
             .RowCss(p => p.Status switch
             {
@@ -309,7 +309,7 @@ else
             });
         if (hasActions)
         {
-            paymentsTable = paymentsTable.Template(string.Empty, actionsCell, c => c.NoSort().End().Css("text-nowrap"));
+            paymentsTable = paymentsTable.Template(string.Empty, actionsCell, c => c.NoSort().End().Css("text-nowrap").Phone(PhonePriority.Action));
         }
         TableFooterCell[] FooterRow(string label, decimal amount, string css)
         {
