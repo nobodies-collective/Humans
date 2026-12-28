@@ -34,7 +34,16 @@
                 }
             </dd>
             <dt class="col-5">Holded account</dt>
-            <dd class="col-7">@(e.HoldedCode is null ? "unmapped" : $"{e.HoldedCode} {e.HoldedName}")</dd>
+            <dd class="col-7">
+                @if (e.HoldedCode is null)
+                {
+                    <text>unmapped</text>
+                }
+                else
+                {
+                    <a href="/Holded/Accounts/@e.HoldedCode">@e.HoldedCode</a> @e.HoldedName
+                }
+            </dd>
             @if (Model.Note is not null)
             {
                 <dt class="col-5">Note</dt><dd class="col-7">@Model.Note</dd>

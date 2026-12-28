@@ -1,0 +1,32 @@
+@model FinancePicker
+@{
+    var id = $"finance-{Model.Field}";
+}
+<label for="@id" class="form-label">@Model.Label</label>
+@if (Model.Choices is { } choices)
+{
+    <select id="@id" name="@Model.Field" class="form-select @(Model.IsMissing ? "is-invalid" : null)" aria-describedby="@(Model.IsMissing ? $"{id}-note" : null)">
+        <option value="">Not set</option>
+        @if (Model.IsMissing)
+        {
+            <option value="@Model.Saved" selected>Saved one, no longer in Holded</option>
+        }
+        @foreach (var choice in choices)
+        {
+            <option value="@choice.Id" selected="@(choice.Id == Model.Saved)">@choice.Label</option>
+        }
+    </select>
+    @if (Model.IsMissing)
+    {
+        <div class="invalid-feedback" id="@id-note">Holded no longer lists the saved one, so Pleo booking may fail. Pick another.</div>
+    }
+}
+else
+{
+    @* A disabled select posts nothing, so the hidden field carries the saved value through a save. *@
+    <input type="hidden" name="@Model.Field" value="@Model.Saved" />
+    <select id="@id" class="form-select" disabled aria-describedby="@id-note">
+        <option>@(Model.Saved is null ? "Not set" : "Saved, name not available")</option>
+    </select>
+    <div class="form-text text-warning-emphasis" id="@id-note">Holded's list can't be read right now, so this can't be changed. Saving keeps it as it is.</div>
+}

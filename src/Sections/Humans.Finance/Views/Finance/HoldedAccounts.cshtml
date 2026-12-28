@@ -104,7 +104,8 @@
             .Column("Group", r => r.GroupName)
             .Column("Category", r => r.CategoryName)
             .Template("State", stateCell)
-            .Column("Existing #", r => r.ExistingAccountNum, c => c.End())
+            .Link("Existing #", r => r.ExistingAccountNum,
+                r => r.ExistingAccountNum is { } number ? Url.Action("Account", "Holded", new { number }) : null, c => c.End())
             .Column("Proposed #", r => r.ProposedAccountNum, c => c.End())
             .Column("Tag", r => r.Tag, o => o.Code().Css("small"))
             .Template("Notes", notesCell)

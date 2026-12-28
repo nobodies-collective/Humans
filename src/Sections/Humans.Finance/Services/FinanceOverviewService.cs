@@ -310,7 +310,7 @@ internal sealed class FinanceOverviewService(
     /// <summary>The 441 ledger accounts /Finance shows (unarchived, or archived while holding money) plus any already
     /// linked, so a save never drops a link the form didn't render; the Stripe accounts the mirror holds a balance
     /// for; and the stored links. Reads mirrors only.</summary>
-    public async Task<(IReadOnlyList<HoldedChartAccountInfo> LedgerAccounts, IReadOnlyList<string> StripeAccounts,
+    public async Task<(IReadOnlyList<HoldedChartAccountInfo> LedgerAccounts, IReadOnlyList<FinanceChoice> StripeAccounts,
         IReadOnlyDictionary<int, string> Links)> GetStripeLinkSettingsAsync(CancellationToken ct = default)
     {
         var links = await repo.GetStripeLedgerLinksAsync(ct);
@@ -320,7 +320,8 @@ internal sealed class FinanceOverviewService(
                 && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m || links.ContainsKey(a.Number)))
             .ToList();
         var stripeAccounts = (await stripe.GetEurBalancesAsync(ct))
-            .Select(b => b.AccountId).Distinct(StringComparer.Ordinal).ToList();
+            .DistinctBy(b => b.AccountId, StringComparer.Ordinal)
+            .Select(b => new FinanceChoice(b.AccountId, b.Name)).ToList();
         return (ledger, stripeAccounts, links);
     }
 
@@ -338,7 +339,7 @@ internal sealed class FinanceOverviewService(
             if (ledger.All(account => account.Number != number))
                 return $"Ledger account {number} is not a Stripe ledger account on /Finance.";
         foreach (var (number, account) in kept)
-            if (!stripeAccounts.Contains(account, StringComparer.Ordinal)
+            if (stripeAccounts.All(a => !string.Equals(a.Id, account, StringComparison.Ordinal))
                 && !string.Equals(current.GetValueOrDefault(number), account, StringComparison.Ordinal))
                 return $"The Stripe mirror holds no account {account}.";
 

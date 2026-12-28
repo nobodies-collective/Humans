@@ -17,7 +17,7 @@
         @if (item.LedgerEntryNumber is { } entry)
         {
             <a asp-action="CreditorStatement" asp-route-accountNum="@item.LedgerAccountNum">@item.LedgerAccountNum</a>
-            <span>#@entry</span>
+            <a asp-controller="Holded" asp-action="Entry" asp-route-number="@entry">#@entry</a>
             <div class="small text-muted">@item.LedgerDate?.ToInvariantDate()</div>
         }
         else

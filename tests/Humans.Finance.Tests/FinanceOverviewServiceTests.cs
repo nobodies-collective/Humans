@@ -64,7 +64,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string> { [44100003] = "acct_store", [44100004] = "acct_unswept" };
 
         var sources = FinanceOverviewService.StripeSources([44100003, 44100004, 44100005], links,
-            [new StripeAccountBalance("acct_store", 2000m, 500m, at)]);
+            [new StripeAccountBalance("acct_store", "Store", 2000m, 500m, at)]);
 
         sources[44100003].Should().Be(new FinanceAccountSourceVm(2500m, "/Finance/StripeRecon", ReadAt: at, Pending: 500m));
         sources[44100004].Balance.Should().BeNull();
@@ -100,7 +100,7 @@ public class FinanceOverviewServiceTests
         _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, string> { [44100003] = "acct_old" });
         _stripe.GetEurBalancesAsync(Arg.Any<CancellationToken>())
-            .Returns([new StripeAccountBalance("acct_store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
+            .Returns([new StripeAccountBalance("acct_store", "Store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
         return new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(),
             Substitute.For<IFinanceAdminService>(), Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(),
             Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
@@ -197,16 +197,20 @@ public class FinanceOverviewServiceTests
         ]);
         var syncedAt = Instant.FromUtc(2026, 11, 1, 0, 0);
         _stripe.GetEurBalancesAsync(Arg.Any<CancellationToken>()).Returns([
-            new StripeAccountBalance("acct_z", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_A", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_a", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_z", 1m, 0m, syncedAt),
+            new StripeAccountBalance("acct_z", "z name", 1m, 0m, syncedAt),
+            new StripeAccountBalance("acct_A", "A name", 1m, 0m, syncedAt),
+            new StripeAccountBalance("acct_a", "a name", 1m, 0m, syncedAt),
+            new StripeAccountBalance("acct_z", "z name", 1m, 0m, syncedAt),
         ]);
-        _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new FinanceSettings());
+        _repo.GetSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new FinanceSettings { PleoHoldedContactId = "gone", PleoHoldedTreasuryId = "t-pleo" });
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(syncedAt,
+            [new HoldedContactDto { Id = "c-pleo", Name = "Pleo card purchases", SupplierAccountNum = 40000060 }]));
+        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<HoldedTreasuryAccountInfo>?)null);
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, Substitute.For<IPleoService>(), _holded,
             Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), TestFinanceCaller.Create(Caller), SystemClock.Instance,
             NullLogger<PleoBooking>.Instance);
-        var component = new FinanceSettingsTabViewComponent(overview, pleo)
+        var component = new FinanceSettingsTabViewComponent(overview, pleo, _holded)
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -225,7 +229,11 @@ public class FinanceOverviewServiceTests
         model.Rows.Select(r => r.LedgerAccountNum).Should().Equal(44100001, 44100002, 44100003);
         model.Rows.Select(r => r.Index).Should().Equal(0, 1, 2);
         model.Rows.Last().StripeAccountId.Should().Be("acct_old");
-        model.StripeAccounts.Should().Equal("acct_A", "acct_a", "acct_z");
+        model.StripeAccounts.Select(a => (a.Id, a.Label)).Should()
+            .Equal(("acct_A", "A name"), ("acct_a", "a name"), ("acct_z", "z name"));
+        model.PleoContact.Choices.Should().Equal(new FinanceChoice("c-pleo", "Pleo card purchases (40000060)"));
+        model.PleoContact.IsMissing.Should().BeTrue();
+        model.PleoTreasury.Should().Match<FinancePicker>(p => p.Saved == "t-pleo" && p.Choices == null && !p.IsMissing);
     }
 
     [HumansFact]

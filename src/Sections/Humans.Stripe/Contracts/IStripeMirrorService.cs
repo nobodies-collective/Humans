@@ -16,9 +16,10 @@ public interface IStripeMirrorService : IApplicationService
 }
 
 /// <summary><paramref name="AccountId"/> is Stripe's <c>acct_…</c> id. <paramref name="SyncedAt"/> is when the sweep
-/// that read it ran.</summary>
+/// that read it ran. <paramref name="Name"/> is what Humans calls the account ("Tickets"), or its id for an account
+/// that is no longer configured.</summary>
 public sealed record StripeAccountBalance(
-    string AccountId, decimal AvailableEur, decimal PendingEur, Instant SyncedAt)
+    string AccountId, string Name, decimal AvailableEur, decimal PendingEur, Instant SyncedAt)
 {
     public decimal TotalEur => AvailableEur + PendingEur;
 }

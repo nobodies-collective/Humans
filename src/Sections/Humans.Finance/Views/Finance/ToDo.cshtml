@@ -40,7 +40,7 @@
     </text>;
     var accountsTable = TableModel.For(Model.Accounts)
         .Link("Account", a => a.Account.Name, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
-        .Column("Number", a => a.Account.AccountNum.ToString(invariant))
+        .Link("Number", a => a.Account.AccountNum, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
         .Template("In Holded", holdedCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Amount)
         .Template("At the source", sourceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Source?.Balance)
         .Template("Difference", differenceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Difference)

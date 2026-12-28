@@ -170,7 +170,7 @@ internal sealed class StripeMirrorService(
     public async Task<IReadOnlyList<StripeAccountBalance>> GetEurBalancesAsync(CancellationToken ct = default) =>
         [.. (await repo.GetBalancesAsync(ct))
             .Where(b => string.Equals(b.Currency, EurCode, StringComparison.Ordinal))
-            .Select(b => new StripeAccountBalance(b.AccountId, Eur(b.Available), Eur(b.Pending), b.SyncedAt))];
+            .Select(b => new StripeAccountBalance(b.AccountId, NameOf(b.AccountId), Eur(b.Available), Eur(b.Pending), b.SyncedAt))];
 
     public async Task<IReadOnlyList<StripeAccountActivity>> GetAccountActivityAsync(CancellationToken ct = default)
     {

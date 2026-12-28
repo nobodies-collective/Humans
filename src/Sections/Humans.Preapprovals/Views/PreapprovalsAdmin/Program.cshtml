@@ -1,7 +1,11 @@
 @model AdminProgramViewModel
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthService
 @{
     var p = Model.Program;
     ViewData["Title"] = p.Name;
+    // A manager here may not open the finance pages; the number is a link only for one who can.
+    var canOpenAccount = (await AuthService.AuthorizeAsync(User, Humans.Finance.Contracts.FinancePolicies.Read)).Succeeded;
     var fixedKind = p.Kind == ProgramKind.FixedPerPerson;
     var canCommit = p.Status == ProgramStatus.Open && !p.DeadlinePassed(Model.Today);
     var canIssue = canCommit && Model.CanManage;
@@ -64,7 +68,16 @@
     <dt class="col-sm-2">Kind</dt>
     <dd class="col-sm-10">@(fixedKind ? $"Fixed, {p.PerPersonAmount!.Value.ToEuro()} per person" : "Amount set per grant")</dd>
     <dt class="col-sm-2">Account</dt>
-    <dd class="col-sm-10">@p.HoldedAccountNumber</dd>
+    <dd class="col-sm-10">
+        @if (canOpenAccount)
+        {
+            <a asp-controller="Holded" asp-action="Account" asp-route-number="@p.HoldedAccountNumber">@p.HoldedAccountNumber</a>
+        }
+        else
+        {
+            @p.HoldedAccountNumber
+        }
+    </dd>
     <dt class="col-sm-2">Applications</dt>
     <dd class="col-sm-10">@(p.AcceptsApplications ? "accepted" : "not accepted")</dd>
     <dt class="col-sm-2">Managers</dt>

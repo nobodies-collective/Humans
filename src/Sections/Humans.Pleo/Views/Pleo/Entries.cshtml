@@ -105,7 +105,7 @@
     Func<PleoEntryRow, IHtmlContent> holdedAccountCell = @<text>
         @if (item.HoldedCode is not null)
         {
-            <span>@item.HoldedCode</span> <span class="text-muted">@item.HoldedName</span>
+            <a href="/Holded/Accounts/@item.HoldedCode">@item.HoldedCode</a> <span class="text-muted">@item.HoldedName</span>
         }
         else
         {
