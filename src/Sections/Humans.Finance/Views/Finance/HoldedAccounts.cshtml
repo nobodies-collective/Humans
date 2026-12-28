@@ -133,7 +133,7 @@
             var managedTable = TableModel.For(managed)
                 .Link("Account", r => r.AccountNumber, r => Url.Action("Account", "Holded", new { number = r.AccountNumber }), o => o.Code())
                 .Column("Label", r => r.Label)
-                .Column("Holded id", r => r.AccountId, o => o.Css("text-muted small"))
+                .Column("Holded id", r => r.AccountId, o => o.Code().Css("small"))
                 .Column("Active", r => r.IsActive ? "Yes" : "Retired")
                 .Template("Since", sinceCell, sortBy: m => m.CreatedAt)
                 .Css("align-middle")

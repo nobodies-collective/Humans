@@ -122,7 +122,7 @@
         }
     </text>;
     var changesTable = TableModel.For(Model.View.Changes.OrderBy(c => c.PleoId, StringComparer.Ordinal).ToList())
-        .Template("Pleo", changePleoCell, o => o.Css("ps-3").HeaderCss("ps-3"), sortBy: c => c.Entry is { } e ? e.SettledAt : null)
+        .Template("Pleo", changePleoCell, o => o.Css("ps-3 text-nowrap").HeaderCss("ps-3"), sortBy: c => c.Entry is { } e ? e.SettledAt : null)
         .Column("Merchant", c => c.Entry?.MerchantName ?? "")
         .Template("Holded now", changeHoldedCell, o => o.NoSort())
         .Column("What changed", c => c.What)

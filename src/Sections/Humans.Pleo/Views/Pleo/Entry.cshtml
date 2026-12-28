@@ -41,7 +41,7 @@
                 }
                 else
                 {
-                    <a href="/Holded/Accounts/@e.HoldedCode">@e.HoldedCode</a> @e.HoldedName
+                    <partial name="_HoldedCode" model="(e.HoldedCode, e.HoldedName is not null)" /> @e.HoldedName
                 }
             </dd>
             @if (Model.Note is not null)

@@ -266,10 +266,12 @@ up this table as checks get built.
   value has a label or reads as a sentence. `look` `read`
 - R102. An outside system's id (Holded, Stripe, Pleo) is never the only label of anything that has a name: show the
   name, or pick it from a list that stores the id. The id may stand beside the name, small and in `<code>`, when an
-  operator needs it. When no name can be found, the page says so beside the id. `look` `read`
+  operator needs it. When no name can be found, the page says so beside the id. A document or account number people
+  search by is not an id. `look` `read`
 - R103. A reference to something Humans has its own page for links to that page: an account number to
   `/Holded/Accounts/{number}`, an entry number to `/Holded/Entries/{number}`, a Pleo entry, a creditor, an order, a
-  camp. In a `_Table` that is `.Link(...)`. It stays plain text for a reader who may not open the page (R30).
+  camp. In a `_Table` that is `.Link(...)`. It stays plain text when the page does not exist, or for a
+  reader who may not open it (R30).
   `look` `read`
 - R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `lint` `read`
 - R70. On a member page every word comes from the section's resx, in every culture. Pages only admin or operator

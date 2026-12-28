@@ -321,7 +321,7 @@ internal sealed class FinanceOverviewService(
             .ToList();
         var stripeAccounts = (await stripe.GetEurBalancesAsync(ct))
             .DistinctBy(b => b.AccountId, StringComparer.Ordinal)
-            .Select(b => new FinanceChoice(b.AccountId, b.Name)).ToList();
+            .Select(b => new FinanceChoice(b.AccountId, b.Name ?? $"No longer configured, {b.AccountId}")).ToList();
         return (ledger, stripeAccounts, links);
     }
 

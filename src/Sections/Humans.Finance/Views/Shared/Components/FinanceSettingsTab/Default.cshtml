@@ -26,7 +26,7 @@
         </text>;
         var table = TableModel.For(Model.Rows)
             .Id("finance-stripe-links")
-            .Column("In the books", r => r.LedgerAccountName)
+            .Link("In the books", r => r.LedgerAccountName, r => Url.Action("Account", "Holded", new { number = r.LedgerAccountNum }))
             .Link("Account", r => r.LedgerAccountNum, r => Url.Action("Account", "Holded", new { number = r.LedgerAccountNum }))
             .Template("Stripe account", linkedCell)
             .Build();
@@ -96,7 +96,10 @@
         <form class="mt-3 mw-540" method="post" asp-controller="Finance" asp-action="SavePleoSettings">
             <div class="mb-3"><partial name="Components/FinanceSettingsTab/_Picker" model="Model.PleoContact" /></div>
             <div class="mb-3"><partial name="Components/FinanceSettingsTab/_Picker" model="Model.PleoTreasury" /></div>
-            <button type="submit" class="btn btn-primary">Save Pleo settings</button>
+            @if (Model.PleoContact.Choices is not null || Model.PleoTreasury.Choices is not null)
+            {
+                <button type="submit" class="btn btn-primary">Save Pleo settings</button>
+            }
         </form>
     </details>
 </section>
