@@ -162,3 +162,4 @@ None.
 | 1 | 2026-09-02 | Term expiry shown wrong on both member pages; dead `/Governance/MyApplications` notification link; dead surface removed; doc and comment truth | peterdrier/Humans#1580 |
 | 2 | 2026-09-18 | Assembly votes reached the member guide, the routing table and `authorization.md`; tier plural fixed in four cultures; dead members and resource keys cut | peterdrier/Humans#1739 |
 | 3 | 2026-11-12 | Docs no longer put the tier on the profile or the vote logic in one class; contract records no other section reads became internal | peterdrier/Humans#2378 |
+| 4 | 2026-12-28 | Decided applications no longer show vote and finalize forms; guide, help and comments match the app; dead code out | pending |
