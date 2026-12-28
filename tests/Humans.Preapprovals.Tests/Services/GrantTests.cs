@@ -310,7 +310,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         var result = await NewService().As(Caller, SeedUser()).IssueAsync(program.Id, SeedUser(), 500m, null);
 
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingExceeded);
-        result.Refusal.Args[0].Should().Be("400.00 €");
+        result.Refusal.Args[0].Should().Be("400.00");
     }
 
     [HumansFact]
@@ -675,7 +675,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Any<string?>(), Arg.Any<string?>(),
             Arg.Any<string?>(), Arg.Any<string?>(), PreapprovalNotices.FileBySourceKey(grant.Id), Arg.Any<CancellationToken>());
-        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApproved, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("requested 500.00 €")), program.Id, PreapprovalsAuditSubjectTypes.Program);
+        await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantApproved, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("requested 500.00")), program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansFact]
@@ -844,10 +844,10 @@ public sealed class GrantTests : PreapprovalsTestHarness
         result.Refusal.Should().BeNull();
         (await ReadGrantAsync(grant.Id)).MaxAmount.Should().Be(400m);
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantAmountChanged, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
-            Arg.Is<string>(s => s.Contains("300.00 € → 400.00 €")
+            Arg.Is<string>(s => s.Contains("300.00 → 400.00")
                 && s.Contains("held by expense report") == (status == GrantStatus.Claimed)), program.Id, PreapprovalsAuditSubjectTypes.Program);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalGrantDecided, NotificationClass.Informational, NotificationPriority.Normal,
-            Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("300.00 €")),
+            Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("300.00")),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_amount_changed"), Arg.Any<CancellationToken>());
     }

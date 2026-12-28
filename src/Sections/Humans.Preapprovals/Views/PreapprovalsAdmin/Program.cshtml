@@ -25,7 +25,7 @@
     var applicationsTable = TableModel.For(Model.Applications.ToList())
         .Template("Who", whoCell)
         .Template("For", forCell)
-        .Column("Requested (€)", g => g.MaxAmount, o => o.Currency().End().HeaderCss("text-nowrap"))
+        .Column("Requested", g => g.MaxAmount, o => o.Currency().End())
         .Column("Applied", g => g.CreatedAt, o => o.Date())
         .RowHref(g => $"#grant-{g.Id}")
         .Empty("No applications waiting. Members apply from the program page.")
@@ -34,7 +34,7 @@
     var grantsTable = TableModel.For(Model.Decided.ToList())
         .Template("Who", whoCell)
         .Template("For", forCell)
-        .Column("Amount (€)", g => g.MaxAmount, o => o.Currency().End())
+        .Column("Amount", g => g.MaxAmount, o => o.Currency().End())
         .Template("Status", statusCell)
         .RowHref(g => $"#grant-{g.Id}")
         .Empty("No grants yet. They appear once one is issued or an application is approved.")
@@ -166,10 +166,7 @@ else
                 <div class="mb-3">
                     <label for="issue-amount" class="form-label">Amount</label>
                     <input type="hidden" name="__Invariant" value="amount" />
-                    <div class="input-group mw-240">
-                        <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control" required />
-                        <span class="input-group-text">€</span>
-                    </div>
+                    <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control mw-240" required />
                 </div>
             }
             <label for="issue-label" class="form-label">Label (optional)</label>

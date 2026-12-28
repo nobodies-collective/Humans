@@ -18,7 +18,7 @@ else
         .Column(Localizer["Store_ColName"].Value, r => r.Name, c => c.Phone(PhonePriority.Primary))
         .Template(Localizer["Store_ColDescription"].Value, catalogDescriptionCell, c => c.Phone(PhonePriority.Key))
         .Template(Localizer["Store_ColUnitPrice"].Value, catalogPriceCell, c => c.NoSort().End().Css("with-label").Phone(PhonePriority.Key))
-        .Column(Localizer["Store_ColDeposit"].Value + " (€)", r => r.DepositAmountEur, c => c.Currency().End().Css("with-label").Phone(PhonePriority.Key))
+        .Column(Localizer["Store_ColDeposit"].Value, r => r.DepositAmountEur, c => c.Currency().End().Css("with-label").Phone(PhonePriority.Key))
         .Column(Localizer["Store_ColOrderBy"].Value, r => r.OrderableUntil.ToDate(), c => c.Css("text-nowrap with-label").Phone(PhonePriority.Key))
         .Css("table-cards-compact")
         .Empty(Localizer["Store_NoProducts", Model.EventLabel].Value)

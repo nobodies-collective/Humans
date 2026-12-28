@@ -48,7 +48,6 @@ internal sealed class RecentOrder
     public string BuyerName { get; init; } = string.Empty;
     public int TicketCount { get; init; }
     public decimal Amount { get; init; }
-    public string Currency { get; init; } = "EUR";
     public Instant PurchasedAt { get; init; }
     public bool IsMatched { get; init; }
     public TicketPaymentStatus PaymentStatus { get; init; }

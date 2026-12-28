@@ -6,7 +6,6 @@ namespace Humans.Tickets.Models;
 internal sealed class TicketDashboardViewModel
 {
     public TicketDashboardStats Stats { get; init; } = new();
-    public string Currency { get; set; } = "EUR";
 }
 
 internal sealed class TicketOrdersViewModel() : PagedListViewModel(25)

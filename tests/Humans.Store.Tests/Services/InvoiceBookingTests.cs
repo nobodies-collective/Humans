@@ -237,7 +237,7 @@ public class InvoiceBookingTests
         var state = await BookAsync();
 
         state.Should().NotBe(InvoiceBookingState.Booked);
-        _invoice.BookingNote.Should().Contain("Stripe shows EUR 0.00");
+        _invoice.BookingNote.Should().Contain("Stripe shows 0.00");
         await _write.DidNotReceiveWithAnyArgs().CreateTreasuryPaymentAsync(default, default!, default!, default, default, default);
     }
 
@@ -265,7 +265,7 @@ public class InvoiceBookingTests
         var state = await BookAsync();
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
-        _invoice.BookingNote.Should().Contain("collection EUR 10.00");
+        _invoice.BookingNote.Should().Contain("collection 10.00");
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
         _write.ClearReceivedCalls();
@@ -318,7 +318,7 @@ public class InvoiceBookingTests
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
         _write.ReceivedCalls().Should().BeEmpty();
-        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment EUR 100.00", "check again");
+        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment 100.00", "check again");
     }
 
     [HumansFact]
@@ -337,7 +337,7 @@ public class InvoiceBookingTests
         await BookAsync();
 
         _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview, "Stopped would let Retry post again");
-        _invoice.BookingNote.Should().Contain("Already posted: invoice payment EUR 100.00");
+        _invoice.BookingNote.Should().Contain("Already posted: invoice payment 100.00");
     }
 
     [HumansFact]
@@ -351,7 +351,7 @@ public class InvoiceBookingTests
 
         // The column holds 2000: an overlong note fails the save, and the order would read as never booked.
         _invoice.BookingNote!.Length.Should().BeLessThan(2000);
-        _invoice.BookingNote.Should().Contain("collection EUR 10.00");
+        _invoice.BookingNote.Should().Contain("collection 10.00");
     }
 
     [HumansFact]
