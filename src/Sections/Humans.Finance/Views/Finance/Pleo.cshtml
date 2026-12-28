@@ -35,7 +35,7 @@
         }
         else
         {
-            <span class="text-danger">✗ no <a href="@AccountUrl(PleoBooking.SabadellTreasury)">@PleoBooking.SabadellTreasury</a> → <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a> transfer of @item.Amount.ToEuro() in Holded</span>
+            <span class="text-danger">✗ no Sabadell <a href="@AccountUrl(PleoBooking.SabadellTreasury)">@PleoBooking.SabadellTreasury</a> → Pleo <a href="@AccountUrl(PleoBooking.PleoTreasury)">@PleoBooking.PleoTreasury</a> transfer of @item.Amount.ToEuro() in Holded</span>
         }
     </text>;
     Func<PleoTopUpRow, IHtmlContent> topUpAmountCell = @<text>@item.Amount.ToEuro()</text>;
@@ -108,7 +108,7 @@
     Func<PleoChangeRow, IHtmlContent> changeCorrectionCell = @<text>
         @foreach (var x in item.Corrections)
         {
-            <div>Dr <a href="@AccountUrl(x.Debit)">@x.Debit</a> / Cr <a href="@AccountUrl(x.Credit)">@x.Credit</a> @x.Amount.ToEuro()</div>
+            <div class="text-nowrap">Dr <a href="@AccountUrl(x.Debit)">@x.Debit</a> / Cr <a href="@AccountUrl(x.Credit)">@x.Credit</a> @x.Amount.ToEuro()</div>
         }
         @if (item.Corrections.Count == 0)
         {
@@ -118,7 +118,7 @@
     Func<PleoChangeRow, IHtmlContent> changeHoldedCell = @<text>
         @foreach (var (account, amount) in item.Holded.OrderBy(h => h.Key))
         {
-            <div><a href="@AccountUrl(account)">@account</a> @amount.ToEuro()</div>
+            <div class="text-nowrap"><a href="@AccountUrl(account)">@account</a> @amount.ToEuro()</div>
         }
     </text>;
     var changesTable = TableModel.For(Model.View.Changes.OrderBy(c => c.PleoId, StringComparer.Ordinal).ToList())
