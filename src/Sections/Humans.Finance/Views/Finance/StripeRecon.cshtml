@@ -30,7 +30,7 @@
         .Template("Amount", p => money(p.Amount), o => o.End().Css("text-nowrap"), sortBy: p => p.Amount)
         .Column("Stripe status", p => p.Status)
         .Template("441 credit", p => p.LedgerEntryNumber is { } entry
-            ? new HtmlString($"entry {entry.ToString(invariant)} · {p.LedgerDate!.Value.ToInvariantDate()}")
+            ? new HtmlString($"<a href=\"/Holded/Entries/{entry.ToString(invariant)}\">entry {entry.ToString(invariant)}</a> · {p.LedgerDate!.Value.ToInvariantDate()}")
             : new HtmlString("<span class=\"text-danger fw-semibold\">not in the ledger</span>"), sortBy: p => p.LedgerEntryNumber)
         .Template("Bank line", p => BankCell(p), sortBy: p => p.BankState.ToString())
         .Empty("No payout arrives this year.")

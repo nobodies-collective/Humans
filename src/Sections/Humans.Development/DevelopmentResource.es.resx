@@ -1260,6 +1260,12 @@ Segunda línea (pre-wrap conserva este salto)</value>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Cuatro tallas ocultas en un selector requieren otro clic e impiden verlas todas a la vez.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>El identificador de otro sistema no dice nada. El nombre dice qué cuenta es.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Un número suelto obliga a ir a buscarlo.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Un nombre de enumeración y una clave de recurso son palabras del código, no para quien lee.</value>
   </data>

@@ -14,7 +14,7 @@
     var orphansTable = TableModel.For(Model.Orphans.OrderByDescending(o => o.Date).ToList())
         .Column("Date", o => o.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Link("Account", o => o.AccountNum, o => Url.Action("CreditorStatement", new { accountNum = o.AccountNum }))
-        .Column("Entry", o => o.EntryNumber.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Link("Entry", o => o.EntryNumber, o => Url.Action("Entry", "Holded", new { number = o.EntryNumber }))
         .Column("Description", o => o.Description)
         .Template("Amount", orphanAmountCell, o => o.End().Css("text-nowrap"), sortBy: o => o.Amount)
         .Template("Kind", orphanKindCell)

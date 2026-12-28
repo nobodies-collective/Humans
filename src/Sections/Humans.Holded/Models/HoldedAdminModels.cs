@@ -1,3 +1,4 @@
+using Humans.Holded.Contracts;
 using NodaTime;
 
 namespace Humans.Holded.Models;
@@ -31,6 +32,12 @@ internal sealed record HoldedSyncStateRow(
 /// <summary>The /Holded/Accounts query string. Archived and empty accounts are hidden unless asked for;
 /// <paramref name="Mismatched"/> narrows to the accounts where the mirror disagrees with Holded.</summary>
 internal sealed record HoldedAccountsFilter(bool ShowArchived = false, bool ShowEmpty = false, bool Mismatched = false);
+
+internal sealed record HoldedAccountLabel(int Number, string Name);
+
+/// <summary><paramref name="AccountsById"/> names each document's booked account.</summary>
+internal sealed record HoldedPurchasesPage(
+    Instant? LastSyncAt, IReadOnlyList<HoldedPurchaseDocInfo> Docs, IReadOnlyDictionary<string, HoldedAccountLabel> AccountsById);
 
 internal sealed record HoldedAccountsPage(
     HoldedAccountsFilter Filter,
