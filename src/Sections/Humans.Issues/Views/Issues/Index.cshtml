@@ -108,7 +108,7 @@
                     </div>
                     <div class="text-muted small">
                         <status-badge value="@item.Status" localizer="@Localizer" />
-                        <span class="badge bg-light text-muted border">@AreaLabelMap.LabelFor(item.Section, Localizer, Routing)</span>
+                        <span class="ms-1">@AreaLabelMap.LabelFor(item.Section, Localizer, Routing)</span>
                         @if (item.GitHubIssueNumber.HasValue)
                         {
                             <span class="ms-1">GH #@item.GitHubIssueNumber</span>
