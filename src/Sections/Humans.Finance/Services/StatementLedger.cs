@@ -1,3 +1,4 @@
+using System.Globalization;
 using Humans.Finance.Models;
 using Humans.Holded.Contracts;
 using NodaTime;
@@ -8,6 +9,11 @@ namespace Humans.Finance.Services;
 /// Each opening replaces the previous book after reconciliation, never adds to it.</summary>
 internal static class StatementLedger
 {
+    /// <summary>Which journal entry a line belongs to: Holded's entry id, since every entry it has not numbered yet
+    /// carries number 0. The number stands in for a line synced before Humans read the id.</summary>
+    internal static string EntryKey(this HoldedLedgerLineInfo line) =>
+        line.EntryId ?? line.EntryNumber.ToString(CultureInfo.InvariantCulture);
+
     internal static StatementPeriod Build(
         IReadOnlyList<HoldedLedgerLineInfo> lines, IReadOnlyDictionary<int, HoldedChartAccountInfo> chart,
         DateTimeZone zone, LocalDate from, LocalDate to, StatementMode mode, StatementReport report)
@@ -20,12 +26,12 @@ internal static class StatementLedger
         var flows = new List<(CashActivity Activity, StatementSource Source)>();
         var assetSuppliers = new Dictionary<int, (int Purchase, bool OnlyAssets)>();
         var entries = lines.Where(l => l.Date.InZone(zone).Date <= to)
-            .GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber))
+            .GroupBy(l => (Day: l.Date.InZone(zone).Date, Entry: l.EntryKey()))
             .Select(g =>
             {
                 var entry = g.ToList();
                 var net = entry.Sum(l => l.Credit - l.Debit);
-                return (g.Key.Day, g.Key.EntryNumber, Entry: entry, Net: net, Kind: Identify(entry, g.Key.Day, net));
+                return (g.Key.Day, EntryNumber: g.Max(l => l.EntryNumber), Entry: entry, Net: net, Kind: Identify(entry, g.Key.Day, net));
             })
             .GroupBy(g => g.Day).OrderBy(day => day.Key)
             // Order each day before applying it so a January sale cannot obscure an exact reopening.
@@ -41,8 +47,6 @@ internal static class StatementLedger
         {
             if (net != 0m)
                 issues.Add(new("Entry does not balance. Check for missing legs.", Entry: number, Difference: net));
-            if (entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
-                issues.Add(new("Different Holded entries share this journal number. Verify the source lines.", Entry: number));
 
             var kind = IdentifyBoundary(identified, entry, day, closing, lastYear, issues);
             if (lastYear != day.Year)

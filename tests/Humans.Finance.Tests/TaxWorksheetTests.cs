@@ -269,16 +269,30 @@ public class TaxWorksheetTests
     }
 
     [HumansFact]
-    public void Build_ConflictingEntries_WithholdsAmounts()
+    public void Build_ConflictingLines_WithholdsAmounts()
     {
         Post(1, (57200001, 110), (70500000, -100), (47700000, -10));
-        _journal[0] = _journal[0] with { EntryId = "a" };
-        _journal[1] = _journal[1] with { EntryId = "b" };
+        _journal[1] = _journal[1] with { Line = 1 };
 
         var report = Build();
 
         report.Boxes.Select(b => b.Amount).Should().Equal(null, null, null, 0m);
         report.Warnings.Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public void Build_UnnumberedEntries_CountsEach()
+    {
+        // Holded gives every new entry number 0, so only the ids tell these two apart.
+        Post(0, (57200001, 110), (70500000, -100), (47700000, -10));
+        Post(0, (57200001, 220), (70500000, -200), (47700000, -20));
+        for (var i = 0; i < _journal.Count; i++)
+            _journal[i] = _journal[i] with { EntryId = i < 3 ? "a" : "b" };
+
+        var report = Build();
+
+        report.Boxes[0].Amount.Should().Be(30m);
+        report.Warnings.Should().BeEmpty();
     }
 
     [HumansFact]

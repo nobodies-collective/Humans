@@ -88,7 +88,8 @@ internal sealed record HoldedStatementLine(
 internal sealed record HoldedEntryLine(
     int Line, int AccountNum, string? AccountName, string? Type, string? Description, decimal Amount, bool? Checked = null);
 
-/// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it.</summary>
+/// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it. Number 0 is not one
+/// entry but the legs of every entry Holded has not numbered yet, and has no id.</summary>
 internal sealed record HoldedEntry(int EntryNumber, string? EntryId, IReadOnlyList<HoldedEntryLine> Lines);
 
 /// <summary>The API connection's badge states.</summary>

@@ -96,11 +96,11 @@
                               InvoiceBookingState.NeedsReview => "Finish in Holded by hand",
                               _ => "Not booked",
                           })" />
-            @if (bookingState is not (InvoiceBookingState.Booked or InvoiceBookingState.NeedsReview))
+            @if (bookingState != InvoiceBookingState.Booked)
             {
                 <form asp-action="BookInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate me-1"></i> Retry</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-rotate me-1"></i> @(bookingState == InvoiceBookingState.NeedsReview ? "Check again" : "Retry")</button>
                 </form>
             }
             <form asp-action="ResendInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>

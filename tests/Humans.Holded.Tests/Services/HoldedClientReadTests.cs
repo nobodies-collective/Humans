@@ -474,8 +474,23 @@ public class HoldedClientReadTests
         // An absent debit/credit must not read as 0.00: replace semantics would overwrite the
         // cached line's real amount and still report the sweep as a success.
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+            {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
               "debit":"10.00"}],"cursor":null,"has_more":false}
+            """)));
+
+        var act = async () => await client.ListLedgerEntriesAsync(
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
+
+        await act.Should().ThrowAsync<HoldedPermanentException>();
+    }
+
+    [HumansFact]
+    public async Task ListLedgerEntries_NoEntryId_IsRefused()
+    {
+        // The id is what keeps two entries apart in the mirror: a new entry's number is 0.
+        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
+            {"items":[{"entry_number":0,"line":1,"date":"01/01/2026","account":40000004,
+              "debit":"10.00","credit":"0.00"}],"cursor":null,"has_more":false}
             """)));
 
         var act = async () => await client.ListLedgerEntriesAsync(
