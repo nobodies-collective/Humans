@@ -50,7 +50,7 @@
                         <input id="budgetcat-name-edit" type="text" name="name" size="30" class="form-control" value="@Model.Name" required />
                     </div>
                     <div class="col-auto">
-                        <label for="budgetcat-allocated-amount-edit" class="form-label">Budget (&euro;, incl. VAT/IVA)</label>
+                        <label for="budgetcat-allocated-amount-edit" class="form-label">Budget (incl. VAT/IVA)</label>
                         <input type="hidden" name="__Invariant" value="allocatedAmount" />
                         <input id="budgetcat-allocated-amount-edit" type="number" name="allocatedAmount" class="form-control" step="0.01" value="@Model.AllocatedAmount.ToString(CultureInfo.InvariantCulture)" required />
                     </div>
@@ -172,7 +172,7 @@
                                             <input id="budgetcat-description-@item.Id.ToString("N")" type="text" name="description" size="20" class="form-control form-control-sm" value="@item.Description" required />
                                         </div>
                                         <div class="col-auto">
-                                            <label for="budgetcat-amount-@item.Id.ToString("N")" class="form-label form-label-sm">Amount (&euro;, incl. VAT/IVA)</label>
+                                            <label for="budgetcat-amount-@item.Id.ToString("N")" class="form-label form-label-sm">Amount (incl. VAT/IVA)</label>
                                             <input type="hidden" name="__Invariant" value="amount" />
                                             <input id="budgetcat-amount-@item.Id.ToString("N")" type="number" name="amount" class="form-control form-control-sm" step="0.01" value="@item.Amount.ToString(CultureInfo.InvariantCulture)" required />
                                         </div>
@@ -249,7 +249,7 @@
                     <input id="budgetcat-description-new" type="text" name="description" size="20" class="form-control form-control-sm" required />
                 </div>
                 <div class="col-auto">
-                    <label for="budgetcat-amount-new" class="form-label form-label-sm">Amount (&euro;, incl. VAT/IVA)</label>
+                    <label for="budgetcat-amount-new" class="form-label form-label-sm">Amount (incl. VAT/IVA)</label>
                     <input type="hidden" name="__Invariant" value="amount" />
                     <input id="budgetcat-amount-new" type="number" name="amount" class="form-control form-control-sm" step="0.01" value="0" required />
                 </div>

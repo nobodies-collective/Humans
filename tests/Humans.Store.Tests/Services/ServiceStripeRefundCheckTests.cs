@@ -29,6 +29,7 @@ public class ServiceStripeRefundCheckTests
 
     public ServiceStripeRefundCheckTests()
     {
+        _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>()).Returns([]);
         var settings = Substitute.For<ISettingsService>();
         var storeBurn = StoreTestEvents.Active;
         settings.GetActiveEventSettings().Returns(storeBurn);
@@ -136,6 +137,53 @@ public class ServiceStripeRefundCheckTests
         await _repo.Received(1).UpdatePaymentStatusAsync(reversed.Id, PaymentStatus.Failed, Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().UpdatePaymentStatusAsync(stale.Id, Arg.Any<PaymentStatus>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("pi_a", -30, false)]
+    [Xunit.InlineData("typed by hand", -50, false)]
+    [Xunit.InlineData("bank-movement", -30, true)]
+    public async Task Check_RefundEnteredByHand_NotBookedTwice(string reference, int amount, bool books)
+    {
+        var order = OrderWith(StripePaid("pi_a", 500m), new Payment
+        {
+            Id = Guid.NewGuid(),
+            AmountEur = amount,
+            MethodName = PaymentMethod.Refund,
+            ExternalRef = reference,
+        });
+        _stripe.ListStoreRefundsAsync("pi_a", Arg.Any<CancellationToken>()).Returns([Refund("re_a", "pi_a", 50m)]);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordStripeRefundsAsync(order.Id);
+
+        await _repo.Received(books ? 1 : 0).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        if (!books) result.Refusal.Should().Contain("re_a").And.Contain(reference);
+    }
+
+    [HumansFact]
+    public async Task Check_DoubtfulRefund_OthersStillHandled()
+    {
+        var stale = new Payment
+        {
+            Id = Guid.NewGuid(),
+            AmountEur = -20m,
+            MethodName = PaymentMethod.Refund,
+            Status = PaymentStatus.Paid,
+            ExternalRef = "re_fails",
+        };
+        var order = OrderWith(StripePaid("pi_a", 500m), stale);
+        _repo.GetRecordedStripeRefundsAsync(Arg.Any<CancellationToken>())
+            .Returns([new RecordedStripeRefund("re_elsewhere", Guid.NewGuid(), -50m, RefundedAt, PaymentStatus.Paid)]);
+        _stripe.ListStoreRefundsAsync("pi_a", Arg.Any<CancellationToken>()).Returns(
+            [Refund("re_elsewhere", "pi_a", 50m), Refund("re_new", "pi_a", 30m), Refund("re_fails", "pi_a", 20m, "failed")]);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).RecordStripeRefundsAsync(order.Id);
+
+        result.Refusal.Should().Contain("re_elsewhere is already recorded on another order");
+        result.FailedCount.Should().Be(1);
+        await _repo.Received(1).UpdatePaymentStatusAsync(stale.Id, PaymentStatus.Failed, Arg.Any<CancellationToken>());
+        await _repo.Received(1).AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
+        await _repo.Received(1).AddPaymentAsync(Arg.Is<Payment>(p => p.ExternalRef == "re_new"), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

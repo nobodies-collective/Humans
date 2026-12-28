@@ -116,8 +116,8 @@
            class="btn btn-sm @(Model.Year == y ? "btn-secondary" : "btn-outline-secondary")">@y</a>
     }
     <span class="ms-auto text-muted small">
-        Documents synced @(Model.DocsSyncedAt?.ToInvariantTimestamp() ?? "never")
-        · Bank feed synced @(Model.FeedSyncedAt?.ToInvariantTimestamp() ?? "never")
+        Documents synced @(Model.DocsSyncedAt?.ToDateTime() ?? "never")
+        · Bank feed synced @(Model.FeedSyncedAt?.ToDateTime() ?? "never")
     </span>
 </div>
 

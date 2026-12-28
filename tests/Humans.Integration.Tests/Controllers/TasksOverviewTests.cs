@@ -35,7 +35,7 @@ public sealed class TasksOverviewTests(HumansTestDatabase database) : Integratio
         using var added = await Client.PostFormAsync(TeamPage, $"{TeamPage}/Add",
             ("TeamId", $"{team.Id}"), ("Title", "Hidden groundwork"), ("StartRelative", "false"), ("DueRelative", "false"),
             ("Priority", "Important"), ("SlotCount", "1"), ("NeedsApproval", "false"), ("IsHidden", "true"));
-        added.StatusCode.Should().Be(HttpStatusCode.Found, "a coordinator manages their own team's tasks (Tasks-4)");
+        added.StatusCode.Should().Be(HttpStatusCode.Found, "a coordinator manages their own team's tasks");
         var task = added.Headers.Location!.OriginalString;
         using var blocked = await Client.PostFormAsync(task, $"{task}/Status",
             ("Status", nameof(TaskItemStatus.Blocked)), ("BlockedNote", "No permit yet"));

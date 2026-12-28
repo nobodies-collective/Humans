@@ -141,7 +141,8 @@ internal sealed class HoldedClient(
         {
             return [.. items.Select(n => new HoldedLedgerLineDto
             {
-                // A manufactured 0 key would survive into ReplaceLedgerWindowAsync and evict the real row.
+                // The mirror's key: a line without it could not be told from another entry's.
+                EntryId = ReadRequiredString(Prop(n, "id"), "id"),
                 EntryNumber = ReadRequiredInt(Prop(n, "entry_number"), "entry_number"),
                 Line = ReadRequiredInt(Prop(n, "line"), "line"),
                 Date = DateFormattingExtensions.HoldedLedgerDatePattern.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
@@ -151,7 +152,6 @@ internal sealed class HoldedClient(
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
                 Type = Prop(n, "type")?.GetValue<string>(),
                 Description = Prop(n, "description")?.GetValue<string>(),
-                EntryId = Prop(n, "id")?.GetValue<string>(),
                 Checked = Prop(n, "checked")?.GetValue<bool>() ?? false,
             })];
         }
@@ -783,6 +783,28 @@ internal sealed class HoldedClient(
             account = l.AccountId,
         }).ToList(),
     };
+
+    public async Task<IReadOnlyList<HoldedTreasuryAccountInfo>> ListTreasuryAccountsAsync(CancellationToken ct = default)
+    {
+        const int pageSafetyCap = 5; // six accounts today
+        var items = await _transport.GetPagedAsync("/api/v2/treasury/accounts?limit=200", pageSafetyCap, ct);
+        try
+        {
+            return [.. items
+                .Where(n => Prop(n, "archived")?.GetValue<bool>() != true)
+                .Select(n => new HoldedTreasuryAccountInfo(
+                    ReadRequiredString(Prop(n, "id"), "id"),
+                    ReadRequiredString(Prop(n, "name"), "name"),
+                    string.Equals(ReadRequiredString(Prop(n, "type"), "type"), "gateway", StringComparison.OrdinalIgnoreCase),
+                    // Not account_number: that is the bank's or gateway's own identifier.
+                    ReadInt(Prop(n, "accounting_account_number"))))];
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException
+            or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException("Holded treasury accounts could not be read.", ex);
+        }
+    }
 
     public async Task<IReadOnlyList<HoldedBankMovementDto>> ListBankMovementsAsync(
         string treasuryAccountId, LocalDate from, LocalDate to, CancellationToken ct = default,

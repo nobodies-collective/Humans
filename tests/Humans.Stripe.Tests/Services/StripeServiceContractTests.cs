@@ -370,6 +370,50 @@ public class StripeServiceContractTests
     }
 
     [HumansFact]
+    public async Task StoreTransactions_EveryKind_CarriesItsSource()
+    {
+        var http = Substitute.For<IHttpClient>();
+        using var headers = new HttpResponseMessage();
+        var requests = new List<StripeRequest>();
+        http.MakeRequestAsync(Arg.Do<StripeRequest>(requests.Add), Arg.Any<CancellationToken>()).Returns(
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, """
+                {"object":"list","has_more":false,"data":[
+                  {"id":"txn_3","object":"balance_transaction","reporting_category":"payout","amount":-900,"currency":"eur","created":1756720800,"description":"STRIPE PAYOUT",
+                   "source":{"id":"po_1","object":"payout"}},
+                  {"id":"txn_2","object":"balance_transaction","reporting_category":"refund","amount":-1050,"currency":"gbp","created":1756720800,
+                   "source":{"id":"pyr_1","object":"refund","status":"pending","payment_intent":"pi_x"}},
+                  {"id":"txn_1","object":"balance_transaction","reporting_category":"charge","amount":12050,"currency":"eur","created":1756720800,
+                   "source":{"id":"ch_1","object":"charge","status":"succeeded","payment_intent":"pi_x"}}]}
+                """));
+        var store = new StripeMirrorAccount { Name = "Store", Id = "acct_store", ApiKey = "rk_org" };
+        var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
+            Options.Create(new StripeMirrorOptions { Accounts = [store] }));
+        var at = NodaTime.Instant.FromUnixTimeSeconds(1756720800);
+
+        (await svc.ListStoreTransactionsAsync()).Should().Equal(
+            new StoreTransactionData("txn_3", at, "payout", -9m, "EUR", "STRIPE PAYOUT", "po_1", null, null),
+            new StoreTransactionData("txn_2", at, "refund", -10.50m, "GBP", null, "pyr_1", "pending", "pi_x"),
+            new StoreTransactionData("txn_1", at, "charge", 120.50m, "EUR", null, "ch_1", null, "pi_x"));
+        requests.Should().ContainSingle().Which.StripeHeaders["Stripe-Context"].Should().Be("acct_store");
+        (await Build().Service.ListStoreTransactionsAsync()).Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task StoreTransactions_PageWithoutHasMore_Throws()
+    {
+        var http = Substitute.For<IHttpClient>();
+        using var headers = new HttpResponseMessage();
+        http.MakeRequestAsync(Arg.Any<StripeRequest>(), Arg.Any<CancellationToken>()).Returns(
+            new StripeResponse(HttpStatusCode.OK, headers.Headers, """{"object":"list","data":[]}"""));
+        var store = new StripeMirrorAccount { Name = "Store", Id = "acct_store", ApiKey = "rk_org" };
+        var svc = new StripeService(Options.Create(new StripeSettings()), new CapturingLogger<StripeService>(), http,
+            Options.Create(new StripeMirrorOptions { Accounts = [store] }));
+
+        await svc.Invoking(s => s.ListStoreTransactionsAsync()).Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*without a boolean has_more*");
+    }
+
+    [HumansFact]
     public async Task StoreRefunds_NonEuroRefund_IsRejected()
     {
         var http = Substitute.For<IHttpClient>();

@@ -41,7 +41,7 @@ Each rule states the constraint, why it exists, and what enforces it. Where enfo
 - Audit changes made by automation or by admins on a member’s behalf.
 - Anyone who can see the original data can see its audit history.
 - Write the audit entry after saving the change.
-- A failed audit write never blocks or undoes a change. Log the failure. See [Audit](../../src/Sections/Humans.Audit/Docs/Audit.md#invariants).
+- A failed audit write never blocks or undoes a change. Log the failure.
 
 ### Personal data
 
@@ -285,7 +285,7 @@ A web request carries no cancel signal: controllers, view components, authorizat
 
 **Provenance FKs are not user-scoped data.** A table can carry `AddedByUserId`-style columns recording *who acted* without being user-scoped. The test: if you delete the user, do their rows go with them, or do the rows belong to another aggregate and merely lose their actor reference? The latter is provenance, which flows out through the audit log, not a contributor.
 
-**Special-category (GDPR Art. 9) fields are guarded by convention, not by type.** Such a field rides on the cached read model as a plain value, so any code holding the read model has it in memory. Three parts keep it contained, and all three are load-bearing: outbound DTOs omit the field by construction and say why in their XML doc; each such surface pins the omission with a test that reflects over the DTO and serializes a loaded result; write paths document the caller's authorization obligation, and the owning section's doc carries the matching negative access rules. A wrapper type (`Sensitive<T>`, forcing a policy token to read) was considered and rejected as over-engineering at this scale — but it is the designated fallback: **if such data ever leaks through a serializer, the fix is the wrapper type, not another one-off test.** There is no analyzer for this today.
+**Special-category (GDPR Art. 9) fields are guarded by convention, not by type.** Such a field rides on the cached read model as a plain value, so any code holding the read model has it in memory. Three parts keep it contained, and all three are load-bearing: outbound DTOs omit the field by construction and say why in their XML doc; each such surface pins the omission with a test that reflects over the DTO and serializes a loaded result; write paths document the caller's authorization obligation. A wrapper type (`Sensitive<T>`, forcing a policy token to read) was considered and rejected as over-engineering at this scale — but it is the designated fallback: **if such data ever leaks through a serializer, the fix is the wrapper type, not another one-off test.** There is no analyzer for this today.
 
 ## Authorization
 
@@ -296,7 +296,7 @@ A web request carries no cancel signal: controllers, view components, authorizat
 
 **A person's identity comes only from ASP.NET authentication.** Cookie, API key and MCP token all end as the same principal. Nothing in code can install a person's identity; there is no `RunAs(userId)`. Jobs, start-up tasks and verified webhooks run as a named system caller, which may do everything and is named in the audit trail.
 
-**The signed-in id is the current user's; check roles against it as it is.** Roles only apply to current users, never to merged or deleted accounts ([Auth-19](../../src/Sections/Humans.Auth/Docs/Auth.md#invariants)). A caller check never looks the id up to follow a merge.
+**The signed-in id is the current user's; check roles against it as it is.** Roles only apply to current users, never to merged or deleted accounts. A caller check never looks the id up to follow a merge.
 
 **The permission rule lives once, in the service:** a throwing `Require…` for actions, a non-throwing `Can…` for views.
 
@@ -398,7 +398,7 @@ The decorator is optional in the sense that removing it leaves the system fully 
 
 ### Repository rules
 
-Repositories are **Singleton** because they inject `IDbContextFactory<TContext>` rather than a context; every method creates and disposes its own short-lived context (HUM0080). `DbContext` is not thread-safe, holds a connection and accumulates tracked entities, so it must be short-lived, and the factory creates isolated contexts without scope-factory indirection.
+Repositories are **Singleton** because they inject `IDbContextFactory<TContext>` rather than a context; every method creates and disposes its own short-lived context (HUM0082). `DbContext` is not thread-safe, holds a connection and accumulates tracked entities, so it must be short-lived, and the factory creates isolated contexts without scope-factory indirection.
 
 A repository derives from `SectionRepository<TContext>` (`Humans.Base.Data`): `RunAsync` runs one query on a fresh context, `InsertAsync` adds and saves, and `CreateDbContextAsync` hands out a context for anything longer.
 

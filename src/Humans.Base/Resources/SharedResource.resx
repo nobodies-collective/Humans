@@ -967,6 +967,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architects of collaboration. They organize the working groups, provision resources, and make sure every team has what it needs to thrive.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>They conjure tickets from vendor APIs, match purchases to humans, and make sure the numbers add up before the gates open.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Keepers of the human directory. They manage profiles, handle role assignments, and provision workspace accounts. If you exist in this system, they probably helped.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Board</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Admin</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Camps Admin</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Cantina Admin</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Consent Admin</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Early Entry Admin</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Events Admin</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Finance Admin</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Grants Admin</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Rideshare Admin</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Roles Admin</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Shifts Admin</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Store Admin</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Surveys Admin</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Tasks Admin</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Teams Admin</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Tickets Admin</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Users Admin</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>No data to display.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>No matching results. Change or clear the filters.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Browse Events</value></data>

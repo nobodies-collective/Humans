@@ -27,7 +27,7 @@ public sealed class HoldedAccountsToolTests
         var client = Substitute.For<IHoldedClient>();
         client.IsConfigured.Returns(true);
         return new HoldedAccountsTool(new Service(_repo, client, Substitute.For<IHoldedCallLog>(), new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid));
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(client)));
     }
 
     private async Task SeedAsync()

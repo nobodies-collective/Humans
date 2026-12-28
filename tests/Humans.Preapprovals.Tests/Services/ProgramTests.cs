@@ -170,7 +170,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         var result = await NewService().As(Caller, SeedUser()).UpdateProgramAsync(program.Id, Save(ceiling: 500m));
 
         result.Refusal!.Key.Should().Be(PreapprovalErrorKeys.CeilingBelowCommitted);
-        result.Refusal.Args[0].Should().Be("600.00 €");
+        result.Refusal.Args[0].Should().Be("600.00");
     }
 
     [HumansFact]
@@ -242,7 +242,7 @@ public sealed class ProgramTests : PreapprovalsTestHarness
         await NewService().As(Caller, actor).UpdateProgramAsync(program.Id, Save(ceiling: 2000m));
 
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalProgramEdited, PreapprovalsAuditSubjectTypes.Program, program.Id,
-            Arg.Is<string>(s => s.Contains("ceiling 1,000.00 € → 2,000.00 €")), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
+            Arg.Is<string>(s => s.Contains("ceiling 1,000.00 → 2,000.00")), Arg.Is<Guid?>(id => id == null), Arg.Is<string?>(type => type == null));
     }
 
     [HumansFact]

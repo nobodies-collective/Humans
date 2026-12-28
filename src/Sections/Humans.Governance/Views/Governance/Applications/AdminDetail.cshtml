@@ -17,9 +17,8 @@
                     <vc:human user-id="@Model.UserId"
                               layout="AvatarName"
                               size="48"
-                              css-class="me-3"
                               link="Admin" />
-                    <div>
+                    <div class="ms-3">
                         <small class="text-muted">@Model.UserEmail</small>
                     </div>
                 </div>
@@ -36,6 +35,9 @@
             <div class="card-header">@Localizer["Governance_ApplicationDetail_ApplicationInfo"]</div>
             <div class="card-body">
                 <dl class="row mb-0">
+                    <dt class="col-5">@Localizer["Governance_Tier"]</dt>
+                    <dd class="col-7">@Model.MembershipTier</dd>
+
                     <dt class="col-5">@Localizer["Governance_Submitted"]</dt>
                     <dd class="col-7">@Model.SubmittedAt.ToDate()</dd>
 

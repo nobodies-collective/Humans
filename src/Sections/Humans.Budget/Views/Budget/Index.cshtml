@@ -124,7 +124,7 @@
                     {
                         tableBuilder.Column(Localizer["Budget_Allocated"].Value, c => c.AllocatedAmount, c => c.Currency().End().Phone(PhonePriority.Key))
                         .Column(Localizer["Budget_ColPlanned"].Value, c => c.LineItemTotal, c => c.Currency().End().Phone(PhonePriority.Key))
-                        .Template(Localizer[group.Categories.Any(c => Balance(c).IsIncome) ? "Budget_VsTarget" : "Budget_Available"].Value + " (€)", availableCell, c => c.End().Phone(PhonePriority.Key),
+                        .Template(Localizer[group.Categories.Any(c => Balance(c).IsIncome) ? "Budget_VsTarget" : "Budget_Available"].Value, availableCell, c => c.End().Phone(PhonePriority.Key),
                             sortBy: c => Balance(c).Amount);
                     }
                     var groupTable = tableBuilder.Template(Localizer["Budget_ColType"].Value, expenditureTypeCell, c => c.Phone(PhonePriority.Key))

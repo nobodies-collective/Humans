@@ -87,7 +87,7 @@ of role. Individual capabilities depend on role.
 ## Membership tier
 
 Your governance status — Volunteer (default), Colaborador, or Asociado.
-Tracked on the profile and changed via tier applications. See
+Kept by Governance and changed via tier applications. See
 [Governance](Governance.md).
 
 ## Reconciliation
@@ -100,7 +100,7 @@ only for services whose sync mode is not `None`. See
 ## Role assignment
 
 A temporal grant of a coordinator or admin role to a human — with a valid-from
-date and an optional valid-to date. Every change is audited. See
+date, and a valid-to date once it ends. Every change is audited. See
 [Governance](Governance.md).
 
 ## Section

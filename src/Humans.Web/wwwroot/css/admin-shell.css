@@ -312,6 +312,8 @@ body.admin-shell .admin-tabs .pill {
 
 body.admin-shell .page-head {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     justify-content: space-between;
     align-items: flex-end;
     margin-bottom: 8px;

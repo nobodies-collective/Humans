@@ -229,6 +229,7 @@ public class ServiceTeamOrdersTests
         order.Id.Should().Be(orderId);
         order.CounterpartyDisplayName.Should().Be("Build");
         order.BalanceEur.Should().Be(20m);
+        data.OnlyOrderId.Should().Be(orderId);
     }
 
     [HumansFact]

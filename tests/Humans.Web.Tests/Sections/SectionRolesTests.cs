@@ -144,9 +144,9 @@ public class SectionRolesTests
         allowed.Should().Contain([RoleNames.Admin, RoleNames.Board]);
     }
 
-    /// <summary>The Staff page shows each role's blurb from SharedResource, keyed by role name.</summary>
+    /// <summary>The Staff page shows each role's title and blurb from SharedResource, keyed by role name.</summary>
     [HumansFact]
-    public void RoleBlurbs_EveryRole_HasMatchingResource()
+    public void StaffTexts_EveryRole_HasMatchingResource()
     {
         var localizer = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance).Create(typeof(SharedResource));
@@ -156,7 +156,10 @@ public class SectionRolesTests
         try
         {
             foreach (var role in Catalog.Roles)
+            {
+                localizer["About_Staff_Role_" + role.Name].Value.Should().Be(role.Title);
                 localizer["About_Staff_Blurb_" + role.Name].Value.Should().Be(role.Blurb);
+            }
         }
         finally
         {

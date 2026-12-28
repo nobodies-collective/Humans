@@ -5,11 +5,11 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Humans.Analyzers.Internal.Rules;
 
 /// <summary>
-/// HUM0080 — a repository opens a context per call through <c>IDbContextFactory</c>; it never takes or keeps one.
+/// HUM0082 — a repository opens a context per call through <c>IDbContextFactory</c>; it never takes or keeps one.
 /// </summary>
 internal static class RepositoryContextRule
 {
-    public const string DiagnosticId = "HUM0080";
+    public const string DiagnosticId = "HUM0082";
 
     private const string RepositoryInterfaceFullName = "Humans.Base.Interfaces.Repositories.IRepository";
 

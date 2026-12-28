@@ -28,7 +28,7 @@
             <div class="card h-100">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Gross Revenue</h6>
-                    <h3 class="card-title">@Model.Currency @stats.Revenue.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</h3>
+                    <h3 class="card-title">@stats.Revenue.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</h3>
                     @if (stats.TotalStripeFees > 0 || stats.TotalApplicationFees > 0)
                     {
                         var totalFees = stats.TotalStripeFees + stats.TotalApplicationFees + stats.TotalFeeTax;
@@ -42,22 +42,22 @@
             <div class="card h-100">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Net Revenue</h6>
-                    <h3 class="card-title">@Model.Currency @stats.NetRevenue.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</h3>
+                    <h3 class="card-title">@stats.NetRevenue.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</h3>
                     @if (stats.TotalStripeFees > 0)
                     {
                         <small class="text-muted">
-                            Stripe: @Model.Currency @stats.TotalStripeFees.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)
+                            Stripe: @stats.TotalStripeFees.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)
                             @if (stats.TotalApplicationFees > 0)
                             {
-                                <text> / TT: @Model.Currency @stats.TotalApplicationFees.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>
+                                <text> / TT: @stats.TotalApplicationFees.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>
                             }
                             @if (stats.TotalFeeTax > 0)
                             {
-                                <text> / Fee VAT: @Model.Currency @stats.TotalFeeTax.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>
+                                <text> / Fee VAT: @stats.TotalFeeTax.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>
                             }
                             @if (stats.TotalWithheldTax > 0)
                             {
-                                <text> / Withheld: @Model.Currency @stats.TotalWithheldTax.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>
+                                <text> / Withheld: @stats.TotalWithheldTax.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>
                             }
                         </small>
                     }
@@ -68,7 +68,7 @@
             <div class="card h-100">
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted">Avg. Gross Price</h6>
-                    <h3 class="card-title">@Model.Currency @stats.GrossAveragePrice.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</h3>
+                    <h3 class="card-title">@stats.GrossAveragePrice.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</h3>
                 </div>
             </div>
         </div>
@@ -90,13 +90,12 @@
 
     @if (stats.FeesByPaymentMethod.Count > 0)
     {
-        var currency = Model.Currency;
         Func<FeeBreakdownByMethod, IHtmlContent> grossAmountCell =
-            @<text>@currency @item.TotalAmount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>;
+            @<text>@item.TotalAmount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>;
         Func<FeeBreakdownByMethod, IHtmlContent> stripeFeeCell =
-            @<text>@currency @item.TotalStripeFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</text>;
+            @<text>@item.TotalStripeFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</text>;
         Func<FeeBreakdownByMethod, IHtmlContent> ttFeeCell =
-            @<text>@currency @item.TotalApplicationFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</text>;
+            @<text>@item.TotalApplicationFees.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture)</text>;
         Func<FeeBreakdownByMethod, IHtmlContent> effectiveRateCell =
             @<text>@item.EffectiveRate.ToString(System.Globalization.CultureInfo.CurrentUICulture)%</text>;
         var feesTable = TableModel.For(stats.FeesByPaymentMethod.OrderByDescending(pm => pm.TotalStripeFees).ToList())
@@ -153,7 +152,7 @@
                 <div class="card-body p-0">
                     @{
                         Func<RecentOrder, IHtmlContent> recentAmountCell =
-                            @<text>@item.Currency @item.Amount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>;
+                            @<text>@item.Amount.ToString("N0", System.Globalization.CultureInfo.CurrentUICulture)</text>;
                         Func<RecentOrder, IHtmlContent> recentMatchedCell = @<text>
                             <status-badge value="@(item.IsMatched ? OrderMatchState.Matched : OrderMatchState.Unmatched)"
                                           text="@(item.IsMatched ? "Yes" : "No")" />
@@ -162,7 +161,7 @@
                             .Column("Date", o => o.PurchasedAt, c => c.Date())
                             .Column("Purchaser", o => o.BuyerName)
                             .Column("Tickets", o => o.TicketCount, c => c.Number())
-                            .Template("Amount", recentAmountCell, c => c.Css("text-nowrap"))
+                            .Template("Amount", recentAmountCell, c => c.Css("text-nowrap").End())
                             .Column("Status", o => o.PaymentStatus, c => c.EnumBadge())
                             .Template("Matched", recentMatchedCell, c => c.NoSort())
                             .Empty("No orders yet")

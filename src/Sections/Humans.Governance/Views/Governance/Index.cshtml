@@ -27,9 +27,10 @@
 
 <page-header title="@(Localizer["Governance_Title"].Value)">
     <vc:access-matrix section="Governance" />
+    <a asp-controller="GovernanceVotes" asp-action="Index" class="btn btn-outline-secondary btn-sm">@Localizer["Governance_AllVotes"]</a>
 </page-header>
 
-<div class="stats" style="--stats-cols: 3">
+<div class="stats" style="--stats-cols: 3; --stats-cols-phone: 2">
     @foreach (var (tile, body) in tiles)
     {
         <a asp-action="Body" asp-route-body="@body" class="text-reset text-decoration-none d-block">
@@ -49,30 +50,16 @@
             <partial name="~/Views/Governance/_AssemblyResultsCard.cshtml" model="results" />
         }
 
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">@Localizer["Governance_NeedsDecision"]</span>
-                <a asp-controller="GovernanceVotes" asp-action="Index" class="small">@Localizer["Governance_AllVotes"]</a>
-            </div>
-            @if (Model.UnvotedApplicationCount == 0)
-            {
-                <div class="card-body">
-                    <empty-state class="mb-0">@Localizer["Governance_NothingToDecide"]</empty-state>
+        @if (Model.UnvotedApplicationCount > 0)
+        {
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">@Localizer["Governance_NeedsDecision"]</div>
+                <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                    <div class="flex-grow-1 fw-semibold">@Localizer["Governance_UnvotedApplications", Model.UnvotedApplicationCount]</div>
+                    <a asp-controller="GovernanceBoardVoting" asp-action="BoardVoting" class="btn btn-sm btn-primary">@Localizer["Governance_ReviewApplications"]</a>
                 </div>
-            }
-            else
-            {
-                <ul class="list-group list-group-flush">
-                    @if (Model.UnvotedApplicationCount > 0)
-                    {
-                        <li class="list-group-item d-flex flex-wrap align-items-center gap-3 py-3">
-                            <div class="flex-grow-1 fw-semibold">@Localizer["Governance_UnvotedApplications", Model.UnvotedApplicationCount]</div>
-                            <a asp-controller="GovernanceBoardVoting" asp-action="BoardVoting" class="btn btn-sm btn-primary">@Localizer["Governance_ReviewApplications"]</a>
-                        </li>
-                    }
-                </ul>
-            }
-        </div>
+            </div>
+        }
 
         @* Sections contribute their governance-layer tiles here; Governance names none of them. *@
         <vc:chrome-slot name="@Humans.Base.Interfaces.ChromeSlots.GovernanceDashboard" />
@@ -169,23 +156,14 @@
                     {
                         <p class="small text-muted mb-2">@Localizer["Governance_UnderReviewMessage"]</p>
                     }
-                    else if (Model.ApplicationStatus == ApplicationStatus.Approved)
-                    {
-                        <p class="small text-success mb-2">
-                            @(Model.ApplicationTier == MembershipTier.Asociado
-                                ? Localizer["Governance_ApprovedMessageAsociado"]
-                                : Localizer["Governance_ApprovedMessageColaborador"])
-                        </p>
-                    }
                     else if (Model.ApplicationStatus == ApplicationStatus.Rejected)
                     {
                         <p class="small text-muted mb-2">@Localizer["Governance_RejectedMessage"]</p>
-                        @if (Model.CanApply)
-                        {
-                            <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-outline-primary mb-2">@Localizer["Governance_ApplyButton"]</a>
-                        }
                     }
-
+                    @if (Model.CanApply && !Model.IsApprovedColaborador)
+                    {
+                        <a asp-controller="GovernanceApplications" asp-action="Create" class="btn btn-sm btn-outline-primary mb-2">@Localizer["Governance_ApplyButton"]</a>
+                    }
                     }
 
                     @if (Model.IsApprovedColaborador && Model.CanApply)
@@ -210,7 +188,7 @@
             @if (Model.ApplicationStatus != ApplicationStatus.Approved)
             {
                 <details class="border-top">
-                    <summary class="card-body py-3 small d-flex align-items-center">
+                    <summary class="card-body py-3 small">
                         @Localizer["Governance_WhatIsAsociado"]
                     </summary>
                     <div class="card-body pt-0 small">

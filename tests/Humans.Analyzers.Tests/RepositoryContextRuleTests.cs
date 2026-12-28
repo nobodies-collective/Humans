@@ -31,7 +31,7 @@ public class RepositoryContextRuleTests
             """;
 
         var diagnostics = await AnalyzerTestHarness.RunAsync(new SectionRulesAnalyzer(), "Humans.Sample", source);
-        return diagnostics.Count(d => string.Equals(d.Id, "HUM0080", StringComparison.Ordinal));
+        return diagnostics.Count(d => string.Equals(d.Id, "HUM0082", StringComparison.Ordinal));
     }
 
     [HumansTheory]

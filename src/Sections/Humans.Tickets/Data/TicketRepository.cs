@@ -237,7 +237,6 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                 BuyerName = o.BuyerName,
                 TicketCount = o.Attendees.Count,
                 Amount = o.TotalAmount,
-                Currency = o.Currency,
                 PurchasedAt = o.PurchasedAt,
                 IsMatched = o.MatchedUserId != null,
                 PaymentStatus = o.PaymentStatus,
@@ -315,6 +314,7 @@ internal sealed class TicketRepository(IDbContextFactory<TicketsDbContext> facto
                 BuyerName = o.BuyerName,
                 BuyerEmail = o.BuyerEmail,
                 VendorOrderId = o.VendorOrderId,
+                PurchasedAt = o.PurchasedAt,
                 DiscountAmount = o.DiscountAmount,
                 IsPaid = o.PaymentStatus == TicketPaymentStatus.Paid,
             })

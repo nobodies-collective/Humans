@@ -3,10 +3,12 @@
     ViewData["Title"] = Localizer["Governance_BoardVoting_Title"].Value;
 }
 
-@section Crumbs {
-    <span><vc:human user-id="@Model.UserId" /></span>
-}
-
+<page-header>
+    <page-header-title><vc:human user-id="@Model.UserId" /></page-header-title>
+    <page-header-badge>
+        <span class="badge @EnumBadgeMap.For(Model.Status)">@SharedLocalizer["ApplicationStatus_" + Model.Status.ToString()]</span>
+    </page-header-badge>
+</page-header>
 
 <div class="row">
     <div class="col-md-8">
@@ -92,40 +94,40 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card mb-4" authorize-policy="BoardOnly">
-            <div class="card-header">@Localizer["Governance_BoardVoting_CastVote"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
-            <div class="card-body">
-                <form asp-action="Vote" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
-
-                    <div>
-                        <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
-                        <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
-                            @foreach (var choice in Enum.GetValues<VoteChoice>())
-                            {
-                                var btnClass = choice switch
-                                {
-                                    VoteChoice.Yay => "btn-outline-success",
-                                    VoteChoice.Maybe => "btn-outline-warning",
-                                    VoteChoice.No => "btn-outline-danger",
-                                    _ => "btn-outline-secondary"
-                                };
-                                var isActive = Model.CurrentUserVote == choice;
-                                <button type="submit" name="vote" value="@choice"
-                                        class="btn @(isActive ? btnClass.Replace("outline-", "", StringComparison.Ordinal) : btnClass)">
-                                    @choice
-                                </button>
-                            }
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        @if (Model.CanFinalize)
+        @if (Model.Status == ApplicationStatus.Submitted)
         {
-            <div class="card border-danger mb-4">
+            <div class="card mb-4" authorize-policy="BoardOnly">
+                <div class="card-header">@Localizer["Governance_BoardVoting_CastVote"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
+                <div class="card-body">
+                    <form asp-action="Vote" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="applicationId" value="@Model.ApplicationId" />
+
+                        <div>
+                            <div class="form-label" id="your-vote-label">@Localizer["Governance_BoardVoting_YourVote"]</div>
+                            <div role="group" aria-labelledby="your-vote-label" class="d-grid gap-2">
+                                @foreach (var choice in Enum.GetValues<VoteChoice>())
+                                {
+                                    var btnClass = choice switch
+                                    {
+                                        VoteChoice.Yay => "btn-outline-success",
+                                        VoteChoice.Maybe => "btn-outline-warning",
+                                        VoteChoice.No => "btn-outline-danger",
+                                        _ => "btn-outline-secondary"
+                                    };
+                                    var isActive = Model.CurrentUserVote == choice;
+                                    <button type="submit" name="vote" value="@choice"
+                                            class="btn @(isActive ? btnClass.Replace("outline-", "", StringComparison.Ordinal) : btnClass)">
+                                        @choice
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-danger mb-4" authorize-policy="AdminOnly">
                 <div class="card-header text-danger">@Localizer["Governance_BoardVoting_FinalizeDecision"] <i class="fa-solid fa-lock auth-lock-icon"></i></div>
                 <div class="card-body">
                     <form asp-action="Finalize" method="post">
@@ -134,7 +136,7 @@
 
                         <div class="mb-3">
                             <label for="boardMeetingDate" class="form-label">@Localizer["Governance_BoardVoting_MeetingDate"]</label>
-                            <input type="date" id="boardMeetingDate" name="BoardMeetingDate" class="form-control" />
+                            <input type="date" id="boardMeetingDate" name="BoardMeetingDate" class="form-control" required />
                         </div>
 
                         <div class="mb-3">
@@ -144,11 +146,11 @@
                         </div>
 
                         <div class="d-grid gap-2">
-                            <button type="submit" name="Approved" value="true" class="btn btn-success"
+                            <button type="submit" name="Approved" value="true" class="btn btn-primary"
                                     data-confirm="@Localizer["Governance_BoardVoting_ApproveConfirm"].Value">
                                 <i class="fa-solid fa-check me-1"></i> @Localizer["Governance_BoardVoting_Approve"]
                             </button>
-                            <button type="submit" name="Approved" value="false" class="btn btn-danger"
+                            <button type="submit" name="Approved" value="false" class="btn btn-outline-danger"
                                     data-confirm="@Localizer["Governance_BoardVoting_RejectConfirm"].Value">
                                 <i class="fa-solid fa-xmark me-1"></i> @Localizer["Governance_BoardVoting_Reject"]
                             </button>

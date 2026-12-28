@@ -214,7 +214,7 @@ public class ExpenseReportServiceHoldedOutboxTests
         lines[0].HoldedDocId.Should().Be("doc-w");
         lines[0].ReportStatus.Should().Be(ExpenseReportStatus.Withdrawn);
         lines[1].Should().Match<ExpenseHoldedReconLine>(l =>
-            l.LineId == null && l.HoldedDocId == "doc-legacy" && l.BookedAmount == 50m
+            l.LineId == null && l.HoldedDocId == "doc-legacy" && l.Description == "Team expenses" && l.BookedAmount == 50m
             && l.SyncState == ExpenseHoldedSyncState.NotQueued);
     }
 
@@ -616,7 +616,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             Arg.Is<HoldedPurchaseDocumentInput>(i =>
                 i.Lines.Count == 2 &&
                 i.Lines[1].Amount == -40m &&
-                string.Equals(i.Lines[1].Description, "Authorized maximum €60.00 — adjustment", StringComparison.Ordinal) &&
+                string.Equals(i.Lines[1].Description, "Authorized maximum 60.00 — adjustment", StringComparison.Ordinal) &&
                 string.Equals(i.Lines[1].AccountId, "holded-acc-629001", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
     }
@@ -900,7 +900,7 @@ public class ExpenseReportServiceHoldedOutboxTests
                 i.Lines.Count == 2 &&
                 i.Lines[0].Description == "C" && i.Lines[0].Amount == 100m &&
                 i.Lines[1].Amount == -50m &&
-                string.Equals(i.Lines[1].Description, "Authorized maximum €250.00 — adjustment", StringComparison.Ordinal) &&
+                string.Equals(i.Lines[1].Description, "Authorized maximum 250.00 — adjustment", StringComparison.Ordinal) &&
                 string.Equals(i.Lines[1].AccountId, "holded-acc-629001", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
         // The trim is named in the audit entry alongside the doc ids.
@@ -908,7 +908,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             ExpensesAuditActions.ExpenseHoldedPushed, Arg.Any<string>(), report.Id,
             Arg.Is<string>(s =>
                 s.Contains("doc-a, doc-b, doc-c") &&
-                s.Contains("'C' booked €50.00 of €100.00")),
+                s.Contains("'C' booked 50.00 of 100.00")),
             Arg.Any<string>());
     }
 
@@ -954,7 +954,7 @@ public class ExpenseReportServiceHoldedOutboxTests
             ExpensesAuditActions.ExpenseHoldedPushed, Arg.Any<string>(), report.Id,
             Arg.Is<string>(s =>
                 s.Contains("doc-first") &&
-                s.Contains("'second.pdf' (€100.00) not booked — authorized maximum reached.")),
+                s.Contains("'second.pdf' (100.00) not booked — authorized maximum reached.")),
             Arg.Any<string>());
     }
 

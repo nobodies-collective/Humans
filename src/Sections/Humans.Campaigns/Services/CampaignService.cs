@@ -321,8 +321,7 @@ internal sealed class CampaignService(
             grant.Campaign.Title,
             grant.Code.Code,
             grant.UserId,
-            grant.AssignedAt,
-            grant.RedeemedAt);
+            grant.AssignedAt);
 
     private static CampaignAdminSummary ToAdminSummary(Campaign campaign) =>
         new(
@@ -367,7 +366,6 @@ internal sealed class CampaignService(
         var totalCodes = campaign.Codes.Count;
         var assignedCodeIds = campaign.Grants.Select(g => g.CampaignCodeId).ToHashSet();
         var availableCodes = campaign.Codes.Count(code => code.SpentAt is null && !assignedCodeIds.Contains(code.Id));
-        var codesRedeemed = campaign.Grants.Count(g => g.RedeemedAt is not null);
         var totalGrants = campaign.Grants.Count;
 
         return new CampaignDetailPageDto(
@@ -375,7 +373,6 @@ internal sealed class CampaignService(
             new CampaignDetailStatsDto(
                 totalCodes,
                 availableCodes,
-                codesRedeemed,
                 totalGrants));
     }
 
@@ -426,8 +423,7 @@ internal sealed class CampaignService(
                 CampaignTitle: row.CampaignTitle,
                 UserId: row.UserId,
                 RecipientName: recipientName,
-                Code: row.Code,
-                RedeemedAt: row.RedeemedAt));
+                Code: row.Code));
         }
 
         var grantsByCampaign = grantRowsRaw
@@ -439,9 +435,8 @@ internal sealed class CampaignService(
             {
                 grantsByCampaign.TryGetValue(s.CampaignId, out var grants);
                 var total = grants?.Count ?? 0;
-                var redeemed = grants?.Count(g => g.RedeemedAt is not null) ?? 0;
                 return new CampaignCodeTrackingSummary(
-                    s.CampaignId, s.CampaignTitle, total, redeemed)
+                    s.CampaignId, s.CampaignTitle, total)
                 { CreatedAt = s.CreatedAt };
             })
             .ToList();

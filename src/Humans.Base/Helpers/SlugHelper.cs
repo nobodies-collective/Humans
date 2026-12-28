@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Humans.Base.Helpers;
@@ -11,8 +13,30 @@ public static partial class SlugHelper
 
     public static string GenerateSlug(string name)
     {
-        var slug = NonAlphanumericRegex().Replace(name.ToLowerInvariant(), "-");
+        var slug = NonAlphanumericRegex().Replace(ToPlainLetters(name.ToLowerInvariant()), "-");
         return slug.Trim('-');
+    }
+
+    /// <summary>"é" becomes "e". The letters Unicode does not split into a base and an accent are spelled out.</summary>
+    private static string ToPlainLetters(string text)
+    {
+        var plain = new StringBuilder(text.Length);
+        foreach (var c in text.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+            _ = c switch
+            {
+                'ß' => plain.Append("ss"),
+                'æ' => plain.Append("ae"),
+                'œ' => plain.Append("oe"),
+                'ø' => plain.Append('o'),
+                'ł' => plain.Append('l'),
+                _ => plain.Append(c),
+            };
+        }
+
+        return plain.ToString();
     }
 
     public static bool IsReservedCampSlug(string slug)

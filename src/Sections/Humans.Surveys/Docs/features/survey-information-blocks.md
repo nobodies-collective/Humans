@@ -27,7 +27,7 @@ Authors place evidence immediately before a question, such as forecasts before a
 - Images are public: anyone with the URL can open them.
 - A replaced image gets a new file, and saved surveys keep their old files, because another open editor may still refer to them. Files from a refused save are deleted. After a failed database save they are deleted only once a fresh read confirms the survey does not exist.
 
-[Surveys invariants](../Surveys.md#invariants) owns the show-if rules. The [data model](../data-model.md) owns the bounded image collection. Information is included in definition snapshots but omitted from answer aggregates and response-export columns.
+The [data model](../data-model.md) owns the bounded image collection. Information is included in definition snapshots but omitted from answer aggregates and response-export columns.
 
 ## Related Features
 

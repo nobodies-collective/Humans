@@ -177,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>What did you buy?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>e.g. Build crew labour, invoice 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>e.g. Timber for the shade structure</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Amount (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Amount</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>The invoice (PDF or photo)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>The receipt (photo or PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Save &amp; add receipts</value></data>
@@ -275,8 +275,8 @@
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} owed to you</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} owed to the submitter</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Includes {0} other (fronted / adjustments in Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Paid {0} — balance €0</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Paid {0} on {1} — balance €0</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Paid {0} — balance 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Paid {0} on {1} — balance 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>Awaiting payment</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Ready to submit?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Make sure all lines have an attachment and your IBAN is set.</value></data>

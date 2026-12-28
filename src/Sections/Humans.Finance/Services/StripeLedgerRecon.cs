@@ -69,7 +69,7 @@ internal static class StripeLedgerRecon
         DateTimeZone zone)
     {
         var stripeByMonth = stripe.ToDictionary(m => new YearMonth(m.Year, m.Month));
-        var holdedByMonth = lines.GroupBy(l => l.Date.InZone(zone).Date.ToYearMonth())
+        var holdedByMonth = Movements(lines, zone).GroupBy(l => l.Date.InZone(zone).Date.ToYearMonth())
             .ToDictionary(g => g.Key, g => (Debit: g.Sum(l => l.Debit), Credit: g.Sum(l => l.Credit)));
 
         var running = 0m;
@@ -87,6 +87,24 @@ internal static class StripeLedgerRecon
         return (opening, rows);
     }
 
+    /// <summary>The lines without each year-end closing and the 1 January opening that undoes it: Stripe has no
+    /// such movement. A pair that does not cancel out changed the books, so it stays.</summary>
+    private static IEnumerable<HoldedLedgerLineInfo> Movements(
+        IReadOnlyList<HoldedLedgerLineInfo> lines, DateTimeZone zone)
+    {
+        return lines.ToLookup(l => YearEnd(l, zone))
+            .Where(g => g.Key is null || g.Sum(l => l.Debit - l.Credit) != 0m).SelectMany(g => g);
+    }
+
+    /// <summary>The year a closing or opening line belongs to the end of; null for any other line.</summary>
+    private static int? YearEnd(HoldedLedgerLineInfo line, DateTimeZone zone)
+    {
+        var day = line.Date.InZone(zone).Date;
+        return StatementLedger.IsClosing([line], day) ? day.Year
+            : StatementLedger.IsOpening([line], day) ? day.Year - 1
+            : null;
+    }
+
     private static StripeReconPayoutVm Payout(
         StripePayoutInfo p, IReadOnlyList<HoldedLedgerLineInfo> lines, HashSet<HoldedLedgerLineInfo> claimedCredits,
         IReadOnlyList<HoldedBankMovementDto>? feed, LocalDate? feedFrom, HashSet<string> claimedLines,
@@ -97,6 +115,7 @@ internal static class StripeLedgerRecon
         // Nearest first; ties to the earlier entry or line, so a reload pairs the same way.
         var credit = lines
             .Where(l => l.Credit == p.AmountEur && l.Debit == 0m && !claimedCredits.Contains(l)
+                        && YearEnd(l, zone) is null
                         && Gap(l.Date.InZone(zone).Date) <= PayoutMatchDays)
             .OrderBy(l => Gap(l.Date.InZone(zone).Date)).ThenBy(l => l.EntryNumber).ThenBy(l => l.Line)
             .FirstOrDefault();

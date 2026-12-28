@@ -30,7 +30,7 @@ public sealed class HoldedPublicReadsTests
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(_repo, _client, callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
     private static Instant Day(int month, int day) =>
@@ -49,7 +49,7 @@ public sealed class HoldedPublicReadsTests
             Description = null,
             Debit = debit,
             Credit = credit,
-            EntryId = entryId,
+            EntryId = entryId ?? $"e{entry}",
             Checked = isChecked,
             CreatedAt = FixedNow,
             LastSyncedAt = FixedNow,
@@ -158,6 +158,35 @@ public sealed class HoldedPublicReadsTests
 
         var entry = await _service.GetEntryViewAsync(1);
         entry!.EntryId.Should().Be("e1");
+    }
+
+    [HumansFact]
+    public async Task Counterparty_UnnumberedEntries_StaysWithinEntry()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 2, 40000010, "entry", credit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(0, 2, 40000020, "entry", credit: 90m, entryId: "b"));
+
+        var statement = await _service.GetAccountStatementAsync(57200001);
+
+        statement!.Lines.Select(l => (l.Amount, l.Counterparty!.AccountNum, l.Counterparty.TotalOpposingLines))
+            .Should().BeEquivalentTo([(50m, 40000010, 1), (90m, 40000020, 1)]);
+    }
+
+    [HumansFact]
+    public async Task EntryView_NumberZero_ListsEveryUnnumberedLeg()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(7, 1, 57200001, "entry", debit: 10m, entryId: "c"));
+
+        var entry = await _service.GetEntryViewAsync(0);
+
+        entry!.Lines.Select(l => l.Amount).Should().BeEquivalentTo([50m, 90m]);
+        entry.EntryId.Should().BeNull("the legs belong to different entries");
     }
 
     [HumansFact]

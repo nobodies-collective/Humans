@@ -34,7 +34,7 @@ internal sealed class AudienceSegmentationService(
 
         foreach (var user in allUsers)
         {
-            var hasProfile = user.Profile is not null;
+            var hasProfile = !user.NeedsProfileSetup;
             var hasTicket = ticketUserIds.Contains(user.Id);
 
             if (hasProfile) withProfile++;

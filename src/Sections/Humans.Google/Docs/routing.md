@@ -16,6 +16,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Goog
 | `/SyncResults` | The report of the last system-team sync |
 | `/SyncOutbox` | Queued and failed sync events |
 | `/ActivityLog` | The newest grants and removals, with filters |
+| `/ExternalSharing` | Current [sharing inventory](features/external-sharing.md) by drive, folder and recipient |
 | `/Resource/{id}`, `/Human/{id}` | Sync history of one resource or one member |
 | `/AllGroups`, `/GroupSettingsResults` | Every group in the domain; groups whose settings changed |
 | `/Accounts` | The @nobodies.team accounts |
@@ -25,6 +26,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Goog
 | Action (POST) | Does |
 |---------------|------|
 | `/SyncSettings` | Changes a sync mode |
+| `/ExternalSharing/Scan` | Starts a read-only scan of visible Shared Drives |
 | `/SyncSystemTeams` | Syncs the system teams now |
 | `/Sync/Preview/{resourceType}` | Computes the differences and changes nothing |
 | `/Sync/Execute/{resourceId}`, `/Sync/ExecuteAll/{resourceType}` | Syncs one resource, or all of a type |

@@ -2,258 +2,158 @@
   src/Sections/Humans.Governance/**
 -->
 
-# Governance — target shape
+# Governance: target shape
 
-Derived fresh each section-doctor run, before any scan. Not a description of today's layout;
-the layout the section's behavior implies. Run history is at the bottom.
+Written fresh each section-doctor run, before any scan: the layout the section's behavior implies,
+not a description of today's. Run history is at the bottom.
 
 ## 1. What the section does
 
-Three unrelated jobs live here. Two are about the association deciding things; the third is a
-calculator the rest of the app asks questions of.
+Three jobs, all about the association deciding things and who belongs to which of its bodies.
 
-**Tier membership.** A volunteer asks to become a Colaborador or an Asociado. They write a
-motivation (and, for Asociado, what they have contributed and what they think the role is).
-The Board reads the request, each Board member records a position on it, and an Admin closes
-it at a Board meeting, approved or not. Approval grants the tier for a term that runs to
-31 December of the current cycle's odd year, records it in the section's own register of
-members, puts the person in the matching system team, tells them by email and in-app, and leaves
-an audit entry. Ninety days before a term runs out the person is reminded to re-apply; the day
-after it runs out a nightly job drops them to the other tier they still hold, or to Volunteer.
-Individual Board positions are destroyed the moment the decision is made; only the Board's
-collective note and the meeting date survive.
+**Tier membership.** A volunteer asks to become a Colaborador or an Asociado and says why. Each
+Board member records a position, and an Admin closes the request at a Board meeting. Approval
+gives the tier for a fixed term. The person is told by email and in the app. Before the term runs
+out they are reminded to apply again; afterwards they keep any other tier still in term, or are a
+Volunteer again.
 
-**Binding votes of the association.** The Board writes a motion in every supported language, with
-either a yes/no/abstain answer or a ranked list of options, and a time it closes. An Admin
-opens it; at that instant the list of who may vote is frozen: the current Asociados and Board
-members vote for the record, and, if the motion says so, Colaboradores or every volunteer may
-add an opinion that is counted separately and never mixed in. Everyone on that list is emailed
-in their own language and nudged once more a day before the close. Any member may read the
-motion and watch how many people have voted; nobody may see which way it is going. Members
-vote from their phone and may change their answer as often as they like until it closes, and
-every version is kept. An Admin who has to know the numbers early can look, and that look is
-recorded and published beside the result. At the announced time, or when an Admin stops it,
-the count is taken once and stored, the outcome is shown with every elimination round, and a
-plain-text block is produced for the Secretary to paste into the minutes. An Admin may also
-call the whole thing off with a reason. Nothing reopens.
+**General Assemblies.** The Board prepares a meeting: when, where, an introduction and an agenda
+of questions and elections, in every supported language. An Admin announces it by email, then
+opens the voting, which freezes who may vote and emails them. Members go through the agenda item
+by item, may skip and come back, and may change an answer until voting stops. Everyone can see how
+many have voted; nobody sees which way it is going, except an Admin in an emergency, and that look
+is shown beside the result. When voting stops, each result is counted once and kept. An election
+fills its seats from pairwise comparisons, and somebody already elected on the same agenda is
+passed over. The results of a meeting are one page, with text for the minutes and a download.
+Later, once nobody can challenge the meeting any more, the Board can destroy what each person
+chose. Meetings also show in the calendar.
 
-**Membership standing.** Separately, this section answers "is this person in good standing?"
-for the rest of the app: are they approved, suspended, awaiting approval, deleting, or missing
-agreements they were required to sign, and which agreements those are. Nothing here owns that
-data; it is computed from profiles, teams, roles and consents each time it is asked.
+**The bodies.** The Asociados, the Colaboradores and the Board each have a page: who is in it, its
+mailing group and its files. Membership of the group and access to the files follow the member
+list. Board seats and the four offices are given and ended there.
 
 ## 2. The shapes
 
-The external surface, grouped by the question each group answers.
-
-| # | Question shape | Where it is answered | Surface |
+| # | Question shape | Answered for | Surface |
 |---|---|---|---|
-| S1 | *What tier applications does this person have, and what happened to them?* | internal management + own pages | `GetUserApplicationsAsync`, `GetUserApplicationDetailAsync`; `GET /Governance`, `GET /Governance/Applications`, `GET /Governance/Applications/Details/{id}` |
-| S2 | *What tier does this person hold today?* | contracts read surface | `HasActiveApprovedTierAsync`, `GetActiveApprovedTierUserIdsAsync`, `GetMembershipTierAsync`, `GetMembershipTiersAsync` |
-| S3 | *What is still on the Board's plate?* | internal management + admin pages + Notifications' meter contributor | `GetUnvotedApplicationCountAsync`, `GetPendingApplicationCountAsync`, `GetAdminStatsAsync`; `GET /Governance/Applications/Admin`, `GET /Governance/BoardVoting` |
-| S4 | *Move one application along its state machine* | the decision service, own pages only | `ValidateSubmission`, `SubmitAsync`, `WithdrawAsync`, `CastBoardVoteAsync`, `ApproveAsync`, `RejectAsync`; `POST /Governance/Applications/Create`, `POST /Governance/BoardVoting/Vote`, `POST /Governance/BoardVoting/Finalize` |
-| S5 | *Whose term is ending or has ended?* | internal management for reminders; existing tier service for expiry, job-only | `GetExpiringApplicationsNeedingReminderAsync`, `GetPendingApplicationUserTiersAsync`, `MarkRenewalReminderSentAsync`; `MembershipTierService.ExpireAsync`; `TermRenewalReminderJob`, `MembershipTierExpiryJob` |
-| S6 | *Is this person in good standing, and what are they missing?* | membership-calculator read surface | the whole of `IMembershipCalculator`: consent completeness (per person, per team, batched), the consolidated snapshot, the standing partition, required-team resolution |
-| S7 | *What is the association voting on, and may I vote?* | own pages only | `GetVotesForMemberAsync`, `GetVoteForMemberAsync`; `GET /Governance/Votes`, `GET /Governance/Votes/{id}` |
-| S8 | *Record what I choose, and let me change it* | own pages only | `CastBallotAsync`; `POST /Governance/Votes/{id}/Ballot` |
-| S9 | *Author a motion and run its lifecycle* | own admin pages only | `GetAllForAdminAsync`, `GetDraftAsync`, `CreateDraftAsync`, `UpdateDraftAsync`, `PreFillTranslationsAsync`, `DeleteDraftAsync`, `OpenAsync`, `StopAsync`, `CancelAsync`; `GET /Governance/Assembly/Admin/{id}/Edit` (agenda rows), `GET/POST /Governance/Votes/Admin/Create`, `GET/POST /Governance/Votes/Admin/{id}/Edit`, `POST /Governance/Votes/Admin/{id}/Delete`, `POST /Governance/Votes/Admin/{id}/Stop`, `POST /Governance/Votes/Admin/{id}/Cancel` |
-| S10 | *What did the vote decide, and who looked early?* | own pages only | `GetResultsAsync`, `PeekAsync`; `GET /Governance/Votes/{id}/Results`, `GET /Governance/Votes/{id}/Results.csv`, `GET /Governance/Votes/Admin/{id}/Peek` |
-| S11 | *Keep the automation honest while nobody is looking* | job-only | `RunSweepAsync`; `AssemblyVoteLapseJob` |
-| S12 | *GDPR and identity plumbing* | crosscut contracts | three `IUserDataContributor` export and erasure declarations (applications, membership tier, assembly votes), three `IUserMerge` re-FK paths |
+| S1 | *What have I applied for, and what happened?* | the applicant | `GetOwnApplicationsAsync`, `GetUserApplicationDetailAsync`; `/Governance/Applications` |
+| S2 | *What tier does this person hold today?* | every section | `IGovernanceService`, the section's whole public surface |
+| S3 | *What is still on the Board's plate?* | Board, Admin | `GetUnvotedApplicationCountAsync`, `GetPendingApplicationCountAsync`, `GetBoardVotingDashboardAsync` |
+| S4 | *Move one application along* | applicant, Board, Admin | `SubmitAsync`, `WithdrawAsync`, `CastBoardVoteAsync`, `ApproveAsync`, `RejectAsync` |
+| S5 | *Whose term is ending or has ended?* | two jobs | `GetExpiringApplicationsNeedingReminderAsync`, `MembershipTierService.ExpireAsync` |
+| S6 | *Prepare a meeting and its agenda* | Board, Admin | `CreateAssemblyAsync`, `UpdateAssemblyAsync`, `DeleteAssemblyAsync`, `CreateDraftAsync`, `UpdateDraftAsync`, `DeleteDraftAsync`, `PreFillTranslationsAsync`, `PreFillAssemblyTranslationsAsync` |
+| S7 | *Run the meeting* | Admin | `AnnounceAsync`, `OpenAgendaAsync`, `MailAgendaOpenedAsync`, `StopAgendaAsync`, `StopAsync`, `CancelAsync` |
+| S8 | *What is on, and what is left for me?* | members | `GetUpcomingAgendasAsync`, `GetAgendaAsync`, `GetVotesForMemberAsync`, `AssemblyVoteSteps` |
+| S9 | *Record what I choose* | people on the voter list | `CastBallotAsync` |
+| S10 | *What was decided, and who looked early?* | members; the peek for Admin | `GetAssemblyResultsAsync`, `GetResultsAsync`, `PeekAsync`, `GetPastAssembliesAsync` |
+| S11 | *Destroy the choices once nobody can challenge them* | Board, Admin | `GetBallotShredAsync`, `ShredBallotsAsync` |
+| S12 | *Who is in a body, and what does it share?* | members, Google's sync | `GovernanceBodyRosters`, `GovernanceBodyLinksService`, `GovernanceBodyGoogleSource` |
+| S13 | *Who sits on the Board, in which office?* | Users Admin, Admin | `GovernanceBoardSeats` |
+| S14 | *Keep it moving while nobody is looking* | one job | `RunSweepAsync` |
+| S15 | *Export, erase, merge* | Gdpr, Users | four `IUserDataContributor` and four `IUserMerge` implementations |
 
-Load-bearing consequences of the grouping:
-
-- **S7–S11 share no data, no entity and no caller shape with S1–S5.** They are a second
-  aggregate that happens to live in the same project because the electorate is derived from the
-  first one's rows. The only call between them is the roster build reading active approved
-  tiers.
-- **S6 shares nothing with either.** It owns no table, reads nothing this section writes, and
-  answers a question about consent and profile state.
-- **Nothing in S7–S11 is on the contracts leaf.** No other section reads votes.
+- **S6 to S11 meet S1 to S5 in one place:** building the voter list reads the approved tiers in term.
+- **S12 reads the same rows as S5 and the voter list,** so a body page, a Google group and a voter
+  list agree on who is an Asociado.
+- **Only S2 is public.** No other section reads applications, votes or bodies.
 
 ## 3. Structure
 
-Written fresh from the shapes, not from today's folders.
-
-- **`applications` aggregate**: `Application` (+ `BoardVote` as
-  an aggregate-local child) and the per-member tier row it grants, one repository as the sole
-  reader/writer of those tables, one service holding the state-machine rules and the fan-out to
-  email / notifications / audit / system teams. S1–S5 are this. The tier register is a second
-  table in the same repository because an approval writes both in one save.
-- **`assembly_*` aggregate**: `AssemblyVote` (+ options, roster, ballots, ballot history and
-  peeks as aggregate-local children), one repository as the sole reader/writer of its tables,
-  one service facade holding the embargo, with the lifecycle split into collaborators it
-  constructs itself (drafts, administration, settlement, member workflow, effects, roster
-  builder, result reader, export). S7–S11 are this. The counting is a separate pure function
-  with no clock and no repository, so a member can check a published result by hand against it.
-- **Term arithmetic**: one pure function (`TermExpiryCalculator`); no state, no dependencies.
-- **Membership standing**: one calculator (S6) with a query adapter under it whose only reason
-  to exist is breaking the DI cycle through `ISystemTeamSync`. No repository, no table.
-- **Presentation**: one controller per audience (own applications, Board voting, the section
-  index, member-facing votes, vote administration); view components for the member dashboard
-  and the admin dashboard; one admin nav group; one job contribution carrying three jobs.
-- **Contracts leaf**: membership-tier and active-term reads and `MembershipTier`. Applications, state snapshots and `ApplicationStatus` stay
-  internal. Governance publishes no write interface.
-
-Nothing that is only called from inside the section belongs on an interface.
+- **Applications and tiers:** two tables' worth of one decision, so one repository saves the
+  application, the tier and the destroyed Board votes together. One service decides applications;
+  one reads and expires tiers. Term dates are a pure function.
+- **Assemblies and votes:** one repository, one service, and pure functions beside it for the count
+  (`AssemblyVoteCounting`), the acta text (`AssemblyVotePresentation`) and a member's way through
+  the agenda (`AssemblyVoteSteps`). An agenda item is a vote; there is no second item entity.
+- **Bodies:** one repository for links, files and offices; one service for links, one for seats;
+  one place that says who is in a body.
+- **Who the caller is:** one class (`GovernanceCaller`), asked by every service. Nobody passes in
+  who is acting.
+- **Presentation:** one controller per audience, view components for the dashboard and the badge.
+- **Contracts:** a folder with the tier reads and the tier enum. No write interface.
 
 ## 4. Invariants
 
-Each cites the line that enforces it.
+**Tiers**
 
-**Tier applications**
+- Only Colaborador and Asociado can be applied for (`Domain/Application.cs#ValidateTier`).
+- Only a submitted application can be voted on, decided or withdrawn
+  (`ApplicationDecisionService.LoadDecisionApplicationAsync`, `ApplicationDecisionService.CastBoardVoteAsync`,
+  `ApplicationDecisionService.WithdrawAsync`).
+- A person has at most one submitted application (`ApplicationDecisionService.SubmitAsync`).
+- No decision without a Board vote (`ApplicationDecisionService.LoadDecisionApplicationAsync`).
+- The decision, the tier it grants and the end of its Board votes are one save
+  (`ApplicationRepository.FinalizeAsync`).
+- A term ends on 31 December of an odd year (`TermExpiryCalculator.ComputeTermExpiry`).
+- A lapsed term stops counting the next day, whether or not the job has run
+  (`MembershipTierService.TiersInTermAsync`).
 
-- An application exists only for Colaborador or Asociado; Volunteer is rejected at the entity
-  (`Domain/Application.cs:61`).
-- `Submitted` is the only state anything can be done from: approve, reject, withdraw and vote
-  all refuse anything else (`Services/ApplicationDecisionService.cs:123`, `:252`, `:346`;
-  the state machine permits nothing else, `Domain/Application.cs:77`).
-- A person may hold at most one `Submitted` application at a time, any tier
-  (`Services/ApplicationDecisionService.cs:213`).
-- Approval and rejection require at least one Board vote to exist; with none, finalization is
-  refused and nothing is written (`Services/ApplicationDecisionService.cs:127`).
-- Finalization is atomic: the application update, the destruction of every `BoardVote` row for
-  it and, on approval, the member's tier row commit together (`Data/ApplicationRepository.cs:98`).
-- Approval sets a term expiring 31 December of the current cycle's odd year: the approval year
-  if odd, else the next; from 1 October of an odd year, the next cycle's
-  (`Services/TermExpiryCalculator.cs:15`).
-- A tier lapses only when no Approved application for it is still in term; the member drops to
-  their other in-term tier, or to Volunteer, and each drop is audited
-  (`Services/MembershipTierService.cs:47`).
-- The history line renders from the application row; the old state-history table is dropped.
-- Casting a Board vote is Board-only and finalizing is Admin-only
-  (`Controllers/GovernanceBoardVotingController.cs:113`, `:156`).
+**Votes**
 
-**Assembly votes**
+- A vote belongs to an assembly (`AssemblyVoteService.DraftProblem`).
+- A draft is invisible to members, and an agenda is until it is announced
+  (`AssemblyVoteService.GetVoteForMemberAsync`, `AssemblyVoteService.AgendaForAsync`).
+- Text and options change only in draft (`AssemblyVoteRepository.ReplaceOptionsAsync`); the start
+  time is fixed and no item is added once one has opened (`AssemblyVoteService.VotingOpenedAsync`).
+- The voter list is written once, in the save that opens the vote
+  (`AssemblyVoteRepository.OpenWithRosterAsync`), with one row per person, official if any source
+  makes them official (`AssemblyVoteService.BuildRosterAsync`).
+- Official and indicative ballots are never added together (`AssemblyVoteService.ComputeResultAsync`).
+- A ballot counts only while the vote is open, checked again under the vote's lock
+  (`AssemblyVoteRepository.UpsertBallotAsync`).
+- The Closed status is saved before a ballot is read for the count (`AssemblyVoteService.CloseAsync`).
+- Totals leave the service only as a stored result or an audited peek
+  (`AssemblyVoteService.GetResultsAsync`, `AssemblyVoteService.PeekAsync`).
+- A peek is recorded before its totals are handed back (`AssemblyVoteService.PeekAsync`).
+- A ballot's audit entry names the vote, never the choice or the ballot (`AssemblyVoteService.CastBallotAsync`).
+- Every write to a vote names the state it was read in and is refused in any other
+  (`AssemblyVoteRepository.UpdateAsync`).
+- A vote past its closing time is closed for every reader (`AssemblyVoteService.SettleOneAsync`).
+- A tie is reported, never resolved (`AssemblyVoteCounting.Elect`, `AssemblyVoteCounting.CountYesNo`).
+- One person takes at most one seat across an agenda (`AssemblyVoteCounting.ElectInChain`), so an
+  election cannot open ahead of an earlier one (`AssemblyVoteService.ChainPlace`).
+- Choices are destroyed no sooner than 41 days after the last item closed, and only once every
+  closed item has its stored result (`AssemblyVoteService.ShredBallotsAsync`).
+- Erasing a person unlinks their voter-list row and keeps the ballot
+  (`AssemblyVoteRepository.AnonymizeRosterForUserAsync`).
+- Merging accounts leaves voter lists and ballots as cast (`AssemblyVoteService.ReassignAsync`).
 
-- A draft is invisible to members: the list omits it and the detail read answers null for it,
-  so knowing a draft's id is not a way to read its motion early
-  (`Services/AssemblyVoteService.cs`, `:63`).
-- Content is immutable once Open. The draft write refuses a non-draft, and the open refuses a
-  draft edited while its roster was being built (`Services/AssemblyVoteService.cs`,
-  `Data/AssemblyVoteRepository.cs:189`).
-- The electorate is written exactly once, at open, in the same unit of work as the transition
-  (`Data/AssemblyVoteRepository.cs:199`), and is never recomputed. A person reachable through
-  more than one source gets one row, official if any source is official
-  (`Services/AssemblyVoteService.cs`).
-- Only official roster rows contribute to the official result; an indicative audience is
-  tallied separately and never merged (`Services/AssemblyVoteService.cs`).
-- A ballot is accepted only while the vote is Open and its deadline has not passed, and only
-  from the roster row that entitles the submitter. Checked once before the write
-  (`Services/AssemblyVoteService.cs`) and again under the vote row's lock
-  (`Data/AssemblyVoteRepository.cs:308`), so a ballot accepted after the count began is
-  impossible rather than unlikely.
-- A ballot's audit entry names the actor and the vote, never the choice, and never the ballot
-  row (`Services/AssemblyVoteService.cs`).
-- The embargo: the only reads that return anything derived from ballot content are the stored
-  result after close, the audited peek, and the audited post-close ballot list
-  (`Services/AssemblyVoteService.cs:84`, `:189`, `:234`; the contract is stated at
-  `Services/IAssemblyVoteService.cs:8`).
-- A peek is recorded before its tally is handed back, and only while the vote still accepts
-  ballots (`Services/AssemblyVoteService.cs:201`, `Data/AssemblyVoteRepository.cs:413`).
-- Individual ballots are disclosed for a Closed vote only; a Cancelled vote's are not
-  (`Services/AssemblyVoteService.cs:234`).
-- The result is computed once and stored, and the close persists the closed status *before* it
-  reads any ballot (`Services/AssemblyVoteService.cs`, `:169`).
-- A vote whose deadline has passed is closed for every purpose, whether or not the hourly job
-  has run: every read and write settles the state first
-  (`Services/AssemblyVoteService.cs`).
-- Closed and Cancelled are terminal, enforced at the write: every vote-row write names the
-  state it read and applies under that row's lock only while the row is still in it
-  (`Data/AssemblyVoteRepository.cs:55`, lock at `:103`).
-- The announced deadline of an open vote only ever moves later
-  (`Data/AssemblyVoteRepository.cs:60`).
-- A ranked draft carrying a two-thirds threshold is rejected: instant runoff has no defined
-  two-thirds rule (`Services/AssemblyVoteService.cs`).
-- YesNo: Simple passes when for beats against and ties when level; TwoThirds passes at
-  `ceil(2/3 × (for + against))`. Abstentions are in neither base
-  (`Services/AssemblyVoteCounting.cs:47`).
-- Instant runoff: a round's majority base is the ballots still ranking a continuing option, and
-  a level deciding round is reported as a tie rather than broken
-  (`Services/AssemblyVoteCounting.cs:113`, `:136`).
-- Nothing in this section ever resolves an *outcome* tie: a level deciding round and an
-  exhausted field both return `Tie` rather than pick a winner
-  (`Services/AssemblyVoteCounting.cs:128`, `:140`). *Elimination* ties inside instant runoff
-  are resolved, by fewest votes in the previous round and then authored order, and every
-  step used is written into the published notes (`Services/AssemblyVoteCounting.cs:168`).
-- Erasure keeps the vote arithmetically valid: the roster row is unlinked from the account and
-  the ballot is retained (`Data/AssemblyVoteRepository.cs:493`).
-- An account merge leaves roster rows and ballots exactly where they were cast and audits every
-  vote it found one on (`Services/AssemblyVoteService.cs:363`,
-  `Data/AssemblyVoteRepository.cs:507`).
+**Bodies**
 
-**Both**
-
-- S6 never writes anything.
+- An office has one holder and a person one office (`GovernanceBodyRepository.SetBoardPositionAsync`).
+- Two bodies never share a group address (`GovernanceBodyLinksService.SetGroupAsync`).
 
 ## 5. Seams
 
-Specified but not built. Reserved, not ranked, not to be built by a doctor run.
-
-- **Colaborador-before-Asociado.** The Create page defaults the radio to Asociado for an
-  approved Colaborador, but no rule requires the order. Whether one should exist is not settled.
-- **Opening moves to the Board.** Opening a vote is Admin-only for the first live votes by
-  decision, and is meant to become Board-or-Admin once the process has run once or twice
-  (`Controllers/GovernanceVotesAdminController.cs:127`). A policy-constant change, not a
-  redesign.
+None.
 
 ## 6. Deliberately not done
 
-- **No caching decorator on either aggregate.** A handful of Board-driven writes a week does
-  not pay for one, and on votes a cached tally is a leaked tally. The two cached reads are
-  decorators over the read interfaces: every non-Volunteer tier (the tier pill) and each Board
-  member's unvoted count (the voting pill).
-- **No concurrency token.** Repo-wide rule. The vote lane does not need one either: it takes
-  the row's lock and compares the state it read, which is a narrower guarantee than a version
-  column and does not put one on every table.
-- **No recount.** The close path is the only writer of the stored result and refuses a vote
-  that already has one. A result that could be recomputed is a result that could change after
-  it was published.
-- **No cross-domain navigation properties.** Applicant, reviewer, voter, history author, vote
-  actor and roster member are Guids; display names are stitched from `IUserService` at the
-  call site.
-- **No `nameof` for the audit entity discriminators.** They are persisted strings; a CLR rename
-  must not silently change the schema.
-- **No shared localized-text type with Surveys**, and no promotion of one to Base: a Base type
-  would be public surface that nothing outside Governance and Surveys needs.
-- **No DI registration for the assembly-vote collaborators.** The facade builds them from its
-  own dependencies; they are an internal split of one service, not services of their own.
-- **No absence tests.** "There is no route for X" is not a test.
-- **No PDF, no Backdoor read, no proxy votes, no quorum determination.** All explicitly out of
-  scope for the vote lane; the acta block and the CSV are the export.
+- **No cache over votes.** A cached tally is a leaked tally. Tiers and the count of unvoted
+  applications are cached because pages read them on every load.
+- **No recount.** A result that could be recomputed could change after it was published.
+- **No concurrency tokens.** A write names the state it read, under the row's lock.
+- **No code or localized-text type shared with Surveys,** and none promoted to Base.
+- **No votes outside an assembly, no extending a vote, no proxy votes, no quorum, no PDF.**
+- **No splitting of the vote service into collaborators.** An earlier split was folded back; the
+  lifecycle reads in one place.
 
-## Load-bearing weirdness
+## 7. Load-bearing weirdness
 
-Settled decisions. Do not re-litigate.
-
-- `IMembershipQuery` looks like a pointless pass-through over `ITeamService` and
-  `ISystemRoleService`. It is not: injecting them directly closes a DI cycle through
-  `ISystemTeamSync` and trips `ValidateOnBuild`. Same for the lazy `IConsentService`
-  resolve through `IServiceProvider` inside `MembershipCalculator`.
-- `Humans.Governance` references the whole `Humans.Consent` section for `ILegalDocumentService`
-  (the statutes on `/Governance`). It is acyclic and disclosed in the csproj.
-- The Contracts leaf exists as a separate project, not a folder, because Base-resident consumers
-  read through it; a folder inside the section would make Base reference a section.
-- `FinalizeAsync` loads the votes and calls `RemoveRange` rather than `ExecuteDeleteAsync`
-  because the in-memory provider the unit tests use does not support the latter. The same
-  provider is why `BeginLockedWriteAsync` returns null and the vote writes fall back to the
-  state check alone outside PostgreSQL.
-- Both repositories are registered singleton; they hold no state and take a
-  `IDbContextFactory`, so a context is created per call.
-- The application badge map deliberately carries no row for `ApplicationStatus.Withdrawn`:
-  unmapped values render `bg-secondary`, which is what a withdrawn application should look like.
-- The assembly-vote code is long, and most of its length is comment. Every non-obvious ordering
-  in it (notification before emails, status before tally, stamp per row rather than per batch,
-  the five-minute grace before a result-less close is taken over) was a defect found in
-  review, and the comment is the only thing standing between the next reader and reintroducing
-  it. Length here is not a target.
-- The acta block is deliberately unlocalized and unstyled: it goes into a Spanish legal
-  document, and the numbers are what statutes Art. 8.6 requires.
-- `EffectiveRosterAsync` walks the merge chain on every member-facing read instead of the merge
-  re-pointing rows. The roster is evidence of who was entitled when the vote opened; rewriting
-  it would destroy the record of a human enrolled twice.
-- The account-merge order matters: `MembershipTierService` is registered as an `IUserMerge`
-  ahead of `ApplicationDecisionService` (`Section.cs:59`).
+- `AssemblyVoteService` is long. The order of steps in opening, closing and mailing was reached
+  defect by defect, and the comments there say which.
+- A closed vote without a result is one whose close was interrupted: the next reader or the hourly
+  job finishes it after a grace period (`AssemblyVoteService.FinishInterruptedCloseAsync`).
+- `EffectiveRosterAsync` follows merged accounts on every read because merging leaves the voter
+  list alone: it is evidence of who could vote.
+- `ApplicationRepository.FinalizeAsync` loads the Board votes to remove them because the in-memory
+  test provider cannot `ExecuteDelete`. For the same reason `BeginLockedWriteAsync` returns null
+  outside PostgreSQL.
+- The repositories are singletons over a context factory; each call opens its own context.
+- Audit subject types are stored text, so they are constants and never `nameof`.
+- The acta text is plain and never translated: it goes into a legal document, for the numbers.
+- The section references Consent for the statutes shown on `/Governance`.
+- Results stored by the old instant-runoff count still load, but show only their winner in a chain.
 
 ## Run history
 
@@ -262,3 +162,4 @@ Settled decisions. Do not re-litigate.
 | 1 | 2026-09-02 | Term expiry shown wrong on both member pages; dead `/Governance/MyApplications` notification link; dead surface removed; doc and comment truth | peterdrier/Humans#1580 |
 | 2 | 2026-09-18 | Assembly votes reached the member guide, the routing table and `authorization.md`; tier plural fixed in four cultures; dead members and resource keys cut | peterdrier/Humans#1739 |
 | 3 | 2026-11-12 | Docs no longer put the tier on the profile or the vote logic in one class; contract records no other section reads became internal | peterdrier/Humans#2378 |
+| 4 | 2026-12-28 | Decided applications no longer show vote and finalize forms; guide, help and comments match the app; dead code out | nobodies-collective/Humans#1686 |

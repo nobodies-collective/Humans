@@ -35,9 +35,10 @@ internal static class TaxWorksheet
         var active = new HashSet<int>();
         var grossSales = new HashSet<(int Month, int Account)>();
         var salesVat = new HashSet<(int Month, int Account)>();
-        foreach (var group in journal.GroupBy(l => (Day: l.Date.InZone(zone).Date, l.EntryNumber)))
+        foreach (var group in journal.GroupBy(l => (Day: l.Date.InZone(zone).Date, Entry: l.EntryKey())))
         {
-            var (day, number) = group.Key;
+            var day = group.Key.Day;
+            var number = group.Max(l => l.EntryNumber);
             int quarter = Quarter(day);
             active.Add(quarter);
             var entry = group.ToList();
@@ -59,8 +60,7 @@ internal static class TaxWorksheet
             }
             if (!entry.Any(l => IsTax(l.AccountNum))) continue;
             if (entry.Any(l => l.Debit != 0 && l.Credit != 0) ||
-                entry.Select(l => l.Line).Distinct().Count() != entry.Count ||
-                entry.Select(l => l.EntryId).OfType<string>().Distinct(StringComparer.Ordinal).Skip(1).Any())
+                entry.Select(l => l.Line).Distinct().Count() != entry.Count)
             {
                 warnings.Add($"Check entry {number}. Conflicting lines make the quarter totals unreliable.");
                 if (entry.Any(l => IsVat(l.AccountNum))) invalidVat.Add(quarter);

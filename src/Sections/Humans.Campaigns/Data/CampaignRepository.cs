@@ -51,8 +51,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
                 g.CampaignId,
                 g.Campaign.Title,
                 g.UserId,
-                g.Code.Code,
-                g.RedeemedAt))
+                g.Code.Code))
             .ToListAsync(ct), ct);
 
     public Task AddCampaignAsync(Campaign campaign, CancellationToken ct = default) =>

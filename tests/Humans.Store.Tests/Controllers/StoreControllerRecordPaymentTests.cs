@@ -15,6 +15,7 @@ using Humans.Store.Domain;
 using Humans.Store.Models;
 using Humans.Store.Services;
 using Humans.Stripe.Contracts;
+using Humans.Store.Tests.Services;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -62,14 +63,17 @@ public sealed class StoreControllerRecordPaymentTests
         Payments = [],
     };
 
-    private StoreController BuildController(string role)
+    private StoreController BuildController(string role, IReadOnlyList<CampInfo>? campsAtEvent = null)
     {
         var settings = Substitute.For<ISettingsService>();
         var storeBurn = StoreTestEvents.Active;
         settings.GetActiveEventSettings().Returns(storeBurn);
         settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         var camps = Substitute.For<ICampService>();
-        camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        campsAtEvent ??= [];
+        camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(campsAtEvent);
+        camps.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => campsAtEvent.SelectMany(c => c.Seasons).SingleOrDefault(s => s.Id == call.Arg<Guid>()));
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _repo.GetActiveProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
@@ -246,6 +250,55 @@ public sealed class StoreControllerRecordPaymentTests
         catalog.Select(product => product.Name).Should().Equal("Blanket", "Tent");
     }
 
+    private IReadOnlyList<CampInfo> LedCamps(int count, bool hasOrder = true)
+    {
+        _repo.GetOrdersForCampSeasonsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(hasOrder ? [_order] : []);
+        return [.. Enumerable.Range(0, count).Select(i => ServiceTests.MakeCampInfo(
+            Guid.NewGuid(), i == 0 ? _order.CampSeasonId!.Value : Guid.NewGuid(), $"Camp {i}", _userId))];
+    }
+
+    [HumansFact]
+    public async Task Index_LeadWithOneOrder_OpensThatOrder()
+    {
+        var controller = BuildController("Lead", LedCamps(1));
+
+        var result = await controller.Index();
+
+        var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
+        redirect.ActionName.Should().Be(nameof(StoreController.Order));
+        redirect.RouteValues!["id"].Should().Be(_order.Id);
+    }
+
+    [HumansTheory]
+    [InlineData("Lead", 2, true)]
+    [InlineData("Lead", 1, false)]
+    [InlineData(StoreRoles.StoreAdmin, 1, true)]
+    [InlineData(TeamsRoles.TeamsAdmin, 1, true)]
+    public async Task Index_MoreThanOneOrder_ShowsTheList(string role, int camps, bool hasOrder)
+    {
+        var controller = BuildController(role, LedCamps(camps, hasOrder));
+
+        var result = await controller.Index();
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<IndexViewModel>().Which
+            .Counterparties.Should().HaveCount(camps);
+    }
+
+    [HumansTheory]
+    [InlineData("Lead", 1, true)]
+    [InlineData("Lead", 2, false)]
+    [InlineData(StoreRoles.StoreAdmin, 1, false)]
+    public async Task OrderPage_OnlyOrder_StandsInForTheStore(string role, int camps, bool isHome)
+    {
+        var controller = BuildController(role, LedCamps(camps));
+
+        var result = await controller.Order(_order.Id);
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<OrderViewModel>().Subject;
+        (model.Home is not null).Should().Be(isHome);
+    }
+
     [HumansTheory]
     [InlineData(nameof(PaymentMethod.Refund))]
     [InlineData(nameof(PaymentMethod.BankTransfer))]
@@ -281,7 +334,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null);
+            _order.Id, PaymentMethod.Refund, "10", "bank-movement", null, null, null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(

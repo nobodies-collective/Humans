@@ -92,7 +92,7 @@ assertion families that are plausible analyzer candidates:
   lives in its own section's `Data/` folder by construction (HUM0035 additionally
   errors on a repository declared under `Contracts/`). The third clause, a
   repository takes `IDbContextFactory<TContext>` and never holds a context, shipped
-  as `HUM0080`.
+  as `HUM0082`.
 - Interface marker obligations should be compile-time enforced:
   `I*Service`/`I*Query`/`I*Calculator` extend `IApplicationService`, and
   `I*Repository` extends `IRepository`.

@@ -10,7 +10,7 @@ namespace Humans.Governance.Domain;
 /// The ballot content lives here and in <see cref="AssemblyBallotHistory"/> and nowhere
 /// else: the audit entry for a cast or a change names the voter and the vote but never the
 /// choice, so the audit log can be read freely without breaking the embargo. The history goes
-/// at close and the choice when the Board shreds the assembly's ballots, so neither outlives
+/// at close; the choice when the Board shreds the assembly's ballots, which it can do only after
 /// the challenge window.
 /// </remarks>
 internal sealed class AssemblyBallot

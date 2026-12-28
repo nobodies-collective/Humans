@@ -1149,3 +1149,17 @@ src/Sections/Humans.Governance/Data/Migrations/20261225165436_DropAssemblyVoteBa
 # Approval: Peter, 2026-12-27, T3 thread, asked "Old demo's leftover database table (demo_ledger): may I delete
 # it in its own PR? Nothing uses it any more.": "yes fix those two as well".
 src/Sections/Humans.Development/Data/Migrations/20261227120526_DropDemoLedger.cs:DropTable(name=demo_ledger)#1
+
+# Holded: the unique index IX_holded_ledger_lines_EntryNumber_Line on holded_ledger_lines (EntryNumber, Line).
+# Holded gives every new ledger entry the number 0 until it numbers it, so two new entries could not both be
+# stored and one overwrote the other. The unique key moves to IX_holded_ledger_lines_EntryId_Line, on Holded's
+# own entry id, created in the same migration.
+# Evidence: an index holds no data of its own, and the table is a copy that can be re-read from Holded. The
+# repository matches lines by entry id in this PR, so nothing relies on the old key. Checked 2026-12-27: all 9,799
+# lines of a full Holded export carry an id, no (id, line) repeats, and production's line counts match it.
+# Down() recreates the old unique index, which fails while two unnumbered entries share a line number; a Full
+# resync clears that.
+# Approval: Peter, 2026-12-27, in the finance project thread, asked about this index by name and in this PR:
+# "Yeah, you can redo the index. That's fine. I don't really care too much about indexes."
+# Step 4 deviation: ships with the fix that needs it, as the Camps swap did.
+src/Sections/Humans.Holded/Data/Migrations/20261227212728_HoldedLedgerLineEntryIdKey.cs:DropIndex(name=IX_holded_ledger_lines_EntryNumber_Line,table=holded_ledger_lines)#1

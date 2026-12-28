@@ -30,9 +30,9 @@ namespace Humans.Analyzers;
 /// display.</description></item>
 /// <item><term>HUM0077</term><description>A service never holds
 /// IMemoryCache.</description></item>
-/// <item><term>HUM0080</term><description>A repository opens a context per call; it never holds
-/// one.</description></item>
 /// <item><term>HUM0081</term><description>An entity is internal to its section.</description></item>
+/// <item><term>HUM0082</term><description>A repository opens a context per call; it never holds
+/// one.</description></item>
 /// </list>
 ///
 /// The first two are about a section's shape and self-gate on its entry point. The rest

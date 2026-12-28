@@ -27,6 +27,6 @@ Nobodies Collective has a tiered membership structure defined in the estatutos (
 
 ### What Happens Automatically
 
-- The Board is notified when a new tier application is submitted
-- You receive a notification when the Board votes on your application
-- Tier assignments expire after 2 years — you can reapply
+- Board members see a count of applications they have not voted on
+- You get an email and a notification when your application is decided
+- Terms end on 31 December of an odd year; apply again to continue
