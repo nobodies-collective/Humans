@@ -98,11 +98,8 @@
         <!-- Left column: list -->
         <div class="col-md-5 col-lg-4 overflow-auto mh-60vh" id="issues-list">
             @{
-                Func<IssueListSnapshot, IHtmlContent> statusCell = @<text>
-                    <status-badge value="@item.Status" localizer="@Localizer" />
-                </text>;
                 Func<IssueListSnapshot, IHtmlContent> titleCell = @<text>
-                    <div class="d-flex align-items-center gap-1">
+                    <div class="d-flex align-items-baseline gap-1">
                         <span class="position-relative z-1" title="@Localizer.EnumDisplay(item.Category)">@IssuePresentation.CategoryEmoji(item.Category)</span>
                         <a asp-action="Index" asp-route-selected="@item.Id"
                            class="stretched-link text-reset text-decoration-none fw-semibold text-break">
@@ -110,6 +107,7 @@
                         </a>
                     </div>
                     <div class="text-muted small">
+                        <status-badge value="@item.Status" localizer="@Localizer" />
                         <span class="badge bg-light text-muted border">@AreaLabelMap.LabelFor(item.Section, Localizer, Routing)</span>
                         @if (item.GitHubIssueNumber.HasValue)
                         {
@@ -122,28 +120,15 @@
                         {
                             <span> · @Localizer["Issue_AssignedTo"] <span class="position-relative z-1"><vc:human user-id="@item.AssigneeUserId.Value" /></span></span>
                         }
-                        @* A phone has no room for the last column, so its date and comment count sit here. *@
-                        <span class="d-md-none">
-                            · @item.UpdatedAt.ToWeekdayDayMonth()
-                            @if (item.CommentCount > 0)
-                            {
-                                <text>· <i class="fa-solid fa-comment fa-xs"></i> @item.CommentCount</text>
-                            }
-                        </span>
+                        · @item.UpdatedAt.ToWeekdayDayMonth()
+                        @if (item.CommentCount > 0)
+                        {
+                            <text>· <i class="fa-solid fa-comment fa-xs"></i> @item.CommentCount</text>
+                        }
                     </div>
                 </text>;
-                Func<IssueListSnapshot, IHtmlContent> updatedCell = @<text>
-                    <div>@item.UpdatedAt.ToWeekdayDayMonth()</div>
-                    @if (item.CommentCount > 0)
-                    {
-                        <div><i class="fa-solid fa-comment fa-xs"></i> @item.CommentCount</div>
-                    }
-                </text>;
-                @* Three headers for three cells: the reporter and comment count live inside the title and updated cells. *@
                 var issuesTable = TableModel.For(Model.Issues)
-                    .Template(Localizer["Issue_ColStatus"].Value, statusCell)
                     .Template(Localizer["Issue_ColTitle"].Value, titleCell)
-                    .Template(Localizer["Issue_ColUpdated"].Value, updatedCell, c => c.Css("text-muted small text-end d-none d-md-table-cell"))
                     .NoHeader()
                     .Css("align-middle issues-table")
                     .RowCss(i => i.Id == Model.SelectedIssueId ? "issues-list-item position-relative table-active" : "issues-list-item position-relative")
