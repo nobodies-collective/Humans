@@ -2403,6 +2403,21 @@ public class HoldedFinanceServiceTests
     }
 
     [HumansFact]
+    public async Task NextFreeNumber_DroppedAccountWithLines_IsSkipped()
+    {
+        NoManagedAccounts();
+        _repo.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCategoryMap>());
+        TwoUnmappedCategories();
+        LiveChart();
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal> { [62900100] = 0m });
+        _write.EnsureExpenseAccountAsync(62900101, "New", Arg.Any<CancellationToken>()).Returns(new HoldedExpenseAccountOutcome("n", Created: true));
+
+        (await MakeService().CreateOrLinkExpenseAccountAsync("New", null)).AccountNum.Should().Be(62900101);
+        (await MakeService().GetProvisioningPlanAsync(62900100)).Rows.Select(r => r.ProposedAccountNum)
+            .Should().Equal(62900101, 62900102);
+    }
+
+    [HumansFact]
     public async Task CreateOrLink_NoMatch_CreatesAtNextFreeNumber()
     {
         NoManagedAccounts();

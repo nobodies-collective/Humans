@@ -166,7 +166,7 @@ internal sealed class FinanceOverviewService(
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
         var balances = await holded.GetAccountBalancesAsync(ct);
         var chart = await holded.GetChartAsync(ct);
-        var filings = await TaxFilingsAsync(chart, today, ct);
+        var filings = await TaxFilingsAsync([.. chart.Select(a => a.Number).Union(balances.Keys)], today, ct);
         var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
             await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
         sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
@@ -447,13 +447,13 @@ internal sealed class FinanceOverviewService(
     /// <summary>The return each model files next: last quarter's while its deadline has not passed, else the running
     /// quarter's so far.</summary>
     private async Task<IReadOnlyList<FinanceTaxFilingVm>> TaxFilingsAsync(
-        IReadOnlyList<HoldedChartAccountInfo> chart, LocalDate today, CancellationToken ct)
+        IReadOnlyList<int> accounts, LocalDate today, CancellationToken ct)
     {
         async Task<List<HoldedLedgerLineInfo>> LinesAsync(string prefix)
         {
             var lines = new List<HoldedLedgerLineInfo>();
-            foreach (var account in chart.Where(a => Under(a.Number, prefix)))
-                lines.AddRange(await holded.GetLedgerLinesAsync(account.Number, ct));
+            foreach (var account in accounts.Where(a => Under(a, prefix)))
+                lines.AddRange(await holded.GetLedgerLinesAsync(account, ct));
             return lines;
         }
 

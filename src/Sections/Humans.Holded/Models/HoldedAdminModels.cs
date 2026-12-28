@@ -96,5 +96,8 @@ internal sealed record HoldedEntry(int EntryNumber, string? EntryId, IReadOnlyLi
 /// <summary>The API connection's badge states.</summary>
 internal enum HoldedConnectionState { NotConfigured, Configured, Unreachable, Connected }
 
+/// <summary>The badge states of an account Holded no longer keeps open.</summary>
+internal enum HoldedAccountState { Archived, NotInHolded }
+
 /// <summary>The mirror's badge state; disagreements show as a count instead.</summary>
 internal enum HoldedMirrorState { Agrees }

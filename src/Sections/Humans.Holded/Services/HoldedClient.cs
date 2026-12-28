@@ -170,12 +170,12 @@ internal sealed class HoldedClient(
     {
         const int pageSafetyCap = 5; // a few hundred accounts, unpaginated in practice — headroom
         // The plain list leaves archived accounts out; archived=true lists only those.
-        var items = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200", pageSafetyCap, ct);
-        items.AddRange(await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200&archived=true", pageSafetyCap, ct));
+        var listed = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200", pageSafetyCap, ct);
+        var archived = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200&archived=true", pageSafetyCap, ct);
         try
         {
-            // An account archived between the two reads is in both.
-            return [.. items.Select(n => new HoldedAccountDto
+            // An account archived between the two reads is in both: the later read wins.
+            return [.. archived.Concat(listed).Select(n => new HoldedAccountDto
             {
                 Id = ReadRequiredString(Prop(n, "id"), "id"),
                 // Required: the number keys the mirror, picks the PGC group and drives the POV flip. A manufactured 0

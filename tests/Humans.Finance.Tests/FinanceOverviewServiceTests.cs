@@ -608,6 +608,21 @@ public class FinanceOverviewServiceTests
         ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>());
 
     [HumansFact]
+    public async Task TaxFilings_VatOnDroppedAccount_IsCounted()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 10, 4, 12, 0));
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47700000] = -21m });
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns([]);
+        _holded.GetLedgerLinesAsync(47700000).Returns([
+            new(1, 1, 47700000, Instant.FromUtc(2026, 11, 15, 12, 0), null, null, 0m, 21m)]);
+
+        var cards = await TaxService().GetCashAccountsAsync();
+
+        cards!.TaxFilings.Single(f => string.Equals(f.Model, "303", StringComparison.Ordinal)).Amount.Should().Be(21m);
+    }
+
+    [HumansFact]
     public async Task TaxForms_Unswept_ShowsNoAmounts()
     {
         var service = TaxService();

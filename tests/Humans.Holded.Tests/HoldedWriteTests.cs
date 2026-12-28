@@ -44,6 +44,16 @@ public sealed class HoldedWriteTests
     }
 
     [HumansFact]
+    public async Task EnsureExpenseAccount_ChartUnreadableAfterCreate_ReturnsTheAccount()
+    {
+        _client.ListExpenseAccountsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _client.CreateExpenseAccountAsync(62900129, "Art", Arg.Any<CancellationToken>()).Returns("b");
+        _holded.SyncChartAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new HoldedTransientException("down")));
+
+        (await _write.EnsureExpenseAccountAsync(62900129, "Art")).Should().Be(new HoldedExpenseAccountOutcome("b", true));
+    }
+
+    [HumansFact]
     public async Task PostJournalEntry_UnreadableSuccess_IsUnconfirmed()
     {
         _client.PostLedgerEntryAsync(Date, 57200001, 41000012, 50m, "x", Arg.Any<CancellationToken>())

@@ -146,6 +146,31 @@ public class TransferBookingTests
             Arg.Any<CancellationToken>());
     }
 
+    [HumansFact]
+    public async Task Preview_BookedOnDroppedAccount_IsReversedThere()
+    {
+        const int dropped = 62990001;
+        var orders = Substitute.For<IStoreAccountingRead>();
+        orders.GetOrderLinesAsync(2026, Arg.Any<CancellationToken>()).Returns([Line(40m, 5)]);
+        var holded = Substitute.For<IHoldedService>();
+        holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([]);
+        holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal> { [dropped] = -40m });
+        holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        holded.GetLedgerLinesAsync(dropped, Arg.Any<CancellationToken>()).Returns(
+            [new HoldedLedgerLineInfo(7, 2, dropped, Instant.MinValue, null, MayDescription(), 0m, 40m)]);
+        var repo = Substitute.For<IStoreRepository>();
+        repo.GetAllProductsForEventsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
+        var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, Substitute.For<IBudgetService>(),
+            Substitute.For<IFinanceService>(), holded, Substitute.For<IHoldedWrite>(), Substitute.For<IAuditLogService>(),
+            new FakeClock(Instant.FromUtc(2026, 7, 2, 8, 0)), Events(), TestStoreCaller.Create(Caller),
+            NullLogger<StoreTransferBooking>.Instance);
+
+        var plan = await sut.GetPlanAsync(2026);
+
+        plan.Rows.Select(r => (r.TransferAccount, r.Amount)).Should().BeEquivalentTo(
+            [((int?)dropped, -40m), (TransferAccount, 40m)]);
+    }
+
     private static StoreEvents Events()
     {
         var settings = Substitute.For<ISettingsService>();

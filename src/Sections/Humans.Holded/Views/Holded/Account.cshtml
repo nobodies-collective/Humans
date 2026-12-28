@@ -15,7 +15,8 @@
     @if (a.Archived || !a.InChart)
     {
         <page-header-badge>
-            <span class="badge bg-secondary">@(a.InChart ? "archived in Holded" : "no longer in Holded")</span>
+            <status-badge value="@(a.InChart ? HoldedAccountState.Archived : HoldedAccountState.NotInHolded)"
+                          text="@(a.InChart ? "archived in Holded" : "no longer in Holded")" />
         </page-header-badge>
     }
     @if (a.InChart)

@@ -31,6 +31,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             [HoldedConnectionState.Unreachable] = "bg-warning text-dark",
             [HoldedConnectionState.Connected] = "bg-success",
             [HoldedMirrorState.Agrees] = "bg-success",
+            [HoldedAccountState.Archived] = "bg-secondary",
+            [HoldedAccountState.NotInHolded] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, HoldedAuditActions>();

@@ -402,6 +402,26 @@ public class PleoBookingTests
     }
 
     [HumansFact]
+    public async Task Corrections_LegOnDroppedAccount_IsCounted()
+    {
+        const int dropped = 62900003;
+        GivenPurchase("split", 50m);
+        _expenseLines.Add(Line(10, 1, 50m, 0m, "Purchase Pleo-split", dropped));
+        _expenseLines.Add(Line(11, 2, 0m, 50m, "Pleo split: recategorizado / recategorised", dropped));
+        _expenseLines.Add(Line(11, 2, 50m, 0m, "Pleo split: recategorizado / recategorised", Food));
+        _expenseLines.Add(Line(12, 3, 10m, 0m, "Pleo split: importe cambiado / amount changed", dropped));
+        _holded.GetLedgerLinesAsync(dropped, Arg.Any<CancellationToken>())
+            .Returns(_ => [.. _expenseLines.Where(l => l.AccountNum == dropped)]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal> { [dropped] = 10m });
+        GivenEntries(Entry("split", -60m, day: 1));
+
+        await Booking().RunAsync(PleoRunKind.Corrections, null, CancellationToken.None);
+
+        await _write.Received(1).PostJournalEntryAsync(Arg.Any<LocalDate>(), Food, dropped, 10m, Arg.Any<string>(), CancellationToken.None);
+        await _write.ReceivedWithAnyArgs(1).PostJournalEntryAsync(default, default, default, default, default!);
+    }
+
+    [HumansFact]
     public void Corrections_MovedRefund_CreditsNewAccount()
     {
         GivenPurchase("refund", -30m);

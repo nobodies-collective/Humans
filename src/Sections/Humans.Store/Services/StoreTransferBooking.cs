@@ -316,12 +316,13 @@ internal sealed partial class StoreTransferBooking(
         return accounts;
     }
 
-    /// <summary>The transfer accounts the year's products name, plus every chart account in the 6299xxxx block, so
-    /// an entry booked on an account a product has since moved off is still seen.</summary>
+    /// <summary>The transfer accounts the year's products name, plus every 6299xxxx account in the chart or named by a
+    /// mirrored line, so an entry booked on an account a product has since moved off is still seen.</summary>
     private async Task<IReadOnlyList<int>> AccountsToReadAsync(
         IReadOnlyDictionary<Guid, int?> catalog, CancellationToken ct) =>
         [.. catalog.Values.OfType<int>()
             .Concat((await holded.GetChartAsync(ct)).Select(a => a.Number)
+                .Concat((await holded.GetAccountBalancesAsync(ct)).Keys)
                 .Where(n => n is >= TransferBlockStart and <= TransferBlockEnd))
             .Distinct().Order()];
 
