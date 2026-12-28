@@ -9,20 +9,77 @@ using SdkPermission = Google.Apis.Drive.v3.Data.Permission;
 namespace Humans.Google.Services.Workspace;
 
 /// <summary>
-/// Every request sets <c>SupportsAllDrives</c> (Shared Drives only); permission lists request
+/// Every item request sets <c>SupportsAllDrives</c> (Shared Drives only); permission lists request
 /// <c>permissionDetails</c> to tell inherited from direct.
 /// </summary>
 internal sealed class GoogleDrivePermissionsClient(
     IOptions<GoogleWorkspaceSettings> settings,
-    ILogger<GoogleDrivePermissionsClient> logger) : IGoogleDrivePermissionsClient
+    ILogger<GoogleDrivePermissionsClient> logger) : IGoogleDrivePermissionsClient, IDriveInventoryClient
 {
     private const string PermissionListFields =
-        "nextPageToken, permissions(id, emailAddress, role, type, permissionDetails)";
+        "nextPageToken, permissions(id, emailAddress, role, type, permissionDetails, domain, allowFileDiscovery, deleted, expirationTime)";
     private const string FileFields = "name, parents, driveId, inheritedPermissionsDisabled";
 
     private readonly GoogleWorkspaceSettings _settings = settings.Value;
 
     private DriveService? _driveService;
+
+    public bool IsConfigured => !string.IsNullOrEmpty(_settings.ServiceAccountKeyPath)
+        || !string.IsNullOrEmpty(_settings.ServiceAccountKeyJson);
+
+    public async Task<IReadOnlyList<InventoryDrive>> ListDrivesAsync(CancellationToken ct)
+    {
+        var drive = await GetDriveServiceAsync(ct);
+        var request = drive.Drives.List();
+        request.Fields = "nextPageToken,drives(id,name,restrictions(domainUsersOnly,driveMembersOnly))";
+        request.PageSize = 100;
+        var drives = new List<InventoryDrive>();
+        var tokens = new HashSet<string>(StringComparer.Ordinal);
+        do
+        {
+            var page = await request.ExecuteAsync(ct);
+            foreach (var d in page.Drives ?? [])
+                drives.Add(new(d.Id, d.Name, d.Restrictions?.DomainUsersOnly == true, d.Restrictions?.DriveMembersOnly == true));
+            request.PageToken = page.NextPageToken;
+            if (!string.IsNullOrEmpty(request.PageToken) && !tokens.Add(request.PageToken))
+                throw new InvalidOperationException("Google repeated a shared drive page.");
+        } while (!string.IsNullOrEmpty(request.PageToken));
+
+        return drives;
+    }
+
+    public async Task<IReadOnlyList<InventoryItem>> ListItemsAsync(string driveId, CancellationToken ct)
+    {
+        var drive = await GetDriveServiceAsync(ct);
+        var request = drive.Files.List();
+        request.Corpora = "drive";
+        request.DriveId = driveId;
+        request.SupportsAllDrives = true;
+        request.IncludeItemsFromAllDrives = true;
+        request.Q = "trashed = false";
+        request.PageSize = 1000;
+        request.Fields = "nextPageToken,incompleteSearch,files(id,name,parents,mimeType,hasAugmentedPermissions,capabilities(canListChildren))";
+        var files = new List<InventoryItem>();
+        var tokens = new HashSet<string>(StringComparer.Ordinal);
+        do
+        {
+            var page = await request.ExecuteAsync(ct);
+            if (page.IncompleteSearch == true)
+                throw new InvalidOperationException("Google returned an incomplete file search.");
+            foreach (var f in page.Files ?? [])
+            {
+                var folder = string.Equals(f.MimeType, "application/vnd.google-apps.folder", StringComparison.Ordinal);
+                // Only an explicit false rules out a grant on this item. Missing metadata costs a permission read.
+                files.Add(new(f.Id, f.Name, f.Parents?.FirstOrDefault(), folder,
+                    f.HasAugmentedPermissions != false, f.Capabilities?.CanListChildren != false));
+            }
+            request.PageToken = page.NextPageToken;
+            if (!string.IsNullOrEmpty(request.PageToken) && !tokens.Add(request.PageToken))
+                throw new InvalidOperationException("Google repeated a file page.");
+        } while (!string.IsNullOrEmpty(request.PageToken));
+
+        return files;
+    }
 
     public async Task<DrivePermissionListResult> ListPermissionsAsync(
         string fileId,
@@ -431,6 +488,11 @@ internal sealed class GoogleDrivePermissionsClient(
             EmailAddress: p.EmailAddress,
             HasInheritedComponent: hasInheritedComponent)
         {
+            Domain = p.Domain,
+            Discoverable = p.AllowFileDiscovery == true,
+            Deleted = p.Deleted == true,
+            ExpiresAt = p.ExpirationTimeDateTimeOffset is { } expiry ? NodaTime.Instant.FromDateTimeOffset(expiry) : null,
+            DirectRole = p.PermissionDetails?.FirstOrDefault(d => d.Inherited == false)?.Role,
             HasDirectComponent = p.PermissionDetails is not { Count: > 0 } ||
                 p.PermissionDetails.Any(d => d.Inherited == false),
             InheritedRoles = p.PermissionDetails?

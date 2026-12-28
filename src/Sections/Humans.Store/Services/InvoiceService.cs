@@ -762,7 +762,7 @@ internal sealed class InvoiceService(
 
     /// <summary>Holded emails the invoice to the order's counterparty email, else to its contact's addresses. A receipt
     /// with neither can't be sent.</summary>
-    public async Task<AdminMutationResult> SendAsync(Order order, Invoice invoice, CancellationToken ct)
+    private async Task<AdminMutationResult> SendAsync(Order order, Invoice invoice, CancellationToken ct)
     {
         var kind = DocumentKind(invoice);
         var email = string.IsNullOrWhiteSpace(order.CounterpartyEmail) ? null : order.CounterpartyEmail.Trim();
@@ -788,7 +788,7 @@ internal sealed class InvoiceService(
     }
 
     /// <summary>Issuance records the kind it used in the request payload; documents issued before kept only that.</summary>
-    internal static HoldedSalesDocumentKind DocumentKind(Invoice invoice)
+    private static HoldedSalesDocumentKind DocumentKind(Invoice invoice)
     {
         try
         {

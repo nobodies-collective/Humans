@@ -42,7 +42,7 @@ Google keeps the association's Google Workspace in step with who is in which tea
 | Teams Admin | Manage the resources of every team; see and preview the sync status |
 | Board | See and preview the sync status, see every team's resources and the sync history; change nothing |
 | Users Admin | Choose a member's Google identity, provision a member's @nobodies.team account, see a member's sync history |
-| Admin | Everything above, plus: sync modes, running a sync, group settings, failed sync events, the activity log, and suspending, linking or resetting @nobodies.team accounts |
+| Admin | Everything above, plus sync modes, running a sync, [external sharing](features/external-sharing.md), group settings, failed sync events, the activity log, and suspending, linking or resetting @nobodies.team accounts |
 
 ## Concepts
 

@@ -1,0 +1,75 @@
+@model object
+@{
+    ViewData["Title"] = "External sharing";
+    ViewData["BodyClass"] = "page-wide";
+}
+
+<link rel="stylesheet" href="~/_content/Humans.Google/css/drive-explorer.css" asp-append-version="true" />
+<div class="drive-explorer" data-url="@Url.Action("ExternalSharing")">
+    <page-header title="External sharing">
+        <page-header-subtitle>
+            <small id="scan-summary">Shared drives visible to the Humans service account</small>
+        </page-header-subtitle>
+        <button type="button" class="gap-button btn btn-outline-secondary btn-sm align-self-center" aria-expanded="false" aria-controls="coverage" hidden>Coverage gaps</button>
+        <form asp-action="ScanExternalSharing" method="post" id="drive-scan" hidden>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-arrows-rotate me-1"></i>Scan again</button>
+        </form>
+    </page-header>
+    <div id="coverage" role="status" class="alert alert-warning" hidden>
+        <strong>Partial scan</strong> · <span></span> checked. Counts exclude unreadable items.
+        <ul class="my-2"></ul>
+        Check the service account’s access and linked team folders, then scan again.
+    </div>
+    <div id="scan-status"></div>
+    <div id="first-scan" class="card mx-auto col-lg-8" hidden>
+        <div class="card-body d-flex flex-column align-items-center py-4">
+            <empty-state>Find shared files and folders across all visible drives. See who has access and what they can do.</empty-state>
+            <button type="submit" form="drive-scan" class="btn btn-primary">
+                <i class="fa-solid fa-magnifying-glass me-1"></i>Scan drives
+            </button>
+            <small class="text-muted mt-2">Read only. Results stay in memory until Humans restarts.</small>
+        </div>
+    </div>
+    <noscript>Enable JavaScript to scan drives and browse the inventory.</noscript>
+    <div id="inventory" hidden>
+        <div class="card explorer mb-0">
+            <aside aria-label="Drives and filters"></aside>
+            <section aria-label="Shared items">
+                <div class="tools">
+                    <label class="find">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Search</span>
+                        <input type="search" placeholder="File, folder or recipient" aria-label="Search files, folders or recipients" autocomplete="off" />
+                    </label>
+                    <div class="segments" role="group" aria-label="Group by">
+                        <button type="button" data-do="items"><i class="fa-solid fa-list"></i>Items</button>
+                        <button type="button" data-do="people"><i class="fa-solid fa-users"></i>Recipients</button>
+                    </div>
+                </div>
+                <div class="location"></div>
+                <div class="how" hidden>
+                    <strong>Priority is a review order</strong>
+                    <div><strong>High</strong> · Anyone can access the item, or an external writer has no matching team grant.</div>
+                    <div><strong>Review</strong> · Other external shares, unverified groups, unknown roles or unidentified recipients.</div>
+                    <div><strong>Lower</strong> · An internal account, the organization’s domain, or a matching team grant on this item.</div>
+                    <small>Filters count direct shares. The tree counts high-priority shares and distinct items.
+                        Groups may include outsiders. Drive restrictions can limit access.</small>
+                </div>
+                @* screen-rules: hand-written table (the explorer rebuilds rows and opens batches and details in place) *@
+                <div class="results" tabindex="0" role="region" aria-label="Sharing results"></div>
+            </section>
+        </div>
+        <div class="notes">
+            <span role="status" aria-live="polite"></span>
+            <button type="button" class="quiet" data-do="meaning" aria-expanded="false">
+                <i class="fa-solid fa-circle-info"></i>How priority works
+            </button>
+        </div>
+    </div>
+    @foreach (var priority in Enum.GetValues<SharePriority>())
+    {
+        <template id="priority-@priority"><status-badge value="@priority" text="@priority.ToString()" class="priority" /></template>
+    }
+    <script type="application/json" id="drive-data">@Json.Serialize(Model)</script>
+</div>
+<script src="~/_content/Humans.Google/js/drive-explorer.js" asp-append-version="true" defer></script>
