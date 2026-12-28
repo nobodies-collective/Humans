@@ -139,9 +139,8 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 (the contact mirror `/Finance/Creditors` also reads — the contact on each member's account), and
 `IUserService.GetUserInfosAsync`. **No write.**
 
-`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked
-transfer whose Sabadell line has appeared, and retries the reconcile for every booked-but-unreconciled
-one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
+`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: syncs the bank
+feed, and retries the reconcile for every booked-but-unreconciled transfer. It books none. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
 `17 */2 * * *`.
 
 ### PaymentDetailsService (Scoped)

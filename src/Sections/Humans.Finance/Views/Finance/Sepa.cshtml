@@ -22,12 +22,14 @@
 
 <p class="text-muted">
     Every payout file generated from <a asp-action="Creditors">Creditor Accounts</a>, and the credit
-    transfers inside it. <strong>Book</strong> settles the transfer in Holded: the member's open
+    transfers inside it. Humans matches each bank line to a transfer; nothing is booked until you press a
+    button. <strong>Book</strong> settles the transfer in Holded: the member's open
     purchase documents are paid oldest first from the configured treasury account, and whatever they
     do not cover — a loan the member made, say — is posted as one journal entry, debit the creditor
     account, credit the bank. Booking is what closes the loop after the file has been uploaded to the
-    bank; a booked transfer cannot be booked again. Sabadell debits one line per transfer but drops
-    the remittance text, so each line is matched to a transfer on amount and date; once every
+    bank; a booked transfer cannot be booked again. Sabadell debits one line per transfer but usually drops
+    the remittance text, so most lines are matched on amount and date. A line that names the account can be
+    booked from its own row; once every
     transfer in a file has its line, <strong>Book file</strong> books them all in one go. Two
     unbooked transfers of one amount, or two lines for one transfer, are flagged below and settled by
     hand. <strong>Withdraw</strong> takes a transfer the bank cancelled by hand out of its file: the
@@ -173,8 +175,8 @@ else if (Model.Run is { Result: { } last } finished)
         else if (file.UnbookedCount > 0 && file.MatchedUnbookedCount > 0 && Model.UnavailableReason is null)
         {
             <div class="card-body border-bottom text-muted small">
-                @file.MatchedUnbookedCount of @file.UnbookedCount unbooked transfers have a Sabadell line; the file is booked
-                only once all of them do.
+                @file.MatchedUnbookedCount of @file.UnbookedCount unbooked transfers have a Sabadell line; <strong>Book file</strong>
+                appears once all of them do.
             </div>
         }
         @if (file.BatchLine is { } batch && Model.UnavailableReason is null)
@@ -290,7 +292,7 @@ else if (Model.Run is { Result: { } last } finished)
                                 <i class="fa-solid fa-file-invoice-dollar me-1"></i>Book against this line
                             </button>
                         </form>
-                        <span class="small text-muted">Line names this account</span>
+                        <span class="small text-muted">Matched: the line names this account</span>
                     }
                     else
                     {

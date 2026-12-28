@@ -5,7 +5,7 @@ namespace Humans.DemoData.Finance;
 /// <summary>What the bank does with a transfer it was asked to make.</summary>
 internal enum BankAnswer
 {
-    /// <summary>A line of its own that says who was paid. The app books it by itself.</summary>
+    /// <summary>A line of its own that says who was paid. The app matches it, and the treasurer books it.</summary>
     Named,
 
     /// <summary>A line of its own without any text, so the treasurer has to say which one it is.</summary>
