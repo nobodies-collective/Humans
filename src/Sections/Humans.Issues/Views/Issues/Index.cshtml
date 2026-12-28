@@ -105,7 +105,7 @@
                     <div class="d-flex align-items-center gap-1">
                         <span class="position-relative z-1" title="@Localizer.EnumDisplay(item.Category)">@IssuePresentation.CategoryEmoji(item.Category)</span>
                         <a asp-action="Index" asp-route-selected="@item.Id"
-                           class="stretched-link text-reset text-decoration-none fw-semibold text-truncate mw-240">
+                           class="stretched-link text-reset text-decoration-none fw-semibold text-break">
                             @item.Title
                         </a>
                     </div>

@@ -104,8 +104,7 @@ internal sealed record CampaignCodeTrackingGrantRow(
     Guid CampaignId,
     string CampaignTitle,
     Guid UserId,
-    string? Code,
-    Instant? RedeemedAt);
+    string? Code);
 
 internal sealed record GrantExportRow(
     string CampaignTitle,

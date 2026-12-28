@@ -55,7 +55,7 @@ None.
 
 | Public interface | For |
 |---|---|
-| `ICampaignService` | Who holds which code and whether it was redeemed (Tickets) |
+| `ICampaignService` | Who holds which code (Tickets) |
 
 What the code does on purpose, and a change could easily break:
 

@@ -230,6 +230,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Révoquer l'entrée anticipée</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Accorder l'entrée anticipée</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>Accorder EE</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>Supprimer ce human ?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Ceci est un enregistrement qui permet à l'application de savoir qui appartient à chaque camp. L'approbation ici n'admet personne dans ton camp ; cela se fait selon le processus propre à ton camp.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Approuver</value></data>

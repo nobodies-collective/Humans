@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol;
@@ -41,8 +43,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         options.ToolCollection = gateway;
         options.Filters.Request.CallToolFilters.Add(next => async (context, ct) =>
             context.MatchedPrimitive is McpServerTool tool && Names.Contains(tool.ProtocolTool.Name)
-            && MissingArgument(tool, context.Params.Arguments) is { } missing
-                ? Refuse(context, tool.ProtocolTool.Name, MissingMessage(tool, missing))
+            && BadArgument(tool, context.Params.Arguments) is { } reason
+                ? Refuse(context, tool.ProtocolTool.Name, reason)
                 : await next(context, ct));
     }
 
@@ -61,13 +63,71 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
         };
     }
 
-    private static string MissingMessage(McpServerTool tool, string argument) =>
-        $"Missing required argument '{argument}' for tool '{tool.ProtocolTool.Name}'.";
+    /// <summary>What the caller got wrong in <paramref name="args"/>, or null when the tool can take them.</summary>
+    private static string? BadArgument(McpServerTool tool, IDictionary<string, JsonElement>? args)
+    {
+        var schema = tool.ProtocolTool.InputSchema;
+        if (schema.TryGetProperty("required", out var required)
+            && required.EnumerateArray().Select(name => name.GetString()!).FirstOrDefault(name => args?.ContainsKey(name) != true) is { } missing)
+            return $"Missing required argument '{missing}' for tool '{tool.ProtocolTool.Name}'.";
 
-    private static string? MissingArgument(McpServerTool tool, IDictionary<string, JsonElement>? args) =>
-        tool.ProtocolTool.InputSchema.TryGetProperty("required", out var required)
-            ? required.EnumerateArray().Select(name => name.GetString()!).FirstOrDefault(name => args?.ContainsKey(name) != true)
-            : null;
+        if (args is null || !schema.TryGetProperty("properties", out var properties))
+            return null;
+
+        foreach (var property in properties.EnumerateObject())
+        {
+            if (args.TryGetValue(property.Name, out var value) && !Fits(value, property.Value))
+                return $"Argument '{property.Name}' for tool '{tool.ProtocolTool.Name}' must be {TypeOf(property.Value)}.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="value"/> binds to an argument with this schema. Looser than the schema where the SDK's
+    /// own binding is: null, a number as text, and an enum in any letter case or as its number.
+    /// </summary>
+    private static bool Fits(JsonElement value, JsonElement schema)
+    {
+        if (value.ValueKind == JsonValueKind.Null)
+            return true;
+        if (schema.TryGetProperty("enum", out var names))
+        {
+            return value.ValueKind == JsonValueKind.Number
+                || (value.ValueKind == JsonValueKind.String && names.EnumerateArray()
+                    .Any(n => string.Equals(n.GetString(), value.GetString(), StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (schema.TryGetProperty("type", out var type)
+            && !(type.ValueKind == JsonValueKind.Array ? type.EnumerateArray() : Enumerable.Repeat(type, 1))
+                .Any(t => IsKind(value, t.GetString())))
+            return false;
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            return schema.TryGetProperty("format", out var format) && string.Equals(format.GetString(), "uuid", StringComparison.Ordinal)
+                ? value.TryGetGuid(out _)
+                : !schema.TryGetProperty("pattern", out var pattern)
+                    || Regex.IsMatch(value.GetString()!, pattern.GetString()!, RegexOptions.None, TimeSpan.FromSeconds(1));
+        }
+
+        return value.ValueKind != JsonValueKind.Array || !schema.TryGetProperty("items", out var items)
+            || value.EnumerateArray().All(item => Fits(item, items));
+    }
+
+    private static bool IsKind(JsonElement value, string? type) => type switch
+    {
+        "string" => value.ValueKind == JsonValueKind.String,
+        "integer" => value.ValueKind == JsonValueKind.Number
+            ? value.TryGetInt64(out _)
+            : value.ValueKind == JsonValueKind.String && long.TryParse(value.GetString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _),
+        "number" => value.ValueKind == JsonValueKind.Number
+            || (value.ValueKind == JsonValueKind.String && decimal.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+        "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
+        "array" => value.ValueKind == JsonValueKind.Array,
+        "object" => value.ValueKind == JsonValueKind.Object,
+        "null" => value.ValueKind == JsonValueKind.Null,
+        _ => true,
+    };
 
     [McpServerTool(Name = "find_tools", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Start here: the Humans tools you may use, read or write, and what each does.")]
@@ -162,8 +222,8 @@ internal sealed class McpGateway(IEnumerable<McpServerTool> tools)
             return Refuse(context, name, UnknownMessage(name));
         if (IsRead(tool) != read)
             return Refuse(context, name, read ? $"'{name}' changes data: run it with write." : $"'{name}' only reads: run it with read.");
-        if (MissingArgument(tool, args) is { } missing)
-            return Refuse(context, name, MissingMessage(tool, missing));
+        if (BadArgument(tool, args) is { } reason)
+            return Refuse(context, name, reason);
 
         try
         {

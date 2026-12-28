@@ -46,7 +46,10 @@ else
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
                         <div>
                             <a asp-action="Details" asp-route-slug="@w.Slug" class="h5 text-decoration-none">@w.Name</a>
-                            <div class="small text-muted">@Localizer["Workgroups_CoordinatedBy"] @await Html.PartialAsync("_WorkgroupCoordinators", w)</div>
+                            @if (w.Coordinators().Any())
+                            {
+                                <div class="small text-muted">@Localizer["Workgroups_CoordinatedBy"] @await Html.PartialAsync("_WorkgroupCoordinators", w)</div>
+                            }
                         </div>
                         <div class="text-end">
                             @if (w.IsSensitive)

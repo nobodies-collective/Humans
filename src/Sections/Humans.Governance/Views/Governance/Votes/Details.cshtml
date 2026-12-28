@@ -62,7 +62,7 @@
         <div class="card-body">
             @if (vote.IsTranslation)
             {
-                <p class="alert alert-warning" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                <p class="alert alert-warning" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture.ToDisplayLanguageName()]</p>
             }
             @Html.SanitizedMarkdown(vote.OfficialText)
         </div>

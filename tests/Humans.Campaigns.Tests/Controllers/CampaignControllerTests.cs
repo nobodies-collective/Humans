@@ -59,7 +59,7 @@ public class CampaignControllerTests
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary())
         {
             Model = new CampaignDetailPageDto(new CampaignAdminSummary(Guid.NewGuid(), "Campaign", null, CampaignStatus.Draft, []),
-                new CampaignDetailStatsDto(0, 0, 0, 0)),
+                new CampaignDetailStatsDto(0, 0, 0)),
         };
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         await result.View!.RenderAsync(new ViewContext(action, result.View!, data,

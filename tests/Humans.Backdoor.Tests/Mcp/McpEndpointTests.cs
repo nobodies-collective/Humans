@@ -4,6 +4,7 @@ using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using System.ComponentModel;
 using Xunit;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
@@ -362,6 +363,62 @@ public sealed class McpEndpointTests : IAsyncDisposable
         ResultText(result).Should().Be($"Missing required argument 'tool' for tool '{gateway}'.");
         _logs.Where(l => l.Level >= LogLevel.Warning).Select(l => l.Level).Should().Equal(LogLevel.Warning);
     }
+
+    [HumansTheory]
+    [InlineData("text", "5", "string")]
+    [InlineData("id", "\"not-an-id\"", "uuid")]
+    [InlineData("day", "\"Someday\"", "one of: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday")]
+    [InlineData("days", "[\"Monday\",\"Someday\"]", "list of one of: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday")]
+    [InlineData("flag", "\"yes\"", "boolean")]
+    [InlineData("count", "1.5", "integer")]
+    [InlineData("count", "\"many\"", "integer")]
+    [InlineData("size", "\"many\"", "integer")]
+    public async Task Read_WrongArgumentType_NamesItWithoutLoggingError(string argument, string json, string expected)
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var refused = await RefusalAsync(() => CallAsync(client, "read", ("tool", "typed"), ("args", Json(argument, json))));
+
+        refused.Should().Be($"Argument '{argument}' for tool 'typed' must be {expected}.");
+        _logs.Where(l => l.Level >= LogLevel.Warning).Select(l => l.Level).Should().Equal(LogLevel.Warning);
+    }
+
+    [HumansTheory]
+    [InlineData("text", "null", "")]
+    [InlineData("count", "\"5\"", "5")]
+    [InlineData("count", "5", "5")]
+    [InlineData("size", "\"5\"", "5")]
+    [InlineData("day", "\"monday\"", "Monday")]
+    [InlineData("day", "1", "Monday")]
+    [InlineData("days", "[\"monday\",2]", "Monday,Tuesday")]
+    [InlineData("id", "\"0b7e6c1e-6d0c-4b43-9a51-0d5b6f3a9c11\"", "0b7e6c1e-6d0c-4b43-9a51-0d5b6f3a9c11")]
+    [InlineData("unknown", "5", "")]
+    public async Task Read_ArgumentThatBinds_Runs(string argument, string json, string expected)
+    {
+        await using var client = await ConnectAsync(TasksKey, extraTool: true);
+
+        var result = await CallAsync(client, "read", ("tool", "typed"), ("args", Json(argument, json)));
+
+        result.IsError.Should().NotBeTrue();
+        ResultText(result).Should().Be($"got {expected}");
+    }
+
+    [HumansTheory]
+    [InlineData("describe_tool")]
+    [InlineData("read")]
+    [InlineData("write")]
+    public async Task Gateway_ToolNotText_NamesItWithoutLoggingError(string gateway)
+    {
+        await using var client = await ConnectAsync(TasksKey);
+
+        var refused = await RefusalAsync(() => CallAsync(client, gateway, ("tool", 5)));
+
+        refused.Should().Be($"Argument 'tool' for tool '{gateway}' must be string.");
+        _logs.Where(l => l.Level >= LogLevel.Warning).Select(l => l.Level).Should().Equal(LogLevel.Warning);
+    }
+
+    private static Dictionary<string, object?> Json(string name, string json) =>
+        new(StringComparer.Ordinal) { [name] = JsonSerializer.Deserialize<JsonElement>(json) };
 
     [HumansTheory]
     [InlineData("read", "refuses", "No such event.")]
@@ -816,6 +873,11 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         [McpServerTool(Name = "lookup", ReadOnly = true), Description("Any member.")]
         public static string Lookup(string id) => id;
+
+        [McpServerTool(Name = "typed", ReadOnly = true), Description("Any member.")]
+        public static string Typed(
+            string? text = null, int size = 0, int? count = null, bool? flag = null, Guid? id = null, DayOfWeek? day = null, List<DayOfWeek>? days = null) =>
+            string.Create(CultureInfo.InvariantCulture, $"got {text}{(size == 0 ? null : size)}{count}{flag}{id}{day}{string.Join(',', days ?? [])}");
     }
 
     [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]

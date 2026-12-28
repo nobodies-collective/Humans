@@ -44,7 +44,7 @@
         .Column("Humans", c => c.MemberCount, o => o.Number().End())
         .Column("Joined", c => c.JoinedMemberCount, o => o.Number().End())
         .Column("Zone", c => c.Zone)
-        .Column("Space", c => c.SpaceRequirement)
+        .Column("Space", c => c.SpaceRequirement is { } space ? SharedLocalizer.EnumDisplay(space) : null)
         .Column("Years", c => c.YearsParticipating, o => o.Number().End())
         .Template("EE Slots", eeSlotsCell, sortBy: c => c.EeGrantedCount)
         .Template("Lead(s)", leadsCell)

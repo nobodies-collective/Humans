@@ -76,7 +76,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Surveys', items: ['Surveys'] },
       { label: 'Tasks', items: ['Tasks'] },
       { label: 'Tickets', items: ['Tickets', 'Attendee contacts', 'Onsite roster', 'Sales', 'Find an order'] },
-      { label: 'Users', items: ['Humans', 'Roles'] },
+      { label: 'Users', items: ['Humans', 'Roles', 'Legal names'] },
       { label: 'Workgroups', items: ['Workgroups'] },
     ],
   },
@@ -110,6 +110,7 @@ const sidebarMatrix: SidebarExpectation[] = [
       { label: 'Consent', items: ['Review queue'] },
       { label: 'Issues', items: ['Issues'] },
       { label: 'Surveys', items: ['Surveys'] },
+      { label: 'Users', items: ['Legal names'] },
     ],
   },
   {
