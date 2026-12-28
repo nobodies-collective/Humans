@@ -87,7 +87,7 @@ internal sealed class StoreAdminController(
     {
         var result = await storeService.RecordMissingStripePaymentsAsync();
         if (result.RecordedCount > 0)
-            SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling €{result.TotalEur:0.00}."));
+            SetSuccess(string.Create(CultureInfo.InvariantCulture, $"Recorded {result.RecordedCount} Stripe payment(s) totalling {result.TotalEur:0.00}."));
         else
             SetInfo("No missing Stripe payments to record — Stripe and the Store ledger are already reconciled.");
         return RedirectToAction(nameof(Payments));

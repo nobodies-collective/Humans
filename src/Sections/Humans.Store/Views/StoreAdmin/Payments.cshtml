@@ -137,7 +137,7 @@
     var reviewTable = TableModel.For(Model.NeedsReview)
         .Template("Camp or team", campCell, c => c.HeaderCss("text-nowrap"), sortBy: r => r.OrderLabel)
         .Column("Date", r => r.CreatedAt, c => c.Date())
-        .Column("Amount (€)", r => r.AmountEur, c => c.Currency().End().HeaderCss("text-nowrap"))
+        .Column("Amount", r => r.AmountEur, c => c.Currency().End().HeaderCss("text-nowrap"))
         .Column("What is wrong", Problem)
         .Column("Stripe reference", r => r.Reference, c => c.Code().Css("small").NoSort())
         .Id("review-table")
@@ -185,7 +185,7 @@
     {
         columns.Column("Type", TypeText);
     }
-    columns.Column("Amount (€)", r => r.AmountEur, c => c.Currency().End().HeaderCss("text-nowrap"));
+    columns.Column("Amount", r => r.AmountEur, c => c.Currency().End().HeaderCss("text-nowrap"));
     if (Model.Show is not (PaymentsView.Unpaid or PaymentsView.StripeOnly))
     {
         columns.Template("Status", statusCell, sortBy: StatusText);

@@ -194,9 +194,9 @@
     if (!isTeamOrder)
     {
         linesTable = linesTable
-            .Column(Localizer["Store_ColUnitPrice"].Value + " (€)", l => l.EffectiveUnitPriceInclVat, c => c.Currency().End().Phone(PhonePriority.Detail))
-            .Column(Localizer["Store_ColDeposit"].Value + " (€)", l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End().Phone(PhonePriority.Detail))
-            .Column(Localizer["Store_ColLineTotal"].Value + " (€)", l => l.TotalEur, c => c.Currency().End().Css("with-label"));
+            .Column(Localizer["Store_ColUnitPrice"].Value, l => l.EffectiveUnitPriceInclVat, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColDeposit"].Value, l => l.EffectiveDeposit.HasValue ? l.DepositEur : null, c => c.Currency().End().Phone(PhonePriority.Detail))
+            .Column(Localizer["Store_ColLineTotal"].Value, l => l.TotalEur, c => c.Currency().End().Css("with-label"));
     }
     linesTable = linesTable
         .Template(string.Empty, removeLineCell, c => c.NoSort().End().Phone(isTeamOrder ? PhonePriority.Action : PhonePriority.Detail))
@@ -302,7 +302,7 @@ else
             .Template(Localizer["Store_ColMethod"].Value, methodCell, c => c.Phone(PhonePriority.Primary))
             .Template(Localizer["Store_ColStatus"].Value, statusCell, c => c.Css("on-title-line"))
             .Column(Localizer["Store_ColReference"].Value, p => p.StripePaymentIntentId ?? p.ExternalRef, c => c.Code().Phone(PhonePriority.Detail))
-            .Column(Localizer["Store_ColAmount"].Value + " (€)", p => p.AmountEur, c => c.Currency().End().Css("with-label"))
+            .Column(Localizer["Store_ColAmount"].Value, p => p.AmountEur, c => c.Currency().End().Css("with-label"))
             .RowCss(p => p.Status switch
             {
                 PaymentStatus.Pending => "table-warning",
@@ -443,7 +443,7 @@ else
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="method" value="@PaymentMethod.WriteOff" />
                     <div class="col-6 col-md-2">
-                        <label class="form-label small mb-1" for="writeOffAmount">Amount (EUR)</label>
+                        <label class="form-label small mb-1" for="writeOffAmount">Amount</label>
                         <input id="writeOffAmount" type="number" name="amountEur" class="form-control form-control-sm" min="0.01" step="0.01" required
                                value="@order.BalanceEur.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
                     </div>

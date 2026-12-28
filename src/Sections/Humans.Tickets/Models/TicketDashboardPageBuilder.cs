@@ -11,7 +11,6 @@ internal sealed class TicketDashboardPageBuilder(ITicketManagement ticketQuerySe
         return new TicketDashboardViewModel
         {
             Stats = stats,
-            Currency = stats.RecentOrders.FirstOrDefault()?.Currency ?? "EUR",
         };
     }
 }

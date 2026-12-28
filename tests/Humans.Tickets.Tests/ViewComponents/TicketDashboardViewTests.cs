@@ -148,10 +148,10 @@ public class TicketDashboardViewTests
     [MemberData(nameof(SupportedCultures.All), MemberType = typeof(SupportedCultures))]
     public async Task GuestOrders_Amount_UsesUiCulture(string culture)
     {
-        var expected = $"{1234.5m.ToString("N2", CultureInfo.GetCultureInfo(culture))} USD";
+        var expected = 1234.5m.ToString("N2", CultureInfo.GetCultureInfo(culture));
         var orders = new List<UserTicketOrderSummary>
         {
-            new("Buyer", Instant.FromUtc(2026, 7, 1, 12, 0), 2, 1234.5m, "USD"),
+            new("Buyer", Instant.FromUtc(2026, 7, 1, 12, 0), 2, 1234.5m),
         };
         var html = await RenderAsync("GuestTicketOrders", orders, culture,
             "/Views/Shared/Components/GuestTicketOrders/Default.cshtml");

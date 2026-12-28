@@ -27,8 +27,8 @@ internal sealed class PreapprovalsEmails(
             var program = request.ProgramName;
             var programHtml = WebUtility.HtmlEncode(request.ProgramName);
             var label = string.IsNullOrEmpty(request.Label) ? "" : localizer["Preapprovals_Email_LabelLine", WebUtility.HtmlEncode(request.Label)];
-            var amount = request.Amount.ToEuro();
-            var previousAmount = request.PreviousAmount.ToEuro();
+            var amount = request.Amount.ToEuro(symbol: true);
+            var previousAmount = request.PreviousAmount.ToEuro(symbol: true);
             var date = request.ClaimBy.ToDate();
             var url = $"{_settings.BaseUrl.TrimEnd('/')}/{request.Url.TrimStart('/')}";
             var detail = string.IsNullOrEmpty(request.Detail) ? "" : localizer["Preapprovals_Email_DetailLine", WebUtility.HtmlEncode(request.Detail)];

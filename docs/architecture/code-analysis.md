@@ -148,8 +148,9 @@ HUM0076 | `Humans.DemoData` names a repository, a DbContext or an entity (readin
 HUM0077 | An `IApplicationService`, an `IOrchestrator` or a class directly in a section's `.Services` namespace holds `IMemoryCache`. A service caches through its section's `TrackedCache` decorator or not at all (design-rules.md, *Section caching pattern*). The reviewed exceptions are listed in `ServiceMemoryCacheRule`; the list only shrinks | Error
 HUM0078 | An MCP tool's result holds a NodaTime or BCL date type, directly, in a collection, or as a property of one of our types. The MCP library's JSON options know no NodaTime and write an `Instant` as `{}`: give ISO text. A tool declared to return `object` is checked at its return statements | Error
 HUM0079 | A repository sorts (`OrderBy`, `ThenBy`, `Order` and their descending forms, or a query's `orderby`) with no `// arch:db-sort-ok <reason>` on the same line or the one above. Display order belongs to the controller; the comment is for a paging tie-breaker, a top-N selector or a chronological stream (design-rules.md, *Controllers, services and URLs*) | Error
+HUM0080 | Screen rule R54: a euro sign (`€`, `&euro;`, `\u20ac`) in a view or a neutral `.resx` value. Every amount is in euros and written bare, with `ToEuro()`. `*_Email_*` keys are emails, not screens | Warning
 
-> The next free id is **HUM0080** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040, 0053 unused — all retired, not reassigned: 0053 once the last `CallerBaseline.txt` emptied, 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
+> The next free id is **HUM0081** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040, 0053 unused — all retired, not reassigned: 0053 once the last `CallerBaseline.txt` emptied, 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
 
 Authoritative declaration: `src/Humans.Analyzers/AnalyzerReleases.Unshipped.md`
 (plus `AnalyzerReleases.Shipped.md` once we cut a 1.0).
@@ -169,7 +170,7 @@ reaches `Microsoft.EntityFrameworkCore.DbContext`. That means every
 contexts cannot silently switch these rules off; production-only scoping comes
 from the build (see *How it ships*), not from where the context lives.
 
-### Screen rules (HUM0058-HUM0071)
+### Screen rules (HUM0058-HUM0071, HUM0080)
 
 The checks a machine can make for [`docs/design/screen-rules.md`](../design/screen-rules.md), named in each message
 ("Screen rule R76: …"). They are **warnings**, which `TreatWarningsAsErrors` turns into
@@ -185,7 +186,7 @@ build errors, so a new site fails the build. R85 (Bootstrap Icons) is HUM0055, a
   by row or that opens a panel under a row; it passes that table for R53 and nothing else. No other allowlist, no
   baseline.
 - **Out of scope by construction:** email bodies are C# (`BrandedEmailTemplate`), not views; `*_Email_*` resx keys
-  are skipped by R69. The widget gallery and colour palette stay in scope: they show what to copy.
+  are skipped by R54 and R69. The widget gallery and colour palette stay in scope: they show what to copy.
 
 ### How it ships
 

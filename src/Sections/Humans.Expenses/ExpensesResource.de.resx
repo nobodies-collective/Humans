@@ -177,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Was hast du gekauft?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>z. B. Arbeit des Aufbau-Teams, Rechnung 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>z. B. Holz für die Schattenkonstruktion</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Betrag (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Betrag</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>Die Rechnung (PDF oder Foto)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>Der Beleg (Foto oder PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Speichern und Belege hinzufügen</value></data>
@@ -262,8 +262,8 @@
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>{0} stehen dir zu</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>{0} stehen der einreichenden Person zu</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Enthält {0} Sonstiges (Vorschüsse / Anpassungen in Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} bezahlt — Saldo 0 €</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} am {1} bezahlt — Saldo 0 €</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>{0} bezahlt — Saldo 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>{0} am {1} bezahlt — Saldo 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>Zahlung ausstehend</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Bereit zum Einreichen?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Stelle sicher, dass alle Positionen einen Anhang haben und deine IBAN hinterlegt ist.</value></data>

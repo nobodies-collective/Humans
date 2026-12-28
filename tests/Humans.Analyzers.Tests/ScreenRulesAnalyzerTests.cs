@@ -449,4 +449,33 @@ public class ScreenRulesAnalyzerTests
             m => m.Should().Contain("\"Please\" in Teams_Retry"));
         spanish.Should().BeEmpty();
     }
+
+    [HumansFact]
+    public async Task Analyze_EuroSignInView_Fires()
+    {
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.EuroSign, """
+            @* a comment may say 5 € *@
+            <label>Budget (&euro;)</label>
+            <span class="input-group-text">€</span>
+            <script>label = '\u20ac' + total;</script>
+            <td>@row.Amount.ToEuro()</td>
+            """);
+
+        diagnostics.Should().HaveCount(3);
+    }
+
+    [HumansFact]
+    public async Task Analyze_EuroSignInNeutralResx_FiresOutsideEmails()
+    {
+        const string resx = """
+            <root>
+              <data name="Budget_ColAmount" xml:space="preserve"><value>Amount (€)</value></data>
+              <data name="Budget_Email_Paid_Body" xml:space="preserve"><value>We paid you 5 €.</value></data>
+            </root>
+            """;
+
+        var diagnostics = await RunAsync(ScreenRulesAnalyzer.EuroSign, resx, "/src/Sections/Humans.Budget/BudgetResource.resx");
+
+        Message(diagnostics.Should().ContainSingle().Subject).Should().Contain("in Budget_ColAmount");
+    }
 }
