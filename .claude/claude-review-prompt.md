@@ -166,7 +166,8 @@ is a crash backstop, not a target — never spend it all on analysis.
 
 Post only P0 (BLOCK — bug, security, rule violation), P1 (WARN —
 likely-wrong or risky), and P2 (WARN — concrete fix suggested, ≥80%
-confidence) findings. P3 stylistic nits, preference-level commentary, and
+confidence) findings. A finding about behavior must be something somebody
+here would run into (REVIEW.md, section 5). P3 stylistic nits, preference-level commentary, and
 "consider also..." asides are forbidden. No upper cap on count — if you find
 12 distinct valid P0/P1/P2 findings, post all 12.
 
