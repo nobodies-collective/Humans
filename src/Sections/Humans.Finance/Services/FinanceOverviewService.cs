@@ -168,7 +168,7 @@ internal sealed class FinanceOverviewService(
         var chart = await holded.GetChartAsync(ct);
         var filings = await TaxFilingsAsync(chart, today, ct);
         var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
-            await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
+            await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetAccountsAsync(ct));
         sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
         return BuildLedgerCards(chart, balances, filings, sources,
             sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
@@ -246,7 +246,7 @@ internal sealed class FinanceOverviewService(
         return new StripeReconVm(
             y, await holded.GetLedgerSyncedAtAsync(ct), feedSyncedAt, feedUnavailable,
             StripeLedgerRecon.Build(y, accounts, links, balances, ledger,
-                await stripe.GetEurBalancesAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
+                await stripe.GetAccountsAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
     }
 
     /// <summary>The year, widened by <paramref name="slackDays"/> each side and never past today.</summary>
@@ -291,19 +291,19 @@ internal sealed class FinanceOverviewService(
     internal static Dictionary<int, FinanceAccountSourceVm> StripeSources(
         IEnumerable<int> stripeLedgerAccounts,
         IReadOnlyDictionary<int, string> links,
-        IReadOnlyList<StripeAccountBalance> balances)
+        IReadOnlyList<StripeAccount> accounts)
     {
-        var byAccount = balances.ToDictionary(b => b.AccountId, StringComparer.Ordinal);
+        var byId = accounts.ToDictionary(a => a.Id, StringComparer.Ordinal);
         return stripeLedgerAccounts.Distinct().ToDictionary(num => num, num =>
         {
             if (!links.TryGetValue(num, out var accountId))
                 return new FinanceAccountSourceVm(null, "/Settings#finance",
                     "No Stripe account is linked to this ledger account. Link it on the Settings page, Finance tab.");
-            if (!byAccount.TryGetValue(accountId, out var balance))
+            if (!byId.TryGetValue(accountId, out var account))
                 return new FinanceAccountSourceVm(null, "/Stripe",
                     $"The Stripe mirror holds no EUR balance for {accountId}.");
-            return new FinanceAccountSourceVm(balance.TotalEur, "/Finance/StripeRecon", ReadAt: balance.SyncedAt,
-                Pending: balance.PendingEur);
+            return new FinanceAccountSourceVm(account.TotalEur, "/Finance/StripeRecon", ReadAt: account.SyncedAt,
+                Pending: account.PendingEur);
         });
     }
 
@@ -319,9 +319,9 @@ internal sealed class FinanceOverviewService(
             .Where(a => (IsStripeGateway(a.Number) || links.ContainsKey(a.Number))
                 && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m || links.ContainsKey(a.Number)))
             .ToList();
-        var stripeAccounts = (await stripe.GetEurBalancesAsync(ct))
-            .DistinctBy(b => b.AccountId, StringComparer.Ordinal)
-            .Select(b => new FinanceChoice(b.AccountId, b.Name ?? $"No longer configured, {b.AccountId}")).ToList();
+        var stripeAccounts = (await stripe.GetAccountsAsync(ct))
+            .DistinctBy(a => a.Id, StringComparer.Ordinal)
+            .Select(a => new FinanceChoice(a.Id, a.Name ?? $"No longer configured, {a.Id}")).ToList();
         return (ledger, stripeAccounts, links);
     }
 

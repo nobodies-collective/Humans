@@ -6,20 +6,20 @@ namespace Humans.Stripe.Contracts;
 /// <summary>Reads of the local Stripe mirror. Never calls Stripe: figures are as of each account's last sweep.</summary>
 public interface IStripeMirrorService : IApplicationService
 {
-    /// <summary>Each mirrored account's EUR balance as Stripe last reported it. An account with no mirrored EUR
-    /// balance (never swept, or holding only other currencies) is absent, never a zero.</summary>
-    Task<IReadOnlyList<StripeAccountBalance>> GetEurBalancesAsync(CancellationToken ct = default);
+    /// <summary>The mirrored accounts, each with its EUR balance as Stripe last reported it. An account with no
+    /// mirrored EUR balance (never swept, or holding only other currencies) is absent, never a zero.</summary>
+    Task<IReadOnlyList<StripeAccount>> GetAccountsAsync(CancellationToken ct = default);
 
     /// <summary>Each mirrored account's EUR ledger summed per UTC calendar month of creation, and its EUR payouts, for
     /// reconciling against the books. Unordered. An account with no EUR transaction or payout is absent.</summary>
     Task<IReadOnlyList<StripeAccountActivity>> GetAccountActivityAsync(CancellationToken ct = default);
 }
 
-/// <summary><paramref name="AccountId"/> is Stripe's <c>acct_…</c> id. <paramref name="SyncedAt"/> is when the sweep
-/// that read it ran. <paramref name="Name"/> is what Humans calls the account ("Tickets"), null for an account
-/// that is no longer configured.</summary>
-public sealed record StripeAccountBalance(
-    string AccountId, string? Name, decimal AvailableEur, decimal PendingEur, Instant SyncedAt)
+/// <summary>One of our Stripe accounts. <paramref name="Id"/> is Stripe's <c>acct_…</c> id. <paramref name="Name"/> is
+/// what Humans calls it ("Tickets"), null for an account that is no longer configured. <paramref name="SyncedAt"/> is
+/// when the sweep that read its balance ran.</summary>
+public sealed record StripeAccount(
+    string Id, string? Name, decimal AvailableEur, decimal PendingEur, Instant SyncedAt)
 {
     public decimal TotalEur => AvailableEur + PendingEur;
 }

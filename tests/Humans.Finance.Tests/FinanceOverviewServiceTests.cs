@@ -64,7 +64,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string> { [44100003] = "acct_store", [44100004] = "acct_unswept" };
 
         var sources = FinanceOverviewService.StripeSources([44100003, 44100004, 44100005], links,
-            [new StripeAccountBalance("acct_store", "Store", 2000m, 500m, at)]);
+            [new StripeAccount("acct_store", "Store", 2000m, 500m, at)]);
 
         sources[44100003].Should().Be(new FinanceAccountSourceVm(2500m, "/Finance/StripeRecon", ReadAt: at, Pending: 500m));
         sources[44100004].Balance.Should().BeNull();
@@ -99,8 +99,8 @@ public class FinanceOverviewServiceTests
             .Returns(new Dictionary<int, decimal> { [44100002] = 12m });
         _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, string> { [44100003] = "acct_old" });
-        _stripe.GetEurBalancesAsync(Arg.Any<CancellationToken>())
-            .Returns([new StripeAccountBalance("acct_store", "Store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
+        _stripe.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StripeAccount("acct_store", "Store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
         return new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(),
             Substitute.For<IFinanceAdminService>(), Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(),
             Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
@@ -196,11 +196,11 @@ public class FinanceOverviewServiceTests
             new HoldedChartAccountInfo(44100001, "Active", null, false, 0m),
         ]);
         var syncedAt = Instant.FromUtc(2026, 11, 1, 0, 0);
-        _stripe.GetEurBalancesAsync(Arg.Any<CancellationToken>()).Returns([
-            new StripeAccountBalance("acct_z", "z name", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_A", "A name", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_a", "a name", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_z", "z name", 1m, 0m, syncedAt),
+        _stripe.GetAccountsAsync(Arg.Any<CancellationToken>()).Returns([
+            new StripeAccount("acct_z", "z name", 1m, 0m, syncedAt),
+            new StripeAccount("acct_A", "A name", 1m, 0m, syncedAt),
+            new StripeAccount("acct_a", "a name", 1m, 0m, syncedAt),
+            new StripeAccount("acct_z", "z name", 1m, 0m, syncedAt),
         ]);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>())
             .Returns(new FinanceSettings { PleoHoldedContactId = "gone", PleoHoldedTreasuryId = "t-pleo" });

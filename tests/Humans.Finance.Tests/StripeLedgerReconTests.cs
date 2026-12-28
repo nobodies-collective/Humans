@@ -43,7 +43,7 @@ public class StripeLedgerReconTests
             links,
             new Dictionary<int, decimal> { [Store] = lines.Sum(l => l.Debit - l.Credit) },
             new Dictionary<int, IReadOnlyList<HoldedLedgerLineInfo>> { [Store] = lines },
-            [new StripeAccountBalance("acct_s", "Store", stripeBalance, 0m, Synced)],
+            [new StripeAccount("acct_s", "Store", stripeBalance, 0m, Synced)],
             activity is null ? [] : [activity],
             feed ?? [],
             Madrid);
