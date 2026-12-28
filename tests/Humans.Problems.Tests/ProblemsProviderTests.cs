@@ -19,7 +19,7 @@ public sealed class ProblemsProviderTests
         healthy.GetProblemsAsync(default).Returns([Row("other/one")]);
         var provider = new ProblemsProvider([failed, healthy], NullLogger<ProblemsProvider>.Instance);
 
-        var result = await provider.GetProblemsAsync(default);
+        var result = await provider.GetProblemsAsync();
 
         result.Incomplete.Should().BeTrue();
         result.Problems.Should().ContainSingle().Which.Key.Should().Be("other/one");
@@ -34,7 +34,7 @@ public sealed class ProblemsProviderTests
         second.GetProblemsAsync(default).Returns([Row("one/key"), Row("two/key")]);
         var provider = new ProblemsProvider([first, second], NullLogger<ProblemsProvider>.Instance);
 
-        var result = await provider.GetProblemsAsync(default);
+        var result = await provider.GetProblemsAsync();
 
         result.Problems.Select(p => p.Key).Should().Equal("one/urgent", "one/key", "two/key");
         result.Incomplete.Should().BeFalse();
@@ -49,7 +49,7 @@ public sealed class ProblemsProviderTests
     {
         var contributor = Substitute.For<IProblemsFanout>();
         contributor.GetProblemsAsync(default).Returns([Row("one/key") with { ActionUrl = url }]);
-        var result = await new ProblemsProvider([contributor], NullLogger<ProblemsProvider>.Instance).GetProblemsAsync(default);
+        var result = await new ProblemsProvider([contributor], NullLogger<ProblemsProvider>.Instance).GetProblemsAsync();
         result.Incomplete.Should().BeTrue();
         result.Problems.Should().BeEmpty();
     }
@@ -59,7 +59,7 @@ public sealed class ProblemsProviderTests
     {
         var contributor = Substitute.For<IProblemsFanout>();
         contributor.GetProblemsAsync(default).Returns([]);
-        var result = await new ProblemsProvider([contributor], NullLogger<ProblemsProvider>.Instance).GetProblemsAsync(default);
+        var result = await new ProblemsProvider([contributor], NullLogger<ProblemsProvider>.Instance).GetProblemsAsync();
         result.Problems.Should().BeEmpty();
         result.Incomplete.Should().BeFalse();
     }

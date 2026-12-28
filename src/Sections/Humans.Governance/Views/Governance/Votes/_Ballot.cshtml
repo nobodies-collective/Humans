@@ -1,5 +1,4 @@
 @model AssemblyBallotFormModel
-@* One ballot form for the vote page and the assembly voting flow, so the controls and their script live once. *@
 @{
     var vote = Model.Detail.Vote;
 }
@@ -7,13 +6,10 @@
 <form asp-controller="GovernanceVotes" asp-action="Ballot" asp-route-voteId="@vote.Id" method="post">
     @Html.AntiForgeryToken()
     <input type="hidden" name="VoteId" value="@vote.Id" />
-    @if (Model.Flow)
-    {
-        <input type="hidden" name="Flow" value="true" />
-    }
+    <input type="hidden" name="Flow" value="true" />
 
-    <div class="card @(Model.Flow ? "mb-3" : "mb-4")">
-        <div class="card-header">@(Model.Flow ? Localizer["Governance_Flow_YourVote"] : Localizer["Governance_Votes_YourBallotHeading"])</div>
+    <div class="card mb-3">
+        <div class="card-header">@Localizer["Governance_Flow_YourVote"]</div>
         <div class="card-body">
             @if (vote.IsOnRoster && !vote.IsOfficial)
             {
@@ -33,7 +29,8 @@
 
                     <p class="alert alert-primary fw-semibold" role="status">@Localizer["Governance_Votes_SingleCandidate", vote.Options[0].Label]</p>
                 }
-                <div class="d-grid gap-2 mb-3">
+                <fieldset class="d-grid gap-2 mb-3">
+                    <legend class="visually-hidden">@Localizer["Governance_Flow_YourVote"]</legend>
                     @foreach (var choice in new[] { AssemblyBallotChoice.Yes, AssemblyBallotChoice.No, AssemblyBallotChoice.Abstain })
                     {
                         var inputId = "choice-" + choice;
@@ -47,7 +44,7 @@
                                @(currentChoice == choice ? "checked" : "") />
                         <label class="btn btn-lg @btnClass py-3" for="@inputId">@Localizer["Governance_Votes_Choice_" + choice]</label>
                     }
-                </div>
+                </fieldset>
             }
             else
             {
@@ -56,12 +53,13 @@
                 <p class="alert alert-primary fw-semibold" role="status">
                     @(seats == 1 ? Localizer["Governance_Votes_ElectsOne"] : Localizer["Governance_Votes_ElectsMany", seats])
                 </p>
-                <div class="d-flex gap-2 mb-3">
+                <fieldset class="d-flex gap-2 mb-3">
+                    <legend class="visually-hidden">@Localizer["Governance_Flow_YourVote"]</legend>
                     <input type="radio" class="btn-check" name="Choice" id="choice-Ranked" value="Ranked" @(isAbstain ? "" : "checked") />
                     <label class="btn btn-outline-primary py-2 flex-fill" for="choice-Ranked">@Localizer["Governance_Votes_RankOptions"]</label>
                     <input type="radio" class="btn-check" name="Choice" id="choice-Abstain" value="Abstain" @(isAbstain ? "checked" : "") />
                     <label class="btn btn-outline-secondary py-2 flex-fill" for="choice-Abstain">@Localizer["Governance_Votes_AbstainOption"]</label>
-                </div>
+                </fieldset>
 
                 @* Built by the script from the selects below, which stay the posted fields and the no-script fallback. *@
                 <div id="rank-ui" class="mb-3" hidden
@@ -100,16 +98,9 @@
                 Func<AssemblyRankedBallotOptionRow, IHtmlContent> rankCell = @<text>
                     <select class="form-select" name="RankedOptions[@rankedRows.IndexOf(item)].Selection" aria-label="@item.Label">
                         <option value="">@Localizer["Governance_Votes_RankedUnranked"]</option>
-                        @for (var rank = 1; rank <= rankedRows.Count; rank++)
+                        @foreach (var rank in Enumerable.Range(1, rankedRows.Count))
                         {
-                            if (item.Selection == rank)
-                            {
-                                <option value="@rank" selected>@rank</option>
-                            }
-                            else
-                            {
-                                <option value="@rank">@rank</option>
-                            }
+                            <option value="@rank" selected="@(item.Selection == rank)">@rank</option>
                         }
                     </select>
                 </text>;
@@ -125,17 +116,10 @@
                 </div>
             }
 
-            @if (!Model.Flow)
-            {
-                <button type="submit" class="btn btn-primary w-100 py-2">@Model.Submit</button>
-            }
         </div>
     </div>
 
-    @if (Model.Flow)
-    {
-        <button type="submit" class="btn btn-primary btn-lg w-100 py-3 mb-3">@Model.Submit</button>
-    }
+    <button type="submit" class="btn btn-primary btn-lg w-100 py-3 mb-3">@Model.Submit</button>
 </form>
 
 <style>

@@ -74,7 +74,7 @@
     <value>Meine Teams</value>
   </data>
   <data name="Teams_NotOnAnyTeam" xml:space="preserve">
-    <value>Sie sind noch keinem Team beigetreten.</value>
+    <value>Du bist noch keinem Team beigetreten.</value>
   </data>
   <data name="Teams_System" xml:space="preserve">
     <value>System</value>
@@ -103,7 +103,7 @@
     <value>Team beitreten</value>
   </data>
   <data name="Teams_TeamDetail_PendingApproval" xml:space="preserve">
-    <value>Ihre Beitrittsanfrage wartet auf Genehmigung.</value>
+    <value>Deine Beitrittsanfrage wartet auf Genehmigung.</value>
   </data>
   <data name="Teams_TeamDetail_WithdrawRequest" xml:space="preserve">
     <value>Anfrage zurückziehen</value>
@@ -166,19 +166,19 @@
     <value>Zurückziehen</value>
   </data>
   <data name="Teams_JoinTeam_RequiresApproval" xml:space="preserve">
-    <value>Für dieses Team ist eine Genehmigung erforderlich. Ihre Anfrage wird von den Team-Leads oder Vorstandsmitgliedern geprüft.</value>
+    <value>Für dieses Team ist eine Genehmigung erforderlich. Deine Anfrage wird von den Team-Leads oder Vorstandsmitgliedern geprüft.</value>
   </data>
   <data name="Teams_JoinTeam_MessageLabel" xml:space="preserve">
     <value>Nachricht (optional)</value>
   </data>
   <data name="Teams_JoinTeam_MessagePlaceholder" xml:space="preserve">
-    <value>Erzählen Sie dem Team, warum Sie beitreten möchten...</value>
+    <value>Erzähle dem Team, warum du beitreten möchtest...</value>
   </data>
   <data name="Teams_JoinTeam_SubmitRequest" xml:space="preserve">
     <value>Anfrage absenden</value>
   </data>
   <data name="Teams_JoinTeam_NoApprovalNeeded" xml:space="preserve">
-    <value>Sie können diesem Team sofort ohne Genehmigung beitreten.</value>
+    <value>Du kannst diesem Team sofort ohne Genehmigung beitreten.</value>
   </data>
   <data name="Teams_JoinTeam_JoinTeamButton" xml:space="preserve">
     <value>Team beitreten</value>
@@ -190,19 +190,19 @@
     <value>Du bist bereits Teil dieses Teams.</value>
   </data>
   <data name="Teams_Team_AlreadyPendingRequest" xml:space="preserve">
-    <value>Sie haben bereits eine ausstehende Anfrage für dieses Team.</value>
+    <value>Du hast bereits eine ausstehende Anfrage für dieses Team.</value>
   </data>
   <data name="Teams_Team_JoinRequestSubmitted" xml:space="preserve">
-    <value>Ihre Beitrittsanfrage wurde eingereicht und wartet auf Genehmigung.</value>
+    <value>Deine Beitrittsanfrage wurde eingereicht und wartet auf Genehmigung.</value>
   </data>
   <data name="Teams_Team_Joined" xml:space="preserve">
-    <value>Sie sind dem Team beigetreten.</value>
+    <value>Du bist dem Team beigetreten.</value>
   </data>
   <data name="Teams_Team_Left" xml:space="preserve">
-    <value>Sie haben das Team verlassen.</value>
+    <value>Du hast das Team verlassen.</value>
   </data>
   <data name="Teams_Team_RequestWithdrawn" xml:space="preserve">
-    <value>Ihre Anfrage wurde zurückgezogen.</value>
+    <value>Deine Anfrage wurde zurückgezogen.</value>
   </data>
   <data name="Teams_NotFound" xml:space="preserve">
     <value>Team nicht gefunden.</value>
@@ -230,7 +230,7 @@
     <value>Anfrage genehmigt. Der Benutzer ist jetzt Teil des Teams.</value>
   </data>
   <data name="Teams_TeamAdmin_ProvideRejectionReason" xml:space="preserve">
-    <value>Geben Sie einen Ablehnungsgrund an.</value>
+    <value>Gib einen Ablehnungsgrund an.</value>
   </data>
   <data name="Teams_TeamAdmin_RequestRejected" xml:space="preserve">
     <value>Anfrage abgelehnt.</value>
@@ -248,11 +248,11 @@
     <value>Team bearbeiten</value>
   </data>
   <data name="Teams_MyTeams_LeaveConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie {0} verlassen möchten?</value>
+    <value>Bist du sicher, dass du {0} verlassen möchtest?</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_MyTeams_WithdrawConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie diese Anfrage zurückziehen möchten?</value>
+    <value>Bist du sicher, dass du diese Anfrage zurückziehen möchtest?</value>
   </data>
   <data name="Teams_JoinTeam_Join" xml:space="preserve">
     <value>Beitreten</value>
@@ -261,10 +261,10 @@
     <value>Erstellt</value>
   </data>
   <data name="Teams_TeamDetail_WithdrawConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie Ihre Anfrage zurückziehen möchten?</value>
+    <value>Bist du sicher, dass du deine Anfrage zurückziehen möchtest?</value>
   </data>
   <data name="Teams_TeamDetail_LeaveConfirm" xml:space="preserve">
-    <value>Sind Sie sicher, dass Sie dieses Team verlassen möchten?</value>
+    <value>Bist du sicher, dass du dieses Team verlassen möchtest?</value>
   </data>
   <data name="Teams_AdminTeams_Name" xml:space="preserve">
     <value>Name</value>
@@ -412,12 +412,6 @@
   <data name="Teams_TeamAdmin_AddMember" xml:space="preserve">
     <value>Mitglied hinzufügen</value>
   </data>
-  <data name="Teams_TeamAdmin_SearchHumans" xml:space="preserve">
-    <value>Humans suchen</value>
-  </data>
-  <data name="Teams_TeamAdmin_SearchPlaceholder" xml:space="preserve">
-    <value>Name oder E-Mail eingeben...</value>
-  </data>
   <data name="Teams_TeamAdmin_MemberAdded" xml:space="preserve">
     <value>Mitglied hinzugefügt.</value>
   </data>
@@ -441,11 +435,11 @@
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Subject" xml:space="preserve">
-    <value>Sie wurden dem Team {0} hinzugefügt</value>
+    <value>Du wurdest dem Team {0} hinzugefügt</value>
     <comment>{0} = team name</comment>
   </data>
   <data name="Teams_Email_AddedToTeam_Body" xml:space="preserve">
-    <value>&lt;h2&gt;Willkommen bei {1}!&lt;/h2&gt;
+    <value>&lt;h2&gt;Willkommen bei {1}&lt;/h2&gt;
 &lt;p&gt;Hallo {0},&lt;/p&gt;
 &lt;p&gt;Du wurdest zum Team &lt;strong&gt;{1}&lt;/strong&gt; hinzugefügt.&lt;/p&gt;
 {2}
@@ -473,7 +467,7 @@
   <data name="Teams_EditTeam_EnableEarlyEntry" xml:space="preserve"><value>Frühen Einlass aktivieren</value></data>
   <data name="Teams_EditTeam_EnableEarlyEntryHelp" xml:space="preserve"><value>Wenn aktiviert, können die Koordinatoren dieses Teams und die Administratoren für frühen Einlass den Projekten dieses Teams frühen Einlass gewähren.</value></data>
   <data name="Teams_Notification_JoinApproved" xml:space="preserve"><value>Deine Anfrage, {0} beizutreten, wurde genehmigt</value></data>
-  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Willkommen bei {0}!</value></data>
+  <data name="Teams_Notification_Welcome" xml:space="preserve"><value>Willkommen bei {0}.</value></data>
   <data name="Teams_Notification_ViewTeam" xml:space="preserve"><value>Team ansehen</value></data>
   <data name="Teams_Notification_JoinRejected" xml:space="preserve"><value>Deine Anfrage, {0} beizutreten, wurde nicht genehmigt</value></data>
   <data name="Teams_Notification_MemberRemoved" xml:space="preserve"><value>Du wurdest aus {0} entfernt</value></data>
@@ -508,11 +502,8 @@
   </data>
   <data name="Teams_SendMessage_OptedOut" xml:space="preserve"><value>Diese Person hat den Empfang von Nachrichten abgelehnt.</value></data>
   <data name="Teams_Notification_JoinRequestSubmitted" xml:space="preserve"><value>Neue Beitrittsanfrage für {0}</value></data>
-  <data name="Teams_Notification_MemberJoined" xml:space="preserve"><value>{0} ist dem Team {1} beigetreten</value></data>
   <data name="Teams_Notification_JoinRequestSubmittedBody" xml:space="preserve"><value>{0} möchte {1} beitreten.</value></data>
-  <data name="Teams_Notification_MemberJoinedBody" xml:space="preserve"><value>{0} ist dem Team {1} beigetreten.</value></data>
   <data name="Teams_Notification_ReviewRequest" xml:space="preserve"><value>Anfrage prüfen</value></data>
-  <data name="Teams_Notification_ViewMembers" xml:space="preserve"><value>Mitglieder anzeigen</value></data>
   <data name="Teams_Notification_Someone" xml:space="preserve"><value>Jemand</value></data>
   <data name="Teams_Meter_JoinRequestsPending" xml:space="preserve"><value>Ausstehende Teamanfragen</value></data>
   <data name="Teams_Meter_AudienceAdmin" xml:space="preserve"><value>Admins</value></data>

@@ -131,9 +131,11 @@ Next year, "Create next event" copies the shape of the last one.
 
 Humans reads the documents your members must sign from a GitHub repository. Create your own legal repo, point `GitHub:Owner`, `GitHub:Repository` and `GitHub:Branch` at it, and then set the documents up at `/Legal/Admin/Documents`. More on this in the Consent module below.
 
-### Try the demo world first
+### Try it with demo data first
 
-When the app runs in Development mode (which is what `dotnet run` gives you), two extras appear. With `DevAuth:Enabled`, which is on by default there, the sign-in page at `/Account/Login` gets buttons to sign in as ready-made personas. One of them is an Admin, so you can skip the SQL step while you explore. And an Admin can build a "demo world" of fake departments, shifts and people from **Development → Seed data** at `/Development/Seed`. It is a great way to click around a populated system before you have any real data. Neither is reachable in Production, and dev login must never be turned on for an instance holding real people's data.
+`dotnet run --project tests/Humans.DemoData` starts Humans on a database of its own, filled with an invented association: people, teams, shifts, tickets, money and votes. It needs Docker, and it prints the address to open. It is a great way to click around a populated system before you have any real data. [Its README](../tests/Humans.DemoData/README.md) has the options.
+
+There, and whenever the app runs in Development mode (which is what `dotnet run` gives you), you can sign in as a ready-made persona from `/Account/Login`. One of them is an Admin, so you can skip the SQL step while you explore. This is `DevAuth:Enabled`. It never works in Production, and it must never be turned on for an instance holding real people's data.
 
 ## The core modules
 
@@ -244,7 +246,7 @@ Every section ships in every build. If you do not set an optional one up, it sim
 
 **Money.** Budget (budgets per fiscal year), Finance (actuals, reconciliation, SEPA payouts), Expenses (reimbursement reports with endorse and approve steps), Preapprovals, Stripe, Store (ordering from a catalog per camp), plus mirrors of Holded (a Spanish accounting system) and Pleo (a card wallet). To be honest about it: this group is heavily tied to the Spanish accounting tools Nobodies uses. If you use different tools, expect the most adaptation work here.
 
-**Events guide and Calendar.** Events lets people submit happenings for the event guide and lets moderators review them (behind the `Features:Events` flag in `appsettings.json`). Calendar is a community calendar with iCal feeds.
+**Events guide and Calendar.** Events lets people submit happenings for the event guide and lets moderators review them (opened and closed on the Event guide tab of `/Settings`). Calendar is a community calendar with iCal feeds.
 
 **Cantina and Rideshare.** Cantina is a weekly on-site meal roster that takes dietary needs into account. Rideshare is a map of ride offers and requests. Give it an `ORS_API_KEY` (OpenRouteService) to draw routes. Compose does not forward that one, so add it under `environment:` yourself. Without the key the board still works, just without routes.
 
@@ -307,7 +309,7 @@ Who can do what in this layer:
 
 Nothing is stored for permissions. The answer is always worked out from who currently holds which role, so removing someone from a role removes what it gave them.
 
-One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, including who must not see a thing, its `Docs/<Section>.md` has "Actors & Roles" and "Negative Access Rules" parts.
+One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, its `Docs/<Section>.md` has them, with an "Actors & Roles" part.
 
 ## Things that will bite you
 

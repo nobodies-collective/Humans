@@ -19,7 +19,7 @@ public interface IUserWrite
     /// Marks the account as not a real person, so people-only queues and counts skip it. Idempotent: audited only
     /// on the first mark. No-op if the user doesn't exist.
     /// </summary>
-    Task MarkFakeAsync(Guid userId, Guid actorUserId, string reason, CancellationToken ct = default);
+    Task MarkFakeAsync(Guid userId, string reason, CancellationToken ct = default);
 
     /// <summary>
     /// Sets <see cref="UserState.Rejected"/>, which outranks everything but merge and deletion and survives every

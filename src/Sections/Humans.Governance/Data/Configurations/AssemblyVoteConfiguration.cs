@@ -27,7 +27,6 @@ internal sealed class AssemblyVoteConfiguration : IEntityTypeConfiguration<Assem
         builder.Property(v => v.Kind).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(v => v.RequiredMajority).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(v => v.IndicativeAudience).IsRequired().HasConversion<string>().HasMaxLength(30);
-        builder.Property(v => v.BallotDisclosure).IsRequired().HasConversion<string>().HasMaxLength(30);
         builder.Property(v => v.Status).IsRequired().HasConversion<string>().HasMaxLength(30);
 
         builder.Property(v => v.ClosesAt).IsRequired();
@@ -49,7 +48,7 @@ internal sealed class AssemblyVoteConfiguration : IEntityTypeConfiguration<Assem
 
         builder.HasIndex(v => v.Status);
 
-        // Drives the hourly lapse-and-reminder sweep.
+        // Drives the hourly lapse sweep.
         builder.HasIndex(v => new { v.Status, v.ClosesAt });
     }
 }

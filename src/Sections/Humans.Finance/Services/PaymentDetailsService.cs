@@ -40,7 +40,7 @@ internal sealed class PaymentDetailsService(
 
     public async Task<string?> RevealIbanAsync(Guid userId, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireAdminAsync(ct);
+        await financeCaller.RequireAdminAsync(ct);
         var info = await users.GetUserInfoAsync(userId, ct);
         userId = info?.Id ?? userId;
         var iban = await ReadIbanAsync(userId, ct);
@@ -49,7 +49,7 @@ internal sealed class PaymentDetailsService(
         // Entity type and wording are persisted: unchanged, so every IbanReveal row reads back together.
         await audit.LogAsync(
             FinanceAuditActions.IbanReveal, AuditSubjectTypes.User, userId,
-            $"Admin revealed IBAN for user {userId}", actorUserId);
+            $"Admin revealed IBAN for user {userId}");
         return iban;
     }
 

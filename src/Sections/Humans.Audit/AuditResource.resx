@@ -158,6 +158,7 @@
   <data name="Enum_AuditAction_StoreProductPriceChanged" xml:space="preserve"><value>Store product price changed</value></data>
   <data name="Enum_AuditAction_StoreProductDeactivated" xml:space="preserve"><value>Store product deactivated</value></data>
   <data name="Enum_AuditAction_StoreInvoiceIssued" xml:space="preserve"><value>Store invoice issued</value></data>
+  <data name="Enum_AuditAction_StoreInvoiceSent" xml:space="preserve"><value>Store invoice sent</value></data>
   <data name="Enum_AuditAction_StorePaymentRecorded" xml:space="preserve"><value>Store payment recorded</value></data>
   <data name="Enum_AuditAction_StorePaymentSettled" xml:space="preserve"><value>Store payment settled</value></data>
   <data name="Enum_AuditAction_StorePaymentFailed" xml:space="preserve"><value>Store payment failed</value></data>
@@ -247,6 +248,8 @@
   <data name="Enum_AuditAction_IssueCreated" xml:space="preserve"><value>Issue created</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransfer" xml:space="preserve"><value>SEPA payout transfer</value></data>
   <data name="Enum_AuditAction_SepaPayoutTransferBooked" xml:space="preserve"><value>SEPA payout transfer booked</value></data>
+  <data name="Enum_AuditAction_SepaBookingStarted" xml:space="preserve"><value>SEPA booking started</value></data>
+  <data name="Enum_AuditAction_PleoRunStarted" xml:space="preserve"><value>Pleo run started</value></data>
   <data name="Enum_AuditAction_SepaBankLineSkipped" xml:space="preserve"><value>SEPA bank line skipped</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementOpened" xml:space="preserve"><value>City planning placement opened</value></data>
   <data name="Enum_AuditAction_CityPlanningPlacementClosed" xml:space="preserve"><value>City planning placement closed</value></data>
@@ -319,9 +322,10 @@
   <data name="Audit_System" xml:space="preserve"><value>System</value></data>
   <data name="Audit_SystemJob" xml:space="preserve"><value>System ({0})</value></data>
   <data name="Audit_InTeam" xml:space="preserve"><value>in</value></data>
-  <data name="Audit_Anomaly" xml:space="preserve"><value>Anomaly</value></data>
   <data name="Audit_Verb_TeamMemberAdded" xml:space="preserve"><value>added</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberAdded" xml:space="preserve"><value>added</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventCreated" xml:space="preserve"><value>created the event</value></data>
+  <data name="Audit_NoPersonVerb_CalendarEventUpdated" xml:space="preserve"><value>updated the event</value></data>
   <data name="Audit_Verb_TeamMemberRemoved" xml:space="preserve"><value>removed</value></data>
   <data name="Audit_NoPersonVerb_TeamMemberRemoved" xml:space="preserve"><value>removed</value></data>
   <data name="Audit_Verb_TeamMemberRoleChanged" xml:space="preserve"><value>changed role for</value></data>

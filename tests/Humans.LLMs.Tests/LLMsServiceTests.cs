@@ -1,4 +1,3 @@
-using Humans.Users.Contracts;
 using Humans.Base.Authorization;
 using Humans.Auth.Contracts;
 using System.Runtime.CompilerServices;
@@ -46,7 +45,7 @@ public sealed class LLMsServiceTests
     private LLMsService CreateService(Action<LLMRequest>? onRequest, params LLMStreamEvent[] events) => new(
         new ScriptedClient(events, onRequest), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
         new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, _audit,
-        _caller, Substitute.For<IUserService>(), _roles, NullLogger<LLMsService>.Instance);
+        _caller, _roles, NullLogger<LLMsService>.Instance);
 
     private void StoreDefault(string? model, string? effort)
     {
@@ -92,7 +91,7 @@ public sealed class LLMsServiceTests
         client.CountTokensAsync(OpusNow, "System", Arg.Any<CancellationToken>()).Returns(42);
         var service = new LLMsService(client, _repo, Options.Create(new AnthropicOptions()),
             new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, Substitute.For<IAuditLogService>(),
-            _caller, Substitute.For<IUserService>(), _roles, NullLogger<LLMsService>.Instance);
+            _caller, _roles, NullLogger<LLMsService>.Instance);
 
         (await service.CountTokensAsync(null, "System")).Should().Be(42);
     }
@@ -187,13 +186,13 @@ public sealed class LLMsServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(null, null, "sonnet", "high", null)]
+    [Xunit.InlineData(null, null, "sonnet", "medium", null)]
     [Xunit.InlineData("opus", "max", "opus", "max", null)]
     [Xunit.InlineData("claude-sonnet-4-6", "xhigh", "sonnet", "xhigh", null)]
     [Xunit.InlineData("claude-opus-4-8", "low", "opus", "low", null)]
-    [Xunit.InlineData("claude-retired", "high", "sonnet", "high", "claude-retired at high effort")]
-    [Xunit.InlineData("claude-retired", null, "sonnet", "high", "claude-retired")]
-    [Xunit.InlineData("opus", "extreme", "sonnet", "high", "opus at extreme effort")]
+    [Xunit.InlineData("claude-retired", "high", "sonnet", "medium", "claude-retired at high effort")]
+    [Xunit.InlineData("claude-retired", null, "sonnet", "medium", "claude-retired")]
+    [Xunit.InlineData("opus", "extreme", "sonnet", "medium", "opus at extreme effort")]
     public async Task GetDefault_StoredChoice_ResolvesToFamilyCurrentModel(
         string? stored, string? effort, string expectedFamily, string expectedEffort, string? expectedUnusable)
     {
@@ -294,8 +293,7 @@ public sealed class LLMsServiceTests
         await CreateService().SetDefaultAsync("opus", "xhigh", Xunit.TestContext.Current.CancellationToken);
 
         await _audit.Received().LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, Arg.Any<string>(), Guid.Empty,
-            "Default model changed from sonnet at high effort to opus at xhigh effort", _adminId,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            "Default model changed from sonnet at high effort to opus at xhigh effort");
     }
 
     [HumansTheory]
@@ -309,7 +307,7 @@ public sealed class LLMsServiceTests
 
         saved.Should().BeFalse();
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
-        await _audit.DidNotReceiveWithAnyArgs().LogAsync(default!, "", Guid.Empty, "", Guid.Empty);
+        _audit.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]
@@ -330,7 +328,7 @@ public sealed class LLMsServiceTests
 
         await FluentActions.Awaiting(() => CreateService().SetDefaultAsync("opus", "xhigh"))
             .Should().ThrowAsync<AccessDeniedException>();
-        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!, default);
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
     private sealed class ScriptedClient(IReadOnlyList<LLMStreamEvent> events, Action<LLMRequest>? onRequest = null) : IAnthropicClient

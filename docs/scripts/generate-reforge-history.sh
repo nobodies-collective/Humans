@@ -1,13 +1,13 @@
 #!/bin/bash
-# Regenerate docs/reforge-history.csv — one row per DAY on main (the last
-# commit of each day), with semantic codebase metrics from the reforge
+# Regenerate docs/reforge-history.csv — one row per DAY on main (the day's last
+# commit that loads; a day with none is skipped), with semantic codebase metrics from the reforge
 # snapshot tool.
 #
 # Usage: bash docs/scripts/generate-reforge-history.sh [--full]
 #
 # Modes:
 #   default: incremental — append rows for days strictly after the last date
-#            already in the CSV; publish only when every selected day succeeds.
+#            already in the CSV.
 #   --full:  rebuild from scratch, replacing the CSV only after snapshots succeed.
 #
 # Requirements:
@@ -103,30 +103,16 @@ else
   fi
 fi
 
-# For each day in RANGE, pick the LAST commit of that day. `git log --reverse`
-# yields commits chronologically (oldest first); the awk overwrites `last[day]`
-# on each repeat so the final value is the latest commit of that day.
-COMMITS=$(git log --reverse --format="%ad %H" --date=format:"%Y-%m-%d" "$RANGE" 2>/dev/null \
-  | awk '
-      { last[$1] = $2; if (!seen[$1]++) order[++n] = $1 }
-      END { for (i=1; i<=n; i++) print last[order[i]] }
+# One line per day, oldest day first: the day, then its commits newest first. In incremental
+# mode, keep only days strictly after LAST_DATE: newly merged commits can have older author
+# dates even though they follow LAST_FULL in Git.
+DAYS=$(git log --reverse --format="%ad %H" --date=format:"%Y-%m-%d" "$RANGE" 2>/dev/null \
+  | awk -v after="$([ "$FULL" = "true" ] || echo "${LAST_DATE:-}")" '
+      $1 > after { if (!seen[$1]++) order[++n] = $1; commits[$1] = $2 " " commits[$1] }
+      END { for (i=1; i<=n; i++) print order[i], commits[order[i]] }
     ')
 
-# In incremental mode, retain only days strictly after LAST_DATE. Newly merged
-# commits can have older author dates even though they follow LAST_FULL in Git.
-if [ "$FULL" != "true" ] && [ -n "${LAST_DATE:-}" ]; then
-  FILTERED=""
-  for COMMIT in $COMMITS; do
-    DAY=$(git log -1 --format="%ad" --date=format:"%Y-%m-%d" "$COMMIT")
-    if [[ "$DAY" > "$LAST_DATE" ]]; then
-      FILTERED="${FILTERED}${COMMIT}
-"
-    fi
-  done
-  COMMITS=$(printf '%s' "$FILTERED")
-fi
-
-if [ -z "$COMMITS" ]; then
+if [ -z "$DAYS" ]; then
   echo "No new days to snapshot."
   exit 0
 fi
@@ -136,23 +122,22 @@ fi
 git worktree add --quiet --detach "$SNAPSHOT_WORKTREE" "$ORIG_REF"
 SNAPSHOT_CREATED=true
 
-TOTAL=$(echo "$COMMITS" | wc -l)
+TOTAL=$(echo "$DAYS" | wc -l)
 N=0
 OK=0
 FAIL=0
 SNAPSHOT_HEADER=""
-if [ "$FULL" != "true" ]; then
-  SNAPSHOT_HEADER=$(head -1 "$CSV")
-fi
 
-for COMMIT in $COMMITS; do
-  N=$((N+1))
-  SNAP="$WORK_DIR/snap-${COMMIT:0:8}.csv"
+# Snapshot one commit into $SNAP. Fails when the commit does not load.
+snapshot_commit() {
   > "$SNAP"
-  if ! git -C "$SNAPSHOT_WORKTREE" checkout --quiet "$COMMIT" 2>/dev/null; then
-    echo "[$N/$TOTAL] $COMMIT — checkout FAILED"
-    FAIL=$((FAIL+1))
-    continue
+  git -C "$SNAPSHOT_WORKTREE" checkout --quiet "$1" 2>/dev/null || return 1
+  # Before 10c54bb4e the docs project compiled a shared source file it has no references for,
+  # and Reforge refuses the whole solution over it. That project holds no code to measure, so
+  # older checkouts get the same exclusion.
+  local docs_project="$SNAPSHOT_WORKTREE/docs/docs.csproj"
+  if [ -f "$docs_project" ] && ! grep -q 'Compile Remove' "$docs_project"; then
+    sed -i '0,/<ItemGroup>/s||<ItemGroup><Compile Remove="../CultureInsensitiveTypes.cs" />|' "$docs_project"
   fi
   # Run reforge from INSIDE the throwaway worktree. reforge relays any command
   # to a running hot server when it finds a `.reforge-port` file — first next to
@@ -162,36 +147,49 @@ for COMMIT in $COMMITS; do
   # server holding the caller's checkout and silently record rows for the wrong
   # commit. The subshell keeps the caller's cwd unchanged for the merge below.
   # Reforge 0.38+ refuses an unrestored solution, and every checkout here is
-  # fresh, so restore each day's commit before snapshotting it.
-  if ( cd "$SNAPSHOT_WORKTREE" && dotnet restore "$SNAPSHOT_WORKTREE/$SOLUTION" -v quiet >/dev/null 2>&1 && reforge snapshot --solution "$SNAPSHOT_WORKTREE/$SOLUTION" --append "$SNAP" >/dev/null 2>&1 ) && [ -s "$SNAP" ] && [ -n "$(tail -n +2 "$SNAP")" ]; then
-    CURRENT_HEADER=$(head -1 "$SNAP")
-    if [ -z "$SNAPSHOT_HEADER" ]; then
-      SNAPSHOT_HEADER="$CURRENT_HEADER"
-    elif [ "$CURRENT_HEADER" != "$SNAPSHOT_HEADER" ]; then
-      echo "Error: snapshot schema differs from the CSV header; existing CSV was preserved." >&2
-      exit 1
+  # fresh, so restore each commit before snapshotting it. The audit is off because an advisory
+  # published since would fail the restore of a commit that built on its day.
+  local result=0
+  ( cd "$SNAPSHOT_WORKTREE" && export NuGetAudit=false \
+    && dotnet restore "$SNAPSHOT_WORKTREE/$SOLUTION" -v quiet >/dev/null 2>&1 \
+    && reforge snapshot --solution "$SNAPSHOT_WORKTREE/$SOLUTION" --append "$SNAP" >/dev/null 2>&1 ) || result=1
+  # The next checkout aborts on a dirty tree.
+  git -C "$SNAPSHOT_WORKTREE" checkout --quiet HEAD -- . 2>/dev/null || true
+  [ "$result" -eq 0 ] && [ -s "$SNAP" ] && [ -n "$(tail -n +2 "$SNAP")" ]
+}
+
+while read -r DAY COMMITS; do
+  N=$((N+1))
+  SNAP="$WORK_DIR/snap-$DAY.csv"
+  TAKEN=""
+  # A day whose last commit does not load is measured at the latest one that does.
+  for COMMIT in $COMMITS; do
+    if snapshot_commit "$COMMIT" </dev/null; then
+      TAKEN="$COMMIT"
+      break
     fi
-    # Strip header (first line); append the data row to the gap accumulator.
-    tail -n +2 "$SNAP" >> "$GAP_ROWS"
-    OK=$((OK+1))
-  else
-    echo "[$N/$TOTAL] $COMMIT — reforge snapshot FAILED"
+    echo "[$N/$TOTAL] $DAY ${COMMIT:0:9} — does not load"
+  done
+  if [ -z "$TAKEN" ]; then
+    echo "[$N/$TOTAL] $DAY — skipped, no commit loads"
     FAIL=$((FAIL+1))
+    continue
   fi
-  # Reset the tracked CSV in the throwaway worktree before next checkout
-  # (otherwise `git checkout` there aborts on the dirty file).
-  git -C "$SNAPSHOT_WORKTREE" checkout --quiet HEAD -- "$CSV" 2>/dev/null || true
-done
+  CURRENT_HEADER=$(head -1 "$SNAP")
+  if [ -z "$SNAPSHOT_HEADER" ]; then
+    SNAPSHOT_HEADER="$CURRENT_HEADER"
+  elif [ "$CURRENT_HEADER" != "$SNAPSHOT_HEADER" ]; then
+    echo "Error: snapshot schema changed during the run; existing CSV was preserved." >&2
+    exit 1
+  fi
+  # Strip header (first line); append the data row to the gap accumulator.
+  tail -n +2 "$SNAP" >> "$GAP_ROWS"
+  OK=$((OK+1))
+  echo "[$N/$TOTAL] $DAY ${TAKEN:0:9} — ok"
+done <<< "$DAYS"
 
 if [ "$OK" -eq 0 ]; then
   echo "Error: no snapshots succeeded; existing CSV was preserved." >&2
-  exit 1
-fi
-
-# The last CSV row is the next incremental run's checkpoint. Publishing later
-# successes past a failed day would make that day unreachable on future runs.
-if [ "$FULL" != "true" ] && [ "$FAIL" -gt 0 ]; then
-  echo "Error: incremental snapshots failed; existing CSV was preserved for retry." >&2
   exit 1
 fi
 
@@ -199,10 +197,24 @@ fi
 # from a successful snapshot, not the old schema or an empty failed snapshot.
 HEADER="$SNAPSHOT_HEADER"
 
+# A newer Reforge can add columns: existing rows get them blank. A column it dropped or renamed
+# would lose data, so that stops here.
+KEPT_ROWS="$WORK_DIR/kept-rows.csv"
+if [ "$FULL" != "true" ] && ! awk -F, -v OFS=, -v header="$HEADER" '
+    NR == 1 { n = split(header, want, ","); for (i=1; i<=NF; i++) at[$i] = i
+              for (i=1; i<=n; i++) if (want[i] in at) kept++
+              if (kept != NF) exit 1
+              next }
+    { line = ""; for (i=1; i<=n; i++) line = line (i > 1 ? OFS : "") ((want[i] in at) ? $(at[want[i]]) : ""); print line }
+  ' "$CSV" > "$KEPT_ROWS"; then
+  echo "Error: snapshot schema lacks a column of the CSV; existing CSV was preserved." >&2
+  exit 1
+fi
+
 MERGED="$WORK_DIR/merged.csv"
 {
   if [ "$FULL" != "true" ] && [ -f "$CSV" ]; then
-    tail -n +2 "$CSV"
+    cat "$KEPT_ROWS"
   fi
   cat "$GAP_ROWS"
 } | sort -t, -k1,1 | awk -F, '

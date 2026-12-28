@@ -992,13 +992,12 @@ Git Bash.)
      public on the leaf to serve one dev button. Same answer as step 6b's job: one method on the
      leaf returning what the caller actually uses (`Task<string>`, the operator-facing success
      message), the seeder internal in the section, registered from `Section.Register`. The
-     ten-field result record it built stays internal (proven: Budget, `IBudgetDemoSeeder`).
+     ten-field result record it built stays internal.
    - **…and the seeder can be in *another section*, in which case the leaf takes the verbs and
      the class implements them explicitly.** Budget's rule carves one method when a *Shell* dev
-     seeder drives the section's write surface. Three seeders drive Teams' — two in
-     `Humans.Development`, one in `Humans.Budget` — and they build multi-section fixtures, so
+     seeder drives the section's write surface. The seeders that drive Teams' build multi-section fixtures, so
      taking the seeding in would steal three sections' fixtures. `ITeamSeeding` on the leaf
-     carries `CreateTeamAsync` / `UpdateTeamAsync` / `AddSeededMemberAsync` returning DTOs;
+     carries `CreateTeamAsync` / `AddSeededMemberAsync` returning DTOs;
      each collides with the section's entity-returning member of the same name and parameters,
      **differing only in return type, which C# permits only through explicit interface
      implementation**. That is what keeps the seeder call sites unchanged and the names honest —
@@ -1907,9 +1906,9 @@ Git Bash.)
 
 - ~~**The `Dockerfile`'s `RUN dotnet restore` layer does not work and has not for some time.**~~
   **Obsolete — re-audited by G5 lane 3c, 2026-08-15.** The finding described a restore layer that
-  copied five named csprojs and missed the rest. The `Dockerfile` no longer does that: it does
-  `COPY src/ src/` before `dotnet restore src/Humans.Web/Humans.Web.csproj`, deliberately trading
-  layer-cache granularity for a file that needs no per-project `COPY` line as the project count
+  copied five named csprojs and missed the rest. The `Dockerfile` no longer does that: a small
+  stage picks every project file out of `src/` by extension before
+  `dotnet restore src/Humans.Web/Humans.Web.csproj`, so it needs no per-project `COPY` line as the count
   climbs toward ~40. **A new section needs no `Dockerfile` edit at all.** (The project the old
   finding named, `Humans.Domain.csproj`, no longer exists either — deleted in lane 3b.)
 

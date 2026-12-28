@@ -46,9 +46,6 @@ internal sealed class TicketTransferRequest
     /// <summary>Null while Pending or when the Sender cancelled.</summary>
     public Guid? DecidedByUserId { get; set; }
 
-    /// <summary>The required cancellation reason or an optional success note.</summary>
-    public string? AdminNotes { get; set; }
-
     public Instant RequestedAt { get; init; }
     public Instant? DecidedAt { get; set; }
 }

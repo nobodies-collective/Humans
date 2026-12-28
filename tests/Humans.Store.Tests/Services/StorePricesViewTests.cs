@@ -34,7 +34,7 @@ public class StorePricesViewTests
         const string vat = "10,5";
         using var inputCulture = new CultureScope(CultureCatalog.DefaultCultureCode);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(CultureCatalog.CanonicalLegalCultureCode);
-        var product = new ProductDto(Guid.NewGuid(), 2026, "Ice", "", 100, 10.5m, null,
+        var product = new ProductDto(Guid.NewGuid(), StoreTestEvents.Active.Id, "Ice", "", 100, 10.5m, null,
             new LocalDate(2026, 7, 1), true);
         var index = await RenderAsync("Index", new IndexViewModel { EventLabel = "2026", Catalog = [product] });
 
@@ -50,7 +50,7 @@ public class StorePricesViewTests
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
         OrderPaymentDto PaymentDto(decimal amount, PaymentMethod method) =>
             new(Guid.NewGuid(), amount, method, PaymentStatus.Paid, null, "ref", now, null);
-        var order = new OrderDto(Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026,
+        var order = new OrderDto(Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
             OrderState.Open, null, null, null, null, null, null, [],
             [PaymentDto(130m, PaymentMethod.BankTransfer), PaymentDto(20m, PaymentMethod.DepositReturn), PaymentDto(-30m, PaymentMethod.Refund)],
             100m, 21m, 20m, 120m, 21m, now)
@@ -71,7 +71,7 @@ public class StorePricesViewTests
     {
         using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
         var campId = Guid.NewGuid();
-        var order = new OrderDto(Guid.NewGuid(), campId, null, OrderCounterpartyType.Camp, "Camp", 2026,
+        var order = new OrderDto(Guid.NewGuid(), campId, null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
             state, null, null, null, null, null, null, [], [], 0, 0, 0, 0, 0, Instant.FromUtc(2026, 7, 1, 0, 0));
         var html = await RenderAsync("Index", new IndexViewModel
         {
@@ -80,7 +80,39 @@ public class StorePricesViewTests
             CanManageByCounterparty = new Dictionary<Guid, bool> { [campId] = false },
         });
 
-        html.Should().Contain($"class=\"badge bg-secondary\">{HtmlEncoder.Default.Encode(label)}</span>");
+        html.Should().Contain($">{HtmlEncoder.Default.Encode(label)}</span>");
+    }
+
+    [HumansFact]
+    public async Task OrderList_Balances_LargestFirstWithDirection()
+    {
+        using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
+        CounterpartyOrders Camp(string name, decimal? balance, OrderState state = OrderState.Open)
+        {
+            var id = Guid.NewGuid();
+            return new CounterpartyOrders(OrderCounterpartyType.Camp, id, name, balance is not { } eur ? [] :
+                [new OrderDto(Guid.NewGuid(), id, null, OrderCounterpartyType.Camp, name, StoreTestEvents.Active.Id,
+                    state, null, null, null, null, null, null, [], [], 0, 0, 0, 0, eur, Instant.FromUtc(2026, 7, 1, 0, 0))]);
+        }
+        CounterpartyOrders[] camps =
+            [Camp("Unstarted", null), Camp("Invoiced", 0m, OrderState.InvoiceIssued), Camp("Empty", 0m), Camp("Owes", 20m), Camp("Overpaid", -30m)];
+
+        var html = await RenderAsync("Index", new IndexViewModel
+        {
+            EventLabel = "2026",
+            Counterparties = camps,
+            CanManageByCounterparty = camps.ToDictionary(c => c.CounterpartyId, _ => true),
+        });
+
+        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
+        var rows = html.Split("<tr").Where(row => row.Contains("data-phone=\"primary\"", StringComparison.Ordinal)).ToList();
+        rows.Should().HaveCount(5);
+        rows[0].Should().Contain("Overpaid").And.Contain("To refund").And.Contain(HtmlEncoder.Default.Encode((-30m).ToEuro()));
+        rows[1].Should().Contain("Owes").And.Contain("To pay").And.Contain(HtmlEncoder.Default.Encode(20m.ToEuro()));
+        // Only an order the service would delete offers it.
+        rows[2].Should().Contain("Empty").And.Contain("Delete the order of Empty?").And.NotContain("To pay");
+        rows[3].Should().Contain("Invoiced").And.NotContain("data-confirm");
+        rows[4].Should().Contain("Unstarted").And.Contain("Start order");
     }
 
     [HumansFact]
@@ -92,7 +124,7 @@ public class StorePricesViewTests
         var productId = Guid.NewGuid();
         var line = new OrderLineDto(Guid.NewGuid(), productId, "Ice", 1,
             100, 0, null, 0, 100);
-        var order = new OrderDto(orderId, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", 2026,
+        var order = new OrderDto(orderId, Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
             OrderState.Open, null, null, null, null, null, null, [line], [], 100, 0, 0, 0, 100, now);
         var history = new AuditEntry(Guid.NewGuid(), now, new AuditActionDefinition(StoreAuditActions.StoreProductPriceChanged.Name, AuditKept.Forever),
             null, null, "Product", productId, null, null, null, null, null, null, null, "Price history fixture");
@@ -188,6 +220,41 @@ public class StorePricesViewTests
             .Should().Equal(selected is null ? [] : [selected.Value.ToString(CultureInfo.InvariantCulture)]);
         html.Contains("no longer in the chart", StringComparison.Ordinal).Should().Be(selected == 75999999);
     }
+
+    [HumansTheory]
+    [Xunit.InlineData(null, "")]
+    [Xunit.InlineData("gw-store", "Stripe - Barrio Store (44100003)")]
+    [Xunit.InlineData("gw-gone", "Saved account, no longer in Holded")]
+    public async Task StoreSettings_HoldedReadable_SelectsTheSavedGateway(string? saved, string selected)
+    {
+        var html = await RenderSettingsAsync(saved,
+            [new GatewayChoice("gw-store", "Stripe - Barrio Store", 44100003), new GatewayChoice("gw-ice", "Stripe - Ice", null)]);
+
+        var picked = System.Text.RegularExpressions.Regex.Match(html, "<option[^>]* selected=[^>]*>(?<label>[^<]*)<",
+            System.Text.RegularExpressions.RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1)).Groups["label"].Value;
+        picked.Should().Be(selected);
+        html.Should().Contain(">Not set<").And.Contain(">Stripe - Ice<");
+        html.Contains("is-invalid", StringComparison.Ordinal).Should().Be(string.Equals(saved, "gw-gone", StringComparison.Ordinal));
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(null, "Not set")]
+    [Xunit.InlineData("gw-store", "Saved, name not available")]
+    public async Task StoreSettings_HoldedUnreadable_PostsTheSavedGateway(string? saved, string shown)
+    {
+        var html = await RenderSettingsAsync(saved, null);
+
+        html.Should().Contain($">{shown}<").And.Contain("disabled").And.Contain("Saving keeps it as it is");
+        var hidden = System.Text.RegularExpressions.Regex.Match(html, "<input type=\"hidden\" name=\"StripeGatewayTreasuryId\"[^>]*>",
+            System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
+        hidden.Should().NotBeEmpty();
+        hidden.Contains("value=\"gw-store\"", StringComparison.Ordinal).Should().Be(saved is not null);
+    }
+
+    private static Task<string> RenderSettingsAsync(string? saved, IReadOnlyList<GatewayChoice>? gateways) =>
+        RenderAsync("StoreSettingsTab",
+            new StoreSettingsViewModel { StripeGatewayTreasuryId = saved, SimplifiedInvoiceThresholdEur = 400m, Gateways = gateways },
+            viewPath: "/Views/Shared/Components/StoreSettingsTab/Default.cshtml");
 
     private static IAuditViewerService? _lastAudit;
 

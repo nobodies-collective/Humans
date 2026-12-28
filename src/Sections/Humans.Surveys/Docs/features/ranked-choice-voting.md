@@ -56,7 +56,7 @@ Excluding an unavailable option removes it for the recount and compresses the re
 - An unranked option counts below every ranked one and above every rejected one.
 - Before opening an Asociado vote, the builder explains who can vote, that ballots cannot be linked to people, and that the vote locks, hides its results until it closes and cannot reopen. Voters see a binding-vote notice on the intro and question pages.
 
-[Surveys invariants](../Surveys.md#invariants) owns who may vote, ballot secrecy, the locks, the embargo, reopening and changes to availability after close. The counting rules above are the only statement of the algorithm.
+The counting rules above are the only statement of the algorithm.
 
 [The data model](../data-model.md) owns ranked settings, unavailable options and rank-group/rejected-set answer storage.
 

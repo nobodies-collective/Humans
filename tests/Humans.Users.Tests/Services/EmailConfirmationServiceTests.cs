@@ -63,7 +63,7 @@ public class EmailConfirmationServiceTests
                 FirstName = filledIn ? "First" : null,
                 LastName = filledIn ? "Last" : null,
             },
-            filledIn ? new Profile { Id = Guid.NewGuid(), UserId = id } : null,
+            filledIn ? new Profile { UserId = id } : null,
             [new UserEmail { Id = Guid.NewGuid(), UserId = id, Email = confirmedAddress, IsVerified = true, IsPrimary = true }]);
         _userService.GetRawUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(info);
         _userService.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(info));

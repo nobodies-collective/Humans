@@ -46,9 +46,6 @@ internal sealed class CachingGovernanceManagement(
             return true;
         });
 
-    public Task<ApplicationAdminStats> GetAdminStatsAsync(CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetAdminStatsAsync(ct));
-
     public Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetPendingApplicationCountAsync(ct));
 

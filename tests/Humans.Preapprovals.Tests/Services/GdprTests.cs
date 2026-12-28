@@ -128,7 +128,7 @@ public sealed class GdprTests : PreapprovalsTestHarness
         await NotificationResolve.Received(1).ResolveBySourceKeyAsync(PreapprovalsNotificationSources.PreapprovalApplicationReceived,
             PreapprovalNotices.RequestSourceKey(newerApplication.Id), actor, Arg.Any<CancellationToken>());
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalMergeDroppedApplication, PreapprovalsAuditSubjectTypes.Grant, newerApplication.Id,
-            Arg.Any<string>(), actor, to, AuditSubjectTypes.User);
+            Arg.Any<string>(), to, AuditSubjectTypes.User);
     }
 
     [HumansFact]

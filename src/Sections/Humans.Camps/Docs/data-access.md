@@ -24,11 +24,12 @@ and grant assembly belong to the inner service, not the cache shell. `CampRoleSe
 call to the inner `CampRoleService` and drops the cached `CampInfo` after a
 role write that changed a row.
 
-Camp search is cache-only: `CachingCampService.SearchAsync` filters the
+Public camp search is cache-only: `CachingCampService.SearchAsync` filters the
 cached `CampInfo` snapshot (relevance-ranked, public-status gated); the
 inner `CampService.SearchAsync` **throws `NotSupportedException`**
-(reaching it indicates a DI registration mistake) — there is no DB-backed
-search path.
+(reaching it indicates a DI registration mistake). It adds what the inner
+`SearchHiddenAsync` returns: non-public camps from the database, for a Camps
+Admin or Admin caller only.
 
 ### CampService (Scoped — wrapped by CachingCampService Singleton decorator)
 
@@ -45,7 +46,7 @@ Repository: `ICampRepository`.
 | CampingPlans | R/W (one optional declaration per user and event) |
 | CampMembers | R/W |
 
-The `camps.registration-info-from-city-planning` handover (`Data/RegistrationInfoHandover.cs`) writes `camp_event_settings` and reads Settings' `settings_events` and City Planning's `city_settings` directly in its own statements, which only a handover may do.
+The `camps.registration-info-from-city-planning` handover (`Data/RegistrationInfoHandover.cs`) writes `camp_event_settings` and reads Settings' `settings_events` and City Planning's `city_settings` directly in its own statements, which only a handover may do. The `camps.event-ids` handover (`Data/EventIdsHandover.cs`) writes `camp_seasons` and reads `settings_events` the same way.
 
 The `Camp.CampInfo` projection is evicted by the decorator after the inner
 write returns; the inner service never signals it.
@@ -68,11 +69,12 @@ lets other sections drop rows keyed on its seasons) to break DI cycles. Implemen
 | `CampSettingsInfo` single slot (no `IMemoryCache`) | Static | yes | yes | yes (its own settings write verbs) |
 
 Implements `ICampManagement` (hence `ICampService`), `ICampLeadDirectory`,
-`ICampSeeding`, `ICampRoleCampAccess`, `IUserMerge`, `ICampRoleService`,
+`ICampSeeding`, `ICampRoleCampAccess`, `IOwnerKind`, `IPermissionSource`,
+`IEntityNameContributor`, `IUserMerge`, `ICampRoleService`,
 `IUserDataContributor`, `IEarlyEntryProvider`. The last three wrap writes
 that change rows the projection serves, so the cache owner evicts on them
 itself. `SearchAsync` is served from the cached `CampInfo`
-snapshot, never the DB. Surfaced on `/Debug/CacheStats`.
+snapshot; only `SearchHiddenAsync` goes to the inner service. Surfaced on `/Debug/CacheStats`.
 
 ### CampRoleService (Scoped — wrapped by CachingCampService)
 

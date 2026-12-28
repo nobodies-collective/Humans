@@ -218,11 +218,11 @@
   <data name="LinkPreview_Notifications_Title" xml:space="preserve"><value>Notifications</value></data>
   <data name="LinkPreview_Notifications_Description" xml:space="preserve"><value>Your Humans notifications.</value></data>
   <data name="LinkPreview_Profile_Title" xml:space="preserve"><value>Profile</value></data>
-  <data name="LinkPreview_Profile_Description" xml:space="preserve"><value>A member profile on Humans.</value></data>
+  <data name="LinkPreview_Profile_Description" xml:space="preserve"><value>A profile on Humans.</value></data>
   <data name="LinkPreview_Rideshare_Title" xml:space="preserve"><value>Rideshare</value></data>
   <data name="LinkPreview_Rideshare_Description" xml:space="preserve"><value>Share a ride to and from the event.</value></data>
   <data name="LinkPreview_Search_Title" xml:space="preserve"><value>Search</value></data>
-  <data name="LinkPreview_Search_Description" xml:space="preserve"><value>Find members, teams and more.</value></data>
+  <data name="LinkPreview_Search_Description" xml:space="preserve"><value>Find humans, teams and more.</value></data>
   <data name="LinkPreview_Settings_Title" xml:space="preserve"><value>Settings</value></data>
   <data name="LinkPreview_Settings_Description" xml:space="preserve"><value>Your Humans settings.</value></data>
   <data name="LinkPreview_Shifts_Title" xml:space="preserve"><value>Shifts</value></data>
@@ -284,7 +284,7 @@
   <data name="Home_TicketsTitle" xml:space="preserve"><value>Ticketing &amp; Events</value></data>
   <data name="Home_TicketsDescription" xml:space="preserve"><value>Ticket sales integration, attendee matching, and discount campaigns — all linked to your profile.</value></data>
   <data name="Home_BudgetTitle" xml:space="preserve"><value>Budget Transparency</value></data>
-  <data name="Home_BudgetDescription" xml:space="preserve"><value>See how funds are allocated across departments. Open budget planning with public summaries everyone can review.</value></data>
+  <data name="Home_BudgetDescription" xml:space="preserve"><value>See how the budget is split across departments. Open budget planning with public summaries everyone can review.</value></data>
   <data name="Home_ProfilesTitle" xml:space="preserve"><value>Profiles &amp; Directory</value></data>
   <data name="Home_ProfilesDescription" xml:space="preserve"><value>Rich profiles with burner names, locations, and emergency contacts. A birthday calendar and human directory for the community.</value></data>
   <data name="Home_GettingStartedTitle" xml:space="preserve"><value>Quick onboarding</value></data>
@@ -320,7 +320,6 @@
   <data name="Dashboard_UndoNotAttending" xml:space="preserve"><value>Actually, I might come</value></data>
   <data name="Dashboard_TicketMissing" xml:space="preserve"><value>No ticket yet</value></data>
   <data name="Dashboard_TicketMissingHint" xml:space="preserve"><value>We don't see one linked to your account.</value></data>
-  <data name="Dashboard_BuyTicket" xml:space="preserve"><value>Get your ticket</value></data>
   <data name="Dashboard_DifferentEmail" xml:space="preserve"><value>Bought on a different email?</value></data>
   <data name="Dashboard_DeclareNotAttending" xml:space="preserve"><value>Not coming this year</value></data>
 
@@ -559,12 +558,15 @@
   <data name="CompleteSignup_BurnerNameHelp" xml:space="preserve"><value>This is the name everyone in Humans sees. Use whatever you go by in the community.</value></data>
   <data name="CompleteSignup_FirstNameLabel" xml:space="preserve"><value>Legal first name</value></data>
   <data name="CompleteSignup_LastNameLabel" xml:space="preserve"><value>Legal last name</value></data>
-  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>We ask for your legal name so we can tell who's who behind everyone's burner names, and so you can sign the volunteer agreement later. It is visible only to admins inside Humans, is never shared outside the app, and everywhere else you'll only ever be shown by your burner name.</value></data>
+  <data name="CompleteSignup_LegalNameNote" xml:space="preserve"><value>Legal name — For official records and emergencies. Not shown publicly.</value></data>
   <data name="CompleteSignup_PrivacyLink" xml:space="preserve"><value>Read our privacy policy</value></data>
   <data name="CompleteSignup_AllFieldsRequired" xml:space="preserve"><value>Enter your burner name and your legal first and last names.</value></data>
   <data name="CompleteSignup_Submit" xml:space="preserve"><value>Create account</value></data>
   <data name="SignInLinkSent_BackToLogin" xml:space="preserve"><value>Back to sign in</value></data>
   <data name="SignInLinkSent_Expiry" xml:space="preserve"><value>Your link expires at {0}.</value></data>
+  <data name="SignInLinkPaste_Label" xml:space="preserve"><value>Sign-in link</value></data>
+  <data name="SignInLinkPaste_Help" xml:space="preserve"><value>Don't tap the link in your email: it opens in your browser, not in this app. Hold it, copy it and paste it here.</value></data>
+  <data name="SignInLinkPaste_Error" xml:space="preserve"><value>This isn't the link from your email. Copy the whole link and paste it again.</value></data>
   <data name="SignInLinkConfirm_Title" xml:space="preserve"><value>Sign in</value></data>
   <data name="SignInLinkConfirm_Message" xml:space="preserve"><value>Click the button below to sign in to your account.</value></data>
   <data name="SignInLinkConfirm_SignIn" xml:space="preserve"><value>Sign in</value></data>
@@ -643,7 +645,6 @@
   <data name="Privacy_DataRetentionTitle" xml:space="preserve"><value>Data Retention</value></data>
   <data name="Privacy_DataRetentionIntro" xml:space="preserve"><value>We retain your data according to the following policies:</value></data>
   <data name="Privacy_Retention_Active" xml:space="preserve"><value>Data retained while your account is active</value></data>
-  <data name="Privacy_Retention_Inactive" xml:space="preserve"><value>Data retained for up to 7 years for legal compliance</value></data>
   <data name="Privacy_Retention_Consent" xml:space="preserve"><value>Retained indefinitely as required for GDPR compliance</value></data>
   <data name="Privacy_Retention_Deleted" xml:space="preserve"><value>Account deletion can start {0} days after your request at the earliest. A ticket can delay this date, even one you get later.</value></data>
   <data name="Privacy_YourRightsTitle" xml:space="preserve"><value>Your Rights</value></data>
@@ -677,7 +678,6 @@
   <data name="Privacy_ContactTitle" xml:space="preserve"><value>Contact &amp; Complaints</value></data>
   <data name="Privacy_ContactBody" xml:space="preserve"><value>For questions or concerns about this policy, contact our Data Protection Officer at {0}.</value><comment>{0} = DPO email</comment></data>
   <data name="Privacy_ComplaintBody" xml:space="preserve"><value>If you are not satisfied with our response, you have the right to lodge a complaint with the Spanish Data Protection Agency (AEPD) at {0}.</value><comment>{0} = AEPD URL</comment></data>
-  <data name="Common_NotAvailable" xml:space="preserve"><value>N/A</value></data>
   <data name="EmailGrid_LinkFailed" xml:space="preserve"><value>We couldn't link this Google account. If it, or its address, already belongs to another account of yours, add that address under "Add email" instead and follow the link we send to merge the two.</value></data>
 
   <!-- Issues section -->
@@ -805,6 +805,8 @@
   <data name="Enum_KidsVisitingPolicy_DaytimeOnly" xml:space="preserve"><value>Daytime only</value></data>
   <data name="Enum_KidsVisitingPolicy_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_KidsVisitingPolicy_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Enum_OpenState_Closed" xml:space="preserve"><value>Closed</value></data>
+  <data name="Enum_OpenState_Open" xml:space="preserve"><value>Open</value></data>
   <data name="Enum_PerformanceSpaceStatus_No" xml:space="preserve"><value>No</value></data>
   <data name="Enum_PerformanceSpaceStatus_WorkingOnIt" xml:space="preserve"><value>Working on it</value></data>
   <data name="Enum_PerformanceSpaceStatus_Yes" xml:space="preserve"><value>Yes</value></data>
@@ -868,7 +870,7 @@
   <data name="Privacy_ThirdParty_Holded" xml:space="preserve"><value>For the association's accounting (for expense reimbursements: legal name, burner name, IBAN, expense details and receipts; for Store invoices: buyer name, tax ID, address and email address)</value></data>
   <data name="Privacy_ThirdParty_TicketTailor" xml:space="preserve"><value>For ticket sales and issuing tickets (ticket holder name, email address and check-ins)</value></data>
   <data name="Privacy_ThirdParty_MailerLite" xml:space="preserve"><value>For mailing lists (email address and list membership, such as ticket holder or shift volunteer; not shared if you have opted out of marketing emails)</value></data>
-  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>For the in-app help assistant, only when you use it (your messages plus your burner name, language, membership tier, roles, teams and upcoming shifts)</value></data>
+  <data name="Privacy_ThirdParty_Anthropic" xml:space="preserve"><value>For AI help and automatic checks</value></data>
   <data name="Privacy_ThirdParty_PolicyLink" xml:space="preserve"><value>Privacy policy</value></data>
   <data name="Onboarding_BurnerNameLabel" xml:space="preserve"><value>Burner name</value></data>
   <data name="Onboarding_LegalFirstNameLabel" xml:space="preserve"><value>Legal First Name</value></data>
@@ -901,6 +903,7 @@
   <data name="EmailComposer_SendToMeNoAddress" xml:space="preserve"><value>Your account has no email address to send to.</value></data>
   <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
   <data name="Validation_MaxLength" xml:space="preserve"><value>Enter no more than {1} characters.</value></data>
+  <data name="Validation_NameTooShort" xml:space="preserve"><value>Enter at least 2 letters.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Enter a value between {1} and {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>This field contains invalid characters.</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Enter a valid email address.</value></data>
@@ -914,7 +917,7 @@
   <data name="Enum_SystemTeamType_BarrioLeads" xml:space="preserve"><value>Camp Leads</value></data>
   <data name="Document_LegalLabel" xml:space="preserve"><value>Legal</value></data>
   <data name="Todo_Medical_Title" xml:space="preserve"><value>Anything coordinators should know about your health?</value></data>
-  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Only you and the No-Info Admins can see it.</value></data>
+  <data name="Todo_Medical_Pending" xml:space="preserve"><value>Optional. Not shown publicly.</value></data>
   <data name="Nav_Roles" xml:space="preserve"><value>Roles</value></data>
   <data name="Nav_Tasks" xml:space="preserve"><value>Tasks</value></data>
   <data name="Common_SkipToContent" xml:space="preserve"><value>Skip to main content</value></data>
@@ -933,7 +936,7 @@
   <data name="A11y_LimitsHeading" xml:space="preserve"><value>Known limitations</value></data>
   <data name="A11y_Limit_ScreenReader" xml:space="preserve"><value>We check pages with an automated tool and with a keyboard, but we have not yet tested them with screen readers such as NVDA or VoiceOver.</value></data>
   <data name="A11y_Limit_Maps" xml:space="preserve"><value>The city planning maps are visual and cannot be fully used with a keyboard or a screen reader. Contact us and we will help with anything you need from them.</value></data>
-  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Content that members add, such as images and event descriptions, may not always have text alternatives.</value></data>
+  <data name="A11y_Limit_MemberContent" xml:space="preserve"><value>Content that humans add, such as images and event descriptions, may not always have text alternatives.</value></data>
   <data name="A11y_Limit_ThirdParty" xml:space="preserve"><value>Some steps happen on other services that we do not control, such as Google sign-in, payments and ticket shops.</value></data>
   <data name="A11y_FeedbackHeading" xml:space="preserve"><value>Feedback</value></data>
   <data name="A11y_Feedback" xml:space="preserve"><value>If something on Humans gets in your way, tell us:</value></data>
@@ -964,6 +967,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architects of collaboration. They organize the working groups, provision resources, and make sure every team has what it needs to thrive.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>They conjure tickets from vendor APIs, match purchases to humans, and make sure the numbers add up before the gates open.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Keepers of the human directory. They manage profiles, handle role assignments, and provision workspace accounts. If you exist in this system, they probably helped.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Board</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Admin</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Camps Admin</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Cantina Admin</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Consent Admin</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Early Entry Admin</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Events Admin</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Finance Admin</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Grants Admin</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Rideshare Admin</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Roles Admin</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Shifts Admin</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Store Admin</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Surveys Admin</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Tasks Admin</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Teams Admin</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Tickets Admin</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Users Admin</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>No data to display.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>No matching results. Change or clear the filters.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Browse Events</value></data>

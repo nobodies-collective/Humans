@@ -48,6 +48,8 @@ public sealed record ShiftInfo(
 {
     public Duration Duration => Duration.FromHours(DurationHours);
 
+    internal double WorkingHours => IsAllDay ? Shift.AllDayWindowHours : DurationHours;
+
     internal Instant GetAbsoluteStart(IEventSettingsInfo eventSettings) =>
         Shift.ResolveAbsoluteStart(DayOffset, StartTime, IsAllDay, eventSettings);
 

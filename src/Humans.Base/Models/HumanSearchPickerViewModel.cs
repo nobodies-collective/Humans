@@ -14,6 +14,9 @@ public class HumanSearchPickerViewModel
     /// </summary>
     public string? InstanceKey { get; set; }
 
+    /// <summary>Visible label above the search box, and its name for screen readers. Null names it by the placeholder.</summary>
+    public string? Label { get; set; }
+
     /// <summary>Placeholder for the visible search box. Null uses the default.</summary>
     public string? Placeholder { get; set; }
 
@@ -31,8 +34,7 @@ public class HumanSearchPickerViewModel
     /// When true, a query containing '@' is resolved as an exact (case-insensitive)
     /// verified-email match returning at most one person, instead of a name search.
     /// Exact-match-only means no enumeration leak, so it is safe on non-admin
-    /// surfaces (e.g. ticket-transfer recipient lookup). See
-    /// <c>src/Sections/Humans.Users/Docs/Users.md#invariants</c>.
+    /// surfaces (e.g. ticket-transfer recipient lookup).
     /// </summary>
     public bool AllowEmail { get; set; }
 

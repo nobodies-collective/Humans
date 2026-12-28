@@ -35,50 +35,13 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 
 ## Invariants
 
-"Eligible" means an active account that is an Admin, on the Board, or allowed to manage tasks on some team.
-
-### Keys
-
-- **Backdoor-1.** A key belongs to one person, and everything done with it is done as that person.
-- **Backdoor-2.** Only an eligible person can have a key.
-- **Backdoor-3.** Eligibility is checked on every call, not only when the key is made: losing the role or being suspended stops the key at once, and getting it back makes the key work again.
-- **Backdoor-4.** A key of an Admin or Board member does not expire. Any other key ends 30 days after it was made or rotated.
-- **Backdoor-5.** When its owner is no longer Admin or Board, a key without an end date ends 30 days after it was made.
-- **Backdoor-6.** A key is shown once, when it is made; Humans keeps only a fingerprint, and a lost key is rotated.
-- **Backdoor-7.** Making, rotating and revoking a key is audited with who did it and whose key it is.
-
-### Sign in with Humans
-
-- **Backdoor-8.** Any active member with their names filled in may connect an app; a connection acts as that person, with their rights.
-- **Backdoor-9.** The person is asked every time. Nothing is approved silently, even for an app they approved before.
+- **Backdoor-45.** Every answer comes from the section that owns the data, by that section's rules.
+- **Backdoor-1.** A key or a connected app acts as the person it belongs to, with that person's rights.
+- **Backdoor-9.** A person is asked every time an app wants to connect, even for an app they approved before.
 - **Backdoor-10.** The approval page names the app by its web address, never by the name it claims for itself.
-- **Backdoor-11.** A new connection is audited, and the person gets a notice of it.
-- **Backdoor-12.** A revoked connection stops at once.
-- **Backdoor-13.** An app must renew its access within the hour and have the person sign in again after 30 days.
-- **Backdoor-14.** A sign-in is made out to this server, and a request for another one is refused.
-
-### What a call may reach
-
-- **Backdoor-15.** A route or tool that does not say who it is for serves nobody.
-- **Backdoor-16.** Apart from other people's data held back below, a call returns what the same person sees in the browser.
-- **Backdoor-17.** A person's tool list holds only tools they may use, and a tool they may not use answers as if it did not exist.
-- **Backdoor-18.** A tool that changes something runs only through `write`, and one that only reads only through `read`, so an app can ask its person before a change.
-- **Backdoor-19.** Answers follow the [shared rule for unavailable data](../../../../docs/architecture/design-rules.md#unavailable-data).
-- **Backdoor-20.** A bulk load of tasks needs the right to manage tasks on every team it names, or nothing is loaded.
-
-### Other people's data
-
-- **Backdoor-21.** Through MCP a person is a burner name, an id, their public profile text and the contact details they show to all active members. Private contact details, emails, legal name, birthday, health and emergency contact never leave, for Admin either. The finance tools `holded_accounts`, `sepa_transfers` and `creditor_ledger` are the one exception: they give the legal name Holded holds.
-- **Backdoor-22.** The key API holds back the same, except where the work needs it: the reporter's email on an issue, the payee's name on an expense report, and for finance admins the names Holded holds, with a creditor's email, phone, address and tax code on their ledger.
-- **Backdoor-23.** A full IBAN never leaves, in no field, text or file name; only a masked one does.
-- **Backdoor-24.** Answers to a closed secret ballot leave without names or times.
-- **Backdoor-25.** The audit entry for a survey-answer or Store order-history export names the key’s owner.
-
-### Personal data
-
-- **Backdoor-26.** A data export lists the person's keys and connections, never the key or its fingerprint.
-- **Backdoor-27.** Erasing a person deletes their keys and connections; a key they made or revoked for someone else stays, without their name.
-- **Backdoor-28.** A merge moves keys to the surviving account and revokes connections, so the person connects again.
+- **Backdoor-21.** A profile read through a key or MCP shows only what all active members can see, also for an Admin.
+- **Backdoor-6.** A key is shown once, when it is made; Humans can never show it again.
+- **Backdoor-23.** A full IBAN never leaves through a key or an app.
 
 ## Actors & Roles
 
@@ -100,18 +63,6 @@ What a Board or Admin key may read or change:
 | Issues, read and change | Each owner, the queues they handle |
 | Notifications | Each owner, their own unread ones and the counters their roles show |
 
-## Negative Access Rules
-
-- A member who only connects apps **cannot** be given a key, by Admin either.
-- Someone nothing admits **cannot** open the keys page or approve a connection.
-- The Board **cannot** make, rotate or revoke someone else's key.
-- Nobody, its owner included, **can** see a key again after it was made.
-- A tasks manager's key **cannot** reach anything but the bulk load of tasks.
-- Being signed in to Humans in a browser **cannot** open the API or the MCP endpoint.
-- A call with both a key and a sign-in **cannot** get in, so two people's rights never mix.
-- A missing, unknown, revoked and expired key **cannot** be told apart: all get the same refusal.
-- An agent **cannot** call a tool by name without the four listed ones.
-
 ## Concepts
 
 - The **Backdoor API** is everything under `/api/backdoor/`, reached with a key.
@@ -123,10 +74,7 @@ More words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- **Key made or rotated:** the new key is shown once, and an audit entry is written.
-- **Connection approved:** a notice to the person, and an audit entry.
-- **Connection revoked:** its app is locked out, and an audit entry is written.
-- **Daily (03:40):** spent sign-ins older than a day are cleaned up.
+None.
 
 ## Architecture
 
@@ -149,6 +97,7 @@ What the code does on purpose, and a change could easily break:
 - Discovery must say that metadata addresses are supported and that no secret is needed, or apps try to register and fail.
 - A tool filter may only admit or refuse: `find_tools` runs the filters without running the tool.
 - `BackdoorApiKeyIssued` stays declared as an audit action although nothing writes it: old entries still use it.
+- **A sign-in is made out to this server's MCP address.** A request for any other address is refused.
 
 ## Reference
 

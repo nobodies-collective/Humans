@@ -22,10 +22,13 @@ internal sealed class CampRoleService(
 {
     private static readonly ResourceManager NoticeResources = new(typeof(CampsResource));
 
-    public async Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, CancellationToken ct = default) =>
-        await CreateDefinitionCoreAsync(input, await caller.RequireCampsAdminAsync(ct), ct);
+    public async Task<CampAdminMutationResult> CreateDefinitionAsync(CampRoleDefinitionInput input, CancellationToken ct = default)
+    {
+        await caller.RequireCampsAdminAsync(ct);
+        return await CreateDefinitionCoreAsync(input, ct);
+    }
 
-    private async Task<CampAdminMutationResult> CreateDefinitionCoreAsync(CampRoleDefinitionInput input, Guid actorUserId, CancellationToken ct)
+    private async Task<CampAdminMutationResult> CreateDefinitionCoreAsync(CampRoleDefinitionInput input, CancellationToken ct)
     {
         if (ValidateDefinitionInput(input.SlotCount, input.MinimumRequired, input.Slug) is { } error)
             return new(false, error);
@@ -52,8 +55,7 @@ internal sealed class CampRoleService(
             CampsAuditActions.CampRoleDefinitionCreated,
             nameof(CampRoleDefinition),
             def.Id,
-            $"Created camp role definition '{def.Name}'.",
-            actorUserId);
+            $"Created camp role definition '{def.Name}'.");
 
         return new(true);
     }
@@ -84,7 +86,7 @@ internal sealed class CampRoleService(
 
     public async Task<UpdateCampRoleDefinitionResult> UpdateDefinitionAsync(Guid id, CampRoleDefinitionInput input, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireCampsAdminAsync(ct);
+        await caller.RequireCampsAdminAsync(ct);
         if (ValidateDefinitionInput(input.SlotCount, input.MinimumRequired, input.Slug) is { } error)
             return UpdateCampRoleDefinitionResult.Rejected(error);
         var slug = input.Slug.Trim().ToLowerInvariant();
@@ -125,15 +127,14 @@ internal sealed class CampRoleService(
             CampsAuditActions.CampRoleDefinitionUpdated,
             nameof(CampRoleDefinition),
             id,
-            $"Updated camp role definition '{input.Name}'.",
-            actorUserId);
+            $"Updated camp role definition '{input.Name}'.");
 
         return UpdateCampRoleDefinitionResult.Updated(input.Name);
     }
 
     public async Task<bool> DeactivateDefinitionAsync(Guid id, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireCampsAdminAsync(ct);
+        await caller.RequireCampsAdminAsync(ct);
         var existing = await repo.GetDefinitionByIdAsync(id, ct);
         if (existing is null) return false;
         if (existing.SpecialRole != CampSpecialRole.None)
@@ -154,13 +155,13 @@ internal sealed class CampRoleService(
         await auditLog.LogAsync(
             CampsAuditActions.CampRoleDefinitionDeactivated,
             nameof(CampRoleDefinition), id,
-            "Deactivated camp role definition.", actorUserId);
+            "Deactivated camp role definition.");
         return true;
     }
 
     public async Task<bool> ReactivateDefinitionAsync(Guid id, CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireCampsAdminAsync(ct);
+        await caller.RequireCampsAdminAsync(ct);
         var now = clock.GetCurrentInstant();
         var updated = await repo.UpdateDefinitionAsync(id, def =>
         {
@@ -172,7 +173,7 @@ internal sealed class CampRoleService(
         await auditLog.LogAsync(
             CampsAuditActions.CampRoleDefinitionReactivated,
             nameof(CampRoleDefinition), id,
-            "Reactivated camp role definition.", actorUserId);
+            "Reactivated camp role definition.");
         return true;
     }
 
@@ -243,7 +244,7 @@ internal sealed class CampRoleService(
         {
             await auditLog.LogAsync(
                 CampsAuditActions.CampMemberAddedByLead, nameof(CampMember), campMemberId,
-                "Lead added human as active camp member.", actorUserId,
+                "Lead added human as active camp member.",
                 targetId: memberLookup.UserId, targetType: AuditSubjectTypes.User);
         }
 
@@ -252,7 +253,6 @@ internal sealed class CampRoleService(
             nameof(CampRoleAssignment),
             assignment.Id,
             $"Assigned role '{def.Name}' to member.",
-            actorUserId,
             targetId: campMemberId, targetType: nameof(CampMember));
 
         // Assignment is committed; request cancellation must not skip its notification.
@@ -292,7 +292,7 @@ internal sealed class CampRoleService(
     {
         var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
         if (assignment is null) return false;
-        var actorUserId = await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
+        await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
 
         var deleted = await repo.DeleteAssignmentAsync(assignmentId, ct);
         if (!deleted) return false;
@@ -302,17 +302,19 @@ internal sealed class CampRoleService(
             nameof(CampRoleAssignment),
             assignmentId,
             "Unassigned camp role.",
-            actorUserId,
             targetId: assignment.CampMemberId,
             targetType: nameof(CampMember));
 
         return true;
     }
 
-    public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default) =>
-        await SeedSystemRolesCoreAsync(await caller.RequireCampsAdminAsync(ct), ct);
+    public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default)
+    {
+        await caller.RequireCampsAdminAsync(ct);
+        return await SeedSystemRolesCoreAsync(ct);
+    }
 
-    private async Task<int> SeedSystemRolesCoreAsync(Guid actorUserId, CancellationToken ct)
+    private async Task<int> SeedSystemRolesCoreAsync(CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();
 
@@ -362,8 +364,7 @@ internal sealed class CampRoleService(
                     CampsAuditActions.CampRoleDefinitionCreated,
                     nameof(CampRoleDefinition),
                     definition.Id,
-                    $"Seeded system camp role '{name}'.",
-                    actorUserId);
+                    $"Seeded system camp role '{name}'.");
                 definitionsCreated++;
             }
         }
@@ -387,14 +388,13 @@ internal sealed class CampRoleService(
         int sortOrder, Guid actorUserId, CancellationToken cancellationToken)
     {
         var result = await CreateDefinitionCoreAsync(
-            new CampRoleDefinitionInput(name, slug, description, slotCount, minimumRequired, sortOrder),
-            actorUserId, cancellationToken);
+            new CampRoleDefinitionInput(name, slug, description, slotCount, minimumRequired, sortOrder), cancellationToken);
         if (!result.Succeeded) throw new InvalidOperationException(result.ErrorMessage);
     }
 
     /// <inheritdoc />
     Task<int> ICampRoleSeeding.SeedSystemRolesAsync(Guid actorUserId, CancellationToken cancellationToken) =>
-        SeedSystemRolesCoreAsync(actorUserId, cancellationToken);
+        SeedSystemRolesCoreAsync(cancellationToken);
 
     /// <inheritdoc />
     async Task<Guid?> ICampRoleSeeding.GetDefinitionIdBySlugAsync(string slug, CancellationToken cancellationToken) =>
@@ -473,9 +473,9 @@ internal sealed class CampRoleService(
             return new Dictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>();
 
         // Same shape as BuildComplianceMatrixAsync but over all active definitions,
-        // with SlotCount as the denominator. Counts cover the event's year; only its seasons are read.
+        // with SlotCount as the denominator.
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
-        var counts = await repo.GetAssignmentCountsForYearAsync(targetEvent.Year, ct);
+        var counts = await repo.GetAssignmentCountsForEventAsync(eventSettingsId, ct);
         var countLookup = counts.ToLookup(c => c.CampSeasonId);
 
         return seasons.ToDictionary(
@@ -500,7 +500,7 @@ internal sealed class CampRoleService(
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
         // Already filtered to active definitions and Active camp members; joins by
         // CampRoleDefinitionId so definition renames cannot empty the matrix.
-        var assignments = await repo.GetActiveAssignmentsForYearsAsync([targetEvent.Year], ct);
+        var assignments = await repo.GetActiveAssignmentsForEventsAsync([eventSettingsId], ct);
         var assigneesBySeasonAndDefinition = assignments
             .GroupBy(a => (a.CampSeasonId, a.CampRoleDefinitionId))
             .ToDictionary(
@@ -540,7 +540,7 @@ internal sealed class CampRoleService(
 
         var seasons = await campAccess.GetCampSeasonsForComplianceAsync(eventSettingsId, ct);
         var seasonIds = seasons.Select(s => s.CampSeasonId).ToHashSet();
-        var assignments = (await repo.GetAssignmentsForDefinitionInYearAsync(def.Id, targetEvent.Year, ct))
+        var assignments = (await repo.GetAssignmentsForDefinitionInEventAsync(def.Id, eventSettingsId, ct))
             .Where(a => seasonIds.Contains(a.CampSeasonId))
             .ToList();
 
@@ -573,10 +573,12 @@ internal sealed class CampRoleService(
     {
         var requestedKey = string.IsNullOrWhiteSpace(groupKey) ? null : groupKey.Trim();
 
-        // In-scope years: the public year + every open season year. This matches
-        // the years users can currently interact with via the UI.
+        // In scope: the active event and every event open for registration, the ones users can currently work
+        // with in the UI.
         var settings = await campAccess.GetSettingsAsync(ct);
-        var inScopeYears = new HashSet<int>(settings.OpenSeasons) { settings.PublicYear };
+        var inScopeEvents = settings.Events
+            .Where(e => e.RegistrationOpen || e.EventSettingsId == settings.ActiveEventSettingsId)
+            .ToList();
 
         // Empty Slug => the definition does not get a Google Group and is not
         // listed in expected claims. Admins set the slug via the role-edit form
@@ -587,52 +589,38 @@ internal sealed class CampRoleService(
         if (activeDefs.Count == 0)
             return new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase);
 
-        // GetActiveAssignmentsForYearsAsync already excludes deactivated definitions.
-        var assignments = await repo.GetActiveAssignmentsForYearsAsync(inScopeYears, ct);
-        var assignmentsBySlugAndYear = assignments
-            .Where(a => !string.IsNullOrWhiteSpace(a.Definition.Slug))
-            .GroupBy(a => (a.Definition.Slug, a.CampSeason.Year))
-            .ToDictionary(
-                g => g.Key,
-                g => g.Select(a => a.CampMember.UserId).Distinct().ToArray());
-
-        // Feeds the lead-fallback below.
-        var assignmentsByCampSlugYear = assignments
-            .Where(a => !string.IsNullOrWhiteSpace(a.Definition.Slug))
-            .GroupBy(a => (a.CampSeason.CampId, a.Definition.Slug, a.CampSeason.Year))
-            .ToDictionary(g => g.Key, g => g.Select(a => a.CampMember.UserId).Distinct().ToArray());
-
-        var leadsByCampAndYear = assignments
-            .Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead)
-            .GroupBy(a => (a.CampSeason.CampId, a.CampSeason.Year))
-            .ToDictionary(g => g.Key, g => g.Select(a => a.CampMember.UserId).Distinct().ToArray());
+        // GetActiveAssignmentsForEventsAsync already excludes deactivated definitions.
+        var assignmentsByEvent = (await repo.GetActiveAssignmentsForEventsAsync(
+                [.. inScopeEvents.Select(e => e.EventSettingsId)], ct))
+            .ToLookup(a => a.CampSeason.EventSettingsId);
 
         var result = new Dictionary<string, Guid[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var def in activeDefs)
         {
-            foreach (var year in inScopeYears)
+            foreach (var inScopeEvent in inScopeEvents)
             {
-                var key = BuildGroupKey(year, def.Slug);
+                var key = BuildGroupKey(inScopeEvent.Year, def.Slug);
                 if (requestedKey is not null
                     && !string.Equals(key, requestedKey, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
-                var directIds = assignmentsBySlugAndYear.GetValueOrDefault((def.Slug, year), []);
 
                 // For non-Lead roles: any camp that has a lead but no direct
                 // assignee for this role contributes its lead(s) as a stand-in.
-                Guid[] fallbackIds = [];
-                if (def.SpecialRole != CampSpecialRole.Lead)
-                {
-                    fallbackIds = [.. leadsByCampAndYear.Keys
-                        .Where(k => k.Year == year
-                            && !assignmentsByCampSlugYear.ContainsKey((k.CampId, def.Slug, year)))
-                        .SelectMany(k => leadsByCampAndYear[k])
-                        .Distinct()];
-                }
+                var userIds = assignmentsByEvent[inScopeEvent.EventSettingsId]
+                    .GroupBy(a => a.CampSeasonId)
+                    .SelectMany(season =>
+                    {
+                        var direct = season.Where(a => a.CampRoleDefinitionId == def.Id).ToList();
+                        return direct.Count > 0
+                            ? direct
+                            : season.Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead);
+                    })
+                    .Select(a => a.CampMember.UserId);
 
-                result[key] = [.. directIds.Concat(fallbackIds).Distinct()];
+                // The address carries the event's year, so events of one year share the group.
+                result[key] = [.. result.GetValueOrDefault(key, []).Concat(userIds).Distinct()];
             }
         }
 

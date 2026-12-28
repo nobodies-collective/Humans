@@ -3,6 +3,7 @@ using Humans.Budget.Contracts;
 using Humans.Budget.Controllers;
 using Humans.Budget.Services;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
@@ -38,11 +39,11 @@ public class BudgetAdminControllerTests
         budgets.ComputeBudgetSummaryWithAvailable(Arg.Any<IReadOnlyList<BudgetGroupDetail>>())
             .Returns(new BudgetSummaryResult { IncomeSlices = [], ExpenseSlices = [] });
         var finance = Substitute.For<IFinanceService>();
-        finance.GetActualsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+        finance.GetActualsAsync(Arg.Any<CancellationToken>()).Returns([]);
         var ticketing = new TicketingBudgetService(Substitute.For<ITicketService>(), budgets, clock,
             NullLogger<TicketingBudgetService>.Instance);
         var controller = new BudgetAdminController(budgets, Substitute.For<ITeamService>(), ticketing,
-            Substitute.For<IUserService>(), finance, NullLogger<BudgetAdminController>.Instance)
+            Substitute.For<IUserService>(), finance, Substitute.For<ISettingsService>(), NullLogger<BudgetAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

@@ -10,7 +10,6 @@ using Humans.Users.Data;
 using Humans.Users.Jobs;
 using Humans.Teams.Contracts;
 using Humans.Tickets.Contracts;
-using Humans.Base.Interfaces;
 using Microsoft.Extensions.Hosting;
 using NodaTime;
 
@@ -31,7 +30,7 @@ internal sealed class AccountDeletionService(
     IClock clock,
     IHostEnvironment environment,
     UsersCaller usersCaller,
-    ILogger<AccountDeletionService> logger) : IAccountDeletionService, IOrchestrator
+    ILogger<AccountDeletionService> logger) : IAccountDeletionService
 {
     /// <summary>Purge is a dev/QA tool, never run in production.</summary>
     internal const string PurgeRefusedInProduction = "Production";
@@ -42,12 +41,6 @@ internal sealed class AccountDeletionService(
     public async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, CancellationToken ct = default)
     {
         var caller = await usersCaller.RequireSelfOrAdminAsync(userId, ct);
-        return await RequestDeletionAsync(userId, caller, ct);
-    }
-
-    // The non-production demo runner supplies its authenticated admin actor.
-    internal async Task<DeletionRequestResult> RequestDeletionAsync(Guid userId, Guid caller, CancellationToken ct)
-    {
         Guid? actorId = caller == userId ? null : caller;
         var user = await userService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
@@ -101,8 +94,7 @@ internal sealed class AccountDeletionService(
             UsersAuditActions.MembershipsRevokedOnDeletionRequest, AuditSubjectTypes.User, userId,
             actorId is null
                 ? $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request"
-                : $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request made by an admin on their behalf",
-            actorId ?? userId);
+                : $"Revoked {endedMemberships} team membership(s) and {endedRoles} role assignment(s) on deletion request made by an admin on their behalf");
 
         logger.LogWarning(
             "User {UserId} requested account deletion (actor {ActorId}). Scheduled for {DeletionDate} (eligibleAfter {EligibleAfter}). " +
@@ -184,7 +176,7 @@ internal sealed class AccountDeletionService(
 
         // Must not name the human: the audit log survives erasure.
         await auditLogService.LogAsync(UsersAuditActions.AccountPurged, AuditSubjectTypes.User, userId,
-            "Admin-initiated purge: identity collapsed", actorId);
+            "Admin-initiated purge: identity collapsed");
 
         return new OnboardingResult(true);
     }

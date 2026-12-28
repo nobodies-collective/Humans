@@ -195,23 +195,6 @@ internal sealed class AuditLogRepository(IDbContextFactory<AuditLogDbContext> fa
             .OrderByDescending(a => a.OccurredAt), ct);
     }
 
-    public async Task<IReadOnlySet<Guid>> GetTemporaryIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var found = await ctx.TemporaryAuditLogEntries
-            .Where(e => ids.Contains(e.Id))
-            .Select(e => e.Id)
-            .ToListAsync(ct);
-        return found.ToHashSet();
-    }
-
-    public async Task AddTemporaryRangeAsync(IReadOnlyList<AuditLogEntrySnapshot> entries, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        ctx.TemporaryAuditLogEntries.AddRange(entries.Select(ToTemporaryEntry));
-        await ctx.SaveChangesAsync(ct);
-    }
-
     private static TemporaryAuditLogEntry ToTemporaryEntry(AuditLogEntrySnapshot entry) => new()
     {
         Id = entry.Id,

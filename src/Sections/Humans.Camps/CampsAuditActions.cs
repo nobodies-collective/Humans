@@ -78,4 +78,7 @@ internal sealed class CampsAuditActions : AuditActionContributor
     public static readonly AuditActionDefinition CampNameLockDateChanged = new("CampNameLockDateChanged", AuditKept.Forever);
 
     public static readonly AuditActionDefinition CampsExported = new("CampsExported", AuditKept.Forever);
+
+    // Written by the camps.event-ids handover, one per season it files.
+    public static readonly AuditActionDefinition CampSeasonEventStamped = new("CampSeasonEventStamped", AuditKept.Forever);
 }

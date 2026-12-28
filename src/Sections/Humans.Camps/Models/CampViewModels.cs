@@ -7,7 +7,7 @@ namespace Humans.Camps.Models;
 
 internal sealed class CampIndexViewModel
 {
-    public int Year { get; set; }
+    public string? EventName { get; set; }
     public List<CampCardViewModel> Camps { get; set; } = [];
     public List<CampCardViewModel> MyCamps { get; set; } = [];
     public CampFilterViewModel Filters { get; set; } = new();
@@ -93,7 +93,7 @@ internal sealed class CampDetailViewModel
 /// </summary>
 internal sealed class CampMembershipStateViewModel
 {
-    public int? OpenSeasonYear { get; set; }
+    public string? OpenEventName { get; set; }
     public Guid? CampMemberId { get; set; }
     public CampMemberStatusSummaryView Status { get; set; } = CampMemberStatusSummaryView.NoOpenSeason;
 }
@@ -109,7 +109,7 @@ internal enum CampMemberStatusSummaryView
 internal sealed class CampSeasonDetailViewModel
 {
     public Guid Id { get; set; }
-    public int Year { get; set; }
+    public string EventName { get; set; } = string.Empty;
     public Guid? EventSettingsId { get; set; }
     public CampSeasonStatus Status { get; set; }
     public string BlurbLong { get; set; } = string.Empty;
@@ -188,7 +188,7 @@ internal sealed class CampEditViewModel : CampRegisterViewModel
     public Guid CampId { get; set; }
     public string Slug { get; set; } = string.Empty;
     public Guid SeasonId { get; set; }
-    public int Year { get; set; }
+    public string EventName { get; set; } = string.Empty;
     public Guid? EventSettingsId { get; set; }
     public bool IsNameLocked { get; set; }
     public IReadOnlyList<CampImageSummary> Images { get; set; } = [];
@@ -271,7 +271,7 @@ internal sealed class CampSummaryRowViewModel
     public string AcceptingMembers { get; set; } = string.Empty;
     public int MemberCount { get; set; }
     public string Zone { get; set; } = string.Empty;
-    public string SpaceRequirement { get; set; } = string.Empty;
+    public SpaceSize? SpaceRequirement { get; set; }
     public int YearsParticipating { get; set; }
     public List<Guid> LeadUserIds { get; set; } = [];
     /// <summary>EE slot cap for this season (CampAdmin-managed).</summary>

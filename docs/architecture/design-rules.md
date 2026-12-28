@@ -41,7 +41,7 @@ Each rule states the constraint, why it exists, and what enforces it. Where enfo
 - Audit changes made by automation or by admins on a member’s behalf.
 - Anyone who can see the original data can see its audit history.
 - Write the audit entry after saving the change.
-- A failed audit write never blocks or undoes a change. Log the failure. See [Audit](../../src/Sections/Humans.Audit/Docs/Audit.md#invariants).
+- A failed audit write never blocks or undoes a change. Log the failure.
 
 ### Personal data
 
@@ -203,13 +203,13 @@ Not every crosscut belongs in a decorator. The decorator pattern works only for 
 **Audit is in-service and called after the business save.** A decorator wrapping `SuspendAsync(userId)` knows neither the actor nor the old state nor whether this was a name edit or a suspension, so the service calls `IAuditLogService.LogAsync(...)` itself. Audit commits separately from the business change. Follow the [shared audit rules](#audit). Call audit *after* the save (a business rollback never leaves a ghost audit row), never expect audit to roll back with a later business step, and never call `SaveChangesAsync` to flush it. How the audit crosscut persists its rows is Audit's business ([`Audit.md`](../../src/Sections/Humans.Audit/Docs/Audit.md)); which actions a section writes is declared by that section.
 
 ```csharp
-public async Task SuspendAsync(Guid userId, Guid actorId, string reason, CancellationToken ct)
+public async Task SuspendAsync(Guid userId, string reason, CancellationToken ct)
 {
     var previousState = await _repo.SetSuspensionAsync(userId, suspended: true, ct);   // business save first
 
     await _auditLog.LogAsync(                                                           // then audit
         UsersAuditActions.MemberSuspended, nameof(User), userId,
-        $"Suspended (was={previousState}): {reason}", actorId);
+        $"Suspended (was={previousState}): {reason}");   // the entry reads the caller itself
 }
 ```
 
@@ -247,7 +247,7 @@ A section that calls its vendor's HTTP API directly derives its typed client fro
 
 **A service is one class in one file.** No `Reader`/`Mutations`/`Notices` helper it constructs and forwards to, no pass-through, and no hand-written `partial` (HUM0046; only generated code needs one). A section with a lot going on may have several services, each registered in DI and split along a natural line, with every write to a cached graph going through the one service behind that decorator. If no natural line exists, the big service stays big. Caching decorators, pure static calculators and view-model builders in the controller layer are allowed beside it.
 
-**Display order belongs above the service.** Controllers and views sort; repositories and services do not, and take no `sortBy` parameter. A repository `OrderBy` is allowed only as a paging tie-breaker, a top-N selector or an identity-ordered chronological stream, marked `// arch:db-sort-ok <reason>`. *Enforced by:* `DisplaySortInControllersRule` for `Data/`; review for services.
+**Display order belongs above the service.** Controllers and views sort; repositories and services do not, and take no `sortBy` parameter. A repository `OrderBy` is allowed only as a paging tie-breaker, a top-N selector or an identity-ordered chronological stream, marked `// arch:db-sort-ok <reason>`. A flagged repository sort is deleted when nothing shows its order, and otherwise moves to the view or controller; read every consumer first. *Enforced by:* HUM0079 for repositories; review for services.
 
 **URLs live under the owning section.** `/<Section>/…`, with admin pages at `/<Section>/Admin/…`. Top-level `/Admin/*` is legacy and gains no routes. One canonical URL per page: no aliases and no redirects when something moves. The only alias is Barrios ↔ Camps.
 
@@ -285,7 +285,7 @@ A web request carries no cancel signal: controllers, view components, authorizat
 
 **Provenance FKs are not user-scoped data.** A table can carry `AddedByUserId`-style columns recording *who acted* without being user-scoped. The test: if you delete the user, do their rows go with them, or do the rows belong to another aggregate and merely lose their actor reference? The latter is provenance, which flows out through the audit log, not a contributor.
 
-**Special-category (GDPR Art. 9) fields are guarded by convention, not by type.** Such a field rides on the cached read model as a plain value, so any code holding the read model has it in memory. Three parts keep it contained, and all three are load-bearing: outbound DTOs omit the field by construction and say why in their XML doc; each such surface pins the omission with a test that reflects over the DTO and serializes a loaded result; write paths document the caller's authorization obligation, and the owning section's doc carries the matching negative access rules. A wrapper type (`Sensitive<T>`, forcing a policy token to read) was considered and rejected as over-engineering at this scale — but it is the designated fallback: **if such data ever leaks through a serializer, the fix is the wrapper type, not another one-off test.** There is no analyzer for this today.
+**Special-category (GDPR Art. 9) fields are guarded by convention, not by type.** Such a field rides on the cached read model as a plain value, so any code holding the read model has it in memory. Three parts keep it contained, and all three are load-bearing: outbound DTOs omit the field by construction and say why in their XML doc; each such surface pins the omission with a test that reflects over the DTO and serializes a loaded result; write paths document the caller's authorization obligation. A wrapper type (`Sensitive<T>`, forcing a policy token to read) was considered and rejected as over-engineering at this scale — but it is the designated fallback: **if such data ever leaks through a serializer, the fix is the wrapper type, not another one-off test.** There is no analyzer for this today.
 
 ## Authorization
 
@@ -295,6 +295,8 @@ A web request carries no cancel signal: controllers, view components, authorizat
 - **Internal** — what sections call on each other, what feeds caches and the permission engine (`IOwnerKind`, `IPermissionSource`), GDPR contributors, seeders. It trusts the calling section, which has already checked, and never looks at the caller. Edge code may not call it.
 
 **A person's identity comes only from ASP.NET authentication.** Cookie, API key and MCP token all end as the same principal. Nothing in code can install a person's identity; there is no `RunAs(userId)`. Jobs, start-up tasks and verified webhooks run as a named system caller, which may do everything and is named in the audit trail.
+
+**The signed-in id is the current user's; check roles against it as it is.** Roles only apply to current users, never to merged or deleted accounts. A caller check never looks the id up to follow a merge.
 
 **The permission rule lives once, in the service:** a throwing `Require…` for actions, a non-throwing `Can…` for views.
 
@@ -309,8 +311,6 @@ A web request carries no cancel signal: controllers, view components, authorizat
 - **Roles are section-owned.** A grantable role is declared by its section through `ISectionRoles`; the base holds only the cross-section names. Renaming one ships an Auth handover ([`Auth.md`](../../src/Sections/Humans.Auth/Docs/Auth.md)).
 
 **History.** Two earlier attempts at service-layer authorization crashed DI validation on `Service → SystemRoleService → IAuthorizationService → Handler → Service`; lazy `IServiceProvider` resolution hid the cycle rather than removing it. What is different now: the caller comes from a context that injects no service, and services never inject `IAuthorizationService`, so the graph has no loop to hide. Never break a cycle with lazy resolution. The old premise, "one UI, no public API", is gone: the Backdoor API and MCP tools call services directly, so a check that lives only in a controller is skipped.
-
-**Rollout.** This lands section by section (the caller-context plan, peterdrier/Humans#2978). Code not yet migrated — actor parameters, rules in handlers or controllers — is debt tracked by an analyzer baseline that only shrinks, never precedent.
 
 ## Append-only entities
 
@@ -454,7 +454,7 @@ The `Info` projection is the boundary: no EF entity type leaves a section's read
 
 ### Decorator-integrity hazards
 
-Architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required constructor dependencies). They do **not** verify that a decorator actually refreshes its entry after delegating a write; that bug is silent — stale data until restart, no error, no timeout — and unit tests of the inner won't catch it because the inner is correct in isolation. Three guards:
+Analyzers and architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required constructor dependencies). They do **not** verify that a decorator actually refreshes its entry after delegating a write; that bug is silent — stale data until restart, no error, no timeout — and unit tests of the inner won't catch it because the inner is correct in isolation. Three guards:
 
 1. **Singleton identity.** Every interface the decorator serves, and any concrete injection of it for same-section eviction, resolves to the *same* instance; a second instance makes evictions land in the wrong dict.
 2. **Repository-bypass analyzer.** HUM0020 fails the build when a `Caching*Service` references an `I*Repository`.
@@ -464,4 +464,4 @@ Architecture tests verify structure (no `DbContext`, no `IMemoryCache`, required
 
 New features use this pattern from day one: where a cache is warranted, create the decorator (and, for a table-owning section, the repository) the day you create the service; where it isn't, a plain repository + Scoped service is the compliant shape. A tableless section may carry a decorator over a derived projection; it never acquires a repository just to comply. Schema changes still go through the EF migration reviewer — the repository layer changes nothing about migrations.
 
-Inline short-TTL `IMemoryCache` is not a pattern: counts and meters use the owning section's decorator like everything else. `ApplicationServicesTakeNoMemoryCacheRule` (`tests/Humans.Web.Tests/Architecture/Rules/`) allowlists the few that remain; they are debt being retired, and the list only shrinks.
+Inline short-TTL `IMemoryCache` is not a pattern: counts and meters use the owning section's decorator like everything else. *Enforced by:* HUM0077, whose rule file lists the few that remain; they are debt being retired, and the list only shrinks.

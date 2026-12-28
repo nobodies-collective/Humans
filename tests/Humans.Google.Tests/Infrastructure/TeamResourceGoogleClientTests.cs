@@ -182,6 +182,24 @@ public sealed class TeamResourceGoogleClientTests
         handler.Calls.Should().Be(valid && path is GroupResourceNamePath.Link ? 2 : 1);
     }
 
+    [HumansTheory]
+    [InlineData("drive-1", false, true)]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    public async Task GetDriveItem_Location_TellsSharedDrive(string? driveId, bool isDriveRoot, bool expected)
+    {
+        using var handler = new DriveFileHandler(driveId);
+        using var sdk = new DriveService(CreateInitializer(handler));
+        var permissions = Substitute.For<IGoogleDrivePermissionsClient>();
+        permissions.GetSharedDriveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(isDriveRoot
+            ? new SharedDriveMetadataResult(new SharedDriveMetadata("Team files"), null)
+            : new SharedDriveMetadataResult(null, new GoogleClientError(404, "not found")));
+
+        var result = await CreateClient(sdk, "_driveService", permissions).GetDriveItemAsync("folder-1", expectFolder: true);
+
+        result.Item!.IsOnSharedDrive.Should().Be(expected);
+    }
+
     private static BaseClientService.Initializer CreateInitializer(HttpMessageHandler handler)
     {
         var factory = Substitute.For<global::Google.Apis.Http.IHttpClientFactory>();
@@ -190,14 +208,30 @@ public sealed class TeamResourceGoogleClientTests
         return new BaseClientService.Initializer { HttpClientFactory = factory };
     }
 
-    private static TeamResourceGoogleClient CreateClient(BaseClientService sdk, string field = "_cloudIdentityService")
+    private static TeamResourceGoogleClient CreateClient(BaseClientService sdk, string field = "_cloudIdentityService",
+        IGoogleDrivePermissionsClient? permissions = null)
     {
         var client = new TeamResourceGoogleClient(
             Options.Create(new GoogleWorkspaceSettings { Domain = "nobodies.team" }),
-            NullLogger<TeamResourceGoogleClient>.Instance, Substitute.For<IGoogleDrivePermissionsClient>());
+            NullLogger<TeamResourceGoogleClient>.Instance, permissions ?? Substitute.For<IGoogleDrivePermissionsClient>());
         typeof(TeamResourceGoogleClient).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(client, sdk);
         return client;
+    }
+
+    private sealed class DriveFileHandler(string? driveId) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    id = "folder-1",
+                    name = "Board",
+                    mimeType = "application/vnd.google-apps.folder",
+                    driveId,
+                }), Encoding.UTF8, "application/json"),
+            });
     }
 
     private sealed class FailingHandler(string boundary) : HttpMessageHandler

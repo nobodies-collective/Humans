@@ -9,8 +9,6 @@ internal enum PleoSyncOutcome
     NotConfigured,
     Busy,
     Synced,
-    /// <summary>Everything but the category fetch synced; its error is on the sync state.</summary>
-    SyncedWithoutCategories,
 }
 
 internal interface IPleoAdminService : IApplicationService

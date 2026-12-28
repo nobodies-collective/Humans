@@ -25,13 +25,9 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 
 ## Invariants
 
-- **Guide-1.** Text for volunteers, and all text outside a role's own part, is visible to everyone, signed in or not.
-- **Guide-2.** Text for coordinators is visible to coordinators of any team, and text for Board and admins to Board and Admin.
-- **Guide-3.** When a part names a role, holders of that role see it too.
-- **Guide-4.** Someone who may read a page's part for Board and admins also sees all its parts for coordinators.
-- **Guide-5.** Text a reader may not see is left out before the page is made, so it is not in the page's source either.
-- **Guide-6.** A reader who may see every part gets the page exactly as it was written.
-- **Guide-7.** Only an Admin can refresh the handbook, and the result names every page that could not be fetched.
+- **Guide-1.** Everyone can read the general part of the handbook, signed in or not.
+- **Guide-2.** Instructions for a role are shown only to the people they are for.
+- **Guide-10.** The handbook is written and reviewed on GitHub, never in the app.
 
 ## Actors & Roles
 
@@ -44,12 +40,6 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 | Board, Admin | Read everything |
 | Admin | Refresh the handbook from GitHub |
 
-## Negative Access Rules
-
-- A camp lead **cannot** see coordinator parts that do not name Camp Lead.
-- The holder of an admin role **cannot** see parts for Board and admins that name only other roles.
-- Nobody **can** write or change the handbook in the app.
-
 ## Concepts
 
 - **Guide page**: one file in `docs/guide/`, shown at `/Guide/<name>`.
@@ -58,7 +48,7 @@ Who reads what is in the [feature spec](features/in-app-guide.md).
 
 ## Triggers
 
-- **When GitHub does not answer**, a page that was read recently is still shown; any other page says it is unavailable for the moment.
+None.
 
 ## Architecture
 

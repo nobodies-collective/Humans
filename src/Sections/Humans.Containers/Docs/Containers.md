@@ -4,6 +4,9 @@
   src/Sections/Humans.CityPlanning/Controllers/CityPlanningApiController.cs
   src/Sections/Humans.CityPlanning/Views/_ViewImports.cshtml
   src/Sections/Humans.CityPlanning/Views/CityPlanning/Containers.cshtml
+  src/Sections/Humans.CityPlanning/Views/CityPlanning/ContainerMap.cshtml
+  src/Sections/Humans.CityPlanning/wwwroot/js/city-planning/container-map/**
+  src/Sections/Humans.CityPlanning/wwwroot/js/city-planning/main.js
 -->
 <!-- freshness:flag-on-change
   Container CRUD authorization (lead vs CampsAdmin vs city-planning team), placement phase gating, and image storage path — review when Container services/entities/controllers/auth handlers change.
@@ -23,25 +26,10 @@ Camps and departments store their gear in shipping containers that stay with the
 
 ## Invariants
 
-### Containers
-
-- **Containers-1.** Every container belongs to exactly one camp or one department.
-- **Containers-2.** A container can be given only to a real camp or to an active department.
-- **Containers-3.** No two containers have the same registration number. A container may have none.
-- **Containers-4.** A container has at most five photos.
+- **Containers-1.** A container belongs to one camp or one department, not to an event; only its place, notes and sketch are per event.
+- **Containers-3.** No two containers have the same number.
 - **Containers-5.** A container stays in the inventory when its camp skips an event.
-
-### Placement
-
-- **Containers-6.** A container has its own place, notes and sketch for each event.
-- **Containers-7.** A camp's leads can place, clear or annotate its containers only for an event in which they lead that camp, and only while container placement is open for it. Admin, Camps Admin and the City Planning team can at any time.
-- **Containers-8.** Clearing a container's place keeps its notes and sketch.
-
-### Who sees and changes what
-
-- **Containers-9.** A camp's leads can add, change and delete its containers all year, as long as they lead the camp in the active event.
-- **Containers-10.** Every signed-in member sees where a container is placed, its name, description, notes and sketch. Its number, photo and department are shown on the map only to those who may place it.
-- **Containers-11.** Deleting a container deletes its photos and its places at every event.
+- **Containers-7.** Camp leads place their containers only while container placement is open.
 
 ## Actors & Roles
 
@@ -51,26 +39,16 @@ Camps and departments store their gear in shipping containers that stay with the
 | Camp lead | Additionally: add, change and delete their own camp's containers and photos; place, clear and annotate them while container placement is open |
 | City Planning team, Camps Admin, Admin | Everything above for every container, at any time. Additionally: the full inventory, department containers, the owner and the registration number |
 
-## Negative Access Rules
-
-- Members **cannot** change any container unless they lead the camp that owns it.
-- Department members and coordinators **cannot** change their department's containers.
-- Camp leads **cannot** change another camp's containers.
-- Camp leads **cannot** change a container's owner or registration number.
-- Camp leads **cannot** open the inventory.
-- Camp leads **cannot** change any container while there is no active event.
-
 ## Concepts
 
 - **Container**: one physical box, with the same record from year to year.
-- **Department**: a top-level team. Only an active one can receive a container.
+- **Department**: a top-level team that is not a system team. Only an active one can receive a container.
 - **Registration number**: the code painted on the box, such as BB73.
 - **Placement**: where a container stands at one event, with notes and a sketch for the crew that puts it there.
 
 ## Triggers
 
-- **Adding, changing, placing, clearing, annotating or deleting a container** writes an audit entry. A new owner or number is recorded with the old one.
-- **Deleting a container or a photo** also deletes the picture files.
+None.
 
 ## Architecture
 
@@ -85,13 +63,11 @@ Camps and departments store their gear in shipping containers that stay with the
 
 What the code does on purpose, and a change could easily break:
 
-- **A placement is still keyed by container and year.** A second event in the same year cannot place a container the first one placed.
 - **Changing a container and placing it are different rights.** Only placing depends on the switch in City Planning.
 - **The first photo can be an old one**, stored on the container itself and addressed by an empty id. It counts towards the five.
 - **The direction of a container is saved inside its shape**, with its centre. The map cannot rebuild it from the corners alone.
 - **The database does not delete placements with their container**; the service does it in the same save.
-- **Names cannot hold `<`, `>` or `$`**, because they are written into the map page's script.
-- **Placements without an event are never read.** A handover gives them their event at each start-up.
+- **Names cannot hold `<`, `>` or `$`**, because the map's scripts put them into text templates and HTML.
 - **The container cards live here, not in City Planning**, although both show them, because their wording belongs to this section.
 
 ## Reference

@@ -20,29 +20,12 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Invariants
 
-"Cantina admin" means a human with the Cantina Admin or Admin role.
-
-### Access and privacy
-
-- **Cantina-1.** Only a Cantina admin or Board can open the roster, and only a Cantina admin can download it.
-- **Cantina-2.** Members see and change only their own food answers.
-- **Cantina-3.** Named allergies and intolerances, a day's totals of them, and anything a member typed under "Other" stay hidden until the viewer asks to see them; the counts per week are always shown.
-- **Cantina-4.** Showing the hidden answers opens only that one week or day, only once, and is audited with who looked, at what, and at how many people.
-- **Cantina-5.** The audit entry for a roster download contains nobody’s food answers.
-- **Cantina-6.** Cantina never shows or stores medical conditions.
-
-### Food answers
-
-- **Cantina-7.** A member can decline to answer. Declining deletes their earlier answers and stops the reminders; answering later undoes the decline.
+- **Cantina-3.** The food roster opens with numbers only; who has which allergy or intolerance is shown only on request, and every such look is audited.
+- **Cantina-7.** A member can decline to give food answers; that deletes their earlier answers and stops the reminders.
+- **Cantina-10.** People are fed on their shift days and on the day before their first shift.
+- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed.
+- **Cantina-6.** Cantina never shows medical conditions.
 - **Cantina-8.** Missing food answers never block a shift signup.
-- **Cantina-9.** Choosing "Other" for an allergy or intolerance requires saying what it is.
-
-### Who is counted
-
-- **Cantina-10.** A human is on site on every day they hold a confirmed shift, and on the day before their first confirmed shift of the event, because they arrive the day before.
-- **Cantina-11.** Only confirmed signups count; pending, refused, cancelled, bailed and no-show signups do not.
-- **Cantina-12.** A week counts each human once, however many days they are there.
-- **Cantina-13.** Humans who declined or have not answered are still counted as people to feed, and shown as unanswered.
 
 ## Actors & Roles
 
@@ -52,13 +35,6 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 | Cantina Admin, Admin | Read the weekly and daily roster, reveal the hidden answers, download both as CSV |
 | Board | Read the roster and reveal the hidden answers |
 
-## Negative Access Rules
-
-- Being in the kitchen team, or coordinating it, **does not** open the roster; only the roles above do.
-- Board **cannot** download the roster.
-- Nobody, Admin included, **can** see medical conditions here. They belong to [Users](../../Humans.Users/Docs/Users.md), behind its own audited reveal.
-- Nobody **can** change another member's food answers.
-
 ## Concepts
 
 - **Roster**: the humans on site in one week or on one day, with what they eat.
@@ -67,10 +43,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 ## Triggers
 
-- **A member who has not answered** gets an item in their things to do, and with an upcoming full-day or long shift also a reminder on the shift pages. See [dietary information](features/dietary-nudge.md).
-- **Revealing answers** and **downloading a roster** each write one audit entry, never one per member shown.
-- **A data export** contains the member's food answers. **Erasing a member** deletes them.
-- **Merging accounts** keeps the surviving account's answers; if it has none, the other account's answers move over, a decline included.
+None.
 
 ## Architecture
 

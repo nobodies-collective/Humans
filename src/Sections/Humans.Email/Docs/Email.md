@@ -11,72 +11,38 @@
 
 **Purpose.** Email is Humans' gateway between members' inboxes and the rest of the system. Mail is full of complications — relay rate limits, retries, deduplication, branding that survives mail clients, unsubscribe law, per-category consent, GDPR — and no other section should have to handle them.
 
-**Intention.** Sections hand Email finished content and a category (the member-to-member relay is the one message Email writes itself); Email owns everything after: queue, wrap, deliver, retry and pause. Member choices are honoured before anything is sent, and every send is visible to admins.
+**Intention.** Sections hand Email finished content and a category (the member-to-member relay and the newsletter confirmation are the only messages Email writes itself); Email owns everything after: queue, wrap, deliver, retry and pause. Member choices are honoured before anything is sent, and every send is visible to admins.
 
 **Vision.** A reliable, resilient, low-effort module that just works: mail goes out when and where it's needed, only to people who want or must get it, without tripping spam or "promotional" classification.
 
-**Out of scope: bounces.** `Sent` means only that our mail server accepted the message. Humans does not read the mailbox where rejected mail comes back (Peter, 2026-12-23, nobodies-collective/Humans#110).
+**Out of scope: bounces.** `Sent` means only that our mail server accepted the message. Humans does not read the mailbox where rejected mail comes back.
 
 ## Invariants
 
-### What a member receives
-
-- **Email-1.** Every email belongs to a category, and an email in a category the member turned off is never sent.
-- **Email-2.** System and Campaign Codes mail is always sent, has no unsubscribe link and cannot be turned off; mail with no category is treated the same way.
+- **Email-1.** An email in a category that the member turned off is never sent.
+- **Email-2.** System mail, campaign codes, and mail about your shift or your ticket for an active event can't be turned off.
 - **Email-3.** A member who has not chosen gets every category except Marketing, which stays off until they opt in.
-- **Email-4.** Every email to an account in a category it can turn off has an unsubscribe link and works with the mail app's own unsubscribe button.
-- **Email-5.** Mail to an address with no account behind it, such as a sign-up link or a camp's contact address, has no preference to check and no unsubscribe link.
-- **Email-6.** A member with a matched ticket cannot turn Ticketing off on the preferences pages, but the unsubscribe button in their mail app still does.
-- **Email-7.** Turning off email from other members stops messages sent to them by members and by teams.
+- **Email-4.** Every email in a category that the member can turn off has a link to unsubscribe.
+- **Email-11.** An unsubscribe link works without signing in and opens only that person's communication preferences.
+- **Email-26.** A newsletter signup counts only once the person presses Confirm on the page its email links to.
+- **Email-28.** The newsletter signup form gives the same answer whether or not Humans knows the address.
+- **Email-30.** For a confirmed newsletter signup, Humans keeps when and from where it came, until the account is erased.
+- **Email-15.** A message between members goes through Humans: neither sees the other's address unless the sender chooses to show their own.
+- **Email-22.** The email confirming that an account was erased leaves no record of the address.
+- **Email-25.** Sent mail is deleted after 120 days.
 - **Email-8.** Humans sends each message once.
-
-### Preferences and unsubscribe links
-
-- **Email-9.** Every change to a preference is audited with the channel it came through and, when the member made it signed in on a preferences page, their name.
-- **Email-10.** The date a member first opted in to a category is never overwritten.
-- **Email-11.** An unsubscribe link works without signing in, for 90 days, and opens nothing but that person's communication preferences.
-- **Email-12.** Someone signed in who follows an unsubscribe link to the preferences page changes their own preferences, not the link owner's.
-- **Email-13.** A link for an account that was merged acts on the surviving account; a link for an erased account is refused.
-- **Email-14.** An old campaign unsubscribe link still works, but only turns off Marketing.
-
-### Messages between members
-
-- **Email-15.** The sender never sees the recipient's address, and the recipient sees the sender's address only when the sender chose to share it.
-- **Email-16.** A member cannot message themselves, a deleted account, or someone who turned off email from other members; this is checked again when the message is sent.
-- **Email-17.** Every message between members is audited, naming both.
-
-### Sending
-
-- **Email-18.** Pausing holds all queued mail, urgent mail included, until an Admin resumes it; nothing is lost meanwhile.
-- **Email-19.** A failed email is tried up to ten times, waiting longer each time, and then stays on record until an Admin retries or discards it.
-- **Email-20.** Mail that was accepted by the mail server is never marked failed because of something that went wrong afterwards.
-- **Email-21.** An overlong subject is shortened, and the full subject is put in the body.
-- **Email-22.** The email confirming that an account was erased is sent directly and leaves no record of the address, so it is never retried and ignores the pause.
-- **Email-23.** Text a person typed is cleaned before it is sent: no scripts or styles, and images only over `https://`.
-
-### Records and privacy
-
-- **Email-24.** A member can see all mail recorded for them, but its content is shown only for mail sent to an address the account has confirmed. The admin view and the data export follow the same rule, because a confirmation link must be readable only in the mailbox it proves.
-- **Email-25.** Sent mail is deleted after 120 days; unsent and failed mail is kept.
+- **Email-48.** Sections hand Email a finished message and its category; Email does everything after that.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone with a valid unsubscribe link | Change that person's communication preferences |
+| Anyone with a newsletter confirmation link | Confirm that signup |
 | Any signed-in human, before active membership too | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
 | Users Admin, Board, Admin | Read another member's mail history and preferences |
-| Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts |
-
-## Negative Access Rules
-
-- A member **cannot** see or change another member's preferences or mail; the pages take no member id.
-- Users Admin and Board **cannot** change a member's preferences, and cannot open the outbox.
-- "Send to me" **cannot** go to any address but the signed-in human's own.
-- The guest preferences page **cannot** be opened without a session or a valid link: visitors are asked to sign in.
-- Pages that preview a message **cannot** put it in the outbox.
-- The outbox page **cannot** show the content of an email.
+| Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
 
 ## Concepts
 
@@ -92,23 +58,17 @@ Each section writes its own emails; Email delivers them.
 
 - **The sending section** builds the subject and content in its own internal `<Section>Emails` class, from its own translated texts, in the recipient's language. It names the recipient's user id, the category and a template name, and hands the message to `IEmailService`. It lists samples of its emails for the gallery with `IEmailPreviewContributor`.
 - **Email** checks the recipient's preference, adds the branded frame and the unsubscribe footer, queues the message and sends it. It never looks a recipient up by address, so a sender that leaves out the user id skips the preference check and the member's history.
-- **The one email Email writes** is the facilitated message, through `IEmailMessageFactory`, for its own page, Camps and Teams.
+- **The emails Email writes** are the facilitated message, through `IEmailMessageFactory`, for its own page, Camps and Teams, and the newsletter confirmation.
 - **A form where a person types an email** uses the shared composer. It has a preview, a "Send to me" button that sends a `[Test]` copy to the writer, and a line saying who will get it. From 25 recipients it warns and asks for confirmation. A form can set another limit.
 
 ## Triggers
 
-- **Every minute** the outbox is sent, ten messages at a time. Urgent mail starts a run immediately.
-- **Every Sunday** sent mail past its keeping time is deleted. Daily totals per template are kept forever.
-- **Changing a preference** takes effect on the next email.
-- **"Send to me"** and **a message to a member** are audited.
-- **A data export** holds the member's mail history, including mail from merged accounts, and their preferences.
-- **Erasing a member** deletes all their mail records, whatever their state, and their preferences.
-- **Merging accounts** moves the mail history. For each category the later choice wins, and the surviving account keeps its first opt-in date.
+None.
 
 ## Architecture
 
-**Owning services:** `OutboxEmailService` (accepts mail), `EmailOutboxProcessor` (sends it), `EmailOutboxService` (outbox pages and personal data), `CommunicationPreferenceService`, `UnsubscribeService`, `EmailPreviewService`, `ComposerSelfSendService`
-**Owned tables:** `email_outbox_messages`, `email_daily_send_counts`, `email_communication_preferences`
+**Owning services:** `OutboxEmailService` (accepts mail), `EmailOutboxProcessor` (sends it), `EmailOutboxService` (outbox pages and personal data), `CommunicationPreferenceService`, `UnsubscribeService`, `NewsletterSignupService`, `EmailPreviewService`, `ComposerSelfSendService`
+**Owned tables:** `email_outbox_messages`, `email_daily_send_counts`, `email_communication_preferences`, `email_newsletter_signups`
 **Caching:** none.
 
 | Public interface | For |
@@ -125,10 +85,10 @@ What the code does on purpose, and a change could easily break:
 
 - **Production always uses real SMTP**, even with no host set, so mail fails visibly instead of vanishing. Elsewhere, only an empty `Email:SmtpHost` selects the stub that sends nothing. The default host is a real relay, so removing the password is not enough.
 - **Mail to `@localhost` and `@ticketstub.local` is marked sent and never leaves.** Test accounts use these addresses.
-- **A crash can send an email twice.** A message picked up but not finished is picked up again after five minutes.
+- **An email interrupted mid-send is not sent again.** Our mail server may already have it, so after five minutes it shows as failed until an Admin retries or discards it.
 - **There is one second between messages**, because the relay limits the rate.
 - **Category names are stored and are inside unsubscribe links.** Never rename one.
-- **The data protection purposes and content of unsubscribe links never change**, or links already in inboxes stop working.
+- **The data protection purposes and content of unsubscribe and newsletter links never change**, or links already in inboxes stop working.
 - **One-click unsubscribe has no anti-forgery check.** Mail apps call it directly, as RFC 8058 requires. A bad link gets a 400 there, and a 404 on the page.
 - **The `Feedback-ID` header** names the template, campaign, category and sender, in that order, so Google Postmaster can show where spam reports come from.
 - **`DoNotPersist` is only for the erasure confirmation.** It skips the outbox, retries and duplicate check, and logs only the template name.

@@ -41,7 +41,7 @@ Every externally reachable thing, grouped by the question it answers.
 |---|---|---|
 | *What is scheduled between these two instants (optionally for one team)?* | `/Calendar`, `/Calendar/List`, `/Calendar/Agenda`, `/Calendar/Team/{teamId}`; `ICalendarQueries.GetOccurrencesInWindowAsync` | They differ in how the window is derived and how it is rendered. Nothing else. |
 | *What is this one entry?* | `/Calendar/Event/{id}`; `ICalendarQueries.GetEventInfoAsync` | The page, the forms and the window read share one cached snapshot. |
-| *Change a whole entry* | `Event/Create`, `Event/{id}/Edit`, `Event/{id}/Delete`; `CreateEventWithResultAsync`, `UpdateEventWithResultAsync`, `DeleteEventAsync` on `ICalendarService` | Create and update share one input record. The overloads that take an actor serve the demo story only. |
+| *Change a whole entry* | `Event/Create`, `Event/{id}/Edit`, `Event/{id}/Delete`; `CreateEventWithResultAsync`, `UpdateEventWithResultAsync`, `DeleteEventAsync` on `ICalendarService` | Create and update share one input record. |
 | *Change one occurrence of a series* | `Event/{id}/Occurrence/{originalStartUtc}/Edit`, `.../Cancel`; `OverrideOccurrenceAsync`, `CancelOccurrenceAsync` | One upsert against the occurrence's identity with a different field-setter. |
 | *What has this person committed to?* | `GET /api/ical/{userId}/{token}.ics`; `IICalFeedService.GetFeedItemsAsync` (Scanner's ticket card); `UserCalendarViewComponent`; the `my_calendar` MCP tool | Reads no Calendar table except the token check. |
 | *What is my feed address, and replace it* | the card on `/Calendar`; `POST /Calendar/Ical/Create`; `POST /Calendar/Ical/Regenerate`; `ICalendarFeedTokenService` | Minted by the create button, never by a GET. |
@@ -81,24 +81,7 @@ each is enforced; a change that removes the enforcement breaks the rule.
 
 | Rule | Enforced by |
 |---|---|
-| Calendar-1 | `CalendarFeedTokenConfiguration.cs#Configure` (the member is the key) |
-| Calendar-2 | `CalendarRepository.GetOrAddFeedTokenAsync` never replaces; `CalendarFeedTokenService.RotateAsync` does |
 | Calendar-3 | `CalendarFeedTokenService.ContributeForUserAsync` exports a flag; `EnsureAsync` and `RotateAsync` audit fixed text |
-| Calendar-4 | `CalendarFeedTokenService.EraseForUserAsync`, `CalendarFeedTokenService.ReassignAsync` |
-| Calendar-5 | `CalendarFeedTokenService.ContributeForIdentityChainAsync` over `CalendarRepository.GetCreatedByAsync`, which looks past the delete filter |
-| Calendar-6 | `CalendarFeedTokenService.ErasureDeclaration` |
-| Calendar-7 | `CalendarService.CanOwnEvents`, asked by `RejectOwningTeamAsync` on create and update |
-| Calendar-8 | `[BindRequired]` on `CalendarEventFormViewModel`; `CalendarEventForm.Resolve` |
-| Calendar-9 | `CalendarEvent.Validate`; `CalendarRecurrenceRules.GetOverrideRefusal` |
-| Calendar-10 | `CalendarOccurrenceExpander.ToInfo` hands out dates, never instants, for an all-day entry |
-| Calendar-11 | `CalendarOccurrenceExpander.ExpandTimedOccurrences` expands in the series' own zone |
-| Calendar-12 | `CalendarRecurrenceRules.IsDateOnlyRecurrence` |
-| Calendar-13 | `CalendarRecurrenceRules.RecurrenceRuleRefusal` |
-| Calendar-14 | the query filters in `CalendarEventConfiguration.cs#Configure` and `CalendarEventExceptionConfiguration.cs#Configure` |
-| Calendar-15 | `CalendarService.IsOccurrenceIdentity` |
-| Calendar-16 | `CalendarOccurrenceExpander.ApplyOverride` |
-| Calendar-17, Calendar-18 | `CalendarService.UpdateEventWithResultAsync` |
-| Calendar-19 | `CalendarOccurrenceExpander.ApplyExceptions` |
 
 Rules a member would not see, but a change could break:
 
@@ -129,7 +112,7 @@ Rules a member would not see, but a change could break:
 ## 6. Deliberately not done
 
 - **A page that lists cancelled occurrences to restore.** A one-off entry covers a date cancelled by
-  mistake. Saving a cancelled occurrence's edit form blank does restore it (Calendar-16), but no page
+  mistake. Saving a cancelled occurrence's edit form blank does restore it, but no page
   links there.
 - **Resource-based authorization on calendar entries.** Open by design; the audit log is the
   control. Not an unfinished gate.

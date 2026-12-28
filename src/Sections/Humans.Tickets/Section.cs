@@ -22,6 +22,7 @@ using Humans.Tickets.Services;
 using Humans.Tickets.Services.Checkout;
 using Humans.Tickets.Services.Delivery;
 using Humans.Tickets.Services.Dtos;
+using Humans.Tickets.Services.Forecast;
 using Humans.Tickets.Services.Stores;
 using Humans.Tickets.ViewComponents;
 using Humans.Users.Contracts;
@@ -32,8 +33,6 @@ using Microsoft.Extensions.DependencyInjection;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Tickets.Controllers;
-
-[assembly: Humans.Base.Demo.NoDemoStory("The vendor archive contains only historical orders.")]
 
 namespace Humans.Tickets;
 
@@ -92,6 +91,7 @@ public sealed class Section :
         services.AddSingleton<IAttendeeContactImportService>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingTicketQueryService>());
+        services.AddSingleton<IEventSettingsChangeListener>(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddHostedService(sp => sp.GetRequiredService<CachingTicketQueryService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingTicketQueryService>().OrdersCacheStats);
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingTicketQueryService>().UserHoldingsCacheStats);
@@ -176,7 +176,6 @@ public sealed class Section :
             [ResaleHoldState.Stuck] = "bg-danger",
         });
 
-
         // The checkout lane: each ticketing platform is its own adapter section registering an ITicketingPlatform.
         services.AddSingleton<ITicketCheckoutRepository, TicketCheckoutRepository>();
         services.AddSingleton<ITicketRulesSource, GitHubTicketRulesSource>();
@@ -197,6 +196,12 @@ public sealed class Section :
         services.AddScoped<TicketReconJob>();
         services.AddScoped<TicketResaleRefundJob>();
         services.AddScoped<TicketEventErasureJob>();
+
+        services.AddSingleton<ITicketForecastRepository, TicketForecastRepository>();
+        // Swap the forecasting math here.
+        services.AddSingleton<ITicketForecastModel, SalesWindowForecastModel>();
+        services.AddScoped<TicketForecastService>();
+        services.AddScoped<TicketForecastJob>();
     }
 
     string IIssueQueueOwner.QueueKey => "Tickets";
@@ -312,6 +317,10 @@ public sealed class Section :
 
         yield return new RecurringJobDescriptor("tickets-event-erasure", typeof(TicketEventErasureJob), "10 5 * * *",
             "Erases each event's personal data at its ticketing platform once the post-event hold has passed.");
+
+        // After midnight in Spain, so each day on the chart is what was sold when it began.
+        yield return new RecurringJobDescriptor("tickets-forecast", typeof(TicketForecastJob), "20 3 * * *",
+            "Adds today's prediction to the attendance forecast of every event that is selling tickets.");
     }
 
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>

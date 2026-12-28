@@ -34,9 +34,7 @@ bank or processor feed; a booking that cannot finish says why and waits for a re
 
 An admin sees per event what each counterparty owes, the total quantity of each item, and the two
 crossed. The finance side pulls a year's order lines, settled payments and order histories as
-rows, priced exactly as the admin sees them. One repair screen brings legacy rows up to shape: payments
-from before the method was stored as text. A second, for orders that predate a stored year, remains
-until no such row is left.
+rows, priced exactly as the admin sees them.
 
 ## 2. The shapes
 
@@ -54,10 +52,9 @@ until no such row is left.
 | 10 | *Book department usage* | `GET /Store/Admin/Transfers`, `POST /Store/Admin/Transfers/Book` |
 | 11 | *What was ordered and paid?* | `GET /Store/Admin/Summary`, the `/Admin` dashboard tile, and `IStoreAccountingRead` (served by Backdoor under `/api/backdoor/store`) |
 | 12 | *Store settings* | the Store tab of `/Settings`, `POST /Store/Admin/Settings` |
-| 13 | *Bring legacy rows up to shape* | `GET /Store/Admin/OrderYears`, `POST /Store/Admin/OrderYears/Repair`, handover `store.event-ids` (start-up) |
 
 Shape 11 is the only one another section reaches: Backdoor reads it through
-`IStoreAccountingRead`. Shape 13 retires itself row by row.
+`IStoreAccountingRead`.
 
 ## 3. Structure
 
@@ -89,7 +86,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
 
 - An order has exactly one counterparty, set only at create — `Service.CreateOrderAsync`,
   `Service.CreateTeamOrderAsync`.
-- At most one order per camp season, whatever its year — `Service.CreateOrderAsync`; at most one
+- At most one order per camp season — `Service.CreateOrderAsync`; at most one
   team order per department per event, departments only — `Service.CreateTeamOrderAsync`.
 - Team orders are non-billable: the service refuses counterparty edits, checkout, hand-entered
   money, refund checks and issuance (`Service.UpdateCounterpartyAsync`,
@@ -136,11 +133,9 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   `InvoiceService.BookAsync`, `InvoiceService.FinishAsync`.
 - Transfer booking plans from the ledger as it is in Holded after a re-pull, refuses to plan over a
   malformed key, and runs one at a time — `StoreTransferBooking.BookAsync`.
-- The accounting export selects orders by persisted year, never through the counterparty —
+- The accounting export selects orders by event, never through the counterparty —
   `Service.LoadYearOrdersForAccountingAsync`; reading order histories is itself audited —
   `Service.GetOrderHistoryAsync`.
-- A legacy order's year is only ever written from its own camp season, and each write is audited
-  — `Service.ResolveLegacyOrderYearAsync`.
 
 ## 5. Seams — specified but not built
 
@@ -166,7 +161,6 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
 - **No B2B reverse-charge path.** Goods change hands in Spain; the country code is recorded, never
   consulted for tax.
 - **No `nameof`-derived audit subject types.** They are persisted strings matched by equality.
-- **No read-time year repair.** `Service.GetOrderAsync` runs before its caller authorizes access.
 - **No localization of admin-only pages and messages** (`memory/code/localization-admin-exempt.md`).
 - **No money issued from Humans.** Refunds and payouts are made on the processor's dashboard
   (`src/Sections/Humans.Stripe/Docs/Stripe.md`, *Invariants*).
@@ -177,11 +171,9 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   and every sync insert means; the column carries no store default.
 - **The year-wide views and the event views select differently, on purpose.** The summary walks an
   event's camp seasons and departments: a picture of who is ordering. The accounting export walks
-  the persisted year: the books, which must not lose a row whose counterparty has gone. Per order
+  the orders of the year's events: the books, which must not lose a row whose counterparty has gone. Per order
   their prices agree.
-- **A row without an event id belongs to no event**, except a `Year = 0` order, which reads the
-  active event until repaired — `StoreEvents.ForRowAsync`. With no active event, no order is
-  created and the current-event reads show nothing.
+- **With no active event**, no order is created and the current-event reads show nothing.
 - **Holded and processor writes never take the request's cancellation token.** A torn write there
   has no local compensation.
 - **The Holded document tag, not the note, is the recovery key** — Holded's list endpoints return

@@ -8,7 +8,8 @@ internal interface IHoldedMirrorRepository : IRepository
 {
     /// <summary>The fetch is the truth for its window: rows inside [from,to] (optionally one account) absent from
     /// <paramref name="rows"/> are deleted. An empty <paramref name="rows"/> deletes everything cached in the
-    /// window; it does not early-return.</summary>
+    /// window; it does not early-return. A line is known by its entry's Holded id and line number, so every row
+    /// needs an <see cref="HoldedLedgerLine.EntryId"/>.</summary>
     Task ReplaceLedgerWindowAsync(Instant from, Instant to, int? accountNum,
         IReadOnlyList<HoldedLedgerLine> rows, Instant now, CancellationToken ct = default);
 
@@ -16,9 +17,12 @@ internal interface IHoldedMirrorRepository : IRepository
     Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByAccountNumAsync(
         int accountNum, CancellationToken ct = default);
 
+    Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByEntryNumberAsync(
+        int entryNumber, CancellationToken ct = default);
+
     /// <summary>Every line of the given entries, on any account.</summary>
-    Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByEntryNumbersAsync(
-        IReadOnlyCollection<int> entryNumbers, CancellationToken ct = default);
+    Task<IReadOnlyList<HoldedLedgerLine>> GetLedgerLinesByEntryIdsAsync(
+        IReadOnlyCollection<string> entryIds, CancellationToken ct = default);
 
     /// <summary>Σdebit, Σcredit and line count per account over the whole mirror, grouped in the database.</summary>
     Task<IReadOnlyList<HoldedAccountTotals>> GetAccountTotalsAsync(CancellationToken ct = default);

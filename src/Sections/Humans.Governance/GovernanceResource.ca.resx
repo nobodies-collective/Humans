@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Governança</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Sol·licitud de governança</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Detalls de la sol·licitud</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Encara no has sol·licitat</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Els associats són els membres amb dret a vot de Nobodies Collective. Com a associat, pots assistir a assemblees generals, votar en decisions col·lectives i participar en eleccions.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Això és opcional. La majoria dels humans no necessiten convertir-se en associats. Ja tens accés als recursos un cop hagis completat el teu perfil i consentiments.</value>
@@ -83,7 +77,7 @@
     <value>Ets un/a Col·laborador/a aprovat/da de Nobodies Collective.</value>
   </data>
   <data name="Governance_ApprovedMessageAsociado" xml:space="preserve">
-    <value>Benvingut/da! Ara ets Associat/da de Nobodies Collective.</value>
+    <value>Benvingut/da. Ara ets Associat/da de Nobodies Collective.</value>
   </data>
   <data name="Governance_Tier" xml:space="preserve">
     <value>Categoria</value>
@@ -125,7 +119,7 @@
     <value>Meta-voluntaris i líders d'equip</value>
   </data>
   <data name="Governance_LongTermMembers" xml:space="preserve">
-    <value>Membres compromesos a llarg termini</value>
+    <value>Humans amb un compromís a llarg termini amb la comunitat</value>
   </data>
   <data name="Governance_BoardReviews" xml:space="preserve">
     <value>La junta directiva revisa les sol·licituds en funció de la implicació comunitària i l'alineació amb la missió del col·lectiu.</value>
@@ -234,7 +228,7 @@
     <value>Torna a sol·licituds</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Sol·licituds d'associat</value>
+    <value>Sol·licituds</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Revisar sol·licitud</value>
@@ -268,9 +262,6 @@
   </data>
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Vot</value>
-  </data>
-  <data name="Governance_BoardVoting_Note" xml:space="preserve">
-    <value>Nota</value>
   </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Data</value>
@@ -362,12 +353,6 @@
   <data name="Governance_Votes_ClosedAt" xml:space="preserve">
     <value>Tancada {0}</value>
   </data>
-  <data name="Governance_Votes_OnRosterOfficial" xml:space="preserve">
-    <value>Ets al cens oficial.</value>
-  </data>
-  <data name="Governance_Votes_OnRosterIndicative" xml:space="preserve">
-    <value>Ets al cens indicatiu.</value>
-  </data>
   <data name="Governance_Votes_NotOnRosterShort" xml:space="preserve">
     <value>No ets al cens</value>
   </data>
@@ -394,9 +379,6 @@
   </data>
   <data name="Governance_Votes_TranslationNotice" xml:space="preserve">
     <value>Això es mostra traduït. El text en {0} és la versió vinculant.</value>
-  </data>
-  <data name="Governance_Votes_YourBallotHeading" xml:space="preserve">
-    <value>Emet el teu vot</value>
   </data>
   <data name="Governance_Votes_Choice_Yes" xml:space="preserve">
     <value>Sí</value>
@@ -428,9 +410,6 @@
   <data name="Governance_Votes_NoCandidates" xml:space="preserve"><value>No hi ha candidatures en aquesta elecció. La junta directiva les afegeix abans d'obrir la votació.</value></data>
   <data name="Governance_Votes_RankedUnranked" xml:space="preserve">
     <value>Sense ordenar</value>
-  </data>
-  <data name="Governance_Votes_Submit" xml:space="preserve">
-    <value>Envia el vot</value>
   </data>
   <data name="Governance_Votes_ElectsOne" xml:space="preserve">
     <value>Aquesta votació elegeix 1 persona.</value>
@@ -540,9 +519,6 @@
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Encara no hi ha vots</value>
   </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Hora de tancament</value>
-  </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Aquesta votació ha estat cancel·lada.</value>
   </data>
@@ -561,26 +537,11 @@
   <data name="Governance_Votes_ResultsHeading" xml:space="preserve">
     <value>Resultats</value>
   </data>
-  <data name="Governance_Votes_OfficialTextAdoptedHeading" xml:space="preserve">
-    <value>Text oficial adoptat</value>
-  </data>
   <data name="Governance_Votes_OfficialTextVotedHeading" xml:space="preserve">
     <value>Text oficial sotmès a votació</value>
   </data>
-  <data name="Governance_Votes_OfficialResultHeading" xml:space="preserve">
-    <value>Resultat oficial</value>
-  </data>
   <data name="Governance_Votes_IndicativeResultHeading" xml:space="preserve">
     <value>Resultat indicatiu (no compta en el resultat oficial)</value>
-  </data>
-  <data name="Governance_Votes_RequiredMajorityLabel" xml:space="preserve">
-    <value>Majoria necessària</value>
-  </data>
-  <data name="Governance_Votes_Majority_Simple" xml:space="preserve">
-    <value>Majoria simple</value>
-  </data>
-  <data name="Governance_Votes_Majority_TwoThirds" xml:space="preserve">
-    <value>Majoria de dos terços</value>
   </data>
   <data name="Governance_Votes_VerdictLabel" xml:space="preserve">
     <value>Veredicte</value>
@@ -603,24 +564,11 @@
   <data name="Governance_Votes_Method_InstantRunoff" xml:space="preserve">
     <value>Vot per eliminació instantània</value>
   </data>
-  <data name="Governance_Votes_RoundsHeading" xml:space="preserve">
-    <value>Rondes</value>
-  </data>
-  <data name="Governance_Votes_NoRounds" xml:space="preserve"><value>No s'ha comptat cap ronda: ningú no ha ordenat cap candidatura.</value></data>
   <data name="Governance_Votes_RoundColumnHeader" xml:space="preserve">
     <value>Ronda</value>
   </data>
   <data name="Governance_Votes_ExhaustedLabel" xml:space="preserve">
     <value>Vots exhaurits</value>
-  </data>
-  <data name="Governance_Votes_EliminatedLabel" xml:space="preserve">
-    <value>Eliminada: {0}</value>
-  </data>
-  <data name="Governance_Votes_WinnerLabel" xml:space="preserve">
-    <value>Guanyadora: {0}</value>
-  </data>
-  <data name="Governance_Votes_TieBreakExplanation" xml:space="preserve">
-    <value>Els empats per eliminar es desfan primer pel menor nombre de vots a la ronda anterior i després per l'ordre en què es van redactar les opcions.</value>
   </data>
   <data name="Governance_Votes_Note_NoMajority" xml:space="preserve">
     <value>Cap opció no va obtenir la majoria dels vots que continuaven en joc.</value>
@@ -634,26 +582,8 @@
   <data name="Governance_Votes_Note_TieBrokenByAuthoredOrder" xml:space="preserve">
     <value>Ronda {0}: {1} opcions empatades per a l'eliminació; es va desfer per l'ordre en què es van redactar les opcions.</value>
   </data>
-  <data name="Governance_Votes_TieBreakNotesHeading" xml:space="preserve">
-    <value>Notes de desempat</value>
-  </data>
-  <data name="Governance_Votes_ActaHeading" xml:space="preserve">
-    <value>Text per a l'acta</value>
-  </data>
   <data name="Governance_Votes_ActaHint" xml:space="preserve">
     <value>Selecciona i copia aquest text per a l'acta.</value>
-  </data>
-  <data name="Governance_Votes_PeeksHeading" xml:space="preserve">
-    <value>Consultes anticipades</value>
-  </data>
-  <data name="Governance_Votes_PeeksEmpty" xml:space="preserve">
-    <value>Ningú ha consultat el recompte abans del tancament.</value>
-  </data>
-  <data name="Governance_Votes_PeekedByHeader" xml:space="preserve">
-    <value>Consultat per</value>
-  </data>
-  <data name="Governance_Votes_PeekedWhenHeader" xml:space="preserve">
-    <value>Quan</value>
   </data>
   <data name="Governance_Votes_CsvVoteLabel" xml:space="preserve">
     <value>Votació</value>
@@ -670,9 +600,6 @@
   <data name="Governance_Votes_WinnerHeader" xml:space="preserve">
     <value>Guanyadora</value>
   </data>
-  <data name="Governance_Votes_DownloadCsv" xml:space="preserve">
-    <value>Descarrega CSV</value>
-  </data>
   <data name="Governance_Votes_BallotDuplicateRanks" xml:space="preserve">
     <value>Cada opció necessita un número diferent. Dues opcions tenen el mateix, així que el vot no s’ha registrat.</value>
   </data>
@@ -683,12 +610,12 @@
     <value>Informació addicional (opcional)</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Subject" xml:space="preserve">
-    <value>Benvingut/da a l'associació!</value>
+    <value>Et donem la benvinguda a l'associació</value>
   </data>
   <data name="Governance_Email_ApplicationApproved_Body" xml:space="preserve">
-    <value>&lt;h2&gt;La teva sol·licitud ha estat aprovada!&lt;/h2&gt;
+    <value>&lt;h2&gt;La teva sol·licitud ha estat aprovada&lt;/h2&gt;
 &lt;p&gt;Hola {0},&lt;/p&gt;
-&lt;p&gt;Ens complau informar-te que la teva sol·licitud de {1} ha estat aprovada. Benvingut/da a l'associació!&lt;/p&gt;
+&lt;p&gt;Ens complau informar-te que la teva sol·licitud de {1} ha estat aprovada. Et donem la benvinguda a l'associació.&lt;/p&gt;
 &lt;p&gt;Ara pots accedir al teu perfil i explorar equips:&lt;/p&gt;
 &lt;ul&gt;
     &lt;li&gt;&lt;a href="{2}/Profile"&gt;Veure el teu perfil&lt;/a&gt;&lt;/li&gt;
@@ -696,7 +623,7 @@
     &lt;li&gt;&lt;a href="{2}/Consent"&gt;Revisar documents legals&lt;/a&gt;&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Si tens alguna pregunta, no dubtis a contactar-nos.&lt;/p&gt;
-&lt;p&gt;Benvingut/da!&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
+&lt;p&gt;Una salutació,&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier, {2} = base URL</comment>
   </data>
   <data name="Governance_Email_ApplicationRejected_Subject" xml:space="preserve">
@@ -722,7 +649,7 @@
 &lt;p&gt;Si vols continuar com a {1}, envia una sol·licitud de renovació abans que finalitzi el teu mandat.&lt;/p&gt;
 &lt;p&gt;&lt;a href="{3}/Governance/Applications/Create"&gt;Envia una sol·licitud de renovació&lt;/a&gt;&lt;/p&gt;
 &lt;p&gt;Si no renoves, continuaràs sent un human actiu però ja no tindràs accés de categoria {1}.&lt;/p&gt;
-&lt;p&gt;Gràcies per la teva participació!&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
+&lt;p&gt;Gràcies per la teva participació,&lt;br/&gt;L’equip de Humans&lt;/p&gt;</value>
     <comment>{0} = user name, {1} = tier name, {2} = expiry date, {3} = base URL</comment>
   </data>
   <data name="Governance_Email_AssemblyVoteCancelled_Subject" xml:space="preserve"><value>Votació cancel·lada: {0}</value><comment>{0} = vote title</comment></data>
@@ -737,14 +664,13 @@
     <comment>{0} = reason text (HTML-encoded by caller)</comment>
   </data>
   <data name="Governance_Notification_ApplicationApproved" xml:space="preserve"><value>S’ha aprovat la teva sol·licitud de {0}</value></data>
-  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Enhorabona! S’ha aprovat la teva sol·licitud de {0}.</value></data>
+  <data name="Governance_Notification_ApplicationApprovedBody" xml:space="preserve"><value>Enhorabona, s’ha aprovat la teva sol·licitud de {0}.</value></data>
   <data name="Governance_Notification_ApplicationRejected" xml:space="preserve"><value>No s’ha aprovat la teva sol·licitud de {0}</value></data>
   <data name="Governance_Notification_ApplicationRejectedBody" xml:space="preserve"><value>No s’ha aprovat la teva sol·licitud de {0}.</value></data>
   <data name="Governance_Notification_ViewApplication" xml:space="preserve"><value>Mostra la sol·licitud</value></data>
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>El teu període com a {0} venç el {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Presenta una sol·licitud de renovació per mantenir la teva categoria de membresia.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Renova →</value></data>
-  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>La nota ha de tenir com a màxim 4000 caràcters. El teu vot no s’ha modificat.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>La nota de la decisió ha de tenir com a màxim 4000 caràcters. La sol·licitud no s’ha finalitzat.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Per rebutjar una sol·licitud cal una nota de la decisió. La sol·licitud no s’ha finalitzat.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Membres de la Junta</value></data>
@@ -764,7 +690,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ja és a la Junta.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} no és a la Junta.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Pendent de decisió</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Ara mateix no hi ha res obert per decidir.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Totes les votacions</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vota</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Sol·licituds de nivell pendents del teu vot: {0}</value></data>
@@ -1044,9 +969,6 @@
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Motivació de la sol·licitud</value>
   </data>
-  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
-    <value>Notes opcionals...</value>
-  </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votació és oberta</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ara</value></data>
   <data name="Governance_Flow_ReviewVotes" xml:space="preserve"><value>Revisa els teus vots</value></data>
@@ -1121,7 +1043,7 @@
   <data name="Governance_Meter_Ballots" xml:space="preserve"><value>Emet el teu vot</value></data>
   <data name="Governance_Meter_Voter" xml:space="preserve"><value>votants amb dret de vot</value></data>
   <data name="Governance_Meter_Renewal" xml:space="preserve"><value>Renova la condició de {0}</value></data>
-  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>membres a prop de la renovació</value></data>
+  <data name="Governance_Meter_TermHolder" xml:space="preserve"><value>humans a prop de la renovació</value></data>
   <data name="Governance_Gallery_TierBadge" xml:space="preserve">
     <value>La insígnia del nivell Colaborador/Asociado al costat del nom de la persona al tauler. Un càrrec a la Junta Directiva té prioritat. Les persones Volunteer sense càrrec a la Junta no tenen insígnia, de manera que aquest exemple pot quedar buit.</value>
   </data>

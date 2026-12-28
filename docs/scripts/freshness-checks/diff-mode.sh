@@ -695,11 +695,14 @@ fi
 # Reforge are stubbed: the fixture creates ordinary temporary folders, never
 # worktrees, and Reforge refuses a day that was not restored first.
 # Incremental snapshots must also exclude older author dates from later merges.
+# A day whose last commit does not load takes an earlier one, or is skipped, and
+# a column Reforge adds is left blank in the rows that predate it.
 if python3 - <<'PYTEST'
 import os, pathlib, subprocess, tempfile
 script = pathlib.Path('docs/scripts/generate-reforge-history.sh').resolve()
 for full, mode in ((False, 'same'), (False, 'changed'), (True, 'changed'), (True, 'mixed'),
-                   (False, 'backdated'), (False, 'backdated-only')):
+                   (False, 'backdated'), (False, 'backdated-only'),
+                   (False, 'widened'), (False, 'earlier-commit'), (False, 'skipped-day')):
     with tempfile.TemporaryDirectory() as directory:
         root = pathlib.Path(directory)
         (root / 'docs').mkdir()
@@ -722,6 +725,7 @@ log)
     if [ "${@: -1}" = first ]; then echo "$first_day"; else echo "$second_day"; fi
   else
     printf '%s first\n%s second\n' "$first_day" "$second_day"
+    if [ "$SCHEMA_MODE" = earlier-commit ]; then printf '%s broken\n' "$second_day"; fi
   fi;;
 worktree)
   if [ "$2" = add ]; then mkdir -p "$5"; fi;;
@@ -740,9 +744,11 @@ esac
         reforge.write_text("""#!/bin/bash
 cmp -s selected restored || exit 3
 commit=$(cat selected)
+if [ "$commit" = broken ] || { [ "$SCHEMA_MODE" = skipped-day ] && [ "$commit" = first ]; }; then exit 2; fi
 header=metric
+if [ "$SCHEMA_MODE" = widened ]; then header=added,metric; commit=$commit,7; fi
 if [ "$SCHEMA_MODE" = changed ] || { [ "$SCHEMA_MODE" = mixed ] && [ "$commit" = second ]; }; then header=other_metric; fi
-if [ "$commit" = first ]; then
+if [ "${commit%,*}" = first ]; then
   day=2026-01-02
   if [ "$SCHEMA_MODE" = backdated ]; then day=2025-12-31; fi
 else day=2026-01-03; fi
@@ -763,13 +769,19 @@ printf 'commit_date,commit,%s\n%s,%s,2\n' "$header" "$day" "$commit" > "$5"
             assert result.returncode == 0, result
             rows = output.read_text().splitlines()
             expected = 'other_metric' if mode == 'changed' else 'metric'
+            expected = 'added,metric' if mode == 'widened' else expected
             assert rows[0] == f'commit_date,commit,{expected}', rows
-            expected_rows = 2 if mode == 'backdated-only' else 3 if full or mode == 'backdated' else 4
+            expected_rows = 2 if mode == 'backdated-only' else 3 if full or mode in ('backdated', 'skipped-day') else 4
             assert len(rows) == expected_rows, rows
             if mode == 'backdated-only':
                 assert output.read_text() == original, rows
             elif mode == 'backdated':
                 assert rows[-1] == '2026-01-03,second,2', rows
+            elif mode == 'widened':
+                assert rows[1:3] == ['2026-01-01,old,,1', '2026-01-02,first,7,2'], rows
+            elif mode in ('earlier-commit', 'skipped-day'):
+                assert rows[-1] == '2026-01-03,second,2', rows
+                assert ('2026-01-02 — skipped' in result.stdout) == (mode == 'skipped-day'), result
 PYTEST
 then
   echo "PASS [test 17]: history generator preserves schema and incremental date boundaries"

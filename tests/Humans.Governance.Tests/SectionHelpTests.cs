@@ -13,7 +13,7 @@ public class SectionHelpTests
         ((ISectionHelp)new Section()).HelpEntries.Single(e => string.Equals(e.Key, key, StringComparison.Ordinal));
 
     [HumansFact]
-    public void Contributes_its_help_entries_in_corpus_order()
+    public void Help_Entries_AreInCorpusOrder()
     {
         ((ISectionHelp)new Section()).HelpEntries
             .Select(e => (e.Key, e.Order))
@@ -21,12 +21,12 @@ public class SectionHelpTests
     }
 
     [HumansFact]
-    public void Reads_the_governance_guide_and_glossary_out_of_the_assembly()
+    public void Help_ReadsGovernanceFromAssembly()
     {
         var entry = Entry("Governance");
 
         entry.Guide.Should().StartWith("## Governance & Tiers");
-        entry.Guide.Should().EndWith("- Tier assignments expire after 2 years — you can reapply", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().EndWith("- Terms end on 31 December of an odd year; apply again to continue", "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Governance Glossary");
         entry.Glossary.Should().Contain("| **Human** | A member of Nobodies Collective. We say \"humans\", not \"members\" or \"volunteers\". |");
     }

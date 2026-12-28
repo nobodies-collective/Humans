@@ -16,7 +16,7 @@ namespace Humans.Users.Controllers;
 [Authorize]
 [Route("Users/Emails")]
 internal sealed class UserEmailConfirmationController(
-    IUserManagement userService,
+    IUserService userService,
     EmailConfirmationService confirmation,
     MergeAccountCardBuilder cards,
     IUserSignInService signIn,

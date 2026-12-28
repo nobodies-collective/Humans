@@ -31,14 +31,9 @@ Stripe, which keeps it as the payment processor.
 
 ## Invariants
 
-- **BoxOffice-1.** Stripe charges exactly the order's lines, in euro only.
-- **BoxOffice-2.** Asking twice for the same order or the same refund never charges or refunds twice.
-- **BoxOffice-3.** A refund goes only against the order's own payment, and never above what that payment has left.
-- **BoxOffice-4.** A refund counts as failed only when Stripe clearly turned it down; anything unclear stays pending.
-- **BoxOffice-5.** Only money that really went back counts as refunded, also when somebody refunded it in Stripe's dashboard.
-- **BoxOffice-6.** An order is cancelled only once Stripe confirms nobody can pay it anymore.
-- **BoxOffice-7.** An open dispute counts as charged back until it is won; an inquiry takes no money and does not count.
-- **BoxOffice-8.** Humans keeps no card or bank details; Stripe holds them.
+- **BoxOffice-5.** A refund counts as refunded only once the money has gone back.
+- **BoxOffice-6.** An order is cancelled only once nobody can pay it anymore.
+- **BoxOffice-7.** The money of a dispute counts as charged back from the moment the dispute opens, until it is won.
 
 ## Actors & Roles
 
@@ -49,20 +44,13 @@ Stripe, which keeps it as the payment processor.
 | Tickets Admin, Admin | Additionally: test the connection |
 | Stripe | Says that a payment changed |
 
-## Negative Access Rules
-
-- A webhook without Stripe's signature **cannot** make Humans look at an order.
-- A webhook **cannot** change an order: Tickets asks Stripe for the truth.
-- An Admin **cannot** read the key or the secret in Humans; they are only shown as set or missing.
-- Humans **cannot** erase a buyer from Stripe's records, which Stripe keeps as payment processor.
-
 ## Concepts
 
 The words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- A message from Stripe makes Tickets read that order again.
+None.
 
 ## Architecture
 

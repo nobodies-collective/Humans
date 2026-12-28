@@ -15,8 +15,8 @@ internal sealed class EventParticipationConfiguration : IEntityTypeConfiguration
         builder.Property(ep => ep.UserId)
             .IsRequired();
 
-        builder.Property(ep => ep.Year)
-            .IsRequired();
+        // The default the migration gave the column when it became required.
+        builder.Property(ep => ep.EventSettingsId).HasDefaultValue(Guid.Empty);
 
         // Nullable: a cleared row (see EventParticipation.Status).
         builder.Property(ep => ep.Status)
@@ -27,8 +27,6 @@ internal sealed class EventParticipationConfiguration : IEntityTypeConfiguration
             .HasConversion<string>()
             .HasMaxLength(50)
             .IsRequired();
-
-        builder.HasIndex(ep => new { ep.UserId, ep.Year });
 
         builder.HasIndex(ep => new { ep.UserId, ep.EventSettingsId })
             .IsUnique();

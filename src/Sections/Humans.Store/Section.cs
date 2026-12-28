@@ -1,6 +1,4 @@
 using Humans.Base.Constants;
-using Humans.Base.Demo;
-using Humans.Store.Services.Demo;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
@@ -44,6 +42,10 @@ public sealed class Section :
     {
         EnumBadgeMap.Register(new Dictionary<Enum, string>
         {
+            [OrderState.Open] = "bg-secondary",
+            [OrderState.InvoiceIssued] = "bg-success",
+            [BalanceState.ToPay] = "bg-warning text-dark",
+            [BalanceState.ToRefund] = "bg-info text-dark",
             [ProductState.Active] = "bg-success",
             [ProductState.Inactive] = "bg-secondary",
             [InvoiceBookingState.NotBooked] = "bg-warning text-dark",
@@ -61,7 +63,6 @@ public sealed class Section :
         services.AddScoped<StoreCaller>();
         services.AddScoped<Service>();
         services.AddScoped<CatalogService>();
-        services.AddDemoStory<StoreDemoStory>(configuration);
         services.AddScoped<StoreEvents>();
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());
@@ -79,7 +80,6 @@ public sealed class Section :
             AdminLink<StoreAdminController>("Summary", nameof(StoreAdminController.Summary), "fa-solid fa-chart-column", StorePolicies.Read),
             AdminLink<StoreAdminController>("Payments", nameof(StoreAdminController.Payments), "fa-solid fa-credit-card", StorePolicies.Read),
             AdminLink<StoreAdminController>("Team transfers", nameof(StoreAdminController.Transfers), "fa-solid fa-right-left", StorePolicies.Read),
-            AdminLink<StoreAdminController>("Order years", nameof(StoreAdminController.OrderYears), "fa-solid fa-calendar-check", StorePolicies.Read),
         ]),
     ];
 

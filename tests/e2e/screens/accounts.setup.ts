@@ -1,16 +1,11 @@
 import { test as setup } from '@playwright/test';
-import { liveLoginAndSave } from '../helpers/auth';
-import { manifest } from './demo';
+import { authFile } from '../helpers/auth';
+import { actor, sizes } from './demo';
 
 setup('sign in for the existing access checks', async ({ browser }) => {
-  for (const slug of ['volunteer', 'coordinator', 'shifts-admin', 'consent-admin', 'teams-admin'] as const) {
-    const context = await browser.newContext({ baseURL: manifest.url, serviceWorkers: 'block' });
-    try {
-      await context.route('**/*', route =>
-        new URL(route.request().url()).origin === manifest.url ? route.continue() : route.abort());
-      await liveLoginAndSave(context, slug);
-    } finally {
-      await context.close();
-    }
+  for (const slug of ['volunteer', 'coordinator', 'shifts-admin', 'consent-admin', 'teams-admin']) {
+    const page = await actor(browser, slug, sizes.desktop);
+    await page.context().storageState({ path: authFile(slug) });
+    await page.context().close();
   }
 });

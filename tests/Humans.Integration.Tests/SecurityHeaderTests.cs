@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Base.Helpers;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -22,7 +23,7 @@ public class SecurityHeaderTests(HumansTestDatabase database) : IntegrationTestB
     [HumansFact]
     public async Task VendoredAsset_CacheControl_IsImmutable()
     {
-        var response = await Client.GetAsync("/lib/bootstrap/5.3.9/css/bootstrap.min.css");
+        var response = await Client.GetAsync(FrontEndLibraries.Url("/lib/bootstrap/css/bootstrap.min.css"));
 
         response.Headers.CacheControl!.ToString().Should().Contain("immutable");
     }

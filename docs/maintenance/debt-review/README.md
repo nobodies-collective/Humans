@@ -1,7 +1,7 @@
 # Debt review — validate the nightly Codex PR
 
-The Codex runner (`.codex/cron/run-daily-debt.sh`) opens one PR a night on
-`codex/daily-debt/<YYYY-MM-DD>`, built and tested but never reviewed.
+The [nightly tech-debt sweep](../nightly-debt.md) opens one PR per run under
+`codex/daily-debt/`, built and tested but never reviewed.
 Green is not good, and correct is not enough: this skill decides which commits are worth keeping, repairs or
 reverts the rest, deals with the bot findings, and gets the PR mergeable for Peter.
 Peter merges. Never merge, never force-push, never rewrite the branch's history.
@@ -74,7 +74,7 @@ backfill (deletes a registration, its legacy fallback or its obsolete fields), f
 §5 report. A key that is missing or reads anything but `"pending":0,"done":true` makes that
 commit a REVERT. Codex's quoted reading is a claim, not evidence.
 
-That reading covers one deployment. Apply [Other deployments](../../architecture/database-changes.md#other-deployments) before keeping a retirement. Retain code migrations and their inputs until checkpoint support exists. Verify a retired handover stays registered with prerequisites and `Before`. Require evidence that a lagging deployment copies first and a failed copy halts the chain. Hold and report any gap.
+That reading covers one deployment. Apply [Other deployments](../../architecture/database-changes.md#other-deployments) before keeping a retirement. Retain a code migration and its inputs until a retired handover replaces it. Verify a retired handover stays registered with prerequisites and `Before`. Require evidence that a lagging deployment copies first and a failed copy halts the chain. Hold and report any gap.
 
 Every retirement you keep leaves storage to drop. File **one `db:Destructive` issue per
 debt PR**. It names the debt PR (squash merges change the sha, so name

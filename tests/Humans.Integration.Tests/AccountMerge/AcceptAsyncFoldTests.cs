@@ -343,9 +343,9 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
             .ToListAsync();
 
         targetEvents.Should().HaveCount(3);
-        targetEvents.Single(ep => ep.Year == 2024).Status.Should().Be(ParticipationStatus.Attended);
-        targetEvents.Single(ep => ep.Year == 2025).Status.Should().Be(ParticipationStatus.Ticketed);
-        targetEvents.Single(ep => ep.Year == 2023).Status.Should().Be(ParticipationStatus.Attended);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2024)).Status.Should().Be(ParticipationStatus.Attended);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2025)).Status.Should().Be(ParticipationStatus.Ticketed);
+        targetEvents.Single(ep => ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2023)).Status.Should().Be(ParticipationStatus.Attended);
 
         var sourceEvents = await db.EventParticipations
             .AsNoTracking()
@@ -713,6 +713,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
         await using (var scope = Factory.Services.CreateAsyncScope())
         {
             var sut = scope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(scope.ServiceProvider, adminId);
             await sut.MergeAsync(requestSourceId, requestTargetId, adminId); // flip: keep the Source
         }
 
@@ -729,6 +730,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
     private async Task MergeRequestedPairAsync(Guid requestId, Guid adminUserId)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
+        ActAs(scope.ServiceProvider, adminUserId);
         // The self-service shape: the account that asked is kept and its pending address confirmed.
         var request = await scope.ServiceProvider.GetRequiredService<UsersDbContext>().AccountMergeRequests
             .AsNoTracking().SingleAsync(r => r.Id == requestId);

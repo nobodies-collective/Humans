@@ -41,8 +41,7 @@ One camp's registration for one event.
 |----------|------|-------|
 | Id | Guid | PK |
 | CampId | Guid | FK → Camp |
-| Year | int | The event's year |
-| EventSettingsId | Guid? | Settings' event (scalar only); null on old seasons |
+| EventSettingsId | Guid | Settings' event (scalar only) |
 | Name | string (256) | The camp's name this season |
 | NameLockDate | LocalDate? | From this day (UTC) the name is fixed |
 | NameLockedAt | Instant? | |
@@ -69,7 +68,7 @@ One camp's registration for one event.
 | CreatedAt | Instant | |
 | UpdatedAt | Instant | |
 
-**Indexes:** unique `(CampId, EventSettingsId)`; `(CampId, Year)`; `Status`
+**Indexes:** unique `(CampId, EventSettingsId)`; `Status`
 
 ## CampMember
 
@@ -198,7 +197,7 @@ What Camps needs to know per event. No row means registration is closed.
 
 ## CampSettings
 
-One row with only an `Id`. The public year and the Early Entry start come from Settings.
+One row with only an `Id`. The active event and the Early Entry start come from Settings.
 
 **Table:** `camp_settings`
 

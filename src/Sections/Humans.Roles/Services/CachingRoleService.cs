@@ -70,8 +70,8 @@ internal sealed class CachingRoleService(
     public Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.UnassignAsync(roleId, userId, ct));
 
-    public Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.RemoveAsync(owner, userId, actorUserId, ct));
+    public Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.RemoveAsync(owner, userId, ct));
 
     public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));

@@ -62,7 +62,7 @@ Covers columns, tables, indexes, constraints, foreign keys, persisted files and 
 3. **Peter's written approval for that drop.** An LLM never approves its own, infers approval from a general instruction, or stretches an earlier one.
 4. **Its own PR**, titled `⚠️ DESTRUCTIVE`, labelled `db:Destructive`, opening with a caution banner. Nothing auto-merges it.
 
-**Standing approval.** The only one: a legacy column or table replaced through a registered backfill. Production reports the backfill's key `done: true` (quote it, with the date read), the retirement PR is merged and deployed, and the drop is its own generated PR whose baseline entry cites both. Peter still merges it. That reading covers one database; [Other deployments](#other-deployments) is a separate check, and what a code migration read is dropped only once it is retired: replaced by a retired handover naming the drop as its `Before`, or on the [checkpoint list](#checkpoints). Hold when evidence is missing.
+**Standing approval.** The only one: a legacy column or table replaced through a registered backfill. Production reports the backfill's key `done: true` (quote it, with the date read), the retirement PR is merged and deployed, and the drop is its own generated PR whose baseline entry cites both. Peter still merges it. That reading covers one database; [Other deployments](#other-deployments) is a separate check, and what a copy read is dropped only once a retired handover names the drop as its `Before`. Hold when evidence is missing.
 
 **Check that `Down()` would run.** For a non-nullable string EF scaffolds `defaultValue: ""`, an error on `jsonb`. Don't hand-fix it: note the broken rollback in the approval.
 
@@ -70,7 +70,7 @@ Covers columns, tables, indexes, constraints, foreign keys, persisted files and 
 
 ## Removing a whole section
 
-A deleted section takes its `DbContext` and all its migrations with it, once production's `/Debug/DbVersion` shows its last migration applied and nothing pending. No stub project stays. Ship the drop with the section's removal, then delete the project in a follow-up. First move the stored names that must keep resolving (audit actions, notification sources) to their retired lists, and remove the section's destructive-op baseline lines. A section that a registered handover still reads or writes stays until the next checkpoint.
+A deleted section takes its `DbContext` and all its migrations with it, once production's `/Debug/DbVersion` shows its last migration applied and nothing pending. No stub project stays. Ship the drop with the section's removal, then delete the project in a follow-up. First move the stored names that must keep resolving (audit actions, notification sources) to their retired lists, and remove the section's destructive-op baseline lines. A section that a registered handover still reads or writes stays.
 
 ## During the event
 
@@ -91,32 +91,24 @@ A repair or cleanup whose completion on production matters later must be readabl
 This takes three PRs, each proven before the next:
 
 1. **Move.** Add the new place. Register the copy into it. Code reads the new place and falls back to the old one.
-2. **Retire.** Once production reports the copy done (`GET /api/backfills`), the next PR deletes the fallback. A handover stays registered and is marked `Retired`. A code migration is deleted with its fallback. Where plain SQL can express what it did, the same PR registers a retired handover under its key; otherwise it adds the key to the [checkpoints](#checkpoints).
+2. **Retire.** Once production reports the copy done (`GET /api/backfills`), the next PR deletes the fallback. The handover stays registered and is marked `Retired`. If the copy was a code migration, the same PR replaces it with a retired handover under its key.
 3. **Drop.** Remove the old place, under the rules for removing something. The handover names that migration as its `Before`.
 
-Write the copy as a **handover** whenever plain SQL can express it: a `Handover` registered by the section that owns the new place (`ISectionHandovers`). It carries a query for the rows still to move, the statements that move them, the migrations it runs after and the drop it runs before. Only when the move needs the app's own code is it a **code migration** (`ISectionBackfills`).
+Write the copy as a **handover**: a `Handover` registered by the section that owns the new place (`ISectionHandovers`). It carries a query for the rows still to move, the statements that move them, the migrations it runs after and the drop it runs before. It decides every row by itself, because on other deployments nobody is there to settle a clash. When the move needs the app's own code to run on ours, register that as a **code migration** (`ISectionBackfills`); start-up cannot run it, so it, its fallback and the old place stay until a handover replaces it.
+
+A file needs no copy when only its name depends on the old place: store the file's key in the new place and leave the file where it is (`users.profile-pictures-by-user-id`).
 
 ## Other deployments
 
-Other groups run Humans from this code. Nobody presses our button on their database, so "production reports done" says nothing about them. Their databases change only through what start-up does by itself:
+Other groups run Humans from this code. Nobody presses our button on their database, so "production reports done" says nothing about them. They update to the latest version now and then, from whatever version they were on, and it has to work: **no version is ever a required stop** (Peter, 2026-12-23). Their databases change only through what start-up does by itself:
 
 - Start-up applies each section's migrations one at a time and **holds a drop that a retired handover names as its `Before`** until that handover has run.
 - It then runs the copy: the same statements our button ran, in one transaction, with one audit entry per changed row. This is the one allowed exception to "nothing changes data unseen" ([`no-data-backfills`](../../memory/process/no-data-backfills.md)). On our own deployments the button already ran it, so it finds nothing to do.
 - If a migration or a copy fails, or the chain cannot move, start-up **stops** and the app serves only a fixed "Humans is stopped" page (the reason is in the server log, on the `Start-up halted` line), the one exception to [`no-startup-guards`](../../memory/architecture/no-startup-guards.md). It never retries in the background. The snapshot taken before the first change is what you restore.
 - A build check (`HandoverRegistrationTests`) fails when a later migration changes a table a handover touches without the handover being moved along with it, and an agent hook blocks raw data SQL written anywhere but a repository or a handover.
 
-A code migration is the exception: start-up cannot run it. Its retirement PR replaces it with a retired handover under the same key wherever plain SQL can express the copy (Peter, 2026-12-19: "Rewrite as handovers where SQL can"), and start-up then runs that. What SQL cannot express makes a checkpoint.
+`UpgradeFromOldVersionTests` starts today's app on old databases with nothing moved, and checks that the data arrived. A new retired handover adds its old rows there. Copies whose code was deleted before 2026-12-19 are not covered (Peter, 2026-12-19: "we don't add any additional history").
 
-If you run your own deployment: update by starting the app, never with `dotnet ef database update`; stop at every [checkpoint](#checkpoints) on the way; try the update on a copy of your database first; restoring is described in the [restore runbook](../database-restore-runbook.md).
+The migration chains are not flattened: an older database could no longer get through.
 
-## Checkpoints
-
-A checkpoint is a version every existing database has to stop on once. Deploy it, apply every backfill on `/Debug/Backfills` until `GET /api/backfills` reports them all done, then go on. The versions after it no longer carry those code migrations or the fallbacks that read the old place, so a database that skipped the checkpoint keeps its data where nothing reads it, and the drop that follows deletes it. Nothing checks this at start-up: the [design](../superpowers/specs/2026-11-29-data-migrations-for-other-deployments-design.md) for that is not built.
-
-Peter, 2026-12-19: "we start with now for backfills.. we don't add any additional history, but keep it right going forwards." So the first checkpoint is `main` as it stood that day, and a database from before it gets there by stopping on it. No older checkpoint is reconstructed.
-
-Going forward, a PR that retires a code migration plain SQL cannot replace adds a row: a commit on `main` that still carries it, the date production reported it done, and its key. A flatten of the migrations also makes a checkpoint: the last version before it. The notes of the release that ships a new row name it (`/release`).
-
-| Stop on | Done on production | Code migrations to finish there |
-|---|---|---|
-| `ae7a1e360` | 2026-12-19 | `budget.audit-log-to-audit`, `teams.move-roles`, `users.legacy-identity-emails`, `users.profile-pictures-by-user-id` |
+If you run your own deployment: update by starting the app, never with `dotnet ef database update`; try the update on a copy of your database first; restoring is described in the [restore runbook](../database-restore-runbook.md).

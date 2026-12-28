@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Humans.Audit.Contracts;
 using Humans.Base.Attributes;
 using Humans.Base.Extensions;
+using Humans.Base.Threading;
 using Humans.Email.Contracts;
 using Humans.Gate.Contracts;
 using Humans.Gdpr.Contracts;
@@ -59,6 +60,12 @@ internal sealed partial class TicketCheckoutService(
 
     /// <summary>Long enough to pay with a bank redirect; Stripe accepts 30 minutes to 24 hours.</summary>
     internal static readonly Duration CheckoutLifetime = Duration.FromHours(1);
+
+    /// <summary>
+    /// Held from reading stock, holders, offers or refunds until the change based on them is saved, so two requests
+    /// cannot both take the last ticket. Never held during a platform call.
+    /// </summary>
+    private static readonly TrackedLock SalesLock = new("Tickets.Sales");
 
     private readonly IReadOnlyList<ITicketingPlatform> _platforms = [.. platforms];
 
@@ -160,14 +167,14 @@ internal sealed partial class TicketCheckoutService(
             $"ticket rules {ticketing.TermsFolder ?? "none"}; resale {save.Switches.Resale}" +
             (existing?.ResaleOpenedAt is not null && ticketing.ResaleOpenedAt is null ? " (resale paused)" : string.Empty) + ", " +
             $"tickets for others {OnOff(save.Switches.PartnerTickets)}, donations {OnOff(save.Switches.Donations)}, " +
-            $"mailing list opt-in {OnOff(save.Switches.MailingListOptIn)}, companion tickets {OnOff(save.Switches.CompanionTicketsOn)}", actorUserId);
+            $"mailing list opt-in {OnOff(save.Switches.MailingListOptIn)}, companion tickets {OnOff(save.Switches.CompanionTicketsOn)}");
         return CheckoutMutationResult.Ok;
     }
 
     public async Task<CheckoutMutationResult> SetResaleOpenAsync(
         Guid settingsId, bool open, CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var ticketing = await repository.GetTicketingSettingsAsync(settingsId, ct);
         if (ticketing is null)
             return new("Those ticketing settings no longer exist.");
@@ -185,7 +192,7 @@ internal sealed partial class TicketCheckoutService(
         ticketing.UpdatedAt = now;
         await repository.SaveTicketingSettingsAsync(ticketing, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketResaleOpenSet, TicketingSettingsAuditSubjectType, ticketing.Id,
-            open ? "Resale opened by hand." : "Resale paused by hand.", actorUserId);
+            open ? "Resale opened by hand." : "Resale paused by hand.");
         return CheckoutMutationResult.Ok;
     }
 
@@ -316,6 +323,11 @@ internal sealed partial class TicketCheckoutService(
         if (termsRefusal is not null)
             return StartCheckoutResult.Refused(termsRefusal);
 
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
+        // Read again: the same form sent twice waits here behind its first order.
+        if (command.ForSelf && await HoldsTicketAsync(ticketing.Id, buyer.Id, now, ct))
+            return StartCheckoutResult.Refused("Tickets_Buy_AlreadyHolds");
+
         var others = new List<UserInfo>();
         foreach (var otherEmail in otherEmails)
         {
@@ -404,6 +416,7 @@ internal sealed partial class TicketCheckoutService(
                 buyer.Id, ct);
         foreach (var offer in resaleForOthers.Prepend(resaleForSelf).OfType<TicketResaleOffer>())
             await ReserveOfferAsync(offer, order.Id, ct);
+        gate.Dispose();
 
         if (order.TotalMinor == 0)
         {
@@ -412,7 +425,7 @@ internal sealed partial class TicketCheckoutService(
             await repository.UpdateOrderAsync(order, ct);
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.StateChanged, "Paid: nothing to charge", null, ct);
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutPaid, AuditSubjectType, order.Id,
-                $"Free order issued {ticketCount} ticket(s) without a payment", buyer.Id);
+                $"Free order issued {ticketCount} ticket(s) without a payment");
             await CompletePaidAsync(order, ct);
             return new StartCheckoutResult(order.Id, null, null);
         }
@@ -465,7 +478,7 @@ internal sealed partial class TicketCheckoutService(
                 $"{order.PlatformKey} opened platform order {session.PlatformOrderId}", null, ct);
             return new StartCheckoutResult(order.Id, session.PaymentUrl, null);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Ticketing platform {Platform} refused order {OrderId}", order.PlatformKey, order.Id);
             order.State = TicketCheckoutOrderState.Failed;
@@ -492,7 +505,7 @@ internal sealed partial class TicketCheckoutService(
 
     public async Task<BuyOrder?> GetBuyOrderAsync(Guid orderId, CancellationToken ct = default)
     {
-        if (await ticketsCaller.GetUserIdAsync(ct) is not { } viewerId)
+        if (ticketsCaller.UserId is not { } viewerId)
             return null;
         var order = await repository.GetOrderAsync(orderId, ct);
         if (order is null)
@@ -542,7 +555,7 @@ internal sealed partial class TicketCheckoutService(
                 if (await RecoverAsync(order, ct))
                     changed++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "Reconcile of order {OrderId} failed; next run retries", order.Id);
             }
@@ -554,7 +567,7 @@ internal sealed partial class TicketCheckoutService(
                 if (await repository.GetOrderAsync(orderId, ct) is { } paid && await RecoverAsync(paid, ct))
                     changed++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "Refund settlement of order {OrderId} failed; next run retries", orderId);
             }
@@ -578,7 +591,7 @@ internal sealed partial class TicketCheckoutService(
                     // A dispute won while its webhook went missing must not keep reminding.
                     await RecoverAsync(order, ct);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Chargeback order {OrderId} could not be re-read; reminding from what Humans holds", order.Id);
                 }
@@ -662,6 +675,8 @@ internal sealed partial class TicketCheckoutService(
             order.UpdatedAt = now;
             await repository.UpdateOrderAsync(order, ct);
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.StateChanged, "Expired: never reached the platform", null, ct);
+            await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutClosed, AuditSubjectType, order.Id,
+                $"Order expired: it never reached the platform {order.PlatformKey}", JobName);
             await ReleaseOffersAsync(order, ct);
             return true;
         }
@@ -682,6 +697,7 @@ internal sealed partial class TicketCheckoutService(
     {
         var now = clock.GetCurrentInstant();
         var before = (order.State, order.RefundedMinor, order.FeeMinor, order.ChargedBackMinor);
+        var lastChange = order.UpdatedAt;
         var newState = status.State switch
         {
             PlatformOrderState.Paid => TicketCheckoutOrderState.Paid,
@@ -695,6 +711,9 @@ internal sealed partial class TicketCheckoutService(
         // A paid order never goes back: a later platform state is a refund or a chargeback, read as RefundedMinor or ChargedBackMinor.
         if (order.State == TicketCheckoutOrderState.Paid)
             newState = TicketCheckoutOrderState.Paid;
+        // The page we closed for the buyer comes back as expired; only a payment changes what they did.
+        if (order.State == TicketCheckoutOrderState.Cancelled && newState != TicketCheckoutOrderState.Paid)
+            newState = TicketCheckoutOrderState.Cancelled;
 
         var wasOpen = order.IsOpen;
         // An expired/failed platform order may still take money until recovery confirms its cancellation.
@@ -738,8 +757,15 @@ internal sealed partial class TicketCheckoutService(
                 (order.FeeMinor is { } fee ? $", fee {FormatMinor(fee)}" : string.Empty) +
                 (late ? $", after the order was {before.State}: the ticketing team should check capacity" : string.Empty), null, ct);
         if (before.RefundedMinor != order.RefundedMinor)
-            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged,
-                $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} {order.Currency} refunded in total", null, ct);
+        {
+            var detail = $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} {order.Currency} refunded in total";
+            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged, detail, null, ct);
+            // Refunds sent from Humans have their own entries; a change they don't explain was made at the platform.
+            var sentSince = (await repository.GetRefundsAsync(order.Id, ct))
+                .Where(x => x.State != RefundState.Failed && x.CreatedAt >= lastChange).Sum(x => x.AmountMinor);
+            if (order.RefundedMinor - before.RefundedMinor != sentSince)
+                await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, detail, JobName);
+        }
         if (before.ChargedBackMinor != order.ChargedBackMinor)
         {
             var detail = order.ChargedBackMinor > 0
@@ -751,16 +777,7 @@ internal sealed partial class TicketCheckoutService(
                 await AlertChargebackAsync(order, ct);
         }
 
-        if (late)
-            logger.LogWarning("Order {OrderId} was paid after it was {State}; its tickets are issued anyway",
-                order.Id, before.State);
-        if (becamePaid)
-            await CompletePaidAsync(order, ct);
-        else if (before.State != order.State && !order.IsOpen)
-            await ReleaseOffersAsync(order, ct);
-        if (wasOpen && order.State is TicketCheckoutOrderState.Failed or TicketCheckoutOrderState.Expired)
-            await TellDeliveryAsync(d => d.PaymentEndedAsync(order.Id, ct), order.Id);
-
+        // Before the steps below: one that fails must not cost the payment its entry.
         if (before.State != order.State && !order.IsOpen)
         {
             var action = order.State == TicketCheckoutOrderState.Paid
@@ -771,6 +788,16 @@ internal sealed partial class TicketCheckoutService(
                 (order.PaymentMethod is { } method ? $" by {method}" : string.Empty) +
                 (late ? $" after it was {before.State}" : string.Empty), JobName);
         }
+
+        if (late)
+            logger.LogWarning("Order {OrderId} was paid after it was {State}; its tickets are issued anyway",
+                order.Id, before.State);
+        if (becamePaid)
+            await CompletePaidAsync(order, ct);
+        else if (before.State != order.State && !order.IsOpen)
+            await ReleaseOffersAsync(order, ct);
+        if (wasOpen && order.State is TicketCheckoutOrderState.Failed or TicketCheckoutOrderState.Expired)
+            await TellDeliveryAsync(d => d.PaymentEndedAsync(order.Id, ct), order.Id);
         return true;
     }
 
@@ -782,7 +809,7 @@ internal sealed partial class TicketCheckoutService(
             await platform.CancelAsync(order.PlatformOrderId!, ct);
             return true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Closing order {OrderId} at {Platform} failed", order.Id, order.PlatformKey);
             return false;
@@ -824,8 +851,9 @@ internal sealed partial class TicketCheckoutService(
                 continue;
             }
             await repository.UpdateRefundAsync(refund, CancellationToken.None);
-            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundSettled,
-                $"Refund of {FormatMinor(refund.AmountMinor)} {order.Currency} {refund.State} per {order.PlatformKey}", null, CancellationToken.None);
+            var detail = $"Refund of {FormatMinor(refund.AmountMinor)} {order.Currency} {refund.State} per {order.PlatformKey}";
+            await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundSettled, detail, null, CancellationToken.None);
+            await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, detail, JobName);
             changed = true;
         }
         return changed;
@@ -838,7 +866,7 @@ internal sealed partial class TicketCheckoutService(
         {
             return await platform.RefundAsync(new RefundRequest(refund.Id, order.PlatformOrderId!, refund.AmountMinor, refund.Reason), ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "State of refund {RefundId} could not be read from {Platform}", refund.Id, order.PlatformKey);
             return null;
@@ -846,18 +874,28 @@ internal sealed partial class TicketCheckoutService(
     }
 
     public async Task<CheckoutMutationResult> RefundAsync(
-        Guid orderId, long amountMinor, string reason, CancellationToken ct = default) =>
-        (await RefundCoreAsync(orderId, amountMinor, reason, await ticketsCaller.RequireTicketsAdminAsync(ct), ct)).Result;
+        Guid orderId, long amountMinor, string reason, Guid refundId, CancellationToken ct = default)
+    {
+        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        if (await FindRefundAsync(orderId, refundId, ct) is { } earlier)
+            return AlreadyAsked(earlier);
+        return (await RefundCoreAsync(orderId, amountMinor, reason, actorUserId, ct, refundId)).Result;
+    }
+
+    private async Task<TicketCheckoutRefund?> FindRefundAsync(Guid orderId, Guid refundId, CancellationToken ct) =>
+        (await repository.GetRefundsAsync(orderId, ct)).FirstOrDefault(r => r.Id == refundId);
+
+    private static CheckoutMutationResult AlreadyAsked(TicketCheckoutRefund refund) =>
+        new($"This form already asked for a refund of {FormatMinor(refund.AmountMinor)} ({refund.State}). No second refund was sent. For another one, open the page again.");
 
     /// <summary>
     /// <paramref name="actorUserId"/> is null for automation: the resale refund owed when a ticket in resale sells, which
-    /// passes the offer id as <paramref name="refundId"/> so a repeat finds the same refund instead of a second one.
+    /// passes the offer id as <paramref name="refundId"/>. A repeat finds the same refund instead of a second one.
     /// </summary>
     private async Task<(CheckoutMutationResult Result, Guid? RefundId)> RefundCoreAsync(
-        Guid orderId, long amountMinor, string reason, Guid? actorUserId, CancellationToken ct, Guid? refundId = null)
+        Guid orderId, long amountMinor, string reason, Guid? actorUserId, CancellationToken ct, Guid refundId)
     {
-        if (refundId is { } existingId
-            && (await repository.GetRefundsAsync(orderId, ct)).FirstOrDefault(r => r.Id == existingId) is { } existing)
+        if (await FindRefundAsync(orderId, refundId, ct) is { } existing)
         {
             if (existing is { State: RefundState.Pending, PlatformRefundId: null }
                 && await repository.GetOrderAsync(orderId, ct) is { PlatformOrderId: not null } paidOrder
@@ -871,6 +909,7 @@ internal sealed partial class TicketCheckoutService(
         if (amountMinor <= 0)
             return (new("The refund amount must be positive."), null);
 
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var detail = await GetOrderDetailAsync(orderId, ct);
         if (detail is null)
             return (new("That order does not exist."), null);
@@ -887,7 +926,7 @@ internal sealed partial class TicketCheckoutService(
 
         var refund = new TicketCheckoutRefund
         {
-            Id = refundId ?? Guid.NewGuid(),
+            Id = refundId,
             OrderId = order.Id,
             AmountMinor = amountMinor,
             Reason = reason.Trim(),
@@ -896,7 +935,9 @@ internal sealed partial class TicketCheckoutService(
             CreatedAt = clock.GetCurrentInstant(),
         };
         // Saved first, so a crash after the platform call still counts against what can be refunded.
-        await repository.AddRefundAsync(refund, ct);
+        if (!await repository.AddRefundAsync(refund, ct))
+            return (AlreadyAsked(refund), refund.Id);
+        gate.Dispose();
         await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundRequested,
             $"Refund of {FormatMinor(amountMinor)} {order.Currency} requested: {refund.Reason.Truncate(MaxReasonLength)}", actorUserId, ct);
 
@@ -921,7 +962,7 @@ internal sealed partial class TicketCheckoutService(
             result = await platform.RefundAsync(
                 new RefundRequest(refund.Id, order.PlatformOrderId!, amountMinor, refund.Reason), ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             // A timeout leaves the outcome unknown and the money may have gone: the status read settles it.
             logger.LogError(ex, "Refund {RefundId} of order {OrderId} threw in {Platform}", refund.Id, order.Id, order.PlatformKey);
@@ -946,7 +987,7 @@ internal sealed partial class TicketCheckoutService(
         var description = $"Refund of {FormatMinor(amountMinor)} {order.Currency} through {order.PlatformKey}: {result.State}" +
             (result.FailureReason is { } why ? $" ({why})" : string.Empty) + $". Reason: {refund.Reason}";
         if (actorUserId is { } actor)
-            await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description, actor);
+            await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description);
         else
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description, JobName);
 
@@ -1089,7 +1130,7 @@ internal sealed partial class TicketCheckoutService(
             {
                 await platform.EraseEventPersonalDataAsync(ticketing.PlatformEventRef, ct);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "{Platform} could not erase event {SettingsId}'s personal data; the next run retries",
                     platform.Key, ticketing.Id);
@@ -1249,7 +1290,7 @@ internal sealed partial class TicketCheckoutService(
         var today = now.InZone(zone).Date;
         var buyer = await users.GetUserInfoAsync(userId, ct);
         var activeGrants = (await grants.GetActiveGrantsAsync(userId, ct))
-            .Where(g => g.EventSettingsId is null || g.EventSettingsId == evt.Id)
+            .Where(g => g.EventSettingsId == evt.Id)
             .ToList();
         var programIds = activeGrants.Select(g => g.ProgramId).ToHashSet();
         var pinPrograms = ticketing.PriceRules.Where(r => r.Kind == TicketPriceRuleKind.WavePin).Select(r => r.GrantProgramId).ToHashSet();
@@ -1467,7 +1508,7 @@ internal sealed partial class TicketCheckoutService(
         const string detail = "withdrawn from resale: resale switched off for this event";
         if (actorUserId is { } actor)
             await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawn, AuditSubjectType, ticket.OrderId,
-                $"Ticket {ticket.Barcode} {detail}", actor);
+                $"Ticket {ticket.Barcode} {detail}");
         else
             await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawn, AuditSubjectType, ticket.OrderId,
                 $"Ticket {ticket.Barcode} {detail}", JobName);
@@ -1560,7 +1601,7 @@ internal sealed partial class TicketCheckoutService(
                     DirectedActive: offer?.HasLiveInvite == true)
                 {
                     CanInvite = ticketing?.EffectiveSwitches.Resale == ResaleScheme.QueueAndDirected && ticketing.IsResaleSelling(now),
-                    CompanionRequest = companionRequests.Where(r => r.TicketId == ticket.Id).MaxBy(r => r.RequestedAt),
+                    CompanionRequest = companionRequests.Where(r => r.TicketId == ticket.Id && r.HolderUserId == userId).MaxBy(r => r.RequestedAt),
                     CanAskCompanion = CanAskCompanion(ticket, ticketing, eventTickets, companionRequests),
                 });
                 // A child ticket has no account of its own: it shows under the adult who holds it.
@@ -1573,6 +1614,7 @@ internal sealed partial class TicketCheckoutService(
 
     public async Task<CheckoutMutationResult> OfferForResaleAsync(Guid ticketId, Guid userId, CancellationToken ct = default)
     {
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var ticket = await repository.GetTicketAsync(ticketId, ct);
         if (ticket is null || ticket.HolderUserId != userId)
             return new("Tickets_Resale_NotFound");
@@ -1611,12 +1653,13 @@ internal sealed partial class TicketCheckoutService(
             $"Ticket {ticket.Barcode} put up for resale; {FormatMinor(offer.RefundOwedMinor)} owed if it sells" +
             (dependents.Count > 0 ? $", with {dependents.Count} child ticket(s)" : string.Empty), userId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketResaleOffered, AuditSubjectType, ticket.OrderId,
-            $"Ticket {ticket.Barcode} offered for resale", userId);
+            $"Ticket {ticket.Barcode} offered for resale");
         return CheckoutMutationResult.Ok;
     }
 
     public async Task<CheckoutMutationResult> WithdrawOfferAsync(Guid ticketId, Guid userId, CancellationToken ct = default)
     {
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var (ticket, offer) = await OwnOfferAsync(ticketId, userId, ct);
         if (ticket is null || offer is null)
             return new("Tickets_Resale_NotFound");
@@ -1631,7 +1674,7 @@ internal sealed partial class TicketCheckoutService(
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.ResaleWithdrawn,
             $"Ticket {ticket.Barcode} taken back out of the resale queue", userId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawn, AuditSubjectType, ticket.OrderId,
-            $"Ticket {ticket.Barcode} withdrawn from resale", userId);
+            $"Ticket {ticket.Barcode} withdrawn from resale");
         return CheckoutMutationResult.Ok;
     }
 
@@ -1642,6 +1685,7 @@ internal sealed partial class TicketCheckoutService(
     public async Task<CheckoutMutationResult> InviteBuyersAsync(
         Guid ticketId, Guid userId, IReadOnlyList<string> inviteeEmails, Uri claimUrlBase, string culture, CancellationToken ct = default)
     {
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var (ticket, offer) = await OwnOfferAsync(ticketId, userId, ct);
         var ticketing = ticket is null ? null : await repository.GetTicketingSettingsAsync(ticket.TicketingSettingsId, ct);
         if (ticket is null || offer is null || ticketing?.EffectiveSwitches.Resale != ResaleScheme.QueueAndDirected)
@@ -1687,6 +1731,7 @@ internal sealed partial class TicketCheckoutService(
 
     public async Task<CheckoutMutationResult> CancelInviteAsync(Guid ticketId, Guid userId, CancellationToken ct = default)
     {
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var (ticket, offer) = await OwnOfferAsync(ticketId, userId, ct);
         if (ticket is null || offer is null || offer.Invites.Count == 0)
             return new("Tickets_Resale_NotFound");
@@ -2053,7 +2098,7 @@ internal sealed partial class TicketCheckoutService(
                         && await repository.GetOrderAsync(old.OrderId, ct) is { } holderOrder)
                         await RecoverAsync(holderOrder, ct);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Resale refund for offer {OfferId} waits: its orders could not be read from the platform", offer.Id);
                     waiting++;
@@ -2074,7 +2119,7 @@ internal sealed partial class TicketCheckoutService(
                         startedMinor += offer.RefundOwedMinor;
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Resale refund for offer {OfferId} failed; the next batch retries", offer.Id);
                 }
@@ -2130,6 +2175,8 @@ internal sealed partial class TicketCheckoutService(
                 try
                 {
                     await CompletePaidAsync(order, ct);
+                    await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutPaid, AuditSubjectType, order.Id,
+                        "Finished a paid order that had stopped halfway", JobName);
                     repaired++;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -2162,7 +2209,7 @@ internal sealed partial class TicketCheckoutService(
                         is not { State: RefundState.Pending, PlatformRefundId: null })
                         repaired++;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Resending refund {RefundId} failed; next run retries", unsent.Id);
                 }
@@ -2185,18 +2232,25 @@ internal sealed partial class TicketCheckoutService(
             var closed = ticketing.CancelledAt is null && ticketing.IsClosed(now);
             foreach (var offer in await repository.GetOffersForSettingsAsync(ticketing.Id, ct))
             {
-                if (closed && offer is { State: TicketResaleOfferState.Open, UnsoldNotifiedAt: null }
-                    && await NotifyUnsoldAsync(offer, now, ct))
-                    changed++;
-                if (offer is { State: TicketResaleOfferState.Reserved, ReservedByOrderId: { } orderId }
-                         && await repository.GetOrderAsync(orderId, ct) is { } holder
-                         && !holder.IsOpen)
+                try
                 {
-                    if (holder.State == TicketCheckoutOrderState.Paid)
-                        await CompletePaidAsync(holder, ct);
-                    else
-                        await ReleaseOffersAsync(holder, ct);
-                    changed++;
+                    if (closed && offer is { State: TicketResaleOfferState.Open, UnsoldNotifiedAt: null }
+                        && await NotifyUnsoldAsync(offer, now, ct))
+                        changed++;
+                    if (offer is { State: TicketResaleOfferState.Reserved, ReservedByOrderId: { } orderId }
+                             && await repository.GetOrderAsync(orderId, ct) is { } holder
+                             && !holder.IsOpen)
+                    {
+                        if (holder.State == TicketCheckoutOrderState.Paid)
+                            await CompletePaidAsync(holder, ct);
+                        else
+                            await ReleaseOffersAsync(holder, ct);
+                        changed++;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+                {
+                    logger.LogWarning(ex, "Repairing resale offer {OfferId} failed; next run retries", offer.Id);
                 }
             }
         }
@@ -2233,6 +2287,7 @@ internal sealed partial class TicketCheckoutService(
             return refusal;
         if (holderName.Length == 0 || !LooksLikeEmail(holderEmail))
             return new("A rename needs the holder's legal name and email.");
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var ticket = await repository.GetTicketAsync(ticketId, ct);
         if (ticket is null)
             return new("That ticket does not exist.");
@@ -2271,6 +2326,9 @@ internal sealed partial class TicketCheckoutService(
         ticket.HolderName = holderName;
         ticket.HolderEmail = holderEmail;
         await repository.UpdateTicketAsync(ticket, ct);
+        // The request was the previous holder's: approved later, their companion would come with a stranger.
+        if (!samePerson)
+            await WithdrawPendingRequestAsync(ticket, "Companion request withdrawn with the move of", actorUserId, ct);
         holdings.InvalidateHoldings(holderUserId);
         await participation.ReconcileHoldersAsync(ticket.TicketingSettingsId, [fromUserId, holderUserId], ct);
         // The order line follows the ticket, so the new holder can open the order and the old one no longer can.
@@ -2296,16 +2354,17 @@ internal sealed partial class TicketCheckoutService(
             (samePerson ? string.Empty : $" (from user {fromUserId?.ToString() ?? "none"} to user {holderUserId})") + $": {why}";
         var action = overridden ? TicketsAuditActions.TicketOverride : TicketsAuditActions.TicketCheckoutTicketRenamed;
         await auditLog.LogAsync(action, AuditSubjectType, ticket.OrderId,
-            description, actorUserId, holderUserId, AuditSubjectTypes.User);
+            description, holderUserId, AuditSubjectTypes.User);
         if (!samePerson && fromUserId is { } previous)
             await auditLog.LogAsync(action, AuditSubjectType, ticket.OrderId,
-                description, actorUserId, previous, AuditSubjectTypes.User);
+                description, previous, AuditSubjectTypes.User);
+        gate.Dispose();
         await TellDeliveryAsync(d => d.TicketRenamedAsync(ticket.Id, ct), ticket.Id);
         return CheckoutMutationResult.Ok;
     }
 
     public async Task<CheckoutMutationResult> VoidTicketAsync(
-        Guid ticketId, string reason, long refundMinor, CancellationToken ct = default)
+        Guid ticketId, string reason, long refundMinor, Guid refundId, CancellationToken ct = default)
     {
         var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
@@ -2329,9 +2388,15 @@ internal sealed partial class TicketCheckoutService(
         // Refund first: a refund the platform turns down leaves the ticket working, so the team can try again.
         if (refundMinor > 0)
         {
-            var (refunded, _) = await RefundCoreAsync(ticket.OrderId, refundMinor, $"Ticket {ticket.Barcode} voided: {why}", actorUserId, ct);
+            if (await FindRefundAsync(ticket.OrderId, refundId, ct) is { } earlier
+                && earlier.AmountMinor != refundMinor)
+                return new($"{AlreadyAsked(earlier).Refusal} Nothing was voided.");
+            var (refunded, _) = await RefundCoreAsync(ticket.OrderId, refundMinor, $"Ticket {ticket.Barcode} voided: {why}", actorUserId, ct, refundId);
             if (!refunded.Succeeded)
                 return new($"{refunded.Refusal} Nothing was voided.");
+            // A repeated form finds its earlier refund, which may be declined, also only just now.
+            if (await FindRefundAsync(ticket.OrderId, refundId, ct) is { State: RefundState.Failed } declined)
+                return new($"{AlreadyAsked(declined).Refusal} Nothing was voided.");
         }
 
         var dependents = await VoidWithDependentsAsync(ticket, offer, why, actorUserId,
@@ -2339,8 +2404,7 @@ internal sealed partial class TicketCheckoutService(
         await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutTicketVoided, AuditSubjectType, ticket.OrderId,
             $"Ticket {ticket.Barcode} voided" + (dependents > 0 ? $" with {dependents} dependent ticket(s)" : string.Empty) +
             (offer is not null ? ", withdrawing its resale offer" : string.Empty) +
-            (refundMinor > 0 ? $", refunding {FormatMinor(refundMinor)}" : ", with no refund") + $": {why}",
-            actorUserId, ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
+            (refundMinor > 0 ? $", refunding {FormatMinor(refundMinor)}" : ", with no refund") + $": {why}", ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2383,6 +2447,7 @@ internal sealed partial class TicketCheckoutService(
         var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
             return refusal;
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var ticket = await repository.GetTicketAsync(ticketId, ct);
         if (ticket is null)
             return new("That ticket does not exist.");
@@ -2392,6 +2457,10 @@ internal sealed partial class TicketCheckoutService(
             return new("The event is cancelled; its tickets stay void.");
         if (ticket.ParentTicketId is { } parentId && (await repository.GetTicketAsync(parentId, ct))?.State != TicketCheckoutTicketState.Valid)
             return new("Restore the adult's ticket first.");
+        if (ticket.Kind == TicketHolderKind.Companion
+            && (await repository.GetTicketsForSettingsAsync(ticket.TicketingSettingsId, ct)).Any(t =>
+                t.ParentTicketId == ticket.ParentTicketId && t.Kind == TicketHolderKind.Companion && t.State == TicketCheckoutTicketState.Valid))
+            return new("The adult's ticket already has another companion.");
         if (ticket.HolderUserId is { } holder && await HoldsTicketAsync(ticket.TicketingSettingsId, holder, clock.GetCurrentInstant(), ct))
             return new("The holder already holds another ticket for this event.");
 
@@ -2407,8 +2476,7 @@ internal sealed partial class TicketCheckoutService(
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.Restored,
             $"Ticket {ticket.Barcode} restored by an override: {why} (it was voided: {wasVoided})", actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOverride, AuditSubjectType, ticket.OrderId,
-            $"Override: ticket {ticket.Barcode} restored after it was voided ({wasVoided}): {why}",
-            actorUserId, ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
+            $"Override: ticket {ticket.Barcode} restored after it was voided ({wasVoided}): {why}", ticket.HolderUserId, ticket.HolderUserId is null ? null : AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2444,6 +2512,7 @@ internal sealed partial class TicketCheckoutService(
         Func<CancellationToken, Task<(Guid? UserId, string? Refusal)>> holder, string why, bool overrideCapacity, Guid actorUserId,
         CancellationToken ct)
     {
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var parent = await repository.GetTicketAsync(parentTicketId, ct);
         if (parent is null)
             return (new("That ticket does not exist."), null);
@@ -2465,8 +2534,8 @@ internal sealed partial class TicketCheckoutService(
         var (holderUserId, holderRefusal) = await holder(ct);
         if (holderRefusal is not null)
             return (new(holderRefusal), null);
-        if (holderUserId is { } companionId && (companionId == parentHolderId || eventTickets.Any(t =>
-                t.HolderUserId == companionId && t.IsHeld)))
+        if (holderUserId is { } companionId
+            && (companionId == parentHolderId || await HoldsTicketAsync(ticketing.Id, companionId, now, ct)))
             return (new("That person already holds a ticket for this event."), null);
         var parentOrder = await repository.GetOrderAsync(parent.OrderId, ct);
         var order = new TicketCheckoutOrder
@@ -2526,7 +2595,8 @@ internal sealed partial class TicketCheckoutService(
         var overridden = overCapacity && overrideCapacity;
         await auditLog.LogAsync(overridden ? TicketsAuditActions.TicketOverride : TicketsAuditActions.TicketCompanionIssued, AuditSubjectType, order.Id,
             (overridden ? "Override: past capacity, c" : "C") + $"ompanion ticket {companion.Barcode} issued for ticket {parent.Barcode}: {why}",
-            actorUserId, parentHolderId, AuditSubjectTypes.User);
+            parentHolderId, AuditSubjectTypes.User);
+        gate.Dispose();
         await HandOffToDeliveryAsync(order.Id, ct);
         return (CheckoutMutationResult.Ok, companion);
     }
@@ -2581,16 +2651,23 @@ internal sealed partial class TicketCheckoutService(
         var ticket = await repository.GetTicketAsync(ticketId, ct);
         if (ticket is null || ticket.HolderUserId != holderUserId)
             return new("Tickets_Resale_NotFound");
+        return await WithdrawPendingRequestAsync(ticket, "Holder withdrew the companion request on", holderUserId, ct)
+            ? CheckoutMutationResult.Ok
+            : new("Tickets_Companion_NothingPending");
+    }
+
+    private async Task<bool> WithdrawPendingRequestAsync(TicketCheckoutTicket ticket, string what, Guid actorUserId, CancellationToken ct)
+    {
         var pending = (await repository.GetCompanionRequestsForSettingsAsync(ticket.TicketingSettingsId, ct))
-            .FirstOrDefault(r => r.TicketId == ticketId && r.State == TicketCompanionRequestState.Pending);
+            .FirstOrDefault(r => r.TicketId == ticket.Id && r.State == TicketCompanionRequestState.Pending);
         if (pending is null)
-            return new("Tickets_Companion_NothingPending");
+            return false;
         pending.State = TicketCompanionRequestState.Withdrawn;
         pending.DecidedAt = clock.GetCurrentInstant();
         await repository.UpdateCompanionRequestAsync(pending, ct);
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.CompanionRequestDecided,
-            $"Holder withdrew the companion request on ticket {ticket.Barcode}", holderUserId, ct);
-        return CheckoutMutationResult.Ok;
+            $"{what} ticket {ticket.Barcode}", actorUserId, ct);
+        return true;
     }
 
     public async Task<IReadOnlyList<CompanionRequestRow>> GetCompanionRequestsAsync(Guid settingsId, CancellationToken ct = default)
@@ -2657,7 +2734,7 @@ internal sealed partial class TicketCheckoutService(
         if (parent is not null)
             await TimelineAsync(parent.OrderId, TicketCheckoutOrderEventKind.CompanionRequestDecided, summary, actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketCompanionRequestDecided, CompanionRequestAuditSubjectType, request.Id,
-            summary, actorUserId, request.HolderUserId, AuditSubjectTypes.User);
+            summary, request.HolderUserId, AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2680,6 +2757,7 @@ internal sealed partial class TicketCheckoutService(
         var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
         if (ReasonRefusal(reason) is { } refusal)
             return refusal;
+        using var gate = await SalesLock.AcquireAsync(logger, ct);
         var offer = await repository.GetOfferAsync(offerId, ct);
         if (offer is null || offer.State is not (TicketResaleOfferState.Open or TicketResaleOfferState.Reserved))
             return new("That ticket is not waiting in the resale queue.");
@@ -2703,8 +2781,7 @@ internal sealed partial class TicketCheckoutService(
             await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.ResaleWithdrawn,
                 $"Ticket {barcode} taken out of the resale queue by the ticketing team: {why}", actorUserId, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawnByTeam, AuditSubjectType, ticket?.OrderId ?? offer.Id,
-            $"Ticket {barcode} taken out of the resale queue for its holder: {why}",
-            actorUserId, offer.HolderUserId, AuditSubjectTypes.User);
+            $"Ticket {barcode} taken out of the resale queue for its holder: {why}", offer.HolderUserId, AuditSubjectTypes.User);
         return CheckoutMutationResult.Ok;
     }
 
@@ -2731,7 +2808,7 @@ internal sealed partial class TicketCheckoutService(
         await repository.SaveTicketingSettingsAsync(ticketing, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketSalesEventCancelled, TicketingSettingsAuditSubjectType, ticketing.Id,
             $"Event cancelled (sales were {before}): every ticket is voided and every paid order refunded what its tickets cost. " +
-            $"Reason: {ticketing.CancelReason}", actorUserId);
+            $"Reason: {ticketing.CancelReason}");
         return CheckoutMutationResult.Ok;
     }
 
@@ -2761,7 +2838,7 @@ internal sealed partial class TicketCheckoutService(
                     if (await CancelOrderAsync(ticketing, order, state, ct))
                         changed++;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogWarning(ex, "Cancelling order {OrderId} of cancelled event {TicketingSettingsId} failed; next run retries",
                         order.Id, ticketing.Id);
@@ -2849,8 +2926,12 @@ internal sealed partial class TicketCheckoutService(
                 refundByHand, order.Lines.Any(l => l.Kind == OrderLineKind.Donation), order.Culture);
             await email.SendAsync(notice with { DeliveryId = CancellationState.CancelNoticeId(ticketing.Id, order.Id) }, ct);
         }
-        order.CancellationEmailedAt = clock.GetCurrentInstant();
-        await repository.UpdateOrderAsync(order, ct);
+        // Loaded again: the refund stored its amounts on the order after this run read it.
+        if (await repository.GetOrderAsync(order.Id, ct) is { } current)
+        {
+            current.CancellationEmailedAt = clock.GetCurrentInstant();
+            await repository.UpdateOrderAsync(current, ct);
+        }
         return true;
     }
 

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -55,7 +56,7 @@ builder.Host.UseSerilog((_, services, logConfig) =>
         .ReadFrom.Configuration(builder.Configuration)
         .Enrich.FromLogContext()
         .Enrich.WithProperty("Application", "Humans.Web")
-        .Enrich.With<PiiRedactionEnricher>()
+        .Enrich.With<SecretRedactionEnricher>()
         .Enrich.With<CurrentUserEnricher>()
         .WriteTo.Console()
         .WriteTo.Sink(services.GetRequiredService<InMemoryLogSink>(), LogEventLevel.Warning);
@@ -350,6 +351,10 @@ builder.Services.AddCors(options =>
 
 var mvcBuilder = builder.Services.AddControllersWithViews(options =>
     {
+        // Every write needs a token, whether or not its action says so. A caller without a cookie opts out with
+        // [IgnoreAntiforgeryToken]; AntiforgeryRequestTests lists them all.
+        options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+
         // Run the name gate first so missing burner or legal names are collected before routing by membership state.
         options.Filters.Add<NameRequiredFilter>();
         options.Filters.Add<MembershipRequiredFilter>();

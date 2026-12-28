@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Store.Tests.Services;
 
@@ -33,6 +34,10 @@ public class CatalogAccountsTests
             Account(57200000, "Bank"),
             Account(56000000, "Fianzas recibidas a corto plazo"),
         ]);
+        Treasuries(
+            new HoldedTreasuryAccountInfo("bank-1", "Sabadell", IsGateway: false, 57200001),
+            new HoldedTreasuryAccountInfo("gw-ice", "Stripe - Ice", IsGateway: true, 44100004),
+            new HoldedTreasuryAccountInfo("gw-store", "Stripe - Barrio Store", IsGateway: true, 44100003));
         _catalog = new CatalogService(_repo, _audit, new FakeClock(Instant.FromUtc(2026, 3, 14, 12, 0)), _holded,
             new StoreEvents(Substitute.For<ISettingsService>(), new FakeClock(Instant.FromUtc(2026, 3, 14, 12, 0))),
             TestStoreCaller.Create(Caller),
@@ -100,7 +105,7 @@ public class CatalogAccountsTests
         await _repo.DidNotReceive().UpdateProductAsync(Arg.Is<Product>(p => p.Id == ice.Id), Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StoreProductUpdated, StoreAuditSubjectTypes.Product, gas.Id,
-            Arg.Is<string>(s => s.Contains("income 75900008")), Arg.Any<Guid>());
+            Arg.Is<string>(s => s.Contains("income 75900008")));
     }
 
     [HumansFact]
@@ -125,15 +130,85 @@ public class CatalogAccountsTests
     {
         var actor = Guid.NewGuid();
 
-        var saved = await _catalog.As(Caller, actor).SaveSettingsAsync(new StoreSettingsDto(" 6a22e0f6e5e9f791670d311a ", 400m));
+        var saved = await _catalog.As(Caller, actor).SaveSettingsAsync(new StoreSettingsDto(" gw-store ", 400m));
 
         saved.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSettingsAsync(
-            Arg.Is<StoreSettings>(s => s.StripeGatewayTreasuryId == "6a22e0f6e5e9f791670d311a" && s.SimplifiedInvoiceThresholdEur == 400m),
+            Arg.Is<StoreSettings>(s => s.StripeGatewayTreasuryId == "gw-store" && s.SimplifiedInvoiceThresholdEur == 400m),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreSettingsUpdated, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Is<string>(d => d.Contains("6a22e0f6e5e9f791670d311a")), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("Stripe - Barrio Store (44100003) [gw-store]")));
     }
+
+    [HumansFact]
+    public async Task GatewayChoices_MixedTreasuries_OnlyGatewaysListed()
+    {
+        var choices = await _catalog.GetGatewayChoicesAsync();
+
+        choices!.Select(c => c.Label).Should().Equal("Stripe - Barrio Store (44100003)", "Stripe - Ice (44100004)");
+    }
+
+    [HumansTheory]
+    [InlineData("bank-1")]
+    [InlineData("gw-gone")]
+    public async Task Settings_TreasuryNotAGateway_IsRefused(string id)
+    {
+        // Already saved, so an account Holded dropped can't be saved again either.
+        SavedGateway(id);
+
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveSettingsAsync(new StoreSettingsDto(id, 400m));
+
+        result.Refusal.Should().Contain("not in Holded's list");
+        await _repo.DidNotReceiveWithAnyArgs().SaveSettingsAsync(default!);
+    }
+
+    [HumansFact]
+    public async Task Settings_TreasuryCleared_IsSaved()
+    {
+        SavedGateway("gw-store");
+
+        (await _catalog.As(Caller, Guid.NewGuid()).SaveSettingsAsync(new StoreSettingsDto("", 400m))).Succeeded.Should().BeTrue();
+
+        await _repo.Received(1).SaveSettingsAsync(
+            Arg.Is<StoreSettings>(s => s.StripeGatewayTreasuryId == null), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Settings_HoldedUnreadable_KeepsTheSavedTreasury()
+    {
+        SavedGateway("gw-store");
+        Unreadable();
+
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveSettingsAsync(new StoreSettingsDto("gw-store", 250m));
+
+        result.Succeeded.Should().BeTrue();
+        await _repo.Received(1).SaveSettingsAsync(
+            Arg.Is<StoreSettings>(s => s.StripeGatewayTreasuryId == "gw-store" && s.SimplifiedInvoiceThresholdEur == 250m),
+            Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData(null)]
+    [InlineData("gw-ice")]
+    public async Task Settings_HoldedUnreadable_RefusesAChange(string? id)
+    {
+        SavedGateway("gw-store");
+        Unreadable();
+
+        var result = await _catalog.As(Caller, Guid.NewGuid()).SaveSettingsAsync(new StoreSettingsDto(id, 400m));
+
+        result.Refusal.Should().Contain("Holded can't be read right now");
+        await _repo.DidNotReceiveWithAnyArgs().SaveSettingsAsync(default!);
+    }
+
+    private void Treasuries(params HoldedTreasuryAccountInfo[] accounts) =>
+        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>()).Returns(accounts);
+
+    private void Unreadable() =>
+        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>()).Returns((IReadOnlyList<HoldedTreasuryAccountInfo>?)null);
+
+    private void SavedGateway(string id) =>
+        _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new StoreSettings { StripeGatewayTreasuryId = id });
 
     private static HoldedChartAccountInfo Account(int number, string name, bool archived = false) =>
         new(number, name, null, archived, 0m);
@@ -141,7 +216,7 @@ public class CatalogAccountsTests
     private static Product MakeProduct(string name, int? income = null) => new()
     {
         Id = Guid.NewGuid(),
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         Name = name,
         UnitPriceEur = 10m,
         VatRatePercent = 21m,

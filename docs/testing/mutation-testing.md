@@ -66,38 +66,31 @@ A 2,000-line service runs past the 10-minute foreground cap, so split it:
 dotnet tool restore
 ```
 
-## Small Domain Run
+## Runs
 
-Run the small domain suite first when validating Stryker locally:
+A config sits in the test project it runs, and `project` names the section it mutates:
+
+| Test project | Config | Mutates |
+| --- | --- | --- |
+| `Humans.Base.Tests` | `stryker-smoke-config.json` | `SlugHelper` only |
+| `Humans.Base.Tests` | `stryker-config.json` | all of Base |
+| `Humans.Finance.Tests` | `stryker-config.json` | all of Finance except its migrations |
+| `Humans.Shifts.Tests` | `stryker-shifts-config.json` | the services |
+| `Humans.Users.Tests` | `stryker-profiles-config.json` | the profile services and the email authorization |
+| `Humans.Users.Tests` | `stryker-profiles-contracts-config.json` | `ProfileCompletion` in Users' contracts |
+
+Run the smoke config first, to check that Stryker is wired correctly:
 
 ```powershell
-Push-Location tests/Humans.Domain.Tests
-dotnet tool run dotnet-stryker --config-file stryker-config.json
-Pop-Location
-```
-
-## Application Runs
-
-The application suite is large. Use the smoke config when checking that Stryker
-is wired correctly before attempting broader application mutation runs:
-
-```powershell
-Push-Location tests/Humans.Application.Tests
+Push-Location tests/Humans.Base.Tests
 dotnet tool run dotnet-stryker --config-file stryker-smoke-config.json
 Pop-Location
 ```
 
+For another section, copy the nearest config into its test project and change `project` and `mutate`.
+
 Stryker's MTP runner currently does not reliably honor `test-case-filter` in
-this project. Prefer a narrow `mutate` glob plus a clean full initial test run.
-
-Profile-section probe:
-
-```powershell
-Push-Location tests/Humans.Application.Tests
-dotnet tool run dotnet-stryker --config-file stryker-profiles-config.json `
-  --output ..\..\local\stryker-runs\application-profiles
-Pop-Location
-```
+this repo. Prefer a narrow `mutate` glob plus a clean full initial test run.
 
 ## Test Utility Review
 
@@ -111,7 +104,7 @@ to be maintenance debt than useful signal:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/analyze-test-utility.ps1 `
   -Top 50 `
-  -StrykerReport local/stryker-runs/domain/reports/mutation-report.json
+  -StrykerReport local/stryker-runs/<run>/reports/mutation-report.json
 ```
 
 The script writes JSON, CSV, and Markdown under `local/test-utility/`. The
@@ -129,14 +122,8 @@ the candidate file before removing anything.
 ## Manual Test-Count Gate
 
 Until this is wired into CI, use `Test attributes` from the utility report as
-the manual test-count ratchet. As of the 2026-05-10 manual gate setup, the
-baseline is:
-
-```text
-Test attributes: 2139
-```
-
-For normal PRs, the expected rule is no net increase in test attributes unless
+the manual test-count ratchet: compare the branch with `main`. For normal PRs,
+the expected rule is no net increase in test attributes unless
 the PR explains why the new test surface is worth the added maintenance cost.
 Prefer one of these outcomes:
 

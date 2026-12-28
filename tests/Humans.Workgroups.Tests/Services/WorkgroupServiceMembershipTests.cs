@@ -337,7 +337,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         log.Kind.Should().Be(WorkgroupLogKind.CoordinatorChanged);
         log.AuthorUserId.Should().Be(appointment ? null : actor);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupCoordinatorsChanged,
-            Arg.Any<string>(), workgroup.Id, Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), workgroup.Id, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -442,7 +442,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await OpenContext().LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id)).Kind
             .Should().Be(WorkgroupLogKind.MemberJoined);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMembershipApproved, Arg.Any<string>(), workgroup.Id,
-            Arg.Any<string>(), actor, requester, "User");
+            Arg.Any<string>(), requester, "User");
         await Notifications.Received(1).SendAsync(
             WorkgroupsNotificationSources.WorkgroupMembershipDecided,
             Arg.Any<Notifications.Contracts.NotificationClass>(),
@@ -468,7 +468,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await NewService().GetByIdAsync(workgroup.Id))!.PendingMembers().Should().BeEmpty();
         (await OpenContext().LogEntries.AnyAsync(e => e.WorkgroupId == workgroup.Id)).Should().BeFalse();
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMembershipDeclined, Arg.Any<string>(), workgroup.Id,
-            Arg.Any<string>(), coordinator, requester, "User");
+            Arg.Any<string>(), requester, "User");
         await Notifications.Received(1).SendAsync(
             WorkgroupsNotificationSources.WorkgroupMembershipDecided,
             Arg.Any<Notifications.Contracts.NotificationClass>(),
@@ -509,7 +509,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         member.IsPending.Should().NotBe(true);
         (await ctx.Members.CountAsync(m => m.UserId == source)).Should().Be(0);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMemberAdded, Arg.Any<string>(), group.Id,
-            Arg.Any<string>(), coordinator, survivor, "User");
+            Arg.Any<string>(), survivor, "User");
     }
 
     [HumansFact]
@@ -527,7 +527,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         (await OpenContext().LogEntries.SingleAsync(e => e.WorkgroupId == workgroup.Id)).Kind
             .Should().Be(WorkgroupLogKind.MemberJoined);
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupMemberAdded, Arg.Any<string>(), workgroup.Id,
-            Arg.Any<string>(), coordinator, newcomer, "User");
+            Arg.Any<string>(), newcomer, "User");
         await GoogleSync.Received(1).RequestSyncAsync(workgroup.DriveFolderId!, CancellationToken.None);
     }
 
@@ -678,7 +678,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
         // members read something else before.
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupLogEntryUpdated, WorkgroupsAuditSubjectTypes.WorkgroupLogEntry, entryId,
-            Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -698,7 +698,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupMeetingUpdated, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
-            Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -715,7 +715,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
 
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupMeetingDeleted, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
-            Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -737,7 +737,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             .Should().Be(WorkgroupErrorKeys.NotFound);
         await AuditLog.Received(1).LogAsync(
             WorkgroupsAuditActions.WorkgroupMeetingDeleted, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
-            Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -761,7 +761,7 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             .Should().Be(WorkgroupErrorKeys.NotFound);
         await AuditLog.DidNotReceive().LogAsync(
             WorkgroupsAuditActions.WorkgroupMeetingUpdated, WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meetingId,
-            Arg.Any<string>(), member, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansTheory]

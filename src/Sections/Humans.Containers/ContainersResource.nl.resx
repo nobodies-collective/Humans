@@ -39,7 +39,7 @@
     <value>Containers</value>
   </data>
   <data name="Containers_DeleteConfirm" xml:space="preserve">
-    <value>Container {0} verwijderen?</value>
+    <value>Container {0} verwijderen? De foto’s en de plaatsen bij alle evenementen worden ook verwijderd. Dit kan niet ongedaan worden gemaakt.</value>
   </data>
   <data name="Containers_DescPlaceholder" xml:space="preserve">
     <value>Afmetingen, type, speciale vereisten…</value>
@@ -48,7 +48,7 @@
     <value>Container bewerken</value>
   </data>
   <data name="Containers_Empty" xml:space="preserve">
-    <value>Nog geen containers geregistreerd voor dit seizoen.</value>
+    <value>Nog geen containers geregistreerd.</value>
   </data>
   <data name="Containers_FieldDescription" xml:space="preserve">
     <value>Beschrijving</value>

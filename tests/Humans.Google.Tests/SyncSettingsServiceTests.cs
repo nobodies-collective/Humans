@@ -100,7 +100,6 @@ public class SyncSettingsServiceTests : IDisposable
         audit[1].Should().Be("SyncServiceSettings");
         audit[2].Should().Be(updated.Id);
         audit[3].Should().Be("GoogleGroups sync mode set to AddAndRemove");
-        audit[4].Should().Be(actorId);
     }
 
     [HumansFact]

@@ -32,11 +32,10 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
             .ToListAsync(ct);
     }
 
-    public async Task<bool> ManagesAnyProgramAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+    public async Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default)
     {
-        if (userIds.Count == 0) return false;
         await using var ctx = await CreateDbContextAsync(ct);
-        return await ctx.Managers.AsNoTracking().AnyAsync(m => userIds.Contains(m.UserId), ct);
+        return await ctx.Managers.AsNoTracking().AnyAsync(m => m.UserId == userId, ct);
     }
 
     public Task AddProgramAsync(GrantProgram program, CancellationToken ct = default) =>

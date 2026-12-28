@@ -16,7 +16,7 @@ public class FinanceTodoTests
     private static readonly PleoWalletBalance Wallet = new(0m, Instant.FromUtc(2026, 12, 20, 3, 0));
 
     private static AccountingCampInvoicingDto Camp(string name, decimal total, decimal balance, string? refusal = null,
-        bool open = true) => new(2026, Guid.NewGuid(), name, open ? OrderState.Open : OrderState.InvoiceIssued, total,
+        bool open = true) => new(Guid.NewGuid(), name, open ? OrderState.Open : OrderState.InvoiceIssued, total,
         balance, refusal, Instant.FromUtc(2026, 6, 1, 0, 0));
 
     private static PleoSpendRow Spend(string id, decimal amount, PleoSpendState state) =>
@@ -32,14 +32,14 @@ public class FinanceTodoTests
             bound ? [new CreditorContactBinding(Guid.NewGuid(), "c", num, CreditorContactSource.Manual)] : []);
 
     private static FinanceTodoSources Sources(
-        PleoWalletBalance? wallet, string? campsUnavailable = null,
+        PleoWalletBalance? wallet, string? creditorsUnavailable = null,
         IReadOnlyList<ManualTodoItemVm>? manual = null) =>
         new(new FinanceLedgerCardsVm([], [], [], 0m, []),
             new PleoReconcileVm(wallet, 0m, Instant.FromUtc(2026, 12, 20, 3, 0), null,
                 new PleoLedgerView([], [], [], [], [], [], [], new HashSet<string>(StringComparer.Ordinal)), [], null),
             new SupplierReconVm(2026, Instant.FromUtc(2026, 12, 20, 3, 0), Instant.FromUtc(2026, 12, 20, 3, 0), null, null,
                 [], [], [], []),
-            [], null, [], campsUnavailable, manual ?? [], []);
+            [], creditorsUnavailable, [], manual ?? [], []);
 
     [HumansFact]
     public void CampRows_Balance_PicksKind()
@@ -140,9 +140,9 @@ public class FinanceTodoTests
     [HumansFact]
     public void Build_UnreadSource_IsNotDone()
     {
-        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: null, campsUnavailable: "not read"));
+        var vm = FinanceTodo.Build(2026, Today, DateTimeZone.Utc, Sources(wallet: null, creditorsUnavailable: "not read"));
 
-        vm.Groups.Select(g => g.Kind).Should().NotContain([FinanceTodoKind.PleoEntries, FinanceTodoKind.CampsOweUs]);
+        vm.Groups.Select(g => g.Kind).Should().NotContain([FinanceTodoKind.PleoEntries, FinanceTodoKind.MembersOweUs]);
         vm.NotShown.Should().HaveCount(2);
         vm.AllDone.Should().BeFalse();
     }

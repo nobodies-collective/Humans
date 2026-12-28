@@ -69,39 +69,6 @@
                     .Build();
                 <partial name="_Table" model="tally" />
             }
-
-            @if (audience.Rounds is { Count: > 0 } rounds)
-            {
-                @* Authored order, matching the results page and the authored-order tie-break. *@
-                var optionKeys = Model.Options.OrderBy(o => o.Order).Select(o => o.Key).ToList();
-                var roundsTable = TableModel.For(rounds)
-                    .Column("Round", r => r.Number, o => o.NoSort());
-                foreach (var key in optionKeys)
-                {
-                    roundsTable.Column(Model.LabelFor(key), r => r.Counts.TryGetValue(key, out var c) ? c.ToString() : "—", o => o.NoSort());
-                }
-                roundsTable
-                    .Column("Exhausted", r => r.Exhausted, o => o.NoSort())
-                    .Column("Eliminated", r => r.EliminatedKey is { } e ? Model.LabelFor(e) : "—", o => o.NoSort())
-                    .Column("Winner", r => r.WinnerKey is { } w ? Model.LabelFor(w) : "—", o => o.NoSort())
-                    .Empty("No rounds to count yet. They appear once ballots are cast.");
-                <partial name="_Table" model="roundsTable.Build()" />
-            }
-
-            @if (audience.WinnerKey is { } winner)
-            {
-                <p class="mb-0"><strong>Winning option:</strong> @Model.LabelFor(winner)</p>
-            }
-
-            @if (audience.Notes.Count > 0)
-            {
-                <ul class="text-muted small mb-0">
-                    @foreach (var note in audience.Notes)
-                    {
-                        <li>@Localizer[note.ResourceKey, note.Round, note.TiedCount]</li>
-                    }
-                </ul>
-            }
         </div>
     </div>
 }

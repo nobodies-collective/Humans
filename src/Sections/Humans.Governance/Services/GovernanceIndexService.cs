@@ -15,10 +15,12 @@ internal sealed class GovernanceIndexService(
     ISystemRoleService roleAssignments,
     IUserService users,
     GovernanceBodyLinksService bodyLinks,
-    GovernanceBodyRosters bodyRosters) : IGovernanceIndexService
+    GovernanceBodyRosters bodyRosters,
+    GovernanceCaller caller) : IGovernanceIndexService
 {
-    public async Task<GovernanceIndexData> GetIndexDataAsync(Guid userId, CancellationToken ct = default)
+    public async Task<GovernanceIndexData> GetIndexDataAsync(CancellationToken ct = default)
     {
+        var userId = caller.RequireUserId();
         var applications = await applicationDecisionService.GetUserApplicationsAsync(userId, ct);
         var latestApplication = applications.MaxBy(a => a.SubmittedAt);
         var statutesContent = await legalDocService.GetDocumentContentAsync("statutes", ct);
@@ -52,7 +54,7 @@ internal sealed class GovernanceIndexService(
             latestApplication?.SubmittedAt,
             latestApplication?.ResolvedAt,
             latestApplication?.TermExpiresAt,
-            latestApplication is null || latestApplication.Status != ApplicationStatus.Submitted,
+            !applications.Any(a => a.Status == ApplicationStatus.Submitted),
             isApprovedColaborador,
             colaboradores.Count,
             rosters[GovernanceBody.Asociados].Count,
@@ -66,8 +68,14 @@ internal sealed class GovernanceIndexService(
     public async Task<GovernanceBodyPageData> GetBodyPageAsync(GovernanceBody body, CancellationToken ct = default)
     {
         var roster = (await GetRostersAsync(ct))[body];
-        var links = (await bodyLinks.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body);
-        return new GovernanceBodyPageData(body, roster, links is not null && HasAnyLink(links) ? ToAccess(links) : null);
+        var mayManage = await caller.IsBoardOrAdminAsync(ct);
+        var seesLinks = mayManage || (caller.UserId is { } userId && roster.Contains(userId));
+        var links = seesLinks ? (await bodyLinks.GetAllAsync(ct)).SingleOrDefault(l => l.Body == body) : null;
+        return new GovernanceBodyPageData(
+            body,
+            roster,
+            links is not null && HasAnyLink(links) ? ToAccess(links) : null,
+            mayManage ? links ?? new GovernanceBodyLinks { Body = body } : null);
     }
 
     /// <summary>Approved tier in term, or the Board role, for accounts that are still active members.</summary>

@@ -158,7 +158,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var tree = await GetTreeAsync(owner.Kind, ct);
         if (!tree.TryGetValue(owner.Id, out var node) || FindOwnerSection(owner.Kind) is null)
             return Refuse(localizer["Roles_Refusal_NoOwner"]);
@@ -188,8 +188,7 @@ internal sealed class RoleService(
         ct = CancellationToken.None; // stored: its audit and sync request must follow
 
         await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}{GroupText(role)}",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' created on {await OwnerNameAsync(owner, ct)}{PermissionText(role)}{GroupText(role)}", targetId: owner.Id, targetType: owner.Kind);
         await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role), Warning: group.Warning);
@@ -197,7 +196,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var roles = await repository.GetAllAsync(ct);
         var role = roles.FirstOrDefault(r => r.Id == roleId);
         if (role is null)
@@ -245,8 +244,7 @@ internal sealed class RoleService(
         if (groupChanged)
             change += role.GoogleGroupEmail is { } email ? $"; email group set to {email}" : "; email group cleared";
         await audit.LogAsync(RolesAuditActions.RoleUpdated, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} updated{change}",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} updated{change}", targetId: owner.Id, targetType: owner.Kind);
         if (groupChanged)
             await RequestGroupSyncAsync(role);
 
@@ -255,7 +253,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -268,15 +266,14 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_NoRole"]);
 
         await audit.LogAsync(RolesAuditActions.RoleDeleted, AuditSubjectType, role.Id,
-            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)",
-            actorUserId, targetId: owner.Id, targetType: owner.Kind);
+            $"Role '{role.Name}' on {await OwnerNameAsync(owner, ct)} deleted with {role.Assignments.Count} holder(s)", targetId: owner.Id, targetType: owner.Kind);
 
         return new(ToInfo(role));
     }
 
     public async Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -313,8 +310,7 @@ internal sealed class RoleService(
             return Refuse(localizer["Roles_Refusal_Conflict"]);
 
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectType, role.Id,
-            $"Assigned to role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Assigned to role '{role.Name}' on {await OwnerNameAsync(owner, ct)}", targetId: userId, targetType: AuditSubjectTypes.User);
         await RequestGroupSyncAsync(role);
 
         role.Assignments.Add(assignment);
@@ -323,7 +319,7 @@ internal sealed class RoleService(
 
     public async Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
     {
-        var actorUserId = await RequireCallerAsync(ct);
+        var actorUserId = caller.RequireUserId();
         var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
             return Refuse(localizer["Roles_Refusal_NoRole"]);
@@ -338,14 +334,13 @@ internal sealed class RoleService(
             role.Assignments.Remove(removed);
 
         await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, role.Id,
-            $"Unassigned from role '{role.Name}' on {await OwnerNameAsync(owner, ct)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Unassigned from role '{role.Name}' on {await OwnerNameAsync(owner, ct)}", targetId: userId, targetType: AuditSubjectTypes.User);
         await RequestGroupSyncAsync(role);
 
         return new(ToInfo(role));
     }
 
-    public async Task RemoveAsync(Owner owner, Guid userId, Guid actorUserId, CancellationToken ct = default)
+    public async Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
         var roles = (await repository.GetAllAsync(ct))
             .Where(r => OwnedBy(r, owner) && r.Assignments.Any(a => a.UserId == userId))
@@ -358,8 +353,7 @@ internal sealed class RoleService(
         foreach (var roleId in removed)
         {
             await audit.LogAsync(RolesAuditActions.HolderRemoved, AuditSubjectType, roleId,
-                $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving",
-                actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+                $"Unassigned from role '{roles[roleId].Name}' on {ownerName} on leaving", targetId: userId, targetType: AuditSubjectTypes.User);
             await RequestGroupSyncAsync(roles[roleId]);
         }
     }
@@ -434,18 +428,11 @@ internal sealed class RoleService(
             return;
 
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectTypes.User, mergedToUserId,
-            $"Took over {moved} role slot(s) from merged account {mergedFromUserId}",
-            actorUserId, targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
+            $"Took over {moved} role slot(s) from merged account {mergedFromUserId}", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
     }
 
-    /// <summary>The caller's account, the survivor for a merged-away cookie; the system and nobody are refused.</summary>
-    private async Task<Guid> RequireCallerAsync(CancellationToken ct) =>
-        caller.UserId is { } id && (await users.GetUserInfoAsync(id, ct))?.Id is { } userId
-            ? userId
-            : throw new AccessDeniedException("Only a signed-in member changes roles.");
-
     public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>
-        await CanTouchAsync(owner, coordinatorRole, await RequireCallerAsync(ct), ct);
+        await CanTouchAsync(owner, coordinatorRole, caller.RequireUserId(), ct);
 
     private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole
@@ -472,7 +459,7 @@ internal sealed class RoleService(
         if (others.Any(r => string.Equals(r.Name, input.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
             return localizer["Roles_Refusal_NameTaken"];
 
-        var slug = SlugHelper.GenerateSlug(input.Name.Trim());
+        var slug = SlugFor(input, siblings.FirstOrDefault(r => r.Id == excluding));
         var customSlug = string.IsNullOrWhiteSpace(input.CustomSlug) ? null : SlugHelper.GenerateSlug(input.CustomSlug);
         if (slug.Length == 0)
             return localizer["Roles_Refusal_NameNoLetters"];
@@ -573,10 +560,16 @@ internal sealed class RoleService(
     private static readonly Regex GroupPrefixPattern =
         new("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
 
+    /// <summary>A role that keeps its name keeps its link, also when names are spelled into links differently since.</summary>
+    private static string SlugFor(RoleInput input, Role? existing) =>
+        string.Equals(existing?.Name, input.Name.Trim(), StringComparison.Ordinal)
+            ? existing!.Slug
+            : SlugHelper.GenerateSlug(input.Name.Trim());
+
     private static void Apply(Role role, RoleInput input, Instant now)
     {
+        role.Slug = SlugFor(input, role);
         role.Name = input.Name.Trim();
-        role.Slug = SlugHelper.GenerateSlug(role.Name);
         role.CustomSlug = string.IsNullOrWhiteSpace(input.CustomSlug) ? null : SlugHelper.GenerateSlug(input.CustomSlug);
         role.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description;
         role.SlotCount = input.SlotCount;

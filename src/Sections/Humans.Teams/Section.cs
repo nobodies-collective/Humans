@@ -18,8 +18,6 @@ using Humans.Teams.Domain;
 using Humans.Teams.Services;
 using Humans.Teams.Mcp;
 using Humans.Teams.Models;
-using Humans.Teams.Services.Demo;
-using Humans.Base.Demo;
 using Humans.Teams.ViewComponents;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -99,7 +97,6 @@ public sealed class Section :
         services.AddSingleton<ITeamService>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamWrite>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<ITeamSeeding>(sp => sp.GetRequiredService<CachingTeamService>());
-        services.AddSingleton<ITeamDemoWrites>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IUserMerge>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingTeamService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingTeamService>());
@@ -114,8 +111,6 @@ public sealed class Section :
         services.AddScoped<IAuthorizationHandler, TeamsManagerHandler>();
         services.AddMcpServer().WithTools<TeamsTool>().WithTools<TeamManagerTool>();
 
-        services.AddDemoStory<TeamsDemoStory>(configuration);
-
         services.AddScoped<ITeamMessageOptionsProvider, TeamMessageOptionsProvider>();
 
         services.AddScoped<TeamsEmails>();
@@ -123,7 +118,6 @@ public sealed class Section :
 
         services.AddScoped<SystemTeamSyncJob>();
         services.AddScoped<ISystemTeamSync>(sp => sp.GetRequiredService<SystemTeamSyncJob>());
-
 
         services.AddSingleton<TeamsMetricsService>();
         services.AddHostedService(sp => sp.GetRequiredService<TeamsMetricsService>());
@@ -152,7 +146,7 @@ public sealed class Section :
                 Of("View teams & join", ("Volunteer", Allowed), ("Coordinator", Allowed), ("Board", Allowed), ("TeamsAdmin", Allowed)),
                 Of("View team details", ("Volunteer", Allowed), ("Coordinator", Allowed), ("Board", Allowed), ("TeamsAdmin", Allowed)),
                 Of("Manage members", ("Volunteer", Denied), ("Coordinator", Allowed), ("Board", Denied), ("TeamsAdmin", Allowed)),
-                Of("Manage roles", ("Volunteer", Denied), ("Coordinator", Allowed), ("Board", Denied), ("TeamsAdmin", Allowed)),
+                Of("Manage roles", ("Volunteer", Denied), ("Coordinator", Allowed), ("Board", Denied), ("TeamsAdmin", Denied)),
                 Of("Create teams", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Allowed)),
                 Of("Delete teams", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Denied)),
                 Of("Google resource sync", ("Volunteer", Denied), ("Coordinator", Denied), ("Board", Denied), ("TeamsAdmin", Limited)),

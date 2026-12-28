@@ -81,7 +81,7 @@ internal sealed class EmailConfirmationService(
 
     /// <summary>What the link may do for the signed-in caller.</summary>
     public async Task<EmailConfirmation> ReadAsync(string? token, CancellationToken ct = default) =>
-        await ReadCoreAsync(token, await usersCaller.RequireUserIdAsync(ct), ct);
+        await ReadCoreAsync(token, usersCaller.RequireUserId(), ct);
 
     private async Task<EmailConfirmation> ReadCoreAsync(string? token, Guid signedInUserId, CancellationToken ct)
     {
@@ -117,7 +117,7 @@ internal sealed class EmailConfirmationService(
     /// <summary>Confirms the address when no other account has it; any other state is returned untouched.</summary>
     public async Task<EmailConfirmation> ConfirmAsync(string? token, CancellationToken ct = default)
     {
-        var signedInUserId = await usersCaller.RequireUserIdAsync(ct);
+        var signedInUserId = usersCaller.RequireUserId();
         var confirmation = await ReadCoreAsync(token, signedInUserId, ct);
         if (confirmation.State != EmailConfirmationState.Confirm)
             return confirmation;
@@ -145,7 +145,7 @@ internal sealed class EmailConfirmationService(
     public async Task<EmailMergeOutcome> MergeAsync(
         string? token, Guid? keepUserId, CancellationToken ct = default)
     {
-        var signedInUserId = await usersCaller.RequireUserIdAsync(ct);
+        var signedInUserId = usersCaller.RequireUserId();
         var confirmation = await ReadCoreAsync(token, signedInUserId, ct);
         if (confirmation.State != EmailConfirmationState.Merge || confirmation.OtherUserId is not { } otherUserId)
             return new(confirmation.State);

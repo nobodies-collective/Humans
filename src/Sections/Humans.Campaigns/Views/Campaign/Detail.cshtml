@@ -6,9 +6,6 @@
     ViewData["Title"] = Model.Campaign.Title;
     var totalCodes = Model.Stats.TotalCodes;
     var availableCodes = Model.Stats.AvailableCodes;
-    var codesRedeemed = Model.Stats.CodesRedeemed;
-    var totalGrants = Model.Stats.TotalGrants;
-    var redemptionPct = totalGrants > 0 ? (int)Math.Round(100.0 * codesRedeemed / totalGrants) : 0;
     var isAdmin = (await AuthService.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
     var canGenerateCodes = (await AuthService.AuthorizeAsync(User, Humans.Tickets.Contracts.TicketsPolicies.Manage)).Succeeded;
 }
@@ -109,14 +106,6 @@
     </div>
 </div>
 
-@if (totalGrants > 0)
-{
-    <div class="alert alert-info mb-4" role="status">
-        <i class="fa-solid fa-ticket me-1"></i>
-        <strong>@codesRedeemed</strong> of <strong>@totalGrants</strong> codes redeemed (@redemptionPct%)
-    </div>
-}
-
 <div class="card">
     <div class="card-header">Grants</div>
     <div class="card-body p-0">
@@ -127,16 +116,6 @@
         }
         else
         {
-            Func<CampaignGrantSummary, IHtmlContent> redeemedCell = @<text>
-                @if (item.RedeemedAt.HasValue)
-                {
-                    <span class="text-success">@item.RedeemedAt.Value.ToDate()</span>
-                }
-                else
-                {
-                    <span class="text-muted">&mdash;</span>
-                }
-            </text>;
             Func<CampaignGrantSummary, IHtmlContent> resendCell =
                 @<text>
                     <form asp-action="Resend" asp-route-grantId="@item.Id" method="post" class="d-inline">
@@ -149,9 +128,8 @@
             var grantsTableBuilder = TableModel.For(rows)
                 .Human("Human", r => r.UserId)
                 .Column("Code", r => r.Code, o => o.Code())
-                .Column("Assigned", r => r.AssignedAt, c => c.DateTime())
-                .Template("Redeemed", redeemedCell);
-            if (isAdmin)
+                .Column("Assigned", r => r.AssignedAt, c => c.DateTime());
+            if (isAdmin && Model.Campaign.Status == CampaignStatus.Active)
             {
                 // Resend POSTs are AdminOnly; don't show TicketAdmin a button that 403s.
                 grantsTableBuilder = grantsTableBuilder.Template("", resendCell, c => c.NoSort().End());

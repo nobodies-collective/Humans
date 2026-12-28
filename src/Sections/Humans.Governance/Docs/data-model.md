@@ -46,7 +46,7 @@ There is no history table: an application's history is built from this row.
 | ApplicationId | Guid | FK → Application, cascade |
 | BoardMemberUserId | Guid | Unique with `ApplicationId` |
 | Vote | VoteChoice | |
-| Note | string(4000)? | |
+| Note | string(4000)? | Not used |
 | VotedAt, UpdatedAt | Instant, Instant? | |
 
 ## MembershipTierRecord
@@ -88,7 +88,6 @@ There is no history table: an application's history is built from this row.
 | Kind | AssemblyVoteKind | |
 | RequiredMajority | RequiredMajority | |
 | IndicativeAudience | IndicativeAudience | |
-| BallotDisclosure | BallotDisclosure | Has no effect: every vote is secret |
 | Status | AssemblyVoteStatus | Indexed, also with `ClosesAt` |
 | AssemblyDate | LocalDate? | For the acta; copied from the assembly's start |
 | GeneralAssemblyId | Guid? | FK → GeneralAssembly, restrict. Null only on old votes |
@@ -150,7 +149,7 @@ Only elections have options.
 
 **Table:** `governance_assembly_ballot_history`
 
-One row for every version of a ballot: `BallotId`, `Revision` (unique together), `Choice`, `Ranking` and when it was cast. FK → AssemblyBallot, cascade.
+One row for every version of a ballot: `BallotId`, `Revision` (unique together), `Choice`, `Ranking` and when it was cast. FK → AssemblyBallot, cascade. Deleted when the vote closes.
 
 ## AssemblyVotePeek
 
@@ -188,17 +187,18 @@ One row for every Peek: `VoteId` (FK → AssemblyVote, cascade), `AdminUserId` a
 |----------|------|-------|
 | Position | BoardPosition | PK. An office nobody holds has no row |
 | UserId | Guid | Unique |
+| UpdatedAt | Instant | |
 
 ## Enums
 
 - `MembershipTier`: Volunteer, Colaborador, Asociado
 - `ApplicationStatus`: Submitted = 0, Approved = 2, Rejected = 3, Withdrawn = 4. The number 1 is not used
+- `AsociadoCriteria`: OriginalElector = 1, EventLead = 2, VolunteerAndBurnContributor = 4, RepeatAttendeeAndBurnLead = 8, SustainedRole = 16
 - `VoteChoice`: Yay, Maybe, No, Abstain
 - `AssemblyVoteKind`: YesNo, RankedChoice
 - `AssemblyVoteStatus`: Draft, Open, Closed, Cancelled
 - `RequiredMajority`: Simple, TwoThirds
 - `IndicativeAudience`: None, Colaboradores, AllMembers
-- `BallotDisclosure`: BoardOnly, RosterSeesNames
 - `AssemblyBallotChoice`: Yes, No, Abstain, Ranked
 - `GovernanceBody`: Asociados, Colaboradores, Board
 - `BoardPosition`: President, VicePresident, Secretary, Treasurer

@@ -90,7 +90,7 @@ internal sealed class FinanceOverviewService(
         var firstByYear = lines.Select(l => l.Date.InZone(OrgZone).Date)
             .GroupBy(day => day.Year).ToDictionary(g => g.Key, g => g.Min());
         // A posting proves the year exists. Offer its full range only once a sweep has covered December.
-        pastYears = [.. firstByYear.Keys.Where(y => y < today.Year && new LocalDate(y, 12, 31) <= through).OrderDescending()];
+        pastYears = [.. firstByYear.Keys.Where(past => past < today.Year && new LocalDate(past, 12, 31) <= through).OrderDescending()];
         if (start > end) return Unavailable("Choose a start date on or before the end date.");
         if (end > today) return Unavailable("Choose an end date no later than today. For planned spending, open the cash forecast.");
         if (noCurrentSweep) return Unavailable($"No ledger sweep has finished in {today.Year}. Choose an earlier period or check Holded sync.");
@@ -103,8 +103,8 @@ internal sealed class FinanceOverviewService(
         // A quiet start needs both a prior book and later evidence of this year's coverage.
         int MissingYear(LocalDate begin, LocalDate finish) =>
             Enumerable.Range(begin.Year, finish.Year - begin.Year + 1)
-                .FirstOrDefault(y => !firstByYear.TryGetValue(y, out var first)
-                    || first > finish && !firstByYear.ContainsKey(y - 1));
+                .FirstOrDefault(candidate => !firstByYear.TryGetValue(candidate, out var first)
+                    || first > finish && !firstByYear.ContainsKey(candidate - 1));
         var gap = MissingYear(start, end);
         if (gap != 0) return Unavailable($"No mirrored postings in {gap} through the end date. Check ledger coverage in Holded.");
         var current = StatementLedger.Build(lines, chart, OrgZone, start, end, mode, report);
@@ -140,8 +140,7 @@ internal sealed class FinanceOverviewService(
         FinanceIncomeVm? income = null;
         if (year is not null)
         {
-            if (int.TryParse(year.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var calendarYear))
-                budgetVm = BuildBudget(year, await finance.GetActualsForYearAsync(calendarYear, ct));
+            budgetVm = BuildBudget(year, await finance.GetActualsAsync(ct));
 
             var ticketSales = await cashFlow.GetGrossTicketRevenueAsync(year, ct);
             runway = BuildRunway(CashFlowService.Build(year, "monthly", ticketSales), today);
@@ -331,7 +330,7 @@ internal sealed class FinanceOverviewService(
     public async Task<string?> SaveStripeLinksAsync(
         IReadOnlyDictionary<int, string?> links, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         var (ledger, stripeAccounts, current) = await GetStripeLinkSettingsAsync(ct);
         var kept = links.Where(l => !string.IsNullOrWhiteSpace(l.Value))
             .ToDictionary(l => l.Key, l => l.Value!.Trim());
@@ -347,8 +346,7 @@ internal sealed class FinanceOverviewService(
         await audit.LogAsync(FinanceAuditActions.FinanceStripeLedgerLinksUpdated, "FinanceStripeLedgerLinks", Guid.Empty,
             kept.Count == 0 ? "Stripe ledger links cleared"
                 : "Stripe ledger links: " + string.Join(", ", kept.OrderBy(l => l.Key)
-                    .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Key} → {l.Value}"))),
-            actorUserId);
+                    .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Key} → {l.Value}"))));
         return null;
     }
 
@@ -463,9 +461,9 @@ internal sealed class FinanceOverviewService(
         var vatIn = await LinesAsync("472");
         var irpf = await LinesAsync("4751");
         var settlements = (await LinesAsync("4750")).Concat(await LinesAsync("4700"))
-            .Select(l => l.EntryNumber).ToHashSet();
+            .Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
         var bankEntries = (await LinesAsync("570")).Concat(await LinesAsync("572"))
-            .Select(l => l.EntryNumber).ToHashSet();
+            .Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
 
         return
         [
@@ -477,18 +475,18 @@ internal sealed class FinanceOverviewService(
     /// <summary>Output VAT less input VAT, credit notes netted in. The quarter-end settlement into 4750/4700 is left
     /// out by entry: it zeroes 477 and 472 and would cancel the quarter.</summary>
     internal static decimal VatDue(IEnumerable<HoldedLedgerLineInfo> vatOut, IEnumerable<HoldedLedgerLineInfo> vatIn,
-        IReadOnlySet<int> settlementEntries, LocalDate from, LocalDate to, DateTimeZone zone)
+        IReadOnlySet<string> settlementEntries, LocalDate from, LocalDate to, DateTimeZone zone)
     {
-        bool Counts(HoldedLedgerLineInfo l) => InRange(l, from, to, zone) && !settlementEntries.Contains(l.EntryNumber);
+        bool Counts(HoldedLedgerLineInfo l) => InRange(l, from, to, zone) && !settlementEntries.Contains(l.EntryKey());
         return vatOut.Where(Counts).Sum(l => l.Credit - l.Debit) - vatIn.Where(Counts).Sum(l => l.Debit - l.Credit);
     }
 
     /// <summary>Withholdings less corrections. A debit in an entry that moves a bank account is the payment of an
     /// earlier return, not a correction; a bank-paid payroll entry's withholding credit still counts.</summary>
-    internal static decimal IrpfDue(IEnumerable<HoldedLedgerLineInfo> irpf, IReadOnlySet<int> bankEntries,
+    internal static decimal IrpfDue(IEnumerable<HoldedLedgerLineInfo> irpf, IReadOnlySet<string> bankEntries,
         LocalDate from, LocalDate to, DateTimeZone zone) =>
         irpf.Where(l => InRange(l, from, to, zone))
-            .Sum(l => l.Credit - (bankEntries.Contains(l.EntryNumber) ? 0m : l.Debit));
+            .Sum(l => l.Credit - (bankEntries.Contains(l.EntryKey()) ? 0m : l.Debit));
 
     private static bool InRange(HoldedLedgerLineInfo line, LocalDate from, LocalDate to, DateTimeZone zone)
     {

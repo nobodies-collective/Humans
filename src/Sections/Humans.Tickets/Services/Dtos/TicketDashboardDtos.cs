@@ -1,5 +1,6 @@
 using Humans.Governance.Contracts;
 using System.Text.Json.Serialization;
+using JetBrains.Annotations;
 using NodaTime;
 using Humans.Tickets.Contracts;
 
@@ -34,6 +35,7 @@ internal sealed class FeeBreakdownByMethod
     public decimal EffectiveRate { get; init; }
 }
 
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class DailySales
 {
     public string Date { get; init; } = string.Empty;
@@ -333,6 +335,7 @@ internal sealed class DiscountCodeOrderRow
     public string BuyerName { get; init; } = string.Empty;
     public string BuyerEmail { get; init; } = string.Empty;
     public string VendorOrderId { get; init; } = string.Empty;
+    public Instant PurchasedAt { get; init; }
     public decimal? DiscountAmount { get; init; }
     public bool IsPaid { get; init; }
 }

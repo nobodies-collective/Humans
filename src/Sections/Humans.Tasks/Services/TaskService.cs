@@ -22,9 +22,9 @@ namespace Humans.Tasks.Services;
 
 /// <summary>
 /// Task rules. Every write is audited here. The <see cref="ITaskService"/> writes act as the current caller and check
-/// <see cref="TasksPermissions.Manage"/> themselves; the <see cref="ITaskSeeding"/> writes take the actor and check
-/// nothing. Team names come from <see cref="ITeamService"/> and event names and gate
-/// opening dates from <see cref="ISettingsService"/>.
+/// <see cref="TasksPermissions.Manage"/> themselves; the overloads behind them take the actor and check nothing.
+/// Team names come from <see cref="ITeamService"/> and event names and gate opening dates from
+/// <see cref="ISettingsService"/>.
 /// </summary>
 internal sealed class TaskService(
     ITaskRepository repository,
@@ -39,7 +39,7 @@ internal sealed class TaskService(
     TasksEmails emails,
     IClock clock,
     IStringLocalizer<TasksResource> localizer,
-    ILogger<TaskService> logger) : ITaskService, ITaskSeeding, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
+    ILogger<TaskService> logger) : ITaskService, ITaskRead, ITaskWrite, IUserDataContributor, IUserMerge, INotificationMeterContributor
 {
     internal const string ExportSection = "Tasks";
     internal const string AuditSubjectType = "TaskItem";
@@ -124,12 +124,15 @@ internal sealed class TaskService(
                     || (scope.EventId is { } eventId ? t.EventId == eventId : t.EventId is null || t.EventId == activeEventId)))];
     }
 
+    public async Task<IReadOnlySet<Guid>> GetPeopleOnTasksAsync(CancellationToken ct = default) =>
+        Listed(await GetTasksAsync(ct), new TaskListScope(IncludeFinished: true))
+            .Where(t => t.Status != TaskItemStatus.Cancelled)
+            .SelectMany(t => t.Assignments).Where(a => a.IsConfirmed).Select(a => a.UserId).ToHashSet();
+
     public async Task<TaskInfo?> GetTaskAsync(Guid taskId, CancellationToken ct = default) =>
         await FindInfoAsync(taskId, ct) is { } task && (await VisibleAsync(ct))(task) ? task : null;
 
-    Task<TaskInfo?> ITaskSeeding.GetTaskAsync(Guid taskId, CancellationToken ct) => FindInfoAsync(taskId, ct);
-
-    private async Task<TaskInfo?> FindInfoAsync(Guid taskId, CancellationToken ct)
+    internal async Task<TaskInfo?> FindInfoAsync(Guid taskId, CancellationToken ct)
     {
         var snapshot = await LoadAsync(ct);
         return snapshot.Tasks.TryGetValue(taskId, out var task) ? ToInfo(task, snapshot) : null;
@@ -277,8 +280,7 @@ internal sealed class TaskService(
         snapshot.Tasks[task.Id] = task;
 
         await audit.LogAsync(TasksAuditActions.TaskCreated, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' created on {TeamName(task, snapshot)}",
-            actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
+            $"Task '{task.Title}' created on {TeamName(task, snapshot)}", targetId: task.OwnerId, targetType: task.OwnerKind);
 
         return new(ToInfo(task, snapshot));
     }
@@ -312,8 +314,7 @@ internal sealed class TaskService(
             ? $"; moved from {fromTeam} to {TeamName(task, snapshot)}"
             : string.Empty;
         await audit.LogAsync(TasksAuditActions.TaskUpdated, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' on {TeamName(task, snapshot)} updated ({(changes.Count == 0 ? "nothing changed" : string.Join(", ", changes))}){moved}",
-            actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
+            $"Task '{task.Title}' on {TeamName(task, snapshot)} updated ({(changes.Count == 0 ? "nothing changed" : string.Join(", ", changes))}){moved}", targetId: task.OwnerId, targetType: task.OwnerKind);
 
         return new(ToInfo(task, snapshot));
     }
@@ -343,8 +344,7 @@ internal sealed class TaskService(
         await repository.UpdateAsync(task, ct);
 
         await audit.LogAsync(TasksAuditActions.TaskStatusChanged, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' on {TeamName(task, snapshot)} changed from {before} to {status}{(note is null ? string.Empty : $": {note}")}",
-            actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
+            $"Task '{task.Title}' on {TeamName(task, snapshot)} changed from {before} to {status}{(note is null ? string.Empty : $": {note}")}", targetId: task.OwnerId, targetType: task.OwnerKind);
 
         return new(ToInfo(task, snapshot));
     }
@@ -359,8 +359,7 @@ internal sealed class TaskService(
             return Refuse("Tasks_Refusal_NoTask", actorUserId, taskId);
 
         await audit.LogAsync(TasksAuditActions.TaskDeleted, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' on {TeamName(task, snapshot)} deleted with {task.Assignments.Count} person(s) and {task.Dependencies.Count} link(s)",
-            actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
+            $"Task '{task.Title}' on {TeamName(task, snapshot)} deleted with {task.Assignments.Count} person(s) and {task.Dependencies.Count} link(s)", targetId: task.OwnerId, targetType: task.OwnerKind);
 
         return new();
     }
@@ -390,8 +389,7 @@ internal sealed class TaskService(
         task.Assignments.Add(assignment);
 
         await audit.LogAsync(TasksAuditActions.TaskAssigned, AuditSubjectType, task.Id,
-            $"Assigned to task '{task.Title}' on {TeamName(task, snapshot)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Assigned to task '{task.Title}' on {TeamName(task, snapshot)}", targetId: userId, targetType: AuditSubjectTypes.User);
 
         return new(ToInfo(task, snapshot));
     }
@@ -409,8 +407,7 @@ internal sealed class TaskService(
         task.Assignments.Remove(existing);
 
         await audit.LogAsync(TasksAuditActions.TaskUnassigned, AuditSubjectType, task.Id,
-            $"Unassigned from task '{task.Title}' on {TeamName(task, snapshot)}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Unassigned from task '{task.Title}' on {TeamName(task, snapshot)}", targetId: userId, targetType: AuditSubjectTypes.User);
 
         return new(ToInfo(task, snapshot));
     }
@@ -433,8 +430,7 @@ internal sealed class TaskService(
         task.Dependencies.Add(dependency);
 
         await audit.LogAsync(TasksAuditActions.TaskDependencyAdded, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' now waits on '{other.Title}'",
-            actorUserId, targetId: other.Id, targetType: AuditSubjectType);
+            $"Task '{task.Title}' now waits on '{other.Title}'", targetId: other.Id, targetType: AuditSubjectType);
 
         return new(ToInfo(task, snapshot));
     }
@@ -452,8 +448,7 @@ internal sealed class TaskService(
 
         var otherTitle = snapshot.Tasks.TryGetValue(dependsOnTaskId, out var other) ? other.Title : dependsOnTaskId.ToString();
         await audit.LogAsync(TasksAuditActions.TaskDependencyRemoved, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' no longer waits on '{otherTitle}'",
-            actorUserId, targetId: dependsOnTaskId, targetType: AuditSubjectType);
+            $"Task '{task.Title}' no longer waits on '{otherTitle}'", targetId: dependsOnTaskId, targetType: AuditSubjectType);
 
         return new(ToInfo(task, snapshot));
     }
@@ -487,8 +482,7 @@ internal sealed class TaskService(
             return;
 
         await audit.LogAsync(TasksAuditActions.TaskAssigned, AuditSubjectTypes.User, mergedToUserId,
-            $"Took over {moved} task place(s) from merged account {mergedFromUserId}",
-            actorUserId, targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
+            $"Took over {moved} task place(s) from merged account {mergedFromUserId}", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
     }
 
     private sealed record Snapshot(
@@ -707,8 +701,7 @@ internal sealed class TaskService(
             ? (TasksAuditActions.TaskClaimed, "Took a place on")
             : (TasksAuditActions.TaskRequested, "Asked to join");
         await audit.LogAsync(action, AuditSubjectType, task.Id,
-            $"{text} task '{task.Title}' on {TeamName(task, snapshot)}",
-            actorUserId, targetId: actorUserId, targetType: AuditSubjectTypes.User);
+            $"{text} task '{task.Title}' on {TeamName(task, snapshot)}", targetId: actorUserId, targetType: AuditSubjectTypes.User);
 
         return new(ToInfo(task, snapshot));
     }
@@ -725,8 +718,7 @@ internal sealed class TaskService(
         task.Assignments.Remove(held);
 
         await audit.LogAsync(TasksAuditActions.TaskReleased, AuditSubjectType, task.Id,
-            $"Gave back their place on task '{task.Title}' on {TeamName(task, snapshot)}",
-            actorUserId, targetId: actorUserId, targetType: AuditSubjectTypes.User);
+            $"Gave back their place on task '{task.Title}' on {TeamName(task, snapshot)}", targetId: actorUserId, targetType: AuditSubjectTypes.User);
 
         return new(ToInfo(task, snapshot));
     }
@@ -743,8 +735,7 @@ internal sealed class TaskService(
         task.Assignments.Remove(request);
 
         await audit.LogAsync(TasksAuditActions.TaskRequestWithdrawn, AuditSubjectType, task.Id,
-            $"Took back their request to join task '{task.Title}' on {TeamName(task, snapshot)}",
-            actorUserId, targetId: actorUserId, targetType: AuditSubjectTypes.User);
+            $"Took back their request to join task '{task.Title}' on {TeamName(task, snapshot)}", targetId: actorUserId, targetType: AuditSubjectTypes.User);
 
         return new(ToInfo(task, snapshot));
     }
@@ -763,8 +754,7 @@ internal sealed class TaskService(
         // A task that filled up meanwhile is overfilled, not refused.
         var confirmed = task.Assignments.Count(a => a.State == TaskAssignmentState.Confirmed);
         await audit.LogAsync(TasksAuditActions.TaskRequestApproved, AuditSubjectType, task.Id,
-            $"Approved a request to join task '{task.Title}' on {TeamName(task, snapshot)} ({confirmed} of {task.SlotCount})",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Approved a request to join task '{task.Title}' on {TeamName(task, snapshot)} ({confirmed} of {task.SlotCount})", targetId: userId, targetType: AuditSubjectTypes.User);
 
         await SendAnswerAsync(approved: true, task, snapshot, userId, reason: null, ct);
         return new(ToInfo(task, snapshot));
@@ -788,8 +778,7 @@ internal sealed class TaskService(
         task.Assignments.Remove(request);
 
         await audit.LogAsync(TasksAuditActions.TaskRequestDeclined, AuditSubjectType, task.Id,
-            $"Declined a request to join task '{task.Title}' on {TeamName(task, snapshot)}{(reason is null ? string.Empty : $": {reason}")}",
-            actorUserId, targetId: userId, targetType: AuditSubjectTypes.User);
+            $"Declined a request to join task '{task.Title}' on {TeamName(task, snapshot)}{(reason is null ? string.Empty : $": {reason}")}", targetId: userId, targetType: AuditSubjectTypes.User);
 
         await SendAnswerAsync(approved: false, task, snapshot, userId, reason, ct);
         return new(ToInfo(task, snapshot));
@@ -883,8 +872,7 @@ internal sealed class TaskService(
         foreach (var task in created.Values)
         {
             await audit.LogAsync(TasksAuditActions.TaskCreated, AuditSubjectType, task.Id,
-                $"Task '{task.Title}' created on {TeamName(task, snapshot)} by bulk load",
-                actorUserId, targetId: task.OwnerId, targetType: task.OwnerKind);
+                $"Task '{task.Title}' created on {TeamName(task, snapshot)} by bulk load", targetId: task.OwnerId, targetType: task.OwnerKind);
         }
 
         foreach (var plan in ready)
@@ -892,8 +880,7 @@ internal sealed class TaskService(
             foreach (var key in DependencyKeys(plan.Source))
             {
                 await audit.LogAsync(TasksAuditActions.TaskDependencyAdded, AuditSubjectType, created[plan.Key].Id,
-                    $"Task '{created[plan.Key].Title}' now waits on '{created[key].Title}'",
-                    actorUserId, targetId: created[key].Id, targetType: AuditSubjectType);
+                    $"Task '{created[plan.Key].Title}' now waits on '{created[key].Title}'", targetId: created[key].Id, targetType: AuditSubjectType);
             }
         }
 

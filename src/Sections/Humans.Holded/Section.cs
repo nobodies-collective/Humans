@@ -3,6 +3,7 @@ using System.Globalization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Interfaces.Caching;
 using Humans.Holded.Contracts;
 using Humans.Holded.Services;
 using Humans.Holded.Data;
@@ -14,8 +15,6 @@ using Humans.Holded.Controllers;
 using Humans.Audit.Contracts;
 using Humans.Base.Models.Tables;
 using Humans.Holded.Models;
-
-[assembly: Humans.Base.Demo.NoDemoStory("Vendor mirror: its data arrives through the Holded sync, never from demo stories.")]
 
 namespace Humans.Holded;
 
@@ -61,6 +60,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         {
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+
+        services.AddSingleton<HoldedTreasuryAccounts>();
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<HoldedTreasuryAccounts>());
 
         services.AddScoped<IHoldedMirrorRepository, Repository>();
         services.AddScoped<Service>();

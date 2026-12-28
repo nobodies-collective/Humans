@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }));
             }
             find('#roster-count').textContent = number(selected ? Number(selected.dataset.slice) : total);
-            find('#roster-label').textContent = selected ? 'of ' + number(total) : 'Volunteers';
+            find('#roster-label').textContent = selected ? 'of ' + number(total) : 'people';
         };
         by.addEventListener('change', () => draw(null));
         root.querySelectorAll('[data-slice]').forEach(b =>

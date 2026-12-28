@@ -99,15 +99,15 @@
     <partial name="_PageBanners" model="Model.UserId" />
 
     <div class="shifts-hero-banner mb-4">
-        <div class="d-flex align-items-center gap-3">
-            <div class="shifts-hero-icon">
+        <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center gap-3">
+            <div class="shifts-hero-icon d-none d-sm-block">
                 <i class="fa-solid fa-handshake-angle"></i>
             </div>
             <div>
                 <strong>@Localizer["Shifts_HeroTitle"]</strong>
                 <p class="mb-0 small text-muted">@Localizer["Shifts_HeroSubtitle"]</p>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-bs-toggle="modal" data-bs-target="#sectionHelp-Shifts">
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-sm-auto text-nowrap" data-bs-toggle="modal" data-bs-target="#sectionHelp-Shifts">
                 <i class="fa-solid fa-circle-info me-1"></i>@Localizer["Shifts_LearnMore"]
             </button>
         </div>
@@ -284,14 +284,14 @@
                     @if (isActive)
                     {
                         <a href="@Url.Action("Index", routeValues)" class="btn btn-sm btn-primary">
-                            @if (isPreferred) { <i class="fa-solid fa-star me-1"></i> }
+                            @if (isPreferred) { <i class="fa-solid fa-star me-1" role="img" aria-label="@Localizer["Shifts_MatchesPrefs"].Value"></i> }
                             @tag.Name <i class="fa-solid fa-xmark ms-1"></i>
                         </a>
                     }
                     else
                     {
                         <a href="@Url.Action("Index", routeValues)" class="btn btn-sm btn-outline-primary @(isPreferred ? "shift-tag-preferred" : "")">
-                            @if (isPreferred) { <i class="fa-solid fa-star me-1 text-warning"></i> }
+                            @if (isPreferred) { <i class="fa-solid fa-star me-1 text-warning" role="img" aria-label="@Localizer["Shifts_MatchesPrefs"].Value"></i> }
                             @tag.Name
                         </a>
                     }

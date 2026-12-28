@@ -10,7 +10,7 @@ using Humans.Users.Contracts;
 namespace Humans.Camps.Services;
 
 /// <summary>
-/// Year- and event-keyed reads are filtered snapshots, not separate cache entries. Also carries <see cref="ICampRoleService"/>
+/// Event-keyed reads are filtered snapshots, not separate cache entries. Also carries <see cref="ICampRoleService"/>
 /// and <see cref="IUserDataContributor"/>: role writes and GDPR erasure change rows the projection serves.
 /// </summary>
 internal sealed class CachingCampService(
@@ -45,7 +45,7 @@ internal sealed class CachingCampService(
         return Values
             .Where(camp => ids.Contains(camp.Id) && camp.Seasons.Count > 0)
             .ToDictionary(camp => camp.Id, camp => new EntityName(
-                camp.Seasons.MaxBy(season => season.Year)!.Name, camp.Slug));
+                camp.Active!.Name, camp.Slug));
     }
 
     public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default)
@@ -71,30 +71,15 @@ internal sealed class CachingCampService(
             : await WithInnerAsync(inner => inner.GetCampByIdAsync(campId, cancellationToken));
     }
 
-    public async Task<IReadOnlyList<CampInfo>> GetCampsForYearAsync(
-        int year, CancellationToken cancellationToken = default)
-    {
-        await EnsureWarmedAsync(cancellationToken);
-        var snapshot = Values;
-        var result = new List<CampInfo>(snapshot.Count);
-        foreach (var camp in snapshot)
-        {
-            if (camp.Seasons.Any(s => s.Year == year))
-            {
-                result.Add(camp with { Seasons = [.. camp.Seasons.Where(s => s.Year == year)] });
-            }
-        }
-        return result;
-    }
-
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default)
     {
-        var targetEvent = (await GetSettingsAsync(cancellationToken)).Events
-            .FirstOrDefault(e => e.EventSettingsId == eventSettingsId);
-        return targetEvent is null
-            ? []
-            : CampService.FilterToEvent(await GetCampsForYearAsync(targetEvent.Year, cancellationToken), eventSettingsId);
+        if ((await GetSettingsAsync(cancellationToken)).Events.All(e => e.EventSettingsId != eventSettingsId))
+            return [];
+        await EnsureWarmedAsync(cancellationToken);
+        return [.. Values
+            .Where(camp => camp.Seasons.Any(s => s.EventSettingsId == eventSettingsId))
+            .Select(camp => camp with { Seasons = [.. camp.Seasons.Where(s => s.EventSettingsId == eventSettingsId)] })];
     }
 
     public async Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -102,17 +87,16 @@ internal sealed class CachingCampService(
         var snapshot = _settings ?? await LoadSettingsAsync(cancellationToken);
         // The active event is Settings-owned and making another event active is not a change this section hears
         // about, so it is resolved live on every read; only the rest of the snapshot is cached.
-        var (activeYear, activeEventId) = GetActiveEvent();
-        return snapshot with { PublicYear = activeYear, ActiveEventSettingsId = activeEventId };
+        return snapshot with { ActiveEventSettingsId = GetActiveEventId() };
     }
 
     public Task<IReadOnlyList<EarlyEntryGrant>> GetEarlyEntriesAsync(CancellationToken ct) =>
         WithInnerAsync(inner => inner.GetEarlyEntriesAsync(ct));
 
-    public (int Year, Guid? EventSettingsId) GetActiveEvent()
+    public Guid? GetActiveEventId()
     {
         using var scope = scopeFactory.CreateScope();
-        return scope.ServiceProvider.GetRequiredKeyedService<ICampManagement>(InnerServiceKey).GetActiveEvent();
+        return scope.ServiceProvider.GetRequiredKeyedService<ICampManagement>(InnerServiceKey).GetActiveEventId();
     }
 
     // Sharing is viewer-specific. Never put filtered declarations in the shared camp snapshot.
@@ -146,14 +130,14 @@ internal sealed class CachingCampService(
         Guid campId, Guid? eventSettingsId = null, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.GetCampEditDataAsync(campId, eventSettingsId, cancellationToken));
 
-    // A camp surfaces in global search only when its active-event season is publicly visible.
-    private static readonly CampSeasonStatus[] PublicCampSeasonStatuses =
-        [CampSeasonStatus.Active, CampSeasonStatus.Full];
+    public Task<IReadOnlyList<CampSearchHit>> SearchHiddenAsync(
+        string query, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SearchHiddenAsync(query, cancellationToken));
 
     public async Task<IReadOnlyList<CampSearchHit>> SearchAsync(
         string query, int max, CancellationToken cancellationToken = default)
     {
-        // Served from the cached CampInfo snapshot — search must never hit the DB.
+        // Public camps come from the cached CampInfo snapshot; only a camps admin's hidden ones reach the DB.
         if (string.IsNullOrWhiteSpace(query) || max <= 0)
             return [];
 
@@ -174,7 +158,7 @@ internal sealed class CachingCampService(
             ];
         }
 
-        // Case-insensitive name match against the active-event season name, public statuses only.
+        // Case-insensitive name match against the active-event season name.
         if (activeEventId is null)
             return [];
         var camps = await GetCampsForEventAsync(activeEventId.Value, cancellationToken);
@@ -183,11 +167,12 @@ internal sealed class CachingCampService(
         foreach (var camp in camps)
         {
             var season = camp.Seasons.FirstOrDefault(s =>
-                PublicCampSeasonStatuses.Contains(s.Status)
+                s.IsPublic
                 && s.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
             if (season is not null)
                 hits.Add(new CampSearchHit(camp.Id, season.Name, season.Name.NameMatchScore(trimmed)));
         }
+        hits.AddRange(await SearchHiddenAsync(trimmed, cancellationToken));
 
         return [.. hits
             .OrderByDescending(hit => hit.Score)
@@ -398,12 +383,13 @@ internal sealed class CachingCampService(
         });
 
     /// <summary>
-    /// The registration catalogue and active event are derived from Settings, so an event save can change them. Bumps the version so a load already in flight returns its result without publishing it.
+    /// The registration catalogue, the active event and each season's event name and date come from Settings, so an event save can change them. Bumps the version so a load already in flight returns its result without publishing it.
     /// </summary>
     public void EventSettingsChanged(Guid eventSettingsId)
     {
         Interlocked.Increment(ref _settingsVersion);
         _settings = null;
+        RefreshAll();
     }
 
     public Task SetNameLockDateAsync(
@@ -757,12 +743,12 @@ internal sealed class CachingCampService(
     Task<Guid> ICampSeeding.CreateCampForSeedAsync(
         Guid createdByUserId, string name, string contactEmail, string contactPhone,
         bool isSwissCamp, int timesAtNowhere, CampSeasonData seasonData, Guid eventSettingsId,
-        CancellationToken cancellationToken, Guid? plannedId) =>
+        CancellationToken cancellationToken) =>
         MutateAsync(async () =>
         {
             var campId = await WithInnerAsync(inner => ((ICampSeeding)inner).CreateCampForSeedAsync(
                 createdByUserId, name, contactEmail, contactPhone, isSwissCamp, timesAtNowhere, seasonData,
-                eventSettingsId, cancellationToken, plannedId));
+                eventSettingsId, cancellationToken));
             InvalidateCamp(campId);
             return campId;
         });

@@ -33,10 +33,22 @@ the profile-edit flow below.
 
 ### ProfileEditorService (Scoped)
 
-No repository or cache. Serializes profile/CV submissions per user and delegates
+No repository or cache. Refuses a changed legal name when `LegalNameService` says it is locked. Serializes profile/CV submissions per user and delegates
 fields, CV history and picture bytes to `IUserManagement.SaveProfileAsync`.
 `UserService` writes picture bytes before publishing metadata, commits fields and
 CV together with the legacy identity name, and cleans superseded files after the save.
+
+### LegalNameService (Scoped)
+
+Repository: `IUserRepository`.
+
+| Table | R/W |
+|-------|-----|
+| LegalNameRequests | R/W |
+| Users | W (`FirstName`, `LastName`, when a change is approved) |
+
+Reads whether the person is cleared through `IConsentService`. Sends through `IEmailService` and
+`INotificationEmitter`, and audits through `IAuditLogService`. No cache.
 
 ### MedicalConditionsService (Scoped)
 
@@ -71,7 +83,7 @@ Repository: `IUserRepository`. Notification-address projections use existing `IU
 | Table | R/W |
 |-------|-----|
 | UserEmails | R/W |
-| Users | R/W (the only direct EF write to `Users.Email`). The `Users.GoogleEmail` shadow column has no reader or writer left (nobodies-collective/Humans#1102); the mapping survives only until the drop PR. `Users.GoogleEmailStatus` is frozen and unwritten: the Google Workspace identity is Google's `google_workspace_identities` (Users decomposition commit 15). |
+| Users | R/W (the only direct EF write to `Users.Email`). `Users.GoogleEmailStatus` is frozen and unwritten: the Google Workspace identity is Google's `google_workspace_identities` (Users decomposition commit 15). |
 
 Cross-section calls via `IUserService`, plus ASP.NET `UserManager<User>` and
 `IAuditLogService` (manual-verify and primary-cleared entries), the `IUserEmailLock` fan-out (addresses another section needs kept; Tickets), the `IUserEmailRemovalListener` fan-out (after each committed delete, unlink or OAuth tag-move/rename; Google), `IDataProtectionProvider` for the emailed link's token (`EmailConfirmationService.CreateToken`), and `UsersEmails` + `IEmailService` for verification mail. No service location. Implements `IUserMerge`. No

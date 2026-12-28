@@ -80,9 +80,7 @@
                     }
                     else
                     {
-                        @* Counted round by round before ranked pairs: its own page shows the rounds. *@
-                        <p class="mb-2"><partial name="~/Views/Governance/_AssemblyOutcome.cshtml" model="item" /></p>
-                        <a asp-controller="GovernanceVotes" asp-action="Results" asp-route-voteId="@item.Item.VoteId">@Localizer["Governance_Votes_ViewResults"]</a>
+                        <partial name="~/Views/Governance/_AssemblyOutcome.cshtml" model="item" />
                     }
 
                     @if (item.Result?.Result.Indicative is { } indicative && vote is not null)
@@ -113,7 +111,7 @@
                             <div class="mt-2">
                                 @if (vote.IsTranslation)
                                 {
-                                    <p class="alert alert-warning small" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                                    <p class="alert alert-warning small" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture.ToDisplayLanguageName()]</p>
                                 }
                                 @Html.SanitizedMarkdown(vote.OfficialText)
                             </div>

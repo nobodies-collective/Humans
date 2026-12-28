@@ -50,9 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>El nombre por el que todos te conocerán.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continuar</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>No hemos podido cargar el siguiente documento que debes firmar. Vuelve a intentarlo en un momento o escríbenos si sigue ocurriendo.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>no</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>exportamos esta información, y solo la revelaríamos si lo exigiera la ley o una auditoría formal.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Se guarda internamente, solo es visible para los administradores y se usa únicamente donde la ley española lo exige — por ejemplo, en nuestro registro de auditoría de que aceptaste el Acuerdo de Voluntariado en una fecha y hora concretas. Explícitamente</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Para registros oficiales y emergencias. No se muestra públicamente.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nombre legal</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Dos pasos cortos antes de que elijas un turno.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Bienvenido — empecemos por tu nombre</value></data>
@@ -62,7 +60,7 @@
   <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Solo está cubierto el {0}% de los turnos "críticos". Ayúdanos a hacer posible el evento cubriendo algunos cuando puedas.</value></data>
   <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Si puedes venir antes para el montaje o quedarte al desmontaje, esos son los turnos más difíciles de cubrir — priorízalos al elegir tus turnos.</value></data>
   <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Las inscripciones de montaje están cerradas — ya estamos en el sitio. Céntrate en los turnos del evento y de desmontaje.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>¡Te necesitamos!</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Te necesitamos.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>También hay {0} turnos "importantes" abiertos.</value></data>
   <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Hay {0} turnos "importantes" abiertos. Si puedes venir antes para el montaje o quedarte al desmontaje, priorízalos.</value></data>
   <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Hay {0} turnos "importantes" abiertos — céntrate en los turnos del evento y de desmontaje.</value></data>
@@ -76,17 +74,8 @@
   <data name="Onboarding_WelcomeTitle" xml:space="preserve">
     <value>Bienvenida</value>
   </data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve">
-    <value>Ya estás dentro.</value>
-  </data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
-    <value>Tu entrada para Elsewhere 2026 está confirmada.</value>
-  </data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve">
     <value>Ahora vamos a hacer que esto pase entre todos.</value>
-  </data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve">
-    <value>Elsewhere no es un festival al que vienes — es uno que ayudas a construir. Cada human elige turnos: montaje antes, operación durante y desmontaje después.</value>
   </data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve">
     <value>Para ver los turnos y apuntarte, necesitas una cuenta en Humans. Solo lleva un par de minutos.</value>

@@ -46,8 +46,8 @@ public sealed class SurveyIdentityViewTests
         {
             Id = results.SurveyId,
             Invitations = [
-                new SurveyInviteStatus(known, "Stale known", null, false, false, at, null),
-                new SurveyInviteStatus(missing, "Stale missing", null, false, false, at, null),
+                new SurveyInviteStatus(known, "Stale known", false, false, at, null),
+                new SurveyInviteStatus(missing, "Stale missing", false, false, at, null),
             ],
         };
         var unknown = new ResourceManager(typeof(SharedResource)).GetString("Common_Unknown", CultureInfo.CurrentUICulture)!;

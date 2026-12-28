@@ -61,7 +61,7 @@ public class VatInclusivePriceTests
     private static decimal D(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 
     private static ProductDto Product(decimal unitEx, decimal vat) =>
-        new(Guid.NewGuid(), 2026, "P", "", unitEx, vat, null, default, true);
+        new(Guid.NewGuid(), StoreTestEvents.Active.Id, "P", "", unitEx, vat, null, default, true);
 
     private static OrderLineDto Line(int qty, decimal unitEx, decimal vat) =>
         new(Guid.NewGuid(), Guid.NewGuid(), "P", qty, unitEx, vat, null, 0m, 0m);

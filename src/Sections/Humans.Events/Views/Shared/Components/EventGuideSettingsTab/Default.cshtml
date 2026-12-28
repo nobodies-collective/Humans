@@ -1,3 +1,22 @@
-@model Humans.Events.Models.GuideSettingsViewModel
+@model Humans.Events.Models.EventGuideSettingsTabViewModel
+<partial name="_GuideSettingsForm" model="Model.Guide" />
 
-<partial name="_GuideSettingsForm" model="Model" />
+<div class="card mt-4">
+    <div class="card-body">
+        <form method="post" asp-controller="EventsAdmin" asp-action="SaveSection">
+            <open-window label="Events section" state="@Model.Section.State" name="Override" value="@Model.Section.Override">
+                <div class="row">
+                    <div class="col-auto mb-3">
+                        <label for="events-opens-at" class="form-label">Opens (optional)</label>
+                        <input asp-for="@Model.Section.OpensAt" id="events-opens-at" name="OpensAt" type="datetime-local" class="form-control" />
+                    </div>
+                    <div class="col-auto mb-3">
+                        <label for="events-closes-at" class="form-label">Closes (optional)</label>
+                        <input asp-for="@Model.Section.ClosesAt" id="events-closes-at" name="ClosesAt" type="datetime-local" class="form-control" />
+                    </div>
+                </div>
+            </open-window>
+            <button type="submit" class="btn btn-outline-primary">Save</button>
+        </form>
+    </div>
+</div>

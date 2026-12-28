@@ -24,7 +24,6 @@ Store Admin and Finance Admin look after the catalogue, keep an eye on orders, a
 - **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for an event (Store Admin, Finance Admin, Admin; Board read-only)
 - **Stripe payments** (`/Store/Admin/Payments`) — reconcile card payments against the ledger and record any that weren't picked up automatically (Store Admin, Finance Admin, Admin; Board read-only)
 - **Team transfers** (`/Store/Admin/Transfers`): book department orders into Holded as internal transfers, month by month (Store Admin, Finance Admin, Admin; Board read-only)
-- **Order years** (`/Store/Admin/OrderYears`) — give legacy orders with no recorded year their year, resolved from their camp season (Store Admin, Finance Admin, Admin; Board read-only)
 
 ## Ordering for your camp (camp leads)
 
@@ -48,11 +47,11 @@ While your order is open, you can fill in the billing details (name, VAT ID, add
 
 From your order's detail page, use **Pay** to pay by card — the payment is recorded automatically once it goes through. If a payment is already awaiting clearance (e.g. a bank debit mandate that hasn't settled yet), the Pay button is hidden until that payment either confirms or fails; this prevents a double charge. Pressing Pay again for the same amount takes you back to the same Stripe page; paying a different amount closes the earlier page and opens a new one. If you pay by bank transfer instead, a Finance Admin records it against your order by hand; there is no automatic matching from the org's accounts yet.
 
-![TODO: screenshot — order detail page showing items, balance, and the Pay button]
+![A barrio order with its lines, balance and the Pay with Stripe button](img/store-order.png)
 
 ## As a Board member / Admin (Store Admin)
 
-The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments, transfers and order-years pages read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
+The tasks below need the **Store Admin**, **Finance Admin**, or **Admin** role. Board members can open the catalogue, summary, payments and transfers pages and every order read-only, but can't change anything. Within the Store, a Store Admin can do everything a Finance Admin can. All of these pages are reached from the Store section of the admin sidebar.
 
 ### Manage the catalogue
 
@@ -85,16 +84,9 @@ invoice from the order page.
 
 If an earlier attempt already left a document in Holded and its items or totals no longer match the order, issuing is refused and the order stays open.
 
-> **Heads up:** the Finance order-review screen (entering manual payments by hand) isn't switched
-> on yet.
-
 ### Deposit returns, refunds and payment corrections
 
 On a camp's order page, Store admins can record a **deposit return** (credits a returned deposit to the order, up to the deposit still held) in any order state. **Refunds** — money you have already sent back from the Stripe dashboard — are recorded the same way but only by Finance Admin or Admin; they need a reference such as the Stripe refund id. Neither moves any money itself. Finance Admin or Admin can also record a **bank transfer** received (with the Holded bank movement id and its date), press **Check Stripe for refunds** to book refunds already issued on the Stripe dashboard, and **write off** a camp's shortfall before invoicing, with a reason. A negative balance means the org owes the camp. Only a full Admin can delete a payment row recorded in error, and an order holding any payment can't be deleted.
-
-### Order years
-
-`/Store/Admin/OrderYears` lists legacy orders left with no year recorded. Confirming the repair resolves each one's year from its camp season and saves it; rows whose camp season no longer exists stay listed but unchanged.
 
 ## Related sections
 

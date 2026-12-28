@@ -24,10 +24,7 @@ public sealed class IssuesAuthorizationHandlerTests
 
     public IssuesAuthorizationHandlerTests()
     {
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => new ValueTask<UserInfo?>(UserFixtures.MakeUserInfo(call.ArgAt<Guid>(0))));
-        _handler = new(new IssuesCaller(_caller, users, _roles, Domain.TestIssueQueues.Shipped()));
+        _handler = new(new IssuesCaller(_caller, _roles, Domain.TestIssueQueues.Shipped()));
     }
 
     public static TheoryData<string[], string?, bool> IssueAuthorizationCases => new()

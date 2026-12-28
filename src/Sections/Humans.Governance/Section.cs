@@ -18,8 +18,6 @@ using Humans.Governance.Jobs;
 using Humans.Governance.Models;
 using Humans.Governance.Services;
 using Humans.Governance.Services.Contributors;
-using Humans.Governance.Services.Demo;
-using Humans.Base.Demo;
 using Humans.Governance.Services.Dtos;
 using Humans.Governance.ViewComponents;
 using Humans.Issues.Contracts;
@@ -33,11 +31,7 @@ using Humans.Governance.Controllers;
 
 namespace Humans.Governance;
 
-/// <summary>
-/// Governance's DI entry point. No caching decorator: at a handful of Board-driven writes a
-/// week the service reads through the repository per request and invalidates the nav /
-/// notification-meter / voting-badge caches inline after a write.
-/// </summary>
+/// <summary>Governance's DI entry point.</summary>
 public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
@@ -67,12 +61,12 @@ public sealed class Section :
         services.AddKeyedScoped<IGovernanceService>(CachingGovernanceService.InnerServiceKey,
             (sp, _) => sp.GetRequiredService<MembershipTierService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<MembershipTierService>());
-        // Snapshot legacy tier grants before ApplicationDecisionService moves their applications.
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<MembershipTierService>());
         services.AddSingleton<CachingGovernanceService>();
         services.AddSingleton<IGovernanceService>(sp => sp.GetRequiredService<CachingGovernanceService>());
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingGovernanceService>());
 
+        services.AddScoped<GovernanceCaller>();
         services.AddScoped<ApplicationDecisionService>();
         services.AddKeyedScoped<IGovernanceManagement>(CachingGovernanceManagement.InnerServiceKey,
             (sp, _) => sp.GetRequiredService<ApplicationDecisionService>());
@@ -103,13 +97,11 @@ public sealed class Section :
         services.AddScoped<IAssemblyVoteService>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<AssemblyVoteService>());
-        services.AddDemoStory<GovernanceDemoStory>(configuration);
         // Singleton: the cache of linked pull requests outlives a request.
         services.AddSingleton<GitHubPullRequestSource>();
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<GitHubPullRequestSource>());
         services.AddScoped<ICalendarFeedContributor, GeneralAssemblyCalendarContributor>();
         services.AddScoped<AssemblyVoteLapseJob>();
-
 
         // Base cannot name a moved section's enums, so the section pushes its badge rows into
         // the Humans.UI registry rather than Humans.UI referencing this section.
@@ -215,14 +207,12 @@ public sealed class Section :
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {
-        // 90-day horizon.
         yield return new RecurringJobDescriptor(
             "governance-term-renewal-reminder", typeof(TermRenewalReminderJob), "15 5 * * 1",
             "Reminds Colaboradores and Asociados whose term ends within 90 days to apply for renewal.");
 
-        // Tier term expiry. Five minutes after the hourly system-team sync's midnight run, which has
-        // already dropped the lapsed members from their team; the sync reads the dated
-        // approvals, so it never waits on this.
+        // Tier term expiry, just after the UTC day turns. Reads already ignore a lapsed term, so
+        // nothing waits on this.
         yield return new RecurringJobDescriptor(
             "governance-membership-tier-expiry", typeof(MembershipTierExpiryJob), "5 0 * * *",
             "Moves members whose Colaborador or Asociado term has ended down a tier, with an audit entry for each.");

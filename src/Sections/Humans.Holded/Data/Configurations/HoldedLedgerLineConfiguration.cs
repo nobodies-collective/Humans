@@ -10,8 +10,8 @@ internal sealed class HoldedLedgerLineConfiguration : IEntityTypeConfiguration<H
     {
         b.ToTable("holded_ledger_lines");
         b.HasKey(x => x.Id);
-        // Natural key for the idempotent upsert half of the window replace.
-        b.HasIndex(x => new { x.EntryNumber, x.Line }).IsUnique();
+        // Natural key for the idempotent upsert half of the window replace. Never the entry number: 0 on every new entry.
+        b.HasIndex(x => new { x.EntryId, x.Line }).IsUnique();
         b.HasIndex(x => x.AccountNum);
         b.Property(x => x.Type).HasMaxLength(32);
         b.Property(x => x.EntryId).HasMaxLength(64);

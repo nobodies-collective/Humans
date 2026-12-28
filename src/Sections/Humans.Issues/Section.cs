@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Issues.Services.Demo;
 using System.Globalization;
 using Humans.Base.Authorization;
 using Humans.Base.Models.Tables;
@@ -38,7 +36,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
             [IssueStatus.Triage] = "bg-warning text-dark",
             [IssueStatus.Open] = "bg-primary text-white",
             [IssueStatus.InProgress] = "bg-info text-dark",
-            [IssueStatus.Resolved] = "bg-success text-white",
+            [IssueStatus.Resolved] = "bg-success",
             [IssueStatus.WontFix] = "bg-secondary text-white",
             [IssueStatus.Duplicate] = "bg-secondary text-white",
         });
@@ -54,7 +52,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionAdminTiles,
         services.AddScoped<IEmailPreviewContributor, IssuesEmailPreviews>();
 
         services.AddScoped<IssuesCaller>();
-        services.AddDemoStory<IssuesDemoStory>(configuration);
         services.AddScoped<IssuesService>();
         services.AddScoped<IIssuesService>(sp => sp.GetRequiredService<IssuesService>());
         services.AddMcpServer().WithTools<IssuesTool>();

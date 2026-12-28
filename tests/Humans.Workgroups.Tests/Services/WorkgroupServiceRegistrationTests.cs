@@ -186,7 +186,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
         (await Db.Settings.AsNoTracking().SingleAsync()).RootDriveFolderId.Should().Be("another-root");
         Settings.ReceivedCalls().Should().BeEmpty("saved section state must not read or write the legacy key");
         await AuditLog.Received(1).LogAsync(WorkgroupsAuditActions.WorkgroupsRootFolderUpdated,
-            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root", actor);
+            WorkgroupsAuditSubjectTypes.WorkgroupsSettings, Guid.Empty, "Root Drive folder set to new-root");
     }
 
     [HumansTheory]
@@ -295,7 +295,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
 
     [HumansTheory]
     [InlineData("apply", "研究组")]
-    [InlineData("existing", "é")]
+    [InlineData("existing", "Группа")]
     [InlineData("rename", "🛠️")]
     public async Task Names_NoAsciiSlugCharacters_ReserveFallback(string path, string name)
     {

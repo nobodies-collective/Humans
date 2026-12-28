@@ -22,13 +22,13 @@ Ids of members and tickets are scalar: neither table has a navigation property.
 | OccurredAt | Instant | Server clock; indexed |
 | ScannedByUserId | Guid | Signed-in account, the shared one at the kiosk; indexed |
 | Barcode | string | Max 128 |
-| TicketAttendeeId | Guid? | Ticket Tailor ticket |
+| TicketAttendeeId | Guid? | Ticket Tailor ticket, on old scans only |
 | CheckoutTicketId | Guid? | Ticket sold by Humans; one of the two is set when the code is known |
 | GuestUserId | Guid? | Member behind the ticket; cleared on erasure |
 | Verdict | GateVerdict | string(40) |
 | LaneId | string? | Max 64 |
 | ClientScanAt | Instant? | Tablet's clock, for information only |
-| Note | string? | Max 1000 |
+| Note | string? | Max 1000; not used |
 | OverrideByUserId | Guid? | Account the PIN was entered on; cleared on erasure |
 | AdmitDedupeKey | string? | Max 128; the barcode on a standing admit, null otherwise; unique |
 | UndoneAt | Instant? | |

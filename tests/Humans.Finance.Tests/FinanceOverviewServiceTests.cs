@@ -48,12 +48,12 @@ public class FinanceOverviewServiceTests
         var vat = FinanceOverviewService.VatDue(
             [Line(1, 47700000, 0m, 100m), Line(2, 47700000, 10m, 0m), Line(4, 47700000, 90m, 0m)],
             [Line(3, 47200000, 30m, 0m), Line(4, 47200000, 0m, 30m)],
-            new HashSet<int> { 4 }, from, to, FixedOrgTimeZone.Madrid.Zone);
+            new HashSet<string>(StringComparer.Ordinal) { "4" }, from, to, FixedOrgTimeZone.Madrid.Zone);
         vat.Should().Be(60m);
 
         var irpf = FinanceOverviewService.IrpfDue(
             [Line(5, 47510000, 0m, 50m), Line(6, 47510000, 5m, 0m), Line(7, 47510000, 40m, 0m)],
-            new HashSet<int> { 7 }, from, to, FixedOrgTimeZone.Madrid.Zone);
+            new HashSet<string>(StringComparer.Ordinal) { "7" }, from, to, FixedOrgTimeZone.Madrid.Zone);
         irpf.Should().Be(45m);
     }
 
@@ -137,8 +137,7 @@ public class FinanceOverviewServiceTests
                 d.Count == 2 && d[44100001] == "acct_store" && d[44100003] == "acct_old"),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceStripeLedgerLinksUpdated, Arg.Any<string>(),
-            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("44100001 → acct_store")), actor,
-            Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<Guid>(), Arg.Is<string>(d => d.Contains("44100001 → acct_store")));
     }
 
     [HumansTheory]

@@ -48,7 +48,6 @@ public class PersonSearchMatcherTests
         string? pronouns = null,
         string? interests = null,
         string? medicalConditions = null,
-        string? adminNotes = null,
         string? boardNotes = null,
         string? emergencyContactName = null,
         string? contactLabel = null,
@@ -57,18 +56,15 @@ public class PersonSearchMatcherTests
         IEnumerable<(string Email, bool Verified, ContactFieldVisibility? Vis)>? emails = null)
     {
         var userId = Guid.NewGuid();
-        var profileId = Guid.NewGuid();
 
         var profile = new Profile
         {
-            Id = profileId,
             UserId = userId,
             City = city,
             Bio = bio,
             Pronouns = pronouns,
             ContributionInterests = interests,
             MedicalConditions = medicalConditions,
-            AdminNotes = adminNotes,
             BoardNotes = boardNotes,
             EmergencyContactName = emergencyContactName,
             CreatedAt = At,
@@ -327,7 +323,6 @@ public class PersonSearchMatcherTests
     }
 
     [HumansTheory]
-    [InlineData("adminnote")]
     [InlineData("boardnote")]
     [InlineData("penicillin")]  // medical
     [InlineData("janedoe")]     // emergency contact name
@@ -335,7 +330,6 @@ public class PersonSearchMatcherTests
     {
         var human = Human(
             burnerName: "Sparkle",
-            adminNotes: "adminnote",
             boardNotes: "boardnote",
             medicalConditions: "penicillin allergy",
             emergencyContactName: "Jane Doe");

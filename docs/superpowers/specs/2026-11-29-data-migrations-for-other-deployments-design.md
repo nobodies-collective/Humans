@@ -1,13 +1,12 @@
 # Data migrations that reach every deployment: design
 
-**Status: direction chosen by Peter on 29 Nov 2026, nothing built, open for review.** Worked out by Peter and Claude on 28 and 29 Nov 2026. How we handle database changes today, and why, is in [`docs/architecture/database-changes.md`](../../architecture/database-changes.md).
+**Status: direction chosen by Peter on 29 Nov 2026; handovers are built. On 23 Dec 2026 Peter ruled out any version a deployment must stop on, so every move is a handover and nothing else.** Worked out by Peter and Claude on 28 and 29 Nov 2026. How we handle database changes today, and why, is in [`docs/architecture/database-changes.md`](../../architecture/database-changes.md).
 
 Words used here:
 
 - **Section**: one part of the app that owns its own tables and its own list of migrations (its **chain**).
 - **Data migration**: code that copies or fixes rows, shown on `/Debug/DataMigrations` for an admin to review and apply. Not an EF migration.
 - **Drop**: an EF migration that removes a column, a table or rows.
-- **Flatten**: replacing every section's chain with one fresh baseline migration.
 - **Other deployment**: anyone running this code on their own database.
 
 ## Problem
@@ -30,26 +29,25 @@ About a dozen migrations went through all three steps between 22 October and 21 
 Two more facts shape the design:
 
 - Each section has its own migration chain. Start-up runs one section's whole chain, then the next section's, in name order. A move from section A to section B needs "add in B, copy, drop in A", and nothing today ties B's chain to A's.
-- The chains keep growing, so we flatten them now and then (last on 9 August 2026; the next may be a year away). A flatten replaces each chain with one new baseline.
+- The chains were flattened once, on 9 August 2026. They are not flattened again: a database older than the new baseline could not get through.
 
 ## What we want
 
 - We keep our flow. Peter presses the button and sees every row first.
 - On every other deployment the same copy happens by itself, in the right order, with nobody pressing anything.
-- A deployment can update across hundreds of PRs in one go. No "deploy X before you may deploy Y", with one exception: a flatten, about once a year, announced ahead.
+- A deployment can update across hundreds of PRs in one go. No "deploy X before you may deploy Y", ever.
 - One copy of the logic. What other deployments run is what we ran on our own data.
 
 ## The design in short
 
-There are three kinds of change.
+There are two kinds of change.
 
 | Kind | Us | Every other deployment | When it can be retired |
 |---|---|---|---|
 | Plain drop, nothing worth keeping | as today | as today | any time |
 | **handover**: a copy that SQL can express | button runs the SQL early | the same SQL runs at start-up, after the add and before the drop | any time |
-| **Code migration**: needs the app's own code | button | runs by itself right after the chains, before the app takes requests | only at a checkpoint |
 
-A **checkpoint** is a tagged commit that every existing database has to start on once before going further. A flatten is a checkpoint. It is the only forced stop. Peter, 29 Nov 2026: the next flatten may be a year away, so code migrations and what they read stay that long.
+A copy written as app code (`ISectionBackfills`) runs only from our button, so it is not retired, and what it reads is not dropped, until a handover replaces it.
 
 ## handovers
 
@@ -98,51 +96,41 @@ Because a copy runs against the tables as they are once its "after" migrations h
 
 Rows returned by a copy that ran at start-up are written to the audit log right after that copy's transaction commits, with the job named as actor.
 
-Because `AuditLogRepository` writes through `AuditLogDbContext` (compiled against `HEAD`'s schema) and opts out of ambient transactions, `Audit` must reach `HEAD` before any copy runs. Drops on `Audit` tables therefore wait for a checkpoint rather than pausing `Audit`'s chain before a copy — otherwise `Audit` paused at a drop followed by a later `Audit` migration would deadlock every copy trying to write audit rows.
+Because `AuditLogRepository` writes through `AuditLogDbContext` (compiled against `HEAD`'s schema) and opts out of ambient transactions, `Audit` must reach `HEAD` before any copy runs. So no copy names a drop on an `Audit` table as its `Before`: `Audit` paused at a drop followed by a later `Audit` migration would deadlock every copy trying to write audit rows.
 
 ### When the statement fails
 
 Start-up stops there, before the drop, and the copy's transaction rolls back cleanly. Peter, 29 Nov 2026: if going on would break somebody's data, stopping is right. The pre-change snapshot has already been taken (either because a migration was pending or because a no-drop copy had pending rows), and its `.unfinished` marker stays in place. The deployment needs a fix from us.
 
-Instead of letting the full app continue booting (which would warm caches against unmigrated tables, start Hangfire jobs, and mark the snapshot complete), `DatabaseMigrationHostedService` throws a dedicated `StartupHaltException`. `Program.cs` catches it and starts a minimal standalone fallback host — no DbContexts, no caches, no Hangfire — that logs the cause at `Critical` and returns HTTP `503` on `/health/ready` and all app routes with one fixed page; what stopped and which step is only in the log (Peter, 6 Dec 2026: the page is public). On `/health/live` (the container `HEALTHCHECK`):
-
-- **A failing handover or code migration, or any failure after the database has changed:** returns `200`, so orchestrators like Coolify stop the old container and swap traffic to the `503` halt page instead of leaving the old app running against a half-migrated database.
-- **Skipped checkpoint (database untouched):** returns `503`, so Coolify aborts the bad deploy and keeps the untouched older version online (with the required checkpoint tag in the deploy logs), while plain Docker Compose shows the `503` halt page.
+Instead of letting the full app continue booting (which would warm caches against unmigrated tables, start Hangfire jobs, and mark the snapshot complete), `DatabaseMigrationHostedService` throws a dedicated `StartupHaltException`. `Program.cs` catches it and starts a minimal standalone fallback host — no DbContexts, no caches, no Hangfire — that logs the cause at `Critical` and returns HTTP `503` on `/health/ready` and all app routes with one fixed page; what stopped and which step is only in the log (Peter, 6 Dec 2026: the page is public). On `/health/live` (the container `HEALTHCHECK`): a failing handover, or any failure after the database has changed, returns `200`, so orchestrators like Coolify stop the old container and swap traffic to the `503` halt page instead of leaving the old app running against a half-migrated database.
 
 The adopter guide tells other deployments to update a QA copy of their database first; that is their test.
 
-## Code migrations
+## Moves that need judgment
 
-Some migrations make decisions that only the app's code makes. `users.legacy-identity-emails` is the example: for each old address it validates it, matches it with our address rules, refuses an address another account has verified and leaves it for a person, refuses for an erased account, and keeps exactly one primary address. Writing that again in SQL would be a second set of email rules.
+Some copies looked like they needed the app's code: matching email addresses, settling two roles with one name, following a merged account to its survivor, moving files. All of them are written in SQL. The rules that make it work:
 
-This kind needs the app's services, which a migration step does not have, so it cannot sit inside a chain. For these:
+- **Every row gets an answer.** Where the app would have refused and left the row for a person, the statement picks the safe outcome: join the matching role, or keep both under different names; give a contested address to nobody.
+- **Files stay where they are.** The database stores the file's key, so a file whose name depended on a dropped column is still found.
+- **Order between copies** is declared with `AfterHandover`.
 
-- The copy code, its fallback and the old column all stay until the next checkpoint. Peter accepted this on 28 Nov 2026: keeping the copy around is the point.
-- On our deployments the button works as today.
-- On other deployments they run by themselves at start-up, through the same code as the button. This is a setting in the settings module: on by default, off on QA and production (and off in `Testing` / `WebApplicationFactory` hosts, like `Hangfire:ServerEnabled`, so test databases are never mutated mid-assertion). Because the default is on, the setting ships one promotion before the code that obeys it, so Peter can turn it off on QA and production first. The audit entry names the job as actor. They run once per start, right after the chains finish and before the app takes requests. Nothing retries them in the background. Peter, 29 Nov 2026: this is a chain, each step has to work every time; a failure halts start-up on the same diagnostic page as a failing handover, and the next start tries again. Rows a migration leaves for a person are not a failure.
-- The snapshot covers them too. When a start has no pending EF migration but a code migration has `PendingRows`, start-up takes the pre-change snapshot first, recording `code:<key>` in the snapshot's `.migrations` file, the same as for a handover with no drop. The snapshot is marked complete (`MarkMigrationsComplete`) only after the code migrations have finished, not after the chains as today, so a failing code migration leaves it as the rollback point.
-- `DataMigration.Apply` takes the acting admin today. It has to accept a run with no person behind it, and so do the service methods under it that take an actor (for the emails migration, `AdminMarkVerifiedAsync`). This is a change to public surface in Base.
-- `DataMigrationStatus` splits actionable `PendingRows` from `BlockedRows` (rows the migration decided to leave for a person, such as duplicate legacy emails). A code migration counts as finished for a checkpoint when `PendingRows` is empty, even if `BlockedRows` is not. Passing a checkpoint with `BlockedRows` still unresolved means dropping the legacy column afterwards permanently discards those rows; `/Debug/DataMigrations` surfaces them clearly so an admin can resolve them before upgrading past a checkpoint.
+### The migrations of 29 Nov 2026
 
-Nothing a code migration reads may be dropped before a checkpoint.
+| Migration | Note |
+|---|---|
+| `camps.registration-info-from-city-planning` | reads City Planning's and Settings' tables, both later by name, so it waits for them; distinguishes `NULL` (fallback) from `''` (explicitly cleared) and skips blank sources |
+| `auth.role-renames` | one update with a fixed list of old and new names |
+| `teams.retire-governance-bodies` | two updates in one transaction; one audit row per member |
+| `users.leftover-merge-requests` | deletes each pending `user_emails` row (`PendingEmailId`) and marks the merge request rejected in one transaction; `ResolvedByUserId` stays `NULL` |
+| `governance.body-links-from-teams` | reads Teams' and Google's tables, writes two Governance tables |
+| `auth.end-retired-roles` | ends the roles on a list of retired names fixed in the statement |
+| `teams.remove-governance-body-roles` | two deletes, one audit row per holder and per role. The code version also re-synced the Coordinators team for holders of a management role; that sync only counts teams that are not system teams, so there was nothing for it to do here |
+| `budget.audit-log-to-audit` | copies every row; the daily clean-up then deletes those past the retention period |
+| `users.legacy-identity-emails` | only for accounts with no confirmed address, so an address its owner removed never comes back |
+| `teams.move-roles` | clashes with roles already made in Roles are settled in the statement |
+| `users.profile-pictures-by-user-id` | stores each file's key; no file moves |
 
-### Which kind each current migration is
-
-Read from the code on 29 Nov 2026. The final call is made when each one is converted.
-
-| Migration | Kind | Note |
-|---|---|---|
-| `camps.registration-info-from-city-planning` | handover | reads City Planning's and Settings' tables, both later by name, so it waits for them; distinguishes `NULL` (fallback) from `''` (explicitly cleared) and skips blank sources |
-| `auth.role-renames` | handover | one update with a fixed list of old and new names |
-| `teams.retire-governance-bodies` | handover | two updates in one transaction; one audit row per member |
-| `users.leftover-merge-requests` | handover | deletes each pending `user_emails` row (`PendingEmailId`) and marks the merge request rejected in one transaction; `ResolvedByUserId` stays `NULL` |
-| `governance.body-links-from-teams` | handover | reads Teams' and Google's tables, writes two Governance tables |
-| `auth.end-retired-roles` | code migration | ends the roles "no section declares", a list the running app computes. SQL only if we freeze the list of retired names in the statement |
-| `teams.remove-governance-body-roles` | handover | two deletes, one audit row per holder and per role. The code version also re-synced the Coordinators team for holders of a management role; that sync only counts teams that are not system teams, so there was nothing for it to do here |
-| `budget.audit-log-to-audit` | code migration | which rows are pending depends on the clock and the audit retention setting, and it writes Audit's table through Audit's service |
-| `users.legacy-identity-emails` | code migration | see above |
-
-One more copy sits outside the page: the Google sync history copy (`IGoogleSyncHistoryMigrationService`), which reads six `audit_log_entries` columns that are to be dropped. Peter, 29 Nov 2026: those six columns can be dropped ahead of this design, since the one other deployment does not use Google. If they are still there when this is built, the `Audit` rule above applies and the drop waits for a checkpoint.
+One more copy sits outside the page: the Google sync history copy (`IGoogleSyncHistoryMigrationService`), which reads six `audit_log_entries` columns that are to be dropped. Peter, 29 Nov 2026: those six columns can be dropped ahead of this design, since the one other deployment does not use Google. They were dropped on 29 Nov 2026.
 
 The five handovers were written as code and several are already done on production. Their SQL versions will be new and will not have run on our real data. Each gets a test against a database seeded with old-shape rows, and a run on a preview database, before it is retired. From then on every new copy is SQL from its first day, and the button is its first real run.
 
@@ -166,37 +154,14 @@ A deployment that pulls all of it in one go then runs: Google's and Governance's
 
 #2775 merged first (2026-12-02), with the two migrations deleted outright. The start-up build brings them back as handovers already marked `Retired`; `teams.remove-governance-body-roles` stays on the page.
 
-## Checkpoints and flattening
-
-- A checkpoint is a tag on the production repository. There is no date for the first one; it comes with the next flatten.
-- Each checkpoint is also published as a GitHub release on the production repository, named as a checkpoint, saying: every existing database has to start on this version once before going past it. That is where people running their own deployment see it. Making the tag and the release is a step in the promotion skill. Commit ids from the fork do not survive promotion, so it has to be a tag.
-- At a checkpoint we may: flatten the chains, delete copy registrations whose drops are done, and retire code migrations.
-- The tagged commit writes one "checkpoint passed" stamp with that exact tag name into the database as soon as its chains have finished and every code migration reports zero actionable `PendingRows`. That check runs both after start-up and after every manual Apply on `/Debug/DataMigrations` (so QA and production, where auto-run is off, earn the stamp without an extra restart). `/Debug/DataMigrations` and `/api/data-migrations` show whether the current checkpoint stamp is written. The stamp is one row in the platform's part of the database (`SystemDbContext`); adding it there is Peter's call.
-- The first commit after a checkpoint runs the checkpoint check at the very start of `DatabaseMigrationHostedService.StartingAsync` — **before** `PreMigrationSnapshot` (so a refused jump never creates an `.unfinished` dump) and before any history table or legacy sentinel check:
-  - **New install:** no `__EFMigrationsHistory_*` tables and no known section tables in the `public` schema (never "no tables in the database" — Hangfire creates its `hangfire.*` schema in `Program.cs` before `StartingAsync` runs). Gets the new baselines.
-  - **Has this checkpoint's exact stamp (`stamp == RequiredCheckpointTag`):** in **one Postgres transaction**, records this checkpoint's new baseline id as applied for every section that already has prior history rows or whose table exists (skipping sections absent on this database, such as `DevelopmentDbContext` in Production or a brand-new section added at or after the flatten). The stamp row stays in place so an interrupted attempt is idempotent on retry.
-  - **Already on this checkpoint's new baselines (without a matching stamp):** every existing section already carries this checkpoint's exact baseline id — or a fresh install stopped halfway with zero pre-flatten history rows. Carries on.
-  - **Anything else:** halts on the diagnostic page naming the exact checkpoint tag and GitHub release to deploy first. On the tagged commit itself, `/Debug/DataMigrations` and the log name the code migrations that are not finished yet.
-- Without that check a flattened chain does not fail. Today's runner records the first migration as applied whenever a section's history is empty and its first table exists, so an old database would be marked as up to date over an old shape, silently. The check has to come before that.
-- `docs/upgrade-checkpoints.md` is the log: one line per checkpoint with its tag, date and what to do. The next planned checkpoint is announced there ahead of time. `docs/adopting-humans.md` gets an "Updating" part that points to it, says to back up first, and says that rolling back means restoring the snapshot.
-
-Notes for the flatten itself:
-
-- The check decides for all sections before changing any, and records the new baselines atomically in one transaction.
-- The Audit and Consent baselines carry hand-written trigger SQL that a regenerated baseline would lose. It has to be carried over.
-- Retire the pre-August-2026 sentinel-table fallback in `SectionMigrationRunner` (or update every renamed sentinel such as `system_settings`, `audit_log` and `role_assignments`), since those old table names no longer exist on flattened baselines.
-- A fork with its own extra migrations cannot pass the check. The guide says so before the first flatten.
-- A section that a copy reads from is not deleted before the next checkpoint, or the copy fails when the chain is replayed.
-
 ## What happens in each case
 
 - **New install.** Each copy waits for the tables it reads, then runs on empty or freshly seeded tables. The seeded governance teams mean a few steps do real work on a new database; that is expected.
-- **Updates now and then.** A handover runs at the start after its retirement was pulled. Until then the fallback reads the old place. Code migrations run at any start, after the chains.
-- **Updates across hundreds of PRs at once.** Every add, copy and drop runs in order in one start. Code migrations run after the chains.
-- **Jumps over a checkpoint.** Stopped before any change (and before taking a snapshot), serving the diagnostic page naming the tag.
+- **Updates now and then.** A handover runs at the start after its retirement was pulled. Until then the fallback reads the old place.
+- **Updates across hundreds of PRs at once.** Every add, copy and drop runs in order in one start.
 - **Us.** Button first, setting off, drop approvals unchanged (`destructive-drops-need-approval`). The start-up run later changes nothing.
 - **Rows that became pending again after we pressed.** The start-up run moves them, and logs a warning.
-- **Rollback.** Restore the snapshot. Never across a checkpoint.
+- **Rollback.** Restore the snapshot.
 
 ## Rules this changes
 
@@ -204,10 +169,10 @@ Peter's answers of 29 Nov 2026 are noted. The atoms are updated in the PRs that 
 
 - `no-data-backfills`: **allowed.** This is the exception: data changes run with nobody watching on other deployments. On ours the review and confirm page still comes first, so for us the automatic run should never do anything.
 - "Never touch another section's tables": **allowed for copies.** A copy moves data from one section's table to another's, so it has to touch both. Peter: these exist only for migrations and stand outside the other rules. The hard rules file is his to edit if he wants it written there.
-- `no-startup-guards`: **allowed** where going on would break data: a failing handover or code migration, and a database that skipped a checkpoint. Both halt before caches or Hangfire start and show the diagnostic page.
+- `no-startup-guards`: **allowed** where going on would break data: a failing handover halts before caches or Hangfire start and shows the diagnostic page.
 - `no-hand-edited-migrations`: untouched. No migration file is written or edited for a copy.
 - The agent hook `.claude/block-data-migration-hook.sh` only looks at migration files, so it would not see copy statements. It is widened (built) to block raw-SQL DML (`ExecuteSql*`/`SqlQuery*` carrying `UPDATE`/`INSERT`/`DELETE`) outside repositories and the handover registration path.
-- `removed-section-migrations`: a section a copy reads from waits for a checkpoint.
+- `removed-section-migrations`: a section a copy reads from is not deleted.
 
 ## Plan
 
@@ -215,18 +180,18 @@ One branch, one PR, one commit per phase.
 
 1. **Start-up.** Proven first: applying one migration at a time without ever undoing one (including model finalization, `TransactionSuppressed`, advisory lock and type reload). Then: the multi-pass pause/copy loop, transactional copy execution, no-drop pending-check snapshot gating, and the standalone `503` diagnostic fallback host on `StartupHaltException`.
 2. **Handovers on the page.** Registration with pending query, declared tables/columns, copy statements and reload hook. Apply runs them in one transaction, audits each returned row and calls the hook. Audit rows for copies that ran at start-up. The build check in `Humans.Web.Tests` and the shared-DB multi-section integration test.
-3. **Code migrations.** The setting first, one promotion ahead (off in `Testing`). Then headless actor support, `PendingRows` vs `BlockedRows`, the run after the chains that halts on failure, and the snapshot taken before it and marked complete after it.
-4. **Convert the five** to handovers, each with its seeded test, starting with the two in PR #2775. Retire them as production reports done.
-5. **Checkpoints**, built before the next flatten, whenever that is: the stamp (written on boot and after manual Apply, exposed on `/Debug/DataMigrations` and `/api/data-migrations`), the atomic pre-snapshot check, retiring stale sentinel fallbacks, the tag and GitHub release step in the promotion skill, `docs/upgrade-checkpoints.md`, the "Updating" part of the adopter guide. The code migrations that are done retire at that flatten.
+3. **Convert the five** to handovers, each with its seeded test, starting with the two in PR #2775. Retire them as production reports done.
+4. **Convert the rest** (23 Dec 2026): the four that had been left as code, and a test that starts the app on old databases with nothing moved (`UpgradeFromOldVersionTests`).
 
 Until phase 2 is on production, none of the nine current migrations is retired. That includes PR #2775.
 
-Tests kept to behaviour: a drop waits for every copy naming it when a copy's section is later by name; chained multi-round waits settle or halt on a cycle; a copy waits for a table in a later-named section; a failing multi-statement copy rolls back atomically and halts on the `503` fallback host before the drop (with caches and Hangfire stopped and `.unfinished` snapshot preserved); a copy that already ran changes nothing and a no-drop copy takes no snapshot when zero rows are pending (and takes one when pending); a late-merged drop undoes nothing; the checkpoint check's four outcomes (including Hangfire tables present on a fresh DB, multi-checkpoint tag mismatch, absent sections, and atomic retry); a code migration runs after the chains with the setting on and not with it off (or in `Testing`), halts start-up when it fails with the snapshot left unfinished, takes a snapshot when it has pending rows and no EF migration is pending, and stamps after manual Apply.
+Tests kept to behaviour: a drop waits for every copy naming it when a copy's section is later by name; chained multi-round waits settle or halt on a cycle; a copy waits for a table in a later-named section; a failing multi-statement copy rolls back atomically and halts on the `503` fallback host before the drop (with caches and Hangfire stopped and `.unfinished` snapshot preserved); a copy that already ran changes nothing and a no-drop copy takes no snapshot when zero rows are pending (and takes one when pending); a late-merged drop undoes nothing.
 
 ## Considered and dropped
 
-- **Drop nothing before a flatten; every copy stays code and runs by itself after start-up.** Much less to build: no SQL versions, no pausing, no change to how start-up applies migrations, and other deployments run exactly the code we ran. But every old column, row and fallback read stays until the next flatten, which may be a year away. Peter chose handovers on 29 Nov 2026. This stays the fallback if applying one migration at a time cannot be made safe.
+- **Drop nothing; every copy stays code and runs by itself after start-up.** Much less to build: no SQL versions, no pausing, no change to how start-up applies migrations, and other deployments run exactly the code we ran. But every old column, row and fallback read would stay for good. Peter chose handovers on 29 Nov 2026.
 - **Running the code copies by themselves, with a tag to stop at for each retirement.** Peter does not want "X before Y" stops.
+- **Versions every database has to stop on once ("checkpoints").** Listed for the four code migrations from 19 to 23 Dec 2026, when Peter ruled them out: people upgrade to the latest now and then, and that has to work.
 - **Writing the SQL only at retirement.** A second copy that never runs on our data.
 - **One chain for all sections, sorted by timestamp.** Breaks a new install on today's history (Finance's and Holded's old migrations create the same tables and only work in name order), and EF would undo migrations that were merged late.
 - **A separate log table for copy steps.** The drop in the old section's own migration history is the record.

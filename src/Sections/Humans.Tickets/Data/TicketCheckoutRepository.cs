@@ -100,8 +100,20 @@ internal sealed class TicketCheckoutRepository(IDbContextFactory<TicketsDbContex
             .Where(r => r.OrderId == orderId)
             .ToListAsync(ct), ct);
 
-    public Task AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default) =>
-        InsertAsync(refund, ct);
+    public async Task<bool> AddRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.TicketCheckoutRefunds.Add(refund);
+        try
+        {
+            await ctx.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return false;
+        }
+    }
 
     public async Task UpdateRefundAsync(TicketCheckoutRefund refund, CancellationToken ct = default)
     {

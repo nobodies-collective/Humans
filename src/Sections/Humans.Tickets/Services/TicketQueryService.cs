@@ -50,7 +50,7 @@ internal sealed class TicketQueryService(
 
     private static List<EventParticipationInfo> ToParticipationInfos(IReadOnlyList<EventParticipation> rows) =>
         [.. rows.Where(r => r.Status is not null).Select(r => new EventParticipationInfo(
-            r.UserId, r.EventSettingsId, r.Year, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
+            r.UserId, r.EventSettingsId, r.Status!.Value, r.Source, r.DeclaredAt, r.CheckedInAt))];
 
     public async Task<IReadOnlyList<TicketOrderInfo>> GetTicketOrdersAsync(CancellationToken ct = default) =>
         [.. await GetVendorTicketOrdersAsync(ct), .. await GetCheckoutTicketOrdersAsync(ct)];
@@ -86,7 +86,31 @@ internal sealed class TicketQueryService(
             .GroupBy(t => t.OriginalTicketAttendeeId)
             .ToDictionary(g => g.Key, g => g.MaxBy(t => t.DecidedAt)!);
 
-        return [.. orders.Select(o => Project(o, transfersByAttendee))];
+        var eventIds = MatchVendorEvents(orders, await settingsService.GetAllEventSettingsAsync(ct));
+        return [.. orders.Select(o => Project(o, eventIds.GetValueOrDefault(o.VendorEventId), transfersByAttendee))];
+    }
+
+    /// <summary>
+    /// Ticket Tailor knew nothing of Settings' events, so each of its events is matched to the first one still to end
+    /// when its sales started. The first sale decides, not the last: tickets can still be issued after an event ends.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, Guid?> MatchVendorEvents(
+        IEnumerable<TicketOrder> orders, IEnumerable<EventSettingsInfo> events)
+    {
+        var live = events
+            .Where(e => e.Status != EventSettingsStatus.Deleted)
+            .OrderBy(e => e.GateOpeningDate).ThenBy(e => e.Id)
+            .ToList();
+        return orders
+            .GroupBy(o => o.VendorEventId, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var firstSale = g.Min(o => o.PurchasedAt).InUtc().Date;
+                    return live.FirstOrDefault(e => e.GateOpeningDate.PlusDays(e.EventEndOffset) >= firstSale)?.Id;
+                },
+                StringComparer.Ordinal);
     }
 
     public async Task<TicketAttendeeInfo?> FindCurrentEventAttendeeByBarcodeAsync(
@@ -152,25 +176,25 @@ internal sealed class TicketQueryService(
 
     public async Task<List<AttendeeExportRow>> GetAttendeeExportDataAsync(CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var rows = await ticketRepository.GetAttendeeExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketAttendeesExported, "Tickets", Guid.Empty,
-            $"Attendee list exported: {rows.Count} rows", actorUserId);
+            $"Attendee list exported: {rows.Count} rows");
         return [.. rows];
     }
 
     public async Task<List<OrderExportRow>> GetOrderExportDataAsync(CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         var rows = await ticketRepository.GetOrderExportDataAsync(ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketOrdersExported, "Tickets", Guid.Empty,
-            $"Order list exported: {rows.Count} rows", actorUserId);
+            $"Order list exported: {rows.Count} rows");
         return [.. rows];
     }
 
     public async Task<List<DonationExportRow>> GetDonationExportDataAsync(CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireAdminAsync(ct);
+        await ticketsCaller.RequireAdminAsync(ct);
         var orders = (await ticketRepository.GetOrderExportDataAsync(ct))
             .Where(o => string.Equals(o.PaymentStatus, nameof(TicketPaymentStatus.Paid), StringComparison.Ordinal));
 
@@ -203,20 +227,20 @@ internal sealed class TicketQueryService(
         await auditLog.LogAsync(
             TicketsAuditActions.TicketDonationsExported,
             "Tickets", Guid.Empty,
-            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"),
-            actorUserId: actorUserId);
+            description: string.Create(CultureInfo.InvariantCulture, $"Donor list exported: {rows.Count} donation rows, {rows.Sum(r => r.Amount):F2} EUR"));
 
         return rows;
     }
 
     private static TicketOrderInfo Project(
         TicketOrder o,
+        Guid? eventSettingsId,
         IReadOnlyDictionary<Guid, TicketTransferRequest> transfersByAttendee) => new(
         Id: o.Id,
         BuyerEmail: o.BuyerEmail,
         TotalAmount: o.TotalAmount,
         PaymentStatus: o.PaymentStatus,
-        VendorEventId: o.VendorEventId,
+        EventSettingsId: eventSettingsId,
         PurchasedAt: o.PurchasedAt,
         MatchedUserId: o.MatchedUserId,
         IsCurrentEvent: false,
@@ -253,6 +277,9 @@ internal sealed class TicketQueryService(
         {
             [TicketOrders] = SalesRecordRetention,
             [TicketAttendeeMatches] = SalesRecordRetention,
+            [TicketTransfers] =
+                "Partially retained: that a ticket changed hands, when and between which tombstoned ids stays with " +
+                "the sales record it corrects. The reason and the receiver's name and email are cleared.",
         };
 
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
@@ -549,10 +576,10 @@ internal sealed class TicketQueryService(
 
     public async Task SetPostEventHoldDaysAsync(int days, CancellationToken ct = default)
     {
-        var actorUserId = await ticketsCaller.RequireTicketsAdminAsync(ct);
+        await ticketsCaller.RequireTicketsAdminAsync(ct);
         await ticketRepository.SetPostEventHoldDaysAsync(days, ct);
         await auditLog.LogAsync(TicketsAuditActions.TicketPostEventHoldSet, "TicketSettings", Guid.Empty,
-            $"Set the post-event hold to {days} day(s).", actorUserId);
+            $"Set the post-event hold to {days} day(s).");
     }
 
     public async Task ReassignAsync(Guid mergedFromUserId, Guid mergedToUserId, Guid actorUserId, Instant now,
@@ -571,17 +598,29 @@ internal sealed class TicketQueryService(
     {
         var campaignData = await campaignService.GetCodeTrackingAsync(ct);
 
+        // The paid order carrying a code is what redeems it; the grant itself never learns.
+        var orderByCode = (await ticketRepository.GetOrdersWithDiscountCodesAsync(ct))
+            .Where(o => o.IsPaid)
+            .GroupBy(o => o.DiscountCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.MinBy(o => o.PurchasedAt), StringComparer.OrdinalIgnoreCase);
+        var redeemedByCampaign = campaignData.Grants
+            .Where(g => orderByCode.ContainsKey(g.Code ?? string.Empty))
+            .CountBy(g => g.CampaignId)
+            .ToDictionary();
+
         var campaignSummaries = campaignData.Campaigns
-            .Select(c => new CampaignCodeSummaryDto
+            .Select(c =>
             {
-                CampaignId = c.CampaignId,
-                CampaignTitle = c.CampaignTitle,
-                CreatedAt = c.CreatedAt,
-                TotalGrants = c.TotalGrants,
-                Redeemed = c.Redeemed,
-                RedemptionRate = c.TotalGrants > 0
-                    ? Math.Round(c.Redeemed * 100m / c.TotalGrants, 1)
-                    : 0,
+                var redeemed = redeemedByCampaign.GetValueOrDefault(c.CampaignId);
+                return new CampaignCodeSummaryDto
+                {
+                    CampaignId = c.CampaignId,
+                    CampaignTitle = c.CampaignTitle,
+                    CreatedAt = c.CreatedAt,
+                    TotalGrants = c.TotalGrants,
+                    Redeemed = redeemed,
+                    RedemptionRate = c.TotalGrants > 0 ? Math.Round(redeemed * 100m / c.TotalGrants, 1) : 0,
+                };
             })
             .ToList();
 
@@ -594,11 +633,6 @@ internal sealed class TicketQueryService(
                 g.RecipientName.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
         }
 
-        var ordersWithCodes = await ticketRepository.GetOrdersWithDiscountCodesAsync(ct);
-        var orderByCode = ordersWithCodes
-            .GroupBy(o => o.DiscountCode, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-
         var codeRows = allGrants.Select(g =>
         {
             var code = g.Code;
@@ -608,8 +642,8 @@ internal sealed class TicketQueryService(
                 Code = code ?? "—",
                 RecipientUserId = g.UserId,
                 CampaignTitle = g.CampaignTitle,
-                Status = g.RedeemedAt is not null ? "Redeemed" : "Pending",
-                RedeemedAt = g.RedeemedAt,
+                Status = matchedOrder is not null ? "Redeemed" : "Pending",
+                RedeemedAt = matchedOrder?.PurchasedAt,
                 RedeemedByName = matchedOrder?.BuyerName,
                 RedeemedByEmail = matchedOrder?.BuyerEmail,
                 RedeemedOrderVendorId = matchedOrder?.VendorOrderId,
@@ -828,10 +862,6 @@ internal sealed class TicketQueryService(
             o.Attendees.Count,
             o.TotalAmount,
             o.Currency)).ToList();
-        var openTicketOrderIds = orders
-            .Where(o => o.PaymentStatus is TicketPaymentStatus.Paid or TicketPaymentStatus.Pending)
-            .Select(o => o.Id)
-            .ToList();
 
         var attendees = await ticketRepository.GetAttendeesVisibleToUserAsync(userId, ct);
         var tickets = attendees
@@ -853,7 +883,6 @@ internal sealed class TicketQueryService(
             postEventHoldDate)
         {
             OrderSummaries = orderSummaries,
-            OpenTicketOrderIds = openTicketOrderIds,
         };
     }
 
@@ -931,9 +960,24 @@ internal sealed class TicketQueryService(
             Status = a.Status.ToString(),
         }).ToList());
 
-        return [ordersSlice, attendeesSlice];
+        // Each side sees its own details only: not who the other was.
+        var transfers = await ticketTransferRepository.GetForUserAsync(userId, ct);
+        var transfersSlice = new UserDataSlice(TicketTransfers, transfers.OrderBy(t => t.RequestedAt).Select(t => new
+        {
+            Sent = t.SenderUserId == userId,
+            Received = t.ReceiverUserId == userId,
+            Status = t.Status.ToString(),
+            RequestedAt = t.RequestedAt.ToIso8601(),
+            DecidedAt = t.DecidedAt.ToIso8601(),
+            Reason = t.SenderUserId == userId ? t.SenderReason : null,
+            LegalName = t.ReceiverUserId == userId ? t.ReceiverLegalName : null,
+            Email = t.ReceiverUserId == userId ? t.ReceiverEmail : null,
+        }).ToList());
+
+        return [ordersSlice, attendeesSlice, transfersSlice];
     }
 
     internal const string TicketOrders = "TicketOrders";
     internal const string TicketAttendeeMatches = "TicketAttendeeMatches";
+    internal const string TicketTransfers = "TicketTransfers";
 }

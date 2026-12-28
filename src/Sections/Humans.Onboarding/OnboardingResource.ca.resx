@@ -50,9 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>El nom amb què tothom et coneixerà.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Continua</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>No hem pogut carregar el següent document que has de signar. Torna-ho a provar d'aquí a una estona o escriu-nos si continua passant.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>no</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>exportem aquesta informació, i només la divulgaríem si ho exigís la llei o una auditoria formal.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Es guarda internament, només visible per als administradors, i s'utilitza només on la llei espanyola ho requereix — per exemple, el nostre registre d'auditoria que vas acceptar l'acord de voluntariat en una data i hora concretes. Explícitament</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Per a registres oficials i emergències. No es mostra públicament.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Nom legal</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Dos passos breus abans de triar un torn.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Benvingut/da — comencem pel teu nom</value></data>
@@ -62,7 +60,7 @@
   <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Només està cobert el {0}% dels torns "crítics". Ajuda'ns a fer possible l'esdeveniment cobrint-ne alguns quan puguis.</value></data>
   <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Si pots venir abans per al muntatge o quedar-te al desmuntatge, aquests són els torns més difícils de cobrir — prioritza'ls a l'hora de triar els teus torns.</value></data>
   <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Les inscripcions de muntatge estan tancades — ja som al lloc. Centra't en els torns de l'esdeveniment i de desmuntatge.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Et necessitem!</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>Et necessitem.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>També hi ha {0} torns "importants" oberts.</value></data>
   <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Hi ha {0} torns "importants" oberts. Si pots venir abans per al muntatge o quedar-te al desmuntatge, prioritza'ls.</value></data>
   <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Hi ha {0} torns "importants" oberts — centra't en els torns de l'esdeveniment i de desmuntatge.</value></data>
@@ -76,17 +74,8 @@
   <data name="Onboarding_WelcomeTitle" xml:space="preserve">
     <value>Benvinguda</value>
   </data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve">
-    <value>Ja hi ets.</value>
-  </data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
-    <value>La teva entrada per a Elsewhere 2026 està confirmada.</value>
-  </data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve">
     <value>Ara fem que això passi entre tots.</value>
-  </data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve">
-    <value>Elsewhere no és un festival on véns — és un que ajudes a construir. Cada human tria torns: muntatge abans, operació durant i desmuntatge després.</value>
   </data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve">
     <value>Per veure els torns i apuntar-t'hi, necessites un compte a Humans. Només porta un parell de minuts.</value>

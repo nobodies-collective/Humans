@@ -89,7 +89,7 @@ public class DriveActivityMonitorServiceTests
         _settingsStore.SetValueAsync(SettingKeys.DriveActivityMonitorLastRunAt, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(async _ => { await shutdown.CancelAsync(); throw failure; });
         var logger = new CapturingLogger<DriveActivityMonitorJob>();
-        var job = new DriveActivityMonitorJob(_service, logger, _clock);
+        var job = new DriveActivityMonitorJob(_service, _client, logger, _clock);
 
         var error = await Record.ExceptionAsync(() => job.ExecuteAsync(shutdown.Token));
 
@@ -571,6 +571,21 @@ public class DriveActivityMonitorServiceTests
         await _settingsStore.DidNotReceiveWithAnyArgs().SetValueAsync(null!, null!, Arg.Any<CancellationToken>());
         await _auditLog.DidNotReceiveWithAnyArgs().LogAsync(
             null!, null!, default, null!, default(string)!);
+    }
+
+    [HumansFact]
+    public async Task CheckForAnomalousActivityAsync_NoKey_FailsOnce()
+    {
+        _client.IsConfigured.Returns(false);
+        SeedResources(BuildResource("First-Drive"), BuildResource("Second-Drive"));
+        _client.QueryActivityAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => ThrowingEnumerableAsync());
+
+        var act = () => _service.CheckForAnomalousActivityAsync();
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
+        _client.ReceivedWithAnyArgs(1).QueryActivityAsync(default!, default!);
+        await _settingsStore.DidNotReceiveWithAnyArgs().SetValueAsync(null!, null!, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

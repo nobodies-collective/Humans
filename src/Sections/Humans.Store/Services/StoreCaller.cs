@@ -1,5 +1,6 @@
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Humans.Base.Extensions;
 using Humans.Camps.Contracts;
 using Humans.Finance.Contracts;
@@ -10,7 +11,6 @@ using Humans.Store.Contracts;
 using Humans.Store.Domain;
 using Humans.Store.Services.Dtos;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using NodaTime;
 
 namespace Humans.Store.Services;
@@ -48,34 +48,29 @@ internal sealed record OrderAccess(
 /// </summary>
 internal sealed class StoreCaller(
     ICurrentUserContext caller,
-    IUserService users,
     ISystemRoleService roles,
     ICampService campService,
     IPermissionService permissions,
     ISettingsService settingsService,
     IClock clock)
 {
-    /// <summary>The caller's account, the survivor for a merged-away cookie; null for nobody and system callers.</summary>
-    public Task<Guid?> GetUserIdAsync(CancellationToken ct = default) => GetUserIdAsync(caller.UserId, ct);
-
-    private async Task<Guid?> GetUserIdAsync(Guid? actorUserId, CancellationToken ct) =>
-        actorUserId is { } id ? (await users.GetUserInfoAsync(id, ct))?.Id : null;
-
-    public Task<Guid> RequireUserIdAsync(CancellationToken ct = default) => RequireUserIdAsync(caller.UserId, ct);
-
-    internal async Task<Guid> RequireUserIdAsync(Guid? actorUserId, CancellationToken ct) =>
-        await GetUserIdAsync(actorUserId, ct) ?? throw new AccessDeniedException("Only a signed-in member does this.");
+    public Guid RequireUserId() => caller.RequireUserId();
 
     /// <summary>Admin, Store Admin or Finance Admin.</summary>
-    public Task<Guid> RequireStoreAdminAsync(CancellationToken ct = default) =>
-        RequireStoreAdminAsync(caller.UserId, ct);
-
-    internal async Task<Guid> RequireStoreAdminAsync(Guid? actorUserId, CancellationToken ct)
+    public async Task<Guid> RequireStoreAdminAsync(CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(actorUserId, ct);
+        var userId = caller.RequireUserId();
         if (!await IsStoreAdminAsync(userId, ct))
             throw new AccessDeniedException("Only a Store Admin does this.");
         return userId;
+    }
+
+    /// <summary>A store admin or Board, who reads everything.</summary>
+    public async Task RequireReaderAsync(CancellationToken ct = default)
+    {
+        var userId = caller.RequireUserId();
+        if (!await IsStoreAdminAsync(userId, ct) && !await roles.HasActiveRoleAsync(userId, RoleNames.Board, ct))
+            throw new AccessDeniedException("Only a Store Admin or Board reads this.");
     }
 
     /// <summary>Store admins and Teams Admins read every counterparty's orders.</summary>
@@ -83,15 +78,12 @@ internal sealed class StoreCaller(
         await IsStoreAdminAsync(userId, ct) || await roles.HasActiveRoleAsync(userId, TeamsRoles.TeamsAdmin, ct);
 
     public async Task<bool> CanAsync(OrderAccess order, OrderOperationRequirement op, CancellationToken ct = default) =>
-        await GetUserIdAsync(ct) is { } userId && await AllowsAsync(userId, order, op, ct);
+        caller.UserId is { } userId && await AllowsAsync(userId, order, op, ct);
 
     /// <summary>The caller, when the operation is open to them. A missing order passes, for the command to refuse.</summary>
-    public Task<Guid> RequireAsync(OrderAccess? order, OrderOperationRequirement op, CancellationToken ct = default) =>
-        RequireAsync(order, op, caller.UserId, ct);
-
-    internal async Task<Guid> RequireAsync(OrderAccess? order, OrderOperationRequirement op, Guid? actorUserId, CancellationToken ct)
+    public async Task<Guid> RequireAsync(OrderAccess? order, OrderOperationRequirement op, CancellationToken ct = default)
     {
-        var userId = await RequireUserIdAsync(actorUserId, ct);
+        var userId = caller.RequireUserId();
         if (order is not null && !await AllowsAsync(userId, order, op, ct))
             throw new AccessDeniedException("The caller may not do this to the store order.");
         return userId;
@@ -107,6 +99,9 @@ internal sealed class StoreCaller(
     {
         if (await IsStoreAdminAsync(userId, ct))
             return await StoreAdminMayAsync(userId, order, op, ct);
+
+        if (op == OrderOperationRequirement.View && await roles.HasActiveRoleAsync(userId, RoleNames.Board, ct))
+            return true;
 
         var pastDeadline = order.ProductOrderableUntil is { } until
             && IsLineEdit(op)

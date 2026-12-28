@@ -18,8 +18,8 @@ public interface IShiftService : IApplicationService
     Task<bool> CanManageOrApproveAnyShiftsAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// At most <paramref name="max"/> highest-scoring volunteer-visible rotas in the active event, matched by name.
-    /// The caller controls presentation order. Every caller sees the public surface whatever their role.
+    /// At most <paramref name="max"/> highest-scoring rotas in the active event, matched by name. Rotas hidden
+    /// from volunteers only for Shifts Admin and Admin. The caller controls presentation order.
     /// </summary>
     Task<IReadOnlyList<RotaSearchHit>> SearchAsync(
         string query, int max,

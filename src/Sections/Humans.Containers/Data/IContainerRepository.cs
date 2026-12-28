@@ -1,10 +1,8 @@
 using Humans.Base.Interfaces.Repositories;
 using Humans.Containers.Domain;
 using NodaTime;
-using System.Runtime.InteropServices;
 
 namespace Humans.Containers.Data;
-
 
 internal interface IContainerRepository : IRepository
 {
@@ -19,10 +17,10 @@ internal interface IContainerRepository : IRepository
     Task<IReadOnlyList<ContainerImage>> GetImagesAsync(
         IReadOnlyCollection<Guid> containerIds, CancellationToken ct = default);
 
-    Task<ContainerPlacement?> GetPlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default);
+    Task<ContainerPlacement?> GetPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default);
 
-    /// <summary>Every event's placements when <paramref name="key"/> is null.</summary>
-    Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(PlacementEventKey? key, CancellationToken ct = default);
+    /// <summary>Every event's placements when <paramref name="eventSettingsId"/> is null.</summary>
+    Task<IReadOnlyList<ContainerPlacement>> GetPlacementsAsync(Guid? eventSettingsId, CancellationToken ct = default);
 
     Task UpsertPlacementAsync(ContainerPlacement placement, CancellationToken ct = default);
 
@@ -31,14 +29,7 @@ internal interface IContainerRepository : IRepository
     /// container is missing.
     /// </summary>
     Task<ContainerPlacement> SavePlacementGeometryAsync(
-        Guid containerId, PlacementEventKey key, string geoJson, Instant now, CancellationToken ct = default);
+        Guid containerId, Guid eventSettingsId, string geoJson, Instant now, CancellationToken ct = default);
 
-    Task DeletePlacementAsync(Guid containerId, PlacementEventKey key, CancellationToken ct = default);
+    Task DeletePlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default);
 }
-
-/// <summary>
-/// An event's placements: those stamped with <see cref="EventSettingsId"/>. <see cref="Year"/> is written on create,
-/// since it is still part of the primary key.
-/// </summary>
-[StructLayout(LayoutKind.Auto)]
-internal readonly record struct PlacementEventKey(Guid EventSettingsId, int Year);

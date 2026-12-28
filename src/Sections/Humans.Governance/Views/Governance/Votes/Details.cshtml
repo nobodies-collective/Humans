@@ -62,7 +62,7 @@
         <div class="card-body">
             @if (vote.IsTranslation)
             {
-                <p class="alert alert-warning" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture]</p>
+                <p class="alert alert-warning" role="status">@Localizer["Governance_Votes_TranslationNotice", vote.OfficialCulture.ToDisplayLanguageName()]</p>
             }
             @Html.SanitizedMarkdown(vote.OfficialText)
         </div>
@@ -77,11 +77,6 @@
     <a asp-action="Item" asp-route-assemblyId="@vote.GeneralAssemblyId" asp-route-voteId="@vote.Id" class="btn btn-primary w-100 py-2 mb-4">
         @(vote.OwnBallot is null ? Localizer["Governance_CastVote"] : Localizer["Governance_Flow_ChangeVote"])
     </a>
-}
-else if (vote.CanCastBallot)
-{
-    var form = new AssemblyBallotFormModel(Model, Localizer["Governance_Votes_Submit"].Value, Flow: false);
-    <partial name="~/Views/Governance/Votes/_Ballot.cshtml" model="form" />
 }
 else if (vote.IsOnRoster)
 {
@@ -161,12 +156,6 @@ else
                 @(vote.Participation.LastBallotAt.HasValue
                     ? vote.Participation.LastBallotAt.Value.ToDateTime(orgZone)
                     : Localizer["Governance_Votes_NoBallotsYetValue"].Value)
-            </dd>
-
-            <dt class="col-sm-6">@Localizer["Governance_Votes_ClosingTimeLabel"]</dt>
-            <dd class="col-sm-6">
-                @(vote.ClosedAt is { } closedAt ? closedAt.ToDateTime(orgZone)
-                    : Localizer["Governance_Votes_EndsDuringAssembly"].Value)
             </dd>
         </dl>
     </div>

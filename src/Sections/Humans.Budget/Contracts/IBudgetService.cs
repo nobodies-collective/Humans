@@ -22,6 +22,10 @@ public interface IBudgetService : IApplicationService
     BudgetSummaryResult ComputeBudgetSummary(IReadOnlyList<BudgetGroupDetail> groups);
 }
 
+/// <summary>
+/// <paramref name="Year"/> and <paramref name="Name"/> are the event's own. <paramref name="EventSettingsId"/> is null
+/// only on a year made before the link to its event existed.
+/// </summary>
 public sealed record BudgetYearDetail(
     Guid Id,
     string Year,
@@ -29,7 +33,7 @@ public sealed record BudgetYearDetail(
     BudgetYearStatus Status,
     bool IsArchived,
     IReadOnlyList<BudgetGroupDetail> Groups,
-    string? PlatformEventId = null);
+    Guid? EventSettingsId = null);
 
 public sealed record BudgetGroupDetail(
     Guid Id,
@@ -57,7 +61,6 @@ public sealed record BudgetCategoryDetail(
     IReadOnlyList<BudgetLineItemDetail> LineItems)
 {
     internal decimal LineItemTotal => LineItems.Where(item => !item.IsCashflowOnly).Sum(item => item.Amount);
-    internal decimal AvailableAmount => AllocatedAmount - LineItemTotal;
 }
 
 public sealed record BudgetLineItemDetail(
@@ -95,7 +98,6 @@ public sealed record BudgetCategorySnapshot(
     IReadOnlyList<BudgetCategoryLineItemSnapshot> LineItems)
 {
     internal decimal LineItemTotal => LineItems.Where(item => !item.IsCashflowOnly).Sum(item => item.Amount);
-    internal decimal AvailableAmount => AllocatedAmount - LineItemTotal;
 }
 
 public sealed record BudgetCategoryGroupSnapshot(
@@ -108,7 +110,11 @@ public sealed record BudgetCategoryGroupSnapshot(
 public sealed record BudgetCategoryYearSnapshot(
     Guid Id,
     string Name,
-    bool IsArchived);
+    bool IsArchived)
+{
+    internal BudgetYearStatus Status { get; init; }
+    internal bool IsReadOnly => IsArchived || Status == BudgetYearStatus.Closed;
+}
 
 public sealed record BudgetCategoryLineItemSnapshot(
     Guid Id,

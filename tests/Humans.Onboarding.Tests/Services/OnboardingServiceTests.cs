@@ -67,7 +67,7 @@ public sealed class OnboardingServiceTests
             NullLogger<OnboardingService>.Instance);
 
     [HumansFact]
-    public async Task RejectSignupAsync_AlreadyRejected_DoesNothing()
+    public async Task RejectSignup_AlreadyRejected_OnlyRepeatsTeamRemoval()
     {
         var userId = Guid.NewGuid();
         var reviewerId = Guid.NewGuid();
@@ -88,9 +88,8 @@ public sealed class OnboardingServiceTests
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            Arg.Any<string>(),
-            reviewerId);
-        await _syncJob.DidNotReceiveWithAnyArgs().SyncMembershipForUserAsync(default, default, Arg.Any<CancellationToken>());
+            Arg.Any<string>());
+        await _syncJob.Received(1).SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, Arg.Any<CancellationToken>());
         await _emailService.DidNotReceive().SendAsync(
             Arg.Is<EmailMessage>(m => m.TemplateName == "signup_rejected"),
             Arg.Any<CancellationToken>());
@@ -110,6 +109,25 @@ public sealed class OnboardingServiceTests
         await FluentActions.Awaiting(() => BuildSut().RejectSignupAsync(Guid.NewGuid(), "reason"))
             .Should().ThrowAsync<AccessDeniedException>();
         _consentWrite.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task RejectSignup_TeamRemovalFails_StillTellsPerson()
+    {
+        var userId = Guid.NewGuid();
+        _consentWrite.RecordRejectionAsync(userId, Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(new OnboardingResult(true));
+        _userService.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<UserInfo?>(UserInfoStubs.MakeUserInfo(userId, UserFixtures.Profile())));
+        _syncJob.SyncMembershipForUserAsync(userId, SystemTeamType.Volunteers, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("down")));
+
+        await FluentActions.Awaiting(() => BuildSut().RejectSignupAsync(userId, "duplicate"))
+            .Should().ThrowAsync<InvalidOperationException>();
+
+        await _emailService.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(m => m.TemplateName == "signup_rejected"), Arg.Any<CancellationToken>());
+        _notificationService.ReceivedCalls().Should().ContainSingle();
     }
 
     [HumansFact]
@@ -143,8 +161,7 @@ public sealed class OnboardingServiceTests
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            "Signup rejected: duplicate account",
-            originalReviewer);
+            "Signup rejected: duplicate account");
         await _syncJob.Received(1).SyncMembershipForUserAsync(
             userId, Arg.Any<SystemTeamType>(), Arg.Any<CancellationToken>());
     }
@@ -217,7 +234,7 @@ public sealed class OnboardingServiceTests
         await _consentWrite.Received(1).RecordRejectionAsync(userId, reviewerId, reason, Arg.Any<CancellationToken>());
         await _auditLogService.Received(1).LogAsync(
             OnboardingAuditActions.SignupRejected, OnboardingAuditSubjectTypes.Profile, userId,
-            "Signup rejected: " + reason, reviewerId);
+            "Signup rejected: " + reason);
         _syncJob.ReceivedCalls().Should().HaveCount(1);
     }
 
@@ -267,8 +284,7 @@ public sealed class OnboardingServiceTests
             OnboardingAuditActions.SignupRejected,
             OnboardingAuditSubjectTypes.Profile,
             userId,
-            $"Signup rejected: {reason}",
-            reviewerId);
+            $"Signup rejected: {reason}");
 
         // The Volunteers team only; Governance's bodies drop the account on Google's next sweep.
         await _syncJob.Received(1).SyncMembershipForUserAsync(

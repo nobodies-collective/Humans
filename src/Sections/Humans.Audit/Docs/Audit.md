@@ -20,30 +20,12 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 
 ## Invariants
 
-### What an entry is
-
-- **Audit-1.** Every entry has an actor: a person, or automation under its own name.
-- **Audit-2.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern when to write an entry.
-- **Audit-3.** When an audit write fails, the failure log includes what the entry said.
-- **Audit-4.** An audit description carries personal data only about the person the entry is about; anyone else is named by id.
-- **Audit-5.** An action is never renamed or dropped, so old entries always read back.
-
-### The two sides
-
-- **Audit-6.** Every action is declared either permanent or temporary; changing that affects new entries only.
-- **Audit-7.** A permanent entry is never changed or deleted, by anyone or by any job; the database refuses it.
-- **Audit-8.** A temporary entry is deleted once it is older than the retention period an admin sets, and each such deletion is audited with its count.
-
-### Reading
-
-- **Audit-9.** A history shows both sides together and marks temporary entries.
-- **Audit-10.** A person's history includes entries under every account merged into theirs; the entries themselves keep the account they were written for.
-- **Audit-11.** The [shared audit rules](../../../../docs/architecture/design-rules.md#audit) govern who can read the history.
-
-### Personal data
-
-- **Audit-12.** A data export lists the entries where the person is actor, subject or target; it shows a description only for a temporary entry where they are not the actor, because their own actions may describe someone else.
-- **Audit-13.** Erasing a person deletes the temporary entries that name them and keeps the permanent ones, as the record of processing (GDPR Articles 30, 17(3)(b) and 5(1)(f)).
+- **Audit-1.** Every audit entry says who acted, either a person or a named automated job.
+- **Audit-4.** An audit entry holds personal details only of the person it is about; anyone else is named by id.
+- **Audit-7.** A permanent audit entry is never changed or deleted.
+- **Audit-13.** Erasing a person deletes the temporary audit entries about them; the permanent ones stay, as the record GDPR asks for (Art. 30).
+- **Audit-5.** An action is never renamed or dropped, so that old entries can always be read.
+- **Audit-21.** A failed audit entry never stops the action itself.
 
 ## Actors & Roles
 
@@ -53,13 +35,6 @@ Audit keeps the record of who did what, when, and to what. The Board can see wha
 | Anyone who may open a page with a history | Read that thing's history |
 | Admin | Sets the retention period, in Settings |
 | Any section or job | Writes entries for changes it has already allowed |
-
-## Negative Access Rules
-
-- Nobody, Admin included, **can** change an entry or delete a permanent one.
-- Members **cannot** open the log itself, only histories on pages they may see.
-- Nobody **can** delete a temporary entry by hand.
-- Other sections **cannot** read entries to build their own table; they show the history component.
 
 ## Concepts
 
@@ -71,9 +46,7 @@ More words are in the [glossary](CONTEXT.md).
 
 ## Triggers
 
-- **A privileged or automated change is saved:** its section writes one entry.
-- **Daily (03:45, Settings):** temporary entries past the retention period are deleted.
-- **A person is erased:** their temporary entries go.
+- **A change by a job or by a person using a role, or a download of members' data,** gets an audit entry.
 
 ## Architecture
 
@@ -86,7 +59,6 @@ More words are in the [glossary](CONTEXT.md).
 | `IAuditLogService`, `AuditActionDefinition`, `IAuditActionContributor` (in Base) | Every section that writes |
 | `<vc:audit-log>` | Every page that shows a history |
 | `IAuditViewerService` | Sections that need entries as text or data, such as Agent and Expenses |
-| `ITemporaryAuditImport` | Nobody yet: copies a retired history table into the temporary side |
 
 What the code does on purpose, and a change could easily break:
 
@@ -98,6 +70,7 @@ What the code does on purpose, and a change could easily break:
 - An empty list of ids means no entries, never all entries.
 - The two tables cannot become one with a flag: the triggers refuse deletion for a whole table.
 - Audit never reads Settings. The retention job passes it the cutoff.
+- **Other sections show the history component.** They never read entries to build their own table.
 
 ## Reference
 

@@ -1,0 +1,61 @@
+@model Humans.Tickets.Controllers.ForecastAdminViewModel
+@{
+    ViewData["Title"] = "Attendance forecast";
+    ViewData[AdminNavComposition.ParentKey] = "TicketsSalesAdmin/Index";
+    var forecast = Model.History?.Forecast;
+    var isByHand = forecast?.OverrideLow is not null;
+}
+
+<page-header title="Attendance forecast" subtitle="@Model.EventName">
+    @if (forecast is not null)
+    {
+        <a class="btn btn-outline-secondary" asp-controller="TicketForecast" asp-action="Index" asp-route-id="@forecast.Id">Open the public page</a>
+    }
+</page-header>
+
+@if (Model.History is null)
+{
+    <empty-state>No forecast for this event. One starts the night after ticket sales open.</empty-state>
+    return;
+}
+
+<partial name="~/Views/Tickets/Forecast/_Forecast.cshtml" model="Model.History" />
+
+@if (Model.Ended)
+{
+    <p class="small text-muted">This forecast has ended. The public page stays open to anyone with its link.</p>
+    return;
+}
+
+<div class="card mb-4" authorize-policy="@TicketsPolicies.Manage">
+    <div class="card-header">@(isByHand ? "The range is set by hand" : "Set the range by hand")</div>
+    <div class="card-body">
+        <form method="post" asp-action="SetForecast" asp-route-id="@Model.TicketingSettingsId" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-auto">
+                <label class="form-label" for="forecast-low">Lowest</label>
+                <input class="form-control" id="forecast-low" name="low" type="number" min="0" required value="@Model.Low" />
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="forecast-high">Highest</label>
+                <input class="form-control" id="forecast-high" name="high" type="number" min="0" required value="@Model.High" />
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">Set range</button></div>
+        </form>
+        @if (isByHand)
+        {
+            <form method="post" asp-action="RemoveForecast" asp-route-id="@Model.TicketingSettingsId" class="mt-2">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-secondary">Use the calculated range again</button>
+            </form>
+        }
+        <p class="small text-muted mt-3 mb-0">
+            Your range replaces the calculated one from today until you remove it. Earlier days never change.
+        </p>
+    </div>
+</div>
+
+<p class="small text-muted">
+    A new day is added every night until the gates open. The public page needs no sign-in. It rounds the
+    range to hundreds and never shows tickets sold.
+</p>

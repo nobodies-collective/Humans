@@ -20,8 +20,7 @@ The rules are in [Grants.md](Grants.md). User ids and the event id are bare refe
 | Name | string(200) | |
 | Entitles | string(500) | What the person gets, shown to them word for word |
 | Description | string(2000)? | Never shown to holders |
-| Year | int | The event's year; used by itself only when the event cannot be found |
-| EventSettingsId | Guid? | The event, from Settings. Null only on old programs. Indexed |
+| EventSettingsId | Guid | The event, from Settings. Indexed |
 | IssuedBy | GrantIssuer | `Managers` or `Source` |
 | SourceKey | string(32)? | The key of the section that fills it; set only for `Source` |
 | GrantsExpireOn | LocalDate? | Default expiry for its grants; null means never |

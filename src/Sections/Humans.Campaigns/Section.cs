@@ -1,5 +1,3 @@
-using Humans.Base.Demo;
-using Humans.Campaigns.Services.Demo;
 using Humans.Base.Authorization;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -7,7 +5,6 @@ using Humans.Base.Models.Tables;
 using Humans.Campaigns.Contracts;
 using Humans.Campaigns.Data;
 using Humans.Campaigns.Domain;
-using Humans.Campaigns.Models;
 using Humans.Campaigns.Services;
 using Humans.Campaigns.ViewComponents;
 using Humans.Email.Contracts;
@@ -35,7 +32,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
         services.AddScoped<IEmailPreviewContributor, CampaignsEmailPreviews>();
 
         services.AddScoped<CampaignsCaller>();
-        services.AddDemoStory<CampaignsDemoStory>(configuration);
         services.AddScoped<CampaignService>();
         services.AddScoped<ICampaignManagement>(sp => sp.GetRequiredService<CampaignService>());
         services.AddScoped<ICampaignService>(sp => sp.GetRequiredService<CampaignService>());
@@ -48,8 +44,6 @@ public sealed class Section : SectionBase, ISectionAdminNav, IUserPart
             [CampaignStatus.Draft] = "bg-secondary",
             [CampaignStatus.Active] = "bg-success",
             [CampaignStatus.Completed] = "bg-info",
-
-            [CodeState.Redeemed] = "bg-success",
         });
     }
 

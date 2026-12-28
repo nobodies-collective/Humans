@@ -58,7 +58,7 @@ internal interface IPreapprovalRepository : IRepository
 
     Task<bool> HasGrantsForUsersAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
-    Task<bool> ManagesAnyProgramAsync(IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
+    Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>An open program accepting applications whose deadline is on or after <paramref name="today"/>.</summary>
     Task<bool> AnyProgramAcceptsApplicationsAsync(LocalDate today, CancellationToken ct = default);

@@ -97,7 +97,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
         FixedOrgTimeZone.Madrid, new PreapprovalRepository(DbFactory), Users, Finance, NewNotices(emailFactory), NewCaller(),
         AuditLog, Clock, Logger);
 
-    private protected PreapprovalsCaller NewCaller() => new(Caller, Users, Roles);
+    private protected PreapprovalsCaller NewCaller() => new(Caller, Roles);
 
     /// <summary>The roles <paramref name="userId"/> holds, replacing any granted before.</summary>
     private protected void GrantRoles(Guid userId, params string[] roles) => _roles[userId] = roles;

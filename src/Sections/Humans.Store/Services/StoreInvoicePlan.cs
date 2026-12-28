@@ -131,7 +131,7 @@ internal sealed record StoreInvoicePlan(
     }
 
     /// <summary>The 2-decimal net price whose VAT brings it to exactly <paramref name="gross"/>, or null when none does.</summary>
-    internal static decimal? SolveNetPrice(decimal gross, decimal vatRate)
+    private static decimal? SolveNetPrice(decimal gross, decimal vatRate)
     {
         var guess = Math.Round(gross / (1m + vatRate / 100m), 2, MidpointRounding.AwayFromZero);
         foreach (var step in new[] { 0m, -0.01m, 0.01m, -0.02m, 0.02m })

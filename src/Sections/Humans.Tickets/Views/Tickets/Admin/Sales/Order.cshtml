@@ -152,6 +152,7 @@
                         <form asp-action="Refund" asp-route-id="@o.Id" method="post"
                               data-confirm="Refund this order through @o.PlatformKey? The money goes back to the buyer.">
                             @Html.AntiForgeryToken()
+                            <input type="hidden" name="refundId" value="@Guid.NewGuid()" autocomplete="off" />
                             <h3 class="h6">Refund</h3>
                             <div class="mb-2">
                                 <label class="form-label" for="amount">Amount (€)</label>

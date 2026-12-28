@@ -16,12 +16,11 @@ internal sealed class CampsTool(ICampService camps)
         [Description("Event year. Default: the current one.")] int? year = null,
         CancellationToken ct = default)
     {
-        var target = year ?? (await camps.GetSettingsAsync(ct)).PublicYear;
-        return [.. (await camps.GetCampsForYearAsync(target, ct))
-            .Select(c => (Camp: c, Season: c.Seasons.FirstOrDefault(s => s.Year == target && s.IsPublic)))
-            .Where(r => r.Season is not null)
+        if ((year ?? (await camps.GetSettingsAsync(ct)).ActiveEvent?.Year) is not { } target)
+            return [];
+        return [.. (await camps.GetPublicSeasonsForYearAsync(target, ct))
             .Select(r => new CampSummary(
-                r.Season!.Name,
+                r.Season.Name,
                 r.Camp.Slug,
                 r.Season.BlurbShort,
                 [.. r.Season.Vibes.Select(v => v.ToString())],

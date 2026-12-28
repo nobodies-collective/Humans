@@ -120,6 +120,9 @@ internal interface IHoldedClient
     /// contact: a shortened list would delete mirror rows and let a find-or-create mint a twin.</summary>
     Task<IReadOnlyList<HoldedContactDto>> ListContactsAsync(CancellationToken ct = default);
 
+    /// <summary>Active accounts only.</summary>
+    Task<IReadOnlyList<HoldedTreasuryAccountInfo>> ListTreasuryAccountsAsync(CancellationToken ct = default);
+
     /// <summary>Order not guaranteed. The window is also applied client-side, whether or not Holded honours the
     /// date parameters. A pending outgoing line with no readable date fails the read closed
     /// (<c>HoldedPermanentException.BankMovementId</c> names it) unless its id is in

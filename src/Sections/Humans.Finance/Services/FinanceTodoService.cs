@@ -1,6 +1,5 @@
 using System.Globalization;
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Base.Extensions;
 using Humans.Base.Helpers;
 using Humans.Base.Interfaces;
@@ -41,25 +40,10 @@ internal sealed class FinanceTodoService(
         var pleoRecon = await pleo.GetReconcileAsync(ct);
         var suppliers = await overview.GetSupplierReconAsync(y, ct);
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
-        var (camps, campsUnavailable) = await CampsAsync(y, ct);
+        var camps = await store.GetCampInvoicingAsync(y, ct);
         return FinanceTodo.Build(y, today, orgTimeZone.Zone, new FinanceTodoSources(
-            ledger, pleoRecon, suppliers, creditors, creditorsUnavailable, camps, campsUnavailable,
+            ledger, pleoRecon, suppliers, creditors, creditorsUnavailable, camps,
             await GetManualItemsAsync(ct), await GetDailyDifferencesAsync(y, ct)));
-    }
-
-    /// <summary>Store shows camp orders to its own admins and Finance Admin only, so a Board reader gets the reason
-    /// instead.</summary>
-    private async Task<(IReadOnlyList<AccountingCampInvoicingDto> Camps, string? Unavailable)> CampsAsync(
-        int year, CancellationToken ct)
-    {
-        try
-        {
-            return (await store.GetCampInvoicingAsync(year, ct), null);
-        }
-        catch (AccessDeniedException)
-        {
-            return ([], "Only Admin, Store Admin and Finance Admin can read camp orders");
-        }
     }
 
     /// <summary>Open items, oldest first.</summary>
@@ -70,7 +54,7 @@ internal sealed class FinanceTodoService(
     /// <summary>Null on success, else why the item was refused.</summary>
     public async Task<string?> AddManualItemAsync(string text, decimal? amount, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         text = text.Trim();
         if (text.Length == 0) return "Write what is still open.";
         if (text.Length > MaxItemText)
@@ -85,18 +69,18 @@ internal sealed class FinanceTodoService(
         };
         await repo.AddManualTodoItemAsync(row, ct);
         await audit.LogAsync(FinanceAuditActions.FinanceManualTodoItemAdded, AuditSubjectType, row.Id,
-            Describe("To-do item added", row), actorUserId);
+            Describe("To-do item added", row));
         return null;
     }
 
     /// <summary>False when the item is unknown or already done.</summary>
     public async Task<bool> MarkManualItemDoneAsync(Guid id, CancellationToken ct = default)
     {
-        var actorUserId = await financeCaller.RequireFinanceAdminAsync(ct);
+        await financeCaller.RequireFinanceAdminAsync(ct);
         var item = (await repo.GetOpenManualTodoItemsAsync(ct)).FirstOrDefault(i => i.Id == id);
         if (item is null || !await repo.MarkManualTodoItemDoneAsync(id, clock.GetCurrentInstant(), ct)) return false;
         await audit.LogAsync(FinanceAuditActions.FinanceManualTodoItemDone, AuditSubjectType, id,
-            Describe("To-do item marked done", item), actorUserId);
+            Describe("To-do item marked done", item));
         return true;
     }
 

@@ -6,6 +6,7 @@ using Humans.Didit.Contracts;
 using Humans.Didit.Services;
 using Microsoft.Extensions.Options;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Didit.Tests;
 
@@ -108,6 +109,38 @@ public sealed class DiditClientTests
             Member, "Ana", "García", new Uri("https://humans.test/"), "en"));
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Didit:ApiKey is not set.");
+    }
+
+    [HumansTheory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task GetDecision_FailedAnswer_ThrowsWithoutPersonalData(HttpStatusCode status)
+    {
+        var handler = new RecordingHandler(status, Decision("Approved"));
+
+        var read = () => NewClient(handler).GetDecisionAsync(SessionId);
+
+        var failure = (await read.Should().ThrowAsync<HttpRequestException>()).Which;
+        failure.StatusCode.Should().Be(status);
+        failure.ToString().Should().NotContain("2003-05-17").And.NotContain("García");
+        var (request, _) = handler.Requests.Should().ContainSingle().Subject;
+        request.RequestUri.Should().Be(new Uri($"https://verification.didit.me/v3/session/{SessionId}/decision/"));
+        request.Headers.GetValues("x-api-key").Should().Equal("key");
+    }
+
+    [HumansTheory]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task Start_FailedAnswer_NeverPostsTwice(HttpStatusCode status)
+    {
+        var handler = new RecordingHandler(status, "{}");
+
+        var start = () => NewClient(handler).StartAsync(new DiditSessionRequest(
+            Member, "Ana", "García", new Uri("https://humans.test/YoungAdult/Result"), "es"));
+
+        (await start.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(status);
+        handler.Requests.Should().ContainSingle();
     }
 
     private static DiditClient NewClient(RecordingHandler handler) =>

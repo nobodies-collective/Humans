@@ -152,15 +152,15 @@ If no debit was matched within 90 days, Finance can link the actual bank line ma
 
 ## What the budget shows
 
-[Budget](../../../src/Sections/Humans.Budget/Docs/CONTEXT.md) keeps **Available = Allocated − Planned**. A **commitment** here is approved cost still outside Actual. Show **Remaining after commitments = Allocated − Actual − commitments** in Finance and authorized budget detail. Cash is informational. Never subtract planned lines or paid cash again.
+[Budget](../../../src/Sections/Humans.Budget/Docs/CONTEXT.md) keeps **Available = Budget − Planned**. A **commitment** here is approved cost still outside Actual. Show **Remaining after commitments = Budget − Actual − commitments** in Finance and authorized budget detail. Cash is informational. Never subtract planned lines or paid cash again.
 
-| Toilets · €65,000 allocated | Actual | Commitment | Paid | Remaining after commitments |
+| Toilets · €65,000 budget | Actual | Commitment | Paid | Remaining after commitments |
 |---|---:|---:|---:|---:|
 | Approved in April | €0 | €50,000 | €0 | €15,000 |
 | Bank debit confirmed | €0 | €50,000 | €50,000 | €15,000 |
 | Approved September invoice matched | €50,000 | €0 | €50,000 | €15,000 |
 
-Replace the commitment when its matched invoice contributes to Actual, even while bank reconciliation is pending. Apply [Finance-4 to Finance-8](../../../src/Sections/Humans.Finance/Docs/Finance.md#budget-actuals) including tax, document year and single category. A possible overlap, split, wrong year or unmapped invoice makes affected combined figures unresolved until Finance verifies coverage. Keep the components visible. Never alter closed plans.
+Replace the commitment when its matched invoice contributes to Actual, even while bank reconciliation is pending. Apply [Finance-4](../../../src/Sections/Humans.Finance/Docs/Finance.md#invariants) including tax, document year and single category. A possible overlap, split, wrong year or unmapped invoice makes affected combined figures unresolved until Finance verifies coverage. Keep the components visible. Never alter closed plans.
 
 **Exceptions stay with Finance.** No automated split payments or refunds. If a manual transfer covers only €20,000 of an approved €60,000, show €20,000 paid and €40,000 outstanding, keeping the €60,000 commitment before invoicing. Remove the full transfer from the queue. Resolve differences manually in Holded and record evidence. A €51,200 final cost on €50,000 paid leaves €1,200 requiring separate authorization. A €48,000 final cost leaves €2,000 to recover. A bank return is new evidence, never cancellation. Only release the residual commitment when Finance confirms the final cost or cancels an unexecuted order.
 

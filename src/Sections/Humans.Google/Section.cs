@@ -1,4 +1,3 @@
-using Humans.Base.Demo;
 using Humans.Google.Domain;
 using Humans.Teams.Contracts;
 using Humans.Base.Models.Tables;
@@ -30,8 +29,6 @@ using Humans.Base.Models;
 using static Humans.Base.Models.AccessLevel;
 using static Humans.Base.Models.AccessMatrixFeature;
 using Humans.Google.Controllers;
-
-[assembly: NoDemoStory("Mirrors Google Workspace: demo people must never reach real Google.")]
 
 namespace Humans.Google;
 
@@ -83,6 +80,10 @@ public sealed class Section :
             [SyncMode.None] = "bg-secondary",
             [SyncMode.AddOnly] = "bg-info",
             [SyncMode.AddAndRemove] = "bg-success",
+
+            [SharePriority.High] = "bg-danger",
+            [SharePriority.Review] = "bg-warning",
+            [SharePriority.Lower] = "bg-success",
 
             [SyncOutcome.Ok] = "bg-success",
             [SyncOutcome.Failed] = "bg-danger",
@@ -156,13 +157,19 @@ public sealed class Section :
         });
 
         services.AddScoped<GoogleCaller>();
+        services.AddSingleton<DriveInventoryRun>();
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<DriveInventoryRun>());
+        services.AddHostedService(sp => sp.GetRequiredService<DriveInventoryRun>());
+        services.AddScoped<DriveInventoryService>();
+        services.AddScoped<GoogleDrivePermissionsClient>();
+        services.AddScoped<IDriveInventoryClient>(sp => sp.GetRequiredService<GoogleDrivePermissionsClient>());
         services.AddScoped<ITeamResourceManagement, TeamResourceService>();
         services.AddScoped<ITeamResourceService>(sp => sp.GetRequiredService<ITeamResourceManagement>());
         services.AddScoped<IAuthorizationHandler, TeamResourceAuthorizationHandler>();
 
-        // Real Google clients when a service-account key is configured, stubs otherwise.
-        // The health check reports the missing configuration as Degraded in every environment.
-        if (hasGoogleCredentials)
+        // Production always gets the real clients: a missing key must never make Google work look done. Without one they
+        // start, and each call fails naming the missing setting. The health check reports it as Degraded everywhere.
+        if (hasGoogleCredentials || !configuration.IsNonProductionHost())
         {
             services.AddScoped<IGoogleSyncManagement, GoogleWorkspaceSyncService>();
             services.AddScoped<IGoogleDriveSync, GoogleDriveAccessSyncService>();
@@ -176,13 +183,11 @@ public sealed class Section :
 
             services.AddScoped<IGoogleGroupMembershipClient, GoogleGroupMembershipClient>();
             services.AddScoped<IGoogleGroupProvisioningClient, GoogleGroupProvisioningClient>();
-            services.AddScoped<IGoogleDrivePermissionsClient, GoogleDrivePermissionsClient>();
+            services.AddScoped<IGoogleDrivePermissionsClient>(sp => sp.GetRequiredService<GoogleDrivePermissionsClient>());
             services.AddScoped<IGoogleDirectoryClient, GoogleDirectoryClient>();
 
             services.AddHttpClient<GoogleTranslationClient>();
             services.AddScoped<IGoogleTranslationService>(sp => sp.GetRequiredService<GoogleTranslationClient>());
-
-            services.AddDemoSafetyCheck<GoogleDemoSafetyCheck>(configuration);
         }
         else
         {
@@ -222,6 +227,7 @@ public sealed class Section :
         AdminGroup([
             AdminLink<GoogleController>("Overview", nameof(GoogleController.Index), "fa-brands fa-google", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Resource sync", nameof(GoogleController.Sync), "fa-solid fa-arrows-rotate", TeamsPolicies.Read),
+            AdminLink<GoogleController>("External sharing", nameof(GoogleController.ExternalSharing), "fa-solid fa-share-nodes", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("All domain groups", nameof(GoogleController.AllGroups), "fa-solid fa-globe", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Workspace accounts", nameof(GoogleController.Accounts), "fa-solid fa-at", PolicyNames.AdminOnly),
             AdminLink<GoogleController>("Sync outbox", nameof(GoogleController.SyncOutbox), "fa-solid fa-clock-rotate-left", PolicyNames.AdminOnly),
@@ -268,6 +274,10 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             CronGoogleGroupSyncScheduler.JobId, typeof(IGoogleGroupSyncManagement), "",
             "Brings one Google group's members in line with Humans, when something changes who belongs in it. After a Google failure it tries again 15 minutes later, up to 5 times.");
+
+        yield return new RecurringJobDescriptor(
+            DriveInventoryService.JobId, typeof(DriveInventoryService), "",
+            "Lists direct sharing permissions on visible shared drives when an admin requests a scan.");
 
         yield return new RecurringJobDescriptor(
             CronGoogleDriveAccessSyncScheduler.JobId, typeof(IGoogleDriveSync), "",

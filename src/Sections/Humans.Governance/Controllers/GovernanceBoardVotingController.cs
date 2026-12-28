@@ -61,7 +61,6 @@ internal sealed class GovernanceBoardVotingController(
             return NotFound();
 
         var currentVote = application.Votes.FirstOrDefault(v => v.BoardMemberUserId == CurrentUserId);
-        var isAdmin = RoleChecks.IsAdmin(User);
 
         var viewModel = new BoardVotingDetailViewModel
         {
@@ -78,8 +77,7 @@ internal sealed class GovernanceBoardVotingController(
             SubmittedAt = application.SubmittedAt,
             Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
-            CurrentUserNote = currentVote?.Note,
-            CanFinalize = isAdmin,
+            Status = application.Status,
         };
 
         return View("~/Views/Governance/BoardVoting/Detail.cshtml", viewModel);
@@ -88,7 +86,7 @@ internal sealed class GovernanceBoardVotingController(
     [HttpPost("Vote")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.BoardOnly)]
-    public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote, string? note)
+    public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote)
     {
         if (!ModelState.IsValid)
         {
@@ -96,20 +94,16 @@ internal sealed class GovernanceBoardVotingController(
             return BadRequest(ModelState);
         }
 
-        var result = await applicationDecisionService.CastBoardVoteAsync(
-            applicationId, CurrentUserId, vote, note);
+        var result = await applicationDecisionService.CastBoardVoteAsync(applicationId, vote);
 
         if (!result.Success)
         {
             SetError(result.ErrorKey switch
             {
                 "NotFound" => localizer["Governance_BoardVoting_ApplicationNotFound"].Value,
-                "NoteTooLong" => localizer["Governance_BoardVoting_NoteTooLong"].Value,
                 _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value,
             });
-            return result.ErrorKey is "NoteTooLong"
-                ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId })
-                : RedirectToAction(nameof(BoardVoting));
+            return RedirectToAction(nameof(BoardVoting));
         }
 
         SetSuccess(localizer["Governance_BoardVoting_VoteSaved"].Value);
@@ -143,11 +137,9 @@ internal sealed class GovernanceBoardVotingController(
 
         var result = model.Approved
             ? await applicationDecisionService.ApproveAsync(
-                model.ApplicationId, CurrentUserId,
-                model.DecisionNote, meetingDate.Value)
+                model.ApplicationId, model.DecisionNote, meetingDate.Value)
             : await applicationDecisionService.RejectAsync(
-                model.ApplicationId, CurrentUserId,
-                model.DecisionNote ?? string.Empty, meetingDate.Value);
+                model.ApplicationId, model.DecisionNote ?? string.Empty, meetingDate.Value);
 
         if (!result.Success)
         {

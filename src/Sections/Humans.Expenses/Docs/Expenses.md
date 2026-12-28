@@ -23,67 +23,23 @@ Expenses gets members their money back. A member who paid for something, or who 
 
 ## Invariants
 
-"First reviewer" means the coordinator of the report's budget category or, for a report filed against a pre-approval, a named manager of that pre-approval's program. "Finance admin" means Finance Admin or Admin.
-
-### What gets paid
-
-- **Expenses-1.** A report pays the lower of its accepted total and its cap; without a cap, it pays the accepted total.
-- **Expenses-2.** The accepted total is the sum of the report's own lines that no reviewer has declined; proof rows never count toward it.
-- **Expenses-3.** Only a reviewer's decision sets the cap: the figure on the endorse or approve form replaces the old one, and a blank clears it (for pre-approved reports see Expenses-33).
-- **Expenses-4.** Rejecting an expense report keeps its spending cap.
-- **Expenses-5.** Line amounts and caps are whole cents between €0.01 and €1,000,000; a fraction of a cent is refused, not rounded.
-- **Expenses-6.** Paid or unpaid is read from the member's creditor account in Holded and is never stamped on the report.
-
-### Payee and IBAN
-
-- **Expenses-7.** A report belongs to, and pays, the member it was filed for, whoever files, edits or submits it.
-- **Expenses-8.** Submitting copies the member's legal name and IBAN onto the report, and that copy is what Holded pays.
-- **Expenses-9.** Changing the IBAN from a report's own page also updates that report's copy while it is Submitted or CoordinatorEndorsed; no other submitted report changes.
-- **Expenses-10.** The IBAN cannot be removed from the page of a report that is Submitted or CoordinatorEndorsed.
-- **Expenses-11.** Expenses masks an IBAN in every page, email, log, audit entry, error message and export, and sends the full IBAN only to Holded. **One exception:** when somebody sets another member's IBAN, the audit entry holds the full IBAN, so a wrong account can be traced to whoever typed it.
-- **Expenses-12.** After an account merge the surviving account owns the reports; the legal name and IBAN already copied onto them stay as submitted.
-
-### Who sees and decides
-
-- **Expenses-13.** Whoever may see an expense report sees all of it, payment status included; only the full IBAN is held back.
-- **Expenses-14.** The submitter edits a report only while it is a Draft; a finance admin may also edit it while Submitted or CoordinatorEndorsed, and an existing endorsement stands.
-- **Expenses-15.** A first reviewer or finance admin may decide on their own report; the audit log names who signed, and a self-endorsed report is marked as such.
-- **Expenses-16.** Every decision is taken on the report's own page, with its lines and receipts in view, never from the queue.
-
-### Lifecycle
-
-- **Expenses-17.** A report goes from Draft to Submitted, optionally CoordinatorEndorsed, then Approved; a rejection before approval returns it to Draft, and the submitter may withdraw it before approval.
-- **Expenses-18.** Approved and Withdrawn are final: nobody can edit, reject or withdraw such a report, and approval has already queued its booking in Holded.
-- **Expenses-19.** Submitting needs a subject, at least one line, the member's legal first and last name, and an IBAN on file.
-- **Expenses-20.** Every receipt, proof row and invoice line needs its file before the report can be submitted; no-receipt lines and old travel lines do not.
-- **Expenses-21.** Endorsement is the expected step but not a gate: a finance admin may approve straight from Submitted.
-- **Expenses-22.** A report with neither a budget category nor a pre-approval has no first reviewer and goes straight to a finance admin.
-
-### Lines
-
-- **Expenses-23.** A line can be declined, always with a reason, by the first reviewer while the report is Submitted and by a finance admin until it is approved; a proof row cannot be declined by itself.
-- **Expenses-24.** A decline and its reason stay visible to the submitter through rejection and resubmission; only a reviewer's undo, removing the line or replacing its file clears it.
-- **Expenses-25.** A proof row is a receipt that backs one invoice line on the same report, never another proof row, and is removed together with that invoice line.
-- **Expenses-26.** A no-receipt line always says why there is no receipt.
-- **Expenses-27.** Old travel lines can be removed but not edited, because they were accepted without a receipt on the strength of a computed amount.
-
-### Booking
-
-- **Expenses-28.** A member chooses an active Holded expense account; the budget category and year follow from that account and are never chosen separately.
-- **Expenses-29.** Once submitted, a report that belongs to a budget year can never move to a different one, neither by an edit nor by an account change at approval.
-- **Expenses-30.** Each accepted line is booked in Holded as one purchase document with its own file; declined lines, proof rows and lines wholly beyond the cap are not booked.
-- **Expenses-31.** The cap is spent in line order: each line books in full until the money runs out, and the line it runs out on is booked at its receipt amount with a negative adjustment line.
-- **Expenses-32.** Duplicate expense bookings in Holded are corrected when found.
-
-### Pre-approvals
-
-- **Expenses-33.** The pre-approval's current amount becomes the cap at submission; a reviewer may lower it but not raise it, and a blank cap means that amount.
-- **Expenses-34.** A report files only against the submitter's own open pre-approval and must first be submitted by the claim deadline; a rejected report keeps its pre-approval and can be resubmitted after that date.
-- **Expenses-35.** A pre-approved report books to the program's account, outside the budget; after submission the account and the pre-approval are locked, and Finance must reject the report to change either.
-- **Expenses-36.** Submitting claims the pre-approval and approval uses it up; withdrawing the report, or dropping the pre-approval from a draft, frees it, and a rejection does not.
-- **Expenses-37.** A report on a revoked pre-approval says so and can be neither submitted nor approved; it can still be withdrawn, or the pre-approval dropped once it is a draft.
+- **Expenses-1.** A report pays its accepted total, or its cap if that is lower.
+- **Expenses-6.** Humans keeps no paid flag on a report; the member's Holded account shows whether they were paid.
+- **Expenses-7.** A report belongs to, and pays, the member it was filed for, whoever files it.
+- **Expenses-15.** A reviewer may decide on their own report; a report endorsed by its own submitter is marked self-endorsed.
+- **Expenses-28.** A report's expense account decides its budget category and year.
+- **Expenses-30.** Each line that is paid is booked in Holded once, with its file.
+- **Expenses-33.** A pre-approved report pays at most its pre-approval's amount; a reviewer can lower that, never raise it.
+- **Expenses-34.** A report can claim only an open pre-approval of the member it was filed for.
+- **Expenses-35.** A pre-approved report is booked to the program's account, outside the budget.
+- **Expenses-20.** Every line has its receipt, or says why there is none.
+- **Expenses-23.** A single line can be declined, always with a reason, without sending the report back.
+- **Expenses-21.** A coordinator's endorsement is expected but never holds up Finance.
+- **Expenses-18.** An approved report is final.
 
 ## Actors & Roles
+
+"First reviewer" means the coordinator of the report's budget category or, for a report filed against a pre-approval, a named manager of that pre-approval's program. "Finance admin" means Finance Admin or Admin.
 
 | Actor | Capabilities |
 |-------|--------------|
@@ -95,15 +51,6 @@ Expenses gets members their money back. A member who paid for something, or who 
 | Admin | Reveal a member's full IBAN, on Finance's page |
 
 A budget coordinator reviews through the `Expenses.Manage` permission on the category's team or a team above it. The rules per action are in [`authorization.md`](authorization.md).
-
-## Negative Access Rules
-
-- A member **cannot** see another member's report or its files, not even by the file's direct address.
-- A first reviewer **cannot** approve a report, or edit, file or submit one for somebody else.
-- A budget coordinator **cannot** review a pre-approved report, and a program manager **cannot** review a report from another program.
-- A submitter **cannot** set the cap or decline a line.
-- A finance admin **cannot** withdraw a member's report.
-- A member's data export **cannot** contain what they did on somebody else's report.
 
 ## Concepts
 
@@ -118,12 +65,7 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 
 ## Triggers
 
-- **Every step** of a report writes an audit entry: submit, endorse, reject, approve, withdraw, account change, line decline and its undo, file upload and removal, and the outcome of each booking.
-- **Filing or editing for another member** writes an audit entry that names both people and appears in the member's own export. Creating or changing one's own draft is not audited, apart from its files and IBAN.
-- **Approval** queues the booking in Holded and emails the submitter the payable amount and masked IBAN. A failed email never undoes the approval.
-- **Every five minutes** the queued bookings are sent to Holded, and the member's creditor account is read back afterwards.
-- **A data export** contains the member's reports and the audit entries about them.
-- **Erasing a member** keeps their reports, names and IBANs included: Spanish law requires accounting records for six years (Código de Comercio art. 30).
+None.
 
 ## Architecture
 
@@ -138,7 +80,7 @@ A budget coordinator reviews through the `Expenses.Manage` permission on the cat
 
 What the code does on purpose, and a change could easily break:
 
-- **Holded has no test company.** Demo data must never reach it, so the demo story makes nothing where a Holded key is set and never approves a report.
+- **Holded has no test company.** A test host must never carry its key.
 - **Without a Holded key nothing is sent.** Every call would fail for good and write off the whole queue.
 - **A push that has started ignores cancellation.** Losing a document's id would book it twice on retry.
 - **Finance matches documents by their exact text**: `ER: ` plus the line's description. Changing it breaks the duplicate check.

@@ -1,3 +1,4 @@
+using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Interfaces;
 using Humans.Auth.Contracts;
@@ -76,6 +77,7 @@ public class DevPersonaSeederTests
         _consents,
         _consentReads,
         _humanLifecycle,
+        Substitute.For<ISystemCallerScope>(),
         _clock,
         Options.Create(new CityPlanningOptions()),
         new RoleCatalog(new RoleDefinition[]
@@ -224,7 +226,7 @@ public class DevPersonaSeederTests
         await _consents.Received(1).SubmitConsentAsync(
             userId, Arg.Any<Guid>(), true, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
         await _humanLifecycle.Received(1).RestoreConsentSuspensionAsync(userId, Arg.Any<CancellationToken>());
-        await _userWrite.Received(1).MarkFakeAsync(userId, userId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _userWrite.Received(1).MarkFakeAsync(userId, Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -239,7 +241,7 @@ public class DevPersonaSeederTests
         await BuildSut().EnsurePersonaAsync("guest", "Guest", userId);
 
         await _userWrite.DidNotReceive().MarkFakeAsync(
-            Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

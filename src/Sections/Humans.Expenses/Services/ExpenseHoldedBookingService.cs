@@ -23,7 +23,6 @@ internal sealed class ExpenseHoldedBookingService(
                     report.Id,
                     a.Line.Id,
                     creditors(report.SubmitterUserId),
-                    report.HoldedContactId,
                     a.Line.HoldedDocId!,
                     ExpenseReportBackgroundProcessor.DocDescription(a.Line.Description),
                     ExpenseReportBackgroundProcessor.DocNotes(report.Id, a.Line.NoReceiptReason),
@@ -48,10 +47,11 @@ internal sealed class ExpenseHoldedBookingService(
                 ExpenseReportService.ResolveSyncState(outboxEvent, configured),
                 outboxEvent?.ProcessedAt);
 
-            // A legacy push wrote one document for the whole payable and left the lines unlinked.
+            // A legacy push wrote one document for the whole payable, described by the report's note, and left the
+            // lines unlinked.
             if (report.HoldedDocId is not null)
             {
-                lines.Add(Line(null, report.HoldedDocId, "", report.Payable));
+                lines.Add(Line(null, report.HoldedDocId, report.Note ?? "", report.Payable));
                 continue;
             }
 

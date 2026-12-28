@@ -88,25 +88,20 @@ internal static class AssemblyVotePresentation
                             + "deciding vote; record it here.");
         }
 
-        // In the association's own timezone, like every closing time the electorate was
-        // shown. A UTC instant here reads two hours early in summer, and the acta is the
-        // document the Secretary files.
+        // In the association's own timezone: a UTC instant reads two hours early in summer, and
+        // the Secretary files this.
         acta.AppendLine(vote.ClosedAt is { } closedAt
             ? string.Create(
                 CultureInfo.InvariantCulture,
                 $"Closed at: {ClosingLocal(closedAt, orgZone)} ({orgZone.Id})")
             : "Closed at: not recorded.");
-        // The spec lists "who closed it" among the acta's contents, and this is the summary
-        // the Secretary files: "an administrator" names nobody.
         acta.AppendLine(vote.ClosedByUserId is null
-            ? "Closed automatically at the announced time."
+            ? "Closed automatically at its deadline."
             : closedByName is null
                 ? "Closed by an administrator."
                 : $"Closed by {closedByName}.");
 
-        // No indicative line: the acta is the association's legal record of the binding vote,
-        // and the spec keeps indicative ballots out of it. The results page shows them in
-        // their own block, which is where an advisory number belongs.
+        // No indicative line: the acta records the binding vote only.
         return acta.ToString();
     }
 
@@ -176,10 +171,6 @@ internal static class AssemblyVotePresentation
         }
     }
 
-    /// <summary>
-    /// The closing time in the association's own timezone, still unformatted: Email renders it
-    /// under each recipient's culture, so the zone is decided here and the wording there.
-    /// </summary>
     internal static LocalDateTime ClosingLocal(Instant closesAt, DateTimeZone orgZone) =>
         closesAt.InZone(orgZone).LocalDateTime;
 }

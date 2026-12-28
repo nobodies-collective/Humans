@@ -42,9 +42,14 @@
   </resheader>
   <data name="Enum_OrderCounterpartyType_Camp" xml:space="preserve"><value>Kamp</value></data>
   <data name="Enum_OrderCounterpartyType_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Enum_BalanceState_ToPay" xml:space="preserve"><value>Te betalen</value></data>
+  <data name="Enum_BalanceState_ToRefund" xml:space="preserve"><value>Terug te betalen</value></data>
   <data name="Store_AdminCatalog" xml:space="preserve"><value>Catalogus</value></data>
   <data name="Store_AdminPayments" xml:space="preserve"><value>Betalingen</value></data>
   <data name="Store_AdminSummary" xml:space="preserve"><value>Overzicht</value></data>
+  <data name="Store_CampsHeading" xml:space="preserve"><value>Kampen</value></data>
+  <data name="Store_TeamsHeading" xml:space="preserve"><value>Teams</value></data>
+  <data name="Store_WithoutOrder" xml:space="preserve"><value>Zonder bestelling ({0})</value></data>
   <data name="Store_CatalogHeading" xml:space="preserve"><value>Catalogus ({0})</value></data>
   <data name="Store_ColBalance" xml:space="preserve"><value>Saldo</value></data>
   <data name="Store_ColDeposit" xml:space="preserve"><value>Borg</value></data>
@@ -56,13 +61,11 @@
   <data name="Store_ColOrderBy" xml:space="preserve"><value>Bestellen vóór</value></data>
   <data name="Store_ColState" xml:space="preserve"><value>Status</value></data>
   <data name="Store_ColUnitPrice" xml:space="preserve"><value>Stukprijs (incl. btw)</value></data>
-  <data name="Store_CreateOrder" xml:space="preserve"><value>Bestelling aanmaken</value></data>
-  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Deze bestelling met saldo nul verwijderen? Dit kan niet ongedaan worden gemaakt.</value></data>
+  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>De bestelling van {0} verwijderen? Dit kan niet ongedaan worden gemaakt.</value></data>
   <data name="Store_DeleteOrderTitle" xml:space="preserve"><value>Verwijderen (saldo nul)</value></data>
   <data name="Store_NoCounterpartiesAlert" xml:space="preserve"><value>Je leidt dit jaar geen kampen en coördineert geen afdelingen met een actief seizoen. De catalogus hieronder is alleen-lezen.</value></data>
   <data name="Store_NoOrders" xml:space="preserve"><value>Nog geen bestellingen.</value></data>
   <data name="Store_NoProducts" xml:space="preserve"><value>Er zijn geen actieve producten voor {0}.</value></data>
-  <data name="Store_OpenOrder" xml:space="preserve"><value>Openen</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Bestelling starten</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Winkel</value></data>
   <data name="Store_CheckoutFailed" xml:space="preserve"><value>Het afrekenen via Stripe kon niet worden gestart. Probeer het opnieuw of neem contact op met een beheerder.</value></data>
@@ -107,8 +110,7 @@
   <data name="Store_DepositsReturned" xml:space="preserve"><value>Teruggegeven borg</value></data>
   <data name="Store_RefundAmount" xml:space="preserve"><value>Terug te betalen bedrag</value></data>
   <data name="Store_ColAction" xml:space="preserve"><value>Actie</value></data>
-  <data name="Store_OrderYearUnresolved" xml:space="preserve"><value>Het besteljaar kon niet worden bepaald. Neem contact op met het winkelteam voordat je producten toevoegt.</value></data>
-  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dit product hoort bij een ander jaar dan de bestelling.</value></data>
+  <data name="Store_ProductYearMismatch" xml:space="preserve"><value>Dit product hoort bij een ander evenement dan de bestelling.</value></data>
   <data name="Store_QuantityPositive" xml:space="preserve"><value>Aantal moet groter zijn dan nul.</value></data>
   <data name="Store_OrderMissing" xml:space="preserve"><value>Deze bestelling bestaat niet meer.</value></data>
   <data name="Store_OrderLinesFrozen" xml:space="preserve"><value>Regels van een gefactureerde bestelling kunnen niet worden gewijzigd.</value></data>

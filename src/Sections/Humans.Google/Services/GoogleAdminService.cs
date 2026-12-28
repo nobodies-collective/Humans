@@ -104,8 +104,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountProvisioned,
                 "WorkspaceAccount", Guid.Empty,
-                $"Provisioned @{NobodiesTeamDomain} account: {fullEmail}",
-                actorUserId);
+                $"Provisioned @{NobodiesTeamDomain} account: {fullEmail}");
         }
         catch (Exception ex)
         {
@@ -119,15 +118,18 @@ internal sealed class GoogleAdminService(
             TemporaryPassword: tempPassword);
     }
 
-    public async Task<WorkspaceAccountActionResult> SuspendAccountAsync(string email, CancellationToken ct = default) =>
-        await SuspendCoreAsync(email, await caller.RequireAdminAsync(ct), omitEmailFromAudit: false, ct);
+    public async Task<WorkspaceAccountActionResult> SuspendAccountAsync(string email, CancellationToken ct = default)
+    {
+        await caller.RequireAdminAsync(ct);
+        return await SuspendCoreAsync(email, omitEmailFromAudit: false, ct);
+    }
 
     public Task<WorkspaceAccountActionResult> SuspendForErasureAsync(
         string email, Guid erasedUserId, CancellationToken ct = default) =>
-        SuspendCoreAsync(email, erasedUserId, omitEmailFromAudit: true, ct);
+        SuspendCoreAsync(email, omitEmailFromAudit: true, ct);
 
     private async Task<WorkspaceAccountActionResult> SuspendCoreAsync(
-        string email, Guid actorUserId, bool omitEmailFromAudit, CancellationToken ct)
+        string email, bool omitEmailFromAudit, CancellationToken ct)
     {
         try
         {
@@ -141,8 +143,7 @@ internal sealed class GoogleAdminService(
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
                 omitEmailFromAudit
                     ? $"Suspended @{NobodiesTeamDomain} account under GDPR erasure"
-                    : $"Suspended @{NobodiesTeamDomain} account: {email}",
-                actorUserId);
+                    : $"Suspended @{NobodiesTeamDomain} account: {email}");
 
             return new WorkspaceAccountActionResult(true,
                 Message: $"Account {email} suspended.");
@@ -159,7 +160,7 @@ internal sealed class GoogleAdminService(
         string email,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         try
         {
             // Resolved first: a failed lookup must not hide a reactivation Google already made.
@@ -170,8 +171,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountReactivated,
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
-                $"Reactivated @{NobodiesTeamDomain} account: {email}",
-                actorUserId);
+                $"Reactivated @{NobodiesTeamDomain} account: {email}");
 
             return new WorkspaceAccountActionResult(true,
                 Message: $"Account {email} reactivated.");
@@ -188,7 +188,7 @@ internal sealed class GoogleAdminService(
         string email, Guid userId,
         CancellationToken ct = default)
     {
-        var actorUserId = await caller.RequireAdminAsync(ct);
+        await caller.RequireAdminAsync(ct);
         try
         {
             var user = await userService.GetUserInfoAsync(userId, ct);
@@ -215,8 +215,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountLinked,
                 "WorkspaceAccount", userId,
-                $"Linked @{NobodiesTeamDomain} account {email}",
-                actorUserId);
+                $"Linked @{NobodiesTeamDomain} account {email}");
 
             return new WorkspaceAccountActionResult(true,
                 Message: $"Linked {email} to {user.BurnerName}.");
@@ -392,6 +391,7 @@ internal sealed class GoogleAdminService(
             }
 
             var renames = new List<EmailRenameInfo>();
+            var failures = 0;
 
             foreach (var user in nobodiesUsers)
             {
@@ -425,11 +425,15 @@ internal sealed class GoogleAdminService(
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
+                    failures++;
                     logger.LogWarning(ex,
                         "Failed to check email rename for user {UserId} ({Email})",
                         user.Id, user.GoogleEmail);
                 }
             }
+
+            if (failures > 0 && failures == nobodiesUsers.Count)
+                throw new InvalidOperationException("Google answered for none of the accounts.");
 
             return new EmailRenameDetectionResult
             {
@@ -484,8 +488,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountPasswordReset,
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
-                email,
-                actorUserId);
+                email);
         }
         catch (Exception ex)
         {
@@ -536,8 +539,7 @@ internal sealed class GoogleAdminService(
             await auditLogService.LogAsync(
                 GoogleAuditActions.WorkspaceAccountBackupCodesGenerated,
                 "WorkspaceAccount", linkedUserId ?? Guid.Empty,
-                $"{codes.Count} code(s), {email}",
-                actorUserId);
+                $"{codes.Count} code(s), {email}");
         }
         catch (Exception ex)
         {
@@ -603,8 +605,7 @@ internal sealed class GoogleAdminService(
                 await auditLogService.LogAsync(
                     GoogleAuditActions.WorkspaceAccountResetBlockedFor2Sv,
                     "WorkspaceAccount", await TryFindLinkedUserIdAsync(email, ct) ?? Guid.Empty,
-                    $"Refused Reset+2FA for @{NobodiesTeamDomain} account {email}: already enrolled in 2-Step Verification",
-                    actorUserId);
+                    $"Refused Reset+2FA for @{NobodiesTeamDomain} account {email}: already enrolled in 2-Step Verification");
             }
             catch (Exception ex)
             {

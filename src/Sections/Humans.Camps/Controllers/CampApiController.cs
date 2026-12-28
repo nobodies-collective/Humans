@@ -14,19 +14,11 @@ internal sealed class CampApiController(ICampService campService) : ControllerBa
     [HttpGet("{year:int}")]
     public async Task<IActionResult> GetCamps(int year)
     {
-        var summaries = (await campService.GetCampsForYearAsync(year))
-            .Select(camp => new
-            {
-                Camp = camp,
-                Season = camp.Seasons.FirstOrDefault(season =>
-                    season.Year == year &&
-                    season.IsPublic),
-            })
-            .Where(row => row.Season is not null)
+        var summaries = (await campService.GetPublicSeasonsForYearAsync(year))
             .Select(row => new CampPublicSummary(
                 row.Camp.Id,
                 row.Camp.Slug,
-                row.Season!.Name,
+                row.Season.Name,
                 row.Season.BlurbShort,
                 row.Season.BlurbLong,
                 row.Camp.Images.MinBy(image => image.SortOrder)?.Url,
@@ -48,19 +40,11 @@ internal sealed class CampApiController(ICampService campService) : ControllerBa
     [HttpGet("{year:int}/placement")]
     public async Task<IActionResult> GetPlacement(int year)
     {
-        var summaries = (await campService.GetCampsForYearAsync(year))
-            .Select(camp => new
-            {
-                Camp = camp,
-                Season = camp.Seasons.FirstOrDefault(season =>
-                    season.Year == year &&
-                    season.IsPublic),
-            })
-            .Where(row => row.Season is not null)
+        var summaries = (await campService.GetPublicSeasonsForYearAsync(year))
             .Select(row => new CampPlacementSummary(
                 row.Camp.Id,
                 row.Camp.Slug,
-                row.Season!.Name,
+                row.Season.Name,
                 row.Season.MemberCount,
                 row.Season.SpaceRequirement?.ToString(),
                 row.Season.SoundZone?.ToString(),

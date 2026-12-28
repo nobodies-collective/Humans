@@ -101,9 +101,13 @@ public class SectionRolesTests
     public void SectionRoles_Each_CarriesSectionName()
     {
         // Admin and Board are the two system-wide roles; Auth declares them without a prefix.
-        var offenders = Contributors
+        var sectionRoles = Contributors
             .SelectMany(c => c.Roles.Select(r => (Section: SectionDiscoveryExtensions.SectionName(c.GetType().Assembly), r.Name)))
             .Where(x => x.Name is not (RoleNames.Admin or RoleNames.Board))
+            .ToList();
+        sectionRoles.Should().NotBeEmpty("the sections declare roles; finding none means the sweep is broken");
+
+        var offenders = sectionRoles
             .Where(x => !x.Name.StartsWith(x.Section, StringComparison.Ordinal))
             .ToList();
 
@@ -140,18 +144,22 @@ public class SectionRolesTests
         allowed.Should().Contain([RoleNames.Admin, RoleNames.Board]);
     }
 
-    /// <summary>The Staff page shows each role's blurb from SharedResource, keyed by role name.</summary>
+    /// <summary>The Staff page shows each role's title and blurb from SharedResource, keyed by role name.</summary>
     [HumansFact]
-    public void RoleBlurbs_EveryRole_HasMatchingResource()
+    public void StaffTexts_EveryRole_HasMatchingResource()
     {
         var localizer = new ResourceManagerStringLocalizerFactory(
             Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance).Create(typeof(SharedResource));
         var english = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+        Catalog.Roles.Should().NotBeEmpty("the catalog must hold the roles whose blurbs are checked");
         try
         {
             foreach (var role in Catalog.Roles)
+            {
+                localizer["About_Staff_Role_" + role.Name].Value.Should().Be(role.Title);
                 localizer["About_Staff_Blurb_" + role.Name].Value.Should().Be(role.Blurb);
+            }
         }
         finally
         {
@@ -169,6 +177,7 @@ public class SectionRolesTests
     public void GuideHeadings_Parentheticals_NameCataloguedTitles()
     {
         var unknown = new List<string>();
+        var tokens = 0;
         foreach (var file in Directory.GetFiles(Path.Combine(RatchetTestRunner.LocateRepoRoot(), "docs", "guide"), "*.md"))
         {
             foreach (var line in File.ReadLines(file))
@@ -185,6 +194,7 @@ public class SectionRolesTests
                 foreach (var token in match.Groups["paren"].Value
                     .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
                 {
+                    tokens++;
                     if (!string.Equals(token, "Camp Lead", StringComparison.OrdinalIgnoreCase)
                         && Catalog.FindByTitle(token) is null)
                     {
@@ -194,6 +204,7 @@ public class SectionRolesTests
             }
         }
 
+        tokens.Should().BePositive("the guide scopes headings by role title; finding none means the heading format changed");
         unknown.Should().BeEmpty(because: "a parenthetical that names no role title reaches nobody");
     }
 }

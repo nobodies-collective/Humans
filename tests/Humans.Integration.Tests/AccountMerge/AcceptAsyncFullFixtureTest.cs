@@ -129,6 +129,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
                 .AsNoTracking().Where(r => r.Id == requestId).Select(r => r.PendingEmailId)
                 .SingleAsync();
             var mergeService = actScope.ServiceProvider.GetRequiredService<IAccountMergeService>();
+            ActAs(actScope.ServiceProvider, adminId);
             await mergeService.MergeAsync(targetId, sourceId, adminId,
                 pendingEmailIdToVerify: pendingEmailId);
         }
@@ -238,7 +239,7 @@ public class AcceptAsyncFullFixtureTest(HumansTestDatabase database)
             .Should().BeTrue("source legacy CommPref folded into target's Email row");
 
         (await ticketsDb.EventParticipations.AsNoTracking()
-                .AnyAsync(ep => ep.UserId == targetId && ep.Year == 2024
+                .AnyAsync(ep => ep.UserId == targetId && ep.EventSettingsId == MergeFixtureBuilder.EventIdOf(2024)
                     && ep.Status == ParticipationStatus.Attended))
             .Should().BeTrue("source event participation folded into target by Tickets");
 

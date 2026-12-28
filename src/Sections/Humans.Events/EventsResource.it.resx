@@ -49,7 +49,7 @@
   <data name="Events_AddBarrioEvent" xml:space="preserve"><value>Aggiungi evento del barrio</value></data>
   <data name="Events_AddToFavourites" xml:space="preserve"><value>Aggiungi ai preferiti</value></data>
   <data name="Events_AllCategories" xml:space="preserve"><value>Tutte le categorie</value></data>
-  <data name="Events_AllTimesIn" xml:space="preserve"><value>Tutti gli orari in {0}. Potrebbe valere il Playa Time!</value></data>
+  <data name="Events_AllTimesIn" xml:space="preserve"><value>Tutti gli orari in {0}. Potrebbe valere il Playa Time.</value></data>
   <data name="Events_AllTimesInShort" xml:space="preserve"><value>Tutti gli orari in {0}</value></data>
   <data name="Events_AllVenues" xml:space="preserve"><value>Tutti i luoghi</value></data>
   <data name="Events_BrowseTitle" xml:space="preserve"><value>Sfoglia gli eventi</value></data>
@@ -87,7 +87,7 @@
   <data name="Events_StatPending" xml:space="preserve"><value>In attesa</value></data>
   <data name="Events_StatSubmitted" xml:space="preserve"><value>Proposti</value></data>
   <data name="Events_SubmissionWindow" xml:space="preserve"><value>Finestra per le proposte:</value></data>
-  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>La finestra per le proposte non è attualmente aperta. Contatta un admin per configurare le impostazioni della guida.</value></data>
+  <data name="Events_SubmissionWindowClosed" xml:space="preserve"><value>La finestra per le proposte non è attualmente aperta.</value></data>
   <data name="Events_SubmitNewEvent" xml:space="preserve"><value>Proponi un nuovo evento</value></data>
   <data name="Events_UploadColErrors" xml:space="preserve"><value>Errori</value></data>
   <data name="Events_UploadColEvent" xml:space="preserve"><value>Evento</value></data>
@@ -184,7 +184,7 @@
   <data name="Events_VenueUnavailable" xml:space="preserve"><value>Scegli uno spazio attivo. Lo spazio selezionato non è più disponibile.</value></data>
   <data name="Events_Search_Category" xml:space="preserve"><value>Eventi</value></data>
   <data name="Events_Gallery_SearchDescription" xml:space="preserve">
-    <value>Una riga dei risultati di ricerca degli eventi ({0}), identificata dall’ID dell’evento. Events crea il collegamento {1} perché non esiste una pagina per il singolo evento. Chi richiama il componente, inclusi questa galleria e {2}, controlla {3}; il componente non verifica autonomamente la funzione. Non mostra nulla se l’ID non corrisponde a un evento approvato.</value>
+    <value>Una riga dei risultati di ricerca degli eventi ({0}), identificata dall’ID dell’evento. Events crea il collegamento {1} perché non esiste una pagina per il singolo evento. Chi richiama il componente, inclusi questa galleria e {2}, controlla {3}; il componente non verifica autonomamente la funzione. Events Admin e Admin vedono anche gli eventi non approvati, con il loro stato.</value>
   </data>
   <data name="Events_Gallery_MatchedEvent" xml:space="preserve">
     <value>L’evento approvato trovato.</value>

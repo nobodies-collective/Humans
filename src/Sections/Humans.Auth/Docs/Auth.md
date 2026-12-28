@@ -42,30 +42,22 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 
 **Signing in**
 
-- **Auth-1.** A sign-in link works once, and only for fifteen minutes.
-- **Auth-2.** Opening a link signs nobody in; the person has to confirm. So a mail scanner that follows links can't use one up.
+- **Auth-1.** A sign-in link works once, and only for a short time.
+- **Auth-2.** Opening a sign-in link signs nobody in until the person confirms, so a mail scanner cannot use it up.
 - **Auth-3.** Asking for a sign-in link never reveals whether an address has an account.
-- **Auth-4.** Only a verified address leads to an account. An unverified address never signs anyone in to someone else's account.
-- **Auth-5.** A provider such as Google signs someone in to an existing account by address only when the provider says it has verified that address.
-- **Auth-6.** Once a person has proved who they are, no clean-up, merge or conflict stops them from signing in.
-- **Auth-7.** Signing in never moves an address from one account to another.
-- **Auth-8.** Someone whose account is suspended, rejected or waiting for deletion reaches only the pages about that; someone who has not finished signing up reaches only the signup.
+- **Auth-4.** Only a verified address signs anyone in.
+- **Auth-8.** Someone who is suspended, rejected or waiting for deletion has no access; they reach only their own pages and can ask to come back.
 
 **System roles**
 
-- **Auth-9.** Only an Admin gives or takes away the Admin role; a Users Admin may do so for the others.
-- **Auth-10.** Board seats are given and ended on Governance's Board page and nowhere else.
-- **Auth-11.** A person holds a role at most once at a time.
-- **Auth-12.** Ended roles stay on record.
+- **Auth-9.** Only an Admin can make somebody an Admin.
 - **Auth-13.** A change to someone's roles or to a role's permissions counts from their next request.
-- **Auth-14.** Only an Admin ticks permissions onto a role, and no permission can give that right.
-- **Auth-15.** Admin and Board carry no ticked permissions; their rights are fixed.
-- **Auth-16.** Every role given or taken away by hand, and every permission ticked or unticked, is audited with who did it.
+- **Auth-25.** The Board can read everything that an Admin can read, in every section.
 
 **Personal data**
 
-- **Auth-17.** The personal-data export contains the roles a person holds or held, with their dates.
-- **Auth-18.** Erasing a person ends their roles but keeps the record, because the association must be able to show who held office (Ley Orgánica 1/2002, Arts. 11 and 14; GDPR Art. 17(3)(b)).
+- **Auth-18.** Erasing a person keeps the record of their roles, because the association must be able to show who held office (LO 1/2002).
+- **Auth-10.** Board seats are given and ended only in Governance.
 
 ## Actors & Roles
 
@@ -77,14 +69,6 @@ Auth decides how a person gets in and which system roles they hold. A member sig
 | Admin | Everything above, for every role; tick permissions onto roles |
 
 Who may give or end a Board seat: Admin and Users Admin, on `/Governance/Board`.
-
-## Negative Access Rules
-
-- Board **cannot** give or take away a role here.
-- A Users Admin **cannot** give or take away Admin, or change what a role may do.
-- Nobody **can** give a role to an account that is missing, merged away or deleted.
-- Nobody **can** sign up with the address of an erased account.
-- Nobody **can** link a provider login whose address is verified on another account.
 
 ## Concepts
 
@@ -99,13 +83,7 @@ More words: [CONTEXT.md](CONTEXT.md).
 
 ## Triggers
 
-- When someone asks for a link, a second one within a minute is not sent. The page says the same either way.
-- When a link has expired, was used or is damaged, the page says which.
-- When signup fails after confirming, the link can be used again.
-- When someone stays away for fourteen days, they have to sign in again.
-- When a role is given or taken away, the person gets an inbox notice. When their account is deleted, all roles end without one.
-- When accounts merge, the roles move to the surviving account. If both hold the same role, the archived account's active one is dropped.
-- When the gate terminal gets too many wrong passwords, only that network address has to wait. The account itself is never locked, so nobody can shut the gate out.
+None.
 
 ## Architecture
 

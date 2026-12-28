@@ -3,11 +3,12 @@ using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Budget.Data;
+using Humans.Budget.Domain;
 using Humans.Finance.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Base.Authorization;
 using Humans.Permissions.Contracts;
 using Humans.Teams.Contracts;
-using Humans.Users.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime.Testing;
 using NSubstitute;
@@ -25,16 +26,13 @@ public sealed class BudgetAccessTests
     private readonly FakeCurrentUserContext _caller = new();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
-    private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly BudgetServiceImpl _service;
 
     public BudgetAccessTests()
     {
-        _users.GetUserInfoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(call => UserInfo.Create(new User { Id = call.Arg<Guid>() }, [], [], null));
         _service = new BudgetServiceImpl(Substitute.For<IBudgetRepository>(), Substitute.For<IAuditLogService>(),
             Substitute.For<ITeamService>(),
-            _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
+            _caller, _roles, _permissions, Substitute.For<ISettingsService>(), new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
     }
 
     public static TheoryData<string, string, bool, bool, bool, bool, bool> EditCases => new()
@@ -86,17 +84,21 @@ public sealed class BudgetAccessTests
         allowed.Should().Be(expected);
     }
 
-    [HumansFact]
-    public async Task CanEditCategoryAsync_MergedAwayFinanceAdmin_UsesSurvivor()
+    [HumansTheory]
+    [InlineData("editor")]
+    [InlineData("finance-admin")]
+    public async Task CanEditCategoryAsync_ClosedYear_DeniesEdit(string caller)
     {
-        var cookieId = Guid.NewGuid();
-        var survivorId = Guid.NewGuid();
-        _users.GetUserInfoAsync(cookieId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = survivorId }, [], [], null));
-        _roles.HasActiveRoleAsync(survivorId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
-        _caller.AsUser(cookieId);
+        SetCaller(caller);
+        var category = Category("editor");
+        var group = category.BudgetGroup!;
+        category = category with
+        {
+            BudgetGroup = group with { BudgetYear = group.BudgetYear! with { Status = BudgetYearStatus.Closed } },
+        };
 
-        (await _service.CanEditCategoryAsync(Category("other"))).Should().BeTrue();
+        (await _service.CanViewCategoryAsync(category)).Should().BeTrue();
+        (await _service.CanEditCategoryAsync(category)).Should().BeFalse();
     }
 
     [HumansTheory]
@@ -107,7 +109,7 @@ public sealed class BudgetAccessTests
     {
         SetCaller(caller);
 
-        var act = () => _service.CreateYearAsync("2027", "Budget 2027");
+        var act = () => _service.CreateYearAsync(Guid.NewGuid());
 
         await act.Should().ThrowAsync<AccessDeniedException>();
     }
@@ -121,10 +123,10 @@ public sealed class BudgetAccessTests
         var repository = Substitute.For<IBudgetRepository>();
         repository.GetLineItemCategoryIdAsync(lineItemId, Arg.Any<CancellationToken>()).Returns(categoryId);
         repository.GetCategoryByIdAsync(categoryId, Arg.Any<CancellationToken>())
-            .Returns(new Humans.Budget.Domain.BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
+            .Returns(new BudgetCategory { Id = categoryId, TeamId = OtherTeamId, Name = "Other" });
         var service = new BudgetServiceImpl(repository, Substitute.For<IAuditLogService>(),
             Substitute.For<ITeamService>(),
-            _users, _caller, _roles, _permissions, new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
+            _caller, _roles, _permissions, Substitute.For<ISettingsService>(), new FakeClock(default), NullLogger<BudgetServiceImpl>.Instance);
 
         var act = () => service.DeleteLineItemAsync(lineItemId);
 

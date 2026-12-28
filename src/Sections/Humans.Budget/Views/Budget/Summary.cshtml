@@ -125,6 +125,10 @@
             position: 'bottom',
             labels: { padding: 16, usePointStyle: true }
         };
+        // The legend sits under the ring in the same canvas. On a phone it takes many lines, so the canvas grows with it.
+        var aspectRatio = function(slices) {
+            return window.matchMedia('(max-width: 575.98px)').matches ? 1 / (0.85 + 0.07 * slices) : 1;
+        };
 
         var incomeLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(incomeLabels, jsonOpts));
         var incomeData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(incomeData, jsonOpts));
@@ -145,6 +149,7 @@
                 },
                 options: {
                     responsive: true,
+                    aspectRatio: aspectRatio(incomeData.length),
                     plugins: {
                         legend: legendOpts,
                         tooltip: { callbacks: tooltipCallback }
@@ -167,6 +172,7 @@
                 },
                 options: {
                     responsive: true,
+                    aspectRatio: aspectRatio(expenseData.length),
                     plugins: {
                         legend: legendOpts,
                         tooltip: { callbacks: tooltipCallback }

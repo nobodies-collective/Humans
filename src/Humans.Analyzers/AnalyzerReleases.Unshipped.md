@@ -38,12 +38,11 @@ HUM0045 | Humans.Architecture   | Error    | string.Format over a localized stri
 HUM0046 | Humans.Structure      | Error    | A hand-written type is declared in more than one non-generated file — partial is for generated code only
 HUM0047 | Humans.Architecture   | Error    | A view writes a decimal, double, float or date into an HTML attribute without formatting it, so it renders in the member's culture; analyzes Razor-generated code mapped to a .cshtml line
 HUM0048 | Humans.Architecture   | Error    | A field, property, parameter or return type is DateTime, DateTimeOffset, DateOnly or TimeOnly — use NodaTime; locals, implementations of library members outside Humans, and expression-bodied members converting to or from NodaTime are allowed
-HUM0049 | Humans.Architecture   | Error    | Edge code (controller, view component, view, MCP tool) passes an actor (an actor-named Guid or a ClaimsPrincipal) to a service; CallerBaseline.txt lists the debt
-HUM0050 | Humans.Architecture   | Error    | Edge code calls an internal contract ([InternalContract] or an IFanout interface); CallerBaseline.txt lists the debt
-HUM0051 | Humans.Architecture   | Error    | An IApplicationService or IOrchestrator injects IAuthorizationService; CallerBaseline.txt lists the debt
+HUM0049 | Humans.Architecture   | Error    | Edge code (controller, view component, view, MCP tool) passes an actor (an actor-named Guid or a ClaimsPrincipal) to a service
+HUM0050 | Humans.Architecture   | Error    | Edge code calls an internal contract ([InternalContract] or an IFanout interface)
+HUM0051 | Humans.Architecture   | Error    | An IApplicationService or IOrchestrator injects IAuthorizationService
 HUM0052 | Humans.Architecture   | Error    | ISystemCallerScope taken by a type outside the off-request runner allow-list
-HUM0053 | Humans.Architecture   | Error    | CallerBaseline.txt lists debt that is gone
-HUM0054 | Humans.Architecture   | Error    | IPermissionLookup taken by a type outside its allow-list; CallerBaseline.txt lists the debt
+HUM0054 | Humans.Architecture   | Error    | IPermissionLookup taken by a type outside its allow-list
 HUM0055 | Humans.Architecture   | Error    | A view uses a Bootstrap Icons class (bi bi-*); only Font Awesome 7 is loaded, so it renders nothing; reads the .cshtml text
 HUM0056 | Humans.Architecture   | Error    | A view calls Markdig.Markdown.ToHtml or constructs HtmlSanitizer instead of @Html.SanitizedMarkdown(...); analyzes Razor-generated code mapped to a .cshtml line
 HUM0057 | Humans.Architecture   | Error    | <, >, <= or >= on an enum inside a lambda converted to an expression tree; enums are stored as strings, so SQL compares names, not order
@@ -65,3 +64,7 @@ HUM0072 | Humans.Architecture   | Error    | TempData written with the SuccessMe
 HUM0073 | Humans.Structure      | Error    | A namespace has a segment named System below its root, which shadows the BCL System namespace for its siblings
 HUM0074 | Humans.Architecture   | Error    | In a HumansControllerBase controller, the nullable GetCurrentUserId() is read outside an [AllowAnonymous] action; read CurrentUserId
 HUM0075 | Humans.Architecture   | Error    | A declared permission key is not <Noun>.<Verb> with the verb View, Manage or Admin
+HUM0076 | Humans.Structure      | Error    | Humans.DemoData names a repository, a DbContext or an entity — demo data is made through pages and services
+HUM0077 | Humans.Architecture   | Error    | A service (an IApplicationService, an IOrchestrator, or a class in a section's .Services namespace) holds IMemoryCache; the reviewed exceptions are listed in the rule
+HUM0078 | Humans.Architecture   | Error    | An MCP tool's result holds a NodaTime or BCL date type, which the MCP library cannot serialize
+HUM0079 | Humans.Architecture   | Error    | A repository sorts (OrderBy/ThenBy/Order, query syntax too) without an arch:db-sort-ok comment on the line or the one above

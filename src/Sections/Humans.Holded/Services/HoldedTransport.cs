@@ -28,7 +28,7 @@ internal sealed class HoldedTransport(
 
     protected override string ApiName => "Holded";
 
-    protected override Exception Transient(string message, Exception? inner = null) =>
+    protected override Exception Transient(string message, Exception? inner = null, HttpStatusCode? status = null) =>
         inner is null ? new HoldedTransientException(message) : new HoldedTransientException(message, inner);
 
     protected override Exception Permanent(string message, HttpStatusCode? status = null, string? body = null) =>

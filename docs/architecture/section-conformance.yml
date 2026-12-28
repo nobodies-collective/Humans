@@ -45,8 +45,9 @@ rules:
           done | sort -u \
             | awk '{ key=tolower($0); sub(/s$/,"",key);
                      if (key in seen) print seen[key]" vs "$0; else seen[key]=$0 }'
-      # 1b. Loose files at the project root: the section registration classes, the csproj
-      #     and the resource class + its .resx, and nothing else.
+      # 1b. Loose files at the project root: the section registration classes, the csproj,
+      #     the resource class + its .resx, and the section's declarations of its audit
+      #     actions, notification sources, credentials and options. Nothing else.
       - kind: shell
         what: root-level files outside the allowed set
         run: |
@@ -54,7 +55,7 @@ rules:
             case "$d" in *.Contracts/) continue;; esac
             git ls-files -- "$d" | sed "s|^$d||" \
               | awk -F/ 'NF==1 { print }' | sort -u \
-              | grep -vE '^(Section[A-Za-z]*\.cs|.*\.csproj|[A-Za-z]+Resource\.cs|[A-Za-z]+Resource(\.[a-z]{2})?\.resx)$' \
+              | grep -vE '^(Section[A-Za-z]*\.cs|.*\.csproj|[A-Za-z]+(Resource|AuditActions|NotificationSources|Credentials|Options)\.cs|[A-Za-z]+Resource(\.[a-z]{2})?\.resx)$' \
               | sed "s|^|$d|"
           done
       # 2. Every section carries its invariant doc.

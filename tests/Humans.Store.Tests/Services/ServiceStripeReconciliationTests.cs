@@ -33,9 +33,9 @@ public class ServiceStripeReconciliationTests
 
     public ServiceStripeReconciliationTests()
     {
-        var storeBurn = BurnFixtures.Burn(year: 2026, timeZoneId: "Europe/Madrid");
+        var storeBurn = StoreTestEvents.Active;
         _shifts.GetActiveEventSettings().Returns(storeBurn);
-        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn]);
+        _shifts.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([storeBurn, StoreTestEvents.LastYear]);
         // Mapping-chain stubs so GetOrderAsync resolves without throwing.
         _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>())
             .Returns(new List<Product>());
@@ -52,7 +52,7 @@ public class ServiceStripeReconciliationTests
         Id = id,
         CampSeasonId = Guid.NewGuid(),
         TeamId = null,
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         State = OrderState.Open,
         Lines = [],
         Payments = [],
@@ -63,7 +63,7 @@ public class ServiceStripeReconciliationTests
         Id = id,
         CampSeasonId = null,
         TeamId = Guid.NewGuid(),
-        Year = 2026,
+        EventSettingsId = StoreTestEvents.Active.Id,
         State = OrderState.Open,
         Lines = [],
         Payments = [],
@@ -246,7 +246,7 @@ public class ServiceStripeReconciliationTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StorePaymentsReconciled, "Store", Guid.Empty,
-            Arg.Any<string>(), actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 
     [HumansFact]
@@ -266,6 +266,6 @@ public class ServiceStripeReconciliationTests
         await _repo.DidNotReceive().AddPaymentAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
         await _audit.DidNotReceive().LogAsync(
             StoreAuditActions.StorePaymentsReconciled, Arg.Any<string>(), Arg.Any<Guid>(),
-            Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Any<string>());
     }
 }

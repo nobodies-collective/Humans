@@ -13,14 +13,19 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
             .Where(r => r.Status == TicketTransferStatus.Approved)
             .ToListAsync(ct), ct);
 
+    public async Task<IReadOnlyList<TicketTransferRequest>> GetForUserAsync(
+        Guid userId, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.TicketTransferRequests
+            .AsNoTracking()
+            .Where(r => r.SenderUserId == userId || r.ReceiverUserId == userId)
+            .ToListAsync(ct), ct);
+
     public async Task<int> ErasePiiForUserAsync(Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
         var transfers = await ctx.TicketTransferRequests
-            .Where(r => r.SenderUserId == userId
-                     || r.ReceiverUserId == userId
-                     || r.DecidedByUserId == userId)
+            .Where(r => r.SenderUserId == userId || r.ReceiverUserId == userId)
             .ToListAsync(ct);
         if (transfers.Count == 0) return 0;
 
@@ -38,10 +43,6 @@ internal sealed class TicketTransferRepository(IDbContextFactory<TicketsDbContex
             if (transfer.SenderUserId == userId)
             {
                 entry.Property(nameof(TicketTransferRequest.SenderReason)).CurrentValue = string.Empty;
-            }
-            if (transfer.DecidedByUserId == userId)
-            {
-                transfer.AdminNotes = null;
             }
         }
 

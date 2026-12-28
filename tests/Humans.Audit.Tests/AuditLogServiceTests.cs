@@ -105,10 +105,11 @@ public class AuditLogServiceTests : IDisposable
     {
         var subjectId = Guid.NewGuid();
         var actorId = Guid.NewGuid();
+        _caller.AsUser(actorId);
 
         await _service.LogAsync(
             TestActions.MemberSuspended, nameof(User), subjectId,
-            "Suspended for inactivity", actorId);
+            "Suspended for inactivity");
 
         var entry = await _dbContext.AuditLogEntries.AsNoTracking().SingleAsync();
         entry.ActorUserId.Should().Be(actorId);
@@ -139,12 +140,13 @@ public class AuditLogServiceTests : IDisposable
     {
         // A valid 4000-character Workgroup disposition note gains an action/title prefix.
         var description = $"Recorded Accepted on 'Proposal': {new string('x', 4000)}";
+        _caller.AsUser(Guid.NewGuid());
         if (systemAction)
             await _service.LogAsync(TestActions.WorkgroupDispositionRecorded, "WorkgroupDocument",
                 Guid.NewGuid(), description, "TestJob");
         else
             await _service.LogAsync(TestActions.WorkgroupDispositionRecorded, "WorkgroupDocument",
-                Guid.NewGuid(), description, Guid.NewGuid());
+                Guid.NewGuid(), description);
 
         var entry = await _dbContext.AuditLogEntries.AsNoTracking()
             .SingleAsync();
@@ -324,12 +326,13 @@ public class AuditLogServiceTests : IDisposable
         var actorId = Guid.NewGuid();
         var personId = Guid.NewGuid();
         var relatedId = Guid.NewGuid();
+        _caller.AsUser(actorId);
         if (backgroundJob)
             await svc.LogAsync(TestActions.MemberSuspended, nameof(User), personId,
                 "Suspended after review", "TestJob", relatedId, "Team");
         else
             await svc.LogAsync(TestActions.MemberSuspended, nameof(User), personId,
-                "Suspended after review", actorId, relatedId, "Team");
+                "Suspended after review", relatedId, "Team");
 
         attempted.Should().NotBeNull();
         var error = capturing.Entries.Should().ContainSingle(e => e.Level == LogLevel.Error).Which;
@@ -532,35 +535,6 @@ public class AuditLogServiceTests : IDisposable
         _dbContext.AuditLogEntries.Add(entry);
         return entry;
     }
-
-    [HumansFact]
-    public async Task ImportAsync_RowAlreadyImported_IsSkipped()
-    {
-        var first = ImportRow(TestActions.BudgetLineChanged);
-        var second = ImportRow(TestActions.BudgetLineChanged);
-        await _service.ImportAsync([first]);
-
-        var written = await _service.ImportAsync([first, second]);
-
-        written.Should().Be(1);
-        var stored = await _dbContext.TemporaryAuditLogEntries.AsNoTracking().ToListAsync();
-        stored.Select(e => e.Id).Should().BeEquivalentTo([first.Id, second.Id]);
-        stored.Single(e => e.Id == first.Id).OccurredAt.Should().Be(first.OccurredAt);
-        (await _dbContext.AuditLogEntries.CountAsync()).Should().Be(0);
-    }
-
-    [HumansFact]
-    public async Task ImportAsync_ForeverAction_Throws()
-    {
-        var act = () => _service.ImportAsync([ImportRow(TestActions.VolunteerApproved)]);
-
-        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*kept forever*");
-        (await _dbContext.TemporaryAuditLogEntries.CountAsync()).Should().Be(0);
-    }
-
-    private static TemporaryAuditImportRow ImportRow(AuditActionDefinition action) =>
-        new(Guid.NewGuid(), action, "BudgetLineItem", Guid.NewGuid(), "Changed", Instant.FromUtc(2026, 1, 5, 9, 0),
-            Guid.NewGuid(), null, Guid.NewGuid(), "BudgetYear");
 
     /// <summary>A record listing the given ids as accounts merged into <paramref name="userId"/>.</summary>
     private static UserInfo WithMergedIds(Guid userId, params Guid[] mergedUserIds)

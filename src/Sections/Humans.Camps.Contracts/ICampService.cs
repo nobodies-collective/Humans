@@ -12,8 +12,6 @@ public interface ICampService : IApplicationService
     Task<IReadOnlyDictionary<Guid, CampingInfo>> GetVisibleCampingAsync(
         Guid? eventSettingsId = null, CancellationToken ct = default);
 
-    Task<IReadOnlyList<CampInfo>> GetCampsForYearAsync(int year, CancellationToken cancellationToken = default);
-
     /// <summary>Camps with a season for the event, each carrying only that season.</summary>
     Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(Guid eventSettingsId, CancellationToken cancellationToken = default);
     Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default);

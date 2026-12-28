@@ -18,11 +18,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Roles.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Roles;
 
-public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies
+public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies,
+    ISectionHandovers
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -36,6 +35,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
         [AdminGroup([AdminLink<RolesController>("Roles", nameof(RolesController.Admin), "fa-solid fa-user-tag", RolesPolicies.Read)])];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [TeamRolesHandover.Handover];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {

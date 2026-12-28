@@ -2,6 +2,7 @@
   src/Sections/Humans.CityPlanning/**
   src/Sections/Humans.CityPlanning.Contracts/**
   src/Sections/Humans.Containers/Authorization/ContainerAuthorizationHandler.cs
+  src/Sections/Humans.Containers/Services/ContainersCaller.cs
   src/Sections/Humans.Containers/Contracts/ContainerOperationRequirement.cs
   src/Sections/Humans.Containers/Controllers/ContainerController.cs
 -->
@@ -23,35 +24,13 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 ## Invariants
 
-### Who may change the map
-
-- **CityPlanning-1.** A camp lead can change only the placement of the camp they lead in the active event; leading it in another season gives no right.
-- **CityPlanning-2.** Camp leads can draw or edit placements while placement is Open. In Changeable they can only edit existing placements. In Closed they can do neither.
-- **CityPlanning-3.** A lead can place, annotate or clear their camp's containers only while container placement is open for that event.
-- **CityPlanning-4.** Map admins can do all of this for any camp at any time.
-
-### When placement is open
-
-- **CityPlanning-5.** Placement follows the event's schedule by the date at the event's location, unless a map admin has forced it open or closed.
-- **CityPlanning-6.** The schedule opens placement on its opening day. After the closing day, edits are allowed through the last day for edits. Each date includes the whole day.
-- **CityPlanning-7.** Without an opening day, or without an active event, placement is Closed. Without a closing day it stays Open once it has opened.
-- **CityPlanning-8.** A schedule whose days are out of order, or more than 366 days from the gate opening, is refused as a whole.
-- **CityPlanning-9.** Container placement has no schedule: it is open or closed when a map admin says so.
-
 ### Placements and their history
 
-- **CityPlanning-10.** A camp has at most one placement per season.
-- **CityPlanning-11.** Every save and every restore adds a version, with who did it and when. Versions are never edited.
-- **CityPlanning-12.** Old versions are deleted after the retention period; a camp's current placement never is.
-- **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone give a warning and never block a save.
-- **CityPlanning-14.** A shape that is not a real area on the map is refused, and nothing is saved.
-- **CityPlanning-15.** Members read "placement" for a camp's shape on the map, never "polygon".
-
-### What members see
-
-- **CityPlanning-16.** Every signed-in member sees all placed camps and containers, and a placement's past versions with the burner name of whoever saved them.
-- **CityPlanning-17.** Only people who may place a container see its registration number, photo and department.
-- **CityPlanning-18.** An import saves a shape only when its name or web address fits exactly one camp; anything unclear is listed and skipped.
+- **CityPlanning-2.** Camp leads draw or move their camp only during the placement window; organisers can at any time.
+- **CityPlanning-11.** Every change to a camp's placement is kept as a version, with who and when.
+- **CityPlanning-12.** A camp's current placement is never deleted, however old it is.
+- **CityPlanning-13.** Overlaps, crossing the boundary and a wrong sound zone only warn.
+- **CityPlanning-5.** Placement opens and closes by the event's schedule, unless an organiser forces it.
 
 ## Actors & Roles
 
@@ -63,18 +42,9 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 | Camp lead | Additionally: draw or change their own camp's placement, and place their own camp's containers, while each is open; download their own container placements |
 | Map admin | All camp lead capabilities for every camp, at any time. Additionally: restore a version; set the schedule, force placement open or closed, and open or close container placement; upload the boundary and official zones; import and export placements; manage and print the event's containers |
 
-## Negative Access Rules
-
-- Anonymous visitors and members without an active account **cannot** see the map or join its live updates, even with an admin role.
-- Members **cannot** change the placement of a camp they do not lead.
-- Camp leads **cannot** restore an earlier version.
-- Camp leads **cannot** export the camp placements.
-- Camp leads **cannot** open the container map while container placement is closed, or for an event in which they lead no camp.
-- Camp leads **cannot** open the map's admin page or change its settings.
-
 ## Concepts
 
-- **Placement**: the area a camp takes up on the site, or the spot where a container goes.
+- **Placement**: the area a camp takes up on the site, or the spot where a container goes. Members read "placement" on the map, never "polygon".
 - **Boundary**: the edge of the area where camps may be placed.
 - **Official zones**: named areas drawn over the map, such as sound zones.
 - **Changeable**: the stretch after the closing day in which leads may still adjust what they drew.
@@ -82,10 +52,7 @@ A **map admin** is an Admin, a Camps Admin, or an active member of the City Plan
 
 ## Triggers
 
-- **Saving or restoring a camp's placement** updates the map of everyone who has it open.
-- **Any change to the schedule, a forced opening or closing, the container switch, the boundary or the zones** writes an audit entry with who did it. Camp placements have their own version history instead.
-- **Deleting a camp** deletes its placements and their versions.
-- **Every day**, versions older than the retention period are deleted.
+None.
 
 ## Architecture
 
@@ -106,8 +73,7 @@ What the code does on purpose, and a change could easily break:
 - **Shapes are stored as text, not as a queryable type.** The app only passes them to the map whole.
 - **An import is ordinary saves from the browser**, one per camp. One failure does not undo the others, and each success gets its own version.
 - **Reading settings never creates a row.** The first change by a map admin does.
-- **The Register page text column is unused here.** Camps reads it once in a handover, so dropping the column must name that handover.
-- **Rows with no event are never read.** A handover gives them their event at each start-up.
+- **No export or erasure contributor.** A placement belongs to the camp; its editor's id only says who acted ([provenance](../../../../docs/architecture/design-rules.md#personal-data-obligations)). Erasing that person renames their account in Users, so the id no longer names them.
 
 ## Reference
 

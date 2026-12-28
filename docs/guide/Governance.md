@@ -8,6 +8,7 @@
   src/Sections/Humans.Governance/Controllers/GovernanceAssemblyAdminController.cs
   src/Sections/Humans.Governance/Services/**
   src/Sections/Humans.Auth/Services/SystemRoleService.cs
+  src/Sections/Humans.Auth/Controllers/SystemRolesController.cs
   src/Sections/Humans.Governance/Domain/Application.cs
   src/Sections/Humans.Governance/Domain/BoardVote.cs
   src/Sections/Humans.Governance/Domain/AssemblyVote.cs
@@ -25,11 +26,11 @@
 
 ## What this section is for
 
-Governance handles three things. **Tier applications** — applying to become a [**Colaborador**](Glossary.md#colaborador) or [**Asociado**](Glossary.md#asociado) — together with the [**Board vote**](Glossary.md#board-vote) that decides them. **Assembly votes** — the binding votes the Asociados cast on a motion, in or around a General Assembly. And the **[coordinator](Glossary.md#coordinator) and admin [role assignments](Glossary.md#role-assignment)** that track who can do what. It is **not** how you become a [Volunteer](Glossary.md#volunteer). Volunteer access is a separate, parallel path handled through profile setup and consent — see [Onboarding.md](Onboarding.md) for that flow. Tier applications never block Volunteer access, and Volunteer access never depends on a [Board](Glossary.md#board) decision.
+Governance handles two things, and this guide also covers a third. **Tier applications** — applying to become a [**Colaborador**](Glossary.md#colaborador) or [**Asociado**](Glossary.md#asociado) — together with the [**Board vote**](Glossary.md#board-vote) that decides them. **Assembly votes** — the binding votes the Asociados cast on a motion, in or around a General Assembly. And the **[coordinator](Glossary.md#coordinator) and admin [role assignments](Glossary.md#role-assignment)** that track who can do what. It is **not** how you become a [Volunteer](Glossary.md#volunteer). Volunteer access is a separate, parallel path handled through profile setup and consent — see [Onboarding.md](Onboarding.md) for that flow. Tier applications never block Volunteer access, and Volunteer access never depends on a [Board](Glossary.md#board) decision.
 
 Both tiers run on synchronized 2-year terms that expire on December 31 of the current cycle's odd year (2027, 2029, ...), so a term granted mid-cycle is shorter than two years. An approval from October of an odd year onward, the renewal window, runs to the end of the next cycle. Terms, votes, and role assignments all leave an audit trail on your profile and on the human detail page.
 
-![TODO: screenshot — the Board Voting dashboard: applications as rows, Board members as columns, each cell showing an individual vote, with Review/Finalize actions on the right]
+![The Board Voting dashboard: one row per application, one column per Board member, with their votes](img/governance-board-voting.png)
 
 ## Key pages at a glance
 
@@ -44,8 +45,8 @@ Both tiers run on synchronized 2-year terms that expire on December 31 of the cu
 - `/Governance/Assembly/{id}/Results` — the results of the whole assembly on one page, once its items have closed.
 - `/Governance/Votes` — every assembly vote that has been opened, grouped by General Assembly.
 - `/Governance/Votes/{id}` — the motion, the live participation numbers, and your ballot if you are on the roster.
-- `/Governance/Votes/{id}/Results` — one item's result, once it has closed. `Results.csv` is the same numbers as a download.
-- `/Governance/Assembly/Admin` — General Assemblies and their agendas, including every agenda item and its drafting, ballot counts and Peek, Stop and Cancel buttons (Board and Admin).
+- `/Governance/Votes/{id}/Results` — one item's result, once it has closed: it opens the assembly's results page at that item. `Results.csv` is the same numbers as a download.
+- `/Governance/Assembly/Admin` — General Assemblies and their agendas, including every agenda item and its drafting and ballot counts (Board and Admin), and the Peek, Stop and Cancel buttons (Admin).
 - `/Auth/Admin/Roles` — paginated list of all role assignments, filterable by role (Users Admin, Board or Admin).
 - `/Auth/Admin/{id}/Roles/Add` and `/Auth/Admin/{id}/Roles/{roleId}/Revoke` — assign and end role assignments on a specific human (Users Admin and Admin).
 
@@ -76,7 +77,7 @@ While your application is still **Submitted**, you can withdraw it from the appl
 
 ### Renew your tier
 
-About 90 days before your term expires, a renewal reminder email and in-app notification go out, and a reminder appears on your dashboard. A renewal creates a new application for the same tier and goes through the normal Board vote. Board and Admin see the same upcoming expirations on the Board voting dashboard, so renewals can be prompted or processed proactively. If you do not renew before the term ends, you drop off the Colaboradores or Asociados member list at once, and the next Google sync removes your access to that body's Google group and files. A daily job also updates your membership tier, back to another tier you still hold, or to Volunteer if you hold none. Volunteer access is unaffected.
+About 90 days before your term expires, a renewal reminder email and in-app notification go out, and a reminder appears on your dashboard. A renewal creates a new application for the same tier and goes through the normal Board vote. If you do not renew before the term ends, you drop off the Colaboradores or Asociados member list at once, and the next Google sync removes your access to that body's Google group and files. A daily job also updates your membership tier, back to another tier you still hold, or to Volunteer if you hold none. Volunteer access is unaffected.
 
 ### Vote in an assembly vote
 
@@ -90,13 +91,13 @@ The motion is written in all supported languages. One of them is marked as the *
 
 A vote is either a straight **yes / no / abstain**, or a **ranked choice** (an election) where you put the candidates you would accept in your order of preference; anyone you leave out counts as a vote against them. Either way you can come back and change your ballot as many times as you like until the vote closes; the page shows you your own history of changes. Assembly votes are secret ballots: no screen shows anyone's ballot to anyone, and you see only your own. Abstaining counts toward turnout but is neither for nor against.
 
-While voting is open, you can see participation and your own ballot. The ordinary results page withholds the tally. An Admin can use **Peek** in an emergency. Each early look is recorded and disclosed with the results.
+While voting is open, you can see how many have voted, and your own ballot. The ordinary results page withholds the tally. An Admin can use **Peek** in an emergency. Each early look is recorded and disclosed with the results.
 
 An Admin stops voting during the assembly. If you were told voting is open and have not voted on every open item, you get one reminder in the 24 hours before the assembly starts.
 
 ### See a result
 
-Once voting has closed, a **Results are in** card appears on Governance and the home page for two weeks, then the assembly sits in **Past General Assemblies**. Its results page, `/Governance/Assembly/{id}/Results`, covers the whole assembly; `/Governance/Votes/{id}/Results` shows one item's outcome: the tally, or for an election who is elected to each seat with a step-by-step explanation of the count, whether the motion passed under its required majority (simple, or two thirds), and an **acta block** the Secretary can paste straight into the minutes. `Results.csv` is the same figures as a download. The result is computed once when the vote closes and stored — the page shows you that stored result, it does not recount each time you open it.
+Once voting has closed, a **Results are in** card appears on Governance and the home page for two weeks, then the assembly sits in **Past General Assemblies**. Its results page, `/Governance/Assembly/{id}/Results`, covers the whole assembly and shows each item's outcome: the tally, or for an election who is elected to each seat with a step-by-step explanation of the count, whether the motion passed under its required majority (simple, or two thirds), and an **acta block** the Secretary can paste straight into the minutes. `Results.csv` is the same figures as a download. The result is computed once when the vote closes and stored — the page shows you that stored result, it does not recount each time you open it.
 
 If a yes/no vote comes out level, the system says so and stops there: under the statutes the President's casting vote decides and the Secretary records it in the acta. Nothing in Humans breaks that tie for you.
 
@@ -117,9 +118,9 @@ If nobody stops voting, it closes automatically seven days after the assembly st
 
 ### Vote on tier applications
 
-Open `/Governance/BoardVoting`. The dashboard is a spreadsheet: applications on the rows, Board members on the columns, each cell showing that member's current vote (or a dash if they have not voted). Click **Review** on a row to open the application.
+Open `/Governance/BoardVoting`. The dashboard is a spreadsheet: applications on the rows, Board members on the columns, each cell showing that member's current vote (or a dash if they have not voted). Click **Details** on a row to open the application.
 
-On the detail page you see the applicant's profile, their motivation, and the votes cast so far. Vote options are **Yay**, **Maybe**, **No**, and **Abstain**. You can add a note and change your vote at any time until the application is finalized. Each Board member gets exactly one vote per application. Admins can view but do not cast individual Board votes (the vote form is gated by the `BoardOnly` policy).
+On the detail page you see the applicant's profile, their motivation, and the votes cast so far. Vote options are **Yay**, **Maybe**, **No**, and **Abstain**. You can change your vote at any time until the application is finalized. Each Board member gets exactly one vote per application. Admins can view but do not cast individual Board votes (the vote form is gated by the `BoardOnly` policy).
 
 ### Finalize the decision
 
@@ -133,7 +134,7 @@ Either way, finalization immediately **deletes all individual Board vote records
 
 ### Assign and revoke coordinator and admin roles
 
-Role assignments live on each human's detail page under the Admin area (`/Users/Admin/{id}`). Every assignment is temporal — it has a **valid from** date and an optional **valid to** date, and every change is audited. You can also browse all current and historical role assignments at `/Auth/Admin/Roles`.
+Role assignments live on each human's detail page under the Admin area (`/Users/Admin/{id}`). Every assignment is temporal — it has a **valid from** date, gets a **valid to** date when it ends, and every change is audited. You can also browse all current and historical role assignments at `/Auth/Admin/Roles`.
 
 - **Admin** can assign and revoke any role, including Admin itself.
 - **UsersAdmin** can assign and revoke any role **except** Admin.
@@ -149,6 +150,6 @@ Application state history, past and present role assignments, and the collective
 
 ## Related sections
 
-- [Profiles](Profiles.md) — [membership tier](Glossary.md#membership-tier) lives on the profile and is updated automatically on approval, and again on term expiry (down to another still-active tier, or Volunteer).
+- [Profiles](Profiles.md) — [membership tier](Glossary.md#membership-tier) shows on the profile. Governance keeps it and updates it on approval, and again on term expiry (down to another still-active tier, or Volunteer).
 - [Legal and Consent](LegalAndConsent.md) — the consent signing flow, independent of Board voting.
 - [Onboarding](Onboarding.md) — how a new human becomes a Volunteer. Tier applications do not replace or block this.

@@ -39,39 +39,11 @@ Where it points them depends on what the association needs right now. The shifts
 
 ## Invariants
 
-### Reaching the app
-
 - **Onboarding-1.** A new account becomes Active when the person supplies their burner name and legal first and last names.
-- **Onboarding-2.** The [shared account access rule](../../../../docs/architecture/design-rules.md#account-access) applies.
-- **Onboarding-3.** Being in the Volunteers team never decides whether somebody reaches the app.
-- **Onboarding-4.** A signed-in person without the required names is sent to the name form, however their account was made; signing in itself is never refused for it.
-- **Onboarding-5.** An account that is not Active goes to one place for its state: the guided flow, the pending deletion, or the account status page.
-- **Onboarding-6.** `/Welcome` is open to everyone; it sends a signed-in active member to the shifts and any other signed-in person to the guided flow.
-
-### The guided flow
-
-- **Onboarding-7.** The steps are names, shifts and consents, and only the shifts step is optional.
-- **Onboarding-8.** The flow is finished when the names are filled in and every document the Volunteers team requires is signed.
-- **Onboarding-9.** Someone who has signed any document before skips the shifts step.
-- **Onboarding-10.** The name form is filled in only from the person's saved profile, never from their Google account, and saving it changes nothing else in the profile.
-- **Onboarding-11.** Taking a shift here follows the same rules as anywhere else in Shifts.
-- **Onboarding-12.** Someone suspended for missing consents who has nothing left to sign gets their access back.
-
-### Joining the Volunteers team
-
-- **Onboarding-13.** A person joins the Volunteers team once their names are filled in and every document it requires is signed, unless they are suspended or rejected.
-- **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds this back.
-
-### Rejecting a signup
-
-- **Onboarding-15.** Only a Consent Admin, Users Admin, Board member or Admin rejects a signup.
-- **Onboarding-16.** A rejection closes the account's access, takes the person out of the Volunteers team at once, and is audited with the reviewer and the reason.
-- **Onboarding-17.** The rejected person is told by email and by notice, in their own language; a message that fails does not undo the rejection.
-- **Onboarding-18.** A rejection that stopped halfway can be repeated and finishes with the reason first given; a finished one cannot be repeated.
-
-### Changing one's mind
-
-- **Onboarding-19.** Someone the Consent Admin has not cleared who saves their profile withdraws their own pending deletion request; a cleared member's request stands.
+- **Onboarding-13.** The Volunteers team holds everyone whose names are filled in and who signed every document it requires.
+- **Onboarding-14.** Neither the Consent Admin's review nor a Colaborador or Asociado application holds back joining the Volunteers team.
+- **Onboarding-7.** The steps are names, shifts and consents, and only the shifts step can be skipped.
+- **Onboarding-16.** A rejected person loses access and leaves the Volunteers team at once, and is told.
 
 ## Actors & Roles
 
@@ -79,16 +51,9 @@ Where it points them depends on what the association needs right now. The shifts
 |-------|--------------|
 | Visitor | Reads `/Welcome` and signs up |
 | Anyone signed in, not yet active | Fills in names, takes or skips a shift, signs documents |
-| Consent Admin | Rejects a signup from Consent's review queue |
-| Users Admin | Rejects a signup from the member's admin page |
-| Board, Admin | Both |
-
-## Negative Access Rules
-
-- Someone without the required names **cannot** open the app, whatever roles they hold.
-- A suspended, rejected, deleted or merged account **cannot** use the guided flow to get back in or to take a shift.
-- A Consent Admin **cannot** vote on or decide a Colaborador or Asociado application.
-- Nobody **can** approve a volunteer by hand.
+| Consent Admin, Board | Rejects anyone, on Consent's review page |
+| Users Admin | Rejects anyone, on the member's admin page |
+| Admin | Both |
 
 ## Concepts
 
@@ -99,9 +64,7 @@ Where it points them depends on what the association needs right now. The shifts
 
 ## Triggers
 
-- **Saving names:** the account becomes Active, and the flow moves to the shifts.
-- **Everything signed and names filled in:** the Consent Admin's review becomes pending, and the next team sync adds the person to Volunteers.
-- **Rejecting a signup:** access closes, the person leaves Volunteers, and gets an email and a notice.
+None.
 
 ## Architecture
 

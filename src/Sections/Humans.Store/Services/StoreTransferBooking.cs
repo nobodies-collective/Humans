@@ -78,6 +78,7 @@ internal sealed partial class StoreTransferBooking(
     IHoldedWrite write,
     IAuditLogService audit,
     IClock clock,
+    StoreEvents storeEvents,
     StoreCaller storeCaller,
     ILogger<StoreTransferBooking> logger) : IApplicationService
 {
@@ -104,7 +105,7 @@ internal sealed partial class StoreTransferBooking(
     internal sealed record BookedLine(BookedKey Key, int Account, decimal Amount, string Label);
 
     /// <summary>The key a transfer-account line names, or null for a line booked any other way.</summary>
-    internal static BookedKey? KeyOf(HoldedLedgerLineInfo line)
+    private static BookedKey? KeyOf(HoldedLedgerLineInfo line)
     {
         if (line.Description is not { } d || KeyPattern().Match(d) is not { Success: true } m) return null;
         return new BookedKey(
@@ -219,7 +220,7 @@ internal sealed partial class StoreTransferBooking(
     public async Task<(IReadOnlyList<TransferBookedLine> Lines, string? Refused)> BookAsync(
         int year, CancellationToken ct = default)
     {
-        var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
+        await storeCaller.RequireStoreAdminAsync(ct);
         if (!await Gate.WaitAsync(0, ct)) return ([], "Another booking run is going; nothing was booked.");
         try
         {
@@ -271,8 +272,7 @@ internal sealed partial class StoreTransferBooking(
                 await audit.LogAsync(StoreAuditActions.StoreTransferBooked, AuditSubjectType, row.TeamId,
                     string.Create(CultureInfo.InvariantCulture, $"{row.TeamName} / {row.ProductName} {row.Month.Year:D4}-{row.Month.Month:D2} ({row.Date.ToInvariantDate()}): ")
                     + $"Dr {debit} / Cr {credit} {amount.ToEuro()} — {result.Outcome}"
-                    + (result.Error is null ? "" : ": " + result.Error),
-                    actorUserId);
+                    + (result.Error is null ? "" : ": " + result.Error));
                 if (stop) return (results, "Stopped: Holded did not answer.");
             }
 
@@ -309,7 +309,7 @@ internal sealed partial class StoreTransferBooking(
     private async Task<IReadOnlyDictionary<Guid, int?>> CatalogAccountsAsync(
         int year, IReadOnlyList<AccountingOrderLineDto> lines, CancellationToken ct)
     {
-        var accounts = (await repo.GetAllProductsForYearAsync(year, ct))
+        var accounts = (await repo.GetAllProductsForEventsAsync(await storeEvents.IdsForYearAsync(year, ct), ct))
             .ToDictionary(p => p.Id, p => p.HoldedTransferAccountNum);
         foreach (var l in lines.Where(l => l.TeamId is not null))
             accounts.TryAdd(l.ProductId, l.HoldedTransferAccountNum);

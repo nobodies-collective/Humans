@@ -18,9 +18,6 @@ public record UserTicketHoldings(
     public IReadOnlyList<UserTicketOrderSummary> OrderSummaries { get; init; } =
         [];
 
-    public IReadOnlyList<Guid> OpenTicketOrderIds { get; init; } =
-        [];
-
     public bool HasTicketAttendeeMatch => OrderCount > 0 || Tickets.Count > 0;
 }
 

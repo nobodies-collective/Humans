@@ -20,10 +20,10 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
         var vote = await _fx.AddVoteAsync(AssemblyVoteStatus.Draft, AssemblyVoteKind.RankedChoice);
         var member = Guid.NewGuid();
 
-        var result = await _fx.Service.UpdateDraftAsync(vote.Id, Linked(vote, member), Guid.NewGuid());
+        var result = await _fx.AsBoard(Guid.NewGuid()).UpdateDraftAsync(vote.Id, Linked(vote, member));
 
         result.Should().Be(AssemblyVoteActionResult.Ok);
-        (await _fx.Service.GetDraftAsync(vote.Id))!.Options
+        (await _fx.AsBoard().GetDraftAsync(vote.Id))!.Options
             .ToDictionary(o => o.Key, o => o.UserId, StringComparer.Ordinal)
             .Should().BeEquivalentTo(new Dictionary<string, Guid?>(StringComparer.Ordinal) { ["ana"] = member, ["ben"] = null });
     }
@@ -35,7 +35,7 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
             options: [("ana", 0), ("ben", 1)]);
         var member = await LinkAsync(vote.Id, "ana");
 
-        var result = await _fx.Service.UpdateDraftAsync(vote.Id, Linked(vote, Guid.NewGuid()), Guid.NewGuid());
+        var result = await _fx.AsBoard(Guid.NewGuid()).UpdateDraftAsync(vote.Id, Linked(vote, Guid.NewGuid()));
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
         (await OptionAsync(vote.Id, "ana")).UserId.Should().Be(member);
@@ -99,7 +99,7 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
 
         await SaveAsync(vote, Candidate("", "", member), Candidate("", "Ben"));
 
-        (await _fx.Service.GetDraftAsync(vote.Id))!.Options[0].Label["en"].Should().Be("Member " + member);
+        (await _fx.AsBoard().GetDraftAsync(vote.Id))!.Options[0].Label["en"].Should().Be("Member " + member);
     }
 
     [HumansFact]
@@ -108,7 +108,7 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
         var vote = await _fx.AddVoteAsync(AssemblyVoteStatus.Draft, AssemblyVoteKind.RankedChoice);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["ana", "ben"]);
 
-        (await _fx.Service.FindDraftProblemAsync(
+        (await _fx.AsBoard().FindDraftProblemAsync(
                 draft with { Options = [draft.Options[0] with { Url = "javascript:alert(1)" }, draft.Options[1]] }))
             .Should().Be("A candidate link must be a full web address starting with http:// or https://.");
     }
@@ -134,11 +134,11 @@ public sealed class AssemblyVoteCandidateLinkTests : IDisposable
         {
             Options = [.. candidates.Select((c, order) => c with { Order = order })],
         };
-        (await _fx.Service.UpdateDraftAsync(vote.Id, draft, Guid.NewGuid())).Should().Be(AssemblyVoteActionResult.Ok);
+        (await _fx.AsBoard(Guid.NewGuid()).UpdateDraftAsync(vote.Id, draft)).Should().Be(AssemblyVoteActionResult.Ok);
     }
 
     private async Task<List<string>> KeysAsync(Guid voteId) =>
-        [.. (await _fx.Service.GetDraftAsync(voteId))!.Options.OrderBy(o => o.Order).Select(o => o.Key)];
+        [.. (await _fx.AsBoard().GetDraftAsync(voteId))!.Options.OrderBy(o => o.Order).Select(o => o.Key)];
 
     private AssemblyVoteDraft Linked(AssemblyVote vote, Guid member)
     {

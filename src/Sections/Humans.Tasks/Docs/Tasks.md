@@ -25,50 +25,13 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 
 ## Invariants
 
-"Manager" means someone who holds the `Tasks.Manage` permission on the task's team or on a team above it.
-
-### Who sees a task
-
-- **Tasks-1.** A hidden task, and every task of a hidden team, shows only to its managers, the people on it or asking to join it, Tasks Admin, Board and Admin.
-- **Tasks-2.** A task somebody cannot see appears to them only as "a hidden task" where another task waits on it, without title, status or link.
-- **Tasks-3.** Only a task's managers see who has asked to join it.
-
-### Who changes a task
-
-- **Tasks-4.** Only a manager creates, edits, deletes, hides or links a task, or puts people on it and takes them off; moving a task to another team needs that right on both teams.
-- **Tasks-5.** Someone confirmed on a task may set its status to anything except cancelled.
-- **Tasks-6.** Every change to a task, its people or its links is audited under the name of the person who made it.
-
-### The task
-
-- **Tasks-7.** A task is created on, or moved to, an active team that is not a system team.
-- **Tasks-8.** A task needs at least one place, and its due date is never before its start date.
-- **Tasks-9.** A date counted from gate opening needs an event, and moves when that event's gate opening day moves.
-- **Tasks-10.** A blocked task says what it is blocked by.
-- **Tasks-11.** A task never waits on itself, directly or through other tasks.
-- **Tasks-12.** A task can be tied only to an event that has not been withdrawn; it keeps its event if that is withdrawn later.
-
-### Places and requests
-
-- **Tasks-13.** A person is on a task at most once, either confirmed or asking to join.
-- **Tasks-14.** Only confirmed people fill places; a request takes none.
-- **Tasks-15.** Taking a place on a task that needs approval makes a request, which a manager approves or declines.
-- **Tasks-16.** Members can claim a place while the task is open and has room. Managers can assign or approve people beyond capacity.
-- **Tasks-17.** Approving or declining touches only a request, and taking someone off touches only a confirmed place.
+- **Tasks-33.** Every task belongs to a team, and whoever runs that team decides about it.
+- **Tasks-28.** A task may have more people than places.
 - **Tasks-18.** Being on a task never makes anyone a member of its team.
 
-### Bulk load
-
-- **Tasks-19.** A bulk load creates every task in it or none, and reports every problem it found.
-- **Tasks-20.** A bulk load is refused as a whole, with the same answer, when it names a team that does not exist or that the caller does not manage.
-
-### Personal data
-
-- **Tasks-21.** A data export lists the person's places and requests with their dates.
-- **Tasks-22.** Erasing a person removes their places and requests; the tasks and their text stay with the team.
-- **Tasks-23.** A merge moves places and requests to the surviving account, and a confirmed place wins over a request on the same task.
-
 ## Actors & Roles
+
+"Manager" means someone who holds the `Tasks.Manage` permission on the task's team or on a team above it.
 
 | Actor | Capabilities |
 |-------|--------------|
@@ -79,16 +42,6 @@ What members and managers do here is in the [feature spec](features/Tasks-featur
 | Board | See every task, hidden ones included, and the overview |
 
 Agents use the same rights through the `tasks`, `task_mine` and `task_manage` tools; only managers are offered the last one.
-
-## Negative Access Rules
-
-- A member **cannot** tell a hidden task from one that does not exist: both are not found.
-- Someone confirmed on a task **cannot** cancel it, edit it, or change who is on it.
-- Someone who only asked to join **cannot** set the task's status.
-- A member **cannot** release somebody else's place or withdraw somebody else's request.
-- A manager **cannot** touch the tasks of a parent or sibling team, or open `/Tasks/Admin`.
-- The Board **cannot** change any task.
-- A bulk load **cannot** put people on a task or set its status, or link to a task outside the load.
 
 ## Concepts
 
@@ -102,30 +55,24 @@ Agents use the same rights through the `tasks`, `task_mine` and `task_manage` to
 
 ## Triggers
 
-- **Taking or leaving a place, a request and its answer** each write an audit entry naming the person.
-- **Approving or declining** emails the person in their own language. The manager's optional reason goes only into that email and the audit entry. A failed email never undoes the answer. Deleting a task emails nobody, not even those who asked to join.
-- **A waiting request** shows on Home and in the live work list of everyone who manages the team, also for finished tasks, until it is answered.
-- **A bulk load** writes the same audit entries as making the tasks by hand.
-- **A merge** that moves places writes an audit entry on the surviving account; erasure writes none.
+None.
 
 ## Architecture
 
-**Owning services:** `TaskService` (every rule, permission check, write and email; shared team lookup and event choices for pages and tools)
+**Owning services:** `TaskService` (every rule, permission check, write and email)
 **Owned tables:** `task_items`, `task_assignments`, `task_dependencies`
-**Visibility projection:** `TasksAccess` filters assignments and redacts unseen dependencies for pages and tools.
 **Caching:** none; traffic is low and all tasks are loaded per request.
 
 | Public interface | For |
 |---|---|
+| `ITaskRead` | Debug's community figures: who is on a task |
 | `ITaskWrite` | Backdoor's bulk load |
 | `TasksPolicies`, `TasksPermissions`, `TasksSystemRoles` | The names of the read policy, the `Tasks.Manage` permission and the Tasks Admin role |
 
 What the code does on purpose, and a change could easily break:
 
 - **Two people can take the last place at the same moment.** Nothing locks; it shows as 5 of 4.
-- **An unknown status is refused with an invalid-status message**, leaving the task unchanged.
 - **A relative date posted back unchanged keeps its day number**, also when the task moves to another event.
-- **`ITaskSeeding` checks no permission.** Only the demo story uses it.
 - **The bulk load answers in English whatever the language**, because agents read it. Loading the same set twice creates the tasks twice.
 - **The team page is open to suspended accounts**, so the tasks card there checks for an active account before it offers a place.
 

@@ -50,9 +50,7 @@
   <data name="Onboarding_BurnerNameHelp" xml:space="preserve"><value>De naam waaronder iedereen je zal kennen.</value></data>
   <data name="Onboarding_Continue" xml:space="preserve"><value>Doorgaan</value></data>
   <data name="Onboarding_ConsentDocumentUnavailable" xml:space="preserve"><value>We konden het volgende document dat je moet ondertekenen niet laden. Probeer het zo opnieuw, of neem contact met ons op als het blijft gebeuren.</value></data>
-  <data name="Onboarding_LegalNameExplainerEmphasis" xml:space="preserve"><value>niet</value></data>
-  <data name="Onboarding_LegalNameExplainerPost" xml:space="preserve"><value>en maken deze alleen bekend als de wet of een formele controle dat vereist.</value></data>
-  <data name="Onboarding_LegalNameExplainerPre" xml:space="preserve"><value>Wordt intern bewaard, is alleen zichtbaar voor beheerders en wordt alleen gebruikt waar de Spaanse wet dat vereist — bijvoorbeeld voor onze auditregistratie dat je op een specifieke datum en tijd akkoord bent gegaan met de vrijwilligersovereenkomst. We exporteren deze gegevens nadrukkelijk</value></data>
+  <data name="Onboarding_LegalNameExplainer" xml:space="preserve"><value>Voor officiële registraties en noodgevallen. Niet openbaar zichtbaar.</value></data>
   <data name="Onboarding_LegalNameLabel" xml:space="preserve"><value>Officiële naam</value></data>
   <data name="Onboarding_NamesSubtitle" xml:space="preserve"><value>Twee korte stappen voordat je een dienst kiest.</value></data>
   <data name="Onboarding_NamesTitle" xml:space="preserve"><value>Welkom — laten we beginnen met je naam</value></data>
@@ -62,7 +60,7 @@
   <data name="Onboarding_ShiftsCriticalBody" xml:space="preserve"><value>Slechts {0}% van de "kritieke" diensten is ingevuld. Help ons het evenement mogelijk te maken door er een paar op je te nemen als je kunt.</value></data>
   <data name="Onboarding_ShiftsCriticalCta" xml:space="preserve"><value>Als je eerder kunt komen voor de opbouw of kunt blijven voor de afbouw: die plekken zijn het moeilijkst te vullen — geef ze voorrang bij het kiezen van je diensten.</value></data>
   <data name="Onboarding_ShiftsCriticalCtaSetupClosed" xml:space="preserve"><value>Aanmelden voor de opbouw is gesloten — we zijn al op het terrein. Richt je op diensten tijdens het evenement en de afbouw.</value></data>
-  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>We hebben je nodig!</value></data>
+  <data name="Onboarding_ShiftsCriticalHeading" xml:space="preserve"><value>We hebben je nodig.</value></data>
   <data name="Onboarding_ShiftsImportantAlsoOpen" xml:space="preserve"><value>Er staan ook {0} "belangrijke" diensten open.</value></data>
   <data name="Onboarding_ShiftsImportantBody" xml:space="preserve"><value>Er staan {0} "belangrijke" diensten open. Als je eerder kunt komen voor de opbouw of kunt blijven voor de afbouw, geef die dan voorrang.</value></data>
   <data name="Onboarding_ShiftsImportantBodySetupClosed" xml:space="preserve"><value>Er staan {0} "belangrijke" diensten open — richt je op diensten tijdens het evenement en de afbouw.</value></data>
@@ -76,17 +74,8 @@
   <data name="Onboarding_WelcomeTitle" xml:space="preserve">
     <value>Welkom</value>
   </data>
-  <data name="Onboarding_WelcomeHeading" xml:space="preserve">
-    <value>Je bent binnen.</value>
-  </data>
-  <data name="Onboarding_WelcomeSubtitle" xml:space="preserve">
-    <value>Je ticket voor Elsewhere 2026 is bevestigd.</value>
-  </data>
   <data name="Onboarding_WelcomeShiftsTitle" xml:space="preserve">
     <value>Laten we dit nu samen waarmaken.</value>
-  </data>
-  <data name="Onboarding_WelcomeShiftsBody" xml:space="preserve">
-    <value>Elsewhere is geen festival waar je alleen naartoe gaat — je bouwt het zelf mee op. Elke human kiest diensten: vooraf opbouwen, tijdens het evenement alles draaiende houden en na afloop alles weer afbreken.</value>
   </data>
   <data name="Onboarding_WelcomeShiftsBody2" xml:space="preserve">
     <value>Om diensten te bekijken en je ervoor aan te melden, heb je een Humans-account nodig. Dat kost maar een paar minuten.</value>

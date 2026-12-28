@@ -32,7 +32,7 @@ Use `/Teams/{slug}/Shifts/Email` to expand from upcoming rotas to the whole acti
 
 ## Functional Contract
 
-[Shifts invariants](../Shifts.md#invariants) owns who may send, who receives, and what a recipient sees. Its [triggers](../Shifts.md#triggers) own the audit entry, and the pages are listed under [routes](../routing.md).
+Who may send is in [Shifts](../Shifts.md#actors--roles). The pages are listed under [routes](../routing.md).
 
 - "Upcoming rotas only" is the default. It keeps a rota while at least one of its shifts has not ended, and ignores the phase boxes.
 - With "upcoming" cleared, the phase boxes choose rotas by their period. An All rota matches any chosen phase.

@@ -71,7 +71,7 @@ Open `/Users/Admin`. Search by name or email, filter by `UserState` (`bare`, `ac
 - **Reject** a signup. The action is audited and the human is notified. See [Onboarding](Onboarding.md) for the separate app access and team sync steps.
 - **Suspend** or **Unsuspend**. Suspension requires a note; it revokes Google Workspace access on the next sync and ends current memberships. Unsuspension clears the flag and re-queues access.
 - **Delete on their behalf** (Admin only), for a person who asked by email. It starts the same request as their own Delete my account: the same grace period, they can still cancel, and the audit entry names you.
-- **Add role** or **End role** on the human’s detail page. Each assignment has a start date and an optional end date. Admin and UsersAdmin manage ordinary roles. Only Admin can grant or end Admin. Manage Board seats on `/Governance/Board`. Board alone can read the roster.
+- **Add role** or **End role** on the human’s detail page. Each assignment has a start date, and an end date once it ends. Admin and UsersAdmin manage ordinary roles. Only Admin can grant or end Admin. Manage Board seats on `/Governance/Board`. Board alone can read the roster.
 
 Suspend, unsuspend, reject, and role changes are for UsersAdmin and Admin; Board sees the page without those buttons. Every human-admin action writes an audit entry with your user as the actor.
 
@@ -93,7 +93,7 @@ Operational exceptions do not go to the bell. They appear in the **Problems** pa
 
 ### Configure Google sync
 
-The **Google sync** tab of `/Settings#google-sync` (Admin only) sets each Google service to **None**, **AddOnly**, or **AddAndRemove**. **None** is a fast kill switch — no redeploy — that turns off both the scheduled jobs (hourly team sync, daily 03:00 reconciliation) and manual Sync Now for that service.
+The **Google sync** tab of `/Settings#google-sync` (Admin only) sets each Google service to **None**, **AddOnly**, or **AddAndRemove**. **None** is a fast kill switch — no redeploy — that turns off both the scheduled jobs (hourly team sync, nightly reconciliation) and manual Sync Now for that service.
 
 The sync outbox (`/Google/SyncOutbox`) shows pending and failed events. From there you can **Requeue** a single failed event or **Requeue All Failed** to retry all permanently-failed events in bulk; both actions are audited. On a human's admin detail page (`/Users/Admin/{id}`), **Re-run Google Sync** enqueues sync events for all of that human's teams (Admin only, also audited).
 

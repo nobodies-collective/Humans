@@ -32,31 +32,10 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Invariants
 
-### Access and privacy
-
-- **Rideshare-1.** Only signed-in members with access to the app can see the board, and every ride, request and reply is tied to a member.
-- **Rideshare-2.** Only the member who posted a ride or request can change or cancel it, and a cancelled one cannot be changed.
-- **Rideshare-3.** Who was accepted into a ride is shown only to its driver and to Rideshare Admin, Board and Admin, never on the board.
-- **Rideshare-4.** Only Rideshare Admin and Admin can set the destination and travel dates.
-- **Rideshare-5.** Declining asks for no reason and stores none; the other person sees a neutral message.
-- **Rideshare-6.** Only a city-level place is meant to be posted and sent to the mapping service; the member can always change what their profile fills in.
-
-### Posting
-
-- **Rideshare-7.** Everything belongs to one event, and the board shows only the active event; without one, nothing can be posted.
-- **Rideshare-8.** A ride cannot be offered until the destination and travel dates are set; a request can.
-- **Rideshare-9.** Offering a ride also posts the ride back, and changing or cancelling one leaves the other alone.
-- **Rideshare-10.** A driver cannot offer fewer seats than they have already promised.
-
-### Finding and answering
-
-- **Rideshare-11.** The board shows only rides that still have room, and all open requests, including those that already found a ride.
-- **Rideshare-12.** Nobody can ask for a seat in their own ride, or answer their own request.
-- **Rideshare-13.** A driver answers a request with a ride of their own, for the same event, in the same direction, that is travelling on the wanted day.
-- **Rideshare-14.** The member who posted decides: the driver on a request for a seat, the rider on a driver's answer.
-- **Rideshare-15.** Nobody can be accepted without enough free seats, or once the ride or request no longer fits.
-- **Rideshare-16.** Either side can withdraw, also after acceptance, and the seats become free again.
-- **Rideshare-17.** A member can have only one open question per ride and request.
+- **Rideshare-31.** People choose each other; Humans never matches them.
+- **Rideshare-3.** Who was accepted into a ride is never shown on the ride board.
+- **Rideshare-6.** Rides and requests ask for a city, never a home address.
+- **Rideshare-14.** The driver decides who gets a seat in their ride, and the rider decides whether to accept an offered ride.
 
 ## Actors & Roles
 
@@ -65,13 +44,6 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 | Any active human | See the board; post, change and cancel their own rides and requests; ask, offer, accept, decline and withdraw |
 | Rideshare Admin, Admin | Set the destination and travel dates; see the season's numbers and, per day, every ride with its accepted riders |
 | Board | Read the same admin pages |
-
-## Negative Access Rules
-
-- Visitors who are not signed in **cannot** see anything here.
-- Nobody **can** accept or decline on someone else's ride or request, Admin included.
-- Board **cannot** change the settings.
-- Members **cannot** see who travels in someone else's ride.
 
 ## Concepts
 
@@ -82,12 +54,7 @@ Rideshare helps members find each other to travel to and from the burn. Drivers 
 
 ## Triggers
 
-- **Asking for a seat or answering a request** notifies the member who posted it, and stays in their things to do until answered.
-- **Accepting or declining** notifies the member who asked or offered.
-- **Withdrawing, or cancelling a ride or request,** notifies nobody, not even riders already accepted.
-- **Saving the settings** writes an audit entry; nothing else here does.
-- **A data export** contains the member's own rides, requests and interests. **Erasing a member** deletes them, with every interest in their rides.
-- **Merging accounts** moves everything to the surviving account and drops an interest that would now be in their own ride, or a duplicate open one.
+- **Cancelling a ride or request** notifies everyone who was accepted or is still waiting.
 
 ## Architecture
 
@@ -106,7 +73,6 @@ What the code does on purpose, and a change could easily break:
 - **One lock covers asking, answering and editing.** Without it two riders could take the last seat.
 - **An interest always hangs on a ride, also when it answers a request.** So a driver's answers must be deleted before the request they answer: on their own they would look like the driver asking for a seat in their own ride.
 - **Free seats and matches are never stored**, only counted, so they cannot be wrong.
-- **Old rows without an event** never show on a board, but stay in their owner's export and erasure.
 
 ## Reference
 

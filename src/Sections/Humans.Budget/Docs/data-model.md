@@ -19,9 +19,9 @@ A year holds groups, a group holds categories, a category holds lines. Deleting 
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Year | string(50) | Label, such as "2026" or "2027-A" |
-| Name | string(256) | |
-| PlatformEventId | string(256)? | The event whose ticket orders count: a Ticket Tailor event id, or the Settings event id when sold through Humans. Null means the current event |
+| EventSettingsId | Guid? | The Settings event the year is for, which gives it its name and year. Null only on old rows |
+| Year, Name | string(50)?, string(256)? | Old rows only; shown until the year is linked to an event |
+| PlatformEventId | string(256)? | Old rows only; read by the `budget.year-event` handover |
 | Status | BudgetYearStatus (string) | |
 | IsArchived | bool | |
 | ArchivedAt | Instant? | |
@@ -55,7 +55,7 @@ A year holds groups, a group holds categories, a category holds lines. Deleting 
 | Id | Guid | PK |
 | BudgetGroupId | Guid | FK |
 | Name | string(256) | |
-| AllocatedAmount | decimal(18,2) | Positive: income target. Negative: planned spending |
+| AllocatedAmount | decimal(18,2) | The category's budget. Positive: income target. Negative: spending |
 | ExpenditureType | ExpenditureType (string) | |
 | TeamId | Guid? | The team it belongs to |
 | SortOrder | int | |

@@ -18,14 +18,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Humans.Budget.Controllers;
 
-[assembly: Humans.Base.Demo.NoDemoStory("No demo story written yet.")]
-
 namespace Humans.Budget;
 
 public sealed class Section :
     SectionBase,
     IIssueQueueOwner,
     ISectionAdminNav,
+    ISectionHandovers,
     ISectionJobs,
     ISectionNav,
     ISectionPermissions
@@ -53,10 +52,6 @@ public sealed class Section :
         services.AddScoped<ITicketingBudgetService>(sp => sp.GetRequiredService<TicketingBudgetService>());
         services.AddScoped<TicketingBudgetSyncJob>();
 
-        // Development drives this through the Contracts/ interface, which keeps Budget's write methods off the
-        // public surface.
-        services.AddScoped<IBudgetDemoSeeder, DevelopmentBudgetSeeder>();
-
         services.AddScoped<IAuthorizationHandler, BudgetAuthorizationHandler>();
     }
 
@@ -76,6 +71,8 @@ public sealed class Section :
             AdminLink<BudgetAdminController>("Overview", nameof(BudgetAdminController.Index), "fa-solid fa-coins", FinancePolicies.Read),
         ]),
     ];
+
+    IEnumerable<Handover> ISectionHandovers.Handovers() => [AuditLogHandover.Handover, YearEventHandover.Handover];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
     {

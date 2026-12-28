@@ -1,3 +1,4 @@
+using Humans.Base.Models;
 using Humans.Base.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
@@ -66,7 +67,7 @@ public class EventsControllerTests
         var burn = MakeBurnSettings();
         _settings.GetEventSettingsByIdAsync(burn.Id, Arg.Any<CancellationToken>()).Returns(burn);
         _settings.GetActiveEventSettings().Returns(burn);
-        _guide.SaveGuideSettingsAsync(null, burn.Id, default, default, default, 0).ReturnsForAnyArgs(true);
+        _guide.SaveGuideSettingsAsync(null, burn.Id, default, default, null, default, 0).ReturnsForAnyArgs(true);
         var controller = new EventsAdminController(_guide, _settings,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<EventsAdminController>.Instance, _users)
         {
@@ -114,7 +115,7 @@ public class EventsControllerTests
             result.Should().BeOfType<RedirectResult>();
             controller.ModelState.IsValid.Should().BeTrue();
             await _guide.Received(1).SaveGuideSettingsAsync(null, burn.Id,
-                new LocalDateTime(2026, 7, 1, 12, 0), new LocalDateTime(2026, 7, 31, 12, 0),
+                new LocalDateTime(2026, 7, 1, 12, 0), new LocalDateTime(2026, 7, 31, 12, 0), null,
                 new LocalDateTime(2026, 8, 1, 12, 0), int.Parse(printLimit, CultureInfo.InvariantCulture));
         }
     }
@@ -384,9 +385,9 @@ public class EventsControllerTests
         var checkedChoices = string.Equals(scenario, "validTrue", StringComparison.Ordinal)
             || string.Equals(scenario, "invalidScheduleAllDay", StringComparison.Ordinal);
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        { LeadUserIds = [userId] };
+        { EventSettingsId = Guid.NewGuid(), LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -552,9 +553,9 @@ public class EventsControllerTests
         var userId = Guid.NewGuid();
         var campId = Guid.NewGuid();
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        { LeadUserIds = [userId] };
+        { EventSettingsId = Guid.NewGuid(), LeadUserIds = [userId] };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
@@ -748,6 +749,21 @@ public class EventsControllerTests
     }
 
     [HumansTheory]
+    [Xunit.InlineData(null, true)]
+    [Xunit.InlineData(false, false)]
+    public async Task MySubmissions_ForcedClosed_HidesDates(bool? forced, bool shown)
+    {
+        var (controller, _, _) = await ArrangeCampLabelsAsync(true);
+        var settings = (await _guide.GetGuideSettingsAsync())!;
+        settings = settings with { SubmissionWindow = settings.SubmissionWindow with { Override = forced } };
+        _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
+
+        var model = (MySubmissionsViewModel)((ViewResult)await controller.MySubmissions()).Model!;
+
+        model.SubmissionCloseAt.HasValue.Should().Be(shown);
+    }
+
+    [HumansTheory]
     [Xunit.InlineData(true)]
     [Xunit.InlineData(false)]
     public async Task BarrioSubmit_CampLabel_UsesConfiguredSeason(bool hasSeason)
@@ -776,8 +792,7 @@ public class EventsControllerTests
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())! with
         {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow = new OpenWindow(Instant.FromUtc(2026, 5, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
             GuidePublishAt = Instant.FromUtc(2026, 6, 1, 0, 0),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings);
@@ -785,10 +800,10 @@ public class EventsControllerTests
         _settings.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns(MakeBurnSettings() with { Id = settings.EventSettingsId });
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Guide Camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Guide Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         { LeadUserIds = [userId], EventSettingsId = settings.EventSettingsId };
-        var future = season with { Id = Guid.NewGuid(), Year = 2027, Name = "Future Camp", EventSettingsId = Guid.NewGuid() };
+        var future = season with { Id = Guid.NewGuid(), Name = "Future Camp", EventSettingsId = Guid.NewGuid() };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0,
             hasSeason ? [future, season] : [future]);
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
@@ -815,15 +830,14 @@ public class EventsControllerTests
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())! with
         {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow = new OpenWindow(Instant.FromUtc(2026, 5, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
         };
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(missingGuide ? null : settings);
         _settings.GetEventSettingsByIdAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns(MakeBurnSettings() with { Id = settings.EventSettingsId });
         var campId = Guid.NewGuid();
         var selected = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Selected camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Selected camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             EventSettingsId = settings.EventSettingsId,
@@ -835,8 +849,7 @@ public class EventsControllerTests
         var unowned = selected with { Id = Guid.NewGuid(), CampId = otherCampId, LeadUserIds = [], WorkshopLeadUserIds = [] };
         var otherEvent = unowned with { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), LeadUserIds = [userId] };
         var otherCamp = selectedCamp with { Id = otherCampId, Slug = "other", Seasons = [otherEvent, unowned] };
-        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo(2026, [2026]));
-        _camps.GetCampsForYearAsync(2026, Arg.Any<CancellationToken>()).Returns([selectedCamp, otherCamp]);
+        _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo());
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns([selectedCamp, otherCamp with { Seasons = [unowned] }]);
         _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>()).Returns(new EventSubmissionsSummary(0, 0, 0, []));
@@ -870,7 +883,7 @@ public class EventsControllerTests
         StubEditableGuideSettings();
         var settings = (await _guide.GetGuideSettingsAsync())!;
         var season = new CampSeasonInfo(
-            Guid.NewGuid(), campId, 2026, null, "Camp", "", "en", [],
+            Guid.NewGuid(), campId, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             LeadUserIds = [userId],
@@ -880,8 +893,7 @@ public class EventsControllerTests
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns([camp]);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings with
         {
-            SubmissionOpenAt = Instant.FromUtc(2026, 5, 1, 0, 0),
-            SubmissionCloseAt = Instant.FromUtc(2026, 6, 1, 0, 0),
+            SubmissionWindow = new OpenWindow(Instant.FromUtc(2026, 5, 1, 0, 0), Instant.FromUtc(2026, 6, 1, 0, 0)),
         });
         _guide.GetUserSubmissionsSummaryAsync(userId, Arg.Any<CancellationToken>()).Returns(new EventSubmissionsSummary(0, 0, 0, []));
         var older = new EventInfo(
@@ -1184,8 +1196,7 @@ public class EventsControllerTests
             .Returns(new EventGuideSettingsView(
                 Id: Guid.NewGuid(),
                 EventSettingsId: settingsId,
-                SubmissionOpenAt: Instant.MinValue,
-                SubmissionCloseAt: Instant.MaxValue,
+                SubmissionWindow: new OpenWindow(Instant.MinValue, Instant.MaxValue),
                 GuidePublishAt: Instant.MaxValue,
                 MaxPrintSlots: 100,
                 TimeZoneId: "Europe/Madrid"));

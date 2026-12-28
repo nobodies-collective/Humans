@@ -16,8 +16,8 @@ public interface IGrantService : IApplicationService
 }
 
 /// <summary><paramref name="IssuedAt"/> is when the grant was given: a low income price pins the wave on sale then.</summary>
-public sealed record ActiveGrantInfo(Guid ProgramId, Guid? EventSettingsId, NodaTime.Instant IssuedAt);
+public sealed record ActiveGrantInfo(Guid ProgramId, Guid EventSettingsId, NodaTime.Instant IssuedAt);
 
 /// <summary><paramref name="SourceKey"/> is set only on a program a source section fills.</summary>
 public sealed record GrantProgramSummary(
-    Guid ProgramId, string Name, string EventName, Guid? EventSettingsId, string? SourceKey, bool IsOpen);
+    Guid ProgramId, string Name, string EventName, Guid EventSettingsId, string? SourceKey, bool IsOpen);

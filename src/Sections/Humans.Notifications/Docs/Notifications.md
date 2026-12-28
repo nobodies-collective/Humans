@@ -21,25 +21,10 @@ How work and alerts are divided is in [Notification board](features/notification
 
 ## Invariants
 
-### The bell
-
-- **Notifications-1.** The bell counts only the person's own unread alerts; waiting work is shown separately and never added to it.
-- **Notifications-2.** The bell, its popup, the inbox and an outside integration all show the same unread alerts.
-- **Notifications-3.** Everybody gets their own copy of an alert, and reading it changes nobody else's.
-- **Notifications-4.** Reading an alert never finishes the work behind it, and finishing the work does not depend on reading the alert.
-- **Notifications-5.** Mark all read covers only the alerts that were on the page, never one that arrived since.
-
-### Requests to act
-
-- **Notifications-6.** A request to act is shown only while the section that owns the work still lists it for that person.
-- **Notifications-7.** A failed read of a section’s waiting work never marks anything as read.
-- **Notifications-8.** Sending an open request again updates its text; it does not make it unread again or change its date.
-- **Notifications-9.** News follows the person's in-app choice for its category; a request to act is always shown.
-
-### Keeping and leaving
-
-- **Notifications-10.** An alert disappears after 30 days, or at once when its section ends it; the work behind it stays open for as long as its section says.
-- **Notifications-11.** An alert links only to pages inside Humans, and the page it opens checks access itself.
+- **Notifications-1.** The bell counts only the person's own unread alerts, not the work waiting for them.
+- **Notifications-4.** Reading an alert never finishes the work behind it.
+- **Notifications-6.** A request to act is shown only while its section still lists the work for that person.
+- **Notifications-9.** A person can turn off news per category, but a request to act is always shown.
 
 ## Actors & Roles
 
@@ -47,14 +32,6 @@ How work and alerts are divided is in [Notification board](features/notification
 |-------|--------------|
 | Any signed-in human, before active membership too | Read, search and mark their own alerts; see their own waiting work |
 | An integration or assistant acting for a person | Read that person's unread alerts and waiting work; change nothing |
-
-## Negative Access Rules
-
-- An Admin **cannot** see or mark another person's alerts, and neither can anyone else.
-- A signed-out visitor **cannot** see any alert.
-- An expired or ended alert, or one that belongs to somebody else, **cannot** be marked or followed.
-- Opening a page **cannot** mark an alert as read; only a button or following the alert does.
-- An integration **cannot** see the internal key of a request to act.
 
 ## Concepts
 
@@ -66,11 +43,7 @@ How work and alerts are divided is in [Notification board](features/notification
 
 ## Triggers
 
-- **A section sends an alert** when something happens, and ends it when it is over. Email about the same event is sent separately.
-- **Every night at 04:40** alerts past their time and those ended over 7 days ago are deleted, along with open alerts of kinds that are not sent any more.
-- **A data export** holds the person's alerts and when they were read. The text of old group alerts and of kinds not sent any more is left out.
-- **Erasing a member** deletes their copies, any alert nobody else has, and their name as the one who ended an alert.
-- **Merging accounts** moves the alerts; one read on either account stays read.
+None.
 
 ## Architecture
 

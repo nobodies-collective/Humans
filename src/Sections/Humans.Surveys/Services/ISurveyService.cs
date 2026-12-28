@@ -1,6 +1,5 @@
 using Humans.Surveys.Contracts;
 using Humans.Base.Interfaces;
-using Humans.Base.Enums;
 using Humans.Surveys.Domain;
 using NodaTime;
 
@@ -222,7 +221,12 @@ internal interface ISurveyResults : ISurveyAnalysisRead
     Task<SurveyScopedResults?> GetSharedResultsAsync(Guid surveyId, CancellationToken ct = default);
 }
 
-internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug);
+internal sealed record SurveyOfficialLink(string? InvitationToken, string? PublicSlug)
+{
+    public string Path => InvitationToken is { } token
+        ? $"/Survey/Answer?t={Uri.EscapeDataString(token)}"
+        : $"/Survey/{Uri.EscapeDataString(PublicSlug!)}";
+}
 
 internal sealed record SurveyToAnswer(Guid SurveyId, string Title, SurveyOfficialLink Link);
 
@@ -295,7 +299,13 @@ internal sealed record SurveyAdminSummary(
     string? MadeFor = null,
     bool CanRun = false,
     bool CanView = false,
-    bool ShareResults = false);
+    bool ShareResults = false,
+    int CompletedInvitationCount = 0)
+{
+    /// <summary>Completed invitations over sent ones: answers from outside the invited pool do not count.</summary>
+    public int ResponseRatePercent =>
+        InvitedCount > 0 ? (int)Math.Round(100.0 * CompletedInvitationCount / InvitedCount) : 0;
+}
 
 /// <summary>A work group the builder's "Made for" picker offers.</summary>
 internal sealed record SurveyMadeForChoice(Guid Id, string Name);
@@ -384,7 +394,6 @@ internal sealed record SurveyReviewResult(SendResult? Send = null, string? Refus
 internal sealed record SurveyInviteStatus(
     Guid UserId,
     string Name,
-    EmailOutboxStatus? EmailStatus,
     bool Completed,
     bool Started,
     Instant? SentAt,

@@ -87,7 +87,7 @@ public abstract class TicketsTestHarness : IDisposable
     }
 
     private UserInfo UserInfoFor(User user) =>
-        UserInfoFixtures.FromUser(user, [.. Db.UserEmails.Where(e => e.UserId == user.Id)]);
+        UserInfoFixtures.FromUser(user, []);
 
     public void Dispose()
     {
@@ -102,10 +102,9 @@ public abstract class TicketsTestHarness : IDisposable
         _disposed = true;
     }
 
-    /// <summary>The users and user emails the section resolves ticket buyers against.</summary>
+    /// <summary>The users the section resolves ticket buyers against.</summary>
     public sealed class PeopleRegistry
     {
         public List<User> Users { get; } = [];
-        internal List<UserEmail> UserEmails { get; } = [];
     }
 }

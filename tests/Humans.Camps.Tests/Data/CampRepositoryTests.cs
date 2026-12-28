@@ -180,24 +180,19 @@ public sealed class CampRepositoryTests : IDisposable
     [HumansFact]
     public async Task EventScopedWrites_OtherEvents_AreIgnored()
     {
-        var camp = await SeedCampAsync("unassigned");
+        var camp = await SeedCampAsync("other-event");
         var current = BuildSeason(camp.Id, CampSeasonStatus.Active, 2026);
-        var unassigned = BuildSeason(camp.Id, CampSeasonStatus.Active, 2026);
         var other = BuildSeason(camp.Id, CampSeasonStatus.Active, 2026);
-        current.EventSettingsId = Guid.NewGuid();
-        other.EventSettingsId = Guid.NewGuid();
-        _dbContext.CampSeasons.AddRange(current, unassigned, other);
+        _dbContext.CampSeasons.AddRange(current, other);
         await _dbContext.SaveChangesAsync();
 
         (await _repo.SeasonExistsAsync(camp.Id, Guid.NewGuid())).Should().BeFalse();
-        (await _repo.SeasonExistsAsync(camp.Id, current.EventSettingsId.Value)).Should().BeTrue();
+        (await _repo.SeasonExistsAsync(camp.Id, current.EventSettingsId)).Should().BeTrue();
         var lockDate = new LocalDate(2026, 6, 1);
-        (await _repo.SetNameLockDateForEventAsync(current.EventSettingsId.Value, lockDate)).Should().Be(1);
+        (await _repo.SetNameLockDateForEventAsync(current.EventSettingsId, lockDate)).Should().Be(1);
         await _dbContext.Entry(current).ReloadAsync();
-        await _dbContext.Entry(unassigned).ReloadAsync();
         await _dbContext.Entry(other).ReloadAsync();
         current.NameLockDate.Should().Be(lockDate);
-        unassigned.NameLockDate.Should().NotBe(lockDate);
         other.NameLockDate.Should().NotBe(lockDate);
     }
 
@@ -741,7 +736,7 @@ public sealed class CampRepositoryTests : IDisposable
     {
         Id = Guid.NewGuid(),
         CampId = campId,
-        Year = year,
+        EventSettingsId = Guid.NewGuid(),
         Name = $"Season-{year}",
         Status = status,
         BlurbLong = "long",

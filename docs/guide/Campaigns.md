@@ -26,7 +26,7 @@ A campaign bundles three things: the **codes** (imported in bulk or generated th
 
 - **My codes** — a section on your profile (`/Profile/Me`) listing every campaign grant assigned to you
 - **Campaigns list** (`/Campaigns/Admin`) — every campaign with its status and code and grant counts
-- **Campaign detail** (`/Campaigns/Admin/{id}`) — stats (total codes, available, redeemed) and the grant table; entry point for Import Codes, Generate Codes (vendor), Activate, Send Wave, Complete and Resend
+- **Campaign detail** (`/Campaigns/Admin/{id}`) — stats (total codes, available) and the grant table; entry point for Import Codes, Generate Codes (vendor), Activate, Send Wave, Complete and Resend
 - **Create campaign** (`/Campaigns/Admin/Create`) — form for title, description, email subject, email body template (markdown, supports `{{Code}}` and `{{Name}}`), and optional Reply-To address
 - **Edit campaign** (`/Campaigns/Admin/Edit/{id}`) — the same fields as Create, editable at any status
 - **Import codes** — CSV upload for code values, available on Draft and Active campaigns
@@ -39,7 +39,7 @@ A campaign bundles three things: the **codes** (imported in bulk or generated th
 
 Open your profile at `/Profile/Me` and look for the My Codes section. It lists every campaign grant on your account, with the campaign and the code value. Codes stay visible here even after you have used the one in the email, so if you lose the message, this is where to look.
 
-![TODO: screenshot — My Codes section on `/Profile/Me` showing a campaign grant with its title and code value]
+![The My Codes card on your profile, showing the campaign, your code and when it was assigned](img/campaigns-my-codes.png)
 
 ### Receive a campaign email
 
@@ -73,7 +73,7 @@ On an Active campaign, choose Send Wave and pick a target [team](Glossary.md#tea
 
 ### Watch redemption
 
-The campaign detail page shows how many codes are imported, available, and — for campaigns tied to ticket purchases — redeemed. Redemption figures for Ticket Tailor purchases reflect the imported records. Campaigns does not track whether each email was delivered; the email outbox does. From the grants table you can **Resend** a single grant's email.
+The campaign detail page shows how many codes are imported and available. Which codes were redeemed is on the Tickets code tracking page. Campaigns does not track whether each email was delivered; the email outbox does. From the grants table you can **Resend** a single grant's email.
 
 ### Complete
 

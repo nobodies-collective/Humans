@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Enums;
 using Humans.Google.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
@@ -325,6 +326,21 @@ public sealed class RoleServiceTests
         result.Role.PermissionKeys.Should().Equal("Shifts.Manage");
     }
 
+    [HumansTheory]
+    [InlineData("Café lead", "caf-lead")]
+    [InlineData("Café chief", "cafe-chief")]
+    public async Task UpdateAsync_AccentedName_KeepsLinkUntilRenamed(string name, string expected)
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Café lead");
+        role.Slug = "caf-lead";
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input(name));
+
+        result.Role!.Slug.Should().Be(expected);
+    }
+
     public static TheoryData<string, string[]> RefusedInputs => new()
     {
         { "shift planner", [] },
@@ -415,7 +431,7 @@ public sealed class RoleServiceTests
             result.Succeeded.Should().BeTrue();
             _owner.Asked.Should().Equal((Cantina, survivorId));
             await _audit.Received(1).LogAsync(RolesAuditActions.HolderAdded, RoleService.AuditSubjectType, role.Id,
-                Arg.Any<string>(), _actor, survivorId, AuditSubjectTypes.User);
+                Arg.Any<string>(), survivorId, AuditSubjectTypes.User);
         }
         role.Assignments.Should().NotBeEmpty().And.OnlyContain(a => a.UserId == survivorId);
     }
@@ -445,7 +461,7 @@ public sealed class RoleServiceTests
         _repository.Seed(cantinaRole);
         _repository.Seed(artRole);
 
-        await _service.RemoveAsync(Owner(Cantina), person, person);
+        await _service.RemoveAsync(Owner(Cantina), person);
 
         cantinaRole.Assignments.Should().BeEmpty();
         artRole.Assignments.Should().ContainSingle();
@@ -521,9 +537,9 @@ public sealed class RoleServiceTests
         result.Warning.Should().BeNull();
         role.GoogleGroupPrefix.Should().Be("cantina-leads");
         result.Role!.GoogleGroupEmail.Should().Be("cantina-leads@nobodies.team");
-        await _groupSync.Received(1).RequestSyncAsync("cantina-leads@nobodies.team", Arg.Any<CancellationToken>(), Arg.Any<Humans.Base.Enums.GoogleSyncSource>());
+        await _groupSync.Received(1).RequestSyncAsync("cantina-leads@nobodies.team", Arg.Any<CancellationToken>(), Arg.Any<GoogleSyncSource>());
         await _audit.Received(1).LogAsync(RolesAuditActions.RoleUpdated, Arg.Any<string>(), role.Id,
-            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), _actor, Arg.Any<Guid?>(), Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("email group set to cantina-leads@nobodies.team")), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -582,7 +598,7 @@ public sealed class RoleServiceTests
 
         result.Refusal.Should().Be("Roles_Refusal_NotAllowed");
         role.GoogleGroupPrefix.Should().BeNull();
-        await _groupSync.DidNotReceiveWithAnyArgs().IsClaimedAsync(default!, default);
+        await _groupSync.DidNotReceiveWithAnyArgs().IsClaimedAsync(default!);
     }
 
     [HumansFact]
@@ -707,8 +723,6 @@ public sealed class RoleServiceTests
         public string? Refusal { get; set; }
 
         public string Kind => Team;
-
-        public long Version => 0;
 
         public Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
         {

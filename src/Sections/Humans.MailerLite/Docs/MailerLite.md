@@ -21,41 +21,18 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 
 ## Invariants
 
-### Import
-
-- **MailerLite-1.** The import reads only the MailerLite group named `Website`, and refuses to run if it is not there.
-- **MailerLite-2.** Each human gets one Marketing answer from the import, whatever their number of addresses: an opt-out on any of them beats a subscription, and between equals the latest action counts.
 - **MailerLite-3.** An address that bounced or was reported as junk always turns Marketing off, even against the member's own choice.
-- **MailerLite-4.** Otherwise a choice the member made on a preferences page or through an unsubscribe link wins if it is later than what MailerLite recorded; a sign-up at ticket checkout does not.
-- **MailerLite-5.** A subscriber who never confirmed their sign-up is skipped.
-- **MailerLite-6.** An address that could belong to more than one human is skipped and nothing about it changes.
-- **MailerLite-7.** An unknown address becomes a new contact; an address an account holds unconfirmed moves to the new contact, and if that fails it stays where it was.
-- **MailerLite-8.** An address erased from Humans is never brought back by the import.
-- **MailerLite-9.** Running the import twice with nothing changed changes nothing the second time.
-- **MailerLite-10.** A Marketing opt-in the import made for somebody who is not in the `Website` group is cleared to "no choice made", never to an opt-out, unless they first agreed before 19 May 2026, when a wrong import read the whole account.
-
-### Audiences
-
-- **MailerLite-11.** Humans changes only MailerLite groups whose name starts with `Humans - `.
-- **MailerLite-12.** Somebody MailerLite lists as unsubscribed, bounced or junk is never put in a group, and is taken out of one they are in.
-- **MailerLite-13.** A member who turns Marketing off or asks for deletion leaves every audience group at the next push.
-- **MailerLite-14.** A member without an email address to write to is left out of the push.
-
-### Erasure
-
-- **MailerLite-15.** Erasing a member asks MailerLite to forget every confirmed address of that account for good, not just to unsubscribe it.
-- **MailerLite-16.** Erasing an account that was merged away never touches the surviving account's addresses.
+- **MailerLite-4.** When Humans and MailerLite disagree about Marketing, the answer that sends less wins, unless the member chose for themselves later.
+- **MailerLite-12.** Somebody whom MailerLite lists as unsubscribed, bounced or junk is in no audience group.
+- **MailerLite-15.** Erasing a member also has MailerLite forget their addresses for good.
+- **MailerLite-6.** An address that could belong to more than one person is skipped.
+- **MailerLite-11.** Humans changes only the MailerLite groups it made itself.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Admin | Everything: the dashboard, previewing and running the import, comparing and pushing audiences, refreshing the copy of MailerLite |
-
-## Negative Access Rules
-
-- Anyone who is not an Admin **cannot** open these pages or start an import or push.
-- The import **cannot** start from a schedule.
 
 ## Concepts
 
@@ -67,12 +44,7 @@ MailerLite connects Humans to the newsletter service of the same name. It brings
 
 ## Triggers
 
-- **Running the import** creates contacts, updates Marketing choices, and writes one audit entry with totals. Every changed choice and new contact has its own entry in Email and Users.
-- **Pushing an audience** writes one audit entry with totals. No entry holds a name or address.
-- **A scheduled push** of all audiences runs only when `MailerLite:AudienceSyncCron` is set. If any audience fails, the others still go and the run shows as failed.
-- **Asking for deletion** removes a member from the groups at the next push. They stay a subscriber until the erasure, and cancelling the deletion puts them back.
-- **Erasing a member** asks MailerLite to forget them, which it finishes within 30 days.
-- **A data export** has nothing from here. The choices are in Email's part and the addresses in Users'.
+None.
 
 ## Architecture
 
@@ -84,7 +56,7 @@ This section has no public interface.
 
 What the code does on purpose, and a change could easily break:
 
-- **Demo data must never reach MailerLite.** Creating it is refused while an API key is set.
+- **Test people must never reach MailerLite.** The key belongs in Production only.
 - **The copy in memory never expires.** Only Refresh replaces it. A refresh that fails part way throws the copy away, because decisions about consent on half a list would be wrong.
 - **Subscribers are asked for with `include=groups`.** Without it MailerLite sends no groups and everybody looks like they are in none.
 - **Forgetting uses `/forget`.** MailerLite's plain delete keeps the person's history. "Not found" counts as success.
@@ -95,6 +67,7 @@ What the code does on purpose, and a change could easily break:
 - **The database does not stop two rows for one key.** A lock in the app does.
 - **The key `import-reconciliation` belongs to the import.** No audience may use it.
 - **MailerLite's API key opens everything**; it cannot be limited to some groups. The name check in `MailerLiteClient` is the only guard.
+- **19 May 2026 is the day a wrong import read the whole account.** Opt-ins from before that day are real.
 
 ## Reference
 

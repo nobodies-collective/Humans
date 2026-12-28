@@ -45,7 +45,7 @@
 
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
-                    <label asp-for="IssuedBy" class="form-label">Issued by</label>
+                    <label asp-for="IssuedBy" for="grants-issuer" class="form-label">Issued by</label>
                     <select asp-for="IssuedBy" class="form-select" id="grants-issuer">
                         <option value="@GrantIssuer.Managers">Managers, by hand</option>
                         <option value="@GrantIssuer.Source">Another section</option>
@@ -73,9 +73,8 @@
             </div>
 
             <div class="mb-3">
-                <label for="human-search-manager" class="form-label">Managers</label>
-                <div class="d-flex gap-2 mb-2">
-                    <vc:human-search field-name="managerPick" scope="Name" placeholder="Search for a person" instance-key="manager" />
+                <div class="d-flex align-items-end gap-2 mb-2">
+                    <vc:human-search field-name="managerPick" label="Managers" scope="Name" placeholder="Search for a person" instance-key="manager" />
                     <button type="button" class="btn btn-outline-primary" id="grants-add-manager">Add</button>
                 </div>
                 <ul class="list-group" id="grants-managers">

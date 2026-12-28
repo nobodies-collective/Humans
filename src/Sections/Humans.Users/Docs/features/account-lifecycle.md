@@ -22,7 +22,7 @@ An account's state alone decides whether its owner reaches the app. This spec sa
 **As a** member **I want to** delete my account **so that** my personal data is gone.
 
 - The request ends all teams and roles at once and shows the date the account will be erased.
-- The date is the end of the [grace period](../../../Humans.Gdpr/Docs/Gdpr.md#deletion-grace-period), or of the ticket hold when that is later.
+- The date is the end of the [grace period](../../../Humans.Gdpr/Docs/Gdpr.md#invariants), or of the ticket hold when that is later.
 - Until then the member can cancel. Teams and roles do not come back by themselves.
 - A request made while another is pending is refused.
 
@@ -63,5 +63,5 @@ The account row stays, empty and locked, under the name "Deleted User". The pers
 - Every section moves its own rows to the survivor.
 - What the kept profile already has wins. It takes over what it has blank: bio, pronouns, interests, medical conditions, birthday, place, emergency contact and picture.
 - Place and emergency contact each move as a whole, never half.
-- Notes to the Board and admin notes of both accounts are kept.
+- Notes to the Board of both accounts are kept.
 - An account without a legal name takes all names from the other one.

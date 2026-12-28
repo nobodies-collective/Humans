@@ -8,9 +8,9 @@ namespace Humans.Budget.Services;
 internal interface IBudgetManagement : IBudgetService
 {
     Task<IReadOnlyList<BudgetYearSummarySnapshot>> GetAllYearsAsync(bool includeArchived = false, CancellationToken ct = default);
-    Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(string year, string name);
+    Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(Guid eventSettingsId);
     Task<BudgetYearMutationResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status);
-    Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, string year, string name, string? platformEventId);
+    Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, Guid eventSettingsId);
     Task<BudgetYearMutationResult> ArchiveYearAsync(Guid yearId);
 
     Task<int> SyncDepartmentsAsync(Guid budgetYearId);

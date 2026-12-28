@@ -19,7 +19,7 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
         var (token, created) = await repo.GetOrAddFeedTokenAsync(userId, Guid.NewGuid(), ct);
         if (created)
             await audit.LogAsync(CalendarAuditActions.CalendarFeedTokenCreated, AuditSubjectTypes.User, userId,
-                "Personal calendar feed token created", userId);
+                "Personal calendar feed token created");
         return token;
     }
 
@@ -28,7 +28,7 @@ internal sealed class CalendarFeedTokenService(ICalendarRepository repo, IAuditL
         var token = Guid.NewGuid();
         await repo.SetFeedTokenAsync(userId, token, ct);
         await audit.LogAsync(CalendarAuditActions.CalendarFeedTokenRotated, AuditSubjectTypes.User, userId,
-            "Personal calendar feed token rotated", userId);
+            "Personal calendar feed token rotated");
         return token;
     }
 

@@ -23,22 +23,14 @@ Public marketing page: what Humans is, in plain language, for visitors evaluatin
 
 ## Invariants
 
-- **Tour-1.** Anyone can read the page without signing in.
-- **Tour-2.** The page shows no member's data.
 - **Tour-3.** The page names only what Humans can do today.
-- **Tour-4.** The page always offers a way back into Humans.
 - **Tour-5.** The event is called Elsewhere on this page, never "Nowhere": we have no legal right to that name.
-- **Tour-6.** The whole page can be read with JavaScript switched off.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone, signed in or not | Read the page |
-
-## Negative Access Rules
-
-None. The page is public and nothing on it can be changed.
 
 ## Concepts
 

@@ -24,24 +24,16 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 
 ## Invariants
 
-- **Agent-1.** Using the Assistant asks for no consent, and a link to its terms is always under the question box.
-- **Agent-2.** While the Assistant is switched off, members do not see it and no question is answered.
-- **Agent-3.** A member's questions are limited per hour and per day, and so is the text processed for them per day; a question over a limit never reaches Anthropic.
-- **Agent-4.** The Assistant can only read the documentation of an approved list of sections, feature specs and the Community FAQ, and the asking member's own history and shifts.
-- **Agent-6.** Every turn that does not end in an answer is saved with the reason: limit reached, distress reply or failed.
-- **Agent-7.** A member can continue and read only their own conversations, and cannot find out whether somebody else's exists by reading it.
-- **Agent-8.** A handoff is only a draft: the member reviews it and files the issue, or does not.
-- **Agent-9.** A conversation is deleted for good once its last message is older than the retention period an Admin set.
-- **Agent-11.** A turn never ends with an empty reply.
-- **Agent-14.** A turn that breaks off still counts toward the member's limits, with everything it had used.
-- **Agent-15.** A question with one of the known phrases about self-harm is never sent to Anthropic, and gets the fixed distress reply unless the member is over a limit.
+- **Agent-4.** The Assistant answers only from our own documentation and what the member may already see about themselves.
+- **Agent-8.** The Assistant can draft an issue, but the member decides whether to file it.
+- **Agent-9.** A conversation is deleted for good once its last message is older than the retention period.
+- **Agent-15.** A question with a known phrase about self-harm gets a fixed reply and never reaches the language model.
 
 ### Personal data
 
-- **Agent-16.** With each question Anthropic receives the conversation and the member's display name, language, tier, account state, roles, teams (hidden ones included), unsigned documents, number of open tickets and upcoming shifts.
-- **Agent-17.** What Humans adds to a question about the member never includes their email address, phone, birthday, picture, dietary or medical details, or payment details.
-- **Agent-18.** When a question is about the member's own history or a shift, Anthropic also receives lines of their audit history, which can name other members, or that shift's details.
-- **Agent-19.** A personal data export includes all the member’s conversations, and erasure deletes them.
+- **Agent-16.** With each question, the language model gets the conversation and the member's burner name, language, tier, account state, roles, teams, unsigned documents, coming shifts and ticket status.
+- **Agent-17.** What Humans adds to a question about the member never includes their private email address, phone, birthday, picture, or dietary, medical or payment details.
+- **Agent-18.** For a question about the member's own history or a shift, the language model also gets that history, which can name other members, or the shift's details.
 
 ## Actors & Roles
 
@@ -51,14 +43,6 @@ What members, Board and Admin do here is in the [use cases](features/Agent-featu
 | Board, Admin | Read every member's conversations, the status page with use, estimated cost and unanswered turns, and a preview of what would be sent for a conversation's next question |
 | Admin | Switch the Assistant on or off, set the limits and the retention period, reload the Community FAQ |
 | Personal API key, agent tools | Read conversations: the API under Backdoor's rules, the tools for Board and Admin only |
-
-## Negative Access Rules
-
-- Someone who is not signed in **cannot** see or use the Assistant.
-- The Board **cannot** change the Assistant's settings or reload the Community FAQ.
-- The Assistant **cannot** file an issue or change anything in Humans.
-- The Assistant **cannot** look up another member's history or shifts.
-- An Admin **cannot** bring back a deleted conversation; there is no archive.
 
 ## Concepts
 
@@ -72,9 +56,7 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 
 ## Triggers
 
-- **A handoff** opens the issue form with the draft filled in. Nothing is saved until the member files it.
-- **Changing the settings** writes an audit entry with the new values and takes effect on the next question.
-- **Every day** expired conversations are deleted.
+None.
 
 ## Architecture
 
@@ -90,9 +72,9 @@ The words of this section are in its [glossary](CONTEXT.md). The most used:
 What the code does on purpose, and a change could easily break:
 
 - **The Assistant reads section docs from GitHub's `main`, not from the deployed app.** It gets `Docs/<Section>.md` whole and can also read `Docs/features/*.md`. It cannot open the other files in `Docs/`.
-- **Limits are checked twice**: before the stream starts, where a refusal is a plain error and nothing is saved, and again inside the turn, where Agent-6 applies.
+- **Limits are checked twice**: before the stream starts, where a refusal is a plain error and nothing is saved, and again inside the turn.
 - **The counters are lost on a restart.** They are not worth a table at this size.
-- **The self-harm phrases are a short list in English, Spanish, French, Italian and German.** Catalan and Dutch have none. The limits are checked first.
+- **The self-harm phrases are a short list in every supported language.** They are checked before the limits.
 - **One question per member at a time.** The next one waits, so two questions cannot both slip under a limit.
 - **At most three lookups per turn.** After that the model must answer with what it has.
 - **A reply cut off in the middle of a lookup continues the turn**, with the broken arguments replaced by an empty object. Anthropic refuses a lookup that is never answered.

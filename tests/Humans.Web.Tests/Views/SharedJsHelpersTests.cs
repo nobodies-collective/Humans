@@ -10,6 +10,7 @@ namespace Humans.Web.Tests.Views;
 public class SharedJsHelpersTests
 {
     private const string ChartJsUrl = "lib/chart.js/";
+    private const string TokenLookup = "input[name=\"__RequestVerificationToken\"]";
 
     [HumansTheory]
     [InlineData("csrfToken")]
@@ -19,14 +20,14 @@ public class SharedJsHelpersTests
     [InlineData("loadChartJs")]
     public void SiteJs_ExportsHelper(string name)
     {
-        var siteJs = File.ReadAllText(Path.Combine(SrcRoot(), "Humans.Web", "wwwroot", "js", "site.js"));
-
-        siteJs.Should().Contain($"{name}: {name}");
+        SiteJs().Should().Contain($"{name}: {name}");
     }
 
     [HumansFact]
     public void ChartJs_IsPinnedInSiteJsOnly()
     {
+        SiteJs().Should().Contain(ChartJsUrl, "the copies are found by the text site.js itself uses");
+
         var offenders = ListViewScriptFiles()
             .Where(f => !IsSiteJs(f) && File.ReadAllText(f).Contains(ChartJsUrl, StringComparison.Ordinal))
             .ToList();
@@ -37,8 +38,10 @@ public class SharedJsHelpersTests
     [HumansFact]
     public void AntiforgeryTokenLookups_LiveInSiteJsOnly()
     {
+        SiteJs().Should().Contain(TokenLookup, "the copies are found by the text site.js itself uses");
+
         var offenders = ListViewScriptFiles()
-            .Where(f => !IsSiteJs(f) && !IsKioskView(f) && File.ReadAllText(f).Contains("input[name=\"__RequestVerificationToken\"]", StringComparison.Ordinal))
+            .Where(f => !IsSiteJs(f) && !IsKioskView(f) && File.ReadAllText(f).Contains(TokenLookup, StringComparison.Ordinal))
             .ToList();
 
         offenders.Should().BeEmpty("Humans.csrfToken() is the one antiforgery lookup");
@@ -50,6 +53,9 @@ public class SharedJsHelpersTests
 
     private static bool IsSiteJs(string path) =>
         string.Equals(Path.GetFileName(path), "site.js", StringComparison.Ordinal);
+
+    private static string SiteJs() =>
+        File.ReadAllText(Path.Combine(SrcRoot(), "Humans.Web", "wwwroot", "js", "site.js"));
 
     private static IEnumerable<string> ListViewScriptFiles() =>
         Directory
