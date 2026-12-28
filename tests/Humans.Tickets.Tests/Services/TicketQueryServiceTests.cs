@@ -760,7 +760,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     {
         var campaignId = Guid.NewGuid();
         var createdAt = Instant.FromUtc(2026, 1, 1, 0, 0);
-        StubCodeTracking(new CampaignCodeTrackingSummary(campaignId, "Volunteer Comps", TotalGrants: 2, Redeemed: 0) { CreatedAt = createdAt },
+        StubCodeTracking(new CampaignCodeTrackingSummary(campaignId, "Volunteer Comps", TotalGrants: 2) { CreatedAt = createdAt },
             [("VOL1", campaignId), ("VOL2", campaignId)]);
 
         var result = await _service.GetCodeTrackingDataAsync(search);
@@ -773,12 +773,35 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     }
 
     [HumansFact]
+    public async Task CodeTracking_PaidOrderWithCode_IsRedeemed()
+    {
+        var campaignId = Guid.NewGuid();
+        StubCodeTracking(new CampaignCodeTrackingSummary(campaignId, "Volunteer Comps", TotalGrants: 4),
+            [("VOL1", campaignId), ("VOL2", campaignId), ("VOL3", campaignId), ("VOL4", campaignId)]);
+        var order = MakeDiscountOrder("ord_vol1", TicketPaymentStatus.Paid, "vol1", 50m);
+        await TicketsDb.TicketOrders.AddRangeAsync(
+            order,
+            MakeDiscountOrder("ord_vol2", TicketPaymentStatus.Refunded, "VOL2", 50m));
+        await SaveAllAsync();
+
+        var result = await _service.GetCodeTrackingDataAsync(null);
+
+        result.CodesRedeemed.Should().Be(1);
+        result.CodesUnused.Should().Be(3);
+        result.Campaigns.Should().ContainSingle().Which.RedemptionRate.Should().Be(25m);
+        var redeemed = result.Codes.Should().ContainSingle(c => c.Status == "Redeemed").Subject;
+        redeemed.Code.Should().Be("VOL1");
+        redeemed.RedeemedAt.Should().Be(order.PurchasedAt);
+        redeemed.RedeemedByName.Should().Be("Buyer");
+    }
+
+    [HumansFact]
     public async Task GetSalesAggregatesAsync_Campaigns_SplitGrantedCodes()
     {
         var campaignId = Guid.NewGuid();
         var createdAt = Instant.FromUtc(2026, 1, 1, 0, 0);
         StubCodeTracking(
-            new CampaignCodeTrackingSummary(campaignId, "Volunteer Comps", TotalGrants: 3, Redeemed: 2) { CreatedAt = createdAt },
+            new CampaignCodeTrackingSummary(campaignId, "Volunteer Comps", TotalGrants: 3) { CreatedAt = createdAt },
             [("VOL1", campaignId), ("VOL2", campaignId), ("VOL3", campaignId)]);
 
         await TicketsDb.TicketOrders.AddRangeAsync(
@@ -813,7 +836,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
     {
         var campaignId = Guid.NewGuid();
         StubCodeTracking(
-            new CampaignCodeTrackingSummary(campaignId, "Unused Comps", TotalGrants: 4, Redeemed: 0),
+            new CampaignCodeTrackingSummary(campaignId, "Unused Comps", TotalGrants: 4),
             [("UNUSED1", campaignId), ("UNUSED2", campaignId)]);
 
         await TicketsDb.TicketOrders.AddAsync(
@@ -837,7 +860,7 @@ public sealed class TicketQueryServiceTests : TicketsTestHarness
         var grantRows = grants
             .Select(g => new CampaignCodeTrackingGrant(
                 g.CampaignId, summary.CampaignTitle, Guid.NewGuid(),
-                "Recipient", g.Code, RedeemedAt: null))
+                "Recipient", g.Code))
             .ToList();
 
         _campaignService.GetCodeTrackingAsync(Arg.Any<CancellationToken>())

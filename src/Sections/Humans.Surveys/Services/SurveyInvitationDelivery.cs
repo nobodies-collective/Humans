@@ -183,7 +183,6 @@ internal sealed class SurveyInvitationDelivery(
         return [.. invitations.Select(i => new SurveyInviteStatus(
             i.UserId,
             users.TryGetValue(i.UserId, out var user) ? user.BurnerName : i.UserId.ToString(),
-            i.LatestEmailStatus,
             i.Completed,
             i.Started,
             i.SentAt,

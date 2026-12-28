@@ -2847,7 +2847,6 @@ public class SurveyServiceTests
         rows.Should().HaveCount(2);
         var knownRow = rows.Single(r => r.UserId == known);
         knownRow.Name.Should().Be("Sparkle");
-        knownRow.EmailStatus.Should().Be(EmailOutboxStatus.Sent);
         knownRow.Started.Should().BeTrue();
         knownRow.Completed.Should().BeTrue();
         rows.Single(r => r.UserId == unknown).Name.Should().Be(unknown.ToString());

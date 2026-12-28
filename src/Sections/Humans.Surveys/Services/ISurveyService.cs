@@ -1,6 +1,5 @@
 using Humans.Surveys.Contracts;
 using Humans.Base.Interfaces;
-using Humans.Base.Enums;
 using Humans.Surveys.Domain;
 using NodaTime;
 
@@ -395,7 +394,6 @@ internal sealed record SurveyReviewResult(SendResult? Send = null, string? Refus
 internal sealed record SurveyInviteStatus(
     Guid UserId,
     string Name,
-    EmailOutboxStatus? EmailStatus,
     bool Completed,
     bool Started,
     Instant? SentAt,

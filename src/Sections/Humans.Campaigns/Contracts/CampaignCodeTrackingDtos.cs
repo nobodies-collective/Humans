@@ -9,8 +9,7 @@ public record CampaignCodeTrackingData(
 public record CampaignCodeTrackingSummary(
     Guid CampaignId,
     string CampaignTitle,
-    int TotalGrants,
-    int Redeemed)
+    int TotalGrants)
 {
     public Instant CreatedAt { get; init; }
 }
@@ -20,5 +19,4 @@ public record CampaignCodeTrackingGrant(
     string CampaignTitle,
     Guid UserId,
     string RecipientName,
-    string? Code,
-    Instant? RedeemedAt);
+    string? Code);
