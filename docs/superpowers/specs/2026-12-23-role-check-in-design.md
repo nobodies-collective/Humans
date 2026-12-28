@@ -37,7 +37,15 @@ The check-in is a guide. It never blocks ticket sales.
 
 You keep the role and its access until that day, and can change your mind until then. On that day the role is freed, whether or not the handover is done: people do vanish, and access should end when the role does. The handover stays open.
 
-The people who can fill the role get an email at once: the team's coordinators, or RolesAdmin for a coordinator role. An empty role already shows as open on `/Roles`.
+An email goes out as soon as someone steps down, not on the day the role ends, so there is time to find someone:
+
+| Role | Who gets the email |
+|---|---|
+| Ordinary role | The team's coordinators. If it has none, the nearest parent team's; if there are none either, RolesAdmin |
+| Coordinator role | RolesAdmin, who can assign the next one, and the team's other coordinators, who can't but need to know |
+| Coordinator role, from phase 2 | Also R&R (holders of `Roles.CheckIn`), who help find someone |
+
+The person stepping down is left out, and nobody gets it twice. **Leave team** sends the same emails. An empty role already shows as open on `/Roles`.
 
 ### The handover
 
@@ -229,6 +237,7 @@ Leaving a team and deleting an account both reach Roles through `IRoleWrite.Remo
 - The role is freed on its date even when the note is missing, and the reminder stays.
 - The person who left can still open and finish their own handover after losing the role, and gains no other access by it.
 - The first person given an empty role becomes the new person in the waiting handover; both are told once.
+- The step-down email reaches the people in the table above, once each, never the person stepping down; a team without coordinators falls back to its parent, then to RolesAdmin.
 - Leave team opens a handover per role. Being unassigned, being removed and deleting an account open none.
 - A handover note is readable by its author, the role's holders, whoever manages the role and holders of `Roles.CheckIn`. A suggestion only by its author, whoever can fill the role and holders of `Roles.CheckIn`.
 - A coordinator can answer only for themselves, and only for a role they hold.
@@ -267,5 +276,5 @@ Asking holders of other roles. An admin-edited list of core roles. Panel represe
 ## Needs Peter
 
 1. **People may step down from their own roles.** Today only someone who manages the role can take you out of it, and only Admin or RolesAdmin for a coordinator role. This lets every holder give up their own role, never anybody else's. Needed for phase 1.
-2. **Who in R&R may see the overview.** By the community's rules R&R follows up but can't remove anyone, so RolesAdmin is too much. This grants whoever holds `Roles.CheckIn` read access to every coordinator's answer and every handover note and suggestion. Admin ticks it onto a system role on Auth's role permissions page. Proposal: put it on an existing role R&R already holds, or add a small one if none fits.
+2. **Who in R&R may see the overview.** By the community's rules R&R follows up but can't remove anyone, so RolesAdmin is too much. This grants whoever holds `Roles.CheckIn` read access to every coordinator's answer and every handover note and suggestion. Admin ticks it onto a system role on Auth's role permissions page. Proposal: put it on an existing role R&R already holds, or add a small one if none fits. They would also be emailed when a coordinator steps down. Permissions has no read today for who holds a system-wide permission, so that email needs one, or the role named directly.
 3. **New public surface:** `ISectionEventStartSteps` with its record, the `Roles.CheckIn` key, the actions list on `ThingsToDoEntry` (phase 1), and the optional parameter on `IRoleWrite.RemoveAsync` (phase 1). Rejected: Roles reading Shifts and Tasks directly (Shifts already references Roles, so it closes a cycle), and one dashboard item per section (the checklist would not be one list).
