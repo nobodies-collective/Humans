@@ -239,6 +239,7 @@ internal sealed partial class StoreTransferBooking(
                 .Where(r => r.IsReady).ToList();
 
             var results = new List<TransferBookedLine>();
+            string? stopped = null;
             foreach (var row in ready)
             {
                 var (debit, credit) = row.Sides;
@@ -273,11 +274,13 @@ internal sealed partial class StoreTransferBooking(
                     string.Create(CultureInfo.InvariantCulture, $"{row.TeamName} / {row.ProductName} {row.Month.Year:D4}-{row.Month.Month:D2} ({row.Date.ToInvariantDate()}): ")
                     + $"Dr {debit} / Cr {credit} {amount.ToEuro()} — {result.Outcome}"
                     + (result.Error is null ? "" : ": " + result.Error));
-                if (stop) return (results, "Stopped: Holded did not answer.");
+                if (!stop) continue;
+                stopped = "Stopped: Holded did not answer.";
+                break;
             }
 
             await ResyncAsync(results);
-            return (results, null);
+            return (results, stopped);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
@@ -295,11 +298,13 @@ internal sealed partial class StoreTransferBooking(
     {
         try
         {
-            // Both sides: entries are dated month-end, often before the nightly ledger window. The chart too, or its
-            // older balances disagree with the lines just read.
-            await holded.SyncChartAsync(CancellationToken.None);
-            foreach (var account in results.SelectMany(r => new[] { r.Row.Sides.Debit, r.Row.Sides.Credit }).Distinct())
+            // Both sides: entries are dated month-end, often before the nightly ledger window. The transfer accounts
+            // first, since the plan reads what is booked from them. The chart too, or its older balances disagree with
+            // the lines just read.
+            foreach (var account in results.Select(r => r.Row.TransferAccount!.Value)
+                         .Concat(results.Select(r => r.Row.DepartmentAccount!.Value)).Distinct())
                 await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+            await holded.SyncChartAsync(CancellationToken.None);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {

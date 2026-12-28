@@ -150,6 +150,43 @@ public class TransferBookingTests
         await holded.Received(1).SyncChartAsync(CancellationToken.None);
     }
 
+    [HumansFact]
+    public async Task Book_StoppedMidRun_StillRereadsWhatPosted()
+    {
+        var orders = Substitute.For<IStoreAccountingRead>();
+        orders.GetOrderLinesAsync(2026, Arg.Any<CancellationToken>()).Returns([Line(40m, 5), Line(20m, 6)]);
+        var budget = Substitute.For<IBudgetService>();
+        budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(new BudgetYearDetail(
+            Guid.NewGuid(), "2026", "2026", default, false,
+            [
+                new BudgetGroupDetail(Guid.NewGuid(), Guid.NewGuid(), "Departments", 0, false, true, false, null,
+                    [new BudgetCategoryDetail(DeptCategory, "Ice Crew", 0m, default, Team, 0, [])]),
+            ]));
+        var finance = Substitute.For<IFinanceService>();
+        finance.GetCategoryMapAsync(Arg.Any<CancellationToken>()).Returns(
+            [new CategoryAccountRow(DeptCategory, "Ice Crew", "Departments", DeptAccount, "acc", "tag", Instant.MinValue)]);
+        var holded = Substitute.For<IHoldedService>();
+        holded.IsConfigured.Returns(true);
+        holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([]);
+        holded.SyncAccountLedgerAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(true);
+        holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        var write = Substitute.For<IHoldedWrite>();
+        write.PostJournalEntryAsync(default, 0, 0, 0m, "").ReturnsForAnyArgs(
+            _ => new HoldedJournalEntryOutcome(true), _ => throw new HoldedTransientException("timeout"));
+        var repo = Substitute.For<IStoreRepository>();
+        repo.GetAllProductsForEventsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
+        var sut = new StoreTransferBooking(FixedOrgTimeZone.Madrid, orders, repo, budget, finance, holded, write,
+            Substitute.For<IAuditLogService>(), new FakeClock(Instant.FromUtc(2026, 9, 2, 8, 0)),
+            Events(), TestStoreCaller.Create(Caller), NullLogger<StoreTransferBooking>.Instance);
+
+        var (lines, refused) = await sut.As(Caller, Guid.NewGuid()).BookAsync(2026);
+
+        lines.Select(l => l.Outcome).Should().Equal(TransferOutcome.Posted, TransferOutcome.Failed);
+        refused.Should().Be("Stopped: Holded did not answer.");
+        await holded.Received(1).SyncAccountLedgerAsync(DeptAccount, CancellationToken.None);
+        await holded.Received(1).SyncChartAsync(CancellationToken.None);
+    }
+
     private static StoreEvents Events()
     {
         var settings = Substitute.For<ISettingsService>();
