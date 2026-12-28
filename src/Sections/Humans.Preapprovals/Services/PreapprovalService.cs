@@ -140,14 +140,14 @@ internal sealed class PreapprovalService(
     }
 
     internal static string Euros(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture) + " €";
-    internal Task AuditGrantAsync(
+    private Task AuditGrantAsync(
         AuditActionDefinition action, PreapprovalGrant grant, string description,
         Guid? expenseReportId = null) =>
         auditLog.LogAsync(action, PreapprovalsAuditSubjectTypes.Grant, grant.Id, description,
             targetId: expenseReportId ?? grant.ProgramId,
             targetType: expenseReportId is null ? PreapprovalsAuditSubjectTypes.Program : PreapprovalsAuditSubjectTypes.ExpenseReport);
 
-    internal Task AuditProgramAsync(
+    private Task AuditProgramAsync(
         AuditActionDefinition action, PreapprovalProgram program, string description,
         Guid? relatedUserId = null) =>
         auditLog.LogAsync(action, PreapprovalsAuditSubjectTypes.Program, program.Id, description,
@@ -225,7 +225,7 @@ internal sealed class PreapprovalService(
 
     private static List<Guid> ManagerIds(PreapprovalProgram program) => [.. program.Managers.Select(m => m.UserId)];
 
-    internal static ProgramInfo ToInfo(PreapprovalProgram p) => new(
+    private static ProgramInfo ToInfo(PreapprovalProgram p) => new(
         p.Id, p.Name, p.Description, p.Kind, p.PerPersonAmount, p.TotalCeiling, p.HoldedAccountNumber,
         p.AcceptsApplications, p.ClaimBy, p.Status,
         ManagerIds(p),
@@ -233,12 +233,12 @@ internal sealed class PreapprovalService(
 
     internal static GrantInfo ToInfo(PreapprovalGrant g) => ToInfo(g, g.Program);
 
-    internal static GrantInfo ToInfo(PreapprovalGrant g, PreapprovalProgram p) => new(
+    private static GrantInfo ToInfo(PreapprovalGrant g, PreapprovalProgram p) => new(
         g.Id, g.ProgramId, p.Name, g.BeneficiaryUserId, g.Label, g.MaxAmount, g.Status,
         g.ApplicationNote, g.RequestedAmount, g.DecidedByUserId, g.DecidedAt, g.ExpenseReportId,
         p.ClaimBy, g.CreatedAt, g.UpdatedAt);
 
-    internal static GrantOption ToOption(PreapprovalGrant g, PreapprovalProgram p, LocalDate today) => new(
+    private static GrantOption ToOption(PreapprovalGrant g, PreapprovalProgram p, LocalDate today) => new(
         g.Id, g.BeneficiaryUserId, [.. p.Managers.Select(m => m.UserId)], p.Name, g.Label, g.MaxAmount,
         p.HoldedAccountNumber, p.HoldedAccountId, p.ClaimBy, g.Status,
         g.Status == GrantStatus.Open && today <= p.ClaimBy)
@@ -249,13 +249,13 @@ internal sealed class PreapprovalService(
     };
 
     /// <summary>So a grant under a since-merged id is still theirs.</summary>
-    internal async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>> AllIdsAsync(Guid userId, CancellationToken ct)
     {
         var info = await users.GetUserInfoAsync(userId, ct);
         return info is null ? [userId] : info.AllUserIds;
     }
 
-    internal async Task<UserInfo?> ResolveAvailablePersonAsync(Guid userId, CancellationToken ct)
+    private async Task<UserInfo?> ResolveAvailablePersonAsync(Guid userId, CancellationToken ct)
     {
         var person = await users.GetUserInfoAsync(userId, ct);
         if (person is not null) return person;
