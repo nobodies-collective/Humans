@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Data;
+using Humans.Holded.Domain;
 using Humans.Holded.Models;
 using Humans.Holded.Services;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,7 @@ public sealed class HoldedBankMovementSyncTests
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 8, 10, 12, 0);
     private readonly IHoldedClient _client = Substitute.For<IHoldedClient>();
     private readonly Service _service;
+    private readonly Repository _repo;
     private readonly CapturingLogger<Service> _logger = new();
 
     public HoldedBankMovementSyncTests()
@@ -25,7 +27,8 @@ public sealed class HoldedBankMovementSyncTests
         var options = TestDbOptions.InMemory<HoldedDbContext>();
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
-        _service = new Service(new Repository(new TestDbContextFactory<HoldedDbContext>(options)), _client, callLog,
+        _repo = new Repository(new TestDbContextFactory<HoldedDbContext>(options));
+        _service = new Service(_repo, _client, callLog,
             new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), _logger, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
@@ -131,12 +134,18 @@ public sealed class HoldedBankMovementSyncTests
         Feed();
         await _service.SyncBankMovementsAsync("t1", from, to);
         await _service.SyncBankMovementsAsync("closed", from, to);
+        await _service.SyncBankMovementsAsync("new", from, to);
         _client.IsConfigured.Returns(true);
         _client.ListTreasuryAccountsAsync(Arg.Any<CancellationToken>())
-            .Returns([new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001)]);
+            .Returns([
+                new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001),
+                new HoldedTreasuryAccountInfo("new", "Opened today", IsGateway: false, 57200009),
+            ]);
+        await _repo.UpsertAccountsAsync([new HoldedAccount { Number = 57200001, HoldedId = "a1", Name = "Bancos" }], FixedNow);
 
         (await _service.GetSummaryAsync()).SyncStates.Select(r => (r.FullName, r.Treasury?.LedgerAccountNum))
-            .Should().BeEquivalentTo([("Bank movements · Sabadell", (int?)57200001), ("Bank movements · closed", null)]);
+            .Should().BeEquivalentTo([("Bank movements · Sabadell", (int?)57200001), ("Bank movements · closed", null),
+                ("Bank movements · Opened today", null)]);
     }
 }
 

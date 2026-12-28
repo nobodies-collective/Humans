@@ -131,8 +131,13 @@ internal sealed class Service(
 
         var states = await repo.GetSyncStatesAsync(ct);
         var usage = states.FirstOrDefault(s => s.Kind == HoldedSyncKind.Usage);
+        var rows = await GetAccountRowsAsync(ct);
+        var numbers = rows.Select(r => r.Number).ToHashSet();
         var treasuries = states.Any(s => s.Kind == HoldedSyncKind.BankMovements && s.Scope.Length > 0)
-            ? await treasuryAccounts.ListAsync(ct)
+            ? (await treasuryAccounts.ListAsync(ct))?
+                // An account newer than the last chart sync has no page here yet.
+                .Select(t => t.LedgerAccountNum is { } number && numbers.Contains(number) ? t : t with { LedgerAccountNum = null })
+                .ToList()
             : null;
         var syncStates = states
             .Where(s => s.Kind != HoldedSyncKind.Usage)
@@ -145,7 +150,6 @@ internal sealed class Service(
             .ToList();
 
         var (lineCount, entryCount) = await repo.GetMirrorCountsAsync(ct);
-        var rows = await GetAccountRowsAsync(ct);
 
         return new HoldedSummary(
             IsConfigured: client.IsConfigured,

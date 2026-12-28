@@ -11,7 +11,7 @@ namespace Humans.Holded.Mcp;
 
 /// <summary>
 /// The sync table <c>/Holded</c> shows, so an agent knows how fresh the mirror is before trusting a balance. Read only;
-/// it asks Holded only for its bank accounts' names, at most once an hour.
+/// it asks Holded only for its bank accounts' names, once an hour, or once a minute while that fails.
 /// </summary>
 [McpServerToolType]
 [Authorize(Policy = FinancePolicies.Read)]

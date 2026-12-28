@@ -5,8 +5,8 @@ namespace Humans.Holded.Services;
 
 internal interface IHoldedAdminService : IApplicationService
 {
-    /// <summary>The mirror's state and the stored usage reading. Holded is asked only for its bank accounts' names, at
-    /// most once an hour.</summary>
+    /// <summary>The mirror's state and the stored usage reading. Holded is asked only for its bank accounts' names,
+    /// once an hour, or once a minute while that fails.</summary>
     Task<HoldedSummary> GetSummaryAsync(CancellationToken ct = default);
 
     /// <summary>One GET /usage into the stored reading. False when Holded failed; the failure is on the reading.</summary>
