@@ -1,3 +1,4 @@
+using Humans.Base.Extensions;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using NodaTime;
@@ -92,7 +93,8 @@ internal static class FinanceCash
         if (bank.Unread is { } why) return Unread(a, FinanceCashKind.Bank, why);
 
         var live = bank.Transfers.Where(t => !t.IsWithdrawn).ToList();
-        var bookedTopUps = bank.TopUps.Where(t => t.HoldedEntry is not null).ToList();
+        var bookedTopUps = bank.TopUps.Where(t => t.HoldedEntry is not null).Select(t => t.PleoId)
+            .ToHashSet(StringComparer.Ordinal);
         var lines = bank.Lines.OrderBy(l => l.Date).ThenBy(l => l.MovementId, StringComparer.Ordinal).ToList();
         var payout = lines.ToDictionary(l => l.MovementId,
             l => live.Where(t => !t.IsBooked && Pays(t, l.MovementId)).ToList(), StringComparer.Ordinal);
@@ -107,12 +109,22 @@ internal static class FinanceCash
         var items = new List<FinanceStillToBook>();
         var unexplained = new List<LocalDate>();
         var inReview = new List<Guid>();
+        var maybePaid = new List<string>();
+        string? halfSettled = null;
         foreach (var line in lines)
         {
             // Booked transfers on this line are in the ledger and only wait for Holded's reconcile.
-            var booked = live.Where(t => t.IsBooked
-                && string.Equals(t.HoldedBankMovementId, line.MovementId, StringComparison.Ordinal)).Sum(t => -t.Amount);
+            var settled = live.Where(t => t.IsBooked
+                && string.Equals(t.HoldedBankMovementId, line.MovementId, StringComparison.Ordinal)).ToList();
+            var booked = settled.Sum(t => -t.Amount);
             var left = line.Amount - booked;
+            // Somebody settled part of it in Holded and the mirror does not keep how much.
+            if (settled.Count == 0 && string.Equals(line.Status, "partial", StringComparison.Ordinal))
+            {
+                halfSettled ??= $"the bank line of {line.Date.ToDate()} for {line.Amount.ToEuro()} is partly reconciled in Holded, and how much of it is left is not known";
+                maybePaid.AddRange(line.Candidates.Select(d => d.Id));
+                continue;
+            }
             var open = payout[line.MovementId];
 
             if (open.Count > 0)
@@ -126,7 +138,7 @@ internal static class FinanceCash
             if (left == 0m) continue;
             if (line.Kind == SupplierBankLineKind.PleoTopUp)
             {
-                if (Claim(bookedTopUps, line)) continue;
+                if (line.TopUpId is { } load && bookedTopUps.Contains(load)) continue;
                 items.Add(new FinanceStillToBook(FinanceTodoKind.CardTopUps, a.AccountNum, left, line.MovementId));
             }
             else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
@@ -137,6 +149,7 @@ internal static class FinanceCash
             else
             {
                 unexplained.Add(line.Date);
+                maybePaid.AddRange(line.Candidates.Select(d => d.Id));
                 if (bank.ReviewLines?.TryGetValue(line.MovementId, out var stuck) == true) inReview.Add(stuck);
             }
             really += left;
@@ -147,7 +160,10 @@ internal static class FinanceCash
             UnexplainedLines = unexplained.Count,
             UnexplainedSince = unexplained.Count == 0 ? null : unexplained.Min(),
             InReview = [.. inReview.Distinct()],
+            MaybePaid = [.. maybePaid.Distinct(StringComparer.Ordinal)],
         };
+        if (halfSettled is not null)
+            return row with { StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, UnexplainedLines = 0, UnexplainedSince = null };
         // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
         return bank.SplitUnread is not { } split ? row
             : row with { StillToBook = null, Unexplained = null, Unknown = split, UnexplainedLines = 0, UnexplainedSince = null };
@@ -157,11 +173,4 @@ internal static class FinanceCash
         string.Equals(t.CandidateBankMovementId, movementId, StringComparison.Ordinal)
         || string.Equals(t.BatchLine?.MovementId, movementId, StringComparison.Ordinal);
 
-    /// <summary>Takes the booked top-up this line is the bank side of, nearest first.</summary>
-    private static bool Claim(List<PleoTopUpRow> booked, SupplierBankLine line)
-    {
-        int Gap(PleoTopUpRow t) => Math.Abs(Period.Between(t.Date, line.Date, PeriodUnits.Days).Days);
-        var hit = booked.Where(t => t.Amount == -line.Amount && Gap(t) <= PleoBooking.MatchDays).MinBy(Gap);
-        return hit is not null && booked.Remove(hit);
-    }
 }

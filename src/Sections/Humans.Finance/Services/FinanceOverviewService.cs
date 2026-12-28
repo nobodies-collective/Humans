@@ -142,7 +142,7 @@ internal sealed class FinanceOverviewService(
         var owed = BuildOwed(creditors, todo.Ledger?.TaxesOwed, todo.Cash) with { Unavailable = creditorsUnavailable };
         return new FinanceOverviewVm(
             todo.LedgerSyncedAt, todo.Cash, todo.Ledger, owed, todo.NeedCount, todo.BreakCount, budgetVm, runway, income,
-            todo.ReceivedNotBooked);
+            todo.ReceivedNotBooked, todo.NotShown.Count);
     }
 
     /// <summary>The ledger cards behind /Finance's cash table. Null when the ledger mirror never synced.</summary>
@@ -186,7 +186,7 @@ internal sealed class FinanceOverviewService(
             var topUps = (await pleo.GetSettledEntriesAsync(
                     from.PlusDays(-PleoBooking.MatchDays), to.PlusDays(PleoBooking.MatchDays), ct))
                 .Where(PleoBooking.IsTopUp)
-                .Select(e => (e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
+                .Select(e => (e.Id, e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
                 .ToList();
             bankLines = SupplierRecon.BankLines(feed, sepaIds, topUps, docs);
         }

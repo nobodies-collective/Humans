@@ -171,6 +171,12 @@
     }
     position.Add(new("Net position", Money(Model.NetPosition), Bold: true));
 
+    var needs = Model.NeedCount == 0 && Model.UnreadCount > 0 ? null
+        : Counted(Model.NeedCount, "thing needs", "things need") + " you"
+          + (Model.BreakCount == 0 ? "" : $", {Model.BreakCount.ToString(invariant)} of them {(Model.BreakCount == 1 ? "a break" : "breaks")}");
+    var unreadSources = Model.UnreadCount == 0 ? null : Counted(Model.UnreadCount, "source", "sources") + " could not be read";
+    var todoLink = string.Join(", ", new[] { needs, unreadSources }.OfType<string>());
+
     var off = cash?.Rows.Where(r => r.Unexplained is not (null or 0m)).Select(r => r.Name).ToList() ?? [];
     var offNames = off.Count == 0 ? null : string.Join(", ", off);
     var unexplainedSub = cash is null ? unread
@@ -189,9 +195,7 @@
     <page-header-subtitle>
         <p class="text-muted mb-0">
             Plus is money in, minus is money out.
-            <a asp-action="ToDo">
-                @Counted(Model.NeedCount, "thing needs", "things need") you@(Model.BreakCount == 0 ? "" : $", {Model.BreakCount.ToString(invariant)} of them {(Model.BreakCount == 1 ? "a break" : "breaks")}")
-            </a>
+            <a asp-action="ToDo">@todoLink</a>
         </p>
     </page-header-subtitle>
     <a href="/Holded" class="btn btn-outline-secondary btn-sm">

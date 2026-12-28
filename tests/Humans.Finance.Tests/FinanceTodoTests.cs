@@ -86,6 +86,34 @@ public class FinanceTodoTests
     }
 
     [HumansFact]
+    public void BillRows_UnexplainedLineMatches_SaysMayBePaid()
+    {
+        var cash = new FinanceCashTable([new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, 0m, -100m, -100m,
+            [], MaybePaid: ["1"])]);
+
+        var row = FinanceTodo.BillRows([Doc("1", 100m, 100m), Doc("2", 50m, 50m)], cash).Single();
+
+        row.What.Should().Be("2 bills, 1 may already be paid");
+        row.Details!.Select(d => d.Name.Contains("may already be paid", StringComparison.Ordinal))
+            .Should().Equal(true, false);
+    }
+
+    [HumansFact]
+    public void Build_UnreadBankFeed_IsNotNoBankLine()
+    {
+        var cash = new FinanceCashTable([new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, null, null, null, [],
+            "no feed")]);
+        var sent = new SepaPayoutTransferRow(Guid.NewGuid(), Guid.NewGuid(), "f.xml", Read, Guid.NewGuid(),
+            Guid.NewGuid(), 40000002, null, "Ana", "ES**1234", 30m, null, null, null, null, null, null, null);
+
+        var (rows, _) = FinanceTodo.Build(Sources(cash, docs: [Doc("1", 100m, 100m)]) with { Transfers = [sent] });
+
+        rows.Single(r => r.Kind == FinanceTodoKind.PayoutsWaiting).What.Should().EndWith("the bank feed could not be read");
+        rows.Single(r => r.Kind == FinanceTodoKind.UnpaidBills).What
+            .Should().EndWith("payments at the bank could not be checked");
+    }
+
+    [HumansFact]
     public void CampRows_Balance_PicksSection()
     {
         var rows = FinanceTodo.CampRows([

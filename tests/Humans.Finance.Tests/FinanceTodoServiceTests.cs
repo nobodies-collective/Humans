@@ -57,21 +57,62 @@ public class FinanceTodoServiceTests
             .Returns(new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, []));
     }
 
-    private FinanceTodoService Make()
+    private FinanceTodoService Make(SepaOptions? sepa = null, IStripeMirrorService? stripe = null)
     {
         var clock = new FakeClock(Now);
         var budget = Substitute.For<IBudgetService>();
         var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, _finance,
             _financeAdmin, budget,
-            new CashFlowService(budget, Substitute.For<ITicketService>()), _pleo, Substitute.For<IStripeMirrorService>(),
-            Microsoft.Extensions.Options.Options.Create(new SepaOptions()), _repo, _audit,
+            new CashFlowService(budget, Substitute.For<ITicketService>()), _pleo,
+            stripe ?? Substitute.For<IStripeMirrorService>(),
+            Microsoft.Extensions.Options.Options.Create(sepa ?? new SepaOptions()), _repo, _audit,
             TestFinanceCaller.Create(_caller), clock);
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, _pleo, _holded, Substitute.For<IHoldedWrite>(), _repo, _audit,
             new PleoBookingState(), TestFinanceCaller.Create(_caller), clock, NullLogger<PleoBooking>.Instance);
         return new FinanceTodoService(FixedOrgTimeZone.Madrid, clock, overview, pleo, _finance, _store,
-            _financeAdmin, _expenses, Substitute.For<IStripeMirrorService>(), _holded,
-            Microsoft.Extensions.Options.Options.Create(new SepaOptions()), _repo, _audit,
+            _financeAdmin, _expenses, stripe ?? Substitute.For<IStripeMirrorService>(), _holded,
+            Microsoft.Extensions.Options.Options.Create(sepa ?? new SepaOptions()), _repo, _audit,
             TestFinanceCaller.Create(_caller));
+    }
+
+    [HumansFact]
+    public async Task GetAsync_StoreMoney_LandsOnItsCashRows()
+    {
+        var order = Guid.NewGuid();
+        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Now);
+        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([
+            new HoldedChartAccountInfo(57200001, "Bank", null, false, 0m),
+            new HoldedChartAccountInfo(44100003, "Stripe", null, false, 0m),
+        ]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, decimal> { [57200001] = 1000m });
+        _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
+            .Returns(new HoldedPurchaseDocMirror(Now, "Idle", null, 0, null, []));
+        _holded.GetBankMovementsAsync("treasury", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
+            .Returns(new HoldedBankMovementMirror(Now,
+            [
+                new HoldedBankMovementDto { Id = "line", Date = new LocalDate(2026, 12, 1), Amount = 30m, Status = "pending" },
+            ]));
+        _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, string> { [44100003] = "acct_store" });
+        var stripe = Substitute.For<IStripeMirrorService>();
+        stripe.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StripeAccount("acct_store", "Store", 50m, 0m, Now)]);
+        stripe.GetAccountActivityAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _store.GetCampInvoicingAsync(2026, Arg.Any<CancellationToken>()).Returns([
+            new AccountingCampInvoicingDto(order, "Camp", OrderState.Open, 80m, 0m, null, Now, 50m, 30m),
+        ]);
+        _store.GetPaymentsAsync(2026, Arg.Any<CancellationToken>()).Returns([
+            new AccountingPaymentDto(2026, order, OrderCounterpartyType.Camp, "Camp", Guid.NewGuid(), 30m,
+                "BankTransfer", null, "line", Now),
+        ]);
+
+        var vm = await Make(new SepaOptions { TreasuryAccountId = "treasury", TreasuryLedgerAccount = 57200001 }, stripe)
+            .GetAsync();
+
+        vm.Cash!.Rows.Select(r => (r.AccountNum, r.StillToBook, r.Unexplained, r.Really)).Should().Equal(
+            (57200001, 30m, 0m, 1030m), (44100003, 50m, 0m, 50m));
     }
 
     [HumansFact]

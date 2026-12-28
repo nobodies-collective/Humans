@@ -17,6 +17,7 @@ Both pages show the association's view: plus is money in, minus is money out.
   - *Bank*: really there is Holded's ledger plus every unreconciled feed line, of any date, whose money the ledger does not hold.
   - *Pleo*: the wallet. *Stripe*: available plus pending. A cash box, a savings account or a 441 account with no Stripe account linked has nothing to compare with and counts at Holded's figure.
 - **Still to book** is money Humans can name: payouts the bank has paid, card entries and top-ups, a bank line that matches exactly one unpaid bill, camp payments Store has not booked, and the reserve Stripe holds. A bank line counts once: payout, top-up, bill, camp transfer, in that order.
+- A line Holded reads `forced_reconciled` is settled. A `partial` one that no transfer booked here explains leaves the bank row unread: how much is left is not known.
 - **Unexplained** is the rest. A source that cannot be read shows "could not be read", and so does every total resting on it, never zero.
 - **Store's Stripe row** is the ledger account linked to the Stripe mirror account named `Store`. A camp order whose invoice booking needs review adds nothing to still to book: its money is unexplained, the row names it and Fix lists it.
 - **Position** is cash really there, plus what others owe us, less what we owe. What the bank has paid and Holded does not hold is taken off what we owe; what an invoiced camp order has paid and Holded does not hold is taken off what is owed to us.
@@ -27,7 +28,8 @@ Both pages show the association's view: plus is money in, minus is money out.
 - Each row's name says what to do and links to the page that does it.
 - One list in the order to work in: **Fix** (two records disagree), **Book** (the money has moved), **Pay**, **Tidy**, **Coming up** (including the next Modelo 303 and 111). Camps are read for this year and last.
 - Book's total is Overview's still to book. Amounts are never added across sections.
-- A source that cannot be read is named above the list, never shown as done.
+- A source that cannot be read is named above the list, never shown as done; Overview's link counts them.
+- A bill an unexplained bank line may have paid says so under Pay.
 - Finance admins can add their own items.
 
 ## Cash forecast

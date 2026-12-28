@@ -5,9 +5,11 @@
     ViewData["Title"] = "To do";
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
     var need = Model.NeedCount;
-    var subtitle = need == 0
-        ? "Nothing needs you."
-        : $"{need.ToString(invariant)} {(need == 1 ? "thing needs" : "things need")} you, in the order to do them.";
+    var unread = Model.NotShown.Count;
+    var subtitle = need > 0
+        ? $"{need.ToString(invariant)} {(need == 1 ? "thing needs" : "things need")} you, in the order to do them."
+        : unread == 0 ? "Nothing needs you."
+        : $"{unread.ToString(invariant)} {(unread == 1 ? "source" : "sources")} could not be read.";
     string DaysText(int days) => days == 1 ? "1 day" : days.ToString(invariant) + " days";
 
     // Each section's rows, Book closed by the figure /Finance shows.
@@ -84,7 +86,7 @@
         .Template("", whatCell)
         .Template("Amount", amountCell, o => o.End().Css("text-nowrap"))
         .GroupBy(l => l.Section.ToString(), headingCell)
-        .Empty("Nothing needs doing.")
+        .Empty(unread == 0 ? "Nothing needs doing." : "Nothing found in the sources that could be read.")
         .Build();
 
     var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;

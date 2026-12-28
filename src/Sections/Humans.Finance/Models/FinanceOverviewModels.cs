@@ -14,7 +14,8 @@ internal sealed record FinanceOverviewVm(
     FinanceBudgetVm? Budget,
     FinanceRunwayVm? Runway,
     FinanceIncomeVm? Income,
-    decimal ReceivedNotBooked = 0m)
+    decimal ReceivedNotBooked = 0m,
+    int UnreadCount = 0)
 {
     /// <summary>What Holded says others owe us, less what has arrived and waits to be booked.</summary>
     public decimal? OwedToUs => Ledger is { } l ? l.ReceivablesTotal - ReceivedNotBooked : null;

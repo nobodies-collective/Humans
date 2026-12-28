@@ -12,7 +12,8 @@ internal sealed record FinanceStillToBook(
 /// <summary>A cash account: <c>Holded + StillToBook + Unexplained = Really</c>, from the association's side. A null
 /// figure could not be read and <paramref name="Unknown"/> says why. <paramref name="UnexplainedLines"/> and
 /// <paramref name="UnexplainedSince"/> describe the bank account's lines nobody can name;
-/// <paramref name="InReview"/> the camp orders whose half-booked invoice leaves money in the unexplained figure.</summary>
+/// <paramref name="InReview"/> the camp orders whose half-booked invoice leaves money in the unexplained figure;
+/// <paramref name="MaybePaid"/> the supplier documents an unexplained line may already have paid.</summary>
 internal sealed record FinanceCashRow(
     int AccountNum,
     string Name,
@@ -25,7 +26,8 @@ internal sealed record FinanceCashRow(
     string? Unknown = null,
     int UnexplainedLines = 0,
     LocalDate? UnexplainedSince = null,
-    IReadOnlyList<Guid>? InReview = null)
+    IReadOnlyList<Guid>? InReview = null,
+    IReadOnlyList<string>? MaybePaid = null)
 {
     public IReadOnlyList<Guid> OrdersInReview => InReview ?? [];
 

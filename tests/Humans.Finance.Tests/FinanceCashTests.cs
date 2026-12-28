@@ -2,8 +2,10 @@ using AwesomeAssertions;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
+using Humans.Holded.Contracts;
 using Humans.Pleo.Contracts;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -87,7 +89,8 @@ public class FinanceCashTests
     [HumansFact]
     public void BankRow_BookedTopUpAwaitingReconcile_CountsNothing()
     {
-        var row = BankRow(Feed([Line("l", -300m, SupplierBankLineKind.PleoTopUp)], topUps: [new PleoTopUpRow("t", Day, 300m, 12)]));
+        var row = BankRow(Feed([Line("l", -300m, SupplierBankLineKind.PleoTopUp) with { TopUpId = "t" }],
+            topUps: [new PleoTopUpRow("t", Day, 300m, 12)]));
 
         (row.Really, row.StillToBook).Should().Be((1000m, 0m));
     }
@@ -135,6 +138,67 @@ public class FinanceCashTests
         var row = BankRow(Feed([Line("l", 60m)], campLines: new Dictionary<string, Guid>(StringComparer.Ordinal) { ["l"] = Order }));
 
         (row.StillToBook, row.Unexplained, row.Really).Should().Be((60m, 0m, 1060m));
+    }
+
+    [HumansTheory]
+    [InlineData("pending", -100, true)]
+    [InlineData("reconciled", 0, true)]
+    [InlineData("forced_reconciled", 0, true)]
+    [InlineData("partial", 0, false)]
+    public void BankRow_Status_DecidesWhatCounts(string status, int unexplained, bool read)
+    {
+        var feed = new[]
+        {
+            new HoldedBankMovementDto { Id = "l", Date = Day, Amount = -100m, Status = status },
+        };
+
+        var row = BankRow(Feed(SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [], [])));
+
+        row.Unexplained.Should().Be(read ? unexplained : null);
+        row.Really.Should().Be(read ? 1000m + unexplained : null);
+    }
+
+    [HumansFact]
+    public void BankRow_PartlyBookedByTransfer_CountsTheRest()
+    {
+        var booked = Transfer(60m, booked: Instant.FromUtc(2026, 11, 15, 0, 0), bookedOn: "l");
+
+        var row = BankRow(Feed([Line("l", -100m) with { Status = "partial" }], [booked]));
+
+        (row.Really, row.Unexplained).Should().Be((960m, -40m));
+    }
+
+    [HumansFact]
+    public void BankRow_ReconciledTopUpDebit_LeavesTheOpenOne()
+    {
+        var feed = new[]
+        {
+            new HoldedBankMovementDto { Id = "done", Date = Day, Amount = -300m, Status = "reconciled" },
+            new HoldedBankMovementDto { Id = "open", Date = Day.PlusDays(2), Amount = -300m, Status = "pending" },
+        };
+        var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal),
+            [("booked", Day, 300m), ("unbooked", Day.PlusDays(2), 300m)], []);
+
+        var row = BankRow(Feed(lines,
+            topUps: [new PleoTopUpRow("booked", Day, 300m, 12), new PleoTopUpRow("unbooked", Day.PlusDays(2), 300m, null)]));
+
+        (row.StillToBook, row.Really).Should().Be((-300m, 700m));
+    }
+
+    [HumansFact]
+    public void BankRow_NoFeed_IsUnknown()
+    {
+        var row = BankRow(Feed([]) with { Unread = "no feed" });
+
+        (row.Really, row.StillToBook, row.Unexplained, row.Unknown).Should().Be((null, null, null, "no feed"));
+    }
+
+    [HumansFact]
+    public void BankRow_UnsplitLines_KeepsReallyThere()
+    {
+        var row = BankRow(Feed([Line("l", -100m)], [Transfer(100m)]) with { SplitUnread = "pairing unread" });
+
+        (row.Really, row.StillToBook, row.Unexplained, row.Unknown).Should().Be((900m, null, null, "pairing unread"));
     }
 
     [HumansFact]

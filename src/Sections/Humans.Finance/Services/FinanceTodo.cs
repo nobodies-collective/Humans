@@ -197,7 +197,12 @@ internal static class FinanceTodo
                 Count(coordinator.Count, "expense report", "expense reports"), -coordinator.Sum(r => r.Payable));
     }
 
-    /// <summary>Unpaid and part-paid bills of any year that no bank line pays, at what is still owed.</summary>
+    /// <summary>Whether the bank feed could be read and its lines told apart.</summary>
+    private static bool BankRead(FinanceCashTable? cash) =>
+        cash?.Rows.Any(r => r.Kind == FinanceCashKind.Bank && r.Unknown is null) == true;
+
+    /// <summary>Unpaid and part-paid bills of any year that no bank line pays, at what is still owed. One an
+    /// unexplained line may have paid says so.</summary>
     internal static IEnumerable<FinanceTodoRow> BillRows(IReadOnlyList<SupplierDocVm> docs, FinanceCashTable? cash)
     {
         var atBank = (cash?.Items ?? []).Where(i => i.Kind == FinanceTodoKind.SupplierBillsPaid)
@@ -206,10 +211,17 @@ internal static class FinanceTodo
                                      && !atBank.Contains(d.Id))
             .OrderBy(d => d.Date).ToList();
         if (unpaid.Count == 0) yield break;
+        var doubtful = (cash?.Rows ?? []).SelectMany(r => r.MaybePaid ?? []).ToHashSet(StringComparer.Ordinal);
+        var maybe = unpaid.Count(d => doubtful.Contains(d.Id));
+        var what = Count(unpaid.Count, "bill", "bills")
+            + (maybe == 0 ? "" : $", {maybe.ToString(CultureInfo.InvariantCulture)} may already be paid")
+            + (BankRead(cash) ? "" : "; payments at the bank could not be checked");
         yield return new FinanceTodoRow(FinanceTodoKind.UnpaidBills, "Pay suppliers", SupplierReconUrl,
-            Count(unpaid.Count, "bill", "bills"), -unpaid.Sum(d => d.PaymentsPending!.Value),
+            what, -unpaid.Sum(d => d.PaymentsPending!.Value),
             Details: [.. unpaid.Select(d => new FinanceTodoDetail(
-                $"{d.ContactName} {d.DocNumber}, {d.Date.ToDate()}", d.HoldedUrl, -d.PaymentsPending!.Value))]);
+                $"{d.ContactName} {d.DocNumber}, {d.Date.ToDate()}"
+                + (doubtful.Contains(d.Id) ? ": may already be paid, a bank line matches it" : ""),
+                d.HoldedUrl, -d.PaymentsPending!.Value))]);
     }
 
     private static bool IsReadyToInvoice(AccountingCampInvoicingDto o) =>
@@ -277,7 +289,8 @@ internal static class FinanceTodo
             .Where(t => !t.IsBooked && !t.IsWithdrawn && !paid.Contains(t.TransferId.ToString())).ToList();
         if (waiting.Count > 0)
             yield return new FinanceTodoRow(FinanceTodoKind.PayoutsWaiting, "Payouts waiting for the bank", SepaUrl,
-                Count(waiting.Count, "transfer", "transfers") + " sent, no bank line to book yet",
+                Count(waiting.Count, "transfer", "transfers") + " sent"
+                + (BankRead(cash) ? ", no bank line to book yet" : "; the bank feed could not be read"),
                 -waiting.Sum(t => t.Amount));
     }
 

@@ -2727,13 +2727,14 @@ internal sealed class Service(
         }
     }
 
-    /// <summary>Holded reports <c>pending</c>, <c>partial</c> or <c>reconciled</c>; only the first has nothing tied
-    /// to it.</summary>
+    /// <summary>Holded reports <c>pending</c>, <c>partial</c>, <c>reconciled</c> or <c>forced_reconciled</c>; only
+    /// the first has nothing tied to it.</summary>
     private static bool IsUntouched(HoldedBankMovementDto m) =>
         string.Equals(m.Status, PendingStatus, StringComparison.Ordinal);
 
+    /// <summary>Settled in Holded, by its payments or by hand.</summary>
     internal static bool IsReconciled(HoldedBankMovementDto m) =>
-        string.Equals(m.Status, ReconciledStatus, StringComparison.Ordinal);
+        m.Status is ReconciledStatus or "forced_reconciled";
 
     /// <summary>Null when the line is not one of ours.</summary>
     internal static int? RemittanceAccountNum(string? description)
