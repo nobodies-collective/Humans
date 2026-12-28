@@ -165,13 +165,21 @@ internal sealed class FinanceOverviewService(
         if (await holded.GetLedgerSyncedAtAsync(ct) is null) return null;
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
         var balances = await holded.GetAccountBalancesAsync(ct);
-        var chart = await holded.GetChartAsync(ct);
-        var filings = await TaxFilingsAsync([.. chart.Select(a => a.Number).Union(balances.Keys)], today, ct);
+        var chart = await ChartAsync(balances.Keys, ct);
+        var filings = await TaxFilingsAsync([.. chart.Select(a => a.Number)], today, ct);
         var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
             await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetEurBalancesAsync(ct));
         sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
         return BuildLedgerCards(chart, balances, filings, sources,
             sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
+    }
+
+    /// <summary>The chart, plus each of <paramref name="numbers"/> Holded no longer lists, as an archived account.</summary>
+    private async Task<IReadOnlyList<HoldedChartAccountInfo>> ChartAsync(IEnumerable<int> numbers, CancellationToken ct)
+    {
+        var chart = await holded.GetChartAsync(ct);
+        return [.. chart, .. numbers.Except(chart.Select(a => a.Number))
+            .Select(n => new HoldedChartAccountInfo(n, "No longer in Holded", null, Archived: true, 0m))];
     }
 
     /// <summary>Null when no treasury account is configured: there is then no feed to mirror.</summary>
@@ -234,7 +242,7 @@ internal sealed class FinanceOverviewService(
 
         var links = await repo.GetStripeLedgerLinksAsync(ct);
         var balances = await holded.GetAccountBalancesAsync(ct);
-        var accounts = (await holded.GetChartAsync(ct))
+        var accounts = (await ChartAsync(balances.Keys.Concat(links.Keys), ct))
             .Where(a => links.ContainsKey(a.Number)
                         || (IsStripeGateway(a.Number) && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m)))
             .ToList();
@@ -315,7 +323,7 @@ internal sealed class FinanceOverviewService(
     {
         var links = await repo.GetStripeLedgerLinksAsync(ct);
         var balances = await holded.GetAccountBalancesAsync(ct);
-        var ledger = (await holded.GetChartAsync(ct))
+        var ledger = (await ChartAsync(balances.Keys.Concat(links.Keys), ct))
             .Where(a => (IsStripeGateway(a.Number) || links.ContainsKey(a.Number))
                 && (!a.Archived || balances.GetValueOrDefault(a.Number) != 0m || links.ContainsKey(a.Number)))
             .ToList();
