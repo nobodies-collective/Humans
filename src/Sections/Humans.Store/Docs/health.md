@@ -46,7 +46,7 @@ rows, priced exactly as the admin sees them.
 | 4 | *What is on this order and what does it cost?* | `GET /Store/Order/{id}`, `GET /Store/Order/{id}/Invoice` |
 | 5 | *Change what is on this order* | `POST /Store/Order/{id}/AddLine`, `…/RemoveLine`, `…/UpdateCounterparty` |
 | 6 | *Pay it* | `POST /Store/Order/{id}/Pay`, `POST /Store/StripeWebhook` |
-| 7 | *Did the processor's money arrive?* | `GET /Store/Admin/Payments`, `POST /Store/Admin/Payments/RecordMissing`, `POST /Store/Order/{id}/CheckStripeRefunds` |
+| 7 | *Did the processor's money arrive?* | `GET /Store/Admin/Payments`, `POST /Store/Admin/Payments/RecordMissing`, `POST /Store/Admin/Payments/CheckRefunds`, `POST /Store/Order/{id}/CheckStripeRefunds` |
 | 8 | *Enter or erase money by hand* | `POST /Store/Order/{id}/RecordPayment`, `POST /Store/Order/{id}/Payment/{paymentId}/Delete` |
 | 9 | *Bill it and book it* | `POST /Store/Order/{id}/IssueInvoice`, `…/BookInvoice`, `…/ResendInvoice` |
 | 10 | *Book department usage* | `GET /Store/Admin/Transfers`, `POST /Store/Admin/Transfers/Book` |
@@ -180,7 +180,7 @@ Shape 11 is the only one another section reaches: Backdoor reads it through
   tags, not notes.
 - **Recovery runs before the balance gate.** A document Holded approved for an attempt whose local
   save failed is adopted even if payments moved since; only a draft still needs a zero balance.
-- **A processor refund is recognised by its `re_` reference.** Booking routes it to the processor
+- **A processor refund is recognised by its `re_` or `pyr_` reference, a chargeback by `du_` or `dp_`.** Booking routes it to the processor
   feed and anything else to the bank.
 - **`Payment` carries the method twice and `Order` the state twice** during the int-to-string move.
 - **`IStoreRepository` keeps its section prefix**: it derives from `IRepository` and cannot be

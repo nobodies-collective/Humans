@@ -54,6 +54,14 @@ public interface IStripeService : IApplicationService
     Task<IReadOnlyList<StoreRefundData>?> ListStoreRefundsAsync(string paymentIntentId, CancellationToken ct = default);
 
     /// <summary>
+    /// Every balance transaction ever on the Store account, newest first: all money in and out, payouts and Stripe's own
+    /// fees included. Read with the org read key. Null means unknown, not "none": the key or the Store account is not
+    /// configured, or the key lacks a read scope. Other Stripe failures propagate. A transaction in another currency than
+    /// EUR is on the list, for the caller to report.
+    /// </summary>
+    Task<IReadOnlyList<StoreTransactionData>?> ListStoreTransactionsAsync(CancellationToken ct = default);
+
+    /// <summary>
     /// The settled charge behind a Store-account PaymentIntent, read with the org read key: its gross amount and the
     /// second it was created, which is how the Holded gateway feed line for it is found. Null means unknown: the key or
     /// the Store account is not configured, the key lacks the read scope, or the intent has no charge yet.
@@ -130,6 +138,16 @@ public sealed record StripeAccountCheck(bool Ok, string Text);
 /// <c>failed</c>, <c>canceled</c>). <paramref name="AmountEur"/> is positive, already converted from minor units.
 /// </summary>
 public sealed record StoreRefundData(string RefundId, string PaymentIntentId, decimal AmountEur, string Status, Instant CreatedAt);
+
+/// <summary>
+/// One balance transaction. <paramref name="ReportingCategory"/> is Stripe's (<c>charge</c>, <c>refund</c>,
+/// <c>dispute</c>, <c>payout</c>, <c>fee</c>, …). <paramref name="Amount"/> is signed, in <paramref name="Currency"/> (upper case), before Stripe's fee.
+/// <paramref name="SourceId"/> is the charge, refund, dispute or payout behind it, <paramref name="RefundStatus"/> what
+/// Stripe says of that refund now, and <paramref name="PaymentIntentId"/> the payment they belong to.
+/// </summary>
+public sealed record StoreTransactionData(
+    string Id, Instant CreatedAt, string ReportingCategory, decimal Amount, string Currency, string? Description,
+    string? SourceId, string? RefundStatus, string? PaymentIntentId);
 
 /// <summary><paramref name="AmountEur"/> is the gross charge, positive, converted from minor units.</summary>
 public sealed record StoreChargeData(decimal AmountEur, Instant CreatedAt);

@@ -62,6 +62,8 @@ internal static class StoreScenes
         }),
 
         .. StorePlans.LastYear.Where(o => o is { IsTeam: false, Lines.Length: > 0 }).SelectMany(Settling),
+        new(Refunds + 1, "A slow refund arrives, and the app doesn't hear of it", world => world.Outside<PretendStripe>().WriteAsync(books =>
+            books.Movements.Single(m => m.IsOnItsWay && m.Account is PretendStripe.Store).IsOnItsWay = false)),
         new(-332, "Teams pay for what they used", world => BookTeamsAsync(world, world.LastGate.Year)),
 
         new(-112, "This year's store opens", async world =>
@@ -164,7 +166,7 @@ internal static class StoreScenes
         var time = new LocalTime(10, 0).PlusMinutes(i * 9);
         yield return new(DepositsBack, "Barrios get their deposits back", world => ReturnDepositsAsync(world, order)) { Time = time };
         if (order.Ending is not Ending.DepositsBack)
-            yield return new(Refunds, "Barrios get money back", world => RefundAsync(world, order, year)) { Time = time };
+            yield return new(Refunds, "Barrios get money back", world => RefundAsync(world, order, year, isOnItsWay: order.Who is StorePlans.SlowRefund)) { Time = time };
         if (order.LetGo is { } reason)
         {
             yield return new(DebtLetGo, "The treasurer lets a small debt go", async world => await SendAsync(world, NamedPeople.Treasurer, IdOf(world, order, year),

@@ -248,7 +248,7 @@ internal sealed class CatalogService(
         await audit.LogAsync(
             StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
             string.Create(CultureInfo.InvariantCulture,
-                $"Store settings: Stripe gateway treasury {ShowGateway(gateway, choices)}, simplified invoice threshold EUR {threshold:0.00}"));
+                $"Store settings: Stripe gateway treasury {ShowGateway(gateway, choices)}, simplified invoice threshold {threshold:0.00}"));
         return AdminMutationResult.Success;
     }
 

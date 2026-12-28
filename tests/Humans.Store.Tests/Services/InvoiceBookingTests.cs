@@ -177,8 +177,11 @@ public class InvoiceBookingTests
         await _write.DidNotReceiveWithAnyArgs().SendSalesDocumentAsync(default, default!, default);
     }
 
-    [HumansFact]
-    public async Task Book_Refund_GoesBackToContact()
+    [HumansTheory]
+    [Xunit.InlineData("re_1")]
+    [Xunit.InlineData("pyr_1")]
+    [Xunit.InlineData("du_1")]
+    public async Task Book_Refund_GoesBackToContact(string refundId)
     {
         // EUR 110 charged on a EUR 100 invoice, EUR 10 refunded in Stripe.
         Charge("pi_1", 110m, FirstCharge);
@@ -190,13 +193,15 @@ public class InvoiceBookingTests
             AmountEur = -10m,
             MethodName = PaymentMethod.Refund,
             Status = PaymentStatus.Paid,
-            ExternalRef = "re_1",
+            ExternalRef = refundId,
             ReceivedAt = refundedAt,
         });
         // Recorded by hand at entry time: the feed line is found by Stripe's own creation second.
         _order.Payments.Last().ReceivedAt = Instant.FromUtc(2026, 6, 12, 0, 0);
         _stripe.ListStoreRefundsAsync("pi_1", Arg.Any<CancellationToken>())
-            .Returns([new StoreRefundData("re_1", "pi_1", 10m, "succeeded", refundedAt)]);
+            .Returns([new StoreRefundData(refundId, "pi_1", 10m, "succeeded", refundedAt)]);
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StoreTransactionData("txn_1", refundedAt, "dispute", -10m, "EUR", null, "du_1", null, "pi_1")]);
         _feed.Add(new HoldedBankMovementDto { Id = "line-re_1", Date = new LocalDate(2026, 6, 10), BookedAt = refundedAt, Amount = -10m, Status = "pending" });
 
         var state = await BookAsync();
@@ -205,6 +210,35 @@ public class InvoiceBookingTests
         await _write.Received(1).CreateTreasuryPaymentAsync(HoldedTreasuryPaymentKind.Payment, "contact-1", Gateway, 10m,
             new LocalDate(2026, 6, 10), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         _feed.Should().OnlyContain(m => m.Status == "reconciled");
+    }
+
+    [HumansFact]
+    public async Task Book_ChargebackGivenBack_IsNotPosted()
+    {
+        Charge("pi_1", 110m, FirstCharge);
+        var takenAt = Instant.FromUtc(2026, 6, 10, 9, 0, 0);
+        _order.Payments.Add(new Payment
+        {
+            Id = Guid.NewGuid(),
+            OrderId = _order.Id,
+            AmountEur = -10m,
+            MethodName = PaymentMethod.Refund,
+            Status = PaymentStatus.Paid,
+            ExternalRef = "du_1",
+            ReceivedAt = takenAt,
+        });
+        _stripe.ListStoreTransactionsAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new StoreTransactionData("txn_1", takenAt, "dispute", -10m, "EUR", null, "du_1", null, "pi_1"),
+            new StoreTransactionData("txn_2", takenAt + Duration.FromDays(5), "dispute_reversal", 10m, "EUR", null, "du_1", null, "pi_1"),
+        ]);
+        _feed.Add(new HoldedBankMovementDto { Id = "line-du_1", Date = new LocalDate(2026, 6, 10), BookedAt = takenAt, Amount = -10m, Status = "pending" });
+
+        var state = await BookAsync();
+
+        state.Should().NotBe(InvoiceBookingState.Booked);
+        _invoice.BookingNote.Should().Contain("Stripe shows 0.00");
+        await _write.DidNotReceiveWithAnyArgs().CreateTreasuryPaymentAsync(default, default!, default!, default, default, default);
     }
 
     [HumansFact]
@@ -231,7 +265,7 @@ public class InvoiceBookingTests
         var state = await BookAsync();
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
-        _invoice.BookingNote.Should().Contain("collection EUR 10.00");
+        _invoice.BookingNote.Should().Contain("collection 10.00");
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
         _write.ClearReceivedCalls();
@@ -284,7 +318,7 @@ public class InvoiceBookingTests
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
         _write.ReceivedCalls().Should().BeEmpty();
-        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment EUR 100.00", "check again");
+        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment 100.00", "check again");
     }
 
     [HumansFact]
@@ -303,7 +337,7 @@ public class InvoiceBookingTests
         await BookAsync();
 
         _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview, "Stopped would let Retry post again");
-        _invoice.BookingNote.Should().Contain("Already posted: invoice payment EUR 100.00");
+        _invoice.BookingNote.Should().Contain("Already posted: invoice payment 100.00");
     }
 
     [HumansFact]
@@ -317,7 +351,7 @@ public class InvoiceBookingTests
 
         // The column holds 2000: an overlong note fails the save, and the order would read as never booked.
         _invoice.BookingNote!.Length.Should().BeLessThan(2000);
-        _invoice.BookingNote.Should().Contain("collection EUR 10.00");
+        _invoice.BookingNote.Should().Contain("collection 10.00");
     }
 
     [HumansFact]

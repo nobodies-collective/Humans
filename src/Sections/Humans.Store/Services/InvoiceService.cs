@@ -161,7 +161,7 @@ internal sealed class InvoiceService(
                 JsonSerializer.Serialize(new { kind = adoptedKind.ToString(), adopted = true, tag }),
                 actorUserId,
                 $"Adopted Holded {DocumentKindName(adoptedKind)} {adoptedDoc.DocNumber} "
-                + string.Create(CultureInfo.InvariantCulture, $"(EUR {adoptedDoc.Total:0.00}), already issued by an earlier ")
+                + string.Create(CultureInfo.InvariantCulture, $"({adoptedDoc.Total:0.00}), already issued by an earlier ")
                 + "attempt that failed before saving — no second document was created",
                 ct);
         }
@@ -222,7 +222,7 @@ internal sealed class InvoiceService(
             JsonSerializer.Serialize(new { kind = kind.ToString(), input }),
             actorUserId,
             $"Issued Holded {DocumentKindName(kind)} {document.DocNumber} "
-            + string.Create(CultureInfo.InvariantCulture, $"for EUR {totalDue:0.00}"),
+            + string.Create(CultureInfo.InvariantCulture, $"for {totalDue:0.00}"),
             ct);
     }
 
@@ -248,8 +248,8 @@ internal sealed class InvoiceService(
             return null;
 
         return $"Holded already holds document {DocumentName(document)} for order {order.Id}, but it no longer matches "
-            + string.Create(CultureInfo.InvariantCulture, $"the order: the document reads EUR {document.Subtotal:0.00} + {document.Tax:0.00} VAT ")
-            + string.Create(CultureInfo.InvariantCulture, $"= {document.Total:0.00}, while the order now totals EUR {plan.SubtotalEur:0.00} + ")
+            + string.Create(CultureInfo.InvariantCulture, $"the order: the document reads {document.Subtotal:0.00} + {document.Tax:0.00} VAT ")
+            + string.Create(CultureInfo.InvariantCulture, $"= {document.Total:0.00}, while the order now totals {plan.SubtotalEur:0.00} + ")
             + string.Create(CultureInfo.InvariantCulture, $"{plan.TaxEur:0.00} VAT = {plan.TotalEur:0.00}. Resolve it by hand — correcting an issued document is a factura ")
             + "rectificativa, and no second document will be issued in the meantime.";
     }
@@ -286,7 +286,7 @@ internal sealed class InvoiceService(
     private sealed record SalesLine(decimal Units, decimal Price, decimal TaxPercent);
 
     private static string Describe(IReadOnlyList<SalesLine> lines) => string.Join("; ", lines.Select(l =>
-        string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x EUR {l.Price:0.00} at {l.TaxPercent:0.##}% VAT")));
+        string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x {l.Price:0.00} at {l.TaxPercent:0.##}% VAT")));
 
     private static string DocumentKindName(HoldedSalesDocumentKind kind) =>
         kind == HoldedSalesDocumentKind.Invoice ? "factura" : "factura simplificada";
@@ -435,7 +435,7 @@ internal sealed class InvoiceService(
     {
         if (counterparty is not null) return null;
         if (totalDue > simplifiedThresholdEur)
-            return string.Create(CultureInfo.InvariantCulture, $"An order of EUR {totalDue:0.00} needs a full factura: fill in the counterparty's ")
+            return string.Create(CultureInfo.InvariantCulture, $"An order of {totalDue:0.00} needs a full factura: fill in the counterparty's ")
                 + "name, address and tax id (or passport number) first.";
         if (order.Payments.Any(p => p.MethodName == PaymentMethod.Refund && p.Status != PaymentStatus.Failed))
             return "This order had a refund, which can only be booked against a contact: fill in the counterparty's "
@@ -557,24 +557,24 @@ internal sealed class InvoiceService(
             {
                 var paymentId = onInvoice?.Id ?? await holdedWrite.PaySalesDocumentAsync(
                     kind, document.Id, share, leg.TreasuryId, line.Date, description, CancellationToken.None);
-                if (onInvoice is null) posted.Add(string.Create(CultureInfo.InvariantCulture, $"invoice payment EUR {share:0.00} ({paymentId})"));
+                if (onInvoice is null) posted.Add(string.Create(CultureInfo.InvariantCulture, $"invoice payment {share:0.00} ({paymentId})"));
                 if (IsUnconfirmed(paymentId))
                     return (InvoiceBookingState.Stopped,
-                        string.Create(CultureInfo.InvariantCulture, $"Holded took the invoice payment of EUR {share:0.00} but returned no id to reconcile it with."));
+                        string.Create(CultureInfo.InvariantCulture, $"Holded took the invoice payment of {share:0.00} but returned no id to reconcile it with."));
                 refs.Add(new HoldedReconcileDocumentRef(paymentId, HoldedReconcileDocumentType.Payment));
             }
             if (excess > 0m)
             {
                 if (document.ContactId is null)
                     return (InvoiceBookingState.Stopped,
-                        string.Create(CultureInfo.InvariantCulture, $"EUR {excess:0.00} was paid beyond the invoice, but the invoice has no contact to book it on."));
+                        string.Create(CultureInfo.InvariantCulture, $"{excess:0.00} was paid beyond the invoice, but the invoice has no contact to book it on."));
                 var collectionId = await holdedWrite.CreateTreasuryPaymentAsync(
                     HoldedTreasuryPaymentKind.Collection, document.ContactId, leg.TreasuryId, excess, line.Date,
                     description, CancellationToken.None);
-                posted.Add(string.Create(CultureInfo.InvariantCulture, $"collection EUR {excess:0.00} ({collectionId})"));
+                posted.Add(string.Create(CultureInfo.InvariantCulture, $"collection {excess:0.00} ({collectionId})"));
                 if (IsUnconfirmed(collectionId))
                     return (InvoiceBookingState.Stopped,
-                        string.Create(CultureInfo.InvariantCulture, $"Holded took the collection of EUR {excess:0.00} but returned no id to reconcile it with."));
+                        string.Create(CultureInfo.InvariantCulture, $"Holded took the collection of {excess:0.00} but returned no id to reconcile it with."));
                 refs.Add(new HoldedReconcileDocumentRef(collectionId, HoldedReconcileDocumentType.Payment));
             }
             await holdedWrite.ReconcileBankMovementAsync(leg.TreasuryId, line.Id, refs, CancellationToken.None);
@@ -586,14 +586,14 @@ internal sealed class InvoiceService(
             if (IsReconciled(line)) continue;
             if (document.ContactId is null)
                 return (InvoiceBookingState.Stopped,
-                    string.Create(CultureInfo.InvariantCulture, $"A refund of EUR {-leg.Payment.AmountEur:0.00} has no contact on the invoice to book it on."));
+                    string.Create(CultureInfo.InvariantCulture, $"A refund of {-leg.Payment.AmountEur:0.00} has no contact on the invoice to book it on."));
             var paymentId = await holdedWrite.CreateTreasuryPaymentAsync(
                 HoldedTreasuryPaymentKind.Payment, document.ContactId, leg.TreasuryId, -leg.Payment.AmountEur,
                 line.Date, description, CancellationToken.None);
-            posted.Add(string.Create(CultureInfo.InvariantCulture, $"refund payment EUR {-leg.Payment.AmountEur:0.00} ({paymentId})"));
+            posted.Add(string.Create(CultureInfo.InvariantCulture, $"refund payment {-leg.Payment.AmountEur:0.00} ({paymentId})"));
             if (IsUnconfirmed(paymentId))
                 return (InvoiceBookingState.Stopped,
-                    string.Create(CultureInfo.InvariantCulture, $"Holded took the refund payment of EUR {-leg.Payment.AmountEur:0.00} but returned no id to reconcile it with."));
+                    string.Create(CultureInfo.InvariantCulture, $"Holded took the refund payment of {-leg.Payment.AmountEur:0.00} but returned no id to reconcile it with."));
             await holdedWrite.ReconcileBankMovementAsync(leg.TreasuryId, line.Id,
                 [new HoldedReconcileDocumentRef(paymentId, HoldedReconcileDocumentType.Payment)], CancellationToken.None);
             posted.Add($"reconciled feed line {line.Id}");
@@ -614,10 +614,9 @@ internal sealed class InvoiceService(
                 return (legs, InvoiceBookingState.WaitingForFeed, "A refund is still pending in Stripe.");
             if (p.MethodName == PaymentMethod.Manual)
                 return (legs, InvoiceBookingState.Stopped,
-                    string.Create(CultureInfo.InvariantCulture, $"Payment of EUR {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
+                    string.Create(CultureInfo.InvariantCulture, $"Payment of {p.AmountEur:0.00} is a manual one; it names no treasury to book it on."));
 
-            var isStripe = p.MethodName == PaymentMethod.Stripe
-                || (p.MethodName == PaymentMethod.Refund && p.ExternalRef?.StartsWith("re_", StringComparison.Ordinal) == true);
+            var isStripe = p.MethodName == PaymentMethod.Stripe || p.IsStripeRefund || p.IsStripeDispute;
             var treasury = isStripe ? gateway : bank;
             if (string.IsNullOrWhiteSpace(treasury))
                 return (legs, InvoiceBookingState.Stopped, isStripe
@@ -636,7 +635,7 @@ internal sealed class InvoiceService(
         var document = await holded.GetSalesDocumentAsync(kind, invoice.HoldedDocId, ct);
         if (document.PaymentsPending is not 0m)
             problems.Add(document.PaymentsPending is { } pending
-                ? string.Create(CultureInfo.InvariantCulture, $"the invoice still shows EUR {pending:0.00} pending")
+                ? string.Create(CultureInfo.InvariantCulture, $"the invoice still shows {pending:0.00} pending")
                 : "the invoice did not say what is still pending");
 
         if (document.ContactAccountNum is { } account)
@@ -644,7 +643,7 @@ internal sealed class InvoiceService(
             if (!await holded.SyncAccountLedgerAsync(account, ct))
                 problems.Add($"account {account} could not be re-read from Holded (a sync was running)");
             else if ((await holded.GetAccountBalancesAsync(ct)).GetValueOrDefault(account) is var balance && balance != 0m)
-                problems.Add(string.Create(CultureInfo.InvariantCulture, $"the camp's account {account} reads EUR {balance:0.00}, not 0.00"));
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"the camp's account {account} reads {balance:0.00}, not 0.00"));
         }
         else if (document.ContactId is not null)
             problems.Add("the invoice's contact has no 430 account to check");
@@ -685,8 +684,8 @@ internal sealed class InvoiceService(
             {
                 matches = [.. feed.Where(m => string.Equals(m.Id, p.ExternalRef, StringComparison.Ordinal))];
                 if (matches.Count == 1 && matches[0].Amount != p.AmountEur)
-                    return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Bank line {p.ExternalRef} is EUR {matches[0].Amount:0.00}, ")
-                        + string.Create(CultureInfo.InvariantCulture, $"but its payment on the order is EUR {p.AmountEur:0.00}."));
+                    return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Bank line {p.ExternalRef} is {matches[0].Amount:0.00}, ")
+                        + string.Create(CultureInfo.InvariantCulture, $"but its payment on the order is {p.AmountEur:0.00}."));
             }
             else
             {
@@ -694,8 +693,8 @@ internal sealed class InvoiceService(
                 if (created is null)
                     return (lines, waiting, $"Stripe would not say when {Describe(p)} was made.");
                 if (amount != p.AmountEur)
-                    return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Stripe shows EUR {amount:0.00} for {Describe(p)}, ")
-                        + string.Create(CultureInfo.InvariantCulture, $"but the order records EUR {p.AmountEur:0.00}."));
+                    return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Stripe shows {amount:0.00} for {Describe(p)}, ")
+                        + string.Create(CultureInfo.InvariantCulture, $"but the order records {p.AmountEur:0.00}."));
                 matches = [.. feed.Where(m => m.Amount == amount && m.BookedAt == created)];
             }
 
@@ -711,11 +710,18 @@ internal sealed class InvoiceService(
         return (lines, waiting, null);
     }
 
-    /// <summary>A charge's line is the charge's gross at its creation second; a refund's is the refund's, read from
-    /// Stripe by its id, since a refund recorded by hand carries the entry time, not Stripe's.</summary>
+    /// <summary>A charge's line is the charge's gross at its creation second; a refund's or chargeback's is its own, read
+    /// from Stripe by its id, since one recorded by hand carries the entry time, not Stripe's.</summary>
     private async Task<(decimal Amount, Instant? Created)> GetStripePaymentAsync(
         Payment p, IReadOnlyList<Payment> orderPayments, CancellationToken ct)
     {
+        if (p.IsStripeDispute)
+        {
+            var moves = (await stripeService.ListStoreTransactionsAsync(ct) ?? [])
+                .Where(t => string.Equals(t.SourceId, p.ExternalRef, StringComparison.Ordinal)).ToList();
+            // The sum: a chargeback Stripe gave back took nothing, and then no longer matches the order.
+            return moves.Find(t => t.Amount < 0m) is { } taken ? (moves.Sum(t => t.Amount), taken.CreatedAt) : (p.AmountEur, null);
+        }
         if (p.AmountEur < 0m)
         {
             foreach (var pi in orderPayments.Select(o => o.StripePaymentIntentId).OfType<string>().Distinct(StringComparer.Ordinal))
@@ -732,8 +738,8 @@ internal sealed class InvoiceService(
     }
 
     private static string Describe(Payment p) => p.AmountEur < 0m
-        ? string.Create(CultureInfo.InvariantCulture, $"refund of EUR {-p.AmountEur:0.00} ({p.ExternalRef})")
-        : string.Create(CultureInfo.InvariantCulture, $"{(p.MethodName == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of EUR {p.AmountEur:0.00} ")
+        ? string.Create(CultureInfo.InvariantCulture, $"refund of {-p.AmountEur:0.00} ({p.ExternalRef})")
+        : string.Create(CultureInfo.InvariantCulture, $"{(p.MethodName == PaymentMethod.Stripe ? "Stripe charge" : "bank transfer")} of {p.AmountEur:0.00} ")
           + $"({p.StripePaymentIntentId ?? p.ExternalRef})";
 
     private static HoldedPaymentDetailDto? Claim(

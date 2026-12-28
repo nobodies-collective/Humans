@@ -65,7 +65,7 @@ Then detail, most used first. Reference text, explanations and rarely used actio
 | When something opens and closes, with an admin's override | `<open-window>` around the page's date fields, over an `OpenWindow`; its state is a `<status-badge>` of `OpenState` | separate open and close buttons, a config flag |
 | Nothing to show | `<empty-state>` for a block; `.Empty("...")` for a `_Table` (never `<empty-state>` inside a table) | "None." in a paragraph |
 | A person | `<vc:human>` | a name string |
-| Money | `amount.ToEuro()` | a local `Eur()` helper, `ToString("C")` |
+| Money | `amount.ToEuro()`, or `.Currency()` on a table column: the bare figure, no € (R54) | a local `Eur()` helper, `ToString("C")`, "(€)" in a header or label |
 | A date or time | `DateFormattingExtensions` | an inline format string |
 | An icon | Font Awesome 7 (`fa-solid`): a plain `<i>`, which `IconTagHelper` hides from screen readers; one that alone carries a meaning (a tick in a table cell) has `role="img"` and an `aria-label` | Bootstrap Icons, a hand-written `aria-hidden` in a view |
 | A colour, radius, shadow | a `--h-*` token | a hex value |

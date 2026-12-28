@@ -9,9 +9,10 @@
 |---|---|---|---|
 | `StoreController` | Class | `[Authorize]` (authenticated) | — |
 | `StoreController` runtime guards | In-method | `authService.AuthorizeAsync(User, order/resource, OrderOperationRequirement.{View, AddLine, RemoveLine, EditCounterparty, Pay, Delete, IssueInvoice, RecordPayment, RecordFinancePayment, DeletePayment})` for existing orders (`AddLine`/`RemoveLine` authorize against an `OrderLineContext` carrying the product's order deadline when known, else the plain order), `OrderPaymentContext` (the order plus the payment method) for `RecordPayment`, and `OrderCreateContext` for `Create` (camp orders) / `CreateTeamOrder` (team orders). `Index` asks `Delete` on the counterparty's first order, or `Create` when it has none, per counterparty. | Resource-based (see handler below) |
-| `StoreAdminController` | Class | `StoreAdmin, FinanceAdmin, Board, Admin` | `StorePolicies.Read`; every POST and the catalog edit forms carry `StorePolicies.Manage` (`StoreAdmin, FinanceAdmin, Admin`) |
+| `StoreAdminController` | Class | `StoreAdmin, FinanceAdmin, Board, Admin` | `StorePolicies.Read`; every POST and the catalog edit forms carry `StorePolicies.Manage` (`StoreAdmin, FinanceAdmin, Admin`) unless listed below |
 | `StoreAdminController.Payments` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("Payments")]`) | `StorePolicies.Read` (Stripe ↔ Store ledger reconciliation report) |
 | `StoreAdminController.RecordMissingPayments` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("Payments/RecordMissing")]`) | `StorePolicies.Manage` (records missing Stripe payments) |
+| `StoreAdminController.CheckRefunds` | Action | `FinanceAdmin, Admin` (`[HttpPost("Payments/CheckRefunds")]`) | `FinancePolicies.Manage`; the service checks `RecordFinancePayment` on each order |
 | `StoreAdminController.Transfers` | Action | `StoreAdmin, FinanceAdmin, Board, Admin` inherited (`[HttpGet("Transfers")]`) | `StorePolicies.Read` (team-order transfers still to book) |
 | `StoreAdminController.BookTransfers` | Action | `StoreAdmin, FinanceAdmin, Admin` (`[HttpPost("Transfers/Book")]`) | `StorePolicies.Manage` (posts transfer journal entries to Holded) |
 | `StoreStripeWebhookController` | Class | `AllowAnonymous` (Stripe signature-verified) | — |

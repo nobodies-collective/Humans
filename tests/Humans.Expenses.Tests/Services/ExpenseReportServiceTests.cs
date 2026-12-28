@@ -2788,7 +2788,7 @@ public sealed class ExpenseReportServiceTests
     {
         string amount;
         using (new CultureScope(expectedCulture))
-            amount = 25m.ToEuro();
+            amount = 25m.ToEuro(symbol: true);
         using var actorCulture = new CultureScope("fr");
         // The one moment a member hears that money is coming.
         var (_, category) = SetupActiveYear();

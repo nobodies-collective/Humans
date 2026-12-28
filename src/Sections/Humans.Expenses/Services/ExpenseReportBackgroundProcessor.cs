@@ -443,5 +443,5 @@ internal sealed class ExpenseReportBackgroundProcessor(
     }
 
     private static string Euro(decimal amount) =>
-        $"€{amount.ToString("0.00", CultureInfo.InvariantCulture)}";
+        amount.ToString("0.00", CultureInfo.InvariantCulture);
 }
