@@ -37,7 +37,7 @@ internal static class BookkeepingPlans
     public const int BarrioSales = 75900005;
     public const int PowerSales = 75900006;
     public const int ToiletSales = 75900007;
-    public const int WaterCosts = 62900129;
+    public const int WaterCosts = 62900135;
     public const int BusCosts = 62900130;
     public const int IceCosts = 62900134;
     public const int PowerCosts = 62900131;
