@@ -21,8 +21,8 @@ Who may use them: [authorization](authorization.md). No page calls Holded to loa
 
 | Action (POST) | Does |
 |---|---|
-| `/Holded/SyncNow` | Copies purchase documents, contacts and the recent ledger |
-| `/Holded/FullSync` | Copies the whole ledger, one call per 200 lines |
+| `/Holded/SyncNow` | Copies purchase documents, contacts, the recent ledger, and each copied bank feed from its oldest copied line |
+| `/Holded/FullSync` | The same, with the whole ledger and the whole of each bank feed, one call per 200 lines |
 | `/Holded/RefreshUsage` | Reads this month's call count from Holded |
 
 Assistant tools, read only: `holded_sync` (the sync states) and `holded_accounts` (account balances). `holded_accounts` shows members' names on their creditor accounts, on purpose.

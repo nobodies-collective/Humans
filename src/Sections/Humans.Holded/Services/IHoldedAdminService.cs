@@ -12,9 +12,10 @@ internal interface IHoldedAdminService : IApplicationService
     /// <summary>One GET /usage into the stored reading. False when Holded failed; the failure is on the reading.</summary>
     Task<bool> RefreshUsageAsync(CancellationToken ct = default);
 
-    /// <summary>Purchase documents, contacts, then the trailing ledger sweep, each isolated so one failure does not
-    /// skip the others. Caller cancellation still propagates.</summary>
-    Task<HoldedSyncNowResult> SyncNowAsync(CancellationToken ct = default);
+    /// <summary>Purchase documents, contacts, the ledger, then every bank feed already copied, each isolated so one
+    /// failure does not skip the others. <paramref name="full"/> reads the ledger and the feeds from inception, not
+    /// just their recent part. Caller cancellation still propagates.</summary>
+    Task<HoldedSyncNowResult> SyncNowAsync(bool full = false, CancellationToken ct = default);
 
     Task<IReadOnlyList<HoldedMonthlyCalls>> GetCallsByMonthAsync(CancellationToken ct = default);
 

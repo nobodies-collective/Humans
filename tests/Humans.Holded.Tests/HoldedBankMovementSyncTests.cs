@@ -127,6 +127,47 @@ public sealed class HoldedBankMovementSyncTests
         (await _service.GetBankMovementsAsync("t2", from, to)).LastSyncAt.Should().BeNull();
     }
 
+    private void StubOtherSyncs()
+    {
+        _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedPurchaseDocListItemDto>());
+        _client.ListContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedContactDto>());
+        _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
+            .Returns(new List<HoldedLedgerLineDto>());
+        _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedAccountDto>());
+    }
+
+    [HumansTheory]
+    [InlineData(false, 2026, 8, 1)]
+    [InlineData(true, 2020, 1, 1)]
+    public async Task SyncNow_CopiedFeed_IsReadAgain(bool full, int year, int month, int day)
+    {
+        StubOtherSyncs();
+        Feed(Line("a", 1), Line("b", 5));
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9));
+        Feed(Line("a", 1, "reconciled"), Line("b", 5));
+
+        var result = await _service.SyncNowAsync(full);
+
+        result.Should().BeEquivalentTo(new HoldedSyncNowResult([], AllRan: true));
+        await _client.Received(1).ListBankMovementsAsync("t1", new LocalDate(year, month, day), new LocalDate(2026, 8, 10),
+            Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>());
+        (await _service.GetBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9))).Movements
+            .Select(m => (m.Id, m.Status)).Should().BeEquivalentTo([("a", "reconciled"), ("b", "pending")]);
+    }
+
+    [HumansFact]
+    public async Task SyncNow_FeedFails_NamesBankMovements()
+    {
+        StubOtherSyncs();
+        Feed();
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9));
+        _client.ListBankMovementsAsync("t1", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>(),
+                Arg.Any<IReadOnlySet<string>?>())
+            .Returns<IReadOnlyList<HoldedBankMovementDto>>(_ => throw new HoldedTransientException("feed down"));
+
+        (await _service.SyncNowAsync()).Should().BeEquivalentTo(new HoldedSyncNowResult(["bank movements"], AllRan: false));
+    }
+
     [HumansFact]
     public async Task Summary_BankFeeds_AreNamedByTheirAccount()
     {

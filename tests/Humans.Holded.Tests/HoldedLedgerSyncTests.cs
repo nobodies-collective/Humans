@@ -466,7 +466,7 @@ public sealed class HoldedLedgerSyncTests
                 throw new OperationCanceledException(cancellation.Token);
             });
 
-        var act = () => service.SyncNowAsync(cancellation.Token);
+        var act = () => service.SyncNowAsync(ct: cancellation.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
 
         logger.Entries.Should().NotContain(e => e.Level >= LogLevel.Error);
