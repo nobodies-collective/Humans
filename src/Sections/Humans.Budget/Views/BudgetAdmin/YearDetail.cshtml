@@ -390,6 +390,12 @@
                             </h3>
                             <div id="cat-@catId" class="accordion-collapse collapse">
                                 <div class="accordion-body p-0">
+                                    @if (year.Status != BudgetYearStatus.Draft && catBudget < 0)
+                                    {
+                                        <div class="px-4 py-2">
+                                            <a href="/Finance/Spending?year=@year.Year&category=@cat.Id#budget-@catId">@cat.Name on Spending</a>
+                                        </div>
+                                    }
                                     @{
                                         var lineItems = cat.LineItems.OrderBy(li => li.SortOrder).ToList();
                                         var hasDocs = holded is not null && holded.Docs.Count > 0;

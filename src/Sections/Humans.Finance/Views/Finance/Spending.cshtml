@@ -1,0 +1,316 @@
+@model SpendingVm
+@{
+    ViewData["Title"] = "Spending";
+    ViewData["BodyClass"] = "page-wide";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var open = (HashSet<string>)ViewData["Open"]!;
+    var category = (Guid?)ViewData["Category"];
+    var yearKnown = Model.BudgetYearId is not null;
+
+    // A link from Budget names a category: the way to its row, and the row itself, stand open.
+    bool OpenTo(SpendingRow row, Guid wanted)
+    {
+        var found = row.Categories.Contains(wanted);
+        foreach (var child in row.Children)
+        {
+            found |= OpenTo(child, wanted);
+        }
+        if (found) { open.Add(row.Id); }
+        return found;
+    }
+    if (category is { } linked)
+    {
+        foreach (var row in Model.Rows) { OpenTo(row, linked); }
+    }
+
+    // Without script, a row's name reloads the page with that row turned over.
+    string Toggle(string id)
+    {
+        var next = open.Contains(id) ? open.Where(o => o != id) : open.Append(id);
+        var query = string.Concat(next.Select(o => "&open=" + Uri.EscapeDataString(o)));
+        return $"/Finance/Spending?year={Model.Year.ToString(invariant)}{query}#{id}";
+    }
+
+    var entries = new List<(SpendingRow Row, int Depth, string? Parent, bool Shown)>();
+    void Walk(SpendingRow row, int depth, string? parent, bool shown)
+    {
+        entries.Add((row, depth, parent, shown));
+        foreach (var child in row.Children)
+        {
+            Walk(child, depth + 1, row.Id, shown && open.Contains(row.Id));
+        }
+    }
+    foreach (var row in Model.Rows) { Walk(row, 0, null, true); }
+
+    string Indent(int depth) => depth switch { 0 => "", 1 => "ps-4", 2 => "ps-5", _ => "ps-5 ms-4" };
+    string Money(decimal value) => value.ToEuro();
+    string Tile(decimal? value) => value is { } v ? v.ToEuro() : "—";
+
+    // A measure that may be nothing: a dash, never a zero that was not read.
+    IHtmlContent Spent(decimal? value, bool zeroShows = false) =>
+        value is { } v && (zeroShows || v != 0m)
+            ? new HtmlString(Money(v))
+            : new HtmlString("<span class=\"text-muted\">–</span>");
+
+    IHtmlContent Budgeted(decimal? value, string? otherYear) =>
+        value is { } v ? new HtmlString(Money(v))
+        : new HtmlString($"<span class=\"text-muted\">{(otherYear is not null ? Html.Encode(otherYear) + " budget" : yearKnown ? "not in the budget" : "–")}</span>");
+
+    IHtmlContent Left(decimal? value) =>
+        value is not { } v ? new HtmlString("<span class=\"text-muted\">–</span>")
+        : new HtmlString(v < 0m ? $"<span class=\"text-danger fw-bold\">{Money(v)}</span>" : Money(v));
+}
+
+<page-header title="Spending">
+    <a class="btn btn-outline-secondary" asp-action="HoldedAccounts">Account map</a>
+    <a class="btn btn-outline-secondary" asp-action="HoldedUnmatched">@(Model.UnmatchedCount is { } unmatched
+        ? $"{unmatched.ToString(invariant)} purchases with no department"
+        : "Purchases with no department")</a>
+    <a class="btn btn-outline-secondary"
+       href="@(Model.BudgetYearId is { } budgetId ? $"/Budget/Admin/Years/{budgetId}" : "/Budget/Admin")">@(yearKnown
+        ? $"Budget {Model.Year.ToString(invariant)}" : "Budget")</a>
+</page-header>
+
+<nav class="d-flex gap-3 mb-3" aria-label="Year">
+    @foreach (var year in Model.Years)
+    {
+        var shown = year == Model.Year;
+        <a class="@(shown ? "fw-bold text-body text-decoration-none" : null)" asp-action="Spending" asp-route-year="@year"
+           aria-current="@(shown ? "true" : null)">@year</a>
+    }
+</nav>
+
+<div class="stats">
+    @if (yearKnown)
+    {
+        <partial name="_StatTile" model='new StatTileViewModel("Budget", Tile(Model.Total.Budget), Subline: "with VAT")' />
+    }
+    <partial name="_StatTile" model='new StatTileViewModel("Actual", Tile(Model.Total.Actual),
+        Subline: Model.ActualRead ? "approved purchases, with VAT" : "could not be read")' />
+    @if (yearKnown)
+    {
+        <partial name="_StatTile" model='new StatTileViewModel("Committed", Tile(Model.Total.Committed),
+            Subline: Model.CommittedRead ? "card spend still to book" : "could not be read")' />
+        <partial name="_StatTile" model='new StatTileViewModel("Left", Tile(Model.Total.Left),
+            Subline: Model.Total.Left is null ? (Model.ActualRead && Model.StoreRead && Model.CommittedRead ? null : "could not be read")
+                : Model.OverBudget > 0 ? $"{Model.OverBudget.ToString(invariant)} over budget" : null,
+            Severity: Model.Total.Left < 0m ? TileSeverity.Critical : TileSeverity.Normal)' />
+    }
+    else
+    {
+        <partial name="_StatTile" model='new StatTileViewModel("Ledger", Tile(Model.Total.Ledger),
+            Subline: Model.LedgerRead ? "Holded, without reclaimable VAT" : "could not be read")' />
+    }
+</div>
+
+@if (!yearKnown)
+{
+    <p class="text-muted">The budget for @Model.Year cannot be read, so there is no Budget or Left.</p>
+}
+
+<div class="card">
+    <div class="table-responsive">
+        @* screen-rules: hand-written table (a tree: rows open in place to their rows and ledger lines) *@
+        <table class="table table-sm table-hover align-middle mb-0" id="spending">
+            <thead>
+                <tr>
+                    <th class="w-100">Where the money went</th>
+                    @foreach (var (label, read) in new[]
+                             {
+                                 ("Budget", true), ("Actual", Model.ActualRead), ("Store", Model.StoreRead),
+                                 ("Committed", Model.CommittedRead), ("Left", Model.ActualRead && Model.StoreRead && Model.CommittedRead),
+                                 ("Ledger", Model.LedgerRead),
+                             })
+                    {
+                        <th class="text-end text-nowrap">
+                            @label
+                            @if (!read)
+                            {
+                                <span class="d-block small fw-normal text-danger text-lowercase">could not be read</span>
+                            }
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (row, depth, parent, shown) in entries)
+                {
+                    var isOpen = open.Contains(row.Id);
+                    var expands = row.IsGroup || row.HasDetail;
+                    <tr id="@row.Id" class="@(depth == 0 ? "table-active fw-bold" : isOpen && !row.IsGroup ? "fw-bold" : null)" data-parent="@parent"
+                        data-open="@(isOpen ? "true" : "false")" hidden="@(!shown)">
+                        <td>
+                            <div class="@Indent(depth)">
+                                @foreach (var held in row.Categories)
+                                {
+                                    <span id="budget-@held.ToString("N")"></span>
+                                }
+                                @if (expands)
+                                {
+                                    <a class="text-body text-decoration-none" href="@Toggle(row.Id)" data-toggle="@row.Id"
+                                       aria-expanded="@(isOpen ? "true" : "false")">
+                                        <i class="fa-solid @(isOpen ? "fa-caret-down" : "fa-caret-right") fa-fw text-muted"></i>
+                                        @row.Name
+                                        @if (row.Account is { } toggled)
+                                        {
+                                            <span class="visually-hidden">@toggled.ToString(invariant)</span>
+                                        }
+                                    </a>
+                                }
+                                else
+                                {
+                                    <i class="fa-solid fa-fw"></i>
+                                    @row.Name
+                                }
+                                @if (row.IsGroup)
+                                {
+                                    <span class="text-muted small ms-1">@row.Leaves<span class="visually-hidden"> rows</span></span>
+                                    @if (row.OverBudget > 0)
+                                    {
+                                        <span class="text-danger small fw-normal ms-2">@row.OverBudget over budget</span>
+                                    }
+                                }
+                                else if (row.Account is { } number)
+                                {
+                                    <a class="text-muted small ms-2" href="/Holded/Accounts/@number.ToString(invariant)">@number.ToString(invariant)</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small ms-2">@(row.Categories.Count > 0 ? "no account yet" : "no account")</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-end text-nowrap">@Budgeted(row.Figures.Budget, row.OtherBudgetYear)</td>
+                        <td class="text-end text-nowrap">@Spent(row.Figures.Actual)</td>
+                        <td class="text-end text-nowrap">@Spent(row.Figures.Store)</td>
+                        <td class="text-end text-nowrap">@Spent(row.Figures.Committed)</td>
+                        <td class="text-end text-nowrap">@Left(row.Figures.Left)</td>
+                        <td class="text-end text-nowrap">@Spent(row.Figures.Ledger)</td>
+                    </tr>
+                    // What the account row adds up, each amount under the column it feeds.
+                    var hidden = !(shown && isOpen);
+                    // Every row of the block but its last goes without a rule, so the rule closes the block.
+                    var lastLine = row.StoreOrders == 0 && row.CardEntries == 0 ? row.Lines.LastOrDefault() : null;
+                    var storeRule = row.CardEntries == 0 ? "py-1" : "border-0 py-1";
+                    foreach (var line in row.Lines)
+                    {
+                        var rule = ReferenceEquals(line, lastLine) ? "py-1" : "border-0 py-1";
+                        <tr class="small" data-parent="@row.Id" hidden="@hidden">
+                            <td colspan="6" class="@rule">
+                                <div class="@Indent(depth + 1)">
+                                    <span class="text-muted">
+                                        @line.Date.ToMonthDay() ·
+                                        @if (line.EntryNumber > 0)
+                                        {
+                                            <a href="/Holded/Entries/@line.EntryNumber.ToString(invariant)">entry @line.EntryNumber.ToString(invariant)</a>
+                                        }
+                                        else
+                                        {
+                                            <span>unnumbered entry</span>
+                                        }
+                                    </span>
+                                    <span class="ms-2">@line.Description</span>
+                                </div>
+                            </td>
+                            <td class="text-end text-nowrap @rule">@Money(line.Amount)</td>
+                        </tr>
+                    }
+                    if (row.StoreOrders > 0)
+                    {
+                        <tr class="small" data-parent="@row.Id" hidden="@hidden">
+                            <td colspan="3" class="@storeRule">
+                                <div class="@Indent(depth + 1)">
+                                    Store: @string.Join(", ", row.StoreProducts) · @row.StoreOrders @(row.StoreOrders == 1 ? "order" : "orders")
+                                    <a class="ms-2" href="/Store/Admin/Transfers?year=@Model.Year.ToString(invariant)">Team transfers</a>
+                                </div>
+                            </td>
+                            <td class="text-end text-nowrap @storeRule">@Spent(row.Figures.Store)</td>
+                            <td colspan="3" class="@storeRule"></td>
+                        </tr>
+                    }
+                    if (row.CardEntries > 0)
+                    {
+                        <tr class="small" data-parent="@row.Id" hidden="@hidden">
+                            <td colspan="4" class="py-1">
+                                <div class="@Indent(depth + 1)">
+                                    Card: @row.CardEntries @(row.CardEntries == 1 ? "entry" : "entries") to book
+                                    <a class="ms-2" asp-action="Pleo">Pleo reconcile</a>
+                                </div>
+                            </td>
+                            <td class="text-end text-nowrap py-1">@Spent(row.Figures.Committed)</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    }
+                }
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-muted">
+                            @(Model.LedgerRead && Model.ActualRead
+                                ? $"No spending in {Model.Year.ToString(invariant)}."
+                                : $"Spending in {Model.Year.ToString(invariant)} could not be read.")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Rows.Count > 0)
+            {
+                <tfoot class="fw-bold table-group-divider">
+                    <tr>
+                        <td>All spending</td>
+                        <td class="text-end text-nowrap">@Spent(Model.Total.Budget, zeroShows: true)</td>
+                        <td class="text-end text-nowrap">@Spent(Model.Total.Actual, zeroShows: true)</td>
+                        <td class="text-end text-nowrap">@Spent(Model.Total.Store, zeroShows: true)</td>
+                        <td class="text-end text-nowrap">@Spent(Model.Total.Committed, zeroShows: true)</td>
+                        <td class="text-end text-nowrap">@Left(Model.Total.Left)</td>
+                        <td class="text-end text-nowrap">@Spent(Model.Total.Ledger, zeroShows: true)</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+    <div class="card-footer text-muted small">
+        @if (yearKnown)
+        {
+            <text>Budget, Actual, Committed and Left include VAT; Store and Ledger do not. The VAT that comes back is the
+            margin, in nobody's budget. Left counts budgeted accounts only.</text>
+        }
+        else
+        {
+            <text>Actual and Committed include VAT; Store and Ledger do not.</text>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const table = document.getElementById('spending');
+            const rows = table.querySelectorAll('tbody tr[data-parent]:not([data-parent=""])');
+            table.addEventListener('click', event => {
+                const link = event.target.closest('a[data-toggle]');
+                if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                event.preventDefault();
+                const row = document.getElementById(link.dataset.toggle);
+                const opened = row.dataset.open !== 'true';
+                row.dataset.open = opened;
+                link.setAttribute('aria-expanded', opened);
+                link.querySelector('i').classList.toggle('fa-caret-down', opened);
+                link.querySelector('i').classList.toggle('fa-caret-right', !opened);
+                if (!row.classList.contains('table-active')) row.classList.toggle('fw-bold', opened);
+                // Rows come parents first, so a child always sees its parent's new state.
+                rows.forEach(child => {
+                    const parent = document.getElementById(child.dataset.parent);
+                    child.hidden = parent.hidden || parent.dataset.open !== 'true';
+                });
+                // The address keeps what is open, so Back and reload show it again.
+                const url = new URL(window.location.href);
+                url.hash = '';
+                url.searchParams.delete('category');
+                url.searchParams.delete('open');
+                table.querySelectorAll('tr[data-open="true"]').forEach(o => url.searchParams.append('open', o.id));
+                window.history.replaceState(null, '', url);
+            });
+        })();
+    </script>
+}

@@ -59,6 +59,14 @@ No cache. Composes `/Finance/ToDo` and `/Finance`'s cash table from `FinanceOver
 `FinanceCash` and `FinanceTodo`. Reads and writes `finance_manual_todo_items` through `IFinanceRepository`, sorting
 what the repository returns unordered. Injected by `FinanceController`.
 
+### SpendingService (Scoped, section-internal)
+
+No tables, no cache, writes nothing. Composes `/Finance/Spending` from `IHoldedService` (every account's ledger lines,
+chart), `Service.AttributedDocsAsync`, `IBudgetService` (`GetActiveYearAsync`,
+and `GetCategoryByIdAsync` / `GetYearByIdAsync` to reach each mapped category's year), `IStoreAccountingRead.GetOrderLinesAsync`,
+`IPleoService.GetWalletBalanceAsync`, `PleoBooking.GetReadyAsync`, and the category map and managed accounts through
+`IFinanceRepository`; the rules are the pure `SpendingTree`. Injected by `FinanceController` only.
+
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 
 Orchestrates Pleo → Holded; no cache. Reads `IPleoService.GetSettledEntriesAsync` / `GetWalletBalanceAsync` /
