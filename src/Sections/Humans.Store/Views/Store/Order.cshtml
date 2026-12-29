@@ -47,15 +47,9 @@
         <status-badge value="@order.State" localizer="Localizer" />
         @if (Model.CanIssueInvoice && Model.InvoicePlan is { } plan)
         {
-            var issueConfirm = Localizer["Store_IssueInvoiceConfirm"].Value
-                + (plan.DepositsChargedEur > 0m
-                    ? " " + Localizer["Store_IssueInvoiceDeposits", plan.DepositsChargedEur.ToEuro(), plan.DepositsReturnedEur.ToEuro(),
-                        plan.KeptDepositsEur.ToEuro(), StoreInvoicePlan.KeptDepositVatRate.ToString("0", System.Globalization.CultureInfo.InvariantCulture)].Value
-                    : string.Empty);
             <form asp-action="IssueInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(plan.Refusal is not null)"
-                        data-confirm="@issueConfirm">
+                <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(plan.Refusal is not null)">
                     <i class="fa-solid fa-file-invoice me-1"></i> @Localizer["Store_IssueInvoice"]
                 </button>
             </form>
