@@ -35,7 +35,7 @@ function client() {
             this.withUrl = this.withAutomaticReconnect = () => this; this.build = () => connection;
         } },
         fetch: (url, options) => { const result = deferred(); requests.push({ url, options, ...result }); return result.promise; },
-        buildCampPolygonFeatures: rows => rows.map(row => ({ ...row })), invalidateParsedFeature() {},
+        buildCampPolygonFeatures: rows => rows.map(row => ({ ...row })),
         updateAddControls: () => controls++, showToast: (...args) => toasts.push(args),
         console: { error: (...args) => errors.push(args) },
     };

@@ -33,7 +33,7 @@ function controls({ placed = [], active = null, own = null } = {}) {
         signalR: { HubConnectionBuilder: function () {
             this.withUrl = this.withAutomaticReconnect = () => this; this.build = () => connection;
         } },
-        buildCampPolygonFeatures: rows => rows, invalidateParsedFeature() {}, console,
+        buildCampPolygonFeatures: rows => rows, console,
     };
     vm.createContext(context);
     for (const file of ['edit.js', 'signalr.js']) {
