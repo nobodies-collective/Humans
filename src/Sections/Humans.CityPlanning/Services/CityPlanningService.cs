@@ -48,15 +48,15 @@ internal sealed class CityPlanningService(
         CancellationToken cancellationToken)
     {
         await caller.RequireMapAdminAsync(cancellationToken);
-        var scope = await ResolveEventAsync(null, cancellationToken)
+        var evt = await ResolveEventAsync(null, cancellationToken)
             ?? throw new InvalidOperationException("No active event: city planning has no event to write to.");
         var now = clock.GetCurrentInstant();
 
         var settingsId = await repo.MutateSettingsAsync(
-            scope.Event.Id, s => mutate(s, now), now, CancellationToken.None);
+            evt.Id, s => mutate(s, now), now, CancellationToken.None);
 
         await auditLog.LogAsync(
-            action, nameof(CityPlanningSettings), settingsId, $"{scope.Event.EventName}: {description}");
+            action, nameof(CityPlanningSettings), settingsId, $"{evt.EventName}: {description}");
     }
 
     /// <summary>A map admin, or a lead while <see cref="CanUserEditAsync"/> allows.</summary>
@@ -455,36 +455,31 @@ internal sealed class CityPlanningService(
     public async Task<CityPlanningSettingsDto?> GetSettingsAsync(
         Guid? eventSettingsId = null, CancellationToken cancellationToken = default)
     {
-        if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } scope)
+        if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } evt)
             return null;
 
-        var settings = await repo.GetSettingsAsync(scope.Event.Id, cancellationToken)
-            ?? new CityPlanningSettings { Id = Guid.Empty, EventSettingsId = scope.Event.Id };
-        return ToDto(settings, scope.Event);
+        var settings = await repo.GetSettingsAsync(evt.Id, cancellationToken)
+            ?? new CityPlanningSettings { Id = Guid.Empty, EventSettingsId = evt.Id };
+        return ToDto(settings, evt);
     }
 
     public async Task<bool> IsContainerPlacementOpenAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default) =>
-        await ResolveEventAsync(eventSettingsId, cancellationToken) is { } scope
-        && (await repo.GetSettingsAsync(scope.Event.Id, cancellationToken))?.IsContainerPlacementOpen == true;
+        await ResolveEventAsync(eventSettingsId, cancellationToken) is { } evt
+        && (await repo.GetSettingsAsync(evt.Id, cancellationToken))?.IsContainerPlacementOpen == true;
 
     /// <summary>
     /// <paramref name="eventSettingsId"/>, or the active event when null. Null when there is no such event.
     /// </summary>
-    private async Task<EventScope?> ResolveEventAsync(Guid? eventSettingsId, CancellationToken ct)
-    {
-        var evt = eventSettingsId is { } id
+    private async Task<EventSettingsInfo?> ResolveEventAsync(Guid? eventSettingsId, CancellationToken ct) =>
+        eventSettingsId is { } id
             ? await settingsService.GetEventSettingsByIdAsync(id, ct)
             : settingsService.GetActiveEventSettings();
-        return evt is null ? null : new EventScope(evt);
-    }
-
-    private sealed record EventScope(EventSettingsInfo Event);
 
     /// <summary>Of <paramref name="eventSettingsId"/>, or the active event when null; null when there is no such event.</summary>
     public async Task<string?> ExportAsGeoJsonAsync(Guid? eventSettingsId, CancellationToken cancellationToken = default)
     {
-        if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { Event: var evt })
+        if (await ResolveEventAsync(eventSettingsId, cancellationToken) is not { } evt)
             return null;
         var displayData = await BuildSeasonDisplayDataAsync(evt.Id, cancellationToken);
         var seasonIds = displayData.Keys.ToList();
