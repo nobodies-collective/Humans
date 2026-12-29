@@ -79,6 +79,8 @@
   <data name="Store_RemoveLineFailed" xml:space="preserve"><value>Impossibile rimuovere la riga.</value></data>
   <data name="Store_LineRemoved" xml:space="preserve"><value>Riga rimossa.</value></data>
   <data name="Store_UpdateCounterpartyFailed" xml:space="preserve"><value>Impossibile aggiornare la controparte.</value></data>
+  <data name="Store_ChooseCountry" xml:space="preserve"><value>Scegli un paese…</value></data>
+  <data name="Store_CountryInvalid" xml:space="preserve"><value>Questo paese non è valido. Scegline uno dalla lista.</value></data>
   <data name="Store_CounterpartyTooLong" xml:space="preserve"><value>I dati di fatturazione sono troppo lunghi. Accorcia i valori e riprova.</value></data>
   <data name="Store_CounterpartyUpdated" xml:space="preserve"><value>Controparte aggiornata.</value></data>
   <data name="Store_PaymentRecorded" xml:space="preserve"><value>Registrato.</value></data>

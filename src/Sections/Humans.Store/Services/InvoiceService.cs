@@ -115,6 +115,9 @@ internal sealed class InvoiceService(
         if (order.Lines.Count == 0)
             return Refuse(order.Id, actorUserId, NoLinesRefusal);
 
+        if (StoreInvoicePlan.CountryRefusal(order) is { } badCountry)
+            return Refuse(order.Id, actorUserId, badCountry);
+
         if (!holded.IsConfigured)
             return Refuse(order.Id, actorUserId,
                 "Holded is not configured in this environment, so no invoice can be issued.");
@@ -403,7 +406,7 @@ internal sealed class InvoiceService(
                 order.CounterpartyName.Trim(),
                 order.CounterpartyVatId.Trim(),
                 order.CounterpartyAddress.Trim(),
-                order.CounterpartyCountryCode?.Trim(),
+                Country.Find(order.CounterpartyCountryCode)?.Code,
                 order.CounterpartyEmail?.Trim());
 
     private sealed record InvoiceCounterparty(

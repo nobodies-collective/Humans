@@ -239,14 +239,16 @@ internal sealed class Service(
         await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.EditCounterparty, ct);
 
         if (input.Name is { Length: > 200 } || input.VatId is { Length: > 50 }
-            || input.Address is { Length: > 500 } || input.CountryCode is { Length: > 2 }
-            || input.Email is { Length: > 320 })
+            || input.Address is { Length: > 500 } || input.Email is { Length: > 320 })
             return RefuseMutation("Store_CounterpartyTooLong", orderId, actorUserId);
+        var country = Country.Find(input.CountryCode);
+        if (country is null && !string.IsNullOrWhiteSpace(input.CountryCode))
+            return RefuseMutation("Store_CountryInvalid", orderId, actorUserId);
 
         order.CounterpartyName = input.Name;
         order.CounterpartyVatId = input.VatId;
         order.CounterpartyAddress = input.Address;
-        order.CounterpartyCountryCode = input.CountryCode;
+        order.CounterpartyCountryCode = country?.Code;
         order.CounterpartyEmail = input.Email;
         order.UpdatedAt = clock.GetCurrentInstant();
 

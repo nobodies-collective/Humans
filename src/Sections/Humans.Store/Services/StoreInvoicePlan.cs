@@ -62,7 +62,7 @@ internal sealed record StoreInvoicePlan(
             .GroupBy(r => r.ProductId!.Value)
             .ToDictionary(g => g.Key, g => g.Sum(r => r.AmountEur));
 
-        string? refusal = null;
+        var refusal = CountryRefusal(order);
         foreach (var (productId, charged) in chargedByProduct)
         {
             var kept = legacyReturnsCoverAll ? 0m : charged - returnedByProduct.GetValueOrDefault(productId);
@@ -103,6 +103,12 @@ internal sealed record StoreInvoicePlan(
         return new StoreInvoicePlan(lines, discount, depositsCharged, depositsReturned,
             model.Subtotal, model.Tax, model.Total, returnList, refusal);
     }
+
+    /// <summary>Orders saved before the country became a pick list can hold a code Holded rejects, such as "SP".</summary>
+    internal static string? CountryRefusal(Order order) =>
+        string.IsNullOrWhiteSpace(order.CounterpartyCountryCode) || Country.Find(order.CounterpartyCountryCode) is not null
+            ? null
+            : $"The order's country \"{order.CounterpartyCountryCode}\" is not a country code. Pick the country in the order's billing details before invoicing.";
 
     /// <summary>No refund pending or owed, and the balance (goods + kept deposits + write-off − payments + refunds) at
     /// exactly zero.</summary>
