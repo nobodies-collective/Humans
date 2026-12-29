@@ -1,6 +1,6 @@
 # Calendar — Language
 
-What teams put on the calendar, and the feed that puts a human's own commitments in their calendar app. Settled in the December 2026 terminology grill. Shared words live in the root [`CONTEXT.md`](../../../../CONTEXT.md).
+What teams put on the calendar, and the feed that puts a human's own commitments in their calendar app. Settled in the December 2026 terminology grill. Not built yet: **My calendar**, **Public events**, **Team events** and **Favourites**; until then the **iCal feed** holds only a human's own commitments. Shared words live in the root [`CONTEXT.md`](../../../../CONTEXT.md).
 
 ## Events
 

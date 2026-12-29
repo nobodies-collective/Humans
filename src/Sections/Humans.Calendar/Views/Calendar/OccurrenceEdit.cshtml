@@ -8,11 +8,6 @@
         <page-header-subtitle>
             <a asp-action="Event" asp-route-id="@Model.EventId">@Model.DateOf</a>
         </page-header-subtitle>
-        <form asp-action="CancelOccurrence" asp-route-id="@Model.EventId" asp-route-originalStartUtc="@Model.OriginalOccurrenceStartUtc"
-              method="post" class="d-inline" data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Calendar_CancelThisOccurrence"]</button>
-        </form>
     </page-header>
     <p class="text-muted">
         @Localizer["Calendar_OverrideInstructions"]
@@ -80,7 +75,14 @@
             <markdown-editor asp-for="OverrideDescription" rows="3" />
         </div>
 
-        <button type="submit" class="btn btn-primary">@Localizer["Calendar_SaveOverride"]</button>
-        <a class="btn btn-link" asp-action="Event" asp-route-id="@Model.EventId">@SharedLocalizer["Common_Cancel"]</a>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">@Localizer["Calendar_SaveOverride"]</button>
+            <a class="btn btn-link" asp-action="Event" asp-route-id="@Model.EventId">@SharedLocalizer["Common_Cancel"]</a>
+            <button type="submit" form="cancel-date" class="btn btn-outline-danger ms-auto">@Localizer["Calendar_CancelThisOccurrence"]</button>
+        </div>
+    </form>
+    <form id="cancel-date" asp-action="CancelOccurrence" asp-route-id="@Model.EventId" asp-route-originalStartUtc="@Model.OriginalOccurrenceStartUtc"
+          method="post" data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
+        @Html.AntiForgeryToken()
     </form>
 </div>

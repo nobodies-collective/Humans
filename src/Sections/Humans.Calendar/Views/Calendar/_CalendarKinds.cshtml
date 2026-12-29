@@ -14,16 +14,21 @@
     <legend class="visually-hidden">@Localizer["Calendar_KindsLegend"]</legend>
     @foreach (var (kind, label) in kinds)
     {
-        <div class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" id="kind-@kind" value="@kind" checked="@(!hide.HasFlag(kind))" autocomplete="off" />
-            <label class="form-check-label" for="kind-@kind">@Localizer[label]</label>
+        <div class="form-check form-check-inline d-inline-flex align-items-center">
+            <input class="form-check-input mt-0 me-2" type="checkbox" id="kind-@kind" value="@kind" checked="@(!hide.HasFlag(kind))" autocomplete="off" />
+            <label class="form-check-label py-2" for="kind-@kind">@Localizer[label]</label>
         </div>
     }
 </fieldset>
 <script nonce="@Context.Items["CspNonce"]">
     (function () {
         var kinds = document.getElementById('calendar-kinds');
-        kinds.addEventListener('change', function () {
+        // The page reloads on each tick, which would send a keyboard user back to the top.
+        var last = sessionStorage.getItem('calendar-kind');
+        sessionStorage.removeItem('calendar-kind');
+        if (last) document.getElementById(last).focus({ preventScroll: true });
+        kinds.addEventListener('change', function (e) {
+            sessionStorage.setItem('calendar-kind', e.target.id);
             var hidden = [].slice.call(kinds.querySelectorAll('input:not(:checked)')).map(function (box) { return box.value; });
             var url = new URL(location.href);
             if (hidden.length) url.searchParams.set('hide', hidden.join(','));
