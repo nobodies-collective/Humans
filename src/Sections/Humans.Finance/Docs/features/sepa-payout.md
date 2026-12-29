@@ -32,7 +32,7 @@ As a treasurer, I use **Process** when Sabadell debits a whole file as one line.
 
 As a treasurer, I inspect the booking outcome and audit trail after a Holded failure, then retry an eligible unfinished booking. The page distinguishes partial booking from a completed booking still awaiting reconciliation. When references cannot be confirmed, a journal remainder needs matching, or the transfer is too old for automatic matching, I finish the work in Holded as directed.
 
-The scheduled sweep handles eligible text matches and reconciliation rechecks; amount-only approvals and whole-file processing remain deliberate human actions. Once a night it also re-reads older lines still open in the mirror, so a line settled in Holded leaves [Overview](reconciliation.md).
+The two-hourly sweep reads new bank lines and rechecks reconciliations. It never books: Humans matches, the finance lead books. Once a night it also re-reads older lines still open in the mirror, so a line settled in Holded leaves [Overview](reconciliation.md).
 
 ### Withdraw a bank-cancelled transfer
 
@@ -68,7 +68,7 @@ As a recipient, I receive payout and individual-withdrawal messages and can obta
 - Two transfers for one line, two lines for one transfer, or a textless amount that is also a whole file's total go to a human.
 - Equal amounts in one file pair with the same number of textless lines, provided no other line could pay any of them and every transfer in the set can be booked.
 - A whole-file line must equal the total of the file's remaining transfers and be the only line that fits the only file it fits. Every transfer's creditor link is checked before any is posted.
-- A pending outgoing line with no readable date could be a rival, so the sweep books nothing for two runs. From the third it skips the line, books the rest, and audits the skip once. A human fixes the line in Holded.
+- A pending outgoing line with no readable date could be a rival, so nothing can be booked for two sweep runs. From the third the sweep skips the line, the rest can be booked, and the skip is audited once. A human fixes the line in Holded.
 
 ### Posting and recovery
 

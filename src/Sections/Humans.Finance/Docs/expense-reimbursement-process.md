@@ -69,16 +69,15 @@ Happy path. When something needs fixing it gets more complicated.
    looks in Humans' copy of Holded's bank feed for the outgoing Sabadell line that paid
    each transfer, and pairs them on amount and date (Sabadell debits one line per transfer but
    drops the remittance text; a line whose text does name the creditor account is matched on that
-   too). Booking is driven by that line, never by a click alone. The money doesn't
+   too). A booking needs both that line and a finance admin's click. The money doesn't
    appear in Holded's *journal* until booked.
 10. **Humans tells Holded which creditor account each transfer settles.** Booking posts payments
     against the member's open purchase docs and one journal entry for anything else the balance was
     built from (a loan the member made, say), so the €123 lands on account `40000004` and the math
-    adds up to zero; the bank line is then reconciled in Holded against those payments. A sweep
-    every two hours books unattended only the lines whose text names the account. A line matched on
-    amount and date alone waits for the treasurer: **Book** on one transfer, or **Book file**
-    on `/Finance/Sepa` when every transfer in the file has exactly one line. A line that debits
-    a whole file at once is a **Process** click. The next ledger sync after booking is what updates
+    adds up to zero; the bank line is then reconciled in Holded against those payments. Humans
+    matches, the finance lead books, on `/Finance/Sepa`: **Book** on one transfer whose line names the
+    account, **Book file** when every transfer in the file has exactly one line, or **Process** for a
+    line that debits a whole file at once. The next ledger sync after booking is what updates
     the cached balance.
 11. **When it all adds up to zero, we're done.** After that post-booking sync, the balance
     disappears from `/Expenses` and `/Finance/Creditors` — until then the pages still show the
@@ -93,9 +92,8 @@ robbed, automation everywhere else.**
   coordinator (or, for a pre-approved report, the program's manager) wherever there is one.
 - The bank upload (step 7) — the one step that irreversibly moves money — stays manual, with the
   treasurer and a second verifier checking the totals.
-- Settlement booking (step 10) posts unattended only when the bank line's own text names the
-  creditor account; anything matched on amount and date alone needs a finance admin's click, so a
-  guess never posts payments into the books.
+- Settlement booking (step 10) always needs a finance admin's click, so a match never posts payments
+  into the books by itself.
 - Everything around those control points is automated: the Holded push, the balance reads, the
   SEPA file generation, the sync loops.
 - Holded is the source of truth for what's owed (the balance is derived from its daybook, never
@@ -107,9 +105,9 @@ robbed, automation everywhere else.**
 
 Steps 1–11 are in production, plus:
 
-- **Booking runs itself.** The two-hourly sweep (`sepa-bank-booking`) books each transfer once
-  its Sabadell line appears; `/Finance/Sepa` keeps the manual Book, Book file and Process
-  buttons for what the sweep leaves to a human, and Withdraw for a transfer the bank cancelled.
+- **Matching runs itself, booking does not.** The two-hourly sweep (`sepa-bank-booking`) reads new
+  Sabadell lines and retries reconciles still pending; `/Finance/Sepa` has the Book, Book file and
+  Process buttons, and Withdraw for a transfer the bank cancelled.
 - **The 17–18 Oct outbox race** pushed the same expense lines into Holded two or three times
   (430 extra purchase documents, €25,325.24, 20 members) before a payout file was generated
   from the inflated balances. `/Finance/HoldedDuplicates` removes the extras; a member with

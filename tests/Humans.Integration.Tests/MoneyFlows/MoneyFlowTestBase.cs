@@ -11,6 +11,7 @@ using Humans.Expenses.Jobs;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
 using Humans.Finance.Jobs;
+using Humans.Finance.Services;
 using Humans.Holded.Jobs;
 using Humans.Integration.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -129,6 +130,16 @@ public abstract partial class MoneyFlowTestBase(HumansTestDatabase database) : I
     }
 
     private protected Task SweepAsync() => App.RunJobAsync<SepaBankBookingJob>();
+
+    /// <summary>Finance presses Book; the booking runs off the request.</summary>
+    private protected async Task BookAsync(HoldedBankLine line)
+    {
+        var transfer = (await TransfersAsync()).Single();
+        await PostOkAsync(Treasurer, "/Finance/Sepa/Book", ("transferId", transfer.TransferId.ToString()), ("bankMovementId", line.Id));
+        var runner = Factory.Services.GetRequiredService<SepaBookingRunner>();
+        while (runner.Run is not { IsRunning: false })
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+    }
 
     /// <summary>The bank's own words for a transfer to <paramref name="account"/>.</summary>
     private protected static string BankText(int account) => $"TRANSFERENCIA {account.ToString(CultureInfo.InvariantCulture)} - NCA - Pago";

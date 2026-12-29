@@ -71,8 +71,7 @@ public sealed class SepaPayoutFlowTests(HumansTestDatabase database) : MoneyFlow
         await OpenBooksAsync();
         var account = await OweAsync(await App.CreateMemberAsync("Ada"), 40m);
         await PayOutAsync((account, 40m));
-        Holded.BankPays(40m, BankText(account));
-        await SweepAsync();
+        await BookAsync(Holded.BankPays(40m, BankText(account)));
 
         var transfer = (await TransfersAsync()).Single();
         await PostOkAsync(Treasurer, "/Finance/Sepa/Withdraw", ("transferId", transfer.TransferId.ToString()));

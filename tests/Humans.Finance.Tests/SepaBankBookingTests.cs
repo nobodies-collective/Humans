@@ -110,7 +110,7 @@ public class SepaBankBookingTests
         await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(
             default, default, default, default, default!);
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(),
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(),
             Arg.Is<string?>(r => r!.Split(',', StringSplitOptions.None).Length == 25
                                  && r.StartsWith("pay-d1,", StringComparison.Ordinal)),
             Arg.Any<CancellationToken>());
@@ -160,7 +160,7 @@ public class SepaBankBookingTests
         await _write.Received(1).PostJournalEntryAsync(
             LineDate, Account, 57200001, 20m, Tag, Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, null, "pay-d1,entry:20.00",
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, null, "pay-d1,entry:20.00",
             Arg.Any<CancellationToken>());
     }
 
@@ -241,7 +241,7 @@ public class SepaBankBookingTests
         await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(
             default, default, default, default, default!);
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
@@ -265,7 +265,7 @@ public class SepaBankBookingTests
         await _write.Received(1).PostJournalEntryAsync(
             LineDate, Account, 57200001, 10m, Tag, Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
@@ -449,7 +449,7 @@ public class SepaBankBookingTests
         sent.Should().Equal(110, 50, 50, 10);
         await _repo.DidNotReceiveWithAnyArgs().MarkSepaTransferReconciledAsync(default, default);
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, null,
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, null,
             Arg.Is<string?>(r => r!.Split(',', StringSplitOptions.None).Length == 110),
             Arg.Any<CancellationToken>());
         logger.Entries.Should().Contain(e => e.Level == LogLevel.Warning
@@ -535,8 +535,8 @@ public class SepaBankBookingTests
             if (size > 50) throw new HoldedPermanentException(400, "too many", "Holded refused");
         });
 
-        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
-        await action.Should().ThrowAsync<OperationCanceledException>();
+        await MakeService().RunSepaBookingSweepAsync(shutdown.Token);
+
         sent.Should().Equal(70, 50, 20);
         await _repo.Received(1).MarkSepaTransferReconciledAsync(TransferId, FixedNow, CancellationToken.None);
     }
@@ -565,68 +565,38 @@ public class SepaBankBookingTests
     }
 
     [HumansFact]
-    public async Task Sweep_ShutdownAfterFeedSelection_StartsNoBooking()
+    public async Task Sweep_ShutdownAfterFeedRead_StartsNoReconcile()
     {
         using var shutdown = new CancellationTokenSource();
+        SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId, paymentRefs: "pay-1"));
         _feed.ListBankMovementsAsync(Arg.Any<string>(), Arg.Any<LocalDate>(), Arg.Any<LocalDate>(),
                 Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>())
             .Returns(async Task<IReadOnlyList<HoldedBankMovementDto>> (_) => { await shutdown.CancelAsync(); return [Movement()]; });
 
         var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
         await action.Should().ThrowAsync<OperationCanceledException>();
-        await _repo.DidNotReceiveWithAnyArgs().GetSepaTransferAsync(default);
-        await _write.DidNotReceiveWithAnyArgs().PostJournalEntryAsync(default, default, default, default, default!);
+        await _write.DidNotReceiveWithAnyArgs().ReconcileBankMovementAsync(default!, default!, default!);
     }
 
-    [HumansFact]
-    public async Task Sweep_ShutdownDuringBooking_FinishesIt()
-    {
-        using var shutdown = new CancellationTokenSource();
-        var second = Guid.NewGuid();
-        var secondUser = Guid.NewGuid();
-        SeedRows(Row(TransferId, _userId), Row(second, secondUser, account: 40000007, amount: 45m));
-        SeedTransfer(45m, id: second, userId: secondUser, account: 40000007);
-        SeedBinding(secondUser, 40000007);
-        SeedOwed(30m, (40000007, 45m));
-        SeedMovements(Movement(), Movement(id: "mov-2", amount: -45m, description: "TRANSF 40000007 - NCA - BO"));
-        _repo.SaveSepaTransferBookingAsync(TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(),
-                Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(async call =>
-        {
-            await shutdown.CancelAsync();
-            call.Arg<CancellationToken>().ThrowIfCancellationRequested();
-        });
-
-        var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
-        await action.Should().ThrowAsync<OperationCanceledException>();
-        await _repo.Received(1).SaveSepaTransferBookingAsync(TransferId, FixedNow, null, MovementId,
-            Arg.Any<Instant?>(), Arg.Any<string?>(), CancellationToken.None);
-        await _repo.DidNotReceive().GetSepaTransferAsync(second, Arg.Any<CancellationToken>());
-    }
-
-    public enum SweepUnitFailure { ReconcileWrite, ReconcileStamp, Booking }
+    public enum SweepUnitFailure { ReconcileWrite, ReconcileStamp }
 
     [HumansTheory]
     [InlineData(SweepUnitFailure.ReconcileWrite)]
     [InlineData(SweepUnitFailure.ReconcileStamp)]
-    [InlineData(SweepUnitFailure.Booking)]
     public async Task Sweep_DetachedUnitCancelled_IsFailure(SweepUnitFailure stage)
     {
         using var shutdown = new CancellationTokenSource();
         var canceled = new OperationCanceledException("Detached unit failed");
         async Task FailAsync() { await shutdown.CancelAsync(); throw canceled; }
-        if (stage != SweepUnitFailure.Booking)
-            SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId, paymentRefs: "pay-1"));
+        SeedRows(Row(TransferId, _userId, bookedAt: FixedNow, movementId: MovementId, paymentRefs: "pay-1"));
         if (stage == SweepUnitFailure.ReconcileWrite)
             _write.ReconcileBankMovementAsync("treasury-1", MovementId,
                 Arg.Any<IReadOnlyList<HoldedReconcileDocumentRef>>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
-        else if (stage == SweepUnitFailure.ReconcileStamp)
+        else
         {
             SeedMovements(Movement(status: "reconciled"));
             _repo.MarkSepaTransferReconciledAsync(TransferId, FixedNow, Arg.Any<CancellationToken>()).Returns(_ => FailAsync());
         }
-        else
-            _repo.GetSepaTransferAsync(TransferId, CancellationToken.None).Returns(async Task<SepaPayoutTransfer?> (_) =>
-            { await shutdown.CancelAsync(); throw canceled; });
 
         var action = () => MakeService().RunSepaBookingSweepAsync(shutdown.Token);
         (await action.Should().ThrowAsync<InvalidOperationException>()).Which.InnerException.Should().BeSameAs(canceled);
@@ -747,7 +717,7 @@ public class SepaBankBookingTests
             Arg.Any<CancellationToken>());
         // The sentinel is kept on the row for the record; the sweep filters it the same way.
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, null, "unconfirmed:d1,pay-d2",
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, null, "unconfirmed:d1,pay-d2",
             Arg.Any<CancellationToken>());
         await _repo.Received(stamped ? 1 : 0).MarkSepaTransferReconciledAsync(
             TransferId, FixedNow, Arg.Any<CancellationToken>());
@@ -785,7 +755,7 @@ public class SepaBankBookingTests
         // The money moved and the row says so; only the tick in Holded is outstanding.
         result.Succeeded.Should().BeTrue();
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, null, Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, null, Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceiveWithAnyArgs().MarkSepaTransferReconciledAsync(
             default, default);
         await _audit.Received(1).LogAsync(
@@ -876,34 +846,46 @@ public class SepaBankBookingTests
     }
 
     [HumansFact]
-    public async Task Sweep_BankLineWithNoMatchingTransfer_PostsNothing()
+    public async Task Sweep_LineMatchesOneTransfer_PostsNothing()
     {
-        SeedRows(Row(TransferId, _userId, amount: 99m));
-        SeedTransfer(99m);
-
+        // The default seed: one unbooked transfer and one line naming its account and amount.
         await MakeService().RunSepaBookingSweepAsync();
 
         await AssertNothingPostedAsync();
+        await _write.DidNotReceiveWithAnyArgs().ReconcileBankMovementAsync(default!, default!, default!);
     }
 
     [HumansFact]
-    public async Task Sweep_TwoTransfersOneLine_PostsNothing()
+    public async Task Sweep_UnbookedTransfer_SyncsTheFeed()
+    {
+        // The page pairs over the mirror, so without this read a line would not show for up to a day.
+        await MakeService().RunSepaBookingSweepAsync();
+
+        await _holded.ReceivedWithAnyArgs(1).SyncBankMovementsAsync(default!, default, default);
+    }
+
+    [HumansFact]
+    public async Task Booking_TwoTransfersOneNamedLine_IsRefused()
     {
         var other = Guid.NewGuid();
         SeedRows(Row(TransferId, _userId), Row(other, Guid.NewGuid()));
 
-        await MakeService().RunSepaBookingSweepAsync();
+        var result = await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
+        result.Succeeded.Should().BeFalse();
+        result.Message.Should().Contain("2 unbooked transfers match");
         await AssertNothingPostedAsync();
     }
 
     [HumansFact]
-    public async Task Sweep_MovementWhoseDescriptionNamesAnotherAccount_PostsNothing()
+    public async Task Booking_LineNamesAnotherAccount_IsRefused()
     {
         SeedMovements(Movement(description: "TRANSF 40000099 - NCA - OTRO"));
 
-        await MakeService().RunSepaBookingSweepAsync();
+        var result = await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
+        result.Succeeded.Should().BeFalse();
+        result.Message.Should().Contain("text names creditor account 40000099");
         await AssertNothingPostedAsync();
     }
 
@@ -944,31 +926,6 @@ public class SepaBankBookingTests
         result.Succeeded.Should().BeFalse();
         result.Message.Should().Contain("already reconciled");
         await AssertNothingPostedAsync();
-    }
-
-    [HumansFact]
-    public async Task Sweep_OneRefusal_KeepsGoing()
-    {
-        // The first line's member lost their Holded binding; the second books normally.
-        var second = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        var secondUser = Guid.NewGuid();
-        SeedRows(Row(TransferId, _userId), Row(second, secondUser, account: 40000007, amount: 45m));
-        _repo.GetCreditorContactByUserAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns((HoldedCreditorContact?)null);
-        SeedTransfer(45m, id: second, userId: secondUser, account: 40000007);
-        SeedBinding(secondUser, 40000007);
-        SeedMovements(
-            Movement(),
-            Movement(id: "mov-2", amount: -45m, description: "TRANSF 40000007 - NCA - BO"));
-        SeedOwed(30m, (40000007, 45m));
-
-        await MakeService().RunSepaBookingSweepAsync();
-
-        await _repo.DidNotReceive().SaveSepaTransferBookingAsync(
-            TransferId, Arg.Any<Instant>(), Arg.Any<Guid?>(), Arg.Any<string>(), Arg.Any<Instant?>(), Arg.Any<string?>(),
-            Arg.Any<CancellationToken>());
-        await _repo.Received(1).SaveSepaTransferBookingAsync(
-            second, FixedNow, null, "mov-2", Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1199,7 +1156,7 @@ public class SepaBankBookingTests
 
         await RunSweepAsync(2);
 
-        await AssertNothingPostedAsync();
+        (await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid())).Succeeded.Should().BeFalse();
         await _audit.DidNotReceive().LogAsync(
             FinanceAuditActions.SepaBankLineSkipped, Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<string>(),
             Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
@@ -1211,11 +1168,10 @@ public class SepaBankBookingTests
         SeedStuckFeed("stuck-1");
 
         await RunSweepAsync(2);
-        await AssertNothingPostedAsync();
+        (await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid())).Succeeded.Should().BeFalse();
         await RunSweepAsync(1);
 
-        await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        (await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid())).Succeeded.Should().BeTrue();
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaBankLineSkipped, "SepaBankLine", Guid.Empty,
             Arg.Is<string>(d => d.Contains("stuck-1", StringComparison.Ordinal)),
@@ -1263,11 +1219,9 @@ public class SepaBankBookingTests
 
         await RunSweepAsync(2);
 
-        await AssertNothingPostedAsync();
-        SeedStuckFeed("stuck-2");
+        (await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid())).Succeeded.Should().BeFalse();
         await RunSweepAsync(1);
-        await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+        (await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid())).Succeeded.Should().BeTrue();
     }
 
     [HumansFact]
@@ -1289,14 +1243,14 @@ public class SepaBankBookingTests
     [HumansFact]
     public async Task Booking_SameTransferAlreadyRunning_PostsNothing()
     {
-        // Two callers (a Book click while the sweep runs, or a double-submitted form) are inside the
+        // A form submitted twice: both callers are inside the
         // same transfer at once. The second must find the row booked, not an unbooked row and a
         // ledger that does not yet show the first run's postings.
         var booked = false;
         _repo.GetSepaTransferAsync(TransferId, Arg.Any<CancellationToken>())
             .Returns(_ => Transfer(30m, bookedAt: booked ? FixedNow : null));
         _repo.When(r => r.SaveSepaTransferBookingAsync(
-                TransferId, Arg.Any<Instant>(), Arg.Any<Guid?>(), Arg.Any<string>(),
+                TransferId, Arg.Any<Instant>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()))
             .Do(_ => booked = true);
         SeedOpenDocs(Doc("d1", 30m, 1));
@@ -1326,7 +1280,7 @@ public class SepaBankBookingTests
         await _write.Received(1).PayPurchaseDocumentAsync(
             "d1", 30m, "treasury-1", LineDate, Tag, Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
             Arg.Any<CancellationToken>());
     }
 
@@ -1387,7 +1341,7 @@ public class SepaBankBookingTests
         await _write.Received(1).PostJournalEntryAsync(
             LineDate, Account, 57200001, 25m, Tag, Arg.Any<CancellationToken>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(),
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
@@ -1420,7 +1374,7 @@ public class SepaBankBookingTests
         // Real money has moved; the row does not say so. That must never be invisible.
         SeedOpenDocs(Doc("d1", 30m, 1));
         _repo.SaveSepaTransferBookingAsync(
-                TransferId, Arg.Any<Instant>(), Arg.Any<Guid?>(), Arg.Any<string>(),
+                TransferId, Arg.Any<Instant>(), Arg.Any<Guid>(), Arg.Any<string>(),
                 Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("the database went away"));
 
@@ -1532,7 +1486,7 @@ public class SepaBankBookingTests
 
         result.Succeeded.Should().BeTrue(result.Message);
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1585,16 +1539,6 @@ public class SepaBankBookingTests
         booking.Message.Should().Contain("could be a whole file's debit");
         process.Succeeded.Should().BeFalse();
         process.Message.Should().Contain("could be a single transfer's debit");
-        await AssertNothingPostedAsync();
-    }
-
-    [HumansFact]
-    public async Task Sweep_TextlessLine_BooksNothing()
-    {
-        SeedMovements(Movement(description: Textless));
-
-        await MakeService().RunSepaBookingSweepAsync();
-
         await AssertNothingPostedAsync();
     }
 
@@ -1813,7 +1757,7 @@ public class SepaBankBookingTests
         await _repo.Received(1).SaveSepaTransferBookingAsync(
             TransferId, FixedNow, actor, MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         await _repo.DidNotReceive().SaveSepaTransferBookingAsync(
-            OtherTransferId, Arg.Any<Instant>(), Arg.Any<Guid?>(), Arg.Any<string>(), Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            OtherTransferId, Arg.Any<Instant>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
@@ -1831,19 +1775,6 @@ public class SepaBankBookingTests
         row.CandidateBankMovementId.Should().BeNull();
         row.NotBookableReason.Should().BeNull();
         unmatched.Should().ContainSingle().Which.Reason.Should().Contain("no unbooked transfer of 30.00 on account 40000004");
-    }
-
-    [HumansFact]
-    public async Task Sweep_WithdrawnTransfer_IsSkipped()
-    {
-        SeedRows(Row(TransferId, _userId, withdrawnAt: FixedNow));
-        SeedTransfer(30m, withdrawnAt: FixedNow);
-
-        await MakeService().RunSepaBookingSweepAsync();
-
-        await AssertNothingPostedAsync();
-        await _repo.DidNotReceiveWithAnyArgs().SaveSepaTransferBookingAsync(
-            default, default, default, default!, default, default);
     }
 
     [HumansFact]
@@ -2159,16 +2090,6 @@ public class SepaBankBookingTests
         unmatched.Should().OnlyContain(m => m.Reason.Contains("matches that transfer too"));
     }
 
-    [HumansFact]
-    public async Task Sweep_TwoLinesOneTransfer_BooksNeither()
-    {
-        SeedMovements(Movement(), Movement(id: "mov-2"));
-
-        await MakeService().RunSepaBookingSweepAsync();
-
-        await AssertNothingPostedAsync();
-    }
-
     [HumansTheory]
     [InlineData("partial", false)]
     [InlineData("reconciled", true)]
@@ -2197,7 +2118,7 @@ public class SepaBankBookingTests
             FinanceAuditActions.SepaPayoutTransferBooked, Arg.Any<string>(), TransferId,
             Arg.Is<string>(d => d.Contains("journal entry for 20.00 (unconfirmed)", StringComparison.Ordinal)), Service.SepaBookingJobName, _userId, Arg.Any<string>());
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, Arg.Any<Guid?>(), MovementId, Arg.Any<Instant?>(),
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(),
             "pay-d1,entry:20.00", Arg.Any<CancellationToken>());
         await _write.Received(1).ReconcileBankMovementAsync(
             "treasury-1", MovementId,
@@ -2222,14 +2143,15 @@ public class SepaBankBookingTests
     }
 
     [HumansFact]
-    public async Task Sweep_TransferAtWindowEdge_BooksEarlierLine()
+    public async Task Booking_TransferAtWindowEdge_BooksEarlierLine()
     {
         SeedWindowEdgeTransfer();
 
-        await MakeService().RunSepaBookingSweepAsync();
+        var result = await MakeService().BookSepaTransferAsync(TransferId, MovementId, Guid.NewGuid());
 
+        result.Succeeded.Should().BeTrue(result.Message);
         await _repo.Received(1).SaveSepaTransferBookingAsync(
-            TransferId, FixedNow, null, MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            TransferId, FixedNow, Arg.Any<Guid>(), MovementId, Arg.Any<Instant?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
     }
 
     private void SeedWindowEdgeTransfer()
@@ -2486,23 +2408,13 @@ public class SepaBankBookingTests
 
         result.Succeeded.Should().BeTrue(result.Message);
         await _repo.DidNotReceive().SaveSepaTransferBookingAsync(
-            Batch[0].Id, Arg.Any<Instant>(), Arg.Any<Guid?>(), Arg.Any<string>(), Arg.Any<Instant?>(), Arg.Any<string?>(),
+            Batch[0].Id, Arg.Any<Instant>(), Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<Instant?>(), Arg.Any<string?>(),
             Arg.Any<CancellationToken>());
         await _repo.Received(3).SaveSepaTransferBookingAsync(
-            Arg.Any<Guid>(), FixedNow, Arg.Any<Guid?>(), BatchMovementId, null, Arg.Any<string?>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), FixedNow, Arg.Any<Guid>(), BatchMovementId, null, Arg.Any<string?>(), Arg.Any<CancellationToken>());
         // The earlier run's transfer is part of the same line, so it is stamped too.
         await _repo.Received(1).MarkSepaTransferReconciledAsync(
             Batch[0].Id, FixedNow, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task Sweep_NeverBooksALineForAWholeFile()
-    {
-        SeedBatch();
-
-        await MakeService().RunSepaBookingSweepAsync();
-
-        await AssertNothingPostedAsync();
     }
 
     private async Task AssertNothingPostedAsync()

@@ -1156,6 +1156,24 @@ public class FinanceControllerTests
     }
 
     [HumansFact]
+    public async Task Sepa_LineNamesTheAccount_OffersBook()
+    {
+        var generatedBy = Guid.NewGuid();
+        var fileId = Guid.NewGuid();
+        var matched = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002) with
+        {
+            CandidateBankMovementId = "mov-1",
+            CandidateMatchedByText = true,
+        };
+
+        var html = await RenderAsync("Sepa", new SepaPayoutsPageVm(
+            [new(fileId, "f.xml", Stamp(1), generatedBy, [new(matched, "Ana")], null)], null, [], null, null, 3));
+
+        html.Should().Contain("Matched: the line names this account").And.Contain("Book against this line")
+            .And.NotContain("waiting for the Sabadell line");
+    }
+
+    [HumansFact]
     public async Task Creditors_RenderCurrentHumansWhileKeepingConfirmationText()
     {
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Ana, "Current <b>&"));
