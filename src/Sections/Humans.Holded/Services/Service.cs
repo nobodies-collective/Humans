@@ -201,15 +201,38 @@ internal sealed class Service(
             s.SyncStatus == HoldedSyncStatus.Error ? s.LastError : null);
     }
 
-    public async Task<HoldedSyncNowResult> SyncNowAsync(CancellationToken ct = default)
+    public async Task<HoldedSyncNowResult> SyncNowAsync(bool full = false, CancellationToken ct = default)
     {
-        var docs = await TrySyncAsync("purchase documents", () => SyncPurchaseDocumentsAsync(ct), ct);
-        var contacts = await TrySyncAsync("contacts", () => SyncContactsAsync(ct), ct);
-        var ledger = await TrySyncAsync("ledger", () => SyncLedgerAsync(full: false, ct), ct);
-        var outcomes = new[] { docs, contacts, ledger };
+        var outcomes = new List<(string Name, bool? Ran)>
+        {
+            await TrySyncAsync("purchase documents", () => SyncPurchaseDocumentsAsync(ct), ct),
+            await TrySyncAsync("contacts", () => SyncContactsAsync(ct), ct),
+            await TrySyncAsync("ledger", () => SyncLedgerAsync(full, ct), ct),
+        };
+        foreach (var feed in (await repo.GetSyncStatesAsync(ct))
+                     .Where(s => s.Kind == HoldedSyncKind.BankMovements && s.Scope.Length > 0))
+            outcomes.Add(await TrySyncAsync("bank movements", () => SyncBankFeedAsync(feed.Scope, full, ct), ct));
         return new HoldedSyncNowResult(
-            [.. outcomes.Where(o => o.Ran is null).Select(o => o.Name)],
+            [.. outcomes.Where(o => o.Ran is null).Select(o => o.Name).Distinct(StringComparer.Ordinal)],
             outcomes.All(o => o.Ran == true));
+    }
+
+    /// <summary>Re-reads the ledger's trailing window, reaching back to the oldest copied line still open, so a line
+    /// settled in Holded stops showing as open here; the whole feed when <paramref name="full"/>.</summary>
+    private async Task<bool> SyncBankFeedAsync(string treasuryAccountId, bool full, CancellationToken ct)
+    {
+        var now = clock.GetCurrentInstant();
+        var today = now.InZone(OrgZone).Date;
+        var from = LedgerInception;
+        if (!full)
+        {
+            from = now.Minus(TrailingWindow).InZone(OrgZone).Date;
+            var oldestOpen = (await repo.GetBankMovementsAsync(treasuryAccountId, LedgerInception, today, ct))
+                .Where(m => m.Status is not ("reconciled" or "forced_reconciled"))
+                .Select(m => (LocalDate?)m.Date).Min();
+            if (oldestOpen < from) from = oldestOpen.Value;
+        }
+        return await SyncBankMovementsAsync(treasuryAccountId, from, today, ct: ct);
     }
 
     /// <summary>Ran is null when the sync threw.</summary>
