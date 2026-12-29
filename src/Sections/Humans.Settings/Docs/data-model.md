@@ -35,6 +35,7 @@ One event cycle. Days are counted from the gate-opening date, which is day 0.
 | BuildStartOffset | int | First day of the build; normally negative, but not checked |
 | EventEndOffset / StrikeEndOffset | int | Last day of the event and of strike |
 | EarlyEntryStartOffset | int? | First early-entry day; null until set |
+| GeneralEntryOpensAt | Instant? | Exact opening time for general admission. Null requires Gate review. |
 | EarlyEntryClose | Instant? | After this, members can't sign up for early-entry shifts |
 | EarlyEntryCapacity | jsonb | How many people may be in from each day, as a running total |
 | BarriosEarlyEntryAllocation | jsonb? | The part of it kept for barrios |

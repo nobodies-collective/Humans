@@ -6,6 +6,7 @@ using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Jobs;
 using Humans.Settings.Services;
+using Humans.Tickets.Contracts;
 using Humans.Settings.ViewComponents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,6 +66,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     IEnumerable<SettingsTab> ISectionSettings.Tabs() =>
     [
         new SettingsTab("event", "Settings_TabEvent", typeof(EventSettingsTabViewComponent), Weight: int.MinValue),
+        new SettingsTab("gate", "Settings_TabGate", typeof(GateSettingsTabViewComponent), TicketsPolicies.Manage),
         new SettingsTab("retention", "Settings_TabRetention", typeof(RetentionSettingsTabViewComponent), PolicyNames.AdminOnly),
     ];
 }

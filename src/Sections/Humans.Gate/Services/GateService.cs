@@ -37,17 +37,19 @@ internal sealed class GateService(
     private const string SupervisorPinConfigKey = "Gate:SupervisorPin";
     private const string SharedOverridePinKey = "override:shared";
 
-    public async Task<GateScanResult> EvaluateAsync(string barcode, CancellationToken ct = default)
+    public Task<GateScanResult> EvaluateAsync(string barcode, CancellationToken ct = default) =>
+        EvaluateAsync(barcode, settingsService.GetActiveEventSettings(), ct);
+
+    private async Task<GateScanResult> EvaluateAsync(string barcode, EventSettingsInfo? burn, CancellationToken ct)
     {
         var code = GateBarcode.Normalize(barcode);
         if (code.Length == 0)
             return NotFound(code);
 
-        var burn = settingsService.GetActiveEventSettings();
         if (await FindTicketAsync(code, burn, ct) is not { } ticket)
             return NotFound(code);
 
-        var settings = await repository.GetSettingsAsync(ct);
+        var generalEntryOpensAt = burn?.GeneralEntryOpensAt;
         var priorAdmit = await repository.GetAdmitForBarcodeAsync(code, ct);
         var now = clock.GetCurrentInstant();
         var zone = burn?.TimeZone ?? DateTimeZone.Utc;
@@ -61,7 +63,7 @@ internal sealed class GateService(
             IsVoid: ticket.IsVoid,
             AlreadyAdmittedLocally: priorAdmit is not null,
             Now: now,
-            GeneralEntryOpensAt: settings.IsCutoffConfigured ? settings.GeneralEntryOpensAt : null,
+            GeneralEntryOpensAt: generalEntryOpensAt,
             MatchedToHuman: ticket.EntryUserId is not null,
             EarliestEntryDate: ee?.EarliestEntryDate,
             Today: today));
@@ -75,7 +77,7 @@ internal sealed class GateService(
             // Date only, never the EE source (privacy).
             EarliestEntryDate: ee?.EarliestEntryDate,
             Today: today,
-            GeneralEntryDate: settings.IsCutoffConfigured ? settings.GeneralEntryOpensAt.InZone(zone).Date : null)
+            GeneralEntryDate: generalEntryOpensAt?.InZone(zone).Date)
         {
             CheckoutTicketId = ticket.CheckoutTicketId,
             InResaleQueue = ticket.InResaleQueue,
@@ -121,23 +123,24 @@ internal sealed class GateService(
             return failure;
 
         // Re-evaluate server-side: a client-supplied "ID confirmed" can never turn a STOP into an admit.
-        var eval = await EvaluateAsync(input.Barcode, ct);
+        var burn = settingsService.GetActiveEventSettings();
+        var eval = await EvaluateAsync(input.Barcode, burn, ct);
         var verdict = ResolveVerdict(eval.Outcome, input, overrideAuthorized);
         var admit = IsAdmit(verdict);
 
-        var scan = BuildEvent(eval, input, scannedByUserId, verdict, admit, overrideAuthorized);
+        var scan = BuildEvent(eval, input, scannedByUserId, verdict, admit, overrideAuthorized, burn?.Id);
         var recorded = await repository.RecordScanAsync(scan, ct);
 
         if (recorded == GateRecordOutcome.DuplicateAdmitRejected)
         {
             // Lost the concurrent race for this barcode's single admit slot.
             verdict = GateVerdict.RejectedDuplicate;
-            await repository.RecordScanAsync(BuildEvent(eval, input, scannedByUserId, verdict, admit: false, overrideAuthorized), ct);
+            await repository.RecordScanAsync(BuildEvent(eval, input, scannedByUserId, verdict, admit: false, overrideAuthorized, burn?.Id), ct);
             return new GateDecisionResult(verdict, eval.GuestName, IsEarly: false);
         }
 
         if (admit)
-            await MarkAttendedAsync(eval.GuestUserId);
+            await MarkAttendedAsync(eval.GuestUserId, burn!.Id);
 
         return new GateDecisionResult(verdict, eval.GuestName, IsEarly: admit && eval.IsEarly);
     }
@@ -170,10 +173,9 @@ internal sealed class GateService(
             OverrideFailure: failure, RetryAfterSeconds: retryAfterSeconds);
 
     /// <summary>
-    /// Without this, consumed-Early-Entry guards never learn of a gate check-in. Skipped when the guest is unmatched or
-    /// no event is active.
+    /// Without this, consumed-Early-Entry guards never learn of a matched guest's gate check-in.
     /// </summary>
-    private async Task MarkAttendedAsync(Guid? guestUserId)
+    private async Task MarkAttendedAsync(Guid? guestUserId, Guid eventSettingsId)
     {
         if (guestUserId is null)
             return;
@@ -182,12 +184,8 @@ internal sealed class GateService(
         // collision with the ticket sync writing the same fact is benign; the next sync converges the row.
         try
         {
-            var activeEvent = settingsService.GetActiveEventSettings();
-            if (activeEvent is null)
-                return;
-
             await ticketWrite.RecordParticipationAsync(
-                guestUserId.Value, activeEvent.Id, ParticipationStatus.Attended,
+                guestUserId.Value, eventSettingsId, ParticipationStatus.Attended,
                 clock.GetCurrentInstant(), CancellationToken.None);
         }
         catch (Exception ex)
@@ -253,9 +251,6 @@ internal sealed class GateService(
 
     internal const string UndoneAtGateReason = "Undone at the gate with the supervisor PIN";
 
-    /// <summary>Wider than the arrival window of one event, narrower than the gap to the last one.</summary>
-    private static readonly Duration SameEventWindow = Duration.FromDays(30);
-
     private async Task<GateUndoResult> UndoAsync(GateScanEvent admit, string reason, Guid actorUserId, CancellationToken ct)
     {
         if (await IsAtVendorAsync(admit, ct))
@@ -270,8 +265,8 @@ internal sealed class GateService(
             targetId: undone.GuestUserId, targetType: undone.GuestUserId is null ? null : AuditSubjectTypes.User);
 
         // The undo is committed: finish the rollback even if the kiosk disconnects, since a retry finds nothing to undo.
-        if (undone.GuestUserId is { } guest)
-            await ClearAttendedAsync(guest, undone.OccurredAt, CancellationToken.None);
+        if (undone.GuestUserId is { } guest && undone.EventSettingsId is { } eventSettingsId)
+            await ClearAttendedAsync(guest, eventSettingsId, CancellationToken.None);
 
         return new GateUndoResult(GateUndoOutcome.Undone);
     }
@@ -293,17 +288,13 @@ internal sealed class GateService(
     }
 
     /// <summary>Only when no other admit of theirs stands, or a second ticket of theirs would read as not arrived.</summary>
-    private async Task ClearAttendedAsync(Guid guestUserId, Instant admittedAt, CancellationToken ct)
+    private async Task ClearAttendedAsync(Guid guestUserId, Guid eventSettingsId, CancellationToken ct)
     {
-        var activeEvent = settingsService.GetActiveEventSettings();
-        if (activeEvent is null)
-            return;
-
         var others = await repository.GetScansForUserAsync(guestUserId, ct);
-        if (others.Any(s => s.GuestUserId == guestUserId && s.IsLiveAdmit && s.OccurredAt >= admittedAt - SameEventWindow))
+        if (others.Any(s => s.GuestUserId == guestUserId && s.IsLiveAdmit && s.EventSettingsId == eventSettingsId))
             return;
 
-        await ticketWrite.UndoCheckInAsync(guestUserId, activeEvent.Id, ct);
+        await ticketWrite.UndoCheckInAsync(guestUserId, eventSettingsId, ct);
     }
 
     public async Task<GateArrivalsReport?> GetArrivalsReportAsync(CancellationToken ct = default)
@@ -320,8 +311,9 @@ internal sealed class GateService(
         var vendorById = attendees.ToDictionary(a => a.Id);
         var issuedById = issued.ToDictionary(t => t.Id);
 
-        // Scans carry no event: a scan belongs to this event when its ticket does. Unknown barcodes stay out.
+        // Legacy scans can be shown when their ticket identifies the event.
         var scans = (await repository.GetScansSinceAsync(Instant.MinValue, ct))
+            .Where(s => s.EventSettingsId is null || s.EventSettingsId == burn.Id)
             .Select(s => (Scan: s, Ticket: TicketOf(s)))
             .Where(x => x.Ticket is not null)
             .ToList();
@@ -371,21 +363,6 @@ internal sealed class GateService(
         v is GateVerdict.RejectedInvalid or GateVerdict.RejectedDuplicate
             or GateVerdict.RejectedTooEarly or GateVerdict.RejectedNameMismatch;
 
-    public async Task<GateSettingsDto> GetSettingsAsync(CancellationToken ct = default)
-    {
-        var s = await repository.GetSettingsAsync(ct);
-        return new GateSettingsDto(s.GeneralEntryOpensAt, s.IsCutoffConfigured);
-    }
-
-    public Task SaveSettingsAsync(GateSettingsDto settings, CancellationToken ct = default) =>
-        repository.SaveSettingsAsync(
-            new GateSettings
-            {
-                Id = 1,
-                GeneralEntryOpensAt = settings.GeneralEntryOpensAt,
-            },
-            ct);
-
     public string Label => "gate scans";
 
     public Task<int> DeleteOlderThanAsync(Instant cutoff, CancellationToken ct = default) =>
@@ -403,6 +380,7 @@ internal sealed class GateService(
         var slice = new UserDataSlice(GateScans, scans.Select(s => new
         {
             OccurredAt = s.OccurredAt.ToIso8601(),
+            s.EventSettingsId,
             Verdict = s.Verdict.ToString(),
             Role = s.GuestUserId == userId ? "Guest" : s.ScannedByUserId == userId ? "Scanner" : "UndidAdmit",
             s.LaneId,
@@ -452,10 +430,11 @@ internal sealed class GateService(
     };
 
     private GateScanEvent BuildEvent(
-        GateScanResult eval, GateDecisionInput input, Guid scannedByUserId, GateVerdict verdict, bool admit, bool overrideAuthorized) =>
+        GateScanResult eval, GateDecisionInput input, Guid scannedByUserId, GateVerdict verdict, bool admit, bool overrideAuthorized, Guid? eventSettingsId) =>
         new()
         {
             Id = Guid.NewGuid(),
+            EventSettingsId = eventSettingsId,
             OccurredAt = clock.GetCurrentInstant(),
             ScannedByUserId = scannedByUserId,
             Barcode = eval.Barcode,

@@ -117,8 +117,6 @@ internal sealed record GateFindResultsViewModel(string Query, IReadOnlyList<Gate
 /// <summary><paramref name="CutoffConfigured"/> drives the banner telling staff to have the cutoff set before doors.</summary>
 internal sealed record GateIndexViewModel(string DataAsOf, bool CutoffConfigured);
 
-internal sealed record GateSettingsViewModel(string GeneralEntryOpensAtUtc);
-
 /// <summary><paramref name="Days"/> newest first; <paramref name="DayArrivals"/> are the shown day's admits, newest first.</summary>
 internal sealed record GateReportViewModel(
     GateArrivalsReport Report,

@@ -84,21 +84,19 @@ and the PIN throttle. No caching decorator, no resx.
 - No check-in mirror to Ticket Tailor: gate admits live in Humans only.
 - No vendor undo: Ticket Tailor has none, so a ticket its own scanner checked in is not undone in
   Humans.
-- No event column on scans: a scan belongs to the event its ticket belongs to.
+- Scans carry the event ID from evaluation. Legacy scans can be matched to a ticket for reporting only.
 - No FK or navigation to other sections' tables.
 - No Postgres-backed race test for the dedupe index (`docs/architecture/code-analysis.md`, *Test style*).
 
 ### Load-bearing weirdness
 
-- `Instant.MinValue` is the "cutoff not configured" sentinel behind `IsCutoffConfigured`; the
-  fail-safe AMBER hangs off it.
+- A null opening instant on the Settings event gives the fail-safe AMBER verdict.
 - The duplicate-race loser records a second row (`RejectedDuplicate`): the attempt is kept.
 - Undo nulls `AdmitDedupeKey` on the row instead of writing a new one; "live admit" means the key
   is set (`GateScanEvent.IsLiveAdmit`).
 - Kiosk JS: quiet-timer submit, anti-mistap arming delay, typing `logout` is the only way off the
   route-locked account, the find panel clears after 60 s idle.
-- The Settings tab posts to `GateController`'s `Admin` action by explicit controller name, since
-  inside `/Settings` the ambient route resolves `Admin` against the wrong controller.
+- The Gate tab submits the selected event ID to Settings’ `GateSettingsController` at `POST /Gate/Admin`.
 - The "Terminal" admin nav entry points at Tickets' `TicketsGateAdmin` page (Tickets owns the
   terminal account).
 

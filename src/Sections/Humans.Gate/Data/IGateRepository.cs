@@ -39,11 +39,6 @@ internal interface IGateRepository : IRepository
 
     Task<int> PurgeScansBeforeAsync(Instant cutoff, CancellationToken ct = default);
 
-    /// <summary>A default instance when none has been saved yet.</summary>
-    Task<GateSettings> GetSettingsAsync(CancellationToken ct = default);
-
-    /// <summary>Id is forced to 1.</summary>
-    Task SaveSettingsAsync(GateSettings settings, CancellationToken ct = default);
 }
 
 internal enum GateRecordOutcome
