@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Data;
 using Humans.Holded.Domain;
+using Humans.Holded.Models;
 using Humans.Holded.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -368,7 +369,8 @@ public sealed class HoldedLedgerSyncTests
 
         await _service.SyncLedgerAsync(full: true);
 
-        var rows = await _service.GetAccountRowsAsync(CancellationToken.None);
+        var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter());
+        var rows = page.Groups.SelectMany(g => g.Accounts);
         rows.Select(r => (r.Number, r.InChart)).Should().BeEquivalentTo([(40000004, true), (40000060, false)]);
         (await _service.GetAccountStatementAsync(40000060))!.Account.InChart.Should().BeFalse();
     }
