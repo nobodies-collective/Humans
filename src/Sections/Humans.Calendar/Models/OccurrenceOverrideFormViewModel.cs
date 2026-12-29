@@ -13,6 +13,10 @@ internal sealed class OccurrenceOverrideFormViewModel
     /// <summary>The URL identity: an ISO date for an all-day series, an ISO instant for a timed one.</summary>
     public string OriginalOccurrenceStartUtc { get; set; } = string.Empty;
 
+    /// <summary>Whose date this is: the event's title, and the date as the event planned it.</summary>
+    [BindNever]
+    public string? DateOf { get; set; }
+
     public bool IsAllDay { get; set; }
     public LocalDate? OverrideStartDateLocal { get; set; }
     public LocalDate? OverrideEndDateLocal { get; set; }

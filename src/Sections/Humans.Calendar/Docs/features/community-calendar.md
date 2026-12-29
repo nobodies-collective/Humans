@@ -2,30 +2,32 @@
   src/Sections/Humans.Calendar/**
 -->
 <!-- freshness:flag-on-change
-  Community Calendar use cases: discover team events, focus on one team, create or correct events, and change individual dates. Functional rules live in Calendar.md.
+  Calendar use cases: discover team events, focus on one team, create or correct events, and change individual dates. Functional rules live in Calendar.md.
 -->
 
-# Community Calendar use cases
+# Calendar use cases
 
-Teams need a shared place to publish meetings, workshops and gatherings so humans can discover what is happening across the organization.
+Humans need one place that shows what concerns them: what is for everyone, and what their teams, workgroups, shifts and favourites bring.
 
 The rules, and the iCal feed, are in [Calendar.md](../Calendar.md).
 
-## US-39.1 — Browse the community calendar
+## US-39.1 — Browse my calendar
 
-As a signed-in human, I want to browse upcoming events and open their details so I can find activities across teams.
+As a signed-in human, I want to see what is coming up for me and open its details so I know where to be.
+
+Checkboxes hide public events, teams, workgroups or personal items on the page. All are ticked on each visit.
 
 Pages use the time zone my browser reports, or the organization's when it reports none. Each page names the zone and lets me pick another for my session.
 
 ## US-39.2 — Focus on a team
 
-As a signed-in human, I want to view one team's calendar so I can focus on the team I care about.
+As a signed-in human, I want to view one team's calendar so I can focus on the team I care about, and favourite an event of a team I'm not on so it lands on my calendar.
 
 ## US-39.3 — Create a team event
 
-As a signed-in human, I want to publish a one-off or repeating team event so the community can discover a meeting or workshop.
+As a signed-in human, I want to publish a one-off or repeating team event so my team has it on their calendars. As the team's coordinator or on the Board, I can make it public so everyone does.
 
-I choose how often it repeats, on which days, and whether it ends never, on a date or after a number of times. A custom repeat rule can be up to 500 characters and stays exactly as written; editing never rewrites a rule the picker cannot show.
+I choose how often it repeats, on which days, and whether it ends on a date or after a number of times, within six months. Past three months and a week the form says so.
 
 ## US-39.4 — Correct or remove an event
 

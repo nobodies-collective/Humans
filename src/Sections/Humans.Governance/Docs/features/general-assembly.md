@@ -30,4 +30,4 @@ The Board prepares an assembly agenda, the Admin announces it, and humans read t
 - An assembly leaves the voting card once it has started and no item is open. If every item was cancelled, it goes straight to "Past General Assemblies".
 - The "Voters" figure on the admin list counts each person once: those with an official ballot on any item, out of those on any opened item's official voter list. Each voter-list entry of an erased person counts separately.
 - An information link to a GitHub pull request shows its title, description and up to 100 changed files on the agenda. If GitHub cannot be read, only the link shows. Humans may read private repositories, so link only what every member may see.
-- An announced assembly appears on every member's calendar feed and on the community calendar, assumed to last two hours.
+- An announced assembly appears on the calendar of every Asociado, Colaborador and Board member, on the page and in their iCal feed, assumed to last two hours.

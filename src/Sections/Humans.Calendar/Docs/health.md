@@ -12,21 +12,20 @@ the shape the section's behavior implies. History rows at the bottom.
 
 ## 1. What the section does
 
-Two things that share a roof and no data path.
+Two ways to see one calendar.
 
-**A community calendar.** Anyone signed in can see what is happening across the organisation:
-this month as a grid or a list, one team's month, or an agenda of what is coming up, in a
+**My calendar.** Each person sees what concerns them: what is public, what their teams and
+workgroups plan, and their own shifts and favourites. It comes as this month as a grid or a list, one team's month, or an agenda of what is coming up, in a
 display zone they pick on the page. Most of it is entries people put there. An entry belongs to
 a team, is a one-off or a repeating series, and one date of a series can be moved, retitled or
 dropped without disturbing the rest. An entry covers whole days or runs between two clock times,
 and the two are stored differently. The rest belongs to other parts of the system, which hand
 over things already on their own schedules; those appear beside the calendar's own entries,
 labelled with where they came from and linking back there. Anyone signed in can change anything
-the calendar owns, for any team. Deleting hides an entry and keeps it in the record.
+the calendar owns, for any team, but only its coordinators and the Board decide whether it is public. Deleting hides an entry and keeps it in the record.
 
 **A personal subscription feed.** Each person can create a secret address that any calendar app
-can subscribe to. It lists the dated commitments they have elsewhere in the system and carries
-no calendar entries. They can replace the address, which kills every copy handed out before.
+can subscribe to. It carries everything on their calendar, whatever the page hides. They can replace the address, which kills every copy handed out before.
 UsersAdmin, Board and Admin can see the same list on a person's record and whether an address
 exists, never the address. A person's own AI assistant can ask for the list too.
 
@@ -39,14 +38,16 @@ Every externally reachable thing, grouped by the question it answers.
 
 | Question-shape | Surfaces answering it | Notes |
 |---|---|---|
-| *What is scheduled between these two instants (optionally for one team)?* | `/Calendar`, `/Calendar/List`, `/Calendar/Agenda`, `/Calendar/Team/{teamId}`; `ICalendarQueries.GetOccurrencesInWindowAsync` | They differ in how the window is derived and how it is rendered. Nothing else. |
+| *What is on my calendar between these two instants?* | `/Calendar`, `/Calendar/List`, `/Calendar/Agenda` | They differ in how the window is derived and how it is rendered. Nothing else. |
+| *What does this team have between these two instants?* | `/Calendar/Team/{teamId}`; `ICalendarQueries.GetTeamOccurrencesAsync` | The only view of events that aren't on one's own calendar. |
+| *Put another team's event on my calendar* | the heart; `/api/calendar/favourites` | The event guide's heart and script. |
 | *What is this one entry?* | `/Calendar/Event/{id}`; `ICalendarQueries.GetEventInfoAsync` | The page, the forms and the window read share one cached snapshot. |
 | *Change a whole entry* | `Event/Create`, `Event/{id}/Edit`, `Event/{id}/Delete`; `CreateEventWithResultAsync`, `UpdateEventWithResultAsync`, `DeleteEventAsync` on `ICalendarService` | Create and update share one input record. |
 | *Change one occurrence of a series* | `Event/{id}/Occurrence/{originalStartUtc}/Edit`, `.../Cancel`; `OverrideOccurrenceAsync`, `CancelOccurrenceAsync` | One upsert against the occurrence's identity with a different field-setter. |
-| *What has this person committed to?* | `GET /api/ical/{userId}/{token}.ics`; `IICalFeedService.GetFeedItemsAsync` (Scanner's ticket card); `UserCalendarViewComponent`; the `my_calendar` MCP tool | Reads no Calendar table except the token check. |
+| *What is on this person's calendar?* | `GET /api/ical/{userId}/{token}.ics`; `IICalFeedService.GetFeedItemsAsync` (Scanner's ticket card); `UserCalendarViewComponent`; the `my_calendar` MCP tool | The pages above read the same service. |
 | *What is my feed address, and replace it* | the card on `/Calendar`; `POST /Calendar/Ical/Create`; `POST /Calendar/Ical/Regenerate`; `ICalendarFeedTokenService` | Minted by the create button, never by a GET. |
-| *What does Calendar hold about this person; erase it; fold it into another account* | `CalendarFeedTokenService` as `IUserDataContributor` and `IUserMerge` | Export covers the feed and the entries the person created; erasure and merge touch the token row only. |
-| *Put my section's dates in the feeds, the community calendar, or both* | `ICalendarFeedContributor`, `CalendarFeedItem` | Implementers reference Calendar, never the reverse. |
+| *What does Calendar hold about this person; erase it; fold it into another account* | `CalendarFeedTokenService` as `IUserDataContributor` and `IUserMerge` | Export covers the feed and the entries the person created; erasure and merge touch the token row only. `CalendarFavouriteService` does the same for favourites. |
+| *Put my section's dates on people's calendars* | `ICalendarFeedContributor`, `CalendarFeedItem` | Implementers reference Calendar, never the reverse. |
 | *Let my section's own items be edited and repeated the same way* | `ICalendarEventForm`, `CalendarEventForm`, `CalendarEventTimes`, `CalendarRecurrence`; the `_CalendarEventForm` and `_CalendarLocation` partials | UI and rules only. No calendar entry crosses the boundary. |
 
 Everything else the section exposes — `Section`, `CalendarResource`, `ISectionNav`,
@@ -56,8 +57,8 @@ Everything else the section exposes — `Section`, `CalendarResource`, `ISection
 
 The layout those shapes imply, written fresh.
 
-- **One window read.** Snapshot the cached entries, prefilter against the window, expand
-  recurrence, merge the changed occurrences, add what contributors hand in. A route contributes a
+- **One source for a person's calendar**, `ICalFeedService`, whether a page, the feed, the assistant or an
+  admin asks. The pages expand its items within their window; a route contributes a
   window and a view name; nothing else.
 - **One silhouette per entry mutation**: validate → repository write → audit (best-effort, loud on
   failure) → refresh this entry's cache row. The per-occurrence pair is one upsert with a
@@ -69,8 +70,6 @@ The layout those shapes imply, written fresh.
   other sections included.
 - **The repository is the only thing that names a `DbSet`.** Team names are stitched in memory
   from `ITeamService`, once.
-- **The feed is a separate object with no repository**: check the token through the token service,
-  fan out over contributors, sort, serialize.
 - **The token is its own small service over its own table**, uncached, with the user-lifecycle
   fan-outs beside it.
 
@@ -81,6 +80,8 @@ each is enforced; a change that removes the enforcement breaks the rule.
 
 | Rule | Enforced by |
 |---|---|
+| Calendar-29 | `CalendarService.GetTeamsCallerCanPublishForAsync`, on create and update |
+| Calendar-32 | `CalendarRecurrence.EndsInTime`, through `CalendarEventForm.Resolve` and `CalendarService` |
 | Calendar-3 | `CalendarFeedTokenService.ContributeForUserAsync` exports a flag; `EnsureAsync` and `RotateAsync` audit fixed text |
 
 Rules a member would not see, but a change could break:
@@ -100,14 +101,11 @@ Rules a member would not see, but a change could break:
 7. Every write leaves the cache agreeing with the database for that entry, and a write that fails
    drops the whole cache: `CachingCalendarService.MutateWithResultAsync`,
    `CachingCalendarService.MutateEventAsync`.
-8. A contributor that throws costs the community calendar only its own items
-   (`CalendarService.FanOutContributorItemsAsync`) and fails a personal feed whole
-   (`ICalFeedService.GetFeedItemsAsync`).
+8. A contributor that throws costs the page only its own items and fails the feed whole: `ICalFeedService`.
 
 ## 5. Seams — specified, not built
 
-- **Calendar entries in the personal feed.** The halves share no data path; the cached projection
-  could carry that traffic if they ever do.
+None.
 
 ## 6. Deliberately not done
 

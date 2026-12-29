@@ -30,6 +30,7 @@ One event, or a repeating series. Soft-deleted through `DeletedAt`, which a glob
 | EndDateExclusive | LocalDate? | All-day end date, exclusive |
 | RecurrenceUntilDate | LocalDate? | All-day recurrence upper date bound; null for open-ended or legacy rows |
 | IsAllDay | bool | All-day event |
+| IsPublic | bool? | On everyone's calendar. Null (older rows) is not public |
 | RecurrenceRule | string (500)? | RFC 5545 RRULE (no `RRULE:` prefix). Null = single event |
 | RecurrenceTimezone | string (100)? | IANA TZ for timed recurrences; all-day recurrence is date-only |
 | RecurrenceUntilUtc | Instant? | The rule's end, stored for the window prefilter |
@@ -68,6 +69,17 @@ One changed or cancelled occurrence of a series. Hidden with its deleted event; 
 | UpdatedAt | Instant | |
 
 **Indexes:** unique `(EventId, OriginalOccurrenceStartUtc)` for timed identities and unique `(EventId, OriginalOccurrenceDate)` for all-day identities.
+
+## CalendarEventFavourite
+
+One event a member put on their own calendar. The whole event, with every date. Removed when the event row or the account is.
+
+**Table:** `calendar_event_favourites`
+
+| Property | Type | Notes |
+|----------|------|-------|
+| UserId | Guid | PK with EventId; Users.User (scalar only) |
+| EventId | Guid | FK → CalendarEvent (`OnDelete: Cascade`) |
 
 ## CalendarFeedToken
 

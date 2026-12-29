@@ -138,18 +138,18 @@
 
             <fieldset class="mb-3">
                 <legend class="h6">@Localizer["Calendar_RepeatEnds"]</legend>
-                <div class="form-check d-flex align-items-center gap-2">
-                    <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-on" checked />
+                <div class="form-check d-flex align-items-center gap-2 mb-2">
+                    <input class="form-check-input mt-0" type="radio" name="rec-ends" id="rec-ends-on" checked />
                     <label class="form-check-label" for="rec-ends-on">@Localizer["Calendar_RepeatEndsOn"]</label>
                     <input type="date" id="rec-until" class="form-control form-control-sm w-auto" aria-label="@Localizer["Calendar_RepeatEndsOn"]" />
                 </div>
-                <div class="form-check d-flex align-items-center gap-2">
-                    <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-after" />
+                <div class="form-check d-flex align-items-center gap-2 mb-2">
+                    <input class="form-check-input mt-0" type="radio" name="rec-ends" id="rec-ends-after" />
                     <label class="form-check-label" for="rec-ends-after">@Localizer["Calendar_RepeatEndsAfter"]</label>
                     <div class="col-3 col-md-2"><input type="number" id="rec-count" min="1" value="10" class="form-control form-control-sm" aria-label="@Localizer["Calendar_RepeatEndsAfter"]" /></div>
                     <span>@Localizer["Calendar_RepeatOccurrences"]</span>
                 </div>
-                <div class="text-warning-emphasis small mt-2 d-none" role="status" data-rec="long">@Localizer["Calendar_RepeatLong"]</div>
+                <div class="text-warning-emphasis small d-none" role="status" data-rec="long">@Localizer["Calendar_RepeatLong"]</div>
             </fieldset>
         </div>
     </div>

@@ -96,8 +96,8 @@ internal static class CalendarPlans
         },
         new("How to run a shift", TeamPlans.Production, "production-second", -82, -70) { Starts = new(18, 30), Minutes = 45, About = "Forty-five minutes for everybody who leads one for the first time.", Place = "Online", Link = "https://meet.example.org/shifts" },
         new("Power walk", TeamPlans.Power, "power-lead", -80, -58) { Starts = new(9, 0), Minutes = 480, About = "We walk the site and decide where the generators go. Good shoes.", Place = "The site" },
-        new("Build", TeamPlans.Production, "production-lead", -260, -25) { Days = 25, About = "The site opens for the build crew. See your shifts for the days you are on.", IsPublic = true },
-        new("Strike", TeamPlans.Production, "production-lead", -260, 7) { Days = 8, About = "Everything goes back into its box. **Nothing** stays behind.", IsPublic = true },
+        new("Build", TeamPlans.Production, NamedPeople.Chair, -260, -25) { Days = 25, About = "The site opens for the build crew. See your shifts for the days you are on.", IsPublic = true },
+        new("Strike", TeamPlans.Production, NamedPeople.Chair, -260, 7) { Days = 8, About = "Everything goes back into its box. **Nothing** stays behind.", IsPublic = true },
 
         new("Looking back at last year", TeamPlans.Production, NamedPeople.Chair, -350, -340) { On = IsoDayOfWeek.Saturday, Starts = new(16, 0), Minutes = 180, About = "What worked, what fell over, and who caught it.", Place = "Ateneu, Barcelona" },
         new("Thank-you picnic", TeamPlans.Wellness, "ohana-lead", -338, -320) { On = IsoDayOfWeek.Sunday, Starts = new(13, 0), Minutes = 300, Place = "Parc de la Ciutadella" },

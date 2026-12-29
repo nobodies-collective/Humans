@@ -376,6 +376,7 @@ internal sealed class CalendarController(
         {
             EventId = id,
             IsAllDay = ev.IsAllDay,
+            DateOf = DateOf(ev, original, originalDate),
             OriginalOccurrenceStartUtc = originalStartUtc,
             RecurrenceTimezone = zone.Id,
             OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime,
@@ -403,6 +404,7 @@ internal sealed class CalendarController(
         form.EventId = id;
         form.OriginalOccurrenceStartUtc = originalStartUtc;
         form.IsAllDay = ev.IsAllDay;
+        form.DateOf = DateOf(ev, original, originalDate);
         if (ev.IsAllDay) ModelState.Remove(nameof(form.RecurrenceTimezone));
         var zone = CalendarEventForm.TryResolveZone(form.RecurrenceTimezone);
         if (!ModelState.IsValid) return View("OccurrenceEdit", form);
@@ -421,6 +423,13 @@ internal sealed class CalendarController(
         }
 
         return RedirectToAction(nameof(Event), new { id });
+    }
+
+    private string DateOf(CalendarEventInfo ev, Instant? start, LocalDate? date)
+    {
+        var local = start?.InZone(CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? GetViewerZone()).LocalDateTime;
+        var day = (date ?? local!.Value.Date).ToWeekdayDayMonth();
+        return local is { } at ? $"{ev.Title}, {day} {at.ToTime()}" : $"{ev.Title}, {day}";
     }
 
     private async Task FillOptionsAsync(CalendarEventFormViewModel form)

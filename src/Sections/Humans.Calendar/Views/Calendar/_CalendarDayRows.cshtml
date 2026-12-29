@@ -1,7 +1,7 @@
 @model Humans.Calendar.Models.CalendarMonthViewModel
 @using Humans.Base.Models.Tables
 @using Microsoft.AspNetCore.Html
-@* Shared by List and Team; ViewData["ShowTeamName"] is the only difference. *@
+@* Shared by List and Team. Only Team has MyKinds: it leaves out empty days, and offers the heart. *@
 @{
     var showTeamName = ViewData["ShowTeamName"] as bool? ?? false;
     var zone = DateTimeZoneProviders.Tzdb[Model.ViewerTimezoneLabel];
@@ -32,12 +32,17 @@
     {
         byDate[key] = byDate[key].OrderBy(x => x.OccurrenceStartUtc).ToList();
     }
+
+    // Favouriting takes the whole event with all its dates, so its heart stands once, on the first one.
+    var heartDays = byDate.SelectMany(d => d.Value.Select(o => (o.EventId, Day: d.Key)))
+        .GroupBy(x => x.EventId, x => x.Day).ToDictionary(g => g.Key, g => g.Min());
 }
 
 @{
     var dayRows = Enumerable.Range(0, daysInMonth)
         .Select(i => firstOfMonth.PlusDays(i))
         .Select(day => Tuple.Create(day, byDate.TryGetValue(day, out var list) ? list : new List<CalendarOccurrence>()))
+        .Where(row => Model.MyKinds is null || row.Item2.Count > 0)
         .ToList();
     Func<Tuple<LocalDate, List<CalendarOccurrence>>, IHtmlContent> dayCell = @<strong>@item.Item1.ToWeekdayDayMonth()</strong>;
     Func<Tuple<LocalDate, List<CalendarOccurrence>>, IHtmlContent> occurrencesCell = @<text>
@@ -49,9 +54,9 @@
         {
             @foreach (var o in item.Item2)
             {
-                <div>
-                    @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, item.Item1, zone, showTeamName, "badge bg-light text-dark"))
-                    @if (Model.MyKinds is { } myKinds)
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div>@await Html.PartialAsync("_CalendarOccurrenceLabel", (o, item.Item1, zone, showTeamName, "badge bg-light text-dark"))</div>
+                    @if (Model.MyKinds is { } myKinds && heartDays[o.EventId] == item.Item1)
                     {
                         <partial name="_CalendarFavourite" model="(o.EventId, myKinds.GetValueOrDefault(o.EventId))" />
                     }
