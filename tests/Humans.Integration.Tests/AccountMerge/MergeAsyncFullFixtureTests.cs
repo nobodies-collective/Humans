@@ -112,7 +112,7 @@ public class MergeAsyncFullFixtureTests(HumansTestDatabase database) : Integrati
                 && a.SubjectType == nameof(User)
                 && a.SubjectId == sourceId);
         auditRow.Should().NotBeNull("an AccountMergeAccepted audit row must be written for the archived account");
-        auditRow.Description.Should().StartWith($"Folded archived {sourceId} into survivor {targetId}",
+        auditRow.Description.Should().StartWith("Merged this account into another.",
             "the audit description records the archived→survivor fold");
 
         (await teamsDb.TeamMembers.AsNoTracking()

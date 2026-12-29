@@ -271,7 +271,10 @@ up this table as checks get built.
 - R68. No internals on screen: no enum names, ids, resource keys, setting names, raw timestamps, encoded characters
   or text written for a log. No paragraph on how the app does its work (calls, sweeps, page sizes): a button's
   label says what it does. This holds for admin pages too, and for text a change only moves. Every value has a
-  label or reads as a sentence. `look` `read`
+  label or reads as a sentence. A GUID is never shown to a person, and history is shown to people, so an audit
+  description counts: it names the thing ("Removed 5 × 'Gas bottle'"), and leaves out what the page or the entry's
+  subject and target already say. The few GUIDs a person really needs, like the reference they quote to support,
+  carry `screen-rules: id shown (why)`. `lint` `look` `read`
 - R102. An outside system's id (Holded, Stripe, Pleo) is never the only label of anything that has a name: show the
   name, or pick it from a list that stores the id. The id may stand beside the name, small and in `<code>`, when an
   operator needs it. When no name can be found, the page says so beside the id. A document or account number people

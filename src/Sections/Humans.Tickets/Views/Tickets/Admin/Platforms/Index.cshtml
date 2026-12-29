@@ -21,7 +21,7 @@
             Severity: failedRefunds.Count > 0 ? TileSeverity.Critical : openRefunds.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal),
     ];
 
-    string Reference(Guid orderId) => orderById.TryGetValue(orderId, out var o) ? o.Reference : orderId.ToString();
+    string Reference(Guid orderId) => orderById.TryGetValue(orderId, out var o) ? o.Reference : "Unknown order";
     Func<TicketCheckoutOrder, IHtmlContent> referenceCell = @<text><a asp-controller="TicketsSalesAdmin" asp-action="Order" asp-route-id="@item.Id"><code>@item.Reference</code></a></text>;
     Func<TicketCheckoutRefund, IHtmlContent> refundOrderCell = @<text><a asp-controller="TicketsSalesAdmin" asp-action="Order" asp-route-id="@item.OrderId"><code>@Reference(item.OrderId)</code></a></text>;
 

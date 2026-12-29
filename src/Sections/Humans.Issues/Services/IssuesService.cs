@@ -305,11 +305,10 @@ internal sealed class IssuesService(
 
         // In-app the reporter is their own actor, so creation goes unaudited. Here the two can differ, and the audit
         // entry is the only place the filer is written down.
-        await LogAuditAsync(
-            IssuesAuditActions.IssueCreated, issue.Id,
-            actorUserId == reporterUserId
-                ? "Issue filed"
-                : $"Issue filed on behalf of {reporterUserId}");
+        await audit.LogAsync(
+            IssuesAuditActions.IssueCreated, IssuesAuditSubjectTypes.Issue, issue.Id,
+            actorUserId == reporterUserId ? "Issue filed" : "Issue filed on behalf of somebody else",
+            targetId: reporterUserId, targetType: AuditSubjectTypes.User);
 
         return issue.Id;
     }

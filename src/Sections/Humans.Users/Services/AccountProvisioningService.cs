@@ -55,7 +55,7 @@ internal sealed class AccountProvisioningService(
 
             await AuditProvisioningAsync(provisioned.Result, provisioned.ProfileBackfilled, email, source);
             await auditLogService.LogAsync(UsersAuditActions.UserEmailDeleted, AuditSubjectTypes.UserEmail, emailId,
-                $"Replaced unverified email {email} with verified import account {provisioned.Result.UserId} from {source}",
+                $"Replaced unverified email {email} with a verified import account from {source}",
                 nameof(AccountProvisioningService), targetId: userId, targetType: AuditSubjectTypes.User);
             return provisioned.Result;
         }

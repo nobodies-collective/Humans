@@ -2868,7 +2868,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         await AuditLog.Received(1).LogAsync(
             ShiftsAuditActions.ShiftSignupReassigned, nameof(User), targetUserId,
             Arg.Is<string>(s => s.Contains("Reassigned 1")),
-            targetUserId, nameof(User));
+            sourceUserId, nameof(User));
     }
 
     [HumansTheory]
@@ -2959,7 +2959,7 @@ public sealed class ShiftSignupServiceTests : ShiftsTestHarness
         rows[survivor.Id].EnrolledByUserId.Should().Be(otherActor);
         if (duplicate is not null) rows.Should().NotContainKey(duplicate.Id);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftSignupReassigned, nameof(User), target,
-            Arg.Is<string>(text => text.Contains(ownsDuplicateSignup ? "Reassigned 3" : "Reassigned 2")), target, nameof(User));
+            Arg.Is<string>(text => text.Contains(ownsDuplicateSignup ? "Reassigned 3" : "Reassigned 2")), source, nameof(User));
     }
 
     [HumansFact]

@@ -1349,7 +1349,7 @@ public sealed class ExpenseReportServiceTests
         loaded.Lines.Single().AttachmentId.HasValue.Should().Be(withFile);
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
-            Arg.Is<string>(description => description.Contains(member.ToString())), member, AuditSubjectTypes.User);
+            Arg.Is<string>(description => description.EndsWith("on behalf of a member.")), member, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1373,7 +1373,7 @@ public sealed class ExpenseReportServiceTests
         (await _sut.GetAsync(id))!.Lines.Should().BeEmpty();
         await _auditLog.Received(1).LogAsync(
             ExpensesAuditActions.ExpenseEditedOnBehalf, ExpensesAuditSubjectTypes.Report, id,
-            Arg.Is<string>(description => description.Contains(member.ToString())), member, AuditSubjectTypes.User);
+            Arg.Is<string>(description => description.EndsWith("on behalf of a member.")), member, AuditSubjectTypes.User);
         await _fileStorage.Received(1).DeleteAsync(
             ExpenseReportService.AttachmentKey(attachment.Id, attachment.Extension), CancellationToken.None);
     }

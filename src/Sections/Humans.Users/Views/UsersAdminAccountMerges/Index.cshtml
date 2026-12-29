@@ -112,10 +112,11 @@ else
 
 <h2 class="h5 mt-4">Recently merged</h2>
 @{
+    Func<RecentMergeRow, IHtmlContent> mergedAwayCell = @<vc:human user-id="@item.MergedAwayUserId" link="Admin" raw="true" />;
     var recentTable = TableModel.For(Model.Recent)
         .Column("When", r => r.When, c => c.DateTime())
         .Human("Kept", r => r.KeptUserId, HumanLink.Admin)
-        .Column("Merged away", r => r.MergedAwayUserId, c => c.Code())
+        .Template("Merged away", mergedAwayCell)
         .Human("By", r => r.By ?? r.KeptUserId, HumanLink.Admin)
         .Column("How", r => r.Failed ? "Stopped part-way" : r.By is null ? "Self-service" : "By hand")
         .Column("Details", r => r.Details)

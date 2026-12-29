@@ -483,7 +483,8 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"));
+            $"Early entry granted from {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
+            targetId: userId, targetType: AuditSubjectTypes.User);
         return new();
     }
 
@@ -492,7 +493,7 @@ internal sealed class TeamService(
         await RequireAsync(TeamsPermissions.EarlyEntry, teamId, ct);
         var grant = await repo.FindEarlyEntryGrantForMutationAsync(grantId, ct);
         if (grant is null || grant.TeamId != teamId)
-            return new(Refusal: $"EE grant {grantId} not found.");
+            return new(Refusal: "Early-entry grant not found.");
         if (await GetTeamRefusalAsync(teamId, ct) is { } teamRefusal)
             return new(Refusal: teamRefusal);
         if (await GetEventRefusalAsync(eventSettingsId, ct) is { } eventRefusal)
@@ -503,7 +504,8 @@ internal sealed class TeamService(
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"));
+            $"Early entry changed to {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
+            targetId: grant.UserId, targetType: AuditSubjectTypes.User);
         return new();
     }
 
@@ -516,9 +518,13 @@ internal sealed class TeamService(
             return new(Refusal: teamRefusal);
         await repo.RemoveEarlyEntryGrantAsync(grantId, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grantId,
-            $"EE revoked for {grant.UserId} (team {grant.TeamId})");
+            $"Early entry from {grant.EntryDate.ToInvariantDate()} for \"{grant.ProjectName}\" revoked ({await TeamNameAsync(teamId)})",
+            targetId: grant.UserId, targetType: AuditSubjectTypes.User);
         return new();
     }
+
+    private async Task<string> TeamNameAsync(Guid teamId) =>
+        (await GetTeamAsync(teamId, CancellationToken.None))?.Name ?? "unknown team";
 
     private async Task DeleteEarlyEntryGrantsForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -531,8 +537,8 @@ internal sealed class TeamService(
     {
         var team = await repo.GetByIdAsync(teamId, ct);
         if (team is null)
-            return $"Team {teamId} not found.";
-        return team.EarlyEntryEnabled ? null : $"Early entry is not enabled for team {teamId}.";
+            return "Team not found.";
+        return team.EarlyEntryEnabled ? null : "Early entry is not enabled for this team.";
     }
 
     private async Task<string?> GetEventRefusalAsync(Guid eventSettingsId, CancellationToken ct)
@@ -1272,7 +1278,7 @@ internal sealed class TeamService(
         {
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRoleChanged, nameof(Team), teamId,
-                $"Folded coordinator status from merged account {userId}", mergeTarget.UserId, AuditSubjectTypes.User);
+                "Kept the coordinator status of the merged account", mergeTarget.UserId, AuditSubjectTypes.User);
         }
 
         await SendMemberRemovedNotificationAsync(team, userId, teamId, cancellationToken);

@@ -133,7 +133,7 @@ internal sealed class DuplicateAccountService(
 
             await auditLogService.LogAsync(
                 UsersAuditActions.DuplicateAccountFlagged, AuditSubjectTypes.User, low,
-                $"Flagged as a duplicate-account candidate: shares an email address with {high}.",
+                "Flagged as a duplicate-account candidate: shares an email address with another account.",
                 ScanJobName,
                 targetId: high, targetType: AuditSubjectTypes.User);
         }

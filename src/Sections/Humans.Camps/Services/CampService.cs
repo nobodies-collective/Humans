@@ -302,7 +302,7 @@ internal sealed class CampService(
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampUpdated, nameof(Camp), input.CampId,
-            $"Updated camp {input.CampId}");
+            $"Updated camp '{scopedSeason.Name}'");
 
         var seasonUpdate = await UpdateSeasonAsync(input.CampId, input.SeasonId, input.SeasonData, cancellationToken);
         if (!seasonUpdate.Succeeded) return seasonUpdate;
@@ -475,7 +475,7 @@ internal sealed class CampService(
 
             await _auditLog.LogAsync(
                 CampsAuditActions.CampImageDeleted, nameof(CampImage), imageId,
-                $"Deleted image {imageId}",
+                "Deleted an image",
                 targetId: result.Value.CampId, targetType: nameof(Camp));
 
             return CampUpdateResult.Success();
@@ -1773,6 +1773,8 @@ internal sealed class CampService(
         // transaction so a failure in either can't leave a live camp with its dependent rows gone. A listener write
         // landing between cleanup and commit still orphans a row: an accepted trade.
         var seasonIds = camp.Seasons.Select(s => s.Id).ToList();
+        var events = await GetEventsAsync(cancellationToken);
+        var campName = LatestSeason(camp, events)?.Name ?? camp.Slug;
         IReadOnlyList<string>? deletedImagePaths = null;
         var attempted = false;
         try
@@ -1808,7 +1810,7 @@ internal sealed class CampService(
 
             await _auditLog.LogAsync(
                 CampsAuditActions.CampDeleted, nameof(Camp), campId,
-                $"Camp {campId} permanently deleted");
+                $"Camp '{campName}' permanently deleted");
 
             return new(true);
         }

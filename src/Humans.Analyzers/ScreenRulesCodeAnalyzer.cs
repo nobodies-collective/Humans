@@ -1,19 +1,23 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Humans.Analyzers.Internal;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Humans.Analyzers;
 
 /// <summary>
-/// The screen rules that need the compiler's types: R47 (a table with no empty message), R72 (the currency format
-/// specifier) and R87 (a boolean attribute given a string). Views are read as Razor-generated code; R47 and R87 are
-/// reported only where it maps back to a <c>.cshtml</c> line, R72 in other C# too.
-/// <c>@* screen-rules: exempt (why) *@</c> skips a view here too.
+/// The screen rules that need the compiler's types: R47 (a table with no empty message), R68 (a Guid shown to a
+/// person), R72 (the currency format specifier) and R87 (a boolean attribute given a string). Views are read as
+/// Razor-generated code; R47 and R87 are reported only where it maps back to a <c>.cshtml</c> line, R72 in other C#
+/// too, and R68 also in an audit entry's description, which pages show as it was written.
+/// <c>@* screen-rules: exempt (why) *@</c> skips a view here too, and <c>screen-rules: id shown (why)</c> in a
+/// comment on the line, or the one above, passes one Guid a person really needs.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
@@ -21,6 +25,10 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor TableWithoutEmptyMessage = ScreenRule.Create(
         "HUM0065", "R47", "Table without an empty message",
         "this table has no .Empty(\"...\"): say what belongs there and what to do next, or who can fill it");
+
+    public static readonly DiagnosticDescriptor GuidShown = ScreenRule.Create(
+        "HUM0083", "R68", "Guid shown to a person",
+        "a Guid in {0}: name the thing, or leave it out when the page or the entry's subject already says which one it is");
 
     public static readonly DiagnosticDescriptor CurrencyFormat = ScreenRule.Create(
         "HUM0068", "R72", "Money formatted with the currency specifier",
@@ -30,6 +38,8 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
         "HUM0071", "R87", "Boolean attribute given a string",
         "{0}=\"...\" gets a string, and any string turns it on (\"False\" and \"\" too): give it a bool, or a string that is null when off");
 
+    private static readonly Regex IdShownMark = new(@"screen-rules:\s*id shown\s*\([^()]*\w[^()]*\)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     private static readonly Regex CurrencySpecifier = new(@"^[Cc]\d{0,2}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     private static readonly ImmutableHashSet<string> BooleanAttributes = ImmutableHashSet.Create(
@@ -38,7 +48,7 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
         "novalidate", "formnovalidate", "async", "defer", "autoplay", "controls", "loop", "muted", "inert", "reversed");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [TableWithoutEmptyMessage, CurrencyFormat, BooleanAttributeString];
+        [TableWithoutEmptyMessage, GuidShown, CurrencyFormat, BooleanAttributeString];
 
     public override void Initialize(AnalysisContext context)
     {
@@ -62,6 +72,27 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
                                  && CurrencySpecifier.IsMatch(format):
                 Report(context, CurrencyFormat, invocation.Arguments[0].Syntax.GetLocation(), format);
                 break;
+            case "LogAsync" when string.Equals(invocation.TargetMethod.ContainingType.Name, "IAuditLogService", StringComparison.Ordinal)
+                                 && Argument(invocation, "description") is { } description:
+                CheckAuditDescription(context, description);
+                break;
+            // A section's own helper around LogAsync, which takes the description from its callers.
+            case var name when name.StartsWith("Audit", StringComparison.Ordinal):
+                foreach (var argument in invocation.Arguments)
+                {
+                    if (argument.Parameter?.Type.SpecialType == SpecialType.System_String)
+                        CheckAuditDescription(context, argument.Value);
+                }
+                break;
+            case "Column" when string.Equals(invocation.TargetMethod.ContainingType.Name, "TableModelBuilder", StringComparison.Ordinal)
+                               && Argument(invocation, "value") is { } cell:
+                ReportGuids(context, cell, "a table cell");
+                break;
+            case "Write" when context.IsGeneratedCode && invocation.Arguments.Length == 1
+                              && ShownGuids(invocation.Arguments[0].Value).Any()
+                              && IsPageText(context, invocation.Arguments[0].Value.Syntax.GetLocation()):
+                ReportGuids(context, invocation.Arguments[0].Value, "the page's text");
+                break;
             case "BeginWriteAttribute" or "BeginAddHtmlAttributeValues" when context.IsGeneratedCode:
                 CheckBooleanAttribute(context, invocation);
                 break;
@@ -80,6 +111,94 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
     private static bool IsNumber(ITypeSymbol? type) => type?.SpecialType is
         SpecialType.System_Decimal or SpecialType.System_Double or SpecialType.System_Single
         or SpecialType.System_Int32 or SpecialType.System_Int64;
+
+    /// <summary>R68: the description, and whatever was assigned to a local it uses.</summary>
+    private static void CheckAuditDescription(OperationAnalysisContext context, IOperation description)
+    {
+        const string where = "an audit description";
+        ReportGuids(context, description, where);
+
+        foreach (var operation in description.DescendantsAndSelf())
+        {
+            if (operation is not ILocalReferenceOperation { Type.SpecialType: SpecialType.System_String, Local: var local })
+                continue;
+
+            foreach (var candidate in Root(description).Descendants())
+            {
+                var assigned = candidate switch
+                {
+                    IVariableDeclaratorOperation declarator when SymbolEqualityComparer.Default.Equals(declarator.Symbol, local) => candidate,
+                    IAssignmentOperation { Target: ILocalReferenceOperation target } assignment
+                        when SymbolEqualityComparer.Default.Equals(target.Local, local) => assignment.Value,
+                    _ => null,
+                };
+                if (assigned is not null)
+                    ReportGuids(context, assigned, where);
+            }
+        }
+    }
+
+    private static void ReportGuids(OperationAnalysisContext context, IOperation text, string where)
+    {
+        foreach (var guid in ShownGuids(text))
+            Report(context, GuidShown, guid.Syntax.GetLocation(), where);
+    }
+
+    /// <summary>Each Guid under <paramref name="text"/> that is turned into text; one used as a lookup key is not.</summary>
+    private static IEnumerable<IOperation> ShownGuids(IOperation text) =>
+        text.DescendantsAndSelf().Where(o => IsGuid(o.Type) && BecomesText(o) && !IsInKey(o, text));
+
+    private static bool BecomesText(IOperation guid) => guid.Parent switch
+    {
+        IInterpolationOperation => true,
+        IConversionOperation { Type.SpecialType: SpecialType.System_Object } => true,
+        // With a format it makes a file name or a key, not words.
+        IInvocationOperation { TargetMethod.Name: "ToString", Arguments.Length: 0 } call => call.Instance == guid,
+        IArgumentOperation { Parent: IInvocationOperation { TargetMethod.Name: "AppendFormatted" } } => true,
+        _ => false,
+    };
+
+    /// <summary>The Guid builds the key of a lookup (<c>ViewData[$"Note:{id}"]</c>): what is shown is the value found.</summary>
+    private static bool IsInKey(IOperation guid, IOperation text)
+    {
+        for (var operation = guid; operation != text && operation.Parent is { } parent; operation = parent)
+        {
+            if (parent is IArgumentOperation { Parameter.Type.SpecialType: SpecialType.System_String, Parent: IPropertyReferenceOperation })
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsGuid(ITypeSymbol? type)
+    {
+        if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+            type = nullable.TypeArguments[0];
+        return type is { Name: "Guid", ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } };
+    }
+
+    /// <summary>
+    /// The location is text on the page: outside every tag and script. Razor writes a <c>data-*</c> attribute and a
+    /// script's value with the same call as text, so only the view itself tells them apart.
+    /// </summary>
+    private static bool IsPageText(OperationAnalysisContext context, Location location)
+    {
+        var mapped = location.GetMappedLineSpan();
+        if (!mapped.HasMappedPath || ViewText(context, mapped.Path) is not { } text
+            || mapped.StartLinePosition.Line >= text.Lines.Count)
+            return false;
+
+        var at = text.Lines[mapped.StartLinePosition.Line].Start + mapped.StartLinePosition.Character;
+        var view = ViewMarkup.Parse(text.ToString());
+        foreach (var tag in view.Tags)
+        {
+            if (at > tag.Start && at < tag.End
+                || tag.IsNamed("script") && view.Content(tag) is { } script && at >= script.Start && at < script.End)
+                return false;
+        }
+
+        return true;
+    }
 
     /// <summary>R47: the builder chain, or the local it lands in, never calls <c>.Empty(...)</c>.</summary>
     private static void CheckTable(OperationAnalysisContext context, IInvocationOperation tableFor)
@@ -254,24 +373,29 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
     {
         var mapped = location.GetMappedLineSpan();
         var isView = mapped.HasMappedPath && mapped.Path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase);
-        if (!isView && (!rule.Equals(CurrencyFormat) || context.IsGeneratedCode))
+        if (!isView && (!(rule.Equals(CurrencyFormat) || rule.Equals(GuidShown)) || context.IsGeneratedCode))
             return;
 
-        if (isView && IsExemptView(context, mapped.Path))
+        if (isView && ViewText(context, mapped.Path) is { } text
+            && (ScreenRulesAnalyzer.IsExempt(text.ToString())
+                || rule.Equals(GuidShown) && IsMarkedIdShown(text, mapped.StartLinePosition.Line)))
             return;
 
         context.ReportDiagnostic(Diagnostic.Create(rule, location, args));
     }
 
-    private static bool IsExemptView(OperationAnalysisContext context, string path)
+    private static bool IsMarkedIdShown(SourceText text, int line) =>
+        IdShownMark.IsMatch(text.Lines[line].ToString()) || line > 0 && IdShownMark.IsMatch(text.Lines[line - 1].ToString());
+
+    private static SourceText? ViewText(OperationAnalysisContext context, string path)
     {
         var wanted = path.Replace('\\', '/');
         foreach (var file in context.Options.AdditionalFiles)
         {
             if (string.Equals(file.Path.Replace('\\', '/'), wanted, StringComparison.OrdinalIgnoreCase))
-                return file.GetText(context.CancellationToken) is { } text && ScreenRulesAnalyzer.IsExempt(text.ToString());
+                return file.GetText(context.CancellationToken);
         }
 
-        return false;
+        return null;
     }
 }

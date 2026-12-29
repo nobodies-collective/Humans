@@ -272,7 +272,7 @@ public class NonCompliantMemberSuspensionTests : IDisposable
         Assert.Empty(_notificationService.ReceivedCalls());
         await _auditLogService.Received(1).LogAsync(
             UsersAuditActions.MemberSuspended, nameof(User), userId,
-            Arg.Is<string>(description => description.Contains(userId.ToString(), StringComparison.Ordinal)),
+            Arg.Is<string>(description => description.StartsWith("Member suspended", StringComparison.Ordinal)),
             "SuspendNonCompliantMembersJob", Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 

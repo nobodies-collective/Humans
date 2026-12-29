@@ -282,7 +282,7 @@ public sealed class TeamServiceEarlyEntryTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), Arg.Any<Guid>(),
-            Arg.Is<string>(description => description.Contains(resolvedId.ToString(), StringComparison.Ordinal)));
+            Arg.Is<string>(description => description.Contains("\"Trimmed Project\"", StringComparison.Ordinal)), resolvedId, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -401,7 +401,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).UpdateEarlyEntryGrantAsync(grant, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>());
+            Arg.Any<string>(), grant.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -448,7 +448,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).RemoveEarlyEntryGrantAsync(grant.Id, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>());
+            Arg.Any<string>(), grant.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]

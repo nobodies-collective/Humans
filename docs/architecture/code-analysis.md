@@ -151,8 +151,9 @@ HUM0079 | A repository sorts (`OrderBy`, `ThenBy`, `Order` and their descending 
 HUM0080 | Screen rule R54: a euro sign (`€`, `&euro;`, `\u20ac`) in a view or a neutral `.resx` value. Every amount is in euros and written bare, with `ToEuro()`. `*_Email_*` keys are emails, not screens | Warning
 HUM0081 | An entity (the element type of a `DbSet<T>` in a section's context) is `public`. Inside its section a service may return it; other sections get a DTO. Framework entities, and `User` and `UserEmail` in `Humans.Base` (HUM0039), are exempt | Error
 HUM0082 | A repository takes a DbContext in its constructor or keeps one in a field or property. It opens one per call through `IDbContextFactory<TContext>` (design-rules.md, *Repository rules*) | Error
+HUM0083 | Screen rule R68: a Guid turned into text in an audit entry's description, a table cell or a page's text. Name the thing, or leave it out | Warning
 
-> The next free id is **HUM0083** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040, 0053 unused — all retired, not reassigned: 0053 once the last `CallerBaseline.txt` emptied, 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
+> The next free id is **HUM0084** (0004, 0012-0013, 0017-0018, 0021, 0022-0023, 0024, 0029, 0032, 0040, 0053 unused — all retired, not reassigned: 0053 once the last `CallerBaseline.txt` emptied, 0004 with the `Profile.IsSuspended` column drop in #1217, 0012-0013 with the section split — both asserted a `Humans.Application.*` namespace layout the section assemblies replaced, 0017-0018 in nobodies-collective/Humans#1064 — the assembly boundary makes a cross-section repository injection a compile error, and with `[Section]` gone there is no "cannot determine the section" state left to report, 0022-0023 subsumed by the universal HUM0025, 0021/0024 in #1278, 0040 (HUM0039's stale-baseline check) once HUM0039's baseline emptied, 0032 with the retired read/write interface split — a section's `Contracts` are now its whole public face, so HUM0034 and HUM0037 carry the boundary and the only name key is HUM0034's `I*Management` check (see `docs/architecture/design-rules.md`, *Layers and projects*), 0029 once `Humans.Application` declared no `I*Read` interface at all — its assembly gate made it analyze zero types, and `.Contracts` leaves cannot name EF types — the EF `User : IdentityUser<Guid>` entity lives in `Humans.Base` — with HUM0037 enforcing the EF infrastructure boundary while permitting that Identity model; HUM0037 also enforces the former `IQueryable` gap tracked by nobodies-collective/Humans#1040). Always confirm against `AnalyzerReleases.Unshipped.md` before assigning a new id.
 
 Authoritative declaration: `src/Humans.Analyzers/AnalyzerReleases.Unshipped.md`
 (plus `AnalyzerReleases.Shipped.md` once we cut a 1.0).
@@ -172,7 +173,7 @@ reaches `Microsoft.EntityFrameworkCore.DbContext`. That means every
 contexts cannot silently switch these rules off; production-only scoping comes
 from the build (see *How it ships*), not from where the context lives.
 
-### Screen rules (HUM0058-HUM0071, HUM0080)
+### Screen rules (HUM0058-HUM0071, HUM0080, HUM0083)
 
 The checks a machine can make for [`docs/design/screen-rules.md`](../design/screen-rules.md), named in each message
 ("Screen rule R76: …"). They are **warnings**, which `TreatWarningsAsErrors` turns into
@@ -180,11 +181,13 @@ build errors, so a new site fails the build. R85 (Bootstrap Icons) is HUM0055, a
 
 - **Two analyzers.** `ScreenRulesAnalyzer` reads the `.cshtml` text (the Razor SDK passes every view as an additional
   file) and the neutral `.resx` files (`src/Directory.Build.props` adds them). `ScreenRulesCodeAnalyzer` needs types,
-  so it reads Razor-generated code mapped back to the view line (R47, R87) and all C# (R72).
+  so it reads Razor-generated code mapped back to the view line (R47, R68, R87) and other C# (R72 anywhere, R68 in
+  the description of an audit entry).
 - **Exempt a view** that shows a bad example on purpose (the screen-rules guide under
   `src/Sections/Humans.Debug/Views/ScreenRules/`) or that is not an app screen (a print document outside the
-  layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. The only narrower marker is
-  R53's: `@* screen-rules: hand-written table (why) *@` directly above one `<table>` that a page script rewrites row
+  layout): put `@* screen-rules: exempt (why) *@` in it. The whole file is skipped. Two narrower markers exist.
+  R68's `screen-rules: id shown (why)`, in a comment on the line or the one above, passes a Guid a person really needs.
+  R53's `@* screen-rules: hand-written table (why) *@` directly above one `<table>` that a page script rewrites row
   by row or that opens a panel under a row; it passes that table for R53 and nothing else. No other allowlist, no
   baseline.
 - **Out of scope by construction:** email bodies are C# (`BrandedEmailTemplate`), not views; `*_Email_*` resx keys

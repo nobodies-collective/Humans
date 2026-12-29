@@ -144,8 +144,8 @@ internal sealed class InvoiceService(
             var (adoptedKind, adoptedDoc) = alreadyIssued;
             // The order stayed Open, so it may have been edited or repriced since that document was created. Divergence
             // is a human's problem, not something to reconcile silently.
-            if ((GetDocumentTotalsRefusal(order, adoptedDoc, plan)
-                 ?? GetRecoveredLinesRefusal(order, adoptedDoc, plan)) is { } recoveryRefusal)
+            if ((GetDocumentTotalsRefusal(adoptedDoc, plan)
+                 ?? GetRecoveredLinesRefusal(adoptedDoc, plan)) is { } recoveryRefusal)
                 return Refuse(order.Id, actorUserId, recoveryRefusal);
             if (adoptedDoc.IsDraft == true)
             {
@@ -240,14 +240,14 @@ internal sealed class InvoiceService(
     /// Holded reports it before or after the discount is unverified, and VAT and total already pin the document.
     /// </summary>
     private static string? GetDocumentTotalsRefusal(
-        Order order, HoldedSalesDocumentDto document, StoreInvoicePlan plan)
+        HoldedSalesDocumentDto document, StoreInvoicePlan plan)
     {
         if ((plan.DiscountPercent != 0m || decimal.Round(document.Subtotal, 2) == plan.SubtotalEur)
             && decimal.Round(document.Tax, 2) == plan.TaxEur
             && decimal.Round(document.Total, 2) == plan.TotalEur)
             return null;
 
-        return $"Holded already holds document {DocumentName(document)} for order {order.Id}, but it no longer matches "
+        return $"Holded already holds document {DocumentName(document)} for this order, but it no longer matches "
             + string.Create(CultureInfo.InvariantCulture, $"the order: the document reads {document.Subtotal:0.00} + {document.Tax:0.00} VAT ")
             + string.Create(CultureInfo.InvariantCulture, $"= {document.Total:0.00}, while the order now totals {plan.SubtotalEur:0.00} + ")
             + string.Create(CultureInfo.InvariantCulture, $"{plan.TaxEur:0.00} VAT = {plan.TotalEur:0.00}. Resolve it by hand — correcting an issued document is a factura ")
@@ -261,14 +261,14 @@ internal sealed class InvoiceService(
     /// document a wrong refusal would leave a legal factura behind an order that can never freeze.
     /// </summary>
     private static string? GetRecoveredLinesRefusal(
-        Order order, HoldedSalesDocumentDto document, StoreInvoicePlan plan)
+        HoldedSalesDocumentDto document, StoreInvoicePlan plan)
     {
         var ordered = LineSet(plan.Lines.Select(l => new SalesLine(l.Units, l.Price, l.VatRate)));
         var held = LineSet(document.Lines.Select(l => new SalesLine(l.Units, l.Price, l.TaxPercent)));
         if (ordered.SequenceEqual(held))
             return null;
 
-        return $"Holded already holds document {DocumentName(document)} for order {order.Id}, but its lines "
+        return $"Holded already holds document {DocumentName(document)} for this order, but its lines "
             + (document.Lines.Count == 0
                 ? "could not be read"
                 : $"({Describe(held)}) differ from the order's ({Describe(ordered)})")
@@ -322,7 +322,7 @@ internal sealed class InvoiceService(
         string auditDetail,
         CancellationToken ct)
     {
-        if (GetDocumentTotalsRefusal(order, document, plan) is { } totalsRefusal)
+        if (GetDocumentTotalsRefusal(document, plan) is { } totalsRefusal)
             return Refuse(order.Id, actorUserId, totalsRefusal);
         if (document.IsDraft == true || string.IsNullOrWhiteSpace(document.DocNumber))
             return Refuse(order.Id, actorUserId,

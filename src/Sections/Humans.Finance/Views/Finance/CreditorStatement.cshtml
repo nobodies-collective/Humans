@@ -43,13 +43,13 @@
         .Empty("No SEPA payout file has paid this account.")
         .Build();
 
+    static string Subject(Humans.Expenses.Contracts.ExpenseReportDto r) => string.IsNullOrWhiteSpace(r.Note) ? "No subject" : r.Note;
     Func<Humans.Expenses.Contracts.ExpenseReportDto, IHtmlContent> reportCell =
-        @<text><a href="/Expenses/@item.Id">@item.Id.ToString()[..8]…</a></text>;
+        @<text><a href="/Expenses/@item.Id">@Subject(item)</a></text>;
     Func<Humans.Expenses.Contracts.ExpenseReportDto, IHtmlContent> payableCell = @<text>@item.Payable.ToEuro()</text>;
     var reportsTable = TableModel.For(Model.ExpenseReports)
-        .Template("Report", reportCell, o => o.Css("text-nowrap"))
+        .Template("Report", reportCell, sortBy: Subject)
         .Column("Status", r => r.Status, o => o.Css("text-nowrap"))
-        .Column("Subject", r => r.Note)
         .Column("Approved", r => r.ApprovedAt?.InZone(orgZone).Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Column("Holded documents", r => r.HoldedDocIds.Count, o => o.Number().End())
         .Template("Payable", payableCell, o => o.End(), sortBy: r => r.Payable)

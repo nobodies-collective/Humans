@@ -323,7 +323,7 @@ public class AccountMergeServiceMergeTests
         var src = Guid.NewGuid(); var tgt = Guid.NewGuid();
         SetupUsers(src, tgt, sourceTombstoned: true);
         var act = () => BuildSut().MergeAsync(tgt, src, Guid.NewGuid());
-        (await act()).Refusal.Should().Contain("tombstoned");
+        (await act()).Refusal.Should().Contain("already merged");
     }
 
     // A GDPR-erased side must never fold: as survivor it would absorb the live human's logins onto

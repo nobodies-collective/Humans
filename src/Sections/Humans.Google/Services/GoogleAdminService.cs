@@ -257,7 +257,7 @@ internal sealed class GoogleAdminService(
         try
         {
             var team = await teamService.GetTeamAsync(teamId, ct);
-            var teamName = team?.Name ?? teamId.ToString();
+            var teamName = team?.Name ?? "unknown team";
 
             var linkResult = await googleSyncService.EnsureTeamGroupAsync(teamId, cancellationToken: ct);
             if (linkResult.RequiresConfirmation)
