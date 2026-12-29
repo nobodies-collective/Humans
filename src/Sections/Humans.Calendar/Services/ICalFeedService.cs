@@ -26,7 +26,7 @@ internal sealed class ICalFeedService(
     ILogger<ICalFeedService> logger) : IICalFeedService
 {
     public async Task<IReadOnlyList<CalendarFeedItem>> GetFeedItemsAsync(Guid userId, CancellationToken ct = default) =>
-        [.. await FanOutAsync(userId, skipFailures: false, ct), .. (await GetOwnEventsAsync(userId, ct)).Select(ToItem)];
+        [.. await FanOutAsync(userId, skipFailures: false, item => new[] { item }, ct), .. (await GetOwnEventsAsync(userId, ct)).Select(ToItem)];
 
     /// <summary>
     /// What the calendar page shows between two moments. <paramref name="skipFailures"/> logs and leaves out a section
@@ -41,10 +41,9 @@ internal sealed class ICalFeedService(
         var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, await GetTeamNamesAsync(ct), zone)
             .Select(o => o with { Kinds = kinds[o.EventId] });
 
-        var contributed = (await FanOutAsync(userId, skipFailures, ct))
-            .SelectMany(item => CalendarRecurrence
-                .Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
-                .Select(o => ToOccurrence(item, o)));
+        var contributed = await FanOutAsync(userId, skipFailures, item => CalendarRecurrence
+            .Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
+            .Select(o => ToOccurrence(item, o)), ct);
 
         return [.. occurrences, .. contributed];
     }
@@ -76,14 +75,17 @@ internal sealed class ICalFeedService(
     private async Task<IReadOnlyDictionary<Guid, string>> GetTeamNamesAsync(CancellationToken ct) =>
         (await teams.GetTeamsAsync(ct)).ToDictionary(t => t.Key, t => t.Value.Name);
 
-    private async Task<IReadOnlyList<CalendarFeedItem>> FanOutAsync(Guid userId, bool skipFailures, CancellationToken ct)
+    private async Task<IReadOnlyList<T>> FanOutAsync<T>(
+        Guid userId, bool skipFailures, Func<CalendarFeedItem, IEnumerable<T>> select, CancellationToken ct)
     {
-        var items = new List<CalendarFeedItem>();
+        var items = new List<T>();
         foreach (var contributor in contributors)
         {
             try
             {
-                items.AddRange(await contributor.GetCalendarItemsForUserAsync(userId, ct));
+                // Finished before it is added, so a section whose dates can't be worked out is left out whole.
+                T[] batch = [.. (await contributor.GetCalendarItemsForUserAsync(userId, ct)).SelectMany(select)];
+                items.AddRange(batch);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -117,7 +119,7 @@ internal sealed class ICalFeedService(
         }
 
         using var ownerCulture = new CultureScope(user.PreferredLanguage, logger);
-        var items = await FanOutAsync(userId, skipFailures: false, ct);
+        var items = await FanOutAsync(userId, skipFailures: false, item => new[] { item }, ct);
         var own = await GetOwnEventsAsync(userId, ct);
         var teamNames = await GetTeamNamesAsync(ct);
 

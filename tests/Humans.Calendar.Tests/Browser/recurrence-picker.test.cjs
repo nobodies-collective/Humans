@@ -8,7 +8,7 @@ const view = readFileSync(resolve(__dirname,
     '../../../src/Sections/Humans.Calendar/Views/Shared/_CalendarEventForm.cshtml'), 'utf8');
 const script = view.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
 
-function picker() {
+function picker(rule = '') {
     const fields = {};
     for (const id of ['rec-freq', 'rec-interval', 'rec-until', 'rec-count', 'rec-month-nth',
         'rec-month-day', 'rec-ends-on', 'rec-ends-after', 'RecurrenceRule',
@@ -19,6 +19,7 @@ function picker() {
     fields['rec-interval'].value = '1';
     fields['rec-count'].value = '10';
     fields.StartDate.value = '2126-06-01';
+    fields.RecurrenceRule.value = rule;
     const allDay = { checked: false };
     const recurring = { value: 'false' };
     const hidden = { classList: { toggle() {} } };
@@ -97,4 +98,14 @@ test('the warning starts a week past three months', () => {
     ui.fields['rec-count'].value = '16';
     ui.change();
     assert.equal(ui.warning.shown, true);
+});
+
+test('an old yearly event keeps its repeats until the member chooses', () => {
+    const ui = picker('FREQ=YEARLY');
+    assert.equal(ui.fields['rec-freq'].value, '');
+    assert.equal(ui.fields['rec-freq'].required, true);
+    assert.equal(ui.fields.RecurrenceRule.value, 'FREQ=YEARLY');
+    ui.fields['rec-freq'].value = 'NONE';
+    ui.change();
+    assert.equal(ui.fields.RecurrenceRule.value, '');
 });

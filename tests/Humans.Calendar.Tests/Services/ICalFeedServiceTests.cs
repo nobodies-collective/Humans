@@ -375,13 +375,19 @@ public class ICalFeedServiceTests
     {
         _calendar.GetAllEventInfosAsync(Arg.Any<CancellationToken>())
             .Returns([Event(_otherTeam, "Community call", June5) with { IsPublic = true }]);
+        var unreadable = MakeItem("b@x", "Workgroups", June5) with
+        {
+            RecurrenceRule = "FREQ=WEEKLY;INTERVAL=oops",
+            RecurrenceTimezone = "Europe/Madrid",
+        };
         var service = CreateService(new FakeContributor(new InvalidOperationException("boom")),
+            new FakeContributor(MakeItem("c@x", "Workgroups", June5), unreadable),
             new FakeContributor(MakeItem("a@x", "Shifts", June5)));
 
         var occurrences = await JuneAsync(service, Guid.NewGuid(), skipFailures: true);
 
         occurrences.Select(o => o.Title).Should().Equal("Community call", "Summary a@x");
-        _logger.ReceivedCalls().Where(call => call.GetArguments()[0] is LogLevel.Error).Should().ContainSingle();
+        _logger.ReceivedCalls().Where(call => call.GetArguments()[0] is LogLevel.Error).Should().HaveCount(2);
     }
 
     [HumansFact]

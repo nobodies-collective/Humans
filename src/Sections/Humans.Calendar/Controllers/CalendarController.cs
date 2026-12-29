@@ -203,7 +203,8 @@ internal sealed class CalendarController(
             Month: ym,
             Occurrences: occ,
             TeamId: teamId,
-            ViewerTimezoneLabel: zone.Id) { MyKinds = await myCalendar.GetEventKindsAsync(CurrentUserId) });
+            ViewerTimezoneLabel: zone.Id)
+        { MyKinds = await myCalendar.GetEventKindsAsync(CurrentUserId) });
     }
 
     [HttpGet("Event/{id:guid}")]
