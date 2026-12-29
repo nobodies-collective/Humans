@@ -21,7 +21,7 @@ public class SectionAccessMatrixTests
     }
 
     [HumansFact]
-    public void Pins_every_feature_row()
+    public void AccessMatrix_MatchesFeatureRowPin()
     {
         Matrix().Features
             .Select(f => $"{f.Name}: {string.Join(", ", f.RoleAccess.Select(kv => $"{kv.Key}={kv.Value}"))}")
