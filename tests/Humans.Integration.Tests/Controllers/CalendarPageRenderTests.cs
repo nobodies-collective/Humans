@@ -104,7 +104,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
 
         html.Should().Contain("Today",
             because: "Calendar_Today resolves through IStringLocalizer<CalendarResource>");
-        html.Should().Contain("Agenda", because: "Calendar_Agenda is on the view pills");
+        html.Should().Contain("Upcoming", because: "Calendar_Agenda is on the view pills");
         html.Should().Contain("Community call",
             because: "the cached window scan must expand the seeded weekly series");
     }
@@ -163,7 +163,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("iCal Feed").And.Contain("Sample build shift");
+        html.Should().Contain("iCal feed").And.Contain("Sample build shift");
     }
 
     [HumansFact(Timeout = 120000)]
@@ -176,7 +176,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("iCal Feed", "the component renders its own card header");
+        html.Should().Contain("iCal feed", "the component renders its own card header");
         html.Should().Contain("feed not provisioned",
             "the persona has never minted a feed token, and that line comes from the moved view");
     }

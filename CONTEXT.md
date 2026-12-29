@@ -41,6 +41,7 @@ Words that belong to one section live in that section's own glossary. Words used
 - [Backdoor](src/Sections/Humans.Backdoor/Docs/CONTEXT.md): personal API keys and the Backdoor API
 - [BoxOffice](src/Sections/Humans.BoxOffice/Docs/CONTEXT.md): Humans' own ticketing platform on Stripe
 - [Budget](src/Sections/Humans.Budget/Docs/CONTEXT.md): budget years, categories, line items and what's available
+- [Calendar](src/Sections/Humans.Calendar/Docs/CONTEXT.md): the events teams put on the calendar, and the iCal feed
 
 ## Finance
 

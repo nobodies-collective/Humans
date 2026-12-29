@@ -115,8 +115,8 @@
   <data name="Enum_AuditAction_CalendarEventCreated" xml:space="preserve"><value>Kalenderereignis erstellt</value></data>
   <data name="Enum_AuditAction_CalendarEventUpdated" xml:space="preserve"><value>Kalenderereignis aktualisiert</value></data>
   <data name="Enum_AuditAction_CalendarEventDeleted" xml:space="preserve"><value>Kalenderereignis gelöscht</value></data>
-  <data name="Enum_AuditAction_CalendarOccurrenceCancelled" xml:space="preserve"><value>Kalenderereignis abgebrochen</value></data>
-  <data name="Enum_AuditAction_CalendarOccurrenceOverridden" xml:space="preserve"><value>Kalendervorkommen überschrieben</value></data>
+  <data name="Enum_AuditAction_CalendarOccurrenceCancelled" xml:space="preserve"><value>Termin eines Kalenderereignisses abgesagt</value></data>
+  <data name="Enum_AuditAction_CalendarOccurrenceOverridden" xml:space="preserve"><value>Termin eines Kalenderereignisses geändert</value></data>
   <data name="Enum_AuditAction_CampMemberRequested" xml:space="preserve"><value>Camp-Mitglied beantragt</value></data>
   <data name="Enum_AuditAction_CampMemberApproved" xml:space="preserve"><value>Camp-Mitglied genehmigt</value></data>
   <data name="Enum_AuditAction_CampMemberRejected" xml:space="preserve"><value>Camp-Mitglied abgelehnt</value></data>
@@ -383,8 +383,8 @@
   <data name="Enum_AuditAction_GoogleResourceLinked" xml:space="preserve"><value>Google-Ressource verknüpft</value></data>
   <data name="Enum_AuditAction_GoogleResourceUnlinked" xml:space="preserve"><value>Google-Ressource getrennt</value></data>
   <data name="Enum_AuditAction_GoogleResourceUpdated" xml:space="preserve"><value>Einstellungen der Google-Ressource aktualisiert</value></data>
-  <data name="Enum_AuditAction_CalendarFeedTokenCreated" xml:space="preserve"><value>Kalender-Feed-Token erstellt</value></data>
-  <data name="Enum_AuditAction_CalendarFeedTokenRotated" xml:space="preserve"><value>Kalender-Feed-Token erneuert</value></data>
+  <data name="Enum_AuditAction_CalendarFeedTokenCreated" xml:space="preserve"><value>iCal-Feed-Link erstellt</value></data>
+  <data name="Enum_AuditAction_CalendarFeedTokenRotated" xml:space="preserve"><value>iCal-Feed-Link ersetzt</value></data>
   <data name="Enum_AuditAction_SyncModeChanged" xml:space="preserve"><value>Synchronisierungsmodus geändert</value></data>
   <data name="Enum_AuditAction_AgentSettingsUpdated" xml:space="preserve"><value>Assistenteneinstellungen aktualisiert</value></data>
   <data name="Enum_AuditAction_LegalDocumentCreated" xml:space="preserve"><value>Rechtsdokument erstellt</value></data>

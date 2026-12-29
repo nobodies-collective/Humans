@@ -115,8 +115,8 @@
   <data name="Enum_AuditAction_CalendarEventCreated" xml:space="preserve"><value>Agenda-item aangemaakt</value></data>
   <data name="Enum_AuditAction_CalendarEventUpdated" xml:space="preserve"><value>Agenda-item bijgewerkt</value></data>
   <data name="Enum_AuditAction_CalendarEventDeleted" xml:space="preserve"><value>Agenda-item verwijderd</value></data>
-  <data name="Enum_AuditAction_CalendarOccurrenceCancelled" xml:space="preserve"><value>Herhaling van agenda-item geannuleerd</value></data>
-  <data name="Enum_AuditAction_CalendarOccurrenceOverridden" xml:space="preserve"><value>Herhaling van agenda-item aangepast</value></data>
+  <data name="Enum_AuditAction_CalendarOccurrenceCancelled" xml:space="preserve"><value>Datum van agenda-item geannuleerd</value></data>
+  <data name="Enum_AuditAction_CalendarOccurrenceOverridden" xml:space="preserve"><value>Datum van agenda-item gewijzigd</value></data>
   <data name="Enum_AuditAction_CampMemberRequested" xml:space="preserve"><value>Kamplidmaatschap aangevraagd</value></data>
   <data name="Enum_AuditAction_CampMemberApproved" xml:space="preserve"><value>Kamplid goedgekeurd</value></data>
   <data name="Enum_AuditAction_CampMemberRejected" xml:space="preserve"><value>Kamplid afgewezen</value></data>
@@ -383,8 +383,8 @@
   <data name="Enum_AuditAction_GoogleResourceLinked" xml:space="preserve"><value>Google-resource gekoppeld</value></data>
   <data name="Enum_AuditAction_GoogleResourceUnlinked" xml:space="preserve"><value>Google-resource ontkoppeld</value></data>
   <data name="Enum_AuditAction_GoogleResourceUpdated" xml:space="preserve"><value>Instellingen van Google-resource bijgewerkt</value></data>
-  <data name="Enum_AuditAction_CalendarFeedTokenCreated" xml:space="preserve"><value>Token voor agendafeed aangemaakt</value></data>
-  <data name="Enum_AuditAction_CalendarFeedTokenRotated" xml:space="preserve"><value>Token voor agendafeed vernieuwd</value></data>
+  <data name="Enum_AuditAction_CalendarFeedTokenCreated" xml:space="preserve"><value>iCal-feedlink aangemaakt</value></data>
+  <data name="Enum_AuditAction_CalendarFeedTokenRotated" xml:space="preserve"><value>iCal-feedlink vervangen</value></data>
   <data name="Enum_AuditAction_SyncModeChanged" xml:space="preserve"><value>Synchronisatiemodus gewijzigd</value></data>
   <data name="Enum_AuditAction_AgentSettingsUpdated" xml:space="preserve"><value>Assistentinstellingen bijgewerkt</value></data>
   <data name="Enum_AuditAction_LegalDocumentCreated" xml:space="preserve"><value>Juridisch document aangemaakt</value></data>
