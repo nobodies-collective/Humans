@@ -868,6 +868,15 @@ src/Sections/Humans.Shifts/Data/Migrations/20261126232724_DropVolunteerProfileDi
 src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropTable(name=gate_staff_pins)#1
 src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropColumn(name=MinorAgeThresholdYears,table=gate_settings)#1
 
+# Gate: the Note column on gate_scan_events (varchar 1000, nullable), meant for a remark on a scan.
+# Evidence: pickaxe over full history (git log -G 'Note: |Note = '): the column came with the Gate in
+# bfc03ccbf (2026-06-30), and its only writer, the kiosk's controller, always passed null. Nothing has
+# read it. nobodies-collective/Humans#1624 (2026-12-27) removed that writer. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the note on gate scans under
+# "Deleted, unused today" and told that deleted text can't be recovered: "go with your recommendations
+# from before.. 2 remove, 2 keep".
+src/Sections/Humans.Gate/Data/Migrations/20261227124155_DropGateScanNote.cs:DropColumn(name=Note,table=gate_scan_events)#1
+
 # Tickets: ticket_sales_events.ChildPriceMinor and ChildMaxAge (the single child price and age limit
 # of a sales event, both nullable). Replaced by per-event child ticket types (ChildTypes) in
 # peterdrier/Humans#2549, which has merged and carries every child price.
