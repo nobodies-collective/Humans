@@ -1581,6 +1581,22 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
+    public async Task BulkImportAsync_GuideEventChanged_RefusesImport()
+    {
+        OpenSubmissionWindow();
+        _repo.Settings!.EventSettingsId = Guid.NewGuid();
+        _repo.Categories.Add(new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true });
+
+        var result = await _service.BulkImportAsync(
+            Guid.NewGuid(), Guid.NewGuid(), [Row()], new LocalDate(2026, 7, 8), 6, DateTimeZone.Utc,
+            expectedEventId: Guid.NewGuid());
+
+        result.RefusalKey.Should().Be("Events_SubmissionWindowClosed");
+        _repo.Events.Should().BeEmpty();
+        _repo.SaveChangesCount.Should().Be(0);
+    }
+
+    [HumansFact]
     public async Task BulkImportAsync_InvalidRow_ReturnsErrors()
     {
         OpenSubmissionWindow();

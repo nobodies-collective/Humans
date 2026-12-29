@@ -1114,6 +1114,28 @@ public class EventsControllerTests
         controller.TempData.Should().NotContainKey("SuccessMessage");
     }
 
+    [HumansFact]
+    public async Task BarrioEdits_WorkshopLeadForAnotherEvent_ReturnsForbid()
+    {
+        StubEditableGuideSettings();
+        var current = await _guide.GetGuideSettingsAsync();
+        var camp = new CampInfo(Guid.NewGuid(), "camp", "camp@example.org", "", false, 0, []);
+        var entry = MakeEvent(camp.Id, Guid.NewGuid(), EventStatus.ResubmitRequested) with { EventSettingsId = Guid.NewGuid() };
+        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
+        _guide.GetCampEventAsync(entry.Id, camp.Id, Arg.Any<CancellationToken>()).Returns(entry);
+        _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            .Returns(call => call[1] is ValueTuple<CampInfo, Guid?> scope && scope.Item2 == current!.EventSettingsId
+                ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+        var controller = BuildController(Guid.NewGuid());
+
+        (await controller.BarrioEdit(camp.Slug, entry.Id)).Should().BeOfType<ForbidResult>();
+        (await controller.BarrioUpdate(camp.Slug, entry.Id, new CampEventFormViewModel())).Should().BeOfType<ForbidResult>();
+        (await controller.BarrioWithdraw(camp.Slug, entry.Id)).Should().BeOfType<ForbidResult>();
+        await _authz.Received(3).AuthorizeAsync(Arg.Any<ClaimsPrincipal>(),
+            Arg.Is<ValueTuple<CampInfo, Guid?>>(scope => scope.Item1.Id == camp.Id && scope.Item2 == entry.EventSettingsId),
+            Arg.Any<IEnumerable<IAuthorizationRequirement>>());
+    }
+
     [HumansTheory]
     [Xunit.InlineData(false, false)]
     [Xunit.InlineData(false, true)]
@@ -1147,7 +1169,7 @@ public class EventsControllerTests
             var camp = new CampInfo(id, "camp", "camp@example.org", "", false, 0, []);
             _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
             _guide.GetCampEventAsync(entry.Id, id, Arg.Any<CancellationToken>()).Returns(entry);
-            _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Is<ValueTuple<CampInfo, Guid?>>(scope => scope.Item1.Id == camp.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Is<ValueTuple<CampInfo, Guid?>>(scope => scope.Item1.Id == camp.Id && scope.Item2 == original.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
                 .Returns(AuthorizationResult.Success());
         }
         _localizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
