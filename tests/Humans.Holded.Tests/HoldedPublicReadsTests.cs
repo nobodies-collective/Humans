@@ -83,7 +83,7 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task GetChart_Accounts_CarryNoHoldedId()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(57200001, "Banco Sabadell", 1_000m),
             Account(57000000, "Caja, euros", 20m),
@@ -105,7 +105,7 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task AccountsPage_Default_HidesArchivedOrEmpty()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(40000004, "Member A", -10m),
             Account(47200000, "Hacienda Pública, IVA soportado", 5m),
@@ -205,7 +205,7 @@ public sealed class HoldedPublicReadsTests
     public async Task Summary_Mirror_IsCounted()
     {
         _client.IsConfigured.Returns(false);
-        await _repo.UpsertAccountsAsync([Account(57200001, "Banco", 50m)], FixedNow);
+        await _repo.ReplaceAccountsAsync([Account(57200001, "Banco", 50m)], FixedNow);
         await SeedAsync(
             Line(1, 1, 57200001, "entry", debit: 50m),
             Line(1, 2, 40000010, "entry", credit: 50m));
@@ -217,7 +217,7 @@ public sealed class HoldedPublicReadsTests
         summary.EntryCount.Should().Be(1);
         summary.AccountCount.Should().Be(2, "an account only seen on a line still counts");
         summary.MismatchCount.Should().Be(1, "40000010 has a line but no chart balance");
-        summary.FullSyncCalls.Should().Be(2);
+        summary.FullSyncCalls.Should().Be(3, "one ledger page and the chart's two lists");
         await _client.DidNotReceive().GetUsageAsync(Arg.Any<CancellationToken>());
     }
 }

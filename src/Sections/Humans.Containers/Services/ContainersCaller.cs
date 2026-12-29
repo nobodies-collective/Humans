@@ -34,7 +34,7 @@ internal sealed class ContainersCaller(
     public async Task<IReadOnlySet<Guid>> GetLeadCampIdsAsync(Guid eventSettingsId, CancellationToken ct = default) =>
         caller.UserId is { } userId
             ? [.. (await camps.GetCampsForEventAsync(eventSettingsId, ct))
-                .Where(camp => LeadsFor(camp, userId, eventSettingsId)).Select(camp => camp.Id)]
+                .Where(camp => camp.IsLead(userId)).Select(camp => camp.Id)]
             : new HashSet<Guid>();
 
     public async Task<bool> SeesEveryCampAsync(CancellationToken ct = default) =>
@@ -49,7 +49,7 @@ internal sealed class ContainersCaller(
         if ((eventSettingsId ?? settings.GetActiveEventSettings()?.Id) is not { } eventId) return false;
 
         var camp = (await camps.GetCampsForEventAsync(eventId, ct)).FirstOrDefault(c => c.Id == campId);
-        if (camp is null || !LeadsFor(camp, userId, eventId)) return false;
+        if (camp is null || !camp.IsLead(userId)) return false;
 
         return operation != ContainerOperation.Place || await cityPlanning.IsContainerPlacementOpenAsync(eventId, ct);
     }
@@ -58,7 +58,4 @@ internal sealed class ContainersCaller(
         await roles.IsUserAdminAsync(userId, ct)
         || await roles.HasActiveRoleAsync(userId, CampsRoles.CampsAdmin, ct)
         || await cityPlanning.IsCityPlanningTeamMemberAsync(userId, ct);
-
-    private static bool LeadsFor(CampInfo camp, Guid userId, Guid eventSettingsId) =>
-        camp.Seasons.Any(s => s.EventSettingsId == eventSettingsId && s.IsLead(userId));
 }

@@ -2,12 +2,14 @@
 @model FinanceOverviewViewModel
 @using Humans.Base.Models.Tables
 @using Humans.Finance.Contracts
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Html
+@inject IAuthorizationService Authorization
 @{
     string Amount(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture);
     ViewData["Title"] = $"Budget - {Model.Year.Name}";
     var year = Model.Year;
-    var canEdit = !year.IsArchived && year.Status != BudgetYearStatus.Closed;
+    var canEdit = !year.IsReadOnly && (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
     var allYears = Model.AllYears;
     var incomeLabels = Model.IncomeSlices.Select(s => s.Name).ToList();
     var incomeData = Model.IncomeSlices.Select(s => s.Amount).ToList();
@@ -65,7 +67,7 @@
 
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel("Total Income", Model.TotalIncome.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel("Total Expenses", Math.Abs(Model.TotalExpenses).ToEuro(), Severity: Humans.Base.Interfaces.TileSeverity.Critical))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel("Total Expenses", Math.Abs(Model.TotalExpenses).ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel("Net Balance", Model.NetBalance.ToEuro(), Severity: Model.NetBalance < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 
@@ -125,7 +127,7 @@
     var groupIsExpense = groupBudget < 0;
     var groupRemaining = new BudgetBalance(groupBudget, groupActual).Amount;
     var groupHolded = group.Categories.Sum(c =>
-        Math.Abs(Model.HoldedActualsByCategory.GetValueOrDefault(c.Id)?.Actual ?? 0m) * (c.AllocatedAmount < 0 ? -1 : 1));
+        Math.Abs(Model.HoldedActualsByCategory.GetValueOrDefault(c.Id)?.Actual ?? 0m) * (groupMixed && c.AllocatedAmount < 0 ? -1 : 1));
     decimal GroupFigure(decimal signed) => groupMixed ? signed : Math.Abs(signed);
 
     <div class="accordion-item mb-2">
@@ -150,12 +152,12 @@
                     </div>
                     <span class="budget-num">@Amount(GroupFigure(groupBudget))</span>
                     <span class="budget-num">@Amount(GroupFigure(groupActual))</span>
-                    <span class="budget-num @(groupRemaining >= 0 ? "text-success" : "text-danger")">@Amount(groupRemaining)</span>
+                    <span class="budget-num @(groupRemaining < 0 ? "text-danger" : "")">@Amount(groupRemaining)</span>
                     <span class="budget-num budget-figure-holded">@Amount(GroupFigure(groupHolded))</span>
                 </div>
             </button>
         </h2>
-        <div id="group-@groupId" class="accordion-collapse collapse show" data-bs-parent="#budgetAccordion">
+        <div id="group-@groupId" class="accordion-collapse collapse show">
             <div class="accordion-body p-0">
                 @if (group.IsTicketingGroup && group.TicketingProjection is not null)
                 {
@@ -381,7 +383,7 @@
                                         </span>
                                         <span class="budget-num">@Amount(displayBudget)</span>
                                         <span class="budget-num">@Amount(displayActual)</span>
-                                        <span class="budget-num @(displayRemaining >= 0 ? "text-success" : "text-danger")">@Amount(displayRemaining)</span>
+                                        <span class="budget-num @(displayRemaining < 0 ? "text-danger" : "")">@Amount(displayRemaining)</span>
                                         <span class="budget-num budget-figure-holded">@(holded is null ? "–" : Amount(Math.Abs(holded.Actual)))</span>
                                     </div>
                                 </button>
@@ -403,7 +405,7 @@
                                                 {<span class="badge bg-secondary ms-1">Cashflow</span>}@if (!string.IsNullOrWhiteSpace(item.Notes))
                                                 {<span class="budget-note ms-1">@item.Notes</span>}</text>;
                                         Func<BudgetLineItemDetail, IHtmlContent> amountCell =
-                                            @<text><span class="@(item.Amount >= 0 ? "text-success" : "text-danger")">@Amount(item.Amount)</span></text>;
+                                            @<text>@Amount(item.Amount)</text>;
                                         Func<BudgetLineItemDetail, IHtmlContent> vatCell =
                                             @<text>@if (item.VatRate > 0)
                                                 {<span class="badge bg-secondary">@(item.VatRate)%</span>}
@@ -414,7 +416,7 @@
                                             .Template("Amount", amountCell, c => c.End(), sortBy: li => li.Amount)
                                             .Template("VAT", vatCell)
                                             .Column("Expected", li => li.ExpectedDate, c => c.Date())
-                                            .RowCss(li => li.IsAutoGenerated ? (li.Description.StartsWith("Projected:", StringComparison.Ordinal) ? "table-light fst-italic" : "table-light") : null)
+                                            .RowCss(li => li.IsAutoGenerated ? (li.IsProjected ? "table-light fst-italic" : "table-light") : null)
                                             .Footer(new TableFooterCell(lineItems.Any(li => li.IsCashflowOnly) ? "Total excl. cashflow" : "Total"), new TableFooterCell(Amount(catActual), "text-end"), new TableFooterCell(""), new TableFooterCell(""))
                                             .Css("budget-table")
                                             .Empty("No line items yet.")
@@ -448,7 +450,14 @@
                                         }
                                         <div class="col-12 ps-3 pt-0">
                                             <a asp-action="CategoryDetail" asp-route-id="@cat.Id" class="btn btn-outline-primary btn-sm">
-                                                <i class="fa-solid fa-pen me-1"></i>Manage Line Items
+                                                @if (canEdit)
+                                                {
+                                                    <text><i class="fa-solid fa-pen me-1"></i>Manage Line Items</text>
+                                                }
+                                                else
+                                                {
+                                                    <text>View</text>
+                                                }
                                             </a>
                                         </div>
                                     </div>

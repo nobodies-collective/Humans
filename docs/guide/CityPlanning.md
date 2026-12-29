@@ -53,7 +53,7 @@ On the barrio map:
 - **See who else is on the map.** Other humans' cursors appear live as they move. When anyone saves a placement the map updates for everyone — no refresh needed.
 - **Check the placement phase.** Barrio placement follows a schedule: **Open** (you can place and adjust your barrio), then **Adjustments only** (you can reshape a barrio that is already placed, but not draw a new one), then **Closed**. A card shows the current state, and a help modal lists the schedule's calendar dates (opening day, last day to place, last day to adjust).
 - **Place your barrio.** Enter edit mode for your camp, draw your placement on the map, and save. Area and edge lengths update live while you draw.
-- **Adjust an existing placement.** Move corners, reshape, or reposition. Saving writes a history entry with the note "Saved".
+- **Adjust an existing placement.** Move corners, reshape, or reposition. Corners snap to nearby zone lines and barrios; hold Alt to stop it. Saving writes a history entry with the note "Saved".
 - **View history.** The offcanvas lists every prior version with timestamp and the human who made the change.
 
 You can only edit your own camp's placement, and only while placement is Open (or, for a barrio that is already placed, in the adjustments-only window). To change it after that, ask a map admin.

@@ -103,11 +103,12 @@ The catalogue of roles every camp can fill.
 | Name | string (100) | Unique, ignoring case |
 | Slug | string (60) | Used in the address and the Google Group `barrios-{year}-{slug}`; empty means no group |
 | Description | string (2000)? | Markdown |
-| SlotCount | int | Default 1; enforced by the service |
-| MinimumRequired | int | Default 1; from 0 to SlotCount |
+| SlotCount | int | Default 1; for a camp smaller than the first size step |
+| SizeSteps | string (200)? | `30:1,100:2`: from 30 expected humans 1 slot, from 100 two. Null means every camp has SlotCount |
+| MinimumRequired | int | Default 1; from 0 to the most slots a camp can have |
 | SortOrder | int | |
 | DeactivatedAt | Instant? | Null means in use; existing assignments stay |
-| SpecialRole | CampSpecialRole | A system role allows changes to SlotCount and Description only |
+| SpecialRole | CampSpecialRole | A system role allows changes to SlotCount, SizeSteps and Description only |
 | CreatedAt | Instant | |
 | UpdatedAt | Instant | |
 
@@ -115,7 +116,7 @@ Slug has no unique index because it may be empty; the service checks it.
 
 ## CampRoleAssignment
 
-A member holding a role for one season.
+A member holding a role for one season, not moved to Roles yet by `camps.move-leads` or `camps.move-season-roles`. Nothing adds a row any more.
 
 **Table:** `camp_role_assignments`
 

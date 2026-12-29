@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Budget/**
-  src/Sections/Humans.Budget/Contracts/**
 -->
 <!-- freshness:flag-on-change
   Budget lifecycle, restricted/ticketing-group rules, budget changes on Audit's temporary side, and resource-based authorization — review when Budget services/entities/controllers/auth handlers change.

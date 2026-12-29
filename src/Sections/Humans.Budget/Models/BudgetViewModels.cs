@@ -14,7 +14,6 @@ internal sealed class FinanceOverviewViewModel
     public required BudgetYearDetail Year { get; init; }
     public required IReadOnlyList<BudgetYearSummarySnapshot> AllYears { get; init; }
 
-    // Unlike the member summary, includes restricted groups.
     public decimal TotalIncome { get; init; }
     public decimal TotalExpenses { get; init; }
     public decimal NetBalance { get; init; }
@@ -117,7 +116,6 @@ internal sealed class VatProjection
             .OrderBy(v => v.SettlementDate)];
 }
 
-/// <summary>Whether the viewer may change a category, shown with <c>&lt;status-badge&gt;</c>.</summary>
 internal enum CategoryAccess
 {
     Editable,

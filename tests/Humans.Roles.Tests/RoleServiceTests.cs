@@ -524,6 +524,22 @@ public sealed class RoleServiceTests
         _repository.Saves.Should().Be(1);
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAsync_OwnerItsSectionLetsThemManage_AllowsCoordinatorRole(bool managed)
+    {
+        Arrange("nobody");
+        if (managed) _owner.Managed[Cantina] = _actor;
+
+        var created = await _service.CreateAsync(Owner(Cantina), Input("Camp Lead", coordinator: true));
+        var elsewhere = await _service.CreateAsync(Owner(Art), Input("Camp Lead", coordinator: true));
+
+        created.Succeeded.Should().Be(managed);
+        elsewhere.Succeeded.Should().BeFalse();
+        (await _service.CanTouchAsync(Owner(Cantina), true)).Should().Be(managed);
+    }
+
     [HumansFact]
     public async Task UpdateAsync_GroupAddress_StoresLocalPart()
     {
@@ -722,7 +738,13 @@ public sealed class RoleServiceTests
 
         public string? Refusal { get; set; }
 
+        /// <summary>Who may do everything on which owner, as a camp's leads may.</summary>
+        public Dictionary<Guid, Guid> Managed { get; } = [];
+
         public string Kind => Team;
+
+        public Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlySet<Guid>>(Managed.Where(m => m.Value == userId).Select(m => m.Key).ToHashSet());
 
         public Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
         {

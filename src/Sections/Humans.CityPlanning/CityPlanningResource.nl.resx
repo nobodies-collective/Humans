@@ -260,6 +260,9 @@
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve">
     <value>Versleep een hoekpunt om het te verplaatsen</value>
   </data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve">
+    <value>Hoeken klikken vast aan zones en andere barrios; houd Alt ingedrukt om dat te voorkomen</value>
+  </data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve">
     <value>Versleep de hele vorm om deze te verplaatsen</value>
   </data>

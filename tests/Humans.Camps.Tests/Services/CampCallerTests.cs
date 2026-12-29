@@ -19,8 +19,8 @@ public sealed class CampCallerTests : CampsTestHarness
             "Camp", string.Empty, string.Empty, [], CampSeasonStatus.Active,
             YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
-        { EventSettingsId = Guid.NewGuid(), LeadUserIds = [_lead] };
-        _camp = new CampInfo(season.CampId, "slug", "camp@example.com", "+34 600 000 000", false, 0, [season]);
+        { EventSettingsId = Guid.NewGuid() };
+        _camp = new CampInfo(season.CampId, "slug", "camp@example.com", "+34 600 000 000", false, 0, [season]) { LeadUserIds = [_lead] };
         CampReads.GetCampByIdAsync(_camp.Id, Arg.Any<CancellationToken>()).Returns(_camp);
     }
 
