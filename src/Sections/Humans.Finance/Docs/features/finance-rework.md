@@ -39,7 +39,7 @@ Binding. His words where they matter.
 Added 29 December:
 
 14. **A changed name or IBAN freezes that member's payouts.** "That should be like a freeze on that account. And then I have to fix it. Somebody has to fix it proactively. Otherwise … you risk paying the wrong person." Humans stops copying the change to Holded by itself; a finance admin confirms it with a button, and the press is logged. A first IBAN is not a change.
-15. **Holded is re-read once, at the end of a batch.** "Don't do it after every booking. Do it at the end of a batch. So if we push a whole bunch of expenses, do a SEPA, whatever, then, once that whole thing is done, then you update it once."
+15. **Holded is re-read once, at the end of a batch.** "Don't do it after every booking. Do it at the end of a batch. So if we push a whole bunch of expenses, do a SEPA, whatever, then, once that whole thing is done, then you update it once." This is the re-read after booking. The fresh read a write or a retry makes before it posts stays.
 16. **No manual step in another system keeps Humans right.** "You can't give me manual things to do that breaks all of our tenets here."
 17. **The bank's own balance is copied** ([contract 3](#contracts-for-approval)).
 18. **A payment ahead of its invoice gets nothing new in Holded.** The bank line stays open there until the bill arrives and is tied to it, as [supplier payments](../../../../../docs/features/global/supplier-payments.md) says and as the ledger already shows for payments dated before their bill.
@@ -208,5 +208,5 @@ Already moving elsewhere, built on and not repeated: the sweep's automatic booki
 ## Open questions
 
 1. **A supplier's bill that arrives after its payment.** The supplier spec has Humans tie the earlier bank line to the bill by itself when exactly one bill fits the approved request. Decision 7 says match, then a button. *Recommended:* a button; the pair waits on To do under Book.
-2. **The "Manual items" card on To do** holds reminders that live only in Humans (decision 5). *Recommended:* remove the card; its table is dropped in its own PR.
+2. **The "Manual items" card on To do** holds reminders that live only in Humans (decision 5). *Recommended:* no new ones: the form goes now. The card shows while it holds an open reminder, and each can still be ticked. Once none is open the card goes, and the table is dropped in its own PR with Peter's yes.
 3. **Store's Stripe check on Breaks** ([contract 4](#contracts-for-approval)). *Recommended:* Store publishes its count. *Otherwise:* Breaks links to Store's page with no count.
