@@ -1104,9 +1104,14 @@ internal sealed class CampService(
 
     public async Task<CampInfo?> GetCampByIdAsync(Guid campId, CancellationToken cancellationToken = default)
     {
+        var camp = await GetCampWithoutRolesAsync(campId, cancellationToken);
+        return camp is null ? null : (await seasonRoles.FillAsync([camp], cancellationToken))[0];
+    }
+
+    public async Task<CampInfo?> GetCampWithoutRolesAsync(Guid campId, CancellationToken cancellationToken = default)
+    {
         var camp = await _repo.GetByIdAsync(campId, cancellationToken);
-        if (camp is null) return null;
-        return (await seasonRoles.FillAsync([CreateCampInfo(camp, await GetEventsAsync(cancellationToken))], cancellationToken))[0];
+        return camp is null ? null : CreateCampInfo(camp, await GetEventsAsync(cancellationToken));
     }
 
     public async Task<CampEditData?> GetCampEditDataAsync(

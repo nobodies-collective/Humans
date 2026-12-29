@@ -48,6 +48,9 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// <summary>Every camp with its full history, as <see cref="ICampService.GetCampByIdAsync"/> returns it.</summary>
     Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The camp without who holds its roles, so a list of camps costs no query per row.</summary>
+    Task<CampInfo?> GetCampWithoutRolesAsync(Guid campId, CancellationToken cancellationToken = default);
+
     /// <summary>The season for <paramref name="eventSettingsId"/> (the active event when null), else the latest.</summary>
     Task<CampEditData?> GetCampEditDataAsync(
         Guid campId,

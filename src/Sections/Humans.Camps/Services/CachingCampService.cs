@@ -123,6 +123,14 @@ internal sealed class CachingCampService(
             : await WithInnerAsync(inner => inner.GetCampByIdAsync(campId, cancellationToken));
     }
 
+    public async Task<CampInfo?> GetCampWithoutRolesAsync(Guid campId, CancellationToken cancellationToken = default)
+    {
+        await EnsureWarmedAsync(cancellationToken);
+        return TryGet(campId, out var cached)
+            ? cached
+            : await WithInnerAsync(inner => inner.GetCampWithoutRolesAsync(campId, cancellationToken));
+    }
+
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default) =>
         await FillHoldersAsync(await GetCachedCampsForEventAsync(eventSettingsId, cancellationToken), cancellationToken);
