@@ -96,6 +96,20 @@ public sealed class BudgetServiceTests
         result.Should().BeOfType<NotFoundResult>();
     }
 
+    [HumansFact]
+    public async Task Changes_AllYears_KeepsEveryYear()
+    {
+        var (controller, budget, _) = CreateAdminController();
+        budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
+            new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false, []));
+        budget.GetAllYearsAsync(true, Arg.Any<CancellationToken>()).Returns(
+            [new BudgetYearSummarySnapshot(_yearId, "2026", "Budget", BudgetYearStatus.Active, false, [])]);
+
+        await controller.Changes(null);
+
+        ((Guid?)controller.ViewBag.YearId).Should().BeNull();
+    }
+
     [HumansTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]

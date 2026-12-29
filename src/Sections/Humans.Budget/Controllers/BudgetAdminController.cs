@@ -68,12 +68,6 @@ internal sealed class BudgetAdminController(
     [HttpGet("Changes/{yearId:guid?}")]
     public async Task<IActionResult> Changes(Guid? yearId)
     {
-        if (!yearId.HasValue)
-        {
-            var active = await budgetService.GetActiveYearAsync();
-            yearId = active?.Id;
-        }
-
         var years = await budgetService.GetAllYearsAsync(includeArchived: true);
         if (yearId is { } id && years.All(y => y.Id != id))
             return NotFound();
