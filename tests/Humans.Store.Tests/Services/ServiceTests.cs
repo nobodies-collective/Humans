@@ -103,10 +103,10 @@ public class ServiceTests
         var first = MakeCampInfo(Guid.NewGuid(), Guid.NewGuid(), "Spring", userId);
         var spring = first.Seasons[0];
         var autumn = MakeCampInfo(first.Id, Guid.NewGuid(), "Autumn", userId).Seasons[0];
-        var unowned = MakeCampInfo(first.Id, Guid.NewGuid(), "Unowned", Guid.NewGuid()).Seasons[0];
-        first = first with { Seasons = [spring, autumn, unowned] };
+        first = first with { Seasons = [spring, autumn] };
+        var unowned = MakeCampInfo(Guid.NewGuid(), Guid.NewGuid(), "Unowned", Guid.NewGuid());
         var second = MakeCampInfo(Guid.NewGuid(), Guid.NewGuid(), "Second camp", userId);
-        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([first, second]);
+        _campService.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([first, unowned, second]);
         _repo.GetOrdersForCampSeasonsAsync(
                 Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => [.. call.Arg<IReadOnlyCollection<Guid>>().Select(id => new Order
@@ -121,7 +121,7 @@ public class ServiceTests
             : await MemberIndexAsync(userId);
 
         Guid[] expected = audience == IndexAudience.Privileged
-            ? [spring.Id, autumn.Id, unowned.Id, second.Seasons[0].Id]
+            ? [spring.Id, autumn.Id, unowned.Seasons[0].Id, second.Seasons[0].Id]
             : [spring.Id, autumn.Id, second.Seasons[0].Id];
         data.Counterparties.Select(c => c.CounterpartyId).Should().BeEquivalentTo(expected);
         data.Counterparties.Should().OnlyContain(c => c.Orders.Count == 1
@@ -2880,9 +2880,9 @@ public class ServiceTests
                     JoinedMemberCount: null)
                 {
                     EventSettingsId = StoreTestEvents.Active.Id,
-                    LeadUserIds = [leadUserId],
                 },
-            ]);
+            ])
+        { LeadUserIds = [leadUserId] };
 
     private static CampSeasonInfo MakeCampSeasonInfo(Guid seasonId, string name) =>
         new(seasonId, Guid.NewGuid(), null, name, string.Empty, string.Empty, [],

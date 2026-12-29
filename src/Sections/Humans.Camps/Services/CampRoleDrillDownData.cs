@@ -13,4 +13,4 @@ internal sealed record CampRoleDrillDownCampRow(
 
 internal sealed record CampRoleDrillDownAssignee(
     Guid UserId,
-    NodaTime.Instant AssignedAt);
+    NodaTime.Instant? AssignedAt);

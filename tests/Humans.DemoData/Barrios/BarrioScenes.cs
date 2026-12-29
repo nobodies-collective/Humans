@@ -1,10 +1,12 @@
 using System.Globalization;
+using Humans.Camps.Authorization;
 using Humans.Camps.Contracts;
 using Humans.Camps.Domain;
 using Humans.Camps.Services;
 using Humans.DemoData.Events;
 using Humans.DemoData.People;
 using Humans.DemoData.Telling;
+using Humans.Roles.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 
@@ -172,7 +174,7 @@ internal static class BarrioScenes
         await browser.SubmitAsync("/Barrios/Admin", $"form[action$='/Approve/{(await SeasonAsync(world, barrio, atEvent)).Id}']");
     }
 
-    /// <summary>Last year's lead signs up again, and names who leads now: the app doesn't carry that over.</summary>
+    /// <summary>Last year's lead signs up again, joins, and lets somebody else lead: beside them, or in their place.</summary>
     private static async Task ReturnAsync(World world, BarrioPlan barrio)
     {
         var (id, evt) = (world.Cast.Id(barrio.Key), world.Cast.Id(EventScenes.ThisYear));
@@ -184,10 +186,24 @@ internal static class BarrioScenes
             var season = (await camps.GetCampByIdAsync(id))!.GetSeasonForEvent(evt)!;
             Accepted(await camps.UpdateSeasonAsync(id, season.Id, DataOf(barrio, isLastYear: false)), barrio, "describe itself");
 
-            var lead = await JobAsync(world, CampSystemRoles.CampLeadSlug);
-            string?[] leads = barrio.IsHandedOver ? [barrio.Second] : [barrio.Lead, barrio.Second];
-            foreach (var role in leads.OfType<string>())
-                Assigned(await camps.AddMemberWithRoleAsync(id, lead, world.Cast[role].Id, eventSettingsId: evt), barrio, role);
+            if (!barrio.IsHandedOver)
+            {
+                var joined = await camps.AddCampMemberToActiveSeasonAsync(id, world.Cast[barrio.Lead].Id, eventSettingsId: evt);
+                World.Require(joined is AddCampMemberOutcome.Added, $"{barrio.Lead} could not join {barrio.Name}: {joined}");
+            }
+
+            if (barrio.Second is null)
+                return;
+
+            var roles = services.GetRequiredService<IRoleManagementService>();
+            var lead = (await roles.GetRolesAsync()).Single(r => r.IsCoordinator && r.Owner == CampOwner.Of(id));
+            var second = await roles.AssignAsync(lead.Id, world.Cast[barrio.Second].Id);
+            World.Require(second.Succeeded, $"{barrio.Name} could not make {barrio.Second} a lead: {second.Refusal}");
+            if (barrio.IsHandedOver)
+            {
+                var gone = await roles.UnassignAsync(lead.Id, world.Cast[barrio.Lead].Id);
+                World.Require(gone.Succeeded, $"{barrio.Name} could not let {barrio.Lead} go: {gone.Refusal}");
+            }
         });
     }
 

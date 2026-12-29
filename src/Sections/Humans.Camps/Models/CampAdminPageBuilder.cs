@@ -73,7 +73,7 @@ internal sealed class CampAdminPageBuilder(
                 EeSlotCount = season.EeSlotCount,
                 EeGrantedCount = season.EeGrantedCount ?? 0,
                 JoinedMemberCount = season.JoinedMemberCount ?? 0,
-                LeadUserIds = [.. season.LeadUserIds],
+                LeadUserIds = [.. c.LeadUserIds],
             });
         }
         return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)];

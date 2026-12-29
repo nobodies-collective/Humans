@@ -26,6 +26,6 @@ internal sealed class RolesCardViewComponent(IRoleManagementService roles) : Vie
             .ToList();
         if (rows.Count == 0 && !canManage) return Content(string.Empty);
 
-        return View(new RolesCardViewModel(rows, canManage, Url.Action("Owner", "Roles", new { kind = owner.Kind, key = view.Key })!));
+        return View(new RolesCardViewModel(rows, canManage, Url.Action("Owner", "Roles", new { kind = owner.Kind, key = view.Key })!, view.IsListed));
     }
 }

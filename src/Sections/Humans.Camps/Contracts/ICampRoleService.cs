@@ -37,7 +37,7 @@ internal interface ICampRoleService : IApplicationService
     Task<AssignCampRoleOutcome> AssignAsync(Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId,
         CancellationToken ct = default, Guid? addUserId = null);
 
-    /// <summary>Includes its season, so callers can verify camp ownership before mutating it.</summary>
+    /// <summary>Includes its camp, so callers can verify camp ownership before mutating it.</summary>
     Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default);
 
     Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default);
@@ -121,5 +121,4 @@ internal sealed record CampRoleDefinitionInfo(
     public bool IsActive => DeactivatedAt is null;
 }
 
-internal sealed record CampRoleAssignmentInfo(
-    Guid CampSeasonId);
+internal sealed record CampRoleAssignmentInfo(Guid CampId);

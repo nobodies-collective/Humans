@@ -186,8 +186,6 @@ internal sealed class CampController(
 
         var senderEmail = currentUser.Email!;
 
-        var leadUserIds = camp.LeadsToAlert(season);
-
         try
         {
             var result = await campContactService.SendFacilitatedMessageAsync(
@@ -199,7 +197,7 @@ internal sealed class CampController(
                 senderEmail,
                 model.Message,
                 model.IncludeContactInfo,
-                leadUserIds,
+                camp.LeadUserIds,
                 $"/Barrios/{slug}");
 
             if (result.RateLimited)
@@ -970,15 +968,14 @@ internal sealed class CampController(
     [Authorize]
     [HttpPost("{slug}/Roles/{assignmentId:guid}/Unassign")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnassignRole(string slug, Guid assignmentId)
+    public async Task<IActionResult> UnassignRole(string slug, Guid assignmentId, Guid? eventSettingsId = null)
     {
         var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
         if (errorResult is not null) return errorResult;
 
-        // Verify the assignment belongs to a season of THIS camp before delegating to the service.
+        // Verify the assignment belongs to THIS camp before delegating to the service.
         var assignment = await campRoleService.GetAssignmentByIdAsync(assignmentId);
-        var seasonIds = camp.Seasons.Select(s => s.Id).ToHashSet();
-        if (assignment is null || !seasonIds.Contains(assignment.CampSeasonId))
+        if (assignment?.CampId != camp.Id)
         {
             logger.LogWarning(
                 "Cross-camp UnassignRole blocked: actor {ActorId} attempted assignment {AssignmentId} from camp {CampSlug}.",
@@ -996,11 +993,7 @@ internal sealed class CampController(
             SetError(campsLocalizer["Camps_Flash_AssignmentNotFound"].Value);
         }
 
-        return RedirectToAction(nameof(Members), new
-        {
-            slug,
-            eventSettingsId = camp.Seasons.First(s => s.Id == assignment.CampSeasonId).EventSettingsId,
-        });
+        return RedirectToAction(nameof(Members), new { slug, eventSettingsId });
     }
 
     private static CampSeasonData MapToSeasonData(CampRegisterViewModel model)

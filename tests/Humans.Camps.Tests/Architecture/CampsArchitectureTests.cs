@@ -40,7 +40,7 @@ public class CampsArchitectureTests
     public void CampInterfaces_ResolveToSameInstance()
     {
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging().AddLocalization();
         services.AddSingleton(Substitute.For<IClock>());
         new Section().Register(services, new ConfigurationBuilder().Build());
 

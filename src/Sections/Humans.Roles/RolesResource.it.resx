@@ -36,9 +36,9 @@
   <data name="Roles_Assigned" xml:space="preserve"><value>Persona aggiunta a {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Critici</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Posti aperti</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tutti i ruoli e chi li ricopre, i più urgenti prima.</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Ruoli aperti, i più urgenti prima.</value></data>
   <data name="Roles_Board_Title" xml:space="preserve"><value>Ruoli</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Tutti i ruoli</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Ruoli aperti</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Gestisci ruoli</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Ruoli</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Coperti</value></data>
@@ -51,7 +51,7 @@
   <data name="Roles_Deleted" xml:space="preserve"><value>{0} eliminato.</value></data>
   <data name="Roles_Form_Add" xml:space="preserve"><value>Aggiungi ruolo</value></data>
   <data name="Roles_Form_Coordinator" xml:space="preserve"><value>Ruolo di coordinamento</value></data>
-  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Chi lo ricopre può fare tutto in questo team e in quelli sottostanti.</value></data>
+  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Chi lo ricopre può fare tutto qui e nei team sottostanti.</value></data>
   <data name="Roles_Form_CustomSlug" xml:space="preserve"><value>Link personalizzato (facoltativo)</value></data>
   <data name="Roles_Form_Description" xml:space="preserve"><value>Descrizione</value></data>
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Ore all'anno</value></data>

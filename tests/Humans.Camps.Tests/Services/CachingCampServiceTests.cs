@@ -27,7 +27,6 @@ namespace Humans.Camps.Tests.Services;
 public sealed class CachingCampServiceTests : CampsTestHarness
 {
     private static readonly Guid TestActorId = Guid.NewGuid();
-    private readonly ServiceProvider _serviceProvider;
     private readonly ICampManagement _innerSubstitute;
     private readonly ICampRoleService _roleInner = Substitute.For<ICampRoleService>();
     private readonly ISettingsService _settingsService;
@@ -51,9 +50,9 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         _settingsService.GetActiveEventSettings().Returns(BurnFixtures.Burn() with { Id = EventIdFor(2026) });
         var repo = new CampRepository(CampsDbFactory);
         var inner = new CampService(
-            repo, AuditLog, Substitute.For<Humans.Teams.Contracts.ISystemTeamSync>(),
+            repo, AuditLog,
             new InMemoryFileStorage(), Notifier,
-            new Lazy<ICampRoleAssignment>(() => Substitute.For<ICampRoleAssignment>()),
+            new Lazy<ICampRoleAssignment>(() => Substitute.For<ICampRoleAssignment>()), LeadsOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             Substitute.For<IUserService>(),
             Substitute.For<Humans.Tickets.Contracts.ITicketService>(), _settingsService,
@@ -74,19 +73,11 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         _innerSubstitute.SearchHiddenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns([]);
         _innerSubstitute.GetAllCampsAsync(Arg.Any<CancellationToken>())
             .Returns(async ci => [.. (await repo.GetAllAsync(ci.Arg<CancellationToken>())).Select(ProjectCampInfo)]);
-        var services = new ServiceCollection();
-        services.AddKeyedScoped<ICampManagement>(
-            CachingCampService.InnerServiceKey,
-            (_, _) => _innerSubstitute);
-        services.AddKeyedScoped<IUserMerge>(
-            CachingCampService.InnerServiceKey,
-            (_, _) => (IUserMerge)_innerSubstitute);
-        services.AddKeyedScoped<ICampRoleService>(CachingCampService.InnerServiceKey, (_, _) => _roleInner);
-        _serviceProvider = services.BuildServiceProvider();
-
-        _service = new CachingCampService(
-            _serviceProvider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<CachingCampService>.Instance);
+        _service = CacheOver(_innerSubstitute, services =>
+        {
+            services.AddKeyedScoped<IUserMerge>(CachingCampService.InnerServiceKey, (_, _) => (IUserMerge)_innerSubstitute);
+            services.AddKeyedScoped<ICampRoleService>(CachingCampService.InnerServiceKey, (_, _) => _roleInner);
+        });
 
         async Task<CampSettingsInfo> LoadSettingsAsync(CancellationToken ct)
         {
@@ -106,12 +97,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             return [.. camps.Select(ProjectCampInfo)];
         }
 
-    }
-
-    public override void Dispose()
-    {
-        _serviceProvider.Dispose();
-        base.Dispose();
     }
 
     [HumansFact]
@@ -280,7 +265,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
                         JoinedMemberCount: 1)
                     {
                         EventSettingsId = EventIdFor(2026),
-                        LeadUserIds = [leadUserId],
                     },
                 ]),
         };
@@ -288,6 +272,8 @@ public sealed class CachingCampServiceTests : CampsTestHarness
 
         _ = await _service.GetCampsForEventAsync(EventIdFor(2026));
         _innerSubstitute.ClearReceivedCalls();
+        // Leads aren't cached: one added after warming shows at once.
+        await LeadAsync(campId, leadUserId);
 
         var camp = (await _service.GetCampsForEventAsync(EventIdFor(2026))).Single(c => c.Id == campId);
         camp.IsLead(leadUserId).Should().BeTrue();
@@ -325,7 +311,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             JoinedMemberCount: 1)
         {
             EventSettingsId = EventIdFor(2026),
-            LeadUserIds = [leadUserId],
         };
         var cachedCamps = new List<CampInfo>
         {
@@ -539,6 +524,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         { nameof(ICampManagement.ApproveCampMemberAsync), (t, c, _, ct) => t._service.ApproveCampMemberAsync(c, Guid.NewGuid(), ct) },
         { nameof(ICampManagement.RejectCampMemberAsync), (t, c, _, ct) => t._service.RejectCampMemberAsync(c, Guid.NewGuid(), ct) },
         { nameof(ICampManagement.RemoveCampMemberAsync), (t, c, _, ct) => t._service.RemoveCampMemberAsync(c, Guid.NewGuid(), ct) },
+        { nameof(ICampManagement.EnsureActiveCampMemberAsync), (t, _, se, ct) => t._service.EnsureActiveCampMemberAsync(se, Guid.NewGuid(), Guid.NewGuid(), ct) },
         { nameof(ICampManagement.AddCampMemberToActiveSeasonAsync), (t, c, _, ct) => t._service.AddCampMemberToActiveSeasonAsync(c, Guid.NewGuid(), ct) },
         { nameof(ICampManagement.AddMemberWithRoleAsync), (t, c, _, ct) => t._service.AddMemberWithRoleAsync(c, Guid.NewGuid(), Guid.NewGuid(), ct) },
         { nameof(ICampManagement.WithdrawCampMembershipRequestAsync), (t, _, _, ct) => t._service.WithdrawCampMembershipRequestAsync(Guid.NewGuid(), ct) },
@@ -772,6 +758,7 @@ public sealed class CachingCampServiceTests : CampsTestHarness
         _roleInner.AssignAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(AssignCampRoleOutcome.Assigned);
         _roleInner.UnassignAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+        _roleInner.SeedSystemRolesAsync(Arg.Any<CancellationToken>()).Returns(2);
     }
 
     private async Task<(Camp camp, CampSeason season)> SeedCampWithSeasonAsync(
