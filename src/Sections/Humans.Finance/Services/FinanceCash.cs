@@ -1,0 +1,189 @@
+using Humans.Base.Extensions;
+using Humans.Finance.Contracts;
+using Humans.Finance.Models;
+using NodaTime;
+
+namespace Humans.Finance.Services;
+
+/// <summary><paramref name="Lines"/> are the feed's unreconciled lines as <see cref="SupplierRecon.BankLines"/>
+/// classes them. <paramref name="Unread"/> says why there is no feed at all, <paramref name="SplitUnread"/> why the
+/// lines cannot be told apart. <paramref name="CampLines"/> maps a feed line id to the camp order whose unbooked bank
+/// payment names it, <paramref name="ReviewLines"/> to the order whose half-booked invoice does.
+/// <paramref name="StoreLines"/> is every line any Store payment names.</summary>
+internal sealed record FinanceBankSources(
+    IReadOnlyList<SupplierBankLine> Lines,
+    IReadOnlyList<SepaPayoutTransferRow> Transfers,
+    IReadOnlyList<PleoTopUpRow> TopUps,
+    IReadOnlyDictionary<string, Guid> CampLines,
+    string? Unread = null,
+    string? SplitUnread = null,
+    IReadOnlyDictionary<string, Guid>? ReviewLines = null,
+    IReadOnlySet<string>? StoreLines = null);
+
+/// <summary>What the cash table is built from. <paramref name="BankAccount"/> is the ledger account Holded's bank
+/// feed is mirrored for, null when none is configured. <paramref name="Reserves"/> is Stripe's held reserve by ledger
+/// account, with a key for every account linked to Stripe; <paramref name="CampCards"/> the unbooked card money of each camp order, which sits on
+/// <paramref name="StoreAccount"/>. <paramref name="CardsInReview"/> are the orders whose card money Store cannot
+/// tell: it stays unexplained.</summary>
+internal sealed record FinanceCashSources(
+    FinanceLedgerCardsVm Ledger,
+    int? BankAccount,
+    FinanceBankSources? Bank,
+    IReadOnlyList<PleoSpendRow> PleoSpend,
+    IReadOnlyList<PleoTopUpRow> PleoTopUps,
+    IReadOnlyDictionary<int, decimal> Reserves,
+    int? StoreAccount,
+    IReadOnlyList<(Guid OrderId, decimal Amount)> CampCards,
+    IReadOnlyList<Guid>? CardsInReview = null);
+
+/// <summary>
+/// The one definition of Overview's cash table and To do's Book section. Pure, so a test seeds it directly. Every
+/// amount is from the association's side: plus is money in.
+/// </summary>
+internal static class FinanceCash
+{
+    internal static FinanceCashTable Build(FinanceCashSources s) => new([.. s.Ledger.CashAccounts.Select(a =>
+        a.AccountNum == s.BankAccount && s.Bank is { } bank ? BankRow(a, bank)
+        : a.AccountNum == PleoBooking.PleoTreasury ? PleoRow(a, s)
+        : a.Source is not null && s.Reserves.ContainsKey(a.AccountNum) ? StripeRow(a, s)
+        : Row(a, FinanceCashKind.Uncompared, a.Amount, []))]);
+
+    /// <summary><paramref name="really"/> null is unread; the items are still what Humans can name.</summary>
+    private static FinanceCashRow Row(
+        FinanceAccountLineVm a, FinanceCashKind kind, decimal? really, IReadOnlyList<FinanceStillToBook> items,
+        string? unknown = null)
+    {
+        var still = items.Sum(i => i.Amount);
+        return new(a.AccountNum, a.Name, kind, a.Amount, still, really - a.Amount - still, really, items, unknown);
+    }
+
+    private static FinanceCashRow Unread(FinanceAccountLineVm a, FinanceCashKind kind, string why) =>
+        new(a.AccountNum, a.Name, kind, a.Amount, null, null, null, [], why);
+
+    private static FinanceCashRow PleoRow(FinanceAccountLineVm a, FinanceCashSources s)
+    {
+        if (a.Source?.Balance is not { } wallet)
+            return Unread(a, FinanceCashKind.Pleo, a.Source?.Unknown ?? "Pleo has not been swept yet.");
+        return Row(a, FinanceCashKind.Pleo, wallet,
+        [
+            .. s.PleoSpend.Where(r => r.State != PleoSpendState.Booked).Select(r => new FinanceStillToBook(
+                FinanceTodoKind.CardSpend, a.AccountNum, r.Amount, r.Entry.Id, r.State == PleoSpendState.Ready)),
+            .. s.PleoTopUps.Where(t => t.HoldedEntry is null).Select(t => new FinanceStillToBook(
+                FinanceTodoKind.CardTopUps, a.AccountNum, t.Amount, t.PleoId)),
+        ]);
+    }
+
+    private static FinanceCashRow StripeRow(FinanceAccountLineVm a, FinanceCashSources s)
+    {
+        if (a.Source!.Balance is not { } balance)
+            return Unread(a, FinanceCashKind.Stripe, a.Source.Unknown ?? "Stripe's balance is unknown.");
+        var items = new List<FinanceStillToBook>();
+        if (a.AccountNum == s.StoreAccount)
+            items.AddRange(s.CampCards.Where(c => c.Amount != 0m).Select(c => new FinanceStillToBook(
+                FinanceTodoKind.CampPayments, a.AccountNum, c.Amount, c.OrderId.ToString())));
+        // Stripe holds the reserve out of its balance, Holded still counts it.
+        if (s.Reserves.GetValueOrDefault(a.AccountNum) is var reserve && reserve != 0m)
+            items.Add(new FinanceStillToBook(FinanceTodoKind.StripeReserve, a.AccountNum, -reserve));
+        var row = Row(a, FinanceCashKind.Stripe, balance, items);
+        return a.AccountNum == s.StoreAccount ? row with { InReview = s.CardsInReview } : row;
+    }
+
+    /// <summary>Really there is the ledger plus every unreconciled line's money the ledger does not hold. Each line
+    /// goes to the first queue that claims it: payout transfer, top-up, camp transfer, bill. Store naming the line
+    /// beats a bill that only matches its amount.</summary>
+    private static FinanceCashRow BankRow(FinanceAccountLineVm a, FinanceBankSources bank)
+    {
+        if (bank.Unread is { } why) return Unread(a, FinanceCashKind.Bank, why);
+
+        var live = bank.Transfers.Where(t => !t.IsWithdrawn).ToList();
+        var bookedTopUps = bank.TopUps.Where(t => t.HoldedEntry is not null).Select(t => t.PleoId)
+            .ToHashSet(StringComparer.Ordinal);
+        var lines = bank.Lines.OrderBy(l => l.Date).ThenBy(l => l.MovementId, StringComparer.Ordinal).ToList();
+        var payout = lines.ToDictionary(l => l.MovementId,
+            l => live.Where(t => !t.IsBooked && Pays(t, l.MovementId)).ToList(), StringComparer.Ordinal);
+        bool IsCamps(string id) => bank.CampLines.ContainsKey(id) || bank.ReviewLines?.ContainsKey(id) == true
+            || bank.StoreLines?.Contains(id) == true;
+        // A bill two lines could each have paid is nobody's to say.
+        var claims = lines
+            .Where(l => l.Kind == SupplierBankLineKind.Outgoing && payout[l.MovementId].Count == 0
+                        && !IsCamps(l.MovementId))
+            .SelectMany(l => l.Candidates.Select(d => d.Id))
+            .GroupBy(id => id, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+
+        var really = a.Amount;
+        var items = new List<FinanceStillToBook>();
+        var unexplained = new List<LocalDate>();
+        var inReview = new List<Guid>();
+        var maybePaid = new List<string>();
+        string? halfSettled = null;
+        foreach (var line in lines)
+        {
+            // Booked transfers on this line are in the ledger and only wait for Holded's reconcile.
+            var settled = live.Where(t => t.IsBooked
+                && string.Equals(t.HoldedBankMovementId, line.MovementId, StringComparison.Ordinal)).ToList();
+            var booked = settled.Sum(t => -t.Amount);
+            var left = line.Amount - booked;
+            // Somebody settled part of it in Holded and the mirror does not keep how much.
+            if (settled.Count == 0 && string.Equals(line.Status, "partial", StringComparison.Ordinal))
+            {
+                halfSettled ??= $"the bank line of {line.Date.ToDate()} for {line.Amount.ToEuro()} is partly reconciled in Holded, and how much of it is left is not known";
+                maybePaid.AddRange(line.Candidates.Select(d => d.Id));
+                continue;
+            }
+            var open = payout[line.MovementId];
+
+            if (open.Count > 0)
+            {
+                really += left;
+                items.AddRange(open.Select(t => new FinanceStillToBook(
+                    FinanceTodoKind.PayoutsPaid, a.AccountNum, -t.Amount, t.TransferId.ToString())));
+                if (left != -open.Sum(t => t.Amount)) unexplained.Add(line.Date);
+                continue;
+            }
+            if (left == 0m) continue;
+            if (line.Kind == SupplierBankLineKind.PleoTopUp)
+            {
+                if (line.TopUpId is { } load && bookedTopUps.Contains(load)) continue;
+                items.Add(new FinanceStillToBook(FinanceTodoKind.CardTopUps, a.AccountNum, left, line.MovementId));
+            }
+            else if (bank.CampLines.TryGetValue(line.MovementId, out var order))
+                items.Add(new FinanceStillToBook(FinanceTodoKind.CampPayments, a.AccountNum, left, order.ToString()));
+            else if (bank.ReviewLines?.TryGetValue(line.MovementId, out var stuck) == true)
+            {
+                unexplained.Add(line.Date);
+                inReview.Add(stuck);
+            }
+            // Store's, but nothing of its order waits to be booked as a whole: a transfer and its refund.
+            else if (bank.StoreLines?.Contains(line.MovementId) == true)
+                unexplained.Add(line.Date);
+            else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
+                     && line.Candidates is [var bill] && !bill.IsProforma && claims[bill.Id] == 1)
+                items.Add(new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id));
+            else
+            {
+                unexplained.Add(line.Date);
+                maybePaid.AddRange(line.Candidates.Select(d => d.Id));
+            }
+            really += left;
+        }
+
+        var row = Row(a, FinanceCashKind.Bank, really, items) with
+        {
+            UnexplainedLines = unexplained.Count,
+            UnexplainedSince = unexplained.Count == 0 ? null : unexplained.Min(),
+            InReview = [.. inReview.Distinct()],
+            MaybePaid = [.. maybePaid.Distinct(StringComparer.Ordinal)],
+        };
+        if (halfSettled is not null)
+            return row with { StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, UnexplainedLines = 0, UnexplainedSince = null };
+        // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
+        return bank.SplitUnread is not { } split ? row
+            : row with { StillToBook = null, Unexplained = null, Unknown = split, UnexplainedLines = 0, UnexplainedSince = null };
+    }
+
+    private static bool Pays(SepaPayoutTransferRow t, string movementId) =>
+        string.Equals(t.CandidateBankMovementId, movementId, StringComparison.Ordinal)
+        || string.Equals(t.BatchLine?.MovementId, movementId, StringComparison.Ordinal);
+
+}

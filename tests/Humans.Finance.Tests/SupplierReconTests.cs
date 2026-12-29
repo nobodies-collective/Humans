@@ -133,7 +133,7 @@ public class SupplierReconTests
         };
 
         var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal) { "sepa-id" },
-            [(June, 500m), (June.PlusDays(10), 700m)], []);
+            [("t1", June, 500m), ("t2", June.PlusDays(10), 700m)], []);
 
         lines.ToDictionary(l => l.MovementId, l => l.Kind, StringComparer.Ordinal).Should().BeEquivalentTo(
             new Dictionary<string, SupplierBankLineKind>(StringComparer.Ordinal)
@@ -151,7 +151,7 @@ public class SupplierReconTests
     {
         var feed = new[] { Line("done", June, -500m, "reconciled"), Line("open", June.PlusDays(1), -500m) };
 
-        var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [(June, 500m)], []);
+        var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [("t1", June, 500m)], []);
 
         lines.Should().ContainSingle().Which.Should().Match<SupplierBankLine>(l =>
             string.Equals(l.MovementId, "open", StringComparison.Ordinal) && l.Kind == SupplierBankLineKind.Outgoing);

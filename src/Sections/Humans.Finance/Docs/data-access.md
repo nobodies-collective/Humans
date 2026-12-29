@@ -13,8 +13,8 @@ Folder: `src/Sections/Humans.Finance/Services/` (namespace
 `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `StripeLedgerLinks` (`finance_stripe_ledger_links`),
 `Settings` (`finance_settings`), `PleoBookingClaims` (`finance_pleo_booking_claims`), `PleoReceiptUploads`
 (`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`), `DailyAccountDifferences`
-(`finance_daily_account_differences`). The last two back `/Finance/ToDo` and hold no personal data, so they have no
-GDPR export contributor.
+(`finance_daily_account_differences`, retired: no reader or writer until its table is dropped). `ManualTodoItems`
+backs `/Finance/ToDo` and holds no personal data, so it has no GDPR export contributor.
 `PaymentDetailsRepository` (`Data/PaymentDetailsRepository.cs`, implements
 `IPaymentDetailsRepository`) owns `PaymentDetails` (`finance_payment_details`) on the same context.
 
@@ -41,9 +41,9 @@ Reads and replaces `finance_stripe_ledger_links` through `IFinanceRepository` (`
 `ReplaceStripeLedgerLinksAsync`) for the Finance settings tab; no cache. Composes `/Finance` from the Holded ledger
 mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAsync`, `GetChartAsync`,
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
-(`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsAsync`),
-`IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
-`IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController`, `FinanceTodoService` and
+(`ListCreditorAccountsAsync` and `GetActualsAsync`), `IBudgetService`, `CashFlowService` and
+`IPleoService.GetWalletBalanceAsync` (the Pleo row). The cash table and the To do count come from
+`FinanceTodoService`, passed in by the controller. Injected by `FinanceController`, `FinanceTodoService` and
 `FinanceSettingsTabViewComponent`.
 
 `/Finance/TaxForms` uses the same Holded contract to read lines for every mirrored account, including
@@ -52,12 +52,13 @@ and grouping the complete entries. Counterpart accounts distinguish sales and pu
 
 ### FinanceTodoService (Scoped, section-internal)
 
-No cache. Composes `/Finance/ToDo` from `FinanceOverviewService` (`GetCashAccountsAsync`,
-`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, this section's own
-`IFinanceService.ListCreditorAccountsAsync` and Store's `IStoreAccountingRead.GetCampInvoicingAsync`; the rules are
-the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `finance_daily_account_differences` through
-`IFinanceRepository`, sorting what the repository returns unordered. Injected by `FinanceController` and
-`DailyDifferenceJob`.
+No cache. Composes `/Finance/ToDo` and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
+`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
+`IFinanceService` (`ListCreditorAccountsAsync`, `GetExpenseReconAsync`, `GetUnmatchedAsync`),
+`IExpenseReportService.GetReviewQueueAsync`, `IStripeMirrorService` (accounts and reserve) and Store's
+`IStoreAccountingRead` (`GetCampInvoicingAsync`, `GetPaymentsAsync`, this year and last). The rules are the pure
+`FinanceCash` and `FinanceTodo`. Reads and writes `finance_manual_todo_items` through `IFinanceRepository`, sorting
+what the repository returns unordered. Injected by `FinanceController`.
 
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 

@@ -98,4 +98,4 @@ What the code does on purpose, and a change could easily break:
 - [Data model](data-model.md): tables and fields
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which service uses which table and which other sections
-- Features: [payouts](features/sepa-payout.md), [overview and reconciliation](features/reconciliation.md), [statements](features/financial-statements.md), [tax comparison](features/tax-forms.md)
+- Features: [the finance lead's pages, as planned](features/finance-rework.md), [payouts](features/sepa-payout.md), [overview and reconciliation](features/reconciliation.md), [statements](features/financial-statements.md), [tax comparison](features/tax-forms.md)
