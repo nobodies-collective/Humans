@@ -260,6 +260,9 @@
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve">
     <value>Trascina un punto angolare per spostarlo</value>
   </data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve">
+    <value>Gli angoli si agganciano alle zone e agli altri barrios; tieni premuto Alt per evitarlo</value>
+  </data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve">
     <value>Trascina l'intera forma per riposizionarla</value>
   </data>

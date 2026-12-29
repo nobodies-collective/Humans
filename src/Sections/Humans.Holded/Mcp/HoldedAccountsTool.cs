@@ -19,7 +19,7 @@ namespace Humans.Holded.Mcp;
 internal sealed class HoldedAccountsTool(IHoldedAdminService holded)
 {
     [McpServerTool(Name = "holded_accounts", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Holded account balances from the mirror, association's view (+ money in). With account, archived and empty accounts show too. Freshness: holded_sync.")]
+    [Description("Holded account balances from the mirror, association's view (+ money in). With account, archived and empty accounts show too. InHolded false: Holded dropped the account, lines remain. Freshness: holded_sync.")]
     public async Task<HoldedAccountsView> ListAsync(
         [Description("Account number or its leading digits, e.g. 572.")] string? account = null,
         [Description("Only accounts where the mirror disagrees with Holded.")] bool mismatched = false,
@@ -44,11 +44,12 @@ internal sealed class HoldedAccountsTool(IHoldedAdminService holded)
                 .. rows.Select(r => new HoldedAccountBalance(
                     Number(r),
                     r.EnglishName ?? (r.Name is "" ? null : r.Name),
-                    Money(r.HoldedBalance),
+                    r.InChart ? Money(r.HoldedBalance) : null,
                     r.LocalBalance is { } mirror ? Money(mirror) : null,
                     r.LocalLineCount,
                     r.Reconciled,
-                    r.Archived)),
+                    r.Archived,
+                    r.InChart)),
                 new HoldedAccountBalance(
                     "TOTAL",
                     null,
@@ -56,7 +57,8 @@ internal sealed class HoldedAccountsTool(IHoldedAdminService holded)
                     Money(rows.Sum(r => r.LocalBalance ?? 0m)),
                     rows.Sum(r => r.LocalLineCount),
                     rows.All(r => r.Reconciled),
-                    false),
+                    false,
+                    true),
             ]);
     }
 
@@ -70,4 +72,4 @@ internal sealed record HoldedAccountsView(int HiddenArchived, int HiddenEmpty, I
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record HoldedAccountBalance(
-    string Account, string? Name, string Holded, string? Mirror, int Lines, bool Ok, bool Archived);
+    string Account, string? Name, string? Holded, string? Mirror, int Lines, bool Ok, bool Archived, bool InHolded);

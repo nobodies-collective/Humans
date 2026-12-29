@@ -34,8 +34,8 @@ public interface IHoldedService : IApplicationService
     /// <summary>The whole chart from the mirror, archived accounts included. Consumers choose display order.</summary>
     Task<IReadOnlyList<HoldedChartAccountInfo>> GetChartAsync(CancellationToken ct = default);
 
-    /// <summary>Refreshes the chart mirror from Holded: one list call. For a caller about to choose accounts by
-    /// number or name.</summary>
+    /// <summary>Replaces the chart mirror with Holded's, archived accounts included: two list calls. For a caller
+    /// about to choose accounts by number or name.</summary>
     Task SyncChartAsync(CancellationToken ct = default);
 
     /// <summary>False when a sweep was already running and this one was skipped. <paramref name="full"/> false:

@@ -8,8 +8,6 @@ internal interface ICampRoleCampAccess
 {
     Task<CampSettingsInfo> GetSettingsAsync(CancellationToken cancellationToken = default);
 
-    Task<CampMemberLookup?> GetCampMemberStatusAsync(Guid campMemberId, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// One row per camp season of <paramref name="eventSettingsId"/>.
     /// <c>JoinedMemberCount</c> counts active members.

@@ -202,7 +202,7 @@ internal sealed class CampAdminController(
         var settings = await campService.GetSettingsAsync();
         var year = settings.ActiveEvent?.Year;
         CampRoleDefinitionListRowViewModel MapRow(CampRoleDefinitionInfo d) =>
-            new(d.Id, d.Name, d.Slug, d.Description, d.SlotCount, d.MinimumRequired, d.SortOrder,
+            new(d.Id, d.Name, d.Slug, d.Description, d.SlotsText, d.MinimumRequired, d.SortOrder,
                 year is null || string.IsNullOrWhiteSpace(d.Slug) ? null : campRoleService.BuildGroupKey(year.Value, d.Slug));
         var active = defs.Where(d => d.IsActive).Select(MapRow).ToList();
         var deactivated = defs.Where(d => !d.IsActive).Select(MapRow).ToList();
@@ -241,7 +241,7 @@ internal sealed class CampAdminController(
                 : data.Definition.Slug,
             RoleName = data.Definition.Name,
             Description = data.Definition.Description,
-            SlotCount = data.Definition.SlotCount,
+            Slots = data.Definition.SlotsText,
             MinimumRequired = data.Definition.MinimumRequired,
             Event = data.Event,
             GroupEmail = data.GroupEmail,
@@ -249,9 +249,7 @@ internal sealed class CampAdminController(
             Camps = [.. data.Rows
                 .OrderBy(r => r.CampName, StringComparer.OrdinalIgnoreCase)
                 .Select(r => new CampRoleDrillDownCampRowViewModel(
-                    r.CampName, r.CampSlug, [.. r.Assignees
-                        .OrderBy(a => a.AssignedAt)
-                        .Select(a => a.UserId)]))],
+                    r.CampName, r.CampSlug, r.AssigneeUserIds))],
         };
         return View("RoleDrillDown", vm);
     }
@@ -270,9 +268,7 @@ internal sealed class CampAdminController(
 
         try
         {
-            var input = new CampRoleDefinitionInput(
-                form.Name, form.Slug, form.Description, form.SlotCount, form.MinimumRequired, form.SortOrder);
-            var result = await campRoleService.CreateDefinitionAsync(input);
+            var result = await campRoleService.CreateDefinitionAsync(form.ToInput());
             if (!result.Succeeded)
             {
                 logger.LogWarning("CreateRole rejected for actor {UserId}: {Reason}", CurrentUserId, result.ErrorMessage);
@@ -303,6 +299,7 @@ internal sealed class CampAdminController(
             Slug = def.Slug,
             Description = def.Description,
             SlotCount = def.SlotCount,
+            SizeSteps = [.. def.SizeSteps.Select(s => new CampRoleSizeStepRow { FromPeople = s.FromPeople, Places = s.Places })],
             MinimumRequired = def.MinimumRequired,
             SortOrder = def.SortOrder,
         });
@@ -319,9 +316,7 @@ internal sealed class CampAdminController(
 
         try
         {
-            var input = new CampRoleDefinitionInput(
-                form.Name, form.Slug, form.Description, form.SlotCount, form.MinimumRequired, form.SortOrder);
-            var result = await campRoleService.UpdateDefinitionAsync(id, input);
+            var result = await campRoleService.UpdateDefinitionAsync(id, form.ToInput());
             if (result.Status == UpdateCampRoleDefinitionStatus.Updated)
             {
                 SetSuccess(result.SuccessMessage);

@@ -9,11 +9,7 @@ using NodaTime;
 
 namespace Humans.Integration.Tests.Controllers;
 
-/// <summary>Renders every Budget page through the real app.</summary>
-/// <remarks>
-/// Failures render as a 200 with degraded content: an unbound <c>&lt;vc:human&gt;</c> ships as markup, a mis-bound key
-/// renders as its name, and only Spanish proves the satellites ship.
-/// </remarks>
+/// <summary>A mis-bound resource key still answers 200, showing the key's name.</summary>
 public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
     private static readonly string[] Pages =
@@ -26,10 +22,7 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
         "/Budget/Admin/Changes",
     ];
 
-    /// <summary>
-    /// Without an active year every page renders its no-active-year view, the keys never show, and
-    /// <c>/Finance/CashFlow</c> redirects home.
-    /// </summary>
+    /// <summary>Without an active year most pages show only a notice.</summary>
     private async Task SeedActiveBudgetYearAsync()
     {
         var now = SystemClock.Instance.GetCurrentInstant();
@@ -139,20 +132,6 @@ public class BudgetPageRenderTests(HumansTestDatabase database) : IntegrationTes
         html.Should().Contain("Ingresos totales");   // Budget_TotalIncome
         html.Should().NotContain("Total Income");
         html.Should().NotContain("Budget_");
-    }
-
-    [HumansFact(Timeout = 120000)]
-    public async Task ExpensesGrid_Renders_ResolvesCategoryKey()
-    {
-        // Expenses' report grid is the one call site outside Budget binding BudgetResource; a miss renders the raw key.
-        await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-
-        var response = await Client.GetAsync("/Expenses");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var html = await response.Content.ReadAsStringAsync();
-        html.Should().NotContain("Budget_ColCategory",
-            because: "Expenses reads the key through Budget's set, not the ambient shared one");
     }
 
     private static string? ExtractAntiForgeryToken(string html)

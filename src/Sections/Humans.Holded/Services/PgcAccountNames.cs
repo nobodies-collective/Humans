@@ -620,7 +620,7 @@ internal static class PgcAccountNames
         ByPrefix.TryGetValue(subgroup.ToString(CultureInfo.InvariantCulture), out var names) ? names[0].English : null;
 
     /// <summary>Case, accents, quote marks and repeated spaces don't make a name non-standard.</summary>
-    internal static string Normalize(string s)
+    private static string Normalize(string s)
     {
         var decomposed = s.Normalize(NormalizationForm.FormD);
         var sb = new StringBuilder(decomposed.Length);

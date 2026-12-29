@@ -48,7 +48,7 @@ internal sealed class CampComplianceController(
                     r.TargetMemberCount,
                     [.. columns
                         .Select(column => new CampComplianceRoleCell(
-                            r.AssigneeUserIdsByRole[column.Index], column.Role.MinimumRequired))]))],
+                            r.Cells[column.Index].AssigneeUserIds, r.Cells[column.Index].MinimumRequired))]))],
         });
     }
 }

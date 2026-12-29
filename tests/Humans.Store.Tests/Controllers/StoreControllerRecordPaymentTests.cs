@@ -74,6 +74,8 @@ public sealed class StoreControllerRecordPaymentTests
         camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(campsAtEvent);
         camps.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => campsAtEvent.SelectMany(c => c.Seasons).SingleOrDefault(s => s.Id == call.Arg<Guid>()));
+        camps.GetCampByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => campsAtEvent.SingleOrDefault(c => c.Id == call.Arg<Guid>()));
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _repo.GetActiveProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());

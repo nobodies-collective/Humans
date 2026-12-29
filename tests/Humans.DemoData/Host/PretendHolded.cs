@@ -43,7 +43,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         return (call.Method, call.Path[2..]) switch
         {
             ("GET", ["usage"]) => Ok(new { period = YearMonthPattern.Iso.Format(month), usage = books.Calls }),
-            ("GET", ["accounting-accounts"]) => Page(call, books.Chart.OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
+            ("GET", ["accounting-accounts"]) => Page(call, books.Chart.Where(a => a.IsArchived == (call["archived"] is "true")).OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
             ("GET", ["expenses-accounts"]) => Page(call, books.Chart.Where(a => a.Number / 1000000 == 62).Select(a => new { id = a.Id, account_num = a.Number })),
             ("POST", ["expenses-accounts"]) => Ok(new { id = books.Open(Number(call.Body, "account_num"), Text(call.Body, "name")).Id }),
             ("GET", ["ledger-entries"]) => ShowJournal(books, call),

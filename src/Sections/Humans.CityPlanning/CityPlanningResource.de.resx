@@ -260,6 +260,9 @@
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve">
     <value>Ziehe einen Eckpunkt, um ihn zu verschieben</value>
   </data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve">
+    <value>Ecken rasten an Zonen und anderen Barrios ein; halte Alt gedrückt, um das zu verhindern</value>
+  </data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve">
     <value>Ziehe die gesamte Form, um sie neu zu positionieren</value>
   </data>

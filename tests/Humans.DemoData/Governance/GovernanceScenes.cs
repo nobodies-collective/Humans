@@ -118,18 +118,18 @@ internal static class GovernanceScenes
             if (plan.Day > ApplicationPlans.LastMeeting + 12)
                 continue;
             var waiting = (await ApplicationsAsync(world, world.Cast[plan.Who].Id)).Single(a => a.Status == ApplicationStatus.Submitted);
-            foreach (var (member, said) in ApplicationPlans.Board.Zip(plan.Votes))
+            foreach (var (i, said) in plan.Votes.Index())
             {
                 if (said is { } vote)
-                    await VoteAsync(world, member, waiting.Id, vote);
+                    await VoteAsync(world, ApplicationPlans.Board[i], waiting.Id, vote, plan.Notes.ElementAtOrDefault(i));
             }
         }
     }
 
-    private static Task VoteAsync(World world, string member, Guid application, VoteChoice vote) =>
+    private static Task VoteAsync(World world, string member, Guid application, VoteChoice vote, string? note = null) =>
         world.AsAsync(world.Cast[member], async services =>
         {
-            var voted = await services.GetRequiredService<ApplicationDecisionService>().CastBoardVoteAsync(application, vote);
+            var voted = await services.GetRequiredService<ApplicationDecisionService>().CastBoardVoteAsync(application, vote, note);
             World.Require(voted.Success, $"{member} could not vote: {voted.ErrorKey}.");
         });
 

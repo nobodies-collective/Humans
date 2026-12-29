@@ -13,6 +13,7 @@
         {
             ["eventId"] = Model.EventId.ToString(),
         },
+        Refused = Model.RefusedKey == c.Container.Id ? Model.Refused : null,
     };
 }
 
@@ -99,7 +100,7 @@
                       method="post" enctype="multipart/form-data">
                     @Html.AntiForgeryToken()
                     <div class="modal-body">
-                        <partial name="_ContainerFormFields" model="null" />
+                        <partial name="_ContainerFormFields" model="@(new ContainerFormFields(group.CampId, null, Model.RefusedKey == group.CampId ? Model.Refused : null))" />
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@SharedLocalizer["Common_Cancel"]</button>

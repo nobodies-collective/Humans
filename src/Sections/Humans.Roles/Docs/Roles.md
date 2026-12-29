@@ -16,14 +16,17 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Deliberate choices.** Roles carry over from event to event. The coordinator role holds everything its team can do, and only an Admin or Roles Admin decides who gets it. A role can have an email address, which reaches its holders and nobody else.
 
+Camps have roles the same way teams do: Camp Lead is a camp's coordinator role, and jobs like Leave No Trace lead belong to the camp's season. The board leaves camps out, because nobody goes there looking for a camp to lead.
+
 **Out of scope.** System roles such as Admin are Auth's. Who belongs to a team is Teams'. Shifts and their signups are Shifts'. What a permission allows is decided in Permissions.
 
 ## Invariants
 
-- **Roles-2.** Whoever holds a role on a team is a member of that team, and leaving the team ends the role.
+- **Roles-2.** Whoever holds a role on a team or camp is a member of it, and leaving it ends the role.
 - **Roles-10.** A role's email address reaches all holders of the role and nobody else.
-- **Roles-3.** A team has at most one coordinator role.
-- **Roles-4.** Only an Admin or a Roles Admin decides who gets a coordinator role.
+- **Roles-3.** A team or camp has at most one coordinator role.
+- **Roles-4.** Only an Admin or a Roles Admin decides who gets a team's coordinator role. For a camp's, its leads and Camps Admin can too.
+- **Roles-14.** `/Roles` lists only team roles with an empty place, never a camp's.
 - **Roles-16.** The permissions of a role come and go with holding it.
 
 ## Actors & Roles
@@ -32,15 +35,16 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 |-------|-----|
 | Member | See the public roles, their holders and whom to talk to |
 | Coordinator | Make, change, fill, empty and delete the other roles of their department and its sub-teams |
+| Camp lead, Camps Admin | The same for their camp, or every camp, its Camp Lead role included |
 | Sub-team Manager | The same, for their sub-team |
 | Board | See every role, private ones too, and the overview at `/Roles/Admin`; change nothing |
 | Roles Admin, Admin | Everything, for every role, coordinator roles and email addresses included |
 
 ## Concepts
 
-- **Owner**: what a role belongs to. Only teams have roles so far.
+- **Owner**: what a role belongs to: a team, a camp or a camp's season.
 - **Role**: a standing responsibility with a description, a period, an estimate of hours and a number of places (slots).
-- **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager.
+- **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager; on a camp, the Camp Lead.
 - **Priority**: how badly each place needs filling: Critical, Important, Nice to have, or none.
 - **Who to talk to**: the holders of the nearest coordinator role, looking upwards from the owner.
 
@@ -56,10 +60,10 @@ None.
 
 | Public interface | For |
 |---|---|
-| `IRoleService` | Reading roles (Teams, Shifts) |
-| `IRoleWrite` | Teams, to take someone out of all roles when their membership ends |
-| `IRoleOwner` | A section whose things have roles implements it (Teams). It makes the person a member first, or refuses |
-| `RolesCard` | The roles card on the team page |
+| `IRoleService` | Reading roles (Teams, Shifts, Camps) |
+| `IRoleWrite` | Ending roles with a membership (Teams, Camps); making, changing and filling a role as the signed-in person (Camps, for a new camp's first lead and the roles of its seasons) |
+| `IRoleOwner` | A section whose things have roles implements it (Teams, and Camps for camps and their seasons). It makes the person a member first, or refuses, and says who may set its coordinators |
+| `RolesCard` | The roles card on the team and camp pages |
 | `IRoleSeeding` | Dev personas and tests |
 | `RolesPolicies`, `RolesSystemRoles` | The policy of `/Roles/Admin` and the Roles Admin role |
 
@@ -67,7 +71,7 @@ What the code does on purpose, and a change could easily break:
 
 - **The coordinator role lists no permissions.** It holds all of them, including ones added later. A key ticked on it would mean nothing.
 - **Whether a role is the coordinator role changes only while it is empty.** Otherwise an edit would hand out every right on the team.
-- **The email address field is for Admin and Roles Admin only, because saving it changes who gets the mail.**
+- **The email address field is for Admin and Roles Admin only, because saving it changes who gets the mail.** A camp's leads set their coordinators without getting it.
 - **An unassigned place is deleted.** The audit log is the only history of who held a role.
 - **`IRoleWrite.RemoveAsync` checks nothing and takes the actor from the caller.** Every other write reads the signed-in person itself.
 - **A stored permission key nobody declares any more disappears at the role's next edit.**
@@ -84,7 +88,7 @@ Pages:
 
 | Page | Shows |
 |------|-------|
-| `/Roles` | The board: every role the viewer may see, open and most needed first |
+| `/Roles` | The board: every team role with an empty place that the viewer may see, most needed first |
 | `/Roles/{kind}/{key}` | An owner's roles, to manage them, such as `/Roles/Team/cantina` |
 | `/Roles/{kind}/{key}/{slug}` | One role |
-| `/Roles/Admin` | Every active owner with its coordinators and open places |
+| `/Roles/Admin` | Every active team with its coordinators and open places |

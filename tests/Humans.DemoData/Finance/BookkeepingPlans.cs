@@ -131,6 +131,9 @@ internal static class BookkeepingPlans
     /// <summary>From before the association had a site of its own.</summary>
     public static readonly (int Number, string Name) Retired = (62100001, "Alquiler del almacén viejo");
 
+    /// <summary>Has lines but is no longer in the chart.</summary>
+    public static readonly (int Number, string Name) Deleted = (62100002, "Alquiler del almacén nuevo");
+
     private const string Fences = "Vallas Moncayo S.L.";
     private const string FencesAgain = "Vallas Moncayo";
     private const string Toilets = "Aseos Portátiles Ribera";

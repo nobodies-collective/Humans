@@ -406,7 +406,9 @@ internal sealed partial class PleoBooking(
             .Where(d => d.DocNumber.StartsWith(NumberPrefix, StringComparison.Ordinal))
             .ToList();
         var expenseLines = new List<HoldedLedgerLineInfo>();
-        foreach (var account in chart.Where(a => IsExpenseAccount(a.Number)).Select(a => a.Number))
+        // Lines can outlive their account in the chart.
+        var accounts = chart.Select(a => a.Number).Union((await holded.GetAccountBalancesAsync(ct)).Keys);
+        foreach (var account in accounts.Where(IsExpenseAccount))
             expenseLines.AddRange((await holded.GetLedgerLinesAsync(account, ct)).Where(l => PleoIdOf(l.Description) is not null));
         return new PleoSnapshot(entries, pleoLines, sabadell, chart, purchases, expenseLines,
             await repo.GetPleoBookingClaimsAsync(ct), await repo.GetPleoReceiptUploadsAsync(ct));
@@ -482,19 +484,41 @@ internal sealed partial class PleoBooking(
             if (kind == PleoRunKind.Corrections) await holded.SyncLedgerAsync(full: false, CancellationToken.None);
             else await holded.SyncPurchaseDocumentsAsync(CancellationToken.None);
             await holded.SyncAccountLedgerAsync(PleoTreasury, CancellationToken.None);
-            // A card payment is booked on its own date, often before the nightly ledger window. The nightly balance check
-            // then fetches the expense side, but the purchase and its payment cancel out on the supplier account.
+            // A card payment is booked on its own date, often before the nightly ledger window, and the nightly balance
+            // check re-reads only a few accounts and never the supplier's, where a purchase and its payment cancel out.
             // Not only after a booking: pressing Book again repairs a re-read that failed or was skipped.
-            if (kind == PleoRunKind.Book && (await holded.GetContactsAsync(CancellationToken.None)).Contacts
-                    .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
-                    ?.SupplierAccountNum is { } supplier)
-                await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
+            if (kind == PleoRunKind.Book)
+            {
+                var posted = lines.Select(l => l.Account).Where(IsExpenseAccount).Distinct().ToList();
+                foreach (var account in posted)
+                    await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+
+                if ((await holded.GetContactsAsync(CancellationToken.None)).Contacts
+                        .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
+                        ?.SupplierAccountNum is { } supplier)
+                    await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
+
+                await holded.SyncChartAsync(CancellationToken.None);
+                foreach (var account in (await DriftedExpenseAccountsAsync()).Except(posted))
+                    await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+            }
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
             logger.LogWarning(ex, "Could not re-read Holded after a Pleo {Kind} run", kind);
         }
         return refused;
+    }
+
+    /// <summary>The expense accounts whose mirrored lines disagree with Holded's balance: an earlier run's re-read
+    /// failed, or a half-done purchase was created on another account than Pleo's today.</summary>
+    private async Task<IReadOnlyList<int>> DriftedExpenseAccountsAsync()
+    {
+        var mirrored = await holded.GetAccountBalancesAsync(CancellationToken.None);
+        return [.. (await holded.GetChartAsync(CancellationToken.None))
+            .Where(a => IsExpenseAccount(a.Number) && !a.Archived
+                && a.HoldedBalance != mirrored.GetValueOrDefault(a.Number))
+            .Select(a => a.Number)];
     }
 
     private async Task<string?> BookRowsAsync(

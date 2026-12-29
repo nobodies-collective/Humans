@@ -118,7 +118,7 @@ This shows the usual order. If the invoice arrives first, match it to the reques
 
 ### April · Confirm payment in Humans
 
-Use the [existing bank matching rules](../../../src/Sections/Humans.Finance/Docs/features/sepa-payout.md#matching-a-bank-line) for every account. A unique match with the account in the bank text can be confirmed automatically. Sabadell usually drops the text, so Finance normally confirms the proposed matches together. Keep the existing rules for equal amounts and whole files.
+Use the [existing bank matching rules](../../../src/Sections/Humans.Finance/Docs/features/sepa-payout.md#matching-a-bank-line) for every account. Humans only proposes matches; Finance confirms them, normally together. Keep the existing rules for equal amounts and whole files.
 
 For supplier transfers the scheduled sweep, **Book file** and **Process** all use the approved request in place of a member binding. Save the confirmed movement ID, treasury, bank date and amount against the transfer in Humans. While awaiting the invoice, show **Paid · awaiting invoice**, notify the requester and keep the commitment. **Leave the movement open in Holded.** No payment, journal entry or reconciliation is posted for the quote.
 
