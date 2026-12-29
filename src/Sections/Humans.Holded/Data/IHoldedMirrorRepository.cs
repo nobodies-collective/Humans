@@ -32,7 +32,9 @@ internal interface IHoldedMirrorRepository : IRepository
     /// <summary>False only on a cold cache, which forces the sync's full-history sweep.</summary>
     Task<bool> HasAnyLedgerLinesAsync(CancellationToken ct = default);
 
-    Task UpsertAccountsAsync(IReadOnlyList<HoldedAccount> rows, Instant now, CancellationToken ct = default);
+    /// <summary>The fetch is the whole chart: accounts absent from <paramref name="rows"/> are deleted. An empty
+    /// <paramref name="rows"/> is ignored: Holded always has a chart.</summary>
+    Task ReplaceAccountsAsync(IReadOnlyList<HoldedAccount> rows, Instant now, CancellationToken ct = default);
     Task<IReadOnlyList<HoldedAccount>> GetAccountsAsync(CancellationToken ct = default);
 
     Task AddApiCallsAsync(IReadOnlyList<HoldedApiCall> rows, CancellationToken ct = default);

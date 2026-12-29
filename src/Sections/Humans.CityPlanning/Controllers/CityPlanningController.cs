@@ -54,7 +54,7 @@ internal sealed class CityPlanningController(
         var isMapAdmin = await IsMapAdminAsync();
         var leadCamps = await cityPlanningService.GetLeadCampsAsync(CurrentUserId, settings.EventSettingsId);
         var userSeasonId = leadCamps.Count > 0
-            ? CityPlanningService.LeadSeasonOf(leadCamps[0], CurrentUserId, settings.EventSettingsId)?.Id
+            ? leadCamps[0].GetSeasonForEvent(settings.EventSettingsId)?.Id
             : null;
         var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.EventSettingsId);
 
@@ -292,7 +292,10 @@ internal sealed class CityPlanningController(
     }
 
     [HttpGet("BarrioMap/Admin/Containers/{eventId:guid}")]
-    public async Task<IActionResult> Containers(Guid eventId)
+    public Task<IActionResult> Containers(Guid eventId) => ContainersPageAsync(eventId);
+
+    private async Task<IActionResult> ContainersPageAsync(
+        Guid eventId, Guid? refusedKey = null, ContainerFormModel? refused = null)
     {
         var error = await RequireMapAdminAsync();
         if (error is not null) return error;
@@ -312,9 +315,11 @@ internal sealed class CityPlanningController(
                 {
                     Containers = [.. g.Containers.OrderBy(c => c.Container.Name, StringComparer.OrdinalIgnoreCase)],
                 })],
+            RefusedKey = refusedKey,
+            Refused = refused,
         };
 
-        return View(vm);
+        return View(nameof(Containers), vm);
     }
 
     [HttpPost("BarrioMap/Admin/Containers/{eventId:guid}/Barrios/{campId}/Create")]
@@ -322,18 +327,14 @@ internal sealed class CityPlanningController(
     [RequestSizeLimit(55 * 1024 * 1024)] // 5 images × 10 MB plus multipart overhead; service enforces the per-image cap
     public async Task<IActionResult> CreateBarrioContainer(Guid eventId, Guid campId, ContainerFormModel model)
     {
-        if (!ModelState.IsValid)
-        {
-            SetError("Please correct the validation errors.");
-            return RedirectToAction(nameof(Containers), new { eventId });
-        }
+        if (!ModelState.IsValid) return await ContainersPageAsync(eventId, campId, model);
 
         var result = await containerService.CreateAsync(model.ToContainerData(campId));
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container create refused for camp {CampId}, event {EventId}: {ErrorKey}", campId, eventId, key);
-            SetError(containersLocalizer[key, result.ErrorArgs ?? []].Value);
-            return RedirectToAction(nameof(Containers), new { eventId });
+            ModelState.AddModelError(result.ErrorField ?? nameof(model.Name), containersLocalizer[key, result.ErrorArgs ?? []].Value);
+            return await ContainersPageAsync(eventId, campId, model);
         }
 
         SetSuccess("Container added.");
@@ -348,18 +349,14 @@ internal sealed class CityPlanningController(
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
-        if (!ModelState.IsValid)
-        {
-            SetError("Please correct the validation errors.");
-            return RedirectToAction(nameof(Containers), new { eventId });
-        }
+        if (!ModelState.IsValid) return await ContainersPageAsync(eventId, id, model);
 
         var result = await containerService.UpdateAsync(id, model.ToContainerData(container.CampId));
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container update refused for camp {CampId}, event {EventId}: {ErrorKey}", container.CampId, eventId, key);
-            SetError(containersLocalizer[key, result.ErrorArgs ?? []].Value);
-            return RedirectToAction(nameof(Containers), new { eventId });
+            ModelState.AddModelError(result.ErrorField ?? nameof(model.Name), containersLocalizer[key, result.ErrorArgs ?? []].Value);
+            return await ContainersPageAsync(eventId, id, model);
         }
 
         SetSuccess("Container updated.");

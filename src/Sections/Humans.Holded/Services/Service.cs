@@ -286,7 +286,7 @@ internal sealed class Service(
         return new HoldedAccountStatement(
             MakeAccountRow(
                 number, account?.Name ?? "", holdedBalanceRaw, localBalanceRaw, lines.Count,
-                account is { } held && (held.Debit != 0m || held.Credit != 0m), account?.Archived ?? false),
+                account is { } held && (held.Debit != 0m || held.Credit != 0m), account?.Archived ?? false, account is not null),
             [.. lines.Select(l => ToStatementLine(l, number, byEntry, accountsByNumber))]);
     }
 
@@ -327,12 +327,12 @@ internal sealed class Service(
                                 hasLines ? t!.Balance : null,
                                 hasLines ? t!.LineCount : 0,
                                 a.Debit != 0m || a.Credit != 0m,
-                                a.Archived);
+                                a.Archived, inChart: true);
                         })
 ,
             .. totals.Values
                     .Where(t => !chartNumbers.Contains(t.AccountNum))
-                    .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false)),
+                    .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false, inChart: false)),
         ];
     }
 
@@ -371,12 +371,12 @@ internal sealed class Service(
     /// later edit can't flip one without the other: balances flip, the ✓/✗ never does.</summary>
     private static HoldedAccountRow MakeAccountRow(
         int number, string name, decimal holdedBalanceRaw, decimal? localBalanceRaw,
-        int lineCount, bool hasHoldedTotals, bool archived) =>
+        int lineCount, bool hasHoldedTotals, bool archived, bool inChart) =>
         new(number, name, GroupName(number),
             ToAssociationPov(number, holdedBalanceRaw),
             localBalanceRaw is null ? null : ToAssociationPov(number, localBalanceRaw.Value),
             lineCount, holdedBalanceRaw == (localBalanceRaw ?? 0m), hasHoldedTotals,
-            PgcAccountNames.EnglishName(number, name), archived);
+            PgcAccountNames.EnglishName(number, name), archived, inChart);
 
     private static HoldedStatementLine ToStatementLine(
         HoldedLedgerLine line, int accountNum,
@@ -442,13 +442,14 @@ internal sealed class Service(
         await DrainCallLogAsync(CancellationToken.None);
     }
 
-    /// <summary>One list call. The upsert never drops an account, so one Holded stops listing stays mirrored.</summary>
+    /// <summary>The chart becomes exactly what Holded lists, archived accounts included. One Holded no longer lists is
+    /// dropped; any lines still mirrored on it show it as no longer in Holded.</summary>
     private async Task<IReadOnlyList<HoldedAccountDto>> RefreshChartAsync(Instant now, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var accounts = await client.ListAccountingAccountsAsync(ct);
         ct.ThrowIfCancellationRequested();
-        await repo.UpsertAccountsAsync([.. accounts.Select(a => ToAccountEntity(a, now))], now, ct);
+        await repo.ReplaceAccountsAsync([.. accounts.Select(a => ToAccountEntity(a, now))], now, ct);
 
         try
         {
@@ -462,7 +463,7 @@ internal sealed class Service(
         }
         catch (OperationCanceledException ex)
         {
-            throw new InvalidOperationException("Holded chart completion failed after account upsert.", ex);
+            throw new InvalidOperationException("Holded chart completion failed after the accounts were replaced.", ex);
         }
         return accounts;
     }
@@ -909,7 +910,7 @@ internal sealed class Service(
     }
 
     /// <summary>Local midnight of the start date. Rows dated before it are outside the sweep and must survive.</summary>
-    internal Instant ToWindowStart(LocalDate from) =>
+    private Instant ToWindowStart(LocalDate from) =>
         from.AtStartOfDayInZone(OrgZone).ToInstant();
 
     /// <summary>Reads the month's call count into the Usage state row. A Holded failure is recorded on the row and
@@ -958,7 +959,7 @@ internal sealed class Service(
         LastSyncedAt = now,
     };
 
-    internal static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
+    private static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
     {
         Number = a.Number,
         HoldedId = a.Id,

@@ -63,7 +63,7 @@ else
                                     <td class="text-center">
                                         @if (hasVote && cell?.Vote != null)
                                         {
-                                            <status-badge value="@cell.Vote" />
+                                            <status-badge value="@cell.Vote" title="@cell.Note" />
                                         }
                                         else
                                         {

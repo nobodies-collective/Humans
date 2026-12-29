@@ -10,6 +10,7 @@ import {
 } from './edit.js';
 import { initSignalR } from './signalr.js';
 import { MarqueeDirectSelectMode } from './marquee-direct-select.js';
+import { withDragSnapping, withDrawSnapping } from './snap.js';
 import { initMeasure, wireMeasureButtons } from '../shared/measure.js';
 
 async function init() {
@@ -26,7 +27,11 @@ async function init() {
     appState.draw = new MapboxDraw({
         displayControlsDefault: false,
         styles: DRAW_STYLES,
-        modes: { ...MapboxDraw.modes, direct_select: MarqueeDirectSelectMode },
+        modes: {
+            ...MapboxDraw.modes,
+            direct_select: withDragSnapping(MarqueeDirectSelectMode),
+            draw_polygon: withDrawSnapping(MapboxDraw.modes.draw_polygon),
+        },
     });
     appState.map.addControl(appState.draw);
 
@@ -76,6 +81,12 @@ async function init() {
     appState.campMap = await (await fetch('/api/city-planning/state')).json();
     appState.limitZoneGeom = parseLimitZoneGeom(appState.campMap.limitZoneGeoJson);
     renderMap(onCampPolygonClick);
+
+    map.addSource('snap-target', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({
+        id: 'snap-target', type: 'circle', source: 'snap-target',
+        paint: { 'circle-radius': 15, 'circle-opacity': 0, 'circle-stroke-color': '#ffcc00', 'circle-stroke-width': 3 },
+    });
     updateAddControls();
     initSignalR();
 }

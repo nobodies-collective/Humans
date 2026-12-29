@@ -141,7 +141,7 @@ public sealed class HoldedBankMovementSyncTests
                 new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001),
                 new HoldedTreasuryAccountInfo("new", "Opened today", IsGateway: false, 57200009),
             ]);
-        await _repo.UpsertAccountsAsync([new HoldedAccount { Number = 57200001, HoldedId = "a1", Name = "Bancos" }], FixedNow);
+        await _repo.ReplaceAccountsAsync([new HoldedAccount { Number = 57200001, HoldedId = "a1", Name = "Bancos" }], FixedNow);
 
         (await _service.GetSummaryAsync()).SyncStates.Select(r => (r.FullName, r.Treasury?.LedgerAccountNum))
             .Should().BeEquivalentTo([("Bank movements · Sabadell", (int?)57200001), ("Bank movements · closed", null),

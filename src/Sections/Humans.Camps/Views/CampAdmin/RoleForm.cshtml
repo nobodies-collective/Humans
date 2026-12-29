@@ -47,13 +47,12 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label asp-for="SlotCount" class="form-label">Slots</label>
-                            <input asp-for="SlotCount" class="form-control" type="number" min="1" required />
+                            <input asp-for="SlotCount" class="form-control" type="number" min="0" required />
                             <span asp-validation-for="SlotCount" class="text-danger"></span>
                         </div>
                         <div class="col-md-4">
                             <label asp-for="MinimumRequired" class="form-label">Minimum required</label>
                             <input asp-for="MinimumRequired" class="form-control" type="number" min="0" required />
-                            <div class="form-text">0 &le; Min &le; Slots</div>
                             <span asp-validation-for="MinimumRequired" class="text-danger"></span>
                         </div>
                         <div class="col-md-4">
@@ -62,6 +61,29 @@
                             <span asp-validation-for="SortOrder" class="text-danger"></span>
                         </div>
                     </div>
+
+                    @if (!string.Equals(Model.Slug, CampSystemRoles.CampLeadSlug, StringComparison.Ordinal))
+                    {
+                        <fieldset class="mt-3">
+                            <legend class="form-label">Slots for bigger camps</legend>
+                            <div class="row g-3 mb-1 text-muted small">
+                                <div class="col-6 col-md-4">Expected humans, from</div>
+                                <div class="col-6 col-md-4">Slots</div>
+                            </div>
+                            @for (var i = 0; i < Math.Max(3, Model.SizeSteps.Count + 1); i++)
+                            {
+                                var step = i < Model.SizeSteps.Count ? Model.SizeSteps[i] : null;
+                                <div class="row g-3 mb-2">
+                                    <div class="col-6 col-md-4">
+                                        <input type="number" class="form-control" name="SizeSteps[@i].FromPeople" value="@step?.FromPeople" min="1" max="10000" aria-label="Expected humans, step @(i + 1)" />
+                                    </div>
+                                    <div class="col-6 col-md-4">
+                                        <input type="number" class="form-control" name="SizeSteps[@i].Places" value="@step?.Places" min="0" max="100" aria-label="Slots, step @(i + 1)" />
+                                    </div>
+                                </div>
+                            }
+                        </fieldset>
+                    }
                 </div>
             </div>
 

@@ -10,7 +10,10 @@ internal sealed record BudgetYearSummarySnapshot(
     BudgetYearStatus Status,
     bool IsArchived,
     IReadOnlyList<BudgetGroupSummarySnapshot> Groups,
-    Guid? EventSettingsId = null);
+    Guid? EventSettingsId = null)
+{
+    internal bool IsReadOnly => IsArchived || Status == BudgetYearStatus.Closed;
+}
 
 internal sealed record BudgetGroupSummarySnapshot(
     Guid Id,
@@ -38,5 +41,3 @@ internal readonly record struct BudgetSaveResult<T>(
     T? Value = null, string? Refusal = null) where T : class;
 
 internal readonly record struct TicketingProjectionSaveResult(int Count = 0, string? Refusal = null);
-
-internal readonly record struct BudgetSaveResult(string? Refusal = null);

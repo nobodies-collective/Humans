@@ -27,6 +27,9 @@ internal sealed record ApplicationPlan(string Who, MembershipTier Tier, int Day,
 
     /// <summary>What board members vote while it waits, in the order of <see cref="ApplicationPlans.Board"/>. Null hasn't voted.</summary>
     public VoteChoice?[] Votes { get; init; } = [];
+
+    /// <summary>What they wrote next to their vote, in the same order.</summary>
+    public string?[] Notes { get; init; } = [];
 }
 
 /// <summary>
@@ -165,6 +168,11 @@ internal static class ApplicationPlans
             [
                 VoteChoice.Maybe, null, VoteChoice.Yay,
                 VoteChoice.No,
+            ],
+            Notes =
+            [
+                "Only one season so far. Let's ask who they worked with.", null, null,
+                "Colaborador first, then Asociado next year.",
             ],
         },
         Colaborador("person-061", -77, "Sono elettricista e abito a due ore dal sito. Posso venire nei fine settimana, anche in inverno, per la manutenzione.") with

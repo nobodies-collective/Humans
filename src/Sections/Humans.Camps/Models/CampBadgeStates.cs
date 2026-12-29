@@ -22,8 +22,3 @@ internal enum CampRegistrationState
     Open,
     Closed,
 }
-
-internal enum CampRoleSlotState
-{
-    OverCapacity,
-}

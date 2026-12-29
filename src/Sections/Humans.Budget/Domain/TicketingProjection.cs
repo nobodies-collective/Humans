@@ -5,6 +5,12 @@ namespace Humans.Budget.Domain;
 /// <summary>One-to-one with a BudgetGroup whose IsTicketingGroup is true.</summary>
 internal sealed class TicketingProjection
 {
+    /// <summary>The sync and the tickets-sold count find the category by this name.</summary>
+    public const string RevenueCategoryName = "Ticket Revenue";
+
+    /// <summary>Starts the description of every line written for a week still to come.</summary>
+    public const string LinePrefix = "Projected: ";
+
     public Guid Id { get; init; }
     public Guid BudgetGroupId { get; init; }
     public BudgetGroup? BudgetGroup { get; set; }
@@ -17,7 +23,7 @@ internal sealed class TicketingProjection
     /// <summary>Pre-sale / first-day burst.</summary>
     public int InitialSalesCount { get; set; }
 
-    /// <summary>Tickets per day after the initial burst.</summary>
+    /// <summary>Tickets per day from the start date, on top of the initial burst.</summary>
     public decimal DailySalesRate { get; set; }
 
     /// <summary>Euros, gross (VAT-inclusive).</summary>
@@ -29,7 +35,7 @@ internal sealed class TicketingProjection
     /// <summary>1.5 means 1.5%.</summary>
     public decimal StripeFeePercent { get; set; }
 
-    /// <summary>Euros per transaction.</summary>
+    /// <summary>Euros per ticket.</summary>
     public decimal StripeFeeFixed { get; set; }
 
     /// <summary>3.0 means 3%.</summary>
@@ -38,7 +44,7 @@ internal sealed class TicketingProjection
     public Instant CreatedAt { get; init; }
     public Instant UpdatedAt { get; set; }
 
-    // Previews and persisted lines both use this, so they share one sales and fee policy.
+    // The stored lines and the remaining-tickets figure share this.
     internal IEnumerable<(LocalDate Start, LocalDate End, int Tickets, decimal Revenue,
         decimal StripeFees, decimal PlatformFees)> CalculateWeeks(LocalDate today)
     {

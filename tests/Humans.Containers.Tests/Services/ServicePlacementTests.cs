@@ -597,6 +597,7 @@ public sealed class ServicePlacementTests
             new CampSeasonInfo(Guid.NewGuid(), campId, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null)
-            { LeadUserIds = lead ? [ActorUserId] : [], EventSettingsId = TestEvents.Event.Id },
-        ]);
+            { EventSettingsId = TestEvents.Event.Id },
+        ])
+        { LeadUserIds = lead ? [ActorUserId] : [] };
 }

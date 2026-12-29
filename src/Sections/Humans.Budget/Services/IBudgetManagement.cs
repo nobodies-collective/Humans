@@ -4,14 +4,14 @@ using NodaTime;
 
 namespace Humans.Budget.Services;
 
-/// <summary>An interface rather than the concrete <c>BudgetService</c> because the ticketing bridge's tests substitute it.</summary>
+/// <summary>An interface so tests can substitute it.</summary>
 internal interface IBudgetManagement : IBudgetService
 {
     Task<IReadOnlyList<BudgetYearSummarySnapshot>> GetAllYearsAsync(bool includeArchived = false, CancellationToken ct = default);
     Task<BudgetSaveResult<BudgetYearDetail>> CreateYearAsync(Guid eventSettingsId);
-    Task<BudgetYearMutationResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status);
-    Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, Guid eventSettingsId);
-    Task<BudgetYearMutationResult> ArchiveYearAsync(Guid yearId);
+    Task<BudgetSaveResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status);
+    Task<BudgetSaveResult> UpdateYearAsync(Guid yearId, Guid eventSettingsId);
+    Task<BudgetSaveResult> ArchiveYearAsync(Guid yearId);
 
     Task<int> SyncDepartmentsAsync(Guid budgetYearId);
     Task<EnsureTicketingGroupResult> EnsureTicketingGroupAsync(Guid budgetYearId);
@@ -19,7 +19,7 @@ internal interface IBudgetManagement : IBudgetService
     Task<TicketingProjectionSaveResult> UpdateTicketingProjectionAsync(Guid budgetGroupId, LocalDate? startDate, LocalDate? eventDate,
         int initialSalesCount, decimal dailySalesRate, decimal averageTicketPrice, int vatRate,
         decimal stripeFeePercent, decimal stripeFeeFixed, decimal platformFeePercent,
-        bool refreshProjections = false, CancellationToken ct = default);
+        CancellationToken ct = default);
 
     /// <summary>
     /// Upserts the completed weeks' revenue and fee rows, refreshes the learned projection parameters from them, and
@@ -39,12 +39,12 @@ internal interface IBudgetManagement : IBudgetService
     int GetActualTicketsSold(BudgetGroupDetail ticketingGroup);
 
     Task<BudgetSaveResult<BudgetGroupDetail>> CreateGroupAsync(Guid budgetYearId, string name, bool isRestricted);
-    Task<BudgetSaveResult<BudgetGroupDetail>> UpdateGroupAsync(Guid groupId, string name, int sortOrder, bool isRestricted);
-    Task<BudgetSaveResult<BudgetGroupDetail>> DeleteGroupAsync(Guid groupId);
+    Task<BudgetSaveResult> UpdateGroupAsync(Guid groupId, string name, int sortOrder, bool isRestricted);
+    Task<BudgetSaveResult> DeleteGroupAsync(Guid groupId);
 
-    Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(Guid budgetGroupId, string name, decimal allocatedAmount, ExpenditureType expenditureType, Guid? teamId);
-    Task<BudgetSaveResult<BudgetCategoryDetail>> UpdateCategoryAsync(Guid categoryId, string name, decimal allocatedAmount, ExpenditureType expenditureType);
-    Task<BudgetSaveResult<BudgetCategoryDetail>> DeleteCategoryAsync(Guid categoryId);
+    Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(Guid budgetGroupId, string name, decimal allocatedAmount, ExpenditureType expenditureType);
+    Task<BudgetSaveResult> UpdateCategoryAsync(Guid categoryId, string name, decimal allocatedAmount, ExpenditureType expenditureType);
+    Task<BudgetSaveResult> DeleteCategoryAsync(Guid categoryId);
 
     /// <summary>The caller may open the category's page.</summary>
     Task<bool> CanViewCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default);

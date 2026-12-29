@@ -11,6 +11,7 @@ using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
 using Humans.Issues.Contracts;
 using Humans.Permissions.Contracts;
+using Humans.Roles.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -85,7 +86,6 @@ public sealed class Section :
             [CampComplianceState.Complete] = "bg-success",
             [CampRegistrationState.Open] = "bg-success",
             [CampRegistrationState.Closed] = "bg-secondary",
-            [CampRoleSlotState.OverCapacity] = "bg-warning text-dark",
         });
 
         services.AddMcpServer().WithTools<CampsTool>();
@@ -120,6 +120,10 @@ public sealed class Section :
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingCampService>());
 
         services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CachingCampService>());
+        services.AddSingleton<IRoleOwner>(sp => sp.GetRequiredService<CachingCampService>());
+        services.AddSingleton<CampSeasonRoleOwner>();
+        services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CampSeasonRoleOwner>());
+        services.AddSingleton<IRoleOwner>(sp => sp.GetRequiredService<CampSeasonRoleOwner>());
         services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingCampService>());
 
@@ -135,10 +139,9 @@ public sealed class Section :
         services.AddSingleton<ICampRoleService>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddScoped<ICampRoleSeeding>(sp => sp.GetRequiredService<CampRoleService>());
         services.AddScoped<IGoogleGroupMembershipSource>(sp => sp.GetRequiredService<CampRoleService>());
-        services.AddScoped<ICampRoleAssignment>(sp => sp.GetRequiredService<CampRoleService>());
-        // Lazy resolves a circular dep: CampService -> CampRoleService -> ICampRoleCampAccess.
-        services.AddTransient(sp => new Lazy<ICampRoleAssignment>(sp.GetRequiredService<ICampRoleAssignment>));
         services.AddScoped<CampCaller>();
+        services.AddScoped<CampLeads>();
+        services.AddScoped<CampSeasonRoles>();
         // Lazy: a deletion listener (City Planning) injects ICampService, so resolving them eagerly would be circular.
         services.AddTransient(sp => new Lazy<IEnumerable<ICampDeletionListener>>(sp.GetServices<ICampDeletionListener>));
 
@@ -196,7 +199,8 @@ public sealed class Section :
         ]),
     ];
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [RegistrationInfoHandover.Handover, EventIdsHandover.Handover];
+    IEnumerable<Handover> ISectionHandovers.Handovers() =>
+        [RegistrationInfoHandover.Handover, EventIdsHandover.Handover];
 
     IReadOnlyList<SectionHelpEntry> ISectionHelp.HelpEntries => Entries;
 

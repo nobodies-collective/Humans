@@ -9,7 +9,7 @@
 
 Budget gives Nobodies Collective a shared financial plan: finance admins set the budgets, department editors maintain their breakdowns, and humans can see where event income is intended to go.
 
-[Budget.md](../Budget.md) owns the hierarchy, permission matrix, restricted-group visibility, amount/VAT rules and change history. The ticketing calculations are [below](#compare-ticketing-plans-with-sales). [Finance.md](../../../Humans.Finance/Docs/Finance.md) owns cash-flow reporting and accounting reconciliation.
+[Budget.md](../Budget.md) owns the hierarchy, permission matrix, restricted-group visibility, amount rules and change history. The ticketing calculations are [below](#compare-ticketing-plans-with-sales). [Finance.md](../../../Humans.Finance/Docs/Finance.md) owns cash-flow reporting and accounting reconciliation.
 
 ## Plan the annual budget
 
@@ -38,7 +38,7 @@ A zero fee creates no row, but an existing row is updated to zero. Tax withheld 
 
 **Learned figures.** Each sync resets the average ticket price and the fee percentages from actual sales. The Stripe percentage includes fee VAT and leaves out the fixed fee per ticket, which the projection adds separately, so it is charged once.
 
-**Projection.** The editor preview and the saved rows use the same weekly calculation:
+**Projection.** The editor preview follows the same rules as the saved rows:
 
 - Weeks start on Monday, but only days between the sales start and the event date count, both included.
 - A week's tickets are the daily rate times its selling days, rounded, with a minimum of one. The week in which sales start adds the initial sales.

@@ -3,17 +3,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace Humans.Camps.ViewComponents;
 
 /// <summary>Camps owns what a camp row looks like: it resolves the active event's season name and the slug itself.</summary>
-/// <remarks>
-/// Public: Razor's discovery only sees public view components; an internal one ships as inert markup.
-/// </remarks>
-public sealed class CampsSearchResultViewComponent(ICampService camps) : ViewComponent
+internal sealed class CampsSearchResultViewComponent(ICampManagement camps) : ViewComponent
 {
     /// <summary>Renders the row, or nothing when the camp no longer resolves.</summary>
     /// <param name="key">The matched camp.</param>
     public async Task<IViewComponentResult> InvokeAsync(Guid key)
     {
         // Both reads are served from the cached CampInfo snapshot — one row costs no query.
-        var camp = await camps.GetCampByIdAsync(key);
+        var camp = await camps.GetCampWithoutRolesAsync(key);
         if (camp is null)
             return Content(string.Empty);
 

@@ -113,7 +113,8 @@ internal sealed class StoreCaller(
             return true;
 
         var ownsOrder = order.CampSeasonId is { } sid
-            ? (await campService.GetCampSeasonByIdAsync(sid, ct))?.IsLead(userId) == true
+            ? await campService.GetCampSeasonByIdAsync(sid, ct) is { } season
+                && (await campService.GetCampByIdAsync(season.CampId, ct))?.IsLead(userId) == true
             : order.TeamId is { } tid
                 && await permissions.HasAsync(StorePermissions.Manage, new Owner(TeamOwner.Kind, tid), ct);
         return ownsOrder && CanManageNonStoreAdminOrder(op, order, pastDeadline, canDelete: false);

@@ -80,8 +80,8 @@
                     <span class="me-auto">@sg.Number@(sg.Name is null ? "" : $" · {sg.Name}")</span>
                     @{ await Totals(sg.Accounts.Count, sg.HoldedBalance, sg.MirrorBalance, sg.LineCount, sg.Mismatches); }
                 </summary>
-                    Func<HoldedAccountRow, IHtmlContent> nameHoldedCell = @<text>@item.Name @if (item.Archived) { <span class="badge bg-secondary ms-1">archived</span> }</text>;
-                    Func<HoldedAccountRow, IHtmlContent> holdedBalanceCell = @<text>@item.HoldedBalance.ToSignedEuro()</text>;
+                    Func<HoldedAccountRow, IHtmlContent> nameHoldedCell = @<text>@item.Name @if (item.Archived) { <status-badge value="@HoldedAccountState.Archived" text="archived" class="ms-1" /> } @if (!item.InChart) { <text>—</text> <status-badge value="@HoldedAccountState.NotInHolded" text="no longer in Holded" class="ms-1" /> }</text>;
+                    Func<HoldedAccountRow, IHtmlContent> holdedBalanceCell = @<text>@(item.InChart ? item.HoldedBalance.ToSignedEuro() : "—")</text>;
                     Func<HoldedAccountRow, IHtmlContent> mirrorBalanceCell = @<text>@(item.LocalBalance is null ? "—" : item.LocalBalance.Value.ToSignedEuro())</text>;
                     Func<HoldedAccountRow, IHtmlContent> linesCell = @<text>@N(item.LocalLineCount)</text>;
                     Func<HoldedAccountRow, IHtmlContent> okCell = @<text>
@@ -119,5 +119,7 @@
     lines; both read in the association's point of view (+ money in, − money out). A ✗ means they disagree,
     compared before that sign is applied. Groups follow the account number's leading digit, and subgroups its
     first two. Empty means no mirrored line, nothing posted at Holded, and no disagreement: an account Holded
-    has posted to stays listed even when the mirror has no line for it.
+    has posted to stays listed even when the mirror has no line for it. <strong>No longer in Holded</strong>
+    means Holded dropped the account but the mirror still has lines on it; a full resync removes lines Holded has
+    dropped as well.
 </p>

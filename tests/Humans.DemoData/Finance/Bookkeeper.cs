@@ -42,6 +42,11 @@ internal static class Bookkeeper
         foreach (var (number, name) in Chart)
             books.Open(number, name);
         books.Open(Retired.Number, Retired.Name, isArchived: true);
+        // Opened by mistake, put right, then deleted: its lines stay in the journal.
+        const string mistake = "Cuenta creada por error";
+        var deleted = books.Open(Deleted.Number, Deleted.Name);
+        books.Move(first, Deleted.Number, Deleted.Number, 60m, mistake);
+        books.Chart.Remove(deleted);
         var taxCode = 0;
         foreach (var supplier in Suppliers)
         {

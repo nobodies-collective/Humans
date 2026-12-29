@@ -16,7 +16,7 @@ namespace Humans.Camps.Tests.ViewComponents;
 /// </summary>
 public class CampsSearchResultViewComponentTests
 {
-    private readonly ICampService _camps = Substitute.For<ICampService>();
+    private readonly ICampManagement _camps = Substitute.For<ICampManagement>();
 
     [HumansFact]
     public async Task InvokeAsync_ActiveEvent_ShowsSeasonName()
@@ -41,7 +41,7 @@ public class CampsSearchResultViewComponentTests
         StubSettings(publicYear: 2026);
         var camp = Camp("garden", (2026, "Garden"));
         camp = camp with { Seasons = [camp.Seasons[0] with { Status = status }] };
-        _camps.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
+        _camps.GetCampWithoutRolesAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
 
         var result = await CreateComponent().InvokeAsync(camp.Id);
 
@@ -66,7 +66,7 @@ public class CampsSearchResultViewComponentTests
     [HumansFact]
     public async Task InvokeAsync_UnknownId_RendersNothing()
     {
-        _camps.GetCampByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((CampInfo?)null);
+        _camps.GetCampWithoutRolesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((CampInfo?)null);
 
         (await CreateComponent().InvokeAsync(Guid.NewGuid()))
             .Should().BeOfType<ContentViewComponentResult>().Which.Content.Should().BeEmpty();
@@ -91,7 +91,7 @@ public class CampsSearchResultViewComponentTests
     private Guid StubCamp(string slug, params (int Year, string Name)[] seasons)
     {
         var camp = Camp(slug, seasons);
-        _camps.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
+        _camps.GetCampWithoutRolesAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
         return camp.Id;
     }
 

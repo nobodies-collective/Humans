@@ -24,16 +24,11 @@ internal sealed class CampsNotificationMeters(
         var count = 0;
         foreach (var eventId in eventIds)
         {
-            var seasons = (await campService.GetCampsForEventAsync(eventId, ct))
+            count += (await campService.GetCampsForEventAsync(eventId, ct))
+                .Where(camp => camp.IsLead(viewerId))
                 .SelectMany(camp => camp.Seasons)
-                .Where(season => season.IsPublic && season.PendingMembers.Count > 0);
-            foreach (var season in seasons)
-            {
-                // The event read carries only this season.
-                var camp = await campService.GetCampByIdAsync(season.CampId, ct);
-                if (camp?.LeadsToAlert(season).Contains(viewerId) == true)
-                    count += season.PendingMembers.Count;
-            }
+                .Where(season => season.IsPublic)
+                .Sum(season => season.PendingMembers.Count);
         }
 
         if (count == 0)

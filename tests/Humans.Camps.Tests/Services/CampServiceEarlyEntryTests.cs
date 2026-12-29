@@ -8,7 +8,6 @@ using NSubstitute;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
-using Humans.Teams.Contracts;
 
 namespace Humans.Camps.Tests.Services;
 
@@ -25,8 +24,6 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         var repo = new CampRepository(CampsDbFactory);
 
-        var campRoleService = Substitute.For<ICampRoleAssignment>();
-
         var userService = Substitute.For<IUserService>();
 
         var settingsService = Substitute.For<ISettingsService>();
@@ -37,10 +34,9 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
         _service = new CampService(
             repo,
             AuditLog,
-            Substitute.For<ISystemTeamSync>(),
             fileStorage,
             Notifier,
-            new Lazy<ICampRoleAssignment>(() => campRoleService),
+            LeadsOver(repo), SeasonRolesOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             userService,
             _tickets,
