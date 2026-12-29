@@ -10,7 +10,7 @@ Owns `BudgetYears`, `BudgetGroups`, `BudgetCategories`, `BudgetLineItems`,
 
 ### BudgetService (Scoped)
 
-The only caller of `IBudgetRepository`, which reads and writes all five tables.
+The only caller of `IBudgetRepository`, which reads and writes every table above.
 Holds no personal data, so no `IUserDataContributor`. No `IMemoryCache`.
 Cash flow (`/Finance/CashFlow`) is not Budget's: Finance's `CashFlowService`
 computes it from `IBudgetService.GetActiveYearAsync`.
