@@ -34,6 +34,4 @@ internal sealed class AccountMergeRequest
     public Guid? ResolvedByUserId { get; set; }
 
     public User? ResolvedByUser { get; set; }
-
-    public string? AdminNotes { get; set; }
 }

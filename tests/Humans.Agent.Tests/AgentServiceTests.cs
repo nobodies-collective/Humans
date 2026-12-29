@@ -1190,7 +1190,7 @@ public class AgentServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .AddInterceptors(saveInterceptor is null ? [] : [saveInterceptor])
             .Options;
-        var db = new AgentDbContext(dbOptions);
+        await using var db = new AgentDbContext(dbOptions);
 
         var settings = new AgentSettings
         {
@@ -1208,7 +1208,7 @@ public class AgentServiceTests
 
         var clock = new FakeClock(Instant.FromUtc(2026, 4, 21, 12, 0));
         var store = new AgentSettingsStore();
-        var repo = new AgentRepository(db, clock);
+        var repo = new AgentRepository(new TestDbContextFactory<AgentDbContext>(dbOptions), clock);
         var settingsService = new AgentSettingsService(repo, store, clock, Substitute.For<Humans.Audit.Contracts.IAuditLogService>(),
             new FakeCurrentUserContext(), Substitute.For<Humans.Auth.Contracts.ISystemRoleService>());
         await settingsService.LoadAsync(CancellationToken.None);

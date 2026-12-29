@@ -44,7 +44,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             .With(systemRoleService)
             .Build();
 
-        var signupRepo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
+        var signupRepo = new ShiftRepository(ShiftsDbFactory, Clock);
         _service = new ShiftSignupService(
             signupRepo,
             Substitute.For<IVolunteerTrackingRepository>(),
@@ -202,7 +202,7 @@ public sealed class ShiftSignupServiceCoverageGapTests : ShiftsTestHarness
             result.Success.Should().BeTrue();
         }
 
-        signup.Status.Should().Be(SignupStatus.Bailed);
+        (await ShiftsDb.ShiftSignups.AsNoTracking().SingleAsync(s => s.Id == signup.Id)).Status.Should().Be(SignupStatus.Bailed);
         // A pending withdrawal leaves staffing unchanged. A confirmed withdrawal
         // reduces it below the minimum. Routine activity has no inbox delivery.
         var sources = _notificationService.ReceivedCalls()

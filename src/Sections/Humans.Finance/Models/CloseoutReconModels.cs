@@ -14,6 +14,8 @@ internal sealed record SupplierDocVm(
     string Id, string DocNumber, string ContactName, string? ContactId, LocalDate Date, decimal Total, decimal? PaymentsPending,
     bool IsApproved, bool IsProforma, string? Description, string HoldedUrl)
 {
+    public int? SupplierAccountNum { get; init; }
+
     public SupplierDocPayment Payment =>
         !IsApproved ? SupplierDocPayment.Draft
         : PaymentsPending is not { } pending ? SupplierDocPayment.Unknown
@@ -57,7 +59,8 @@ internal sealed record SupplierReconVm(
     IReadOnlyList<SupplierDuplicateGroup> Duplicates,
     IReadOnlyList<SupplierDocVm> Proformas,
     IReadOnlyList<SupplierBankLine> BankLines,
-    IReadOnlyList<SupplierDocVm> Docs)
+    IReadOnlyList<SupplierDocVm> Docs,
+    IReadOnlySet<int> LedgerAccounts)
 {
     public IEnumerable<SupplierBankLine> ToReview =>
         BankLines.Where(l => l.Kind is SupplierBankLineKind.Outgoing or SupplierBankLineKind.Incoming);

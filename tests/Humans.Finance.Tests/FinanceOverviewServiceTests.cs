@@ -727,12 +727,48 @@ public class FinanceOverviewServiceTests
             pending);
 
     [HumansFact]
+    public async Task SupplierRecon_SameName_ResolvesAccountsByContactId()
+    {
+        _holded.GetPurchaseDocumentsAsync().Returns(new HoldedPurchaseDocMirror(
+            Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 5, null,
+            [
+                SupplierDoc("invoice", "a", 80m, 0m), SupplierDoc("quote", "b", 80m, 0m),
+                SupplierDoc("unnumbered", "c", 80m, 80m), SupplierDoc("missing", "gone", 80m, 80m),
+                SupplierDoc("unknown", null, 80m, 80m),
+            ]));
+        _holded.GetContactsAsync().Returns(TestContacts.Synced([
+            new() { Id = "b", Name = "Vendor", SupplierAccountNum = 41000002 },
+            new() { Id = "a", Name = "Vendor", SupplierAccountNum = 40000001 },
+            new() { Id = "c", Name = "Vendor" },
+        ]));
+        _repo.GetCreditorContactsAsync().Returns([]);
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(40000001, "Vendor", null, true, 0m)]);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [41000002] = 0m });
+
+        var vm = await ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>())
+            .GetSupplierReconAsync(2026);
+
+        vm.Duplicates.Should().ContainSingle().Which.Docs.ToDictionary(d => d.Id, d => d.SupplierAccountNum, StringComparer.Ordinal)
+            .Should().BeEquivalentTo(new Dictionary<string, int?>(StringComparer.Ordinal)
+            {
+                ["invoice"] = 40000001,
+                ["quote"] = 41000002,
+                ["unnumbered"] = null,
+                ["missing"] = null,
+                ["unknown"] = null,
+            });
+        vm.Proformas.Should().ContainSingle().Which.SupplierAccountNum.Should().Be(41000002);
+        vm.LedgerAccounts.Should().Contain([40000001, 41000002], "the ledger opens archived accounts and accounts with lines only");
+    }
+
+    [HumansFact]
     public async Task SupplierRecon_NoTreasuryAccount_SaysWhy()
     {
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 3, null,
             [SupplierDoc("a", "v", 10m, 0m), SupplierDoc("b", "v", 10m, 10m), SupplierDoc("m", "member", 10m, 10m)]));
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
+        _holded.GetChartAsync().Returns([]);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>())
             .Returns([new HoldedCreditorContact { HoldedContactId = "member" }]);
 
@@ -751,7 +787,9 @@ public class FinanceOverviewServiceTests
     {
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 1, null, [SupplierDoc("open", "v", 80m, 80m)]));
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
+        _holded.GetContactsAsync().Returns(TestContacts.Synced([new() { Id = "v", SupplierAccountNum = 40000003 }]));
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal>());
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns([]);
         _holded.GetBankMovementsAsync("sabadell", new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 10),
                 Arg.Any<CancellationToken>())
@@ -777,7 +815,9 @@ public class FinanceOverviewServiceTests
                 ["m1"] = SupplierBankLineKind.SepaPayout,
                 ["m2"] = SupplierBankLineKind.Outgoing,
             });
-        vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should().ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal));
+        vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should()
+            .ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal)).Which.SupplierAccountNum.Should().Be(40000003);
+        vm.LedgerAccounts.Should().NotContain(40000003, "the contact synced before its ledger");
         vm.FeedFrom.Should().Be(new LocalDate(2026, 5, 2));
     }
 

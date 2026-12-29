@@ -110,7 +110,7 @@ internal static class GrantScenes
         };
         await browser.SubmitAsync($"/Tickets/Admin/Sales/Edit/{world.Cast.Id(TicketScenes.ThisYear)}", "#ticketingSettingsForm",
         [
-            .. rules.SelectMany((rule, i) => new (string, string)[]
+            .. rules.SelectMany((rule, i) => new[]
             {
                 (Field(i, "GrantProgramId"), world.Cast.Id(KeyOf(rule.Plan)).ToString()),
                 (Field(i, "Kind"), rule.Kind.ToString()),

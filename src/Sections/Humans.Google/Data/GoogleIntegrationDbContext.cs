@@ -1,4 +1,3 @@
-using Humans.Google.Contracts;
 using Humans.Google.Data.Configurations;
 using Humans.Google.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +9,7 @@ internal sealed class GoogleIntegrationDbContext(DbContextOptions<GoogleIntegrat
 {
     public DbSet<DriveSyncRejection> DriveSyncRejections => Set<DriveSyncRejection>();
     public DbSet<TeamGoogleResource> GoogleResources => Set<TeamGoogleResource>();
-    public DbSet<GoogleSyncOutboxEvent> GoogleSyncOutboxEvents => Set<GoogleSyncOutboxEvent>();
+    public DbSet<GoogleSyncOutboxEntry> GoogleSyncOutboxEvents => Set<GoogleSyncOutboxEntry>();
     public DbSet<SyncServiceSettings> SyncServiceSettings => Set<SyncServiceSettings>();
     public DbSet<GoogleSyncLogEntry> GoogleSyncLog => Set<GoogleSyncLogEntry>();
     public DbSet<WorkspaceIdentityRecord> WorkspaceIdentities => Set<WorkspaceIdentityRecord>();
@@ -21,7 +20,7 @@ internal sealed class GoogleIntegrationDbContext(DbContextOptions<GoogleIntegrat
 
         builder.ApplyConfiguration(new GoogleResourceConfiguration());
         builder.ApplyConfiguration(new DriveSyncRejectionConfiguration());
-        builder.ApplyConfiguration(new GoogleSyncOutboxEventConfiguration());
+        builder.ApplyConfiguration(new GoogleSyncOutboxEntryConfiguration());
         builder.ApplyConfiguration(new SyncServiceSettingsConfiguration());
         builder.ApplyConfiguration(new GoogleSyncLogEntryConfiguration());
         builder.ApplyConfiguration(new WorkspaceIdentityRecordConfiguration());

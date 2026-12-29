@@ -540,6 +540,22 @@ public class GateServiceTests
     }
 
     [HumansFact]
+    public async Task Gdpr_UndoneAdmit_GivesOnlyTheGuestTheReason()
+    {
+        StubIssued(holder: GuestId);
+        await RecordIssuedAsync();
+        var scanId = (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).Id;
+        await _svc.UndoAdmitAsync(scanId, "Scanned the wrong wristband");
+
+        (await ReasonsAsync(GuestId)).Should().Equal("Scanned the wrong wristband");
+        (await ReasonsAsync(AgentId)).Should().Equal((string?)null);
+
+        async Task<IEnumerable<string?>> ReasonsAsync(Guid userId) =>
+            System.Text.Json.JsonSerializer.SerializeToElement((await _svc.ContributeForUserAsync(userId, default)).Single().Data)
+                .EnumerateArray().Select(scan => scan.GetProperty("UndoReason").GetString());
+    }
+
+    [HumansFact]
     public async Task Gdpr_Export_OmitsBarcode()
     {
         var supervisor = AgentId;
@@ -797,7 +813,7 @@ public class GateServiceTests
         var scanId = (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).Id;
 
         (await _svc.UndoAdmitAsync(scanId, "  ")).Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
-        (await _svc.UndoAdmitAsync(scanId, new string('x', GateScanEvent.NoteMaxLength + 1)))
+        (await _svc.UndoAdmitAsync(scanId, new string('x', GateScanEvent.UndoReasonMaxLength + 1)))
             .Outcome.Should().Be(GateUndoOutcome.ReasonRequired);
         (await _svc.UndoAdmitAsync(scanId, "Scanned the wrong wristband")).Outcome.Should().Be(GateUndoOutcome.Undone);
         (await _svc.UndoAdmitAsync(scanId, "Again")).Outcome.Should().Be(GateUndoOutcome.NotAdmitted);

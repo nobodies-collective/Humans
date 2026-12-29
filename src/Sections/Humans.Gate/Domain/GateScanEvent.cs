@@ -10,7 +10,7 @@ internal sealed class GateScanEvent
 {
     internal const int BarcodeMaxLength = 128;
     internal const int LaneIdMaxLength = 64;
-    internal const int NoteMaxLength = 1000;
+    internal const int UndoReasonMaxLength = 1000;
 
     public Guid Id { get; init; }
 
@@ -38,8 +38,6 @@ internal sealed class GateScanEvent
 
     /// <summary>Audit only: never trusted for the cutoff, which uses the server clock.</summary>
     public Instant? ClientScanAt { get; init; }
-
-    public string? Note { get; init; }
 
     /// <summary>
     /// Set on override admits. The shared supervisor PIN authorizes but cannot attribute, so this holds the gate

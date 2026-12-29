@@ -226,11 +226,11 @@ internal sealed class Service(
         return new(ToPlacementDto(placement, eventSettingsId));
     }
 
-    private async Task<Guid> RequirePlacerAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct)
+    private async Task RequirePlacerAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct)
     {
         var container = await repo.GetByIdAsync(containerId, ct)
             ?? throw new InvalidOperationException("Container not found.");
-        return await caller.RequireAsync(container.CampId, eventSettingsId, ContainerOperation.Place, ct);
+        await caller.RequireAsync(container.CampId, eventSettingsId, ContainerOperation.Place, ct);
     }
 
     private static bool IsValidContainerPlacementGeoJson(string json)

@@ -45,7 +45,7 @@ internal static class RetiredRolesHandover
             """,
         ],
         [AuthAuditActions.RoleRevoked],
-        [new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix")])
+        [new MigrationStep("Auth", "20261227125138_DropRoleAssignmentNotes")])
     {
         Retired = true,
     };

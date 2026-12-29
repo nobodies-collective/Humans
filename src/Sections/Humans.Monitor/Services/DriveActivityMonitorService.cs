@@ -126,7 +126,7 @@ internal sealed class DriveActivityMonitorService(
         {
             await auditLogService.LogAsync(
                 GoogleAuditActions.AnomalousPermissionDetected,
-                TeamGoogleResource.AuditSubjectType,
+                GoogleAuditActions.ResourceSubjectType,
                 resourceId,
                 description,
                 JobName);

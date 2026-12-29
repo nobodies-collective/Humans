@@ -80,8 +80,8 @@ Then look up your user id and add the role. Sign-in addresses live in the `user_
 ```sql
 SELECT "UserId", "Email" FROM user_emails WHERE lower("Email") = 'you@example.org';
 
-INSERT INTO auth_role_assignments ("Id", "UserId", "RoleName", "ValidFrom", "ValidTo", "Notes", "CreatedAt", "CreatedByUserId")
-VALUES (gen_random_uuid(), '<user-id>', 'Admin', now(), NULL, 'Initial admin setup', now(), '<user-id>');
+INSERT INTO auth_role_assignments ("Id", "UserId", "RoleName", "ValidFrom", "ValidTo", "CreatedAt", "CreatedByUserId")
+VALUES (gen_random_uuid(), '<user-id>', 'Admin', now(), NULL, now(), '<user-id>');
 ```
 
 Then restart the app with `docker-compose restart app` (or stop and start `dotnet run`). The app keeps role assignments in memory and only refreshes them when it changes them itself, so it cannot see a row added behind its back until it restarts. You do not need to sign out.

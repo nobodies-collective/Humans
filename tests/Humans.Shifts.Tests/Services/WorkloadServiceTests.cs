@@ -25,7 +25,7 @@ public sealed class WorkloadServiceTests : ShiftsTestHarness
 
     public WorkloadServiceTests() : base(Instant.FromUtc(2026, 7, 1, 12, 0))
     {
-        var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
+        var repo = new ShiftRepository(ShiftsDbFactory, Clock);
 
         var rows = new ShiftManagementService(repo, AuditLog, TestShiftsCaller.Create(Caller, Substitute.For<IPermissionLookup>(), () => CallerHoldsAll), new ServiceLocatorBuilder().Build(),
             NewCalendarResolver(), Clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);

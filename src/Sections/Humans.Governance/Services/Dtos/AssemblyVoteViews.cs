@@ -36,7 +36,6 @@ internal sealed record AssemblyVoteDetail(
     AssemblyVoteKind Kind,
     RequiredMajority RequiredMajority,
     AssemblyVoteStatus Status,
-    Instant ClosesAt,
     Instant? ClosedAt,
     string? CancelReason,
     bool IsOnRoster,

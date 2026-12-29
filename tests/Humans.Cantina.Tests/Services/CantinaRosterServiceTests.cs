@@ -129,25 +129,24 @@ public class CantinaRosterServiceTests
     [HumansFact]
     public async Task HealthReveal_WritesOneRow_HoweverManyMembersItShows()
     {
-        var actorId = Guid.NewGuid();
         var people = Enumerable.Range(0, 200).Select(_ => Guid.NewGuid()).ToArray();
         var burn = ActiveEvent();
         _burnSettings.GetActiveEventSettings().Returns(burn);
         _shiftMgmt.GetOnSiteUserIdsAsync(burn.Id, Arg.Any<int>()).Returns(people);
         SetupHumans([.. people.Select((id, i) => Human(id, $"Cook {i}", allergies: ["Other"], allergyOther: "Peanuts"))]);
 
-        await _service.GetWeeklyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
+        await _service.GetWeeklyRosterAsync(0, RosterDisclosure.HealthReveal());
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 
-        await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal(actorId));
+        await _service.GetDailyRosterAsync(0, RosterDisclosure.HealthReveal());
         await _audit.Received(1).LogAsync(CantinaAuditActions.CantinaHealthDetailsRevealed, "EventSettings", burn.Id,
             Arg.Is<string>(text => text.Contains("200 people rows", StringComparison.Ordinal)
                 && !text.Contains("Peanuts", StringComparison.Ordinal)));
         _audit.ReceivedCalls().Should().ContainSingle();
         _audit.ClearReceivedCalls();
 
-        await _service.GetDailyRosterAsync(0, RosterDisclosure.Export(actorId));
+        await _service.GetDailyRosterAsync(0, RosterDisclosure.Export());
         _audit.ReceivedCalls().Should().ContainSingle("exports keep their one scope row");
     }
 

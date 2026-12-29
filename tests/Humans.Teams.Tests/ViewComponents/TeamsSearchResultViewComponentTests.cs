@@ -18,7 +18,7 @@ public class TeamsSearchResultViewComponentTests
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
 
     [HumansFact]
-    public async Task Fetches_the_teams_own_display_fields_from_the_id()
+    public async Task Invoke_KnownId_ShowsTeam()
     {
         var id = Guid.NewGuid();
         _teams.GetTeamAsync(id, Arg.Any<CancellationToken>())
@@ -33,7 +33,7 @@ public class TeamsSearchResultViewComponentTests
     }
 
     [HumansFact]
-    public async Task Renders_nothing_for_an_unknown_id()
+    public async Task Invoke_UnknownId_RendersNothing()
     {
         _teams.GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((TeamInfo?)null);
 

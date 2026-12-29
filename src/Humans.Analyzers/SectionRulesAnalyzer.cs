@@ -30,6 +30,9 @@ namespace Humans.Analyzers;
 /// display.</description></item>
 /// <item><term>HUM0077</term><description>A service never holds
 /// IMemoryCache.</description></item>
+/// <item><term>HUM0081</term><description>An entity is internal to its section.</description></item>
+/// <item><term>HUM0082</term><description>A repository opens a context per call; it never holds
+/// one.</description></item>
 /// </list>
 ///
 /// The first two are about a section's shape and self-gate on its entry point. The rest
@@ -49,6 +52,8 @@ public sealed class SectionRulesAnalyzer : DiagnosticAnalyzer
         ContractPersistenceRule.Rule,
         RepositoryDisplaySortRule.Rule,
         ServiceMemoryCacheRule.Rule,
+        RepositoryContextRule.Rule,
+        EntityVisibilityRule.Rule,
     ];
 
     public override void Initialize(AnalysisContext context)
@@ -67,6 +72,8 @@ public sealed class SectionRulesAnalyzer : DiagnosticAnalyzer
         ContractPersistenceRule.Register(context);
         RepositoryDisplaySortRule.Register(context);
         ServiceMemoryCacheRule.Register(context);
+        RepositoryContextRule.Register(context);
+        EntityVisibilityRule.Register(context);
 
         if (context.Compilation.AssemblyName?.EndsWith(".Contracts", StringComparison.Ordinal) == true)
         {

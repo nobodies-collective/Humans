@@ -477,7 +477,7 @@ public sealed class ProfileServiceTests : ServiceTestHarness
             "TestBurner", "Test", "User", null, null, null, null, null, null, null, null, null,
             null, null, null, null, null, false, UserProfilePictureMutation.Remove, null);
 
-        var save = () => service.SaveProfileAsync(userId, command, null);
+        var save = () => service.SaveProfileAsync(userId, command);
         await save.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage(afterCommit ? "Profile save acknowledgement lost" : "User name save failed");
 
@@ -727,7 +727,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         // the DB copy. The store is authoritative once the content-type column says a picture exists.
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId, withPicture: true);
-        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId);
 
         var fsPayload = new byte[] { 9, 9, 9, 9 };
         await _fileStorage.SaveAsync(PicKey(userId), fsPayload);
@@ -745,7 +744,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         // The content-type gate passes but the file is gone: the picture is simply missing.
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId, withPicture: true);
-        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId);
 
         await _fileStorage.DeleteAsync(PicKey(userId));
 
@@ -762,7 +760,6 @@ public sealed class ProfileServiceTests : ServiceTestHarness
         // the read path MUST NOT serve it. The content-type column is the gate.
         var userId = Guid.NewGuid();
         await SeedUserWithProfileAsync(userId, withPicture: true);
-        var profile = await Db.Profiles.FirstAsync(p => p.UserId == userId);
 
         // Clear the gate as if anonymization had run.
         var tracked = await Db.Profiles.FirstAsync(p => p.UserId == userId);
