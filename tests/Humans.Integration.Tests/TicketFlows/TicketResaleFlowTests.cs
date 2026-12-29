@@ -73,7 +73,7 @@ public sealed class TicketResaleFlowTests(HumansTestDatabase database) : Tickets
         var holder = await Money.CreateMemberAsync("Ana");
         var ticket = await AdultTicketAsync(await BuyAsync(holder, settingsId));
         await OfferForResaleAsync(holder, ticket.Id);
-        var gate = await OpenGateAsync();
+        var gate = await OpenGateAsync(settingsId);
 
         await AdmitAsync(gate, ticket.Barcode);
         (await holder.PostAsync($"/Tickets/Buy/Mine/{ticket.Id}/Withdraw")).StatusCode.Should().Be(HttpStatusCode.Redirect);
@@ -88,7 +88,7 @@ public sealed class TicketResaleFlowTests(HumansTestDatabase database) : Tickets
         var settingsId = await OpenSalesAsync();
         var holder = await Money.CreateMemberAsync("Ana");
         var ticket = await AdultTicketAsync(await BuyAsync(holder, settingsId));
-        await AdmitAsync(await OpenGateAsync(), ticket.Barcode);
+        await AdmitAsync(await OpenGateAsync(settingsId), ticket.Barcode);
         (await ScansAsync(ticket.Barcode)).Single().Verdict.Should().Be(GateVerdict.Admitted);
 
         await holder.PostAsync($"/Tickets/Buy/Mine/{ticket.Id}/Offer");
