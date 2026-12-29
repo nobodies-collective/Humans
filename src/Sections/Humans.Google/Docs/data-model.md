@@ -63,9 +63,9 @@ The sync mode of each service. The rows are created with the table, all in mode 
 
 **Indexes:** unique ServiceType
 
-## GoogleSyncOutboxEvent
+## GoogleSyncOutboxEntry
 
-A queued roster change.
+A queued roster change. Teams hands it over as a `GoogleSyncOutboxEvent`.
 
 **Table:** `google_sync_outbox`
 

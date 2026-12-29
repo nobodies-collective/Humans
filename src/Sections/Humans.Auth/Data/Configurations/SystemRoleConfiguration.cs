@@ -21,9 +21,6 @@ internal sealed class SystemRoleConfiguration : IEntityTypeConfiguration<SystemR
             .HasMaxLength(256)
             .IsRequired();
 
-        builder.Property(ra => ra.Notes)
-            .HasMaxLength(2000);
-
         builder.Property(ra => ra.ValidFrom)
             .IsRequired();
 

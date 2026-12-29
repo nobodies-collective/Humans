@@ -385,7 +385,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_HeldRoles_LoseTheirNotes()
+    public async Task EraseForUserAsync_HeldRoles_EndButStay()
     {
         var userId = Guid.NewGuid();
         var otherId = Guid.NewGuid();
@@ -395,15 +395,13 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         await AddAssignmentAsync(userId, RoleNames.Admin, now - Duration.FromDays(5), null);
         await AddAssignmentAsync(userId, RoleNames.Board, now - Duration.FromDays(10), now - Duration.FromDays(6));
         await AddAssignmentAsync(otherId, RoleNames.Board, now - Duration.FromDays(5), null);
-        await AuthDb.SystemRoles.ForEachAsync(role => role.Notes = "About them");
-        await AuthDb.SaveChangesAsync();
 
         await _service.EraseForUserAsync(userId, CancellationToken.None);
 
         var roles = await AuthDb.SystemRoles.AsNoTracking().ToListAsync();
         roles.Where(role => role.UserId == userId).Should().HaveCount(2, "who held office stays on record (Auth-18)")
-            .And.OnlyContain(role => role.Notes == null && role.ValidTo != null);
-        roles.Single(role => role.UserId == otherId).Notes.Should().Be("About them");
+            .And.OnlyContain(role => role.ValidTo != null);
+        roles.Single(role => role.UserId == otherId).ValidTo.Should().BeNull();
     }
 
     [HumansFact]

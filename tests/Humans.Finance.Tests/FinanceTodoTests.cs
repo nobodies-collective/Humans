@@ -35,7 +35,7 @@ public class FinanceTodoTests
         Instant? docsReadAt = null, bool docsUnread = false) =>
         new(cash ?? new FinanceCashTable([]), new FinanceLedgerCardsVm([], [], [], 0m, []), [], creditorsUnavailable,
             NoRecon(reconUnavailable),
-            new SupplierReconVm(2026, docsUnread ? null : docsReadAt ?? Read, Read, null, null, [], [], [], docs ?? []),
+            new SupplierReconVm(2026, docsUnread ? null : docsReadAt ?? Read, Read, null, null, [], [], [], docs ?? [], new HashSet<int>()),
             [], [], [], camps ?? []);
 
     [HumansFact]

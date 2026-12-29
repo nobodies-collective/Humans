@@ -57,7 +57,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .Build();
 
         _service = new ShiftManagementService(
-            new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
+            new ShiftRepository(ShiftsDbFactory, Clock),
             AuditLog,
             TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             serviceProvider,
@@ -445,7 +445,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         ShiftsDb.EventSettings.Should().BeEmpty("Shifts has no local knobs row for this event yet");
 
         var service = new ShiftManagementService(
-            new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
+            new ShiftRepository(ShiftsDbFactory, Clock),
             AuditLog,
             TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             new ServiceLocatorBuilder().With(_teamService).Build(),
@@ -492,7 +492,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
             .AddInterceptors(new FailRotaTagSave())
             .Options;
         var service = new ShiftManagementService(
-            new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(options), ShiftsDb, Clock),
+            new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(options), Clock),
             AuditLog, TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll), new ServiceLocatorBuilder().With(_teamService).Build(),
             NewCalendarResolver(), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);

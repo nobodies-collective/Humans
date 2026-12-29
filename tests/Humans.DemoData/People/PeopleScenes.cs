@@ -47,7 +47,7 @@ internal static class PeopleScenes
             await GiveRoleAsync(world, NamedPeople.TeamsAdmin, "RolesAdmin");
             await GiveRoleAsync(world, NamedPeople.ConsentAdmin, "ConsentAdmin");
             await GiveRoleAsync(world, NamedPeople.ConsentAdmin, "UsersAdmin");
-            await GiveRoleAsync(world, NamedPeople.FormerOrganiser, "TicketsAdmin", "Until we find somebody else");
+            await GiveRoleAsync(world, NamedPeople.FormerOrganiser, "TicketsAdmin");
         }),
         new(-755, "Somebody takes over shifts", world => GiveRoleAsync(world, NamedPeople.ShiftsAdmin, "ShiftsAdmin")),
         new(-605, "Somebody looks after the barrios", world => GiveRoleAsync(world, NamedPeople.CampsAdmin, "CampsAdmin")),
@@ -168,11 +168,11 @@ internal static class PeopleScenes
         }
     }
 
-    public static async Task GiveRoleAsync(World world, string role, string name, string? notes = null, string by = NamedPeople.Founder)
+    public static async Task GiveRoleAsync(World world, string role, string name, string by = NamedPeople.Founder)
     {
         var browser = await world.BrowseAsync(world.Cast[by]);
         await browser.SubmitAsync($"/Auth/Admin/{world.Cast[role].Id}/Roles/Add", "form[action$='/Roles/Add']",
-            ("RoleName", name), ("Notes", notes ?? ""));
+            ("RoleName", name));
     }
 
     /// <summary>Clears everybody waiting, except whoever was asked a question or has signed nothing yet.</summary>

@@ -25,7 +25,7 @@ public class AgentConversationRetentionTests
         await db.SaveChangesAsync();
 
         var clock = new FakeClock(now);
-        var repo = new AgentRepository(db, clock);
+        var repo = new AgentRepository(db.Factory(), clock);
         var deleted = await MakeService(repo, clock, retentionDays: 90)
             .PurgeExpiredConversationsAsync(CancellationToken.None);
 

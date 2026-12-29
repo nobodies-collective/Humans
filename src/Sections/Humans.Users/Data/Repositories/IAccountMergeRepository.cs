@@ -12,7 +12,7 @@ internal interface IAccountMergeRepository : IRepository
     Task<IReadOnlyList<AccountMergeRequest>> GetPendingAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// GDPR Art. 17: clears the requested email address and any admin notes on
+    /// GDPR Art. 17: clears the requested email address on
     /// every merge request naming this user. The row itself stays — the merge
     /// chain is what keeps a tombstoned account's history resolvable.
     /// </summary>

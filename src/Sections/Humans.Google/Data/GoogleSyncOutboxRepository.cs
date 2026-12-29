@@ -1,6 +1,6 @@
 using Humans.Base.Data;
 using Humans.Base.Extensions;
-using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 
@@ -11,11 +11,11 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
 {
     private const int LastErrorMaxLength = 4000;
 
-    public Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken ct = default) =>
+    public Task AddAsync(GoogleSyncOutboxEntry outboxEvent, CancellationToken ct = default) =>
         InsertAsync(outboxEvent, ct);
 
     public async Task AddRangeAsync(
-        IReadOnlyCollection<GoogleSyncOutboxEvent> outboxEvents,
+        IReadOnlyCollection<GoogleSyncOutboxEntry> outboxEvents,
         CancellationToken ct = default)
     {
         if (outboxEvents.Count == 0)
@@ -31,7 +31,7 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
             .AsNoTracking()
             .CountAsync(e => e.ProcessedAt == null, ct), ct);
 
-    public async Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetRecentAsync(
+    public async Task<IReadOnlyList<GoogleSyncOutboxEntry>> GetRecentAsync(
         int take, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
             .AsNoTracking()
@@ -39,7 +39,7 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
             .Take(take)
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetProcessingBatchAsync(
+    public async Task<IReadOnlyList<GoogleSyncOutboxEntry>> GetProcessingBatchAsync(
         int batchSize, int maxRetryCount, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
             .AsNoTracking()
@@ -50,7 +50,7 @@ internal sealed class GoogleSyncOutboxRepository(IDbContextFactory<GoogleIntegra
             .Take(batchSize)
             .ToListAsync(ct), ct);
 
-    public async Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetByUserIdsAsync(
+    public async Task<IReadOnlyList<GoogleSyncOutboxEntry>> GetByUserIdsAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.GoogleSyncOutboxEvents
             .AsNoTracking()

@@ -179,8 +179,12 @@ internal sealed class FinanceOverviewService(
 
         var mirror = await holded.GetPurchaseDocumentsAsync(ct);
         var contacts = await holded.GetContactsAsync(ct);
-        var memberContacts = SupplierRecon.MemberContactIds(await repo.GetCreditorContactsAsync(ct), contacts.Contacts);
-        var docs = SupplierRecon.SupplierDocs(mirror.Docs, memberContacts);
+        var docs = SupplierRecon.SupplierDocs(mirror.Docs, contacts.Contacts, await repo.GetCreditorContactsAsync(ct));
+
+        // /Holded/Accounts/{number} opens any chart account or an account with journal lines. Contacts can sync first.
+        var ledgerAccounts = (await holded.GetChartAsync(ct)).Select(a => a.Number).ToHashSet();
+        if (docs.Exists(d => d.SupplierAccountNum is { } number && !ledgerAccounts.Contains(number)))
+            ledgerAccounts.UnionWith((await holded.GetAccountBalancesAsync(ct)).Keys);
 
         var (feed, feedSyncedAt, feedUnavailable) = await TreasuryFeedAsync(from, to, ct);
         var bankLines = new List<SupplierBankLine>();
@@ -205,7 +209,8 @@ internal sealed class FinanceOverviewService(
             SupplierRecon.Duplicates(docs, y),
             [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
             bankLines,
-            docs);
+            docs,
+            ledgerAccounts);
     }
 
     /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account

@@ -19,9 +19,6 @@ internal sealed class AccountMergeRequestConfiguration : IEntityTypeConfiguratio
             .HasMaxLength(50)
             .IsRequired();
 
-        builder.Property(r => r.AdminNotes)
-            .HasMaxLength(4000);
-
         builder.Property(r => r.CreatedAt).IsRequired();
 
         builder.HasOne(r => r.TargetUser)

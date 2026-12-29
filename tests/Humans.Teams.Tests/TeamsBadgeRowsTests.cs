@@ -17,7 +17,7 @@ public class TeamsBadgeRowsTests
     };
 
     [HumansFact]
-    public void SectionRegistersTheExpectedBadgeClassForEveryMember()
+    public void Register_EveryMember_HasBadgeRow()
     {
         new Section().Register(new ServiceCollection(), new ConfigurationBuilder().Build());
 

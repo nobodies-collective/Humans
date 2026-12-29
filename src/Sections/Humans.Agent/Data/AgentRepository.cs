@@ -1,20 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
+using Humans.Base.Data;
 using Humans.Agent.Domain;
 using Humans.Agent.Models;
 using Humans.Agent.Services;
 
 namespace Humans.Agent.Data;
 
-internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentRepository
+internal sealed class AgentRepository(IDbContextFactory<AgentDbContext> factory, IClock clock)
+    : SectionRepository<AgentDbContext>(factory), IAgentRepository
 {
-
     public Task<AgentSettings?> GetSettingsAsync(CancellationToken cancellationToken) =>
-        db.AgentSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, cancellationToken);
+        RunAsync(db => db.AgentSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, cancellationToken), cancellationToken);
 
     public async Task<AgentSettings> UpdateSettingsAsync(
         Action<AgentSettings> mutator, Instant updatedAt, CancellationToken cancellationToken)
     {
+        await using var db = await CreateDbContextAsync(cancellationToken);
         var row = await db.AgentSettings.FirstAsync(s => s.Id == 1, cancellationToken);
         mutator(row);
         row.UpdatedAt = updatedAt;
@@ -23,10 +25,11 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
     }
 
     public Task<AgentConversation?> GetConversationByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        db.AgentConversations
+        RunAsync(db => db.AgentConversations
+            .AsNoTracking()
             // arch:db-sort-ok identity-ordered chronological message stream
             .Include(c => c.Messages.OrderBy(m => m.CreatedAt))
-            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken), cancellationToken);
 
     public async Task<AgentConversation> CreateConversationAsync(Guid userId, string locale, CancellationToken cancellationToken)
     {
@@ -40,6 +43,7 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
             LastMessageAt = now,
             MessageCount = 0,
         };
+        await using var db = await CreateDbContextAsync(cancellationToken);
         db.AgentConversations.Add(conv);
         await db.SaveChangesAsync(cancellationToken);
         return conv;
@@ -47,46 +51,37 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
 
     public async Task AppendMessageAsync(AgentMessage message, CancellationToken cancellationToken)
     {
-        try
-        {
-            db.AgentMessages.Add(message);
+        await using var db = await CreateDbContextAsync(cancellationToken);
+        db.AgentMessages.Add(message);
 
-            var conv = await db.AgentConversations.FirstAsync(c => c.Id == message.ConversationId, cancellationToken);
-            conv.MessageCount += 1;
-            conv.LastMessageAt = message.CreatedAt;
+        var conv = await db.AgentConversations.FirstAsync(c => c.Id == message.ConversationId, cancellationToken);
+        conv.MessageCount += 1;
+        conv.LastMessageAt = message.CreatedAt;
 
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch
-        {
-            // A failed append leaves the message Added on this scoped context, so the next save (AgentService's
-            // "error" trace) would flush it too: a double reply and a double MessageCount bump. Cancellation can land
-            // on the read or on SaveChangesAsync, so both are inside the try.
-            db.ChangeTracker.Clear();
-            throw;
-        }
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<AgentConversation>> ListConversationsForUserAsync(Guid userId, int take, CancellationToken cancellationToken) =>
-        await db.AgentConversations
+        await RunAsync(db => db.AgentConversations
             .AsNoTracking()
             .Where(c => c.UserId == userId)
             // arch:db-sort-ok top-N conversation history selector
             .OrderByDescending(c => c.LastMessageAt)
             .Take(take)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken), cancellationToken);
 
     public async Task<IReadOnlyList<AgentConversation>> ListConversationsForUserWithMessagesAsync(Guid userId, CancellationToken cancellationToken) =>
-        await db.AgentConversations
+        await RunAsync(db => db.AgentConversations
             .AsNoTracking()
             .Where(c => c.UserId == userId)
             // arch:db-sort-ok identity-ordered chronological message stream
             .Include(c => c.Messages.OrderBy(m => m.CreatedAt))
             // arch:db-sort-ok user conversation history chronology
             .OrderByDescending(c => c.LastMessageAt)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken), cancellationToken);
 
-    private IOrderedQueryable<AgentConversation> QueryAdminConversations(bool unansweredOnly, Guid? userId)
+    private static IOrderedQueryable<AgentConversation> QueryAdminConversations(
+        AgentDbContext db, bool unansweredOnly, Guid? userId)
     {
         var conversations = db.AgentConversations.AsNoTracking();
         if (userId is { } id) conversations = conversations.Where(c => c.UserId == id);
@@ -99,15 +94,16 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
     public async Task<IReadOnlyList<AgentConversation>> ListAllConversationsAsync(
         bool unansweredOnly, Guid? userId, int take, int skip,
         CancellationToken cancellationToken) =>
-        await QueryAdminConversations(unansweredOnly, userId)
+        await RunAsync(db => QueryAdminConversations(db, unansweredOnly, userId)
             .Skip(skip).Take(take)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken), cancellationToken);
 
     public async Task<IReadOnlyList<AgentConversation>> ListAllConversationsWithMessagesAsync(
         bool unansweredOnly, bool handoffsOnly, Guid? userId, int take, int skip,
         CancellationToken cancellationToken)
     {
-        var ordered = QueryAdminConversations(unansweredOnly, userId)
+        await using var db = await CreateDbContextAsync(cancellationToken);
+        var ordered = QueryAdminConversations(db, unansweredOnly, userId)
             // arch:db-sort-ok identity-ordered chronological message stream
             .Include(c => c.Messages.OrderBy(m => m.CreatedAt));
 
@@ -128,6 +124,7 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
         // Standard load+remove pattern (vs ExecuteDeleteAsync) — small scale,
         // retention runs once a day, and the in-memory provider used in unit
         // tests doesn't support ExecuteDeleteAsync.
+        await using var db = await CreateDbContextAsync(cancellationToken);
         var stale = await db.AgentConversations
             .Where(c => c.LastMessageAt < cutoff)
             .ToListAsync(cancellationToken);
@@ -140,6 +137,7 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
     public async Task<int> DeleteConversationsForUserAsync(Guid userId, CancellationToken cancellationToken)
     {
         // Same load+remove pattern as the retention purge — messages cascade with the conversation.
+        await using var db = await CreateDbContextAsync(cancellationToken);
         var owned = await db.AgentConversations
             .Where(c => c.UserId == userId)
             .ToListAsync(cancellationToken);
@@ -151,7 +149,7 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
 
     public async Task<IReadOnlyList<AgentStatusMessageRow>> ListMessagesSinceAsync(
         Instant since, CancellationToken cancellationToken) =>
-        await db.AgentMessages
+        await RunAsync(db => db.AgentMessages
             .AsNoTracking()
             .Where(m => m.CreatedAt >= since)
             // arch:db-sort-ok admin status window, identity-ordered chronology
@@ -167,11 +165,11 @@ internal sealed class AgentRepository(AgentDbContext db, IClock clock) : IAgentR
                 m.DurationMs,
                 m.FetchedDocs,
                 m.Outcome))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken), cancellationToken);
 
     public Task<int> CountConversationsInWindowAsync(
         Instant since, Instant until, CancellationToken cancellationToken) =>
-        db.AgentConversations
+        RunAsync(db => db.AgentConversations
             .AsNoTracking()
-            .CountAsync(c => c.LastMessageAt >= since && c.LastMessageAt <= until, cancellationToken);
+            .CountAsync(c => c.LastMessageAt >= since && c.LastMessageAt <= until, cancellationToken), cancellationToken);
 }
