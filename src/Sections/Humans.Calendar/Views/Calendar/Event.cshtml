@@ -1,3 +1,5 @@
+@using Humans.Base.Models.Tables
+@using Microsoft.AspNetCore.Html
 @model Humans.Calendar.Models.CalendarEventViewModel
 @{
     ViewData["Title"] = $"{Localizer["Calendar_EventTitle"].Value} — {Model.Event.Title}";
@@ -77,43 +79,38 @@
 
     @if (Model.UpcomingOccurrences.Count > 0)
     {
-        <h2 class="h5 mt-4">@Localizer["Calendar_UpcomingOccurrences"]</h2>
-        <ul class="list-unstyled">
-            @foreach (var o in Model.UpcomingOccurrences)
+        Func<CalendarOccurrence, string?> occurrenceKey = o => o.OriginalOccurrenceDate is { } date
+            ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : o.OriginalOccurrenceStartUtc?.ToIso8601();
+        Func<CalendarOccurrence, IHtmlContent> dateCell = @<text>
+            <strong>@(item.IsAllDay ? item.StartDate.ToDate() : item.OccurrenceStartUtc?.InZone(zone).LocalDateTime.ToMonthDayTime())</strong>
+            @if (!string.Equals(item.Title, Model.Event.Title, StringComparison.Ordinal))
             {
-                var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
-                var occurrenceKey = o.OriginalOccurrenceDate is { } date
-                    ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : o.OriginalOccurrenceStartUtc?.ToIso8601();
-                <li class="mb-1 d-flex flex-wrap align-items-center gap-2">
-                    <span>
-                        <strong>@(o.IsAllDay ? o.StartDate.ToDate() : localStart?.ToMonthDayTime())</strong>
-                        @if (!string.Equals(o.Title, Model.Event.Title, StringComparison.Ordinal))
-                        {
-                            <em class="text-muted">— @o.Title</em>
-                        }
-                    </span>
-                    @if (o.IsRecurring && (o.OriginalOccurrenceStartUtc is not null || o.OriginalOccurrenceDate is not null))
-                    {
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-action="EditOccurrence"
-                               asp-route-id="@Model.Event.Id"
-                               asp-route-originalStartUtc="@occurrenceKey">
-                                @Localizer["Calendar_EditThisOccurrence"]
-                            </a>
-                            <form asp-action="CancelOccurrence"
-                                  asp-route-id="@Model.Event.Id"
-                                  asp-route-originalStartUtc="@occurrenceKey"
-                                  method="post" class="d-inline"
-                                  data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-warning">@Localizer["Calendar_CancelThisOccurrence"]</button>
-                            </form>
-                        </div>
-                    }
-                </li>
+                <em class="text-muted">— @item.Title</em>
             }
-        </ul>
+        </text>;
+        Func<CalendarOccurrence, IHtmlContent> actionsCell = @<text>
+            @if (item.IsRecurring && occurrenceKey(item) is { } key)
+            {
+                <div class="d-inline-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="EditOccurrence"
+                       asp-route-id="@Model.Event.Id" asp-route-originalStartUtc="@key">@Localizer["Calendar_EditThisOccurrence"]</a>
+                    <form asp-action="CancelOccurrence" asp-route-id="@Model.Event.Id" asp-route-originalStartUtc="@key"
+                          method="post" class="w-auto flex-grow-1" data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-warning">@Localizer["Calendar_CancelThisOccurrence"]</button>
+                    </form>
+                </div>
+            }
+        </text>;
+        var datesTable = TableModel.For(Model.UpcomingOccurrences)
+            .Template(SharedLocalizer["Common_Date"].Value, dateCell, c => c.NoSort().Phone(PhonePriority.Primary))
+            .Template("", actionsCell, c => c.NoSort().End().Phone(PhonePriority.Action))
+            .NoHeader()
+            .Build();
+        <div class="card mb-4">
+            <div class="card-header"><h2 class="h5 mb-0">@Localizer["Calendar_UpcomingOccurrences"]</h2></div>
+            <div class="card-body p-0"><partial name="_Table" model="datesTable" /></div>
+        </div>
     }
 
     @{
