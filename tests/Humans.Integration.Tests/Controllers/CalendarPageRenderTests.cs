@@ -149,7 +149,7 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
         var html = await response.Content.ReadAsStringAsync();
 
         html.Should().Contain("Nuevo evento");      // Calendar_NewEvent
-        html.Should().Contain("Equipo propietario");// Calendar_OwningTeam
+        html.Should().Contain("URL de la reuni");  // Calendar_LocationUrl
         html.Should().NotContain("New event");
         html.Should().NotContain("Calendar_");
     }
@@ -177,8 +177,8 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
 
         var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("iCal feed", "the component renders its own card header");
-        html.Should().Contain("feed not provisioned",
-            "the persona has never minted a feed token, and that line comes from the moved view");
+        html.Should().Contain("no feed link",
+            "the persona has never made a feed link, and that line comes from the moved view");
     }
 
     private static string? ExtractAntiForgeryToken(string html)

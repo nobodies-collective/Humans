@@ -97,7 +97,7 @@
   <data name="Calendar_NoEventsInRange" xml:space="preserve"><value>Nothing on the calendar.</value></data>
   <data name="Calendar_OverrideDescription" xml:space="preserve"><value>Description</value></data>
   <data name="Calendar_OverrideEnd" xml:space="preserve"><value>End</value></data>
-  <data name="Calendar_OverrideInstructions" xml:space="preserve"><value>A blank field keeps the event's own.</value></data>
+  <data name="Calendar_OverrideInstructions" xml:space="preserve"><value>A blank field keeps the event's value.</value></data>
   <data name="Calendar_OverrideLocation" xml:space="preserve"><value>Location</value></data>
   <data name="Calendar_OverrideLocationUrl" xml:space="preserve"><value>Meeting URL</value></data>
   <data name="Calendar_OverrideStart" xml:space="preserve"><value>Start</value></data>

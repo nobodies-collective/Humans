@@ -84,7 +84,7 @@
                 var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
                 var occurrenceKey = o.OriginalOccurrenceDate is { } date
                     ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : o.OriginalOccurrenceStartUtc?.ToIso8601();
-                <li class="mb-1 d-flex align-items-center gap-2">
+                <li class="mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span>
                         <strong>@(o.IsAllDay ? o.StartDate.ToDate() : localStart?.ToMonthDayTime())</strong>
                         @if (!string.Equals(o.Title, Model.Event.Title, StringComparison.Ordinal))
