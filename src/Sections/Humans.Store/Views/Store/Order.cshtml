@@ -49,7 +49,8 @@
         {
             <form asp-action="IssueInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(plan.Refusal is not null)">
+                <button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(plan.Refusal is not null)"
+                        data-confirm="@Localizer["Store_IssueInvoiceConfirm"].Value">
                     <i class="fa-solid fa-file-invoice me-1"></i> @Localizer["Store_IssueInvoice"]
                 </button>
             </form>

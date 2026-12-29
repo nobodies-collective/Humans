@@ -116,6 +116,7 @@
   <data name="Store_CounterpartyForInvoice" xml:space="preserve"><value>Counterparty (for invoice)</value></data>
   <data name="Store_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Store_IssueInvoice" xml:space="preserve"><value>Issue invoice</value></data>
+  <data name="Store_IssueInvoiceConfirm" xml:space="preserve"><value>Issue the invoice? This can't be undone.</value></data>
   <data name="Store_LinesSubtotal" xml:space="preserve"><value>Lines subtotal</value></data>
   <data name="Store_NoLines" xml:space="preserve"><value>No lines on this order yet.</value></data>
   <data name="Store_NoPayments" xml:space="preserve"><value>No payments recorded yet.</value></data>
