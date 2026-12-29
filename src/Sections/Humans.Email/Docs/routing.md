@@ -22,7 +22,7 @@ The rules are in [Email.md](Email.md).
 | `GET`, `POST /Email/SendMessage/{id}` | Active member | Message a member; for yourself or an opted-out member it goes back to the profile |
 | `POST /Email/PreviewMarkdown` | Active member | Preview in the shared composer |
 | `POST /Email/SendMarkdownToSelf` | Active member, 5 a minute | "Send to me" in the shared composer |
-| `GET /Email/Admin/{id}/Outbox` | Users Admin, Board, Admin | A member's mail history |
+| `GET /Email/Admin/{id}/Outbox` | Users Admin, Board, Admin | A member's mail history; only an Admin sees the content |
 | `GET /Email/EmailOutbox` | Admin | Outbox dashboard |
 | `POST /Email/EmailOutbox/Pause`, `/Resume` | Admin | Pause switch, on the Settings page (`/Settings#email`) |
 | `POST /Email/EmailOutbox/Retry/{id}`, `/Discard/{id}` | Admin | One failed message |
