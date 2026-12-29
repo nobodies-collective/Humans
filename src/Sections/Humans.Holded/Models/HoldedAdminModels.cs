@@ -3,8 +3,7 @@ using NodaTime;
 
 namespace Humans.Holded.Models;
 
-/// <summary>/Holded. <paramref name="FullSyncCalls"/> estimates a full resync's cost: one call per 200-line page plus
-/// the chart's two lists.</summary>
+/// <summary>The /Holded page.</summary>
 internal sealed record HoldedSummary(
     bool IsConfigured,
     HoldedUsageReading? Usage,
@@ -13,12 +12,11 @@ internal sealed record HoldedSummary(
     int LedgerLineCount,
     int EntryCount,
     int AccountCount,
-    int MismatchCount,
-    int FullSyncCalls);
+    int MismatchCount);
 
 /// <summary>The stored usage reading, never a live call. <paramref name="ReadAt"/> is null until a refresh succeeds;
 /// <paramref name="LastError"/> is set when the latest refresh failed, and the earlier reading stays.</summary>
-internal sealed record HoldedUsageReading(int Calls, string? Period, Instant? ReadAt, string? LastError);
+internal sealed record HoldedUsageReading(int Calls, YearMonth? Period, Instant? ReadAt, string? LastError);
 
 /// <summary>Sync now's outcome: the parts that threw, and whether every part ran (false when a gate skipped one).</summary>
 internal sealed record HoldedSyncNowResult(IReadOnlyList<string> Failed, bool AllRan);
@@ -26,8 +24,15 @@ internal sealed record HoldedSyncNowResult(IReadOnlyList<string> Failed, bool Al
 internal sealed record HoldedMonthlyCalls(
     int Year, int Month, int Total, IReadOnlyDictionary<string, int> ByEndpoint);
 
+/// <summary><paramref name="TreasuryId"/> is set on a bank feed's row. <paramref name="Treasury"/> is null when Holded
+/// can't be read or no longer lists that account; its ledger number is null when the mirror has no such account.</summary>
 internal sealed record HoldedSyncStateRow(
-    string Kind, string Status, Instant? LastSyncAt, string? LastError, int LastCount);
+    string Label, string Status, Instant? LastSyncAt, string? LastError, int LastCount,
+    string? TreasuryId = null, HoldedTreasuryAccountInfo? Treasury = null)
+{
+    /// <summary>The label with the bank account's name, or its id when there is no name.</summary>
+    public string FullName => TreasuryId is null ? Label : $"{Label} · {Treasury?.Name ?? TreasuryId}";
+}
 
 /// <summary>The /Holded/Accounts query string. Archived and empty accounts are hidden unless asked for;
 /// <paramref name="Mismatched"/> narrows to the accounts where the mirror disagrees with Holded.</summary>

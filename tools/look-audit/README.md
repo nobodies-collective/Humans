@@ -30,6 +30,7 @@ Facts name a rule in `docs/design/screen-rules.md`, the element (a short selecto
 
 | Rule | Fact |
 |------|------|
+| R5 | Admin pages without `page-wide`: a line of text over 720px outside a table cell; a table shut in a box that scrolls |
 | R11 | Not exactly one `h1`; a title that does not name the page; a heading level skipped in `main`. Not on a kiosk page (R100) |
 | R16 | Phone, member pages: the page scrolls sideways; content cut off at the screen edge |
 | R33 | A field with no visible label tied to it (placeholder or `aria-label` alone does not count, unless the `aria-label` repeats its row's words). A label beside the field that names no control is reported as "on screen but not tied". On a kiosk page (R100) an `aria-label` is enough |

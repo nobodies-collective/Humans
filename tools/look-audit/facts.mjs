@@ -44,6 +44,24 @@ export function collect({ phone }) {
     });
   }
 
+  // R5: an admin page is as wide as its content. A line of prose far past the reading width (40rem) is what stretches
+  // one; so is a page's own table shut in a box that scrolls. Table cells and code keep their lines.
+  if (adminShell && !document.body.classList.contains('page-wide')) {
+    const lines = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const long = new Set();
+    for (let n = lines.nextNode(); n; n = lines.nextNode()) {
+      const e = n.parentElement;
+      if (n.data.trim().length < 80 || e.closest('td, th, pre, code, script, style') || !seen(e)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const width = Math.max(0, ...[...range.getClientRects()].map(r => r.width));
+      if (width > 720 && !long.has(e)) { long.add(e); add('R5', `a line of text ${Math.round(width)}px long`, e); }
+    }
+    for (const box of [...main.querySelectorAll('*')].filter(e => seen(e) && e.scrollHeight > e.clientHeight + 1
+        && ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.querySelector('table')))
+      add('R5', `a table in a box ${box.clientHeight}px high that scrolls inside the page`, box);
+  }
+
   // R16: on a phone nothing scrolls sideways and nothing is cut off at the right edge.
   const overflow = Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (phone && !adminShell) {

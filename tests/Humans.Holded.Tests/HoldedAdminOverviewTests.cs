@@ -226,7 +226,7 @@ public sealed class HoldedAdminOverviewTests
 
         var summary = await _service.GetSummaryAsync();
 
-        summary.Usage.Should().Be(new HoldedUsageReading(36, "2026-08", FixedNow, "holded down"));
+        summary.Usage.Should().Be(new HoldedUsageReading(36, new YearMonth(2026, 8), FixedNow, "holded down"));
         summary.SyncStates.Should().BeEmpty("the usage reading is not a mirror sync");
         await _client.Received(2).GetUsageAsync(Arg.Any<CancellationToken>());
     }
@@ -292,9 +292,8 @@ public sealed class HoldedAdminOverviewTests
         var summary = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeOfType<HoldedSummary>().Which;
 
-        summary.SyncStates.Select(row => row.Kind).Should().Equal("Accounts", "FullSync", "Ledger");
-        var row = summary.SyncStates.Single(row => string.Equals(row.Kind, "Ledger", StringComparison.Ordinal));
-        row.Kind.Should().Be("Ledger");
+        summary.SyncStates.Select(row => row.FullName).Should().Equal("Chart of accounts", "Full resync", "Ledger");
+        var row = summary.SyncStates.Single(row => string.Equals(row.Label, "Ledger", StringComparison.Ordinal));
         row.Status.Should().Be("Idle");
         row.LastCount.Should().Be(17);
         row.LastError.Should().Contain("57200001");

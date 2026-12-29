@@ -217,7 +217,6 @@ public sealed class HoldedPublicReadsTests
         summary.EntryCount.Should().Be(1);
         summary.AccountCount.Should().Be(2, "an account only seen on a line still counts");
         summary.MismatchCount.Should().Be(1, "40000010 has a line but no chart balance");
-        summary.FullSyncCalls.Should().Be(3, "one ledger page and the chart's two lists");
         await _client.DidNotReceive().GetUsageAsync(Arg.Any<CancellationToken>());
     }
 }

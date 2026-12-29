@@ -7,14 +7,29 @@ import { collect } from './facts.mjs';
 const browser = await chromium.launch();
 test.after(() => browser.close());
 
-async function facts(html, { phone = false, kiosk = false } = {}) {
+async function facts(html, { phone = false, kiosk = false, admin = false } = {}) {
   const page = await browser.newPage({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
   await page.setContent(kiosk ? `<title>Gate · Gate</title><body class="gate-kiosk"><main>${html}</main></body>`
-    : `<title>Fixture - Humans</title><main><h1>Fixture</h1>${html}</main>`);
+    : `<title>Fixture - Humans</title><body class="${admin ? 'admin-shell' : ''}"><main><h1>Fixture</h1>${html}</main>`);
   const measured = await page.evaluate(collect, { phone });
   await page.close();
   return measured.facts.map(f => `${f.rule} ${f.what}`);
 }
+
+const prose = 'Sync now re-reads the purchase-document list, sweeps the last 45 days of the ledger and refreshes the chart. '.repeat(3);
+
+test('an admin line past the reading width is an R5 fact, a wrapped one or a cell is not', async () => {
+  assert.deepEqual((await facts(`<div>${prose}</div>`, { admin: true })).map(f => f.slice(0, 17)), ['R5 a line of text']);
+  assert.deepEqual(await facts(`<div style="max-width: 640px">${prose}</div><table><tr><td>${prose}</td></tr></table>`, { admin: true }), []);
+  assert.deepEqual(await facts(`<div>${prose}</div>`), []);
+});
+
+test('an admin table that scrolls inside a box is an R5 fact, one that only scrolls sideways is not', async () => {
+  const rows = `<table>${'<tr><td>Dec 1</td></tr>'.repeat(40)}</table>`;
+  assert.deepEqual(await facts(`<div style="max-height: 200px; overflow: auto">${rows}</div>`, { admin: true }),
+    ['R5 a table in a box 200px high that scrolls inside the page']);
+  assert.deepEqual(await facts(`<div style="overflow-x: auto">${rows}</div>`, { admin: true }), []);
+});
 
 const disclosure = open => `<details${open ? ' open' : ''}><summary>More filters</summary>
   <label for="from">From</label><input id="from"><input id="bare"><a href="/x">Open the statement</a><a href="/y"><img src="data:," alt="" width="16" height="16"></a></details>`;
