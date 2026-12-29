@@ -50,7 +50,7 @@ public sealed class RepositoryTests
     {
         var order = new Order { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), EventSettingsId = Guid.NewGuid() };
         await _repo.AddOrderAsync(order);
-        foreach (var (method, reference) in new (PaymentMethod, string)[]
+        foreach (var (method, reference) in new[]
                  {
                      (PaymentMethod.Refund, "re_1"), (PaymentMethod.Refund, "pyr_1"), (PaymentMethod.Refund, "pi_typed"),
                      (PaymentMethod.Refund, "du_1"), (PaymentMethod.Refund, "66f0c1d2e3"), (PaymentMethod.BankTransfer, "re_not_a_refund"),

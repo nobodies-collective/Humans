@@ -324,7 +324,7 @@ internal sealed class SystemRoleService(
     }
 
     private Task LogRolePermissionAsync(AuditActionDefinition action, string description, Guid? actorUserId) =>
-        actorUserId is { } userId
+        actorUserId is not null
             ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description)
             : auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, caller.SystemName!);
 
@@ -354,14 +354,5 @@ internal sealed class SystemRoleService(
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 
-    public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
-    {
-        await RevokeAllActiveAsync(userId, ct);
-
-        // Free text about the person, on ended rows too; the role and its dates are the record that stays.
-        var annotated = (await repository.GetByUserIdAsync(userId, ct)).Where(role => role.Notes is not null).ToList();
-        foreach (var role in annotated)
-            role.Notes = null;
-        await repository.UpdateManyAsync(annotated, ct);
-    }
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) => RevokeAllActiveAsync(userId, ct);
 }

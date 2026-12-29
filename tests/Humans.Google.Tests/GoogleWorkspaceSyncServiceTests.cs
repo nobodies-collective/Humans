@@ -1504,7 +1504,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         await _drivePermissions.Received(1).SetInheritedPermissionsDisabledAsync("first", true, CancellationToken.None);
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleResourceInheritanceDriftCorrected,
-            TeamGoogleResource.AuditSubjectType, TestDriveFolderResourceId, Arg.Any<string>(), "GoogleResourceReconciliationJob");
+            GoogleAuditActions.ResourceSubjectType, TestDriveFolderResourceId, Arg.Any<string>(), "GoogleResourceReconciliationJob");
         await _drivePermissions.DidNotReceive().GetFileAsync("next", Arg.Any<CancellationToken>());
     }
 
@@ -1546,7 +1546,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
         await _groupProvisioning.DidNotReceiveWithAnyArgs().UpdateGroupSettingsAsync(default!, default!);
         await _auditLogService.DidNotReceive().LogAsync(
             GoogleAuditActions.GoogleResourceSettingsRemediated,
-            TeamGoogleResource.AuditSubjectType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
+            GoogleAuditActions.ResourceSubjectType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
     }
 
     [HumansFact]
@@ -1568,7 +1568,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
             "group@nobodies.team", Arg.Any<GroupSettingsExpected>(), CancellationToken.None);
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleResourceSettingsRemediated,
-            TeamGoogleResource.AuditSubjectType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
+            GoogleAuditActions.ResourceSubjectType, Guid.Empty, Arg.Any<string>(), nameof(GoogleWorkspaceSyncService));
     }
 
     private static Dictionary<Guid, TeamInfo> ExpectedMemberTeam() => new()

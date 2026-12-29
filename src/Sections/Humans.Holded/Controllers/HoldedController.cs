@@ -20,7 +20,7 @@ internal sealed class HoldedController(
     public async Task<IActionResult> Index()
     {
         var summary = await admin.GetSummaryAsync();
-        return View(summary with { SyncStates = [.. summary.SyncStates.OrderBy(s => s.Kind, StringComparer.Ordinal)] });
+        return View(summary with { SyncStates = [.. summary.SyncStates.OrderBy(s => s.FullName, StringComparer.Ordinal)] });
     }
 
     [HttpGet("Accounts")]

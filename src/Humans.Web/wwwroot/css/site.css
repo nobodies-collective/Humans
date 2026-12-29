@@ -1469,18 +1469,33 @@ body.page-wide .main-content {
     }
 
     /* Rows, not cards, where a card already holds the list. */
-    :is(.card, .card-body) > .table-component > .table-responsive > .table-cards-compact > tbody > tr {
+    .card .table-cards-compact > tbody > tr {
         padding-inline: 0;
         margin-bottom: 0;
         background: transparent;
-        border-width: 0 0 1px;
+        border-width: 1px 0 0;
         border-radius: 0;
         box-shadow: none;
         overflow: visible;
     }
 
-    :is(.card, .card-body) > .table-component > .table-responsive > .table-cards-compact > tbody > tr:last-child {
-        border-bottom: 0;
+    .card .table-cards-compact > tbody > tr:is(:first-child, [data-table-detail]) {
+        border-top: 0;
+    }
+
+    .card .table-cards-compact > tbody > tr[data-table-detail] {
+        padding-top: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[colspan] {
+        flex: 0 0 100%;
+        min-width: 0;
+        padding: 0;
+    }
+
+    /* A row's colour is painted per cell, and these cells do not fill the row. */
+    .table-cards-compact > tbody > tr > * {
+        --bs-table-bg: transparent;
     }
 
     /* The hover tint is per cell, and these cells do not fill the row. */
@@ -1498,9 +1513,10 @@ body.page-wide .main-content {
         padding: 0;
     }
 
+    /* Room for a date: a longer button goes to its own line instead of squeezing the title. */
     .table-cards-compact > tbody > tr > td[data-phone="primary"] {
         flex: 1 1 0;
-        min-width: 0;
+        min-width: 6rem;
     }
 
     .table-cards-compact > tbody > tr > td[data-phone="key"] {
@@ -1539,6 +1555,12 @@ body.page-wide .main-content {
 
     .table-cards-compact > tbody > tr > td[data-phone="action"] {
         order: 0;
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="action"] :is(form, .btn-group) {
+        width: auto;
     }
 
     /* The toggle is a bare chevron; its button keeps the name "Details" for a screen reader. */
@@ -3597,8 +3619,18 @@ body.city-map-fullscreen main {
     background: var(--h-warm-white);
     border: 1px solid var(--h-border);
     border-radius: var(--h-radius-lg);
-    padding: 18px 20px;
+    padding: 14px 18px;
     box-shadow: var(--h-shadow-sm);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: flex-start;
+    gap: 4px 12px;
+    text-align: right;
+}
+
+.stat > * {
+    flex: 1 0 100%;
 }
 
 .stat .label {
@@ -3607,12 +3639,17 @@ body.city-map-fullscreen main {
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--h-sepia);
-    margin-bottom: 6px;
+    text-align: left;
+    /* The label wraps first; a figure that still does not fit beside it goes under it. */
+    flex: 1 1 0;
+    min-width: min-content;
 }
 
 .stat .value {
+    flex: 0 1 auto;
+    margin-left: auto;
     font-family: var(--h-font-display);
-    font-size: 2.2rem;
+    font-size: 1.9rem;
     font-weight: 700;
     line-height: 1;
     color: var(--h-aged-ink);
@@ -3650,7 +3687,7 @@ body.city-map-fullscreen main {
 }
 
 @media (max-width: 767.98px) {
-    .stats { grid-template-columns: repeat(var(--stats-cols-phone, 1), 1fr); }
+    .stats { grid-template-columns: repeat(var(--stats-cols-phone, 1), 1fr); gap: 8px; }
 }
 
 /* Task rows (Tasks lists, the tasks card on a team page): a priority-coloured edge, slot dots in the meta line.
@@ -3867,7 +3904,7 @@ body.city-map-fullscreen main {
     font-variant-numeric: lining-nums tabular-nums;
 }
 
-.buy-lines dt { font-weight: 400; }
+.buy-lines dt { font-weight: 400; text-align: left; }
 .buy-lines dd { margin: 0; padding-left: 16px; text-align: right; white-space: nowrap; }
 .buy-lines .buy-lines-sub { border-top: 1px solid var(--h-border-light); padding-top: 6px; }
 

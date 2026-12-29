@@ -5,6 +5,7 @@ using Humans.DemoData.Barrios;
 using Humans.DemoData.Host;
 using Humans.DemoData.People;
 using Humans.DemoData.Telling;
+using JetBrains.Annotations;
 
 namespace Humans.DemoData.Pages;
 
@@ -14,6 +15,7 @@ namespace Humans.DemoData.Pages;
 /// their <see cref="Jobs"/>. A check that changes data must not use a demo that <paramref name="IsKept"/>: people look
 /// around in it.
 /// </summary>
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record PageList(string Url, bool IsKept, string? Name, IReadOnlyList<string> Cultures, IReadOnlyDictionary<string, Person> People,
     IReadOnlyDictionary<string, Guid> Things, IReadOnlyList<DemoPage> Pages, IReadOnlyList<PageGap> Gaps)
 {

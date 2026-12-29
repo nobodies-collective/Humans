@@ -63,8 +63,6 @@ public sealed class Section :
             [SepaFileState.Done] = "bg-success",
             [CreditorPayoutState.InFlight] = "bg-warning text-dark",
             [CreditorIbanZone.OutsideEea] = "bg-warning text-dark",
-            [FinanceTodoMark.Ties] = "bg-success",
-            [FinanceTodoMark.Done] = "bg-success",
         });
 
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();
@@ -97,7 +95,6 @@ public sealed class Section :
         services.AddScoped<SepaBankBookingJob>();
         services.AddScoped<ExpenseReconJob>();
         services.AddScoped<CreditorContactSyncJob>();
-        services.AddScoped<DailyDifferenceJob>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<Service>());
 
@@ -183,11 +180,6 @@ public sealed class Section :
         yield return new RecurringJobDescriptor(
             CreditorContactSyncJob.JobId, typeof(CreditorContactSyncJob), "45 3 * * *",
             "Carries members' changed legal names and IBANs to their Holded contacts.");
-
-        // After Holded's nightly sync, off the two jobs above.
-        yield return new RecurringJobDescriptor(
-            DailyDifferenceJob.JobId, typeof(DailyDifferenceJob), "50 3 * * *",
-            "Stores the day's total difference between Holded and the cash accounts' sources, the chart on `/Finance/ToDo`, and logs it.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

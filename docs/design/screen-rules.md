@@ -70,7 +70,9 @@ up this table as checks get built.
   short form), and tables and dashboards use the full width. An admin-shell page is as wide as its content:
   nothing stretches to fill the screen, a row's columns are `col-auto` unless equal columns are the point, a
   field is as wide as what goes in it (`size` on a long one), and a page that needs the whole width opts in
-  with `ViewData["BodyClass"] = "page-wide"`. Empty space looks intended. `look`
+  with `ViewData["BodyClass"] = "page-wide"`. A page's main table takes the height it needs and the page scrolls: a
+  box of fixed height that scrolls (`mh-*`) is only for a side panel, or a list beside other content. Empty space
+  looks intended. `measured` `look`
 - R6. At most two heading levels show under the title. Secondary text is `text-muted`; bold is not a heading;
   hierarchy comes from weight and colour before size. `look`
 - R7. It looks finished: edges align, gaps are even, nothing touches a container's edge or sticks out of its card,
@@ -169,7 +171,8 @@ up this table as checks get built.
   controls that caused it close, and its arrival does not move the button just pressed, except for an error at a field
   above it (R36). `use`
 - R43. An error says what happened and what to do next, in plain words, without blame. Never exception text, an id
-  or "An error occurred". A check's result, pass or fail, names what it compared. `look`
+  or "An error occurred", and never inside a table cell: the row's badge says it failed, one alert above the
+  table says what to do. A check's result, pass or fail, names what it compared. `look`
 - R44. An error, or anything the person must act on, is never in something that disappears by itself. A toast is
   for a short success on a page a script updates, nothing else. `use`
 - R45. An alert's tone matches its meaning: danger for an error, warning for a risk, info for a note, success for
@@ -202,6 +205,8 @@ up this table as checks get built.
   a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
+  A number box (`_StatTile`) puts the label on the left and the figure, date or word on the right, on one line where
+  it fits; what stands under the figure is right-aligned too.
   Units go in the header, not in every cell. Money names no unit at all: every amount here is in euros, so no "€"
   or "EUR" in a cell, a header, a tile, a label or beside a field. The one price a buyer is asked to pay is the
   exception (R72); only another currency is named. Nothing else follows a figure: a word behind it ("over", "left")
@@ -263,8 +268,10 @@ up this table as checks get built.
   not "date of birth"; never "Nowhere". `read`
 - R67. Short, active, second person: "You have 2 shifts". Say a thing once, in words a first-time visitor knows.
   `read`
-- R68. No internals on screen: no enum names, ids, resource keys, raw timestamps or encoded characters. Every
-  value has a label or reads as a sentence. `look` `read`
+- R68. No internals on screen: no enum names, ids, resource keys, setting names, raw timestamps, encoded characters
+  or text written for a log. No paragraph on how the app does its work (calls, sweeps, page sizes): a button's
+  label says what it does. This holds for admin pages too, and for text a change only moves. Every value has a
+  label or reads as a sentence. `look` `read`
 - R102. An outside system's id (Holded, Stripe, Pleo) is never the only label of anything that has a name: show the
   name, or pick it from a list that stores the id. The id may stand beside the name, small and in `<code>`, when an
   operator needs it. When no name can be found, the page says so beside the id. A document or account number people

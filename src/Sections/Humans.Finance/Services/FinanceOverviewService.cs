@@ -1,7 +1,6 @@
 using System.Globalization;
 using Humans.Base.Interfaces;
 using Humans.Budget.Contracts;
-using Humans.Expenses.Contracts;
 using Humans.Audit.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
@@ -15,15 +14,14 @@ using NodaTime;
 namespace Humans.Finance.Services;
 
 /// <summary>/Finance's figures, composed from the pages that own each one: balances from the Holded ledger mirror,
-/// creditors, SEPA transfers and recon from this section, the review queue from Expenses, plan and actuals from Budget and Cash flow,
-/// the Pleo wallet from Pleo. Its one table is the Stripe ledger links the Finance tab on /Settings edits. Also the two
-/// read-only close-out drill-downs it links to: supplier recon and Stripe recon.</summary>
+/// creditors from this section, plan and actuals from Budget and Cash flow, the Pleo wallet from Pleo, the cash table
+/// from <see cref="FinanceTodoService"/>. Its one table is the Stripe ledger links the Finance tab on /Settings edits.
+/// Also the two read-only close-out drill-downs it links to: supplier recon and Stripe recon.</summary>
 internal sealed class FinanceOverviewService(
     IOrgTimeZone orgTimeZone,
     IHoldedService holded,
     IFinanceService finance,
     IFinanceAdminService financeAdmin,
-    IExpenseReportService expenseReports,
     IBudgetService budget,
     CashFlowService cashFlow,
     IPleoService pleo,
@@ -121,18 +119,12 @@ internal sealed class FinanceOverviewService(
             year is { } y && pastYears.Contains(y) ? y.ToString(CultureInfo.InvariantCulture) : fallback);
     }
 
-    public async Task<FinanceOverviewVm> GetAsync(CancellationToken ct = default)
+    /// <summary>/Finance. <paramref name="todo"/> supplies the cash table and the count of what needs doing, so the
+    /// two pages cannot differ.</summary>
+    public async Task<FinanceOverviewVm> GetAsync(FinanceTodoVm todo, CancellationToken ct = default)
     {
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
-
-        var syncedAt = await holded.GetLedgerSyncedAtAsync(ct);
-        var ledger = syncedAt is null ? null : await GetCashAccountsAsync(ct);
-
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
-        var recon = await finance.GetExpenseReconAsync(null, ct);
-        var queue = await expenseReports.GetReviewQueueAsync(ct);
-        // Paired over the bank-feed mirror as it stands: no Holded call.
-        var (transfers, sepaUnavailable, _, bankFeedError, _) = await financeAdmin.GetSepaPayoutsAsync(ct: ct);
 
         var year = await budget.GetActiveYearAsync(ct);
         FinanceBudgetVm? budgetVm = null;
@@ -147,19 +139,13 @@ internal sealed class FinanceOverviewService(
             income = BuildIncome(year, budget.ComputeBudgetSummary(year.Groups), ticketSales);
         }
 
-        var work = BuildWork(queue, creditors, recon, transfers, sepaUnavailable ?? bankFeedError);
+        var owed = BuildOwed(creditors, todo.Ledger?.TaxesOwed, todo.Cash) with { Unavailable = creditorsUnavailable };
         return new FinanceOverviewVm(
-            syncedAt,
-            ledger,
-            BuildOwed(creditors, ledger?.TaxesOwed) with { Unavailable = creditorsUnavailable },
-            work with { CreditorsUnavailable = creditorsUnavailable },
-            budgetVm,
-            runway,
-            income,
-            BuildSepaInProgress(transfers));
+            todo.LedgerSyncedAt, todo.Cash, todo.Ledger, owed, todo.NeedCount, todo.BreakCount, budgetVm, runway, income,
+            todo.ReceivedNotBooked, todo.NotShown.Count);
     }
 
-    /// <summary>The ledger cards behind /Finance's Cash on hand. Null when the ledger mirror never synced.</summary>
+    /// <summary>The ledger cards behind /Finance's cash table. Null when the ledger mirror never synced.</summary>
     public async Task<FinanceLedgerCardsVm?> GetCashAccountsAsync(CancellationToken ct = default)
     {
         if (await holded.GetLedgerSyncedAtAsync(ct) is null) return null;
@@ -170,8 +156,7 @@ internal sealed class FinanceOverviewService(
         var sources = StripeSources(chart.Where(a => IsStripeGateway(a.Number)).Select(a => a.Number),
             await repo.GetStripeLedgerLinksAsync(ct), await stripe.GetAccountsAsync(ct));
         sources[PleoBooking.PleoTreasury] = PleoSource(await pleo.GetWalletBalanceAsync(ct));
-        return BuildLedgerCards(chart, balances, filings, sources,
-            sepa.Value.TreasuryLedgerAccount, await BankFeedAsync(today, ct));
+        return BuildLedgerCards(chart, balances, filings, sources);
     }
 
     /// <summary>The chart, plus each of <paramref name="numbers"/> Holded no longer lists, as an archived account.</summary>
@@ -182,29 +167,24 @@ internal sealed class FinanceOverviewService(
             .Select(n => new HoldedChartAccountInfo(n, "No longer in Holded", null, Archived: true, 0m))];
     }
 
-    /// <summary>Null when no treasury account is configured: there is then no feed to mirror.</summary>
-    private async Task<FinanceBankFeedVm?> BankFeedAsync(LocalDate today, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(sepa.Value.TreasuryAccountId)) return null;
-        var mirror = await holded.GetBankMovementsAsync(
-            sepa.Value.TreasuryAccountId, today.PlusDays(-Service.FeedWindowDays), today, ct);
-        return mirror.LastSyncAt is null
-            ? new FinanceBankFeedVm(null, null)
-            : new FinanceBankFeedVm(mirror.Movements.Count(m => !Service.IsReconciled(m)), mirror.LastSyncAt);
-    }
-
     /// <summary>/Finance/SupplierRecon: possible double supplier documents, quotes booked as purchases and unreconciled
-    /// treasury lines for <paramref name="year"/> (this year when null). Mirrors only, nothing written.</summary>
+    /// treasury lines. <paramref name="year"/> (this year when null) picks the documents; a line Holded has not reconciled
+    /// is open whatever its date. Mirrors only, nothing written.</summary>
     public async Task<SupplierReconVm> GetSupplierReconAsync(int? year, CancellationToken ct = default)
     {
         var today = clock.GetCurrentInstant().InZone(OrgZone).Date;
         var y = year ?? today.Year;
-        var (from, to) = YearWindow(y, today, 0);
+        // The one definition of the lines read, for this page, /Finance and To do: all the mirror holds.
+        var (from, to) = (FeedStart, today);
 
         var mirror = await holded.GetPurchaseDocumentsAsync(ct);
         var contacts = await holded.GetContactsAsync(ct);
-        var memberContacts = SupplierRecon.MemberContactIds(await repo.GetCreditorContactsAsync(ct), contacts.Contacts);
-        var docs = SupplierRecon.SupplierDocs(mirror.Docs, memberContacts);
+        var docs = SupplierRecon.SupplierDocs(mirror.Docs, contacts.Contacts, await repo.GetCreditorContactsAsync(ct));
+
+        // /Holded/Accounts/{number} opens any chart account or an account with journal lines. Contacts can sync first.
+        var ledgerAccounts = (await holded.GetChartAsync(ct)).Select(a => a.Number).ToHashSet();
+        if (docs.Exists(d => d.SupplierAccountNum is { } number && !ledgerAccounts.Contains(number)))
+            ledgerAccounts.UnionWith((await holded.GetAccountBalancesAsync(ct)).Keys);
 
         var (feed, feedSyncedAt, feedUnavailable) = await TreasuryFeedAsync(from, to, ct);
         var bankLines = new List<SupplierBankLine>();
@@ -218,7 +198,7 @@ internal sealed class FinanceOverviewService(
             var topUps = (await pleo.GetSettledEntriesAsync(
                     from.PlusDays(-PleoBooking.MatchDays), to.PlusDays(PleoBooking.MatchDays), ct))
                 .Where(PleoBooking.IsTopUp)
-                .Select(e => (e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
+                .Select(e => (e.Id, e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
                 .ToList();
             bankLines = SupplierRecon.BankLines(feed, sepaIds, topUps, docs);
         }
@@ -229,7 +209,8 @@ internal sealed class FinanceOverviewService(
             SupplierRecon.Duplicates(docs, y),
             [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
             bankLines,
-            docs);
+            docs,
+            ledgerAccounts);
     }
 
     /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account
@@ -256,6 +237,9 @@ internal sealed class FinanceOverviewService(
             StripeLedgerRecon.Build(y, accounts, links, balances, ledger,
                 await stripe.GetAccountsAsync(ct), await stripe.GetAccountActivityAsync(ct), feed, OrgZone));
     }
+
+    /// <summary>Before any line the feed can hold.</summary>
+    private static readonly LocalDate FeedStart = new(2000, 1, 1);
 
     /// <summary>The year, widened by <paramref name="slackDays"/> each side and never past today.</summary>
     private static (LocalDate From, LocalDate To) YearWindow(int year, LocalDate today, int slackDays)
@@ -361,23 +345,19 @@ internal sealed class FinanceOverviewService(
 
     /// <summary>Banks are 570/572, Stripe 441 until it moves. An archived account shows only while it holds money.
     /// Receivables are summed per group: 430 has one sub-account per customer. <paramref name="sources"/> holds the
-    /// provider's own balance for the accounts that have one (Pleo, Stripe); the SEPA treasury's ledger account
-    /// carries the bank feed's unreconciled count.</summary>
+    /// provider's own balance for the accounts that have one (Pleo, Stripe).</summary>
     internal static FinanceLedgerCardsVm BuildLedgerCards(
         IReadOnlyList<HoldedChartAccountInfo> chart,
         IReadOnlyDictionary<int, decimal> balances,
         IReadOnlyList<FinanceTaxFilingVm> filings,
-        IReadOnlyDictionary<int, FinanceAccountSourceVm>? sources = null,
-        int? bankFeedAccount = null,
-        FinanceBankFeedVm? bankFeed = null)
+        IReadOnlyDictionary<int, FinanceAccountSourceVm>? sources = null)
     {
         decimal Balance(int num) => balances.GetValueOrDefault(num);
 
         List<FinanceAccountLineVm> Accounts(Func<int, bool> match) => [.. chart
             .Where(a => match(a.Number) && (!a.Archived || Balance(a.Number) != 0m))
             .Select(a => new FinanceAccountLineVm(a.Number, a.Name, Balance(a.Number),
-                sources?.GetValueOrDefault(a.Number),
-                a.Number == bankFeedAccount ? bankFeed : null))];
+                sources?.GetValueOrDefault(a.Number)))];
 
         var receivables = ReceivableGroups
             .Select(g => new FinanceAccountLineVm(
@@ -525,69 +505,21 @@ internal sealed class FinanceOverviewService(
         : new LocalDate(year, quarter * 3 + 1, 20);
 
     /// <summary>A row bound to any member counts as a member's; unbound rows are suppliers. Debit balances (a
-    /// prepayment) are left out: that is not owed by us.</summary>
-    internal static FinanceOwedVm BuildOwed(IReadOnlyList<CreditorAccountRow> creditors, decimal? taxesOwed)
+    /// prepayment) are left out: that is not owed by us. What <paramref name="cash"/> shows as paid at the bank and not
+    /// booked yet is no longer owed: it has left the cash already.</summary>
+    internal static FinanceOwedVm BuildOwed(
+        IReadOnlyList<CreditorAccountRow> creditors, decimal? taxesOwed, FinanceCashTable? cash = null)
     {
         var owing = creditors.Where(r => r.OwedToMember > 0m).ToList();
-        var members = owing.Where(r => r.Bindings.Count > 0).ToList();
-        var suppliers = owing.Where(r => r.Bindings.Count == 0).ToList();
+        var members = owing.Where(r => r.Bindings.Count > 0).Sum(r => r.OwedToMember);
+        var suppliers = owing.Where(r => r.Bindings.Count == 0).Sum(r => r.OwedToMember);
+        // Unsplit bank lines: what is already paid is unknown, so what is still owed is too.
+        var known = cash?.Rows.All(r => r.Kind != FinanceCashKind.Bank || r.StillToBook is not null) == true;
+        decimal Paid(FinanceTodoKind kind) => -(cash?.Items.Where(i => i.Kind == kind).Sum(i => i.Amount) ?? 0m);
+        var paidMembers = Paid(FinanceTodoKind.PayoutsPaid);
+        var paidSuppliers = Paid(FinanceTodoKind.SupplierBillsPaid);
         return new FinanceOwedVm(
-            members.Count,
-            members.Sum(r => r.OwedToMember),
-            members.Where(r => r.PendingPayoutFileName is not null).Sum(r => r.OwedToMember),
-            suppliers.Count,
-            suppliers.Sum(r => r.OwedToMember),
-            taxesOwed);
-    }
-
-    /// <summary>Sent to the bank, not booked and not withdrawn.</summary>
-    internal static IReadOnlyList<FinanceSepaTransferVm> BuildSepaInProgress(
-        IReadOnlyList<SepaPayoutTransferRow> transfers) => [.. transfers
-        .Where(t => !t.IsBooked && !t.IsWithdrawn)
-        .Select(t => new FinanceSepaTransferVm(t.UserId, t.FileName, t.GeneratedAt, t.Amount))];
-
-    /// <summary>Ready to pay uses the same service-derived eligibility as the Creditors page and payout planning. An
-    /// open transfer either has a Sabadell line paired to it (its own, or one debiting its whole file), so it can be
-    /// booked, or is still waiting for one; <paramref name="pairingUnavailable"/> is why that could not be told.</summary>
-    internal static FinanceWorkVm BuildWork(
-        IReadOnlyList<ExpenseReportDto> queue,
-        IReadOnlyList<CreditorAccountRow> creditors,
-        ExpenseReconReport recon,
-        IReadOnlyList<SepaPayoutTransferRow> transfers,
-        string? pairingUnavailable = null)
-    {
-        var open = transfers.Where(t => !t.IsBooked && !t.IsWithdrawn).ToList();
-        // Unpaired rows say nothing about the bank: with any transfer open, the split is unknown, not zero.
-        var paired = pairingUnavailable is null || open.Count == 0;
-        var withBankLine = open.Count(t => t.CandidateBankMovementId is { Length: > 0 } || t.BatchLine is not null);
-        var submitted = queue.Where(r => r.Status == ExpenseReportStatus.Submitted).ToList();
-        var endorsed = queue.Where(r => r.Status == ExpenseReportStatus.CoordinatorEndorsed).ToList();
-        var ready = creditors
-            .Where(r => r.NotPayableReason is null)
-            .ToList();
-        // The recon and the duplicate-document check see the same doubled purchase from two mirrors: an account the
-        // recon already names is not a second problem.
-        var reconDuplicateAccounts = recon.Lines
-            .Where(l => l.Status == ExpenseReconLineStatus.Duplicated && l.LedgerAccountNum is not null)
-            .Select(l => l.LedgerAccountNum!.Value)
-            .ToHashSet();
-        var duplicates = creditors.Count(r =>
-            r.HasDuplicateDocuments == true && !reconDuplicateAccounts.Contains(r.SupplierAccountNum));
-        int? reconProblems = recon.IsAvailable ? recon.Totals.Problems : null;
-
-        return new FinanceWorkVm(
-            submitted.Count,
-            submitted.Min(r => r.SubmittedAt),
-            endorsed.Count,
-            endorsed.Min(r => r.CoordinatorEndorsedAt),
-            ready.Count,
-            ready.Sum(r => r.OwedToMember),
-            recon.IsAvailable ? recon.Lines.Count(l => l.Status == ExpenseReconLineStatus.Pending) : null,
-            paired ? open.Count - withBankLine : null,
-            paired ? withBankLine : null,
-            reconProblems is { } p ? p + duplicates : null,
-            duplicates,
-            reconProblems);
+            members - paidMembers, paidMembers, suppliers - paidSuppliers, paidSuppliers, taxesOwed, known);
     }
 
     /// <summary>Expense categories only (a negative allocation). Spent is the Holded actual, gross like the budget

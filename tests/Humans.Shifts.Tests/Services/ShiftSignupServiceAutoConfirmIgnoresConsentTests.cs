@@ -56,7 +56,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
             .With(_users)
             .Build();
 
-        var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
+        var repo = new ShiftRepository(ShiftsDbFactory, Clock);
         var localizer = Substitute.For<IStringLocalizer<ShiftsResource>>().AddFormatting();
         const string warningKey = "Shifts_Signup_RangeEarlyEntryCapacityDays";
         localizer[warningKey, Arg.Any<object[]>()].Returns(call => new LocalizedString(warningKey,
@@ -119,7 +119,7 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
         var result = await _service.SignUpRangeAsync(_userId, rota.Id, -3, -1, _userId);
 
         Assert.True(result.Success);
-        var blockSignups = await ShiftsDb.ShiftSignups
+        var blockSignups = await ShiftsDb.ShiftSignups.AsNoTracking()
             .Where(s => s.UserId == _userId)
             .ToListAsync();
         Assert.Equal(3, blockSignups.Count);
@@ -221,6 +221,6 @@ public sealed class ShiftSignupServiceAutoConfirmIgnoresConsentTests : ShiftsTes
 
     /// <summary>The persisted row a <see cref="SignupResult"/> refers to; the result carries only its id.</summary>
     private ShiftSignup Saved(SignupResult result) =>
-        ShiftsDb.ShiftSignups.Single(s => s.Id == result.SignupId!.Value);
+        ShiftsDb.ShiftSignups.AsNoTracking().Single(s => s.Id == result.SignupId!.Value);
 
 }

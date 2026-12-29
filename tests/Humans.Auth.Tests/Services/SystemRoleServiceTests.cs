@@ -385,7 +385,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_HeldRoles_LoseTheirNotes()
+    public async Task EraseForUserAsync_HeldRoles_EndButStay()
     {
         var userId = Guid.NewGuid();
         var otherId = Guid.NewGuid();
@@ -395,15 +395,13 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
         await AddAssignmentAsync(userId, RoleNames.Admin, now - Duration.FromDays(5), null);
         await AddAssignmentAsync(userId, RoleNames.Board, now - Duration.FromDays(10), now - Duration.FromDays(6));
         await AddAssignmentAsync(otherId, RoleNames.Board, now - Duration.FromDays(5), null);
-        await AuthDb.SystemRoles.ForEachAsync(role => role.Notes = "About them");
-        await AuthDb.SaveChangesAsync();
 
         await _service.EraseForUserAsync(userId, CancellationToken.None);
 
         var roles = await AuthDb.SystemRoles.AsNoTracking().ToListAsync();
         roles.Where(role => role.UserId == userId).Should().HaveCount(2, "who held office stays on record (Auth-18)")
-            .And.OnlyContain(role => role.Notes == null && role.ValidTo != null);
-        roles.Single(role => role.UserId == otherId).Notes.Should().Be("About them");
+            .And.OnlyContain(role => role.ValidTo != null);
+        roles.Single(role => role.UserId == otherId).ValidTo.Should().BeNull();
     }
 
     [HumansFact]
@@ -564,7 +562,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     [HumansFact]
     public async Task SetRolePermissions_Admin_GrantsHoldersTheKey()
     {
-        var adminId = await SignInAdminAsync();
+        await SignInAdminAsync();
         var holderId = Guid.NewGuid();
         await AddAssignmentAsync(holderId, TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
 
@@ -584,7 +582,7 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
     [HumansFact]
     public async Task SetRolePermissions_Unticked_HoldsNothing()
     {
-        var adminId = await SignInAdminAsync();
+        await SignInAdminAsync();
         await AddAssignmentAsync(Guid.NewGuid(), TeamsRoles.TeamsAdmin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
         await _rowCache.SetRolePermissionsAsync(TeamsRoles.TeamsAdmin, ["EarlyEntry.View"]);
 
@@ -671,12 +669,11 @@ public sealed class SystemRoleServiceTests : AuthTestHarness
             "'EarlyEntry.View' added to system role 'TeamsAdmin'", "demo-world");
     }
 
-    private async Task<Guid> SignInAdminAsync()
+    private async Task SignInAdminAsync()
     {
         var adminId = Guid.NewGuid();
         await AddAssignmentAsync(adminId, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1), null);
         _caller.RequireUserId().Returns(adminId);
-        return adminId;
     }
 
     private Task SeedUserAsync(Guid userId, string displayName)

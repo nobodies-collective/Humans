@@ -1,13 +1,11 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
-using Humans.Base.Interfaces;
 using Humans.Budget.Contracts;
 using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Data;
 using Humans.Finance.Domain;
-using Humans.Finance.Jobs;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
 using Humans.Holded.Contracts;
@@ -15,7 +13,6 @@ using Humans.Pleo.Contracts;
 using Humans.Store.Contracts;
 using Humans.Stripe.Contracts;
 using Humans.Tickets.Contracts;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
@@ -35,13 +32,24 @@ public class FinanceTodoServiceTests
     private readonly IStoreAccountingRead _store = Substitute.For<IStoreAccountingRead>();
     private readonly IFinanceRepository _repo = Substitute.For<IFinanceRepository>();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
+    private readonly IFinanceAdminService _financeAdmin = Substitute.For<IFinanceAdminService>();
+    private readonly IExpenseReportService _expenses = Substitute.For<IExpenseReportService>();
 
     public FinanceTodoServiceTests()
     {
         _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns((Instant?)null);
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(null, []));
+        _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns([]);
         _finance.ListCreditorAccountsAsync(Arg.Any<CancellationToken>()).Returns(([], [], "not read"));
         _repo.GetOpenManualTodoItemsAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _repo.GetDailyAccountDifferencesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _finance.GetExpenseReconAsync(Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            .Returns(ExpenseRecon.Unavailable(null, "never synced"));
+        _finance.GetUnmatchedAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _financeAdmin.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(([], null, [], null, null));
+        _expenses.GetReviewQueueAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _store.GetPaymentsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _store.GetCampInvoicingAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
         _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new FinanceSettings());
         _repo.GetPleoBookingClaimsAsync(Arg.Any<CancellationToken>()).Returns(new HashSet<string>(StringComparer.Ordinal));
         _repo.GetPleoReceiptUploadsAsync(Arg.Any<CancellationToken>()).Returns([]);
@@ -49,44 +57,90 @@ public class FinanceTodoServiceTests
             .Returns(new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, []));
     }
 
-    private FinanceTodoService Make()
+    private FinanceTodoService Make(SepaOptions? sepa = null, IStripeMirrorService? stripe = null)
     {
         var clock = new FakeClock(Now);
         var budget = Substitute.For<IBudgetService>();
         var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, _finance,
-            Substitute.For<IFinanceAdminService>(), Substitute.For<IExpenseReportService>(), budget,
-            new CashFlowService(budget, Substitute.For<ITicketService>()), _pleo, Substitute.For<IStripeMirrorService>(),
-            Microsoft.Extensions.Options.Options.Create(new SepaOptions()), _repo, _audit,
+            _financeAdmin, budget,
+            new CashFlowService(budget, Substitute.For<ITicketService>()), _pleo,
+            stripe ?? Substitute.For<IStripeMirrorService>(),
+            Microsoft.Extensions.Options.Options.Create(sepa ?? new SepaOptions()), _repo, _audit,
             TestFinanceCaller.Create(_caller), clock);
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, _pleo, _holded, Substitute.For<IHoldedWrite>(), _repo, _audit,
             new PleoBookingState(), TestFinanceCaller.Create(_caller), clock, NullLogger<PleoBooking>.Instance);
         return new FinanceTodoService(FixedOrgTimeZone.Madrid, clock, overview, pleo, _finance, _store,
-            _repo, _audit, TestFinanceCaller.Create(_caller));
-    }
-
-    /// <summary>One cash account, Pleo, whose source is known: Holded 100, the wallet 90.</summary>
-    private void PleoAccountOff()
-    {
-        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Now);
-        _holded.GetChartAsync(Arg.Any<CancellationToken>())
-            .Returns([new HoldedChartAccountInfo(PleoBooking.PleoTreasury, "Pleo", null, false, 100m)]);
-        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<int, decimal> { [PleoBooking.PleoTreasury] = 100m });
-        _pleo.GetWalletBalanceAsync(Arg.Any<CancellationToken>()).Returns(new PleoWalletBalance(90m, Now));
+            _financeAdmin, _expenses, stripe ?? Substitute.For<IStripeMirrorService>(), _holded,
+            Microsoft.Extensions.Options.Options.Create(sepa ?? new SepaOptions()), _repo, _audit,
+            TestFinanceCaller.Create(_caller));
     }
 
     [HumansFact]
-    public async Task GetAsync_StoreReads_ListsCampKinds()
+    public async Task GetAsync_StoreMoney_LandsOnItsCashRows()
     {
+        var order = Guid.NewGuid();
+        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Now);
+        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([
+            new HoldedChartAccountInfo(57200001, "Bank", null, false, 0m),
+            new HoldedChartAccountInfo(44100003, "Stripe", null, false, 0m),
+        ]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, decimal> { [57200001] = 1000m });
+        _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
+            .Returns(new HoldedPurchaseDocMirror(Now, "Idle", null, 0, null, []));
+        _holded.GetBankMovementsAsync("treasury", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
+            .Returns(new HoldedBankMovementMirror(Now,
+            [
+                new HoldedBankMovementDto { Id = "line", Date = new LocalDate(2026, 12, 1), Amount = 30m, Status = "pending" },
+            ]));
+        _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, string> { [44100003] = "acct_store" });
+        var stripe = Substitute.For<IStripeMirrorService>();
+        stripe.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StripeAccount("acct_store", "Store", 50m, 0m, Now)]);
+        stripe.GetAccountActivityAsync(Arg.Any<CancellationToken>()).Returns([]);
         _store.GetCampInvoicingAsync(2026, Arg.Any<CancellationToken>()).Returns([
-            new AccountingCampInvoicingDto(Guid.NewGuid(), "Olive Odyssey", OrderState.Open, 120m, 0m, null, Now),
+            new AccountingCampInvoicingDto(order, "Camp", OrderState.Open, 80m, 0m, null, Now, 50m, 30m),
+        ]);
+        _store.GetPaymentsAsync(2026, Arg.Any<CancellationToken>()).Returns([
+            new AccountingPaymentDto(2026, order, OrderCounterpartyType.Camp, "Camp", Guid.NewGuid(), 30m,
+                "BankTransfer", null, "line", Now),
         ]);
 
-        var vm = await Make().GetAsync(2026);
+        var vm = await Make(new SepaOptions { TreasuryAccountId = "treasury", TreasuryLedgerAccount = 57200001 }, stripe)
+            .GetAsync();
 
-        vm.NotShown.Should().NotContain(r => r.StartsWith("Store camps", StringComparison.Ordinal));
-        vm.Groups.Single(g => g.Kind == FinanceTodoKind.CampsReadyToInvoice).Rows.Should().ContainSingle()
-            .Which.Item.Should().Be("Olive Odyssey");
+        vm.Cash!.Rows.Select(r => (r.AccountNum, r.StillToBook, r.Unexplained, r.Really)).Should().Equal(
+            (57200001, 30m, 0m, 1030m), (44100003, 50m, 0m, 50m));
+    }
+
+    [HumansFact]
+    public async Task GetAsync_LastYearsOrder_IsListed()
+    {
+        _store.GetCampInvoicingAsync(2025, Arg.Any<CancellationToken>()).Returns([
+            new AccountingCampInvoicingDto(Guid.NewGuid(), "Olive Odyssey", OrderState.Open, 120m, 0m, null, Now, 0m, 0m),
+        ]);
+        _store.GetCampInvoicingAsync(2026, Arg.Any<CancellationToken>()).Returns([]);
+
+        var vm = await Make().GetAsync();
+
+        vm.Rows.Should().ContainSingle(r => r.Kind == FinanceTodoKind.CampPayments);
+    }
+
+    [HumansFact]
+    public void NetPosition_InvoicedPaidUnbooked_CountsOnce()
+    {
+        AccountingCampInvoicingDto Paid(OrderState state) =>
+            new(Guid.NewGuid(), "Camp", state, 100m, 0m, null, Now, 100m, 0m);
+
+        var received = FinanceTodoService.ReceivedNotBooked([Paid(OrderState.InvoiceIssued), Paid(OrderState.Open)]);
+
+        // The 100 is in the cash and, until booked, still in the camp's 430 account.
+        var cash = new FinanceCashTable([new FinanceCashRow(44100003, "Stripe", FinanceCashKind.Stripe, 0m, 100m, 0m, 100m, [])]);
+        var ledger = new FinanceLedgerCardsVm([], [], [new FinanceAccountLineVm(430, "Customers", 100m)], 0m, []);
+        new FinanceOverviewVm(Now, cash, ledger, new FinanceOwedVm(0m, 0m, 0m, 0m, 0m, PaidKnown: true), 0, 0, null,
+            null, null, received).NetPosition.Should().Be(100m);
     }
 
     [HumansTheory]
@@ -120,7 +174,9 @@ public class FinanceTodoServiceTests
     {
         var roles = Substitute.For<Humans.Auth.Contracts.ISystemRoleService>();
         var service = new FinanceTodoService(FixedOrgTimeZone.Madrid, new FakeClock(Now), null!, TestPleo.Booking(),
-            _finance, _store, _repo, _audit, TestFinanceCaller.Create(_caller, roles));
+            _finance, _store, _financeAdmin, _expenses, Substitute.For<IStripeMirrorService>(), _holded,
+            Microsoft.Extensions.Options.Options.Create(new SepaOptions()), _repo, _audit,
+            TestFinanceCaller.Create(_caller, roles));
 
         var add = () => service.As(_caller, Guid.NewGuid()).AddManualItemAsync("Ice bill", null);
 
@@ -142,48 +198,5 @@ public class FinanceTodoServiceTests
 
         await _audit.Received(1).LogAsync(FinanceAuditActions.FinanceManualTodoItemDone, Arg.Any<string>(),
             item.Id, Arg.Is<string>(d => d.Contains("Ice bill")));
-    }
-
-    [HumansFact]
-    public async Task RecordDailyDifference_NoKnownSource_WritesNothing()
-    {
-        (await Make().RecordDailyDifferenceAsync()).Should().BeNull();
-
-        await _repo.DidNotReceive().UpsertDailyAccountDifferenceAsync(
-            Arg.Any<DailyAccountDifference>(), Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task RecordDailyDifference_KnownSource_StoresOrgZoneDay()
-    {
-        PleoAccountOff();
-
-        (await Make().RecordDailyDifferenceAsync()).Should().Be(10m);
-
-        // 02:50 UTC is 03:50 in Madrid, the same calendar day.
-        await _repo.Received(1).UpsertDailyAccountDifferenceAsync(
-            Arg.Is<DailyAccountDifference>(d => d.Date == new LocalDate(2026, 12, 20) && d.Difference == 10m),
-            Arg.Any<CancellationToken>());
-    }
-
-    [HumansTheory]
-    [InlineData(false, LogLevel.Warning)]
-    [InlineData(true, LogLevel.Information)]
-    public async Task Job_Difference_LogsOneLine(bool sourceKnown, LogLevel level)
-    {
-        if (sourceKnown) PleoAccountOff();
-        var logger = new CapturingLogger<DailyDifferenceJob>();
-
-        await new DailyDifferenceJob(Make(), logger).ExecuteAsync();
-
-        logger.Entries.Should().ContainSingle().Which.Level.Should().Be(level);
-    }
-
-    [HumansFact]
-    public void Job_Schedule_RunsAfterTheOtherNightlyJobs()
-    {
-        ((ISectionJobs)new Section()).Jobs(Substitute.For<IServiceProvider>())
-            .Should().ContainSingle(j => j.JobType == typeof(DailyDifferenceJob))
-            .Which.Cron.Should().Be("50 3 * * *");
     }
 }

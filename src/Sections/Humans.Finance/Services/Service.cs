@@ -1672,6 +1672,8 @@ internal sealed class Service(
             return;
         }
 
+        if (nightRun) await RefreshOpenFeedLinesAsync(from, ct);
+
         var byId = movements.ToLookup(m => m.Id, StringComparer.Ordinal);
 
         // A pending row is re-reconciled from its recorded payment ids; rows of one Processed file go together. A line
@@ -2670,13 +2672,32 @@ internal sealed class Service(
     /// would pay those documents twice.</summary>
     private static bool NeedsAMatch(HoldedBankMovementDto m) => m.Amount < 0m && IsUntouched(m);
 
-    /// <summary>Holded reports <c>pending</c>, <c>partial</c> or <c>reconciled</c>; only the first has nothing tied
-    /// to it.</summary>
+    /// <summary>/Finance counts every mirrored line Holded has not reconciled, however old, so the ones before the
+    /// sweep's window are read again too or a line settled in Holded would stay open for good. Nothing is matched
+    /// against them.</summary>
+    private async Task RefreshOpenFeedLinesAsync(LocalDate before, CancellationToken ct)
+    {
+        try
+        {
+            var older = await holded.GetBankMovementsAsync(
+                sepa.Value.TreasuryAccountId, new LocalDate(2000, 1, 1), before.PlusDays(-1), ct);
+            if (older.Movements.Where(m => !IsReconciled(m)).Select(m => (LocalDate?)m.Date).Min() is { } oldest)
+                await holded.SyncBankMovementsAsync(sepa.Value.TreasuryAccountId, oldest, before.PlusDays(-1), ct: ct);
+        }
+        catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
+        {
+            logger.LogWarning("The older open Sabadell lines could not be re-read. {Reason}", ex.Message);
+        }
+    }
+
+    /// <summary>Holded reports <c>pending</c>, <c>partial</c>, <c>reconciled</c> or <c>forced_reconciled</c>; only
+    /// the first has nothing tied to it.</summary>
     private static bool IsUntouched(HoldedBankMovementDto m) =>
         string.Equals(m.Status, PendingStatus, StringComparison.Ordinal);
 
+    /// <summary>Settled in Holded, by its payments or by hand.</summary>
     internal static bool IsReconciled(HoldedBankMovementDto m) =>
-        string.Equals(m.Status, ReconciledStatus, StringComparison.Ordinal);
+        m.Status is ReconciledStatus or "forced_reconciled";
 
     /// <summary>Null when the line is not one of ours.</summary>
     internal static int? RemittanceAccountNum(string? description)

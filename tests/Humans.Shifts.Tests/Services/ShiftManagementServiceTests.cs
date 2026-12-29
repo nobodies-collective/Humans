@@ -67,7 +67,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
             .With(_settingsService)
             .Build();
 
-        var repo = new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock);
+        var repo = new ShiftRepository(ShiftsDbFactory, Clock);
 
         _service = new ShiftManagementService(
             repo,
@@ -399,7 +399,7 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         await SaveAllAsync();
         var locator = Substitute.For<IServiceProvider>();
         var service = new ShiftManagementService(
-            new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock), AuditLog,
+            new ShiftRepository(ShiftsDbFactory, Clock), AuditLog,
             TestShiftsCaller.Create(Caller, _permissions, () => CallerHoldsAll),
             locator, new EventCalendarResolver(Substitute.For<Humans.Settings.Contracts.ISettingsService>(), Substitute.For<IShiftManagementRepository>()), Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ShiftManagementService>.Instance);
@@ -451,12 +451,12 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, "member")]
-    [Xunit.InlineData(true, "member")]
-    [Xunit.InlineData(false, "coordinator")]
-    [Xunit.InlineData(true, "coordinator")]
-    [Xunit.InlineData(true, "admin")]
-    [Xunit.InlineData(true, "unscoped")]
+    [InlineData(false, "member")]
+    [InlineData(true, "member")]
+    [InlineData(false, "coordinator")]
+    [InlineData(true, "coordinator")]
+    [InlineData(true, "admin")]
+    [InlineData(true, "unscoped")]
     public async Task GetBrowseShifts_EarlyEntryLock_UsesViewerPrivilege(bool closed, string viewerKind)
     {
         var (es, rota) = SeedRotaScenario(RotaPeriod.Build);

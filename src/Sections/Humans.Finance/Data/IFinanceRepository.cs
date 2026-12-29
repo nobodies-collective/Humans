@@ -97,10 +97,4 @@ internal interface IFinanceRepository : IRepository
 
     /// <summary>False, nothing written, when the item is unknown or already done.</summary>
     Task<bool> MarkManualTodoItemDoneAsync(Guid id, Instant doneAt, CancellationToken ct = default);
-
-    /// <summary>The days of <paramref name="year"/>, unordered.</summary>
-    Task<IReadOnlyList<DailyAccountDifference>> GetDailyAccountDifferencesAsync(int year, CancellationToken ct = default);
-
-    /// <summary>Keyed on the date: a second write for the same day replaces the first.</summary>
-    Task UpsertDailyAccountDifferenceAsync(DailyAccountDifference row, CancellationToken ct = default);
 }

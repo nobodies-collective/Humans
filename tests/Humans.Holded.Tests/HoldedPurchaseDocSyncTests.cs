@@ -163,7 +163,7 @@ public sealed class HoldedPurchaseDocSyncTests
 
         var mirror = await _service.GetContactsAsync();
         var state = (await _service.GetSummaryAsync()).SyncStates.Single(s =>
-            string.Equals(s.Kind, "Contacts", StringComparison.Ordinal));
+            string.Equals(s.Label, "Contacts", StringComparison.Ordinal));
         state.Status.Should().Be("Error");
         state.LastError.Should().Contain("unreadable contact");
         mirror.LastSyncAt.Should().Be(FixedNow);

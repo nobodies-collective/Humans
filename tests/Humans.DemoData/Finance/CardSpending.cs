@@ -143,9 +143,9 @@ internal static class CardSpending
             books.Sort(category, account, category);
         books.Categories.Add(new Category(VendorIds.Of("pleo-category", 1), Unlinked));
         books.Categories.Add(new Category(CleaningUp, "Dept - Leave No Trace"));
-        books.Codes.Add(new Code(VendorIds.Of("pleo-code", 1), BookkeepingPlans.BankFees, "Servicios bancarios"));
-        books.Codes.Add(new Code(VendorIds.Of("pleo-code", 2), 62900113, "Dept - LNT"));
-        books.Codes.Add(new Code(VendorIds.Of("pleo-code", 3), 62900107, "Dept - City Planning") { IsArchived = true });
+        books.Codes.Add(new BookingCode(VendorIds.Of("pleo-code", 1), BookkeepingPlans.BankFees, "Servicios bancarios"));
+        books.Codes.Add(new BookingCode(VendorIds.Of("pleo-code", 2), 62900113, "Dept - LNT"));
+        books.Codes.Add(new BookingCode(VendorIds.Of("pleo-code", 3), 62900107, "Dept - City Planning") { IsArchived = true });
         foreach (var person in new[] { Founder, Driver, Sparks, Builder, Gone }.Select(PeopleScenes.Of))
             books.GiveCard(person.First, person.Last, code: null);
         return first;

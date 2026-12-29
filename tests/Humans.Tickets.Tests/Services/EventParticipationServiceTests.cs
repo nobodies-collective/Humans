@@ -192,7 +192,6 @@ public sealed class EventParticipationServiceTests : IDisposable
     {
         var user = SeedUser();
         var attended = SeedUser((2025, ParticipationStatus.Attended, ParticipationSource.TicketSync));
-        var actorId = Guid.NewGuid();
         List<(Guid UserId, ParticipationStatus Status)> entries =
         [
             (user.Id, ParticipationStatus.Ticketed), (user.Id, ParticipationStatus.NoShow),

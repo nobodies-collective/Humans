@@ -17,7 +17,7 @@ public class SupplierReconTests
             $"https://app.holded.com/purchases/{id}", pending);
 
     private static List<SupplierDocVm> Docs(params HoldedPurchaseDocInfo[] docs) =>
-        SupplierRecon.SupplierDocs(docs, new HashSet<string>(StringComparer.Ordinal));
+        SupplierRecon.SupplierDocs(docs, [], []);
 
     private static HoldedBankMovementDto Line(string id, LocalDate date, decimal amount, string status = "pending",
         string? text = null) =>
@@ -60,15 +60,13 @@ public class SupplierReconTests
             new() { Id = "c-twin", Name = "Ana", SupplierAccountNum = 41000001 },
             new() { Id = "c-vendor", Name = "Vendor", SupplierAccountNum = 40000009 },
         };
-        var members = SupplierRecon.MemberContactIds(bindings, contacts);
-
         var docs = SupplierRecon.SupplierDocs([
             Doc("bound", "Ana", 10m, June, "c-member"),
             Doc("twin", "Ana", 10m, June, "c-twin"),
             Doc("er", "Someone", 10m, June, "c-other", description: ExpenseRecon.DescriptionMarker + "Taxi"),
             Doc("pleo", "Merchant", 10m, June, number: PleoBooking.NumberPrefix + "abc"),
             Doc("vendor", "Vendor", 10m, June, "c-vendor"),
-        ], members);
+        ], contacts, bindings);
 
         docs.Select(d => d.Id).Should().Equal("vendor");
     }
@@ -135,7 +133,7 @@ public class SupplierReconTests
         };
 
         var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal) { "sepa-id" },
-            [(June, 500m), (June.PlusDays(10), 700m)], []);
+            [("t1", June, 500m), ("t2", June.PlusDays(10), 700m)], []);
 
         lines.ToDictionary(l => l.MovementId, l => l.Kind, StringComparer.Ordinal).Should().BeEquivalentTo(
             new Dictionary<string, SupplierBankLineKind>(StringComparer.Ordinal)
@@ -153,7 +151,7 @@ public class SupplierReconTests
     {
         var feed = new[] { Line("done", June, -500m, "reconciled"), Line("open", June.PlusDays(1), -500m) };
 
-        var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [(June, 500m)], []);
+        var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [("t1", June, 500m)], []);
 
         lines.Should().ContainSingle().Which.Should().Match<SupplierBankLine>(l =>
             string.Equals(l.MovementId, "open", StringComparison.Ordinal) && l.Kind == SupplierBankLineKind.Outgoing);
@@ -184,7 +182,7 @@ public class SupplierReconTests
         lines["missing"].Candidates.Should().BeEmpty();
         lines["in"].Should().Match<SupplierBankLine>(l => l.Kind == SupplierBankLineKind.Incoming && l.Candidates.Count == 0);
 
-        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], [.. lines.Values], []);
+        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], [.. lines.Values], [], new HashSet<int>());
         vm.MissingInvoices.Should().Be(1);
         vm.ToReview.Should().HaveCount(4);
     }

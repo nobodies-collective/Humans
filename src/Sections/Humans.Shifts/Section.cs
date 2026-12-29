@@ -73,8 +73,7 @@ public sealed class Section :
         services.AddSingleton<INotificationSourceContributor, ShiftsNotificationSources>();
         services.AddSectionDbContext<ShiftsDbContext>(sentinelTable: "shifts");
 
-        services.AddScoped<ShiftRepository>();
-        services.AddScoped<IShiftManagementRepository>(sp => sp.GetRequiredService<ShiftRepository>());
+        services.AddSingleton<IShiftManagementRepository, ShiftRepository>();
         // Inner services are keyed-only: every write goes through CachingShiftService, which refreshes the rotas it touched.
         const string inner = CachingShiftService.InnerServiceKey;
         services.AddScoped<ShiftsCaller>();
@@ -113,7 +112,7 @@ public sealed class Section :
 
         services.AddScoped<EventCalendarResolver>();
 
-        services.AddScoped<IVolunteerTrackingRepository, VolunteerTrackingRepository>();
+        services.AddSingleton<IVolunteerTrackingRepository, VolunteerTrackingRepository>();
         services.AddScoped<VolunteerTrackingService>();
         services.AddScoped<IVolunteerTrackingManagement>(sp => sp.GetRequiredService<VolunteerTrackingService>());
         services.AddScoped<IVolunteerTrackingService>(sp => sp.GetRequiredService<VolunteerTrackingService>());

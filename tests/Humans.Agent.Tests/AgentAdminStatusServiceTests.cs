@@ -180,7 +180,7 @@ public class AgentAdminStatusServiceTests
         SeedMessage(db, conv.Id, now, 0, 0, 0, fetched: [AgentToolNames.LegacyHandoff]);
         await db.SaveChangesAsync();
 
-        var rows = await new AgentRepository(db, new FakeClock(now)).ListAllConversationsWithMessagesAsync(
+        var rows = await new AgentRepository(db.Factory(), new FakeClock(now)).ListAllConversationsWithMessagesAsync(
             unansweredOnly: false, handoffsOnly: true, userId: null, take: 50, skip: 0, CancellationToken.None);
 
         rows.Should().ContainSingle().Which.Id.Should().Be(conv.Id);
@@ -207,7 +207,7 @@ public class AgentAdminStatusServiceTests
         IAgentSettingsService? settings = null, ILLMsService? llms = null)
     {
         settings ??= MakeSettings();
-        var repo = new AgentRepository(db, clock);
+        var repo = new AgentRepository(db.Factory(), clock);
         var rate = new AgentRateLimitStore();
         return new AgentAdminStatusService(repo, settings, rate, llms ?? new LLMsServiceFake(), clock);
     }

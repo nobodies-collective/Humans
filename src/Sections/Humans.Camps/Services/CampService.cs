@@ -1293,7 +1293,7 @@ internal sealed class CampService(
         await _repo.AddSeasonAsync(newSeason, cancellationToken);
 
         var description = $"Opted in to season {targetEvent.EventName} (auto-approved: {hasApprovedSeason})";
-        if (actorUserId is { } actorId)
+        if (actorUserId is not null)
         {
             await _auditLog.LogAsync(
                 CampsAuditActions.CampSeasonCreated, nameof(CampSeason), newSeason.Id,

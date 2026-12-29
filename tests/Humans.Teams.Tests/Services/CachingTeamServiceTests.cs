@@ -79,7 +79,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_ErasesThroughInnerAndEvictsTeamGraph()
+    public async Task EraseForUser_InnerSucceeds_EvictsTeamGraph()
     {
         var userId = Guid.NewGuid();
         var teamId = Guid.NewGuid();
@@ -131,7 +131,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetEffectiveBudgetCoordinatorTeamIdsAsync_IncludesDepartmentAndActiveChildren_ForDirectCoordinator()
+    public async Task GetEffectiveBudgetCoordinatorTeamIds_Department_IncludesActiveChildren()
     {
         var userId = Guid.NewGuid();
         var deptId = Guid.NewGuid();
@@ -156,7 +156,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetEffectiveBudgetCoordinatorTeamIdsAsync_ExcludesChildTeamCoordinatorship_OnlyDepartmentsQualify()
+    public async Task GetEffectiveBudgetCoordinatorTeamIds_ChildCoordinator_ReturnsEmpty()
     {
         var userId = Guid.NewGuid();
         var deptId = Guid.NewGuid();
@@ -178,7 +178,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetEffectiveBudgetCoordinatorTeamIdsAsync_ReturnsEmpty_ForNonCoordinatorMember()
+    public async Task GetEffectiveBudgetCoordinatorTeamIds_PlainMember_ReturnsEmpty()
     {
         var userId = Guid.NewGuid();
         var deptId = Guid.NewGuid();
@@ -249,7 +249,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task IsUserCoordinatorOfTeamAsync_InactiveParentCoordinator_DoesNotGrantChildAccess()
+    public async Task IsUserCoordinatorOfTeam_InactiveParent_ReturnsFalse()
     {
         var user = SeedUser();
         var inactiveParent = SeedTeam("Inactive Parent", isActive: false);
@@ -359,7 +359,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetUserTeamsAsync_ForwardAndInverseIndexAgreeAfterWarmup()
+    public async Task GetUserTeamMemberships_SharedTeam_KeepsUsersApart()
     {
         // Seed several users across overlapping teams; verify the inverse map
         // contains exactly the team IDs derivable from the forward map.
@@ -392,7 +392,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     [InlineData(true, SystemTeamType.Volunteers, false)]
     [InlineData(true, SystemTeamType.Board, true)]
     [InlineData(false, SystemTeamType.None, false)]
-    public async Task GetUserTeamsAsync_CachedReadCarriesTeamFactsForProfileProjection(bool active, SystemTeamType type, bool expected)
+    public async Task GetUserTeamMemberships_CachedRead_CarriesTeamFacts(bool active, SystemTeamType type, bool expected)
     {
         var user = SeedUser("Alice");
         var team = SeedTeam("Alpha", type, isActive: active);
@@ -449,7 +449,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     [InlineData(RoleNames.Admin)]
     [InlineData(RoleNames.Board)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task MyTeams_HiddenMembershipNamesAndCounts_RequirePrivilegedRole(string? role)
+    public async Task GetMyTeamMemberships_HiddenTeam_RequiresPrivilegedRole(string? role)
     {
         var user = SeedUser("Coordinator");
         _systemRoleService.IsUserAdminAsync(user.Id, Arg.Any<CancellationToken>())
@@ -484,7 +484,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_Coordinator_GetsPendingCountsForManageableNonSystemTeams()
+    public async Task GetMyTeamMemberships_SystemTeam_CannotBeManaged()
     {
         var user = SeedUser("Coordinator");
         var managedTeam = SeedTeam("Alpha");
@@ -506,7 +506,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_BoardMember_GetsPendingCountsForRegularMemberships()
+    public async Task GetMyTeamMemberships_BoardMember_SeesPendingCounts()
     {
         var user = SeedUser("Board Human");
         _systemRoleService
@@ -545,7 +545,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_InheritedCoordinator_GetsPendingCountForChildMembership()
+    public async Task GetMyTeamMemberships_ParentCoordinator_SeesChildPendingCount()
     {
         // User coordinates the parent and is a regular Member on the child.
         // Per CanUserApproveRequestsForTeamAsync's parent-walk semantics, they
@@ -568,7 +568,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_NonCoordinatorNonBoard_DoesNotCountPending()
+    public async Task GetMyTeamMemberships_PlainMember_SeesNoPendingCounts()
     {
         var user = SeedUser("Regular Member");
         var team = SeedTeam("Alpha");
@@ -583,7 +583,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_ChildTeamMembership_DisplayNameIsParentDashChild()
+    public async Task GetMyTeamMemberships_ChildTeam_NameIncludesParent()
     {
         var user = SeedUser("Alice");
         var parent = SeedTeam("Comms");
@@ -599,7 +599,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_WarmCache_DoesNotCallInnerService()
+    public async Task GetMyTeamMemberships_WarmCache_SkipsInnerService()
     {
         var user = SeedUser("Alice");
         var team = SeedTeam("Alpha");
@@ -660,7 +660,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     [InlineData(true, true)]
     [InlineData(false, false)]
     [InlineData(false, true)]
-    public async Task FailedMembershipWrite_RebuildsTeamAndUserIndexes(bool joining, bool cancelled)
+    public async Task MembershipWrite_Failure_RebuildsCache(bool joining, bool cancelled)
     {
         var team = SeedTeam("Alpha");
         var user = SeedUser("Coordinator");
@@ -703,7 +703,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task FailedRevocation_RemovesCachedCoordinatorAccessAndMembership()
+    public async Task RevokeAllMemberships_Failure_EvictsCachedMembership()
     {
         var team = SeedTeam("Alpha");
         var user = SeedUser("Former coordinator");
@@ -741,7 +741,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task SearchAsync_ServesFromCache_MatchesByName_ExcludesHidden()
+    public async Task Search_NameMatch_SkipsHiddenTeams()
     {
         SeedTeam("Kitchen");
         var hidden = SeedTeam("Kitchenette");
@@ -840,7 +840,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_HiddenTeam_NonPrivilegedViewer_ReturnsNull()
+    public async Task GetTeamDetail_HiddenTeamToMember_ReturnsNull()
     {
         // Destination-page enforcement for the ruling above. TeamController.Details turns this
         // null into NotFound(), so pasting a hidden team's GUID into /Search buys the caller a
@@ -857,7 +857,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_HiddenTeam_AnonymousViewer_ReturnsNull()
+    public async Task GetTeamDetail_HiddenTeamToAnonymous_ReturnsNull()
     {
         var hidden = SeedTeam("Kitchenette");
         hidden.IsHidden = true;
@@ -871,7 +871,7 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_HiddenTeam_TeamsAdmin_ReturnsTheDetail()
+    public async Task GetTeamDetail_HiddenTeamToTeamsAdmin_ReturnsDetail()
     {
         var admin = SeedUser("Teams Admin");
         var hidden = SeedTeam("Kitchenette");

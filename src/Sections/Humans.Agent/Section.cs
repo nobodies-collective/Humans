@@ -55,7 +55,7 @@ public sealed class Section :
         services.AddSingleton<IAgentSettingsStore, AgentSettingsStore>();
         services.AddSingleton<IAgentRateLimitStore, AgentRateLimitStore>();
 
-        services.AddScoped<IAgentRepository, AgentRepository>();
+        services.AddSingleton<IAgentRepository, AgentRepository>();
         services.AddScoped<AgentSettingsService>();
         services.AddScoped<IAgentSettingsService>(sp => sp.GetRequiredService<AgentSettingsService>());
         services.AddScoped<IAgentUserContextProvider, AgentUserContextProvider>();
