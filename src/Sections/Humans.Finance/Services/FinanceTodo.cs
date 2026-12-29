@@ -1,217 +1,299 @@
 using System.Globalization;
 using Humans.Base.Extensions;
+using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Store.Contracts;
-using NodaTime;
 
 namespace Humans.Finance.Services;
 
 /// <summary>
-/// Pure over the pages' own reads, so a test seeds it directly. Sorts each open item into one kind, so a kind's total
-/// means one thing: what we owe and what is owed to us never share a kind, and no money is listed twice except a bill
-/// and the unlinked bank line that pays it. A kind whose source could not be read is left out, never shown as done.
+/// To do's rows. Pure over the pages' own reads, so a test seeds it directly. Amounts are from the association's side
+/// (plus is money in) and never add up across sections. A source that could not be read is named, never shown as done.
 /// </summary>
 internal static class FinanceTodo
 {
-    internal const int RowsShown = 10;
-
     private const string PleoUrl = "/Finance/Pleo";
     private const string StoreUrl = "/Store";
     private const string CreditorsUrl = "/Finance/Creditors";
+    private const string SupplierReconUrl = "/Finance/SupplierRecon";
+    private const string SepaUrl = "/Finance/Sepa";
 
-    internal static FinanceTodoVm Build(int year, LocalDate today, DateTimeZone zone, FinanceTodoSources s)
+    internal static (List<FinanceTodoRow> Rows, List<string> NotShown) Build(FinanceTodoSources s)
     {
-        var reconUrl = SupplierReconUrl(year);
-        var notShown = new List<string>();
-        var kinds = new List<FinanceTodoKind>();
         var rows = new List<FinanceTodoRow>();
-        void Read(string what, string? unavailable, FinanceTodoKind[] covers, Func<IEnumerable<FinanceTodoRow>> read)
+        var notShown = new List<string>();
+        void NotShown(string what, string why) => notShown.Add($"{what}: {why.TrimEnd('.')}.");
+
+        if (s.Cash is null) NotShown("Cash accounts", "The Holded ledger mirror has never synced");
+        foreach (var row in s.Cash?.Rows ?? [])
+            if (row.Unknown is { } why) NotShown(row.Name, why);
+        if (s.Suppliers.DocsSyncedAt is null)
+            NotShown("Supplier bills", "Holded's purchase documents have not been mirrored yet");
+        if (s.CreditorsUnavailable is { } creditors) NotShown("Creditor accounts", creditors);
+        if (!s.Expenses.IsAvailable) NotShown("Expense check", s.Expenses.UnavailableReason!);
+
+        rows.AddRange(AccountRows(s.Cash));
+        rows.AddRange(ExpenseMismatches(s.Expenses));
+        if (s.CreditorsUnavailable is null)
+            rows.AddRange(CreditorRows(s.Creditors, s.Expenses));
+        rows.AddRange(DoubledBills(s.Suppliers.Docs));
+        rows.AddRange(BookRows(s.Cash, s.Camps));
+        rows.AddRange(QueueRows(s.Queue));
+        rows.AddRange(BillRows(s.Suppliers.Docs, s.Cash));
+        rows.AddRange(CampRows(s.Camps));
+        rows.AddRange(UnmatchedRows(s.Unmatched));
+        rows.AddRange(TaxRows(s.Ledger));
+        rows.AddRange(PushingRows(s.Expenses));
+        rows.AddRange(WaitingPayoutRows(s.Transfers, s.Cash));
+
+        return ([.. rows.OrderBy(r => r.Section).ThenBy(r => r.Kind)], notShown);
+    }
+
+    internal static IEnumerable<FinanceTodoRow> AccountRows(FinanceCashTable? cash) =>
+        (cash?.Rows ?? [])
+            .Where(r => r.Unexplained is { } u && (u != 0m || r.UnexplainedLines > 0 || r.OrdersInReview.Count > 0))
+            .Select(r => new FinanceTodoRow(FinanceTodoKind.AccountUnexplained, $"Explain the gap on {r.Name}",
+                r.ResearchUrl,
+                (r.UnexplainedSince is { } since
+                    ? $"{Count(r.UnexplainedLines, "bank line", "bank lines")} nobody has explained, since {since.ToDate()}"
+                    : r.Kind switch
+                    {
+                        FinanceCashKind.Pleo => "Holded and Pleo's wallet disagree",
+                        FinanceCashKind.Stripe => "Holded and Stripe disagree",
+                        _ => "Holded and the bank feed disagree",
+                    })
+                + (r.OrdersInReview.Count == 0 ? ""
+                    : $", {Count(r.OrdersInReview.Count, "camp booking", "camp bookings")} in review"),
+                r.Unexplained));
+
+    internal static IEnumerable<FinanceTodoRow> ExpenseMismatches(ExpenseReconReport recon)
+    {
+        const string url = "/Finance/ExpenseRecon";
+        foreach (var l in recon.Lines.Where(l => l.IsProblem))
         {
-            if (unavailable is not null)
-            {
-                notShown.Add($"{what}: {unavailable.TrimEnd('.')}.");
-                return;
-            }
-            kinds.AddRange(covers);
-            rows.AddRange(read());
+            var twice = l.Status == ExpenseReconLineStatus.Duplicated;
+            yield return new FinanceTodoRow(FinanceTodoKind.ExpenseMismatch,
+                twice ? "Remove a doubled expense line" : "Find a missing expense line", url,
+                // The marker is the push's own, not part of what was bought.
+                $"{l.Description.Replace(ExpenseRecon.DescriptionMarker, "", StringComparison.Ordinal)}, {l.DocumentDate.ToDate()}",
+                -l.ExpectedAmount * (twice ? Math.Max(1, l.DuplicateEntryNumbers.Count) : 1), l.CreditorUserId);
         }
-
-        var noLedger = s.Pleo.LedgerSyncedAt is null ? "The Holded ledger mirror has never synced" : null;
-        Read("Pleo entries", noLedger ?? (s.Pleo.Wallet is null ? "Pleo has not been swept yet" : null),
-            [FinanceTodoKind.PleoEntries], () => PleoRows(s.Pleo.View.Spend));
-        Read("Store camps", null,
-            [FinanceTodoKind.CampsReadyToInvoice, FinanceTodoKind.CampsNotReady, FinanceTodoKind.CampsOweUs, FinanceTodoKind.CampRefunds],
-            () => CampRows(s.Camps, zone));
-        Read("Supplier bills", s.Suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet" : null,
-            [FinanceTodoKind.UnpaidBills], () => BillRows(s.Suppliers.Docs, s.Suppliers.BankLines));
-        Read("Bank lines", s.Suppliers.FeedUnavailable,
-            [FinanceTodoKind.BankLines], () => BankLineRows(s.Suppliers.BankLines, reconUrl));
-        Read("Creditor accounts", s.CreditorsUnavailable ?? noLedger,
-            [FinanceTodoKind.SuppliersInDebit, FinanceTodoKind.MembersWeOwe, FinanceTodoKind.MembersOweUs],
-            () => CreditorRows(s.Creditors));
-
-        var groups = Groups(rows, kinds, year);
-        return new FinanceTodoVm(year, today, zone, s.Pleo.LedgerSyncedAt, s.Ledger, Accounts(s.Ledger, groups), groups,
-            notShown, s.ManualItems, Chart(s.Days, year, today, Difference(s.Ledger)));
+        foreach (var o in recon.Orphans)
+            yield return new FinanceTodoRow(FinanceTodoKind.ExpenseMismatch, "Check a purchase with no expense line", url,
+                $"Entry {o.EntryNumber.ToString(CultureInfo.InvariantCulture)} of {o.Date.ToDate()}", -o.Amount,
+                WhatUrl: $"/Holded/Entries/{o.EntryNumber.ToString(CultureInfo.InvariantCulture)}");
     }
 
-    /// <summary>Sum of |source − Holded| over the cash accounts whose source balance is known; null when none is.</summary>
-    internal static decimal? Difference(FinanceLedgerCardsVm? ledger)
+    /// <summary>Documents booked twice, accounts in debit, and the members ready to be paid. A member's row shows the
+    /// member, never the account's name, which is their legal name. <see cref="CreditorAccountRow.Balance"/> is
+    /// Σdebit − Σcredit, so positive is owed to us.</summary>
+    internal static IEnumerable<FinanceTodoRow> CreditorRows(
+        IReadOnlyList<CreditorAccountRow> accounts, ExpenseReconReport recon)
     {
-        var known = ledger?.CashAccounts.Where(a => a.Difference is not null).ToList() ?? [];
-        return known.Count == 0 ? null : known.Sum(a => Math.Abs(a.Difference!.Value));
-    }
-
-    /// <summary>The stored days by date. In the current year today's <paramref name="live"/> difference is the last
-    /// point, in place of the day's stored one.</summary>
-    internal static List<DailyAccountDifferenceVm> Chart(
-        IEnumerable<DailyAccountDifferenceVm> days, int year, LocalDate today, decimal? live)
-    {
-        var stored = days.OrderBy(d => d.Date).ToList();
-        if (live is not { } now || year != today.Year) return stored;
-        return [.. stored.Where(d => d.Date != today), new DailyAccountDifferenceVm(today, now)];
-    }
-
-    /// <summary>Spend is shown positive and a refund negative, so the total compares with the Pleo account's
-    /// difference.</summary>
-    internal static IEnumerable<FinanceTodoRow> PleoRows(IEnumerable<PleoSpendRow> spend) =>
-        spend.Where(r => r.State != PleoSpendState.Booked)
-            .Select(r => new FinanceTodoRow(FinanceTodoKind.PleoEntries,
-                string.IsNullOrWhiteSpace(r.Entry.MerchantName) ? r.Entry.Id : r.Entry.MerchantName, PleoUrl,
-                PleoState(r.State), r.Date, -r.Amount, "Pleo reconcile"));
-
-    private static string PleoState(PleoSpendState state) => state switch
-    {
-        PleoSpendState.Ready => "Ready to book",
-        PleoSpendState.NoCategory => "No category",
-        PleoSpendState.NotMapped => "Category not mapped",
-        PleoSpendState.NoAmount => "No amount",
-        PleoSpendState.Unfinished => "Booking unfinished",
-        _ => "Check in Holded",
-    };
-
-    /// <summary>Open orders only. <see cref="AccountingCampInvoicingDto.BalanceEur"/> is positive while the camp owes
-    /// us and negative while we owe it a refund; only a settled order is ready to invoice, or not when issuing would
-    /// refuse.</summary>
-    internal static IEnumerable<FinanceTodoRow> CampRows(IEnumerable<AccountingCampInvoicingDto> orders, DateTimeZone zone) =>
-        orders.Where(o => o.State == OrderState.Open).Select(o =>
-        {
-            var (kind, amount) = o.BalanceEur switch
-            {
-                > 0m => (FinanceTodoKind.CampsOweUs, o.BalanceEur),
-                < 0m => (FinanceTodoKind.CampRefunds, -o.BalanceEur),
-                _ => (o.IssueRefusal is null ? FinanceTodoKind.CampsReadyToInvoice : FinanceTodoKind.CampsNotReady, o.TotalEur),
-            };
-            return new FinanceTodoRow(kind, o.CampName, $"/Store/Order/{o.OrderId}",
-                kind == FinanceTodoKind.CampsNotReady ? o.IssueRefusal : null, o.CreatedAt.InZone(zone).Date, amount,
-                "Store order");
-        });
-
-    /// <summary>Unpaid and part-paid bills of any year, at what is still owed.</summary>
-    internal static IEnumerable<FinanceTodoRow> BillRows(
-        IEnumerable<SupplierDocVm> docs, IEnumerable<SupplierBankLine> bankLines)
-    {
-        var matchedOn = bankLines.SelectMany(l => l.Candidates.Select(d => (d.Id, l.Date)))
-            .ToLookup(m => m.Id, m => m.Date, StringComparer.Ordinal);
-        return docs.Where(d => d.Payment is SupplierDocPayment.Unpaid or SupplierDocPayment.PartlyPaid)
-            .Select(d => new FinanceTodoRow(FinanceTodoKind.UnpaidBills, $"{d.ContactName} {d.DocNumber}", d.HoldedUrl,
-                matchedOn[d.Id].Any()
-                    ? $"Matches bank line {string.Join(", ", matchedOn[d.Id].Order().Select(day => day.ToDate()))}, not linked"
-                    : null,
-                d.Date, d.PaymentsPending!.Value, "Supplier recon", External: true));
-    }
-
-    /// <summary>Signed as the bank reads it: negative is money out.</summary>
-    internal static IEnumerable<FinanceTodoRow> BankLineRows(IEnumerable<SupplierBankLine> lines, string reconUrl) =>
-        lines.Select(l =>
-        {
-            var (fixIn, url, note) = l.Kind switch
-            {
-                SupplierBankLineKind.SepaPayout => ("SEPA payouts", "/Finance/Sepa", null),
-                SupplierBankLineKind.PleoTopUp => ("Pleo reconcile", PleoUrl, null),
-                _ => ("Supplier recon", reconUrl, l.Candidates.Count switch
-                {
-                    0 => "No record in Humans",
-                    1 => $"Matches supplier bill {(-l.Amount).ToEuro()}, not linked",
-                    var n => $"Matches {n.ToString(CultureInfo.InvariantCulture)} supplier bills of {(-l.Amount).ToEuro()}, not linked",
-                }),
-            };
-            return new FinanceTodoRow(FinanceTodoKind.BankLines,
-                string.IsNullOrWhiteSpace(l.Description) ? l.Date.ToDate() : l.Description, url, note, l.Date, l.Amount, fixIn);
-        });
-
-    /// <summary>A member's row shows the member, never the account's name, which is their legal name.
-    /// <see cref="CreditorAccountRow.Balance"/> is Σdebit − Σcredit, so positive is owed to us.</summary>
-    internal static IEnumerable<FinanceTodoRow> CreditorRows(IEnumerable<CreditorAccountRow> accounts)
-    {
+        // The recon and the duplicate-document check see the same doubled purchase from two mirrors.
+        var named = recon.Lines
+            .Where(l => l.Status == ExpenseReconLineStatus.Duplicated)
+            .Select(l => l.LedgerAccountNum)
+            .ToHashSet();
         foreach (var a in accounts)
         {
             var number = a.SupplierAccountNum.ToString(CultureInfo.InvariantCulture);
             var url = $"{CreditorsUrl}/{number}";
-            if (a.Bindings.Count == 0)
-            {
-                if (a.Balance is > 0m and var debit)
-                    yield return new FinanceTodoRow(FinanceTodoKind.SuppliersInDebit,
-                        string.IsNullOrWhiteSpace(a.Name) ? number : a.Name, url, null, null, debit, "Creditors");
-                continue;
-            }
-            var member = a.Bindings[0].UserId;
-            if (a.OwedToMember > 0m)
-                yield return new FinanceTodoRow(FinanceTodoKind.MembersWeOwe, number, url,
-                    a.PendingPayoutFileName is { } file ? $"In SEPA file {file}" : a.NotPayableReason,
-                    null, a.OwedToMember, "Creditors", member);
-            else if (a.Balance is > 0m and var owed)
-                yield return new FinanceTodoRow(FinanceTodoKind.MembersOweUs, number, url, null, null, owed, "Creditors",
-                    member);
+            var member = a.Bindings.Count > 0 ? a.Bindings[0].UserId : (Guid?)null;
+            if (a.HasDuplicateDocuments == true && !named.Contains(a.SupplierAccountNum))
+                yield return new FinanceTodoRow(FinanceTodoKind.DoubledExpenses, "Remove documents booked twice",
+                    "/Finance/HoldedDuplicates", $"Account {number}", null, member, WhatUrl: $"/Holded/Accounts/{number}");
+            if (a.Balance is > 0m and var debit)
+                yield return member is null
+                    ? new FinanceTodoRow(FinanceTodoKind.SuppliersInDebit,
+                        $"Check {(string.IsNullOrWhiteSpace(a.Name) ? number : a.Name)}'s account", url,
+                        "We have paid more than they billed", debit)
+                    : new FinanceTodoRow(FinanceTodoKind.MembersOweUs, "Collect from a member", url,
+                        $"Account {number} shows they owe us", debit, member, WhatUrl: $"/Holded/Accounts/{number}");
         }
+
+        var owed = accounts.Where(a => a.Bindings.Count > 0 && a.OwedToMember > 0m && a.PendingPayoutFileName is null)
+            .ToList();
+        if (owed.Count == 0) yield break;
+        var ready = owed.Where(a => a.NotPayableReason is null).ToList();
+        var blocked = owed.Count - ready.Count;
+        yield return new FinanceTodoRow(FinanceTodoKind.MembersWeOwe, "Pay members", CreditorsUrl,
+            $"{ready.Count.ToString(CultureInfo.InvariantCulture)} ready"
+            + (blocked == 0 ? "" : $", {blocked.ToString(CultureInfo.InvariantCulture)} cannot be paid yet"),
+            -ready.Sum(a => a.OwedToMember));
     }
 
-    /// <summary>One group per kind read, empty ones included as done. Largest total first, done kinds last.</summary>
-    internal static List<FinanceTodoGroup> Groups(
-        IReadOnlyList<FinanceTodoRow> rows, IEnumerable<FinanceTodoKind> kinds, int year) =>
-        [.. kinds.Distinct().Select(kind =>
+    /// <summary>One row per possible double, of any year: what may be paid twice is every copy but one.</summary>
+    internal static IEnumerable<FinanceTodoRow> DoubledBills(IReadOnlyList<SupplierDocVm> docs) =>
+        SupplierRecon.Duplicates(docs, null)
+            .OrderByDescending(g => g.Amount)
+            .Select(g =>
             {
-                var mine = rows.Where(r => r.Kind == kind)
-                    .OrderByDescending(r => Math.Abs(r.Amount)).ThenBy(r => r.Date).ToList();
-                var (name, one, many, fixIn, url) = Describe(kind, year);
-                return new FinanceTodoGroup(kind, name, one, many, fixIn, url,
-                    mine.Count, mine.Sum(r => r.Amount), [.. mine.Take(RowsShown)]);
-            })
-            .OrderBy(g => g.Count == 0).ThenByDescending(g => Math.Abs(g.Total)).ThenBy(g => g.Kind)];
+                var url = $"{SupplierReconUrl}?year={g.Docs.Max(d => d.Date.Year).ToString(CultureInfo.InvariantCulture)}";
+                return new FinanceTodoRow(FinanceTodoKind.DoubledBills, $"Check {g.Docs[0].ContactName}'s bills", url,
+                    $"{Count(g.Docs.Count, "bill", "bills")} for the same amount since {g.Docs.Min(d => d.Date).ToDate()}, one may be a double",
+                    -g.Amount * (g.Docs.Count - 1));
+            });
 
-    private static (string Name, string One, string Many, string FixIn, string Url) Describe(FinanceTodoKind kind, int year) =>
-        kind switch
-        {
-            FinanceTodoKind.PleoEntries => ("Pleo entries to book", "entry", "entries", "Pleo reconcile", PleoUrl),
-            FinanceTodoKind.CampsReadyToInvoice => ("Store camps ready to invoice", "camp", "camps", "Store order", StoreUrl),
-            FinanceTodoKind.CampsNotReady => ("Store camps not ready to invoice", "camp", "camps", "Store order", StoreUrl),
-            FinanceTodoKind.CampsOweUs => ("Camps that owe us", "camp", "camps", "Store order", StoreUrl),
-            FinanceTodoKind.CampRefunds => ("Camp refunds owed", "camp", "camps", "Store order", StoreUrl),
-            FinanceTodoKind.UnpaidBills => ("Unpaid supplier bills", "bill", "bills", "Supplier recon", SupplierReconUrl(year)),
-            FinanceTodoKind.SuppliersInDebit => ("Supplier accounts in debit", "account", "accounts", "Creditors", CreditorsUrl),
-            FinanceTodoKind.BankLines => ("Bank lines to reconcile", "line", "lines", "Supplier recon", SupplierReconUrl(year)),
-            FinanceTodoKind.MembersWeOwe => ("Members we owe", "member", "members", "Creditors", CreditorsUrl),
-            _ => ("Members who owe us", "member", "members", "Creditors", CreditorsUrl),
-        };
-
-    private static string SupplierReconUrl(int year) =>
-        $"/Finance/SupplierRecon?year={year.ToString(CultureInfo.InvariantCulture)}";
-
-    /// <summary>The Cash on hand rows, each pointed at the kind on this page that explains its difference.</summary>
-    private static List<FinanceTodoAccountVm> Accounts(FinanceLedgerCardsVm? ledger, IReadOnlyList<FinanceTodoGroup> groups)
+    /// <summary>The cash table's still-to-book items by queue, so the rows add up to Overview's figure.</summary>
+    internal static IEnumerable<FinanceTodoRow> BookRows(
+        FinanceCashTable? cash, IReadOnlyList<AccountingCampInvoicingDto> camps)
     {
-        if (ledger is null) return [];
-        FinanceTodoGroup? Open(FinanceTodoKind kind) => groups.FirstOrDefault(g => g.Kind == kind && g.Count > 0);
-        return [.. ledger.CashAccounts.Select(a =>
+        var queues = (cash?.Items ?? []).ToLookup(i => i.Kind);
+        FinanceTodoRow Row(FinanceTodoKind kind, string name, string url, string what) =>
+            new(kind, name, url, what, queues[kind].Sum(i => i.Amount));
+
+        if (queues[FinanceTodoKind.CardSpend].ToList() is { Count: > 0 } spend)
         {
-            if (a.AccountNum == PleoBooking.PleoTreasury && Open(FinanceTodoKind.PleoEntries) is { } pleo)
-                return new FinanceTodoAccountVm(a, pleo.Count == 1 ? "1 Pleo entry" : $"{pleo.Count} Pleo entries", "#" + pleo.Anchor);
-            if (a.BankFeed is not null && Open(FinanceTodoKind.BankLines) is { } bank)
-                return new FinanceTodoAccountVm(a, bank.Count == 1 ? "1 bank line" : $"{bank.Count} bank lines", "#" + bank.Anchor);
-            if (ledger.Stripe.Contains(a) && a.Difference is { } d && d != 0m)
-                return new FinanceTodoAccountVm(a, "Stripe recon", "/Finance/StripeRecon");
-            return new FinanceTodoAccountVm(a, null, null);
-        })];
+            var ready = spend.Count(i => i.Ready);
+            var rest = spend.Count - ready;
+            yield return Row(FinanceTodoKind.CardSpend, "Book card spend", PleoUrl,
+                Count(ready, "entry ready", "entries ready")
+                + (rest == 0 ? "" : $", {Count(rest, "needs attention", "need attention")}"));
+        }
+        // The bank's side and Pleo's cancel out, so the row says what moved.
+        if (queues[FinanceTodoKind.CardTopUps].ToList() is { Count: > 0 } topUps)
+        {
+            var moved = Math.Max(topUps.Where(i => i.Amount > 0m).Sum(i => i.Amount),
+                -topUps.Where(i => i.Amount < 0m).Sum(i => i.Amount));
+            yield return Row(FinanceTodoKind.CardTopUps, "Book card top-ups", PleoUrl,
+                $"{moved.ToEuro()} from the bank to Pleo, not in Holded yet");
+        }
+
+        var paid = queues[FinanceTodoKind.CampPayments].Select(i => i.Ref).ToHashSet(StringComparer.Ordinal);
+        var toInvoice = camps.Where(IsReadyToInvoice).Select(o => o.OrderId.ToString()).ToList();
+        if (paid.Count > 0 || toInvoice.Count > 0)
+        {
+            var orders = paid.Union(toInvoice, StringComparer.Ordinal).ToList();
+            var url = orders.Count == 1 ? $"{StoreUrl}/Order/{orders[0]}" : StoreUrl;
+            yield return Row(FinanceTodoKind.CampPayments,
+                toInvoice.Count == 0 ? "Book camp payments" : "Invoice camp payments", url,
+                $"{Count(orders.Count, "order", "orders")}, {toInvoice.Count.ToString(CultureInfo.InvariantCulture)} ready to invoice");
+        }
+        if (queues[FinanceTodoKind.PayoutsPaid].Any())
+            yield return Row(FinanceTodoKind.PayoutsPaid, "Book paid payouts", SepaUrl,
+                Count(queues[FinanceTodoKind.PayoutsPaid].Count(), "transfer the bank has paid",
+                    "transfers the bank has paid"));
+        if (queues[FinanceTodoKind.SupplierBillsPaid].Any())
+            yield return Row(FinanceTodoKind.SupplierBillsPaid, "Link paid supplier bills", SupplierReconUrl,
+                Count(queues[FinanceTodoKind.SupplierBillsPaid].Count(), "bank line matches its bill",
+                    "bank lines, each matches one bill"));
+        if (queues[FinanceTodoKind.StripeReserve].Any())
+            yield return Row(FinanceTodoKind.StripeReserve, "Check the Stripe reserve", "/Finance/StripeRecon",
+                "Held back by Stripe, still in Holded's balance");
     }
+
+    internal static IEnumerable<FinanceTodoRow> QueueRows(IReadOnlyList<ExpenseReportDto> queue)
+    {
+        const string url = "/Expenses/Review";
+        var finance = queue.Where(r => r.Status == ExpenseReportStatus.CoordinatorEndorsed).ToList();
+        if (finance.Count > 0)
+            yield return new FinanceTodoRow(FinanceTodoKind.ExpenseReports, "Approve expense reports", url,
+                Count(finance.Count, "report", "reports"), -finance.Sum(r => r.Payable));
+        var coordinator = queue.Where(r => r.Status == ExpenseReportStatus.Submitted).ToList();
+        if (coordinator.Count > 0)
+            yield return new FinanceTodoRow(FinanceTodoKind.ReportsWithCoordinator, "Reports with coordinators", url,
+                Count(coordinator.Count, "expense report", "expense reports"), -coordinator.Sum(r => r.Payable));
+    }
+
+    /// <summary>Whether the bank feed could be read and its lines told apart.</summary>
+    private static bool BankRead(FinanceCashTable? cash) =>
+        cash?.Rows.Any(r => r.Kind == FinanceCashKind.Bank && r.Unknown is null) == true;
+
+    /// <summary>Unpaid and part-paid bills of any year that no bank line pays, at what is still owed. One an
+    /// unexplained line may have paid says so.</summary>
+    internal static IEnumerable<FinanceTodoRow> BillRows(IReadOnlyList<SupplierDocVm> docs, FinanceCashTable? cash)
+    {
+        var atBank = (cash?.Items ?? []).Where(i => i.Kind == FinanceTodoKind.SupplierBillsPaid)
+            .Select(i => i.Ref).ToHashSet(StringComparer.Ordinal);
+        var unpaid = docs.Where(d => d.Payment is SupplierDocPayment.Unpaid or SupplierDocPayment.PartlyPaid
+                                     && !atBank.Contains(d.Id))
+            .OrderBy(d => d.Date).ToList();
+        if (unpaid.Count == 0) yield break;
+        var doubtful = (cash?.Rows ?? []).SelectMany(r => r.MaybePaid ?? []).ToHashSet(StringComparer.Ordinal);
+        var maybe = unpaid.Count(d => doubtful.Contains(d.Id));
+        var what = Count(unpaid.Count, "bill", "bills")
+            + (maybe == 0 ? "" : $", {maybe.ToString(CultureInfo.InvariantCulture)} may already be paid")
+            + (BankRead(cash) ? "" : "; payments at the bank could not be checked");
+        yield return new FinanceTodoRow(FinanceTodoKind.UnpaidBills, "Pay suppliers", SupplierReconUrl,
+            what, -unpaid.Sum(d => d.PaymentsPending!.Value),
+            Details: [.. unpaid.Select(d => new FinanceTodoDetail(
+                $"{d.ContactName} {d.DocNumber}, {d.Date.ToDate()}"
+                + (doubtful.Contains(d.Id) ? ": may already be paid, a bank line matches it" : ""),
+                d.HoldedUrl, -d.PaymentsPending!.Value))]);
+    }
+
+    private static bool IsReadyToInvoice(AccountingCampInvoicingDto o) =>
+        o.State == OrderState.Open && o.BalanceEur == 0m && o.IssueRefusal is null;
+
+    /// <summary>Open orders only. <see cref="AccountingCampInvoicingDto.BalanceEur"/> is positive while the camp owes
+    /// us and negative while we owe it a refund.</summary>
+    internal static IEnumerable<FinanceTodoRow> CampRows(IReadOnlyList<AccountingCampInvoicingDto> camps)
+    {
+        var open = camps.Where(o => o.State == OrderState.Open).ToList();
+        static string Url(List<AccountingCampInvoicingDto> orders) =>
+            orders.Count == 1 ? $"{StoreUrl}/Order/{orders[0].OrderId}" : StoreUrl;
+        FinanceTodoRow? Balance(FinanceTodoKind kind, string name, List<AccountingCampInvoicingDto> orders) =>
+            orders.Count == 0 ? null : new(kind, name, Url(orders),
+                Count(orders.Count, "camp", "camps"), orders.Sum(o => o.BalanceEur));
+
+        foreach (var o in camps.Where(o => o.UnbookedCardEur is null || o.UnbookedBankEur is null))
+            yield return new FinanceTodoRow(FinanceTodoKind.BookingNeedsReview, $"Review {o.CampName}'s booking",
+                $"{StoreUrl}/Order/{o.OrderId}", "Its invoice is only half booked in Holded", null);
+
+        if (Balance(FinanceTodoKind.CampRefunds, "Refund camps", [.. open.Where(o => o.BalanceEur < 0m)]) is { } refunds)
+            yield return refunds;
+        if (Balance(FinanceTodoKind.CampsOweUs, "Camps that still owe us", [.. open.Where(o => o.BalanceEur > 0m)]) is { } owing)
+            yield return owing;
+        foreach (var o in open.Where(o => o.BalanceEur == 0m && o.IssueRefusal is not null).OrderBy(o => o.CreatedAt))
+            yield return new FinanceTodoRow(FinanceTodoKind.CampsNotReady, $"Complete {o.CampName}'s order",
+                $"{StoreUrl}/Order/{o.OrderId}", $"Cannot be invoiced yet: {o.IssueRefusal}", null);
+    }
+
+    private static IEnumerable<FinanceTodoRow> UnmatchedRows(IReadOnlyList<UnmatchedDocRow> docs)
+    {
+        const string url = "/Finance/HoldedUnmatched";
+        if (docs.Count > 0)
+            yield return new FinanceTodoRow(FinanceTodoKind.UnmatchedPurchases, "Give purchases a department", url,
+                Count(docs.Count, "document", "documents"), -docs.Sum(d => d.Total));
+    }
+
+    private static IEnumerable<FinanceTodoRow> TaxRows(FinanceLedgerCardsVm? ledger) =>
+        (ledger?.TaxFilings ?? []).OrderBy(f => f.DueDate).Select(f =>
+        {
+            var url = string.Create(CultureInfo.InvariantCulture,
+                $"/Finance/TaxForms?year={f.Year}&quarter={f.Quarter}");
+            return new FinanceTodoRow(FinanceTodoKind.TaxDue,
+                string.Create(CultureInfo.InvariantCulture, $"Modelo {f.Model}, Q{f.Quarter} {f.Year}"), url,
+                $"Due {f.DueDate.ToDate()}{(f.IsComplete ? "" : ", quarter so far")}", -f.Amount);
+        });
+
+    private static IEnumerable<FinanceTodoRow> PushingRows(ExpenseReconReport recon)
+    {
+        const string url = "/Finance/ExpenseRecon";
+        var pending = recon.Lines.Where(l => l.Status == ExpenseReconLineStatus.Pending).ToList();
+        if (pending.Count > 0)
+            yield return new FinanceTodoRow(FinanceTodoKind.ExpensesPushing, "Expense lines on their way", url,
+                Count(pending.Count, "approved line not in Holded yet", "approved lines not in Holded yet"),
+                -pending.Sum(l => l.ExpectedAmount));
+    }
+
+    /// <summary>Sent to the bank, not booked, and no bank line pays it yet.</summary>
+    private static IEnumerable<FinanceTodoRow> WaitingPayoutRows(
+        IReadOnlyList<SepaPayoutTransferRow> transfers, FinanceCashTable? cash)
+    {
+        var paid = (cash?.Items ?? []).Where(i => i.Kind == FinanceTodoKind.PayoutsPaid)
+            .Select(i => i.Ref).ToHashSet(StringComparer.Ordinal);
+        var waiting = transfers
+            .Where(t => !t.IsBooked && !t.IsWithdrawn && !paid.Contains(t.TransferId.ToString())).ToList();
+        if (waiting.Count > 0)
+            yield return new FinanceTodoRow(FinanceTodoKind.PayoutsWaiting, "Payouts waiting for the bank", SepaUrl,
+                Count(waiting.Count, "transfer", "transfers") + " sent"
+                + (BankRead(cash) ? ", no bank line to book yet" : "; the bank feed could not be read"),
+                -waiting.Sum(t => t.Amount));
+    }
+
+    private static string Count(int count, string one, string many) =>
+        count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);
 }

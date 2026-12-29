@@ -83,6 +83,12 @@ public sealed record AccountingOrderHistoryDto(
 /// negative means we owe the camp a refund. <paramref name="IssueRefusal"/> is set only on an Open order that issuing
 /// would refuse (an unpaid balance is one reason); null on an Open order does not cover the checks only Holded can
 /// answer. <paramref name="CampName"/> and <paramref name="IssueRefusal"/> have any IBAN masked.
+/// <paramref name="UnbookedCardEur"/> is the money through Store's Stripe account (charges, less its refunds and
+/// disputes) and <paramref name="UnbookedBankEur"/> the bank transfers (less bank refunds) that Holded does not hold
+/// yet: the order has no invoice, or its booking is not <c>Booked</c>. Both signed, counted as
+/// <paramref name="BalanceEur"/> counts payments; manual payments and deposit returns are in neither. Either is null
+/// when it cannot be told: the order has such money and its booking is <c>NeedsReview</c>, so part is in Holded and
+/// part is not.
 /// </remarks>
 public sealed record AccountingCampInvoicingDto(
     Guid OrderId,
@@ -91,4 +97,6 @@ public sealed record AccountingCampInvoicingDto(
     decimal TotalEur,
     decimal BalanceEur,
     string? IssueRefusal,
-    Instant CreatedAt);
+    Instant CreatedAt,
+    decimal? UnbookedCardEur,
+    decimal? UnbookedBankEur);

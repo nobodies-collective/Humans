@@ -1,65 +1,117 @@
 @model Humans.Finance.Models.FinanceOverviewVm
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @{
-    ViewData["Title"] = "Finance";
+    // The Settings tab behind the link is for those who can change it.
+    var canManage = (await Authorization.AuthorizeAsync(User, Humans.Finance.Contracts.FinancePolicies.Manage)).Succeeded;
+    ViewData["Title"] = "Overview";
     var ledger = Model.Ledger;
+    var cash = Model.Cash;
     var owed = Model.Owed;
-    var work = Model.Work;
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    const string unread = "could not be read";
 
-    Func<FinanceAccountLineVm, IHtmlContent> cashAccountCell = @<text>
-        <a href="/Holded/Accounts/@item.AccountNum.ToString(invariant)">@item.Name <span class="d-block small text-muted">@item.AccountNum.ToString(invariant)</span></a>
+    string Money(decimal? amount) => amount?.ToEuro() ?? unread;
+    // A tile's figure is display type: the words go under a dash.
+    StatTileViewModel Tile(string label, decimal? amount, string? sub, bool critical = false) => new(
+        label, amount?.ToEuro() ?? "—",
+        Subline: amount is null && sub?.StartsWith(unread, StringComparison.Ordinal) != true ? unread : sub,
+        Severity: critical ? TileSeverity.Critical : TileSeverity.Normal);
+    string Counted(int count, string one, string many) => count.ToString(invariant) + " " + (count == 1 ? one : many);
+    string Queued(FinanceCashRow row) => string.Join(", ", row.Items.GroupBy(i => i.Kind).OrderBy(g => g.Key).Select(g => g.Key switch
+    {
+        FinanceTodoKind.CardSpend => Counted(g.Count(), "card entry", "card entries"),
+        FinanceTodoKind.CardTopUps => Counted(g.Count(), "top-up", "top-ups"),
+        FinanceTodoKind.CampPayments => Counted(g.Select(i => i.Ref).Distinct().Count(), "camp order", "camp orders"),
+        FinanceTodoKind.PayoutsPaid => Counted(g.Count(), "payout", "payouts"),
+        FinanceTodoKind.SupplierBillsPaid => Counted(g.Count(), "bill to link", "bills to link"),
+        _ => "reserve Stripe holds",
+    }));
+
+    Func<FinanceCashRow, IHtmlContent> accountCell = @<text>
+        <a href="/Holded/Accounts/@item.AccountNum.ToString(invariant)">@item.Name <span class="small text-muted">@item.AccountNum.ToString(invariant)</span></a>
     </text>;
-    Func<FinanceAccountLineVm, IHtmlContent> holdedCell =
-        @<text><span class="@(item.Amount < 0m ? "text-danger fw-bold" : item.Amount == 0m ? "text-muted" : "")">@item.Amount.ToEuro()</span></text>;
-    Func<FinanceAccountLineVm, IHtmlContent> sourceCell = @<text>
-        @if (item.Source is { } source)
+    Func<FinanceCashRow, IHtmlContent> holdedCell = @<text>
+        <a href="/Holded/Accounts/@item.AccountNum.ToString(invariant)">@item.Holded.ToEuro()</a>
+    </text>;
+    Func<FinanceCashRow, IHtmlContent> stillCell = @<text>
+        @if (item.StillToBook is null)
         {
-            var sourceTitle = source.Unknown
-                ?? (source.Pending is { } pending ? $"Includes {pending.ToEuro()} pending. " : "")
-                   + $"Mirror read {source.ReadAt?.ToDateTime() ?? "never"}.";
-            <span class="@(source.Balance is null ? "text-danger" : "")" title="@sourceTitle">@(source.Balance?.ToEuro() ?? "unknown")</span>
+            <span class="text-muted" title="@item.Unknown">@unread</span>
+        }
+        else if (item.Items.Count == 0)
+        {
+            <span class="text-muted">–</span>
+        }
+        else
+        {
+            <a href="/Finance/ToDo#book">@item.StillToBook.Value.ToEuro()</a>
+            <div class="small text-muted">@Queued(item)</div>
         }
     </text>;
-    Func<FinanceAccountLineVm, IHtmlContent> differenceCell = @<text>
-        @if (item.Source is { } source)
+    Func<FinanceCashRow, IHtmlContent> unexplainedCell = @<text>
+        @if (item.Unexplained is null)
         {
-            <a href="@source.ReconcileUrl" class="@(item.Difference == 0m ? "text-success" : "text-danger fw-bold")">@(item.Difference?.ToEuro() ?? "unknown")</a>
+            <span class="text-muted" title="@item.Unknown">@unread</span>
+        }
+        else if (item.Unexplained == 0m && item.UnexplainedLines == 0 && item.OrdersInReview.Count == 0)
+        {
+            <span class="text-muted">–</span>
+        }
+        else
+        {
+            <a href="@item.ResearchUrl" class="@(item.Unexplained == 0m ? "" : "text-danger fw-bold")">@item.Unexplained.Value.ToEuro()</a>
+            if (item.UnexplainedLines > 0)
+            {
+                <div class="small text-muted">@Counted(item.UnexplainedLines, "bank line", "bank lines")</div>
+            }
+            if (item.OrdersInReview is { Count: > 0 } stuck)
+            {
+                <div class="small">
+                    <a href="@(stuck.Count == 1 ? $"/Store/Order/{stuck[0]}" : "/Finance/ToDo#fix")">@Counted(stuck.Count, "camp booking in review", "camp bookings in review")</a>
+                </div>
+            }
         }
     </text>;
-    Func<FinanceAccountLineVm, IHtmlContent> unreconciledCell = @<text>
-        @if (item.BankFeed is { } feed)
+    Func<FinanceCashRow, IHtmlContent> reallyCell = @<text>
+        <span class="fw-semibold" title="@item.Unknown">@Money(item.Really)</span>
+        @if (item.Kind == FinanceCashKind.Uncompared)
         {
-            <a asp-action="SupplierRecon" class="@(feed.Unreconciled is null ? "text-danger" : feed.Unreconciled > 0 ? "text-warning fw-bold" : "text-success")"
-               title="Bank lines of the last @Humans.Finance.Services.Service.FeedWindowDays days not reconciled in Holded. Bank feed read @(feed.SyncedAt?.ToDateTime() ?? "never").">@(feed.Unreconciled?.ToString(invariant) ?? "unknown")</a>
+            <div class="small text-muted">
+                @if (Humans.Finance.Services.FinanceOverviewService.IsStripeGateway(item.AccountNum))
+                {
+                    if (canManage)
+                    {
+                        <a href="/Settings#finance">no Stripe account linked</a>
+                    }
+                    else
+                    {
+                        @:no Stripe account linked
+                    }
+                }
+                else
+                {
+                    @:nothing to compare with
+                }
+            </div>
         }
     </text>;
-    var cashTable = ledger is null ? null : TableModel.For(ledger.CashAccounts)
-        .Template("Account", cashAccountCell, sortBy: a => a.Name)
-        .Template("In Holded", holdedCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Amount)
-        .Template("At the source", sourceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Source?.Balance)
-        .Template("Difference", differenceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Difference)
-        .Template("Unreconciled", unreconciledCell, o => o.End().Css("text-nowrap"), sortBy: a => a.BankFeed?.Unreconciled)
-        .Footer(new TableFooterCell("Total"),
-            new TableFooterCell(ledger.CashTotal.ToEuro(), "text-end fw-bold"),
-            new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
-        .Css("table-sm mb-0")
+    var cashTable = cash is null ? null : TableModel.For(cash.Rows)
+        .Template("Account", accountCell, sortBy: r => r.Name)
+        .Template("Holded says", holdedCell, o => o.End().Css("text-nowrap"), sortBy: r => r.Holded)
+        .Template("Still to book", stillCell, o => o.End(), sortBy: r => r.StillToBook)
+        .Template("Unexplained", unexplainedCell, o => o.End(), sortBy: r => r.Unexplained)
+        .Template("Really there", reallyCell, o => o.End().Css("text-nowrap"), sortBy: r => r.Really)
+        .Footer(new TableFooterCell("All cash"),
+            new TableFooterCell(cash.Holded.ToEuro(), "text-end"),
+            new TableFooterCell(Money(cash.StillToBook), "text-end"),
+            new TableFooterCell(Money(cash.Unexplained), cash.Unexplained is not (null or 0m) ? "text-end text-danger" : "text-end"),
+            new TableFooterCell(Money(cash.Really), "text-end"))
+        .Css("align-top")
         .Empty("No cash accounts in the ledger mirror. Run the Holded sync.")
         .Build();
 
-    const string sepaNothing = "Nothing sent to the bank is waiting to be booked.";
-    Func<FinanceSepaTransferVm, IHtmlContent> sepaAmountCell = @<text>@item.Amount.ToEuro()</text>;
-    var sepaTable = TableModel.For(Model.SepaInProgress.OrderBy(transfer => transfer.GeneratedAt).ToList())
-        .Human("Member", t => t.UserId)
-        .Column("Sent", t => t.GeneratedAt, o => o.Date().Css("text-nowrap"))
-        .Link("File", t => t.FileName, _ => Url.Action("Sepa"))
-        .Template("Amount", sepaAmountCell, o => o.End().Css("text-nowrap"), sortBy: t => t.Amount)
-        .Footer(new TableFooterCell("Total"), new TableFooterCell(""), new TableFooterCell(""),
-            new TableFooterCell(Model.SepaInProgressTotal.ToEuro(), "text-end fw-bold"))
-        .Css("table-sm mb-0")
-        .Empty(sepaNothing)
-        .Build();
-
-    Func<AmountRow, IHtmlContent> amountLabelCell = @<div class="@(item.Indent ? "ps-2" : "") @item.LabelCss">
+    Func<AmountRow, IHtmlContent> amountLabelCell = @<div class="@(item.Indent ? "ps-3" : "") @item.LabelCss">
         @if (item.IsWarning)
         {
             <i class="fa-solid fa-circle-exclamation me-1"></i>
@@ -80,36 +132,57 @@
     Func<AmountRow, IHtmlContent> amountValueCell = @<span class="@item.AmountCss">@item.Amount</span>;
     ITableModel AmountTable(IReadOnlyList<AmountRow> rows) => TableModel.For(rows)
         .Template("Item", amountLabelCell, c => c.Css("ps-3"))
-        .Template("Amount", amountValueCell, c => c.End().Css("pe-3"))
+        .Template("Amount", amountValueCell, c => c.End().Css("pe-3 text-nowrap"))
         .NoHeader()
         .RowCss(r => r.Bold ? "fw-bold" : "")
         .Empty("No figures yet. Run the Holded sync.")
         .Build();
 
+    string? Paid(decimal owing, decimal paid, string waiting) => paid == 0m ? null
+        : $"Holded says {(-(owing + paid)).ToEuro()}; {paid.ToEuro()} of it is paid and waits to be {waiting}";
+
     var position = new List<AmountRow>
     {
-        new("Cash on hand", ledger?.CashTotal.ToEuro() ?? "—", Bold: true),
-        new("Plus owed to us", ledger?.ReceivablesTotal.ToEuro() ?? "—", Bold: true),
+        new("Cash really there", Money(cash?.Really), Bold: true),
+        new("Owed to us", Money(Model.OwedToUs), Bold: true),
     };
     position.AddRange((ledger?.Receivables ?? []).Select(r =>
-        new AmountRow(r.Name, r.Amount.ToEuro(), Indent: true, AmountCss: r.Amount == 0m ? "text-muted" : "")));
-    position.Add(new("Less what we owe", owed.Total is { } owedTotal ? (-owedTotal).ToEuro() : "—", Bold: true));
+    {
+        // Camps are customers: what they have paid and Holded does not hold comes off that group.
+        var received = r.AccountNum == 430 ? Model.ReceivedNotBooked : 0m;
+        var amount = r.Amount - received;
+        return new AmountRow(r.Name, amount.ToEuro(), Indent: true, AmountCss: amount == 0m ? "text-muted" : "",
+            Note: received == 0m ? null
+                : $"Holded says {r.Amount.ToEuro()}; {received.ToEuro()} of it is received and waits to be booked");
+    }));
+    position.Add(new("We owe", Money(-owed.Total), Bold: true));
     if (owed.Unavailable is { } owedUnavailable)
     {
         position.Add(new(owedUnavailable, "", Indent: true, LabelCss: "text-danger small", IsWarning: true));
     }
     else
     {
-        position.Add(new("Members awaiting reimbursement", owed.Members.ToEuro(), Indent: true,
-            Href: Url.Action("Creditors"),
-            Note: $"{owed.MemberAccounts} account{(owed.MemberAccounts == 1 ? "" : "s")}{(owed.InSepaFiles > 0m ? " · " + owed.InSepaFiles.ToEuro() + " already in SEPA files, not booked yet" : "")}"));
-        position.Add(new("Suppliers", owed.Suppliers.ToEuro(), Indent: true, Href: Url.Action("Creditors"),
-            Note: $"{owed.SupplierAccounts} account{(owed.SupplierAccounts == 1 ? "" : "s")} with a balance owed"));
-        position.Add(new("Taxes owed to Hacienda", owed.Taxes?.ToEuro() ?? "—", Indent: true,
+        position.Add(new("Members", Money(owed.PaidKnown ? -owed.Members : null), Indent: true,
+            Href: Url.Action("Creditors"), Note: Paid(owed.Members, owed.PaidMembers, "booked")));
+        position.Add(new("Suppliers", Money(owed.PaidKnown ? -owed.Suppliers : null), Indent: true,
+            Href: Url.Action("Creditors"), Note: Paid(owed.Suppliers, owed.PaidSuppliers, "linked")));
+        position.Add(new("Taxes", Money(-owed.Taxes), Indent: true, Href: Url.Action("TaxForms"),
             Note: "VAT payable and IRPF withheld (475)"));
     }
-    position.Add(new("Net position", Model.NetPosition?.ToEuro() ?? "—", Bold: true,
-        AmountCss: Model.NetPosition < 0m ? "text-danger" : Model.NetPosition > 0m ? "text-success" : ""));
+    position.Add(new("Net position", Money(Model.NetPosition), Bold: true));
+
+    var needs = Model.NeedCount == 0 && Model.UnreadCount > 0 ? null
+        : Counted(Model.NeedCount, "thing needs", "things need") + " you"
+          + (Model.BreakCount == 0 ? "" : $", {Model.BreakCount.ToString(invariant)} of them {(Model.BreakCount == 1 ? "a break" : "breaks")}");
+    var unreadSources = Model.UnreadCount == 0 ? null : Counted(Model.UnreadCount, "source", "sources") + " could not be read";
+    var todoLink = string.Join(", ", new[] { needs, unreadSources }.OfType<string>());
+
+    var off = cash?.Rows.Where(r => r.Unexplained is not (null or 0m)).Select(r => r.Name).ToList() ?? [];
+    var offNames = off.Count == 0 ? null : string.Join(", ", off);
+    var unexplainedSub = cash is null ? unread
+        : cash.Unexplained is null
+        ? unread + ": " + string.Join(", ", cash?.Rows.Where(r => r.Unknown is not null).Select(r => r.Name) ?? []) + (offNames is null ? "" : $". Off: {offNames}")
+        : offNames;
 }
 
 @functions {
@@ -118,117 +191,58 @@
         string? Note = null, string AmountCss = "", string LabelCss = "", bool IsWarning = false);
 }
 
-<h1 class="visually-hidden">@ViewData["Title"]</h1>
-
-<div class="d-flex justify-content-end mb-3">
+<page-header title="Overview">
+    <page-header-subtitle>
+        <p class="text-muted mb-0">
+            Plus is money in, minus is money out.
+            <a asp-action="ToDo">@todoLink</a>
+        </p>
+    </page-header-subtitle>
     <a href="/Holded" class="btn btn-outline-secondary btn-sm">
         <i class="fa-solid fa-rotate me-1"></i>Holded sync
     </a>
+</page-header>
+
+<div class="stats mb-4">
+    <partial name="_StatTile" model='Tile("Really there", cash?.Really, cash is null ? null : $"Holded says {cash.Holded.ToEuro()}")' />
+    <partial name="_StatTile" model='Tile("Unexplained", cash?.Unexplained, unexplainedSub, off.Count > 0)' />
+    <partial name="_StatTile" model='Tile("We owe", -owed.Total, "members, suppliers, taxes")' />
+    <partial name="_StatTile" model='Tile("Net position", Model.NetPosition, "cash + owed to us − we owe")' />
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-xxl-6">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-baseline">
-                <span>Cash on hand</span>
-                @if (ledger is not null)
-                {
-                    <span class="h5 mb-0">@ledger.CashTotal.ToEuro()</span>
-                }
-            </div>
-            @if (ledger is null)
-            {
-                <div class="card-body text-muted">The Holded ledger mirror has never synced.</div>
-            }
-            else
-            {
-                <partial name="_Table" model="cashTable" />
-            }
-            <div class="card-footer small text-muted">
-                Numbers read: Holded ledger @(Model.LedgerSyncedAt?.ToDateTime() ?? "never")
-                @if (ledger is not null)
-                {
-                    if (ledger.BankFeed is { } bankFeed)
-                    {
-                        <text>· Bank feed @(bankFeed.SyncedAt?.ToDateTime() ?? "never")</text>
-                    }
-                    <text>· Pleo @(ledger.PleoReadAt?.ToDateTime() ?? "never") · Stripe @(ledger.StripeReadAt?.ToDateTime() ?? "never")</text>
-                }
-            </div>
-        </div>
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-baseline">
+        <span>Cash</span>
+        <span class="small text-muted">Holded says + still to book + unexplained = really there</span>
     </div>
-
-    <div class="col-xxl-6 d-flex flex-column gap-3">
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-baseline">
-                <span>Position</span>
-                @if (Model.NetPosition is { } net)
-                {
-                    <span class="h5 mb-0 @(net < 0m ? "text-danger" : "text-success")">@net.ToEuro()</span>
-                }
-            </div>
-            <partial name="_Table" model="AmountTable(position)" />
-            @if (ledger is null)
-            {
-                <div class="card-footer small text-muted">The Holded ledger mirror has never synced.</div>
-            }
-        </div>
-
-        <div class="card flex-grow-1">
-            <div class="card-header d-flex justify-content-between align-items-baseline">
-                <span>SEPA transfers in progress</span>
-                <span class="h5 mb-0">@Model.SepaInProgressTotal.ToEuro()</span>
-            </div>
-            @if (Model.SepaInProgress.Count == 0)
-            {
-                <div class="card-body text-muted">@sepaNothing</div>
-            }
-            else
-            {
-                <partial name="_Table" model="sepaTable" />
-                <div class="card-footer small">Sent to the bank, not booked in Holded yet. <a asp-action="Sepa">SEPA payouts</a></div>
-            }
-        </div>
-    </div>
-</div>
-
-<h2 class="h4 mb-3">Work to do</h2>
-@{
-    TileSeverity WarnIf(int? n) => n > 0 ? TileSeverity.Warning : TileSeverity.Normal;
-    (StatTileViewModel Tile, string? Href)[] workTiles =
-    [
-        (new("Awaiting coordinator", work.AwaitingCoordinator.ToString(invariant),
-            Subline: "Submitted reports" + (work.OldestAwaitingCoordinator is { } oc ? " · oldest " + oc.ToDate() : "")), "/Expenses/Review"),
-        (new("Awaiting finance approval", work.AwaitingFinance.ToString(invariant),
-            Subline: "Endorsed by a coordinator" + (work.OldestAwaitingFinance is { } of ? " · oldest " + of.ToDate() : ""),
-            Severity: WarnIf(work.AwaitingFinance)), "/Expenses/Review"),
-        (new("Pushing to Holded", work.PushingToHolded?.ToString(invariant) ?? "—",
-            Subline: work.PushingToHolded is null ? "Expense recon unavailable" : "Approved expense lines not in the ledger yet"), Url.Action("ExpenseRecon")),
-        (new("Ready to pay", work.CreditorsUnavailable is null ? work.ReadyToPay.ToString(invariant) : "—",
-            Subline: work.CreditorsUnavailable is null ? $"Members owed {work.ReadyToPayAmount.ToEuro()}, not in a SEPA file" : "Creditor accounts unavailable"), Url.Action("Creditors")),
-        (new("Waiting for bank line", work.AwaitingBankLine?.ToString(invariant) ?? "—",
-            Subline: work.AwaitingBankLine is null ? "Bank feed unavailable" : "Transfers sent, no Sabadell line in Holded yet"), Url.Action("Sepa")),
-        (new("Transfers to book", work.TransfersToBook?.ToString(invariant) ?? "—",
-            Subline: work.TransfersToBook is null ? "Bank feed unavailable" : "Sabadell line found, not booked yet",
-            Severity: WarnIf(work.TransfersToBook)), Url.Action("Sepa")),
-        (new("Problems", work.Problems?.ToString(invariant) ?? "—",
-            Subline: work.ReconProblems is { } rp
-                ? $"{rp} recon problem{(rp == 1 ? "" : "s")} · {work.DuplicateAccounts} other duplicate-doc account{(work.DuplicateAccounts == 1 ? "" : "s")}"
-                : "Expense recon unavailable",
-            Severity: work.Problems > 0 ? TileSeverity.Critical : TileSeverity.Normal), Url.Action("ExpenseRecon")),
-    ];
-}
-<div class="stats">
-    @foreach (var (tile, href) in workTiles)
+    @if (cashTable is null)
     {
-        <a href="@href" class="text-reset text-decoration-none d-block">
-            <partial name="_StatTile" model="tile" />
-        </a>
+        <div class="card-body text-muted">The Holded ledger mirror has never synced.</div>
+    }
+    else
+    {
+        <partial name="_Table" model="cashTable" />
+        @foreach (var row in cash!.Rows.Where(r => r.Unknown is not null))
+        {
+            <div class="card-body py-2 small text-danger">@row.Name could not be read: @row.Unknown</div>
+        }
+        <div class="card-footer small text-muted">
+            The bank figure is Holded's bank feed. Read: Holded @(Model.LedgerSyncedAt?.ToDateTime() ?? "never")
+            · Pleo @(ledger!.PleoReadAt?.ToDateTime() ?? "never") · Stripe @(ledger.StripeReadAt?.ToDateTime() ?? "never")
+        </div>
     }
 </div>
 
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-baseline">
+        <span>Position</span>
+        <a asp-action="CashFlow" class="text-body small">Cash forecast</a>
+    </div>
+    <partial name="_Table" model="AmountTable(position)" />
+</div>
+
 <div class="row g-3">
-    <div class="col-md-6">
+    <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header">Budget vs actual@(Model.Budget is { } by ? " · " + by.YearName : "")</div>
             @if (Model.Budget is not { } b)
@@ -258,7 +272,7 @@
         </div>
     </div>
 
-    <div class="col-md-6">
+    <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header">Runway</div>
             @if (Model.Runway is not { } rw)
@@ -276,36 +290,7 @@
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center" id="tax-calendar">
-                Tax calendar
-                <a asp-action="TaxForms" class="text-body">Spanish tax forms</a>
-            </div>
-            @if (ledger is null)
-            {
-                <div class="card-body text-muted">The Holded ledger mirror has never synced.</div>
-            }
-            else
-            {
-                Func<FinanceTaxFilingVm, IHtmlContent> taxFilingCell = @<text>
-                    <a class="text-body" asp-action="TaxForms" asp-route-year="@item.Year" asp-route-quarter="@item.Quarter">
-                        @item.Name, Q@(item.Quarter) @item.Year (Modelo @item.Model)
-                    </a>
-                    <div class="small text-muted">due @item.DueDate.ToDate()@(item.IsComplete ? "" : " · quarter so far")</div>
-                </text>;
-                var taxTable = TableModel.For(ledger.TaxFilings)
-                    .Template("Filing", taxFilingCell, c => c.Css("ps-3"))
-                    .Column("Amount", t => t.Amount.ToEuro(), c => c.End().Css("pe-3"))
-                    .NoHeader()
-                    .Empty("No tax filings.")
-                    .Build();
-                <partial name="_Table" model="taxTable" />
-            }
-        </div>
-    </div>
-
-    <div class="col-md-6">
+    <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header">Income this year</div>
             @if (Model.Income is not { } inc)
