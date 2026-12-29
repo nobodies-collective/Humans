@@ -33,7 +33,7 @@ internal sealed class GateSettingsController(
             var parsed = InstantPattern.ExtendedIso.Parse(generalEntryOpensAtUtc);
             if (!parsed.Success)
             {
-                SetError("Invalid date/time. Use a UTC instant like 2026-07-06T10:00:00Z.");
+                SetError("Enter a UTC time in the format YYYY-MM-DDTHH:MM:SSZ.");
                 return Redirect(target);
             }
             opensAt = parsed.Value;

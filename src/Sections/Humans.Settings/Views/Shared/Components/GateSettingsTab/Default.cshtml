@@ -14,9 +14,9 @@
         <input type="hidden" name="eventId" value="@selected.Id" />
         <div class="mb-3">
             <label class="form-label" for="generalEntryOpensAtUtc">General entry opens for @selected.EventName (UTC)</label>
-            <input class="form-control" id="generalEntryOpensAtUtc" name="generalEntryOpensAtUtc" value="@selected.GeneralEntryOpensAt.ToIso8601()" placeholder="2026-07-06T10:00:00Z" />
+            <input class="form-control" id="generalEntryOpensAtUtc" name="generalEntryOpensAtUtc" value="@selected.GeneralEntryOpensAt.ToIso8601()" placeholder="Not set" />
             <div class="form-text">
-                Leave blank until the opening time is known. Example: <code>2026-07-06T10:00:00Z</code> is noon in Madrid (CEST).
+                Use <code>YYYY-MM-DDTHH:MM:SSZ</code> or leave blank until the opening time is known.
             </div>
         </div>
 
