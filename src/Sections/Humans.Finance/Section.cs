@@ -110,6 +110,7 @@ public sealed class Section :
         services.AddScoped<CashFlowService>();
         services.AddScoped<FinanceOverviewService>();
         services.AddScoped<FinanceTodoService>();
+        services.AddScoped<SpendingService>();
         services.AddScoped<PleoBooking>();
         // Both outlive a request: the run keeps going after the page is left, and its holds must span runs.
         services.AddSingleton<PleoBookingState>();
@@ -124,6 +125,7 @@ public sealed class Section :
         AdminGroup([
             AdminLink<FinanceController>("Overview", nameof(FinanceController.Index), "fa-solid fa-landmark", FinancePolicies.Read),
             AdminLink<FinanceController>("To do", nameof(FinanceController.ToDo), "fa-solid fa-list-check", FinancePolicies.Read),
+            AdminLink<FinanceController>("Spending", nameof(FinanceController.Spending), "fa-solid fa-sitemap", FinancePolicies.Read),
             AdminLink<FinanceController>("Statements", nameof(FinanceController.Statements), "fa-solid fa-scale-balanced", FinancePolicies.Read),
             AdminLink<FinanceController>("Cash forecast", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
             AdminLink<FinanceController>("Creditors", nameof(FinanceController.Creditors), "fa-solid fa-users", FinancePolicies.Read),

@@ -414,7 +414,7 @@ internal sealed class Service(
     /// <summary>The purchase-document mirror with each document's category attribution: account match over tag
     /// match, a managed account matches with no category. Computed on read, so a mapping fixed in Holded or added
     /// here applies on the next page load.</summary>
-    private async Task<(HoldedPurchaseDocMirror Mirror, IReadOnlyList<AttributedDoc> Docs)> AttributedDocsAsync(
+    internal async Task<(HoldedPurchaseDocMirror Mirror, IReadOnlyList<AttributedDoc> Docs)> AttributedDocsAsync(
         CancellationToken ct)
     {
         var mirror = await holded.GetPurchaseDocumentsAsync(ct);

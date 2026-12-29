@@ -33,6 +33,7 @@ public class FinanceReconAuthorizationTests
     [HumansTheory]
     [InlineData(nameof(FinanceController.SupplierRecon))]
     [InlineData(nameof(FinanceController.ToDo))]
+    [InlineData(nameof(FinanceController.Spending))]
     [InlineData(nameof(FinanceController.TaxForms))]
     [InlineData(nameof(FinanceController.StripeRecon))]
     [InlineData(nameof(FinanceController.Statements))]

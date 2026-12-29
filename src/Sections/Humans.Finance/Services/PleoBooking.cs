@@ -363,6 +363,10 @@ internal sealed partial class PleoBooking(
             state.Run);
     }
 
+    /// <summary>Settled card spend waiting for a booking run, from the mirrors.</summary>
+    public async Task<IReadOnlyList<PleoSpendRow>> GetReadyAsync(CancellationToken ct = default) =>
+        [.. Classify(await LoadAsync(ct), OrgZone).Spend.Where(r => r.State == PleoSpendState.Ready)];
+
     /// <summary>The Holded contact and treasury Pleo purchases use, as stored (null when unset).</summary>
     public async Task<(string? ContactId, string? TreasuryId)> GetSettingsAsync(CancellationToken ct = default)
     {

@@ -132,11 +132,6 @@ claim is written before a Pleo entry's purchase is created; an upload row when a
 No user id: who added or ticked an item is in the audit log (`FinanceManualTodoItemAdded`,
 `FinanceManualTodoItemDone`), which is its history.
 
-## DailyAccountDifference
-
-**Table:** `finance_daily_account_differences`. Retired: nothing reads or writes it. The mapping stays until the
-table is dropped in its own change.
-
 ## PaymentDetails
 
 **Table:** `finance_payment_details`
