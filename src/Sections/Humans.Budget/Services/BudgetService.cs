@@ -376,6 +376,8 @@ internal sealed class BudgetService(
         // Allocated minus line-item total (negative = expense, positive = income).
         var groupAvailable = groups
             .Where(g => !g.IsTicketingGroup)
+            // Over plan is not money available, and would otherwise land in the opposite chart.
+            .Where(g => g.Categories.Any(c => Math.Sign(c.AllocatedAmount) == Math.Sign(g.AvailableAmount)))
             .Select(g => new
             {
                 Name = string.Format(CultureInfo.CurrentCulture,

@@ -10,7 +10,10 @@ internal sealed record BudgetYearSummarySnapshot(
     BudgetYearStatus Status,
     bool IsArchived,
     IReadOnlyList<BudgetGroupSummarySnapshot> Groups,
-    Guid? EventSettingsId = null);
+    Guid? EventSettingsId = null)
+{
+    internal bool IsReadOnly => IsArchived || Status == BudgetYearStatus.Closed;
+}
 
 internal sealed record BudgetGroupSummarySnapshot(
     Guid Id,

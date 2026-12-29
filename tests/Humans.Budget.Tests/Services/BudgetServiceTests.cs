@@ -2272,9 +2272,9 @@ public sealed class BudgetServiceTests
         [
             new(groupId, Guid.NewGuid(), "Main", 0, false, false, false, null,
             [
-                new(Guid.NewGuid(), "Sales", 0m, ExpenditureType.OpEx, null, 0,
+                new(Guid.NewGuid(), "Sales", 100m, ExpenditureType.OpEx, null, 0,
                 [new(Guid.NewGuid(), "Income", 110m, null, null, new LocalDate(2026, 5, 1), 10, false, false, 0)]),
-                new(Guid.NewGuid(), "Ops", 0m, ExpenditureType.OpEx, null, 0,
+                new(Guid.NewGuid(), "Ops", -300m, ExpenditureType.OpEx, null, 0,
                 [new(Guid.NewGuid(), "Equipment", -12.1m, null, null, new LocalDate(2026, 5, 1), 21, false, false, 0)]),
             ]),
         ];
@@ -2287,6 +2287,24 @@ public sealed class BudgetServiceTests
         summary.TotalIncome.Should().Be(112.1m);
         summary.TotalExpenses.Should().Be(-22.1m);
         summary.NetBalance.Should().Be(90m);
+    }
+
+    [HumansTheory]
+    [InlineData(-100, -120)]
+    [InlineData(0, -120)]
+    [InlineData(100, 120)]
+    public void ComputeBudgetSummaryWithAvailable_OverPlan_AddsNothing(int budget, int planned)
+    {
+        using var scope = new CultureScope("en");
+        var summary = _service.ComputeBudgetSummaryWithAvailable(
+        [
+            new(Guid.NewGuid(), _yearId, "Main", 0, false, false, false, null,
+                [new(Guid.NewGuid(), "Ops", budget, ExpenditureType.OpEx, null, 0,
+                    [new(Guid.NewGuid(), "Line", planned, null, null, null, 0, false, false, 0)])]),
+        ]);
+
+        summary.IncomeSlices.Concat(summary.ExpenseSlices).Select(slice => slice.Name)
+            .Should().NotContain("Available in Main");
     }
 
     [HumansFact]

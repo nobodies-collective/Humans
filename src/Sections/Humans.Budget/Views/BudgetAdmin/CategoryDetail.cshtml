@@ -1,13 +1,17 @@
 @using System.Globalization
+@using Humans.Finance.Contracts
+@using Humans.Teams.Contracts
+@using Microsoft.AspNetCore.Authorization
 @model Humans.Budget.Contracts.BudgetCategorySnapshot
+@inject IAuthorizationService Authorization
 @{
     ViewData["Title"] = $"Budget - {Model.Name}";
-    var teams = ViewBag.Teams as IEnumerable<dynamic> ?? [];
+    var teams = ViewBag.Teams as IReadOnlyList<TeamInfo> ?? [];
     var lineItemTotal = Model.LineItemTotal;
     var available = new BudgetBalance(Model.AllocatedAmount, lineItemTotal);
     var group = Model.BudgetGroup;
     var year = group?.BudgetYear;
-    var canEdit = year?.IsReadOnly != true;
+    var canEdit = year?.IsReadOnly != true && (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
 
     var vatProjections = VatProjection.ForLineItems(Model.LineItems);
 }
@@ -43,7 +47,7 @@
         </button>
         <div id="editCategory" class="collapse">
             <div class="card-body">
-                <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateCategory" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">
+                <form authorize-policy="@FinancePolicies.Manage" asp-action="UpdateCategory" asp-route-id="@Model.Id" method="post" class="row g-3 align-items-end">
                     @Html.AntiForgeryToken()
                     <div class="col-auto">
                         <label for="budgetcat-name-edit" class="form-label">Name</label>
@@ -76,7 +80,7 @@
                 @if (year is not null)
                 {
                     <hr />
-                    <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="DeleteCategory" asp-route-id="@Model.Id" method="post" class="d-inline">
+                    <form authorize-policy="@FinancePolicies.Manage" asp-action="DeleteCategory" asp-route-id="@Model.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="budgetYearId" value="@year.Id" />
                         <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Delete this category and all its line items?">
@@ -141,7 +145,7 @@
                                     <span class="text-muted">0%</span>
                                 }
                             </td>
-            <td>@(item.ResponsibleTeamName ?? "\u2014")</td>
+                            <td>@(item.ResponsibleTeamName ?? "\u2014")</td>
                             <td class="text-muted">@(item.Notes ?? "")</td>
                             <td>@item.ExpectedDate?.ToDate()</td>
                             @if (canEdit)
@@ -150,7 +154,7 @@
                                     <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#@editId" aria-label="Edit line item">
                                         <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                     </button>
-                                    <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="DeleteLineItem" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <form authorize-policy="@FinancePolicies.Manage" asp-action="DeleteLineItem" asp-route-id="@item.Id" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="budgetCategoryId" value="@Model.Id" />
                                         <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Delete this line item?" aria-label="Delete line item">
@@ -164,7 +168,7 @@
                         {
                             <tr class="collapse" id="@editId">
                                 <td colspan="7" class="table-light">
-                                    <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="UpdateLineItem" asp-route-id="@item.Id" method="post" class="row g-2 p-2 align-items-end">
+                                    <form authorize-policy="@FinancePolicies.Manage" asp-action="UpdateLineItem" asp-route-id="@item.Id" method="post" class="row g-2 p-2 align-items-end">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="budgetCategoryId" value="@Model.Id" />
                                         <div class="col-auto">
@@ -198,15 +202,13 @@
                                                 <option value="">None</option>
                                                 @foreach (var team in teams)
                                                 {
-                                                    var teamId = (Guid)team.Id;
-                                                    var teamName = (string)team.Name;
-                                                    if (item.ResponsibleTeamId == teamId)
+                                                    if (item.ResponsibleTeamId == team.Id)
                                                     {
-                                                        <option value="@teamId" selected>@teamName</option>
+                                                        <option value="@team.Id" selected>@team.Name</option>
                                                     }
                                                     else
                                                     {
-                                                        <option value="@teamId">@teamName</option>
+                                                        <option value="@team.Id">@team.Name</option>
                                                     }
                                                 }
                                             </select>
@@ -241,7 +243,7 @@
     {
         <div class="card-footer">
             <h2 class="h6 mb-2">Add Line Item</h2>
-            <form authorize-policy="@Humans.Finance.Contracts.FinancePolicies.Manage" asp-action="CreateLineItem" method="post" class="row g-2 align-items-end">
+            <form authorize-policy="@FinancePolicies.Manage" asp-action="CreateLineItem" method="post" class="row g-2 align-items-end">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="budgetCategoryId" value="@Model.Id" />
                 <div class="col-auto">
@@ -267,15 +269,13 @@
                         <option value="">None</option>
                         @foreach (var team in teams)
                         {
-                            var teamId = (Guid)team.Id;
-                            var teamName = (string)team.Name;
-                            if (Model.TeamId == teamId)
+                            if (Model.TeamId == team.Id)
                             {
-                                <option value="@teamId" selected>@teamName</option>
+                                <option value="@team.Id" selected>@team.Name</option>
                             }
                             else
                             {
-                                <option value="@teamId">@teamName</option>
+                                <option value="@team.Id">@team.Name</option>
                             }
                         }
                     </select>

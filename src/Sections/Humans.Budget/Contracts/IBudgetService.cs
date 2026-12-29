@@ -33,7 +33,10 @@ public sealed record BudgetYearDetail(
     BudgetYearStatus Status,
     bool IsArchived,
     IReadOnlyList<BudgetGroupDetail> Groups,
-    Guid? EventSettingsId = null);
+    Guid? EventSettingsId = null)
+{
+    internal bool IsReadOnly => IsArchived || Status == BudgetYearStatus.Closed;
+}
 
 public sealed record BudgetGroupDetail(
     Guid Id,

@@ -2,12 +2,14 @@
 @model FinanceOverviewViewModel
 @using Humans.Base.Models.Tables
 @using Humans.Finance.Contracts
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Html
+@inject IAuthorizationService Authorization
 @{
     string Amount(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture);
     ViewData["Title"] = $"Budget - {Model.Year.Name}";
     var year = Model.Year;
-    var canEdit = !year.IsArchived && year.Status != BudgetYearStatus.Closed;
+    var canEdit = !year.IsReadOnly && (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
     var allYears = Model.AllYears;
     var incomeLabels = Model.IncomeSlices.Select(s => s.Name).ToList();
     var incomeData = Model.IncomeSlices.Select(s => s.Amount).ToList();
@@ -125,7 +127,7 @@
     var groupIsExpense = groupBudget < 0;
     var groupRemaining = new BudgetBalance(groupBudget, groupActual).Amount;
     var groupHolded = group.Categories.Sum(c =>
-        Math.Abs(Model.HoldedActualsByCategory.GetValueOrDefault(c.Id)?.Actual ?? 0m) * (c.AllocatedAmount < 0 ? -1 : 1));
+        Math.Abs(Model.HoldedActualsByCategory.GetValueOrDefault(c.Id)?.Actual ?? 0m) * (groupMixed && c.AllocatedAmount < 0 ? -1 : 1));
     decimal GroupFigure(decimal signed) => groupMixed ? signed : Math.Abs(signed);
 
     <div class="accordion-item mb-2">
