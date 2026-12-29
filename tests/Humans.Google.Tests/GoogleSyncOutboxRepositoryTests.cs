@@ -1,4 +1,4 @@
-using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using AwesomeAssertions;
 using Humans.Google.Data;
 using Microsoft.EntityFrameworkCore;
@@ -207,7 +207,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
         Instant? occurredAt = null)
     {
         var id = Guid.NewGuid();
-        _seedContext.GoogleSyncOutboxEvents.Add(new GoogleSyncOutboxEvent
+        _seedContext.GoogleSyncOutboxEvents.Add(new GoogleSyncOutboxEntry
         {
             Id = id,
             EventType = "test",
@@ -238,7 +238,7 @@ public sealed class GoogleSyncOutboxRepositoryTests : IDisposable
             .Should().BeEquivalentTo([done.Id, waiting.Id]);
     }
 
-    private static GoogleSyncOutboxEvent CreateEvent(Guid? userId = null) => new()
+    private static GoogleSyncOutboxEntry CreateEvent(Guid? userId = null) => new()
     {
         Id = Guid.NewGuid(),
         EventType = "test",

@@ -1,12 +1,12 @@
-using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Humans.Google.Data.Configurations;
 
-internal sealed class GoogleSyncOutboxEventConfiguration : IEntityTypeConfiguration<GoogleSyncOutboxEvent>
+internal sealed class GoogleSyncOutboxEntryConfiguration : IEntityTypeConfiguration<GoogleSyncOutboxEntry>
 {
-    public void Configure(EntityTypeBuilder<GoogleSyncOutboxEvent> builder)
+    public void Configure(EntityTypeBuilder<GoogleSyncOutboxEntry> builder)
     {
         builder.ToTable("google_sync_outbox");
 

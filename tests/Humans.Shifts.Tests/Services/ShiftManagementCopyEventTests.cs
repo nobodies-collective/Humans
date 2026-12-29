@@ -50,7 +50,7 @@ public sealed class ShiftManagementCopyEventTests : ShiftsTestHarness
 
         Caller.AsUser(_actorId);
         _service = new ShiftManagementService(
-            new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
+            new ShiftRepository(ShiftsDbFactory, Clock),
             AuditLog,
             TestShiftsCaller.Create(Caller, holdsAll: () => CallerHoldsAll),
             serviceProvider,

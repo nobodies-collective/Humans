@@ -5,9 +5,8 @@
 Project: `src/Sections/Humans.Agent` — services live under `Services/`
 (with `Services/Preload/`, `Services/Stores/`
 subfolders), repository under `Data/`. **DbContext:** `AgentDbContext`.
-`AgentRepository` injects `AgentDbContext` directly (Scoped, not via
-`IDbContextFactory` — mirrors `AgentService` being Scoped rather than
-Singleton like most other sections' repositories). Owns
+`AgentRepository` (Singleton) opens a context per call through
+`IDbContextFactory`. Owns
 `AgentConversations`, `AgentMessages`, `AgentSettings`.
 
 The preload/warmup surface: `AgentPreloadCorpusBuilder` assembles the
