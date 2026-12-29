@@ -247,11 +247,12 @@ else if (Model.NotConfigured is { } why)
                     @foreach (var dup in Model.View.Duplicates)
                     {
                         var charge = spend.FirstOrDefault(r => r.Entry.Id == dup.PleoId);
+                        var label = charge is null ? $"Unknown Pleo charge {dup.PleoId}" : ChargeLabel(charge);
                         <li>
-                            <a class="text-body" href="/Pleo/Entries/@dup.PleoId">@(charge is null ? $"Pleo {dup.PleoId}" : ChargeLabel(charge))</a>:
+                            <a class="text-body" href="/Pleo/Entries/@dup.PleoId">@label</a>:
                             @for (var i = 0; i < dup.HoldedUrls.Count; i++)
                             {
-                                <a href="@dup.HoldedUrls[i]" target="_blank" rel="noopener" class="me-1 text-body">Purchase @(i + 1)</a>
+                                <a href="@dup.HoldedUrls[i]" target="_blank" rel="noopener" class="me-1 text-body">Purchase @(i + 1)<span class="visually-hidden"> for @label</span></a>
                             }
                         </li>
                     }
