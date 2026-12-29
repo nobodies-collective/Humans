@@ -65,10 +65,13 @@ internal sealed class FinanceTodoService(
         var sources = new FinanceTodoSources(
             cash, ledger, creditors, creditorsUnavailable,
             await finance.GetExpenseReconAsync(null, ct), suppliers, transfers,
-            await expenseReports.GetReviewQueueAsync(ct), await finance.GetUnmatchedAsync(ct), camps);
-        var (rows, notShown) = FinanceTodo.Build(sources);
+            await expenseReports.GetReviewQueueAsync(ct), await finance.GetUnmatchedAsync(ct), camps, pleoRecon,
+            [.. FinanceOverviewService.LedgerDifferences(
+                    await holded.GetAccountBalancesAsync(ct), await holded.GetChartAsync(ct))
+                .Select(d => d.Account)]);
+        var (rows, notShown, checks) = FinanceTodo.Build(sources);
         return new FinanceTodoVm(today, orgTimeZone.Zone, cash, ledger, await holded.GetLedgerSyncedAtAsync(ct),
-            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps));
+            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps), checks);
     }
 
     /// <summary>Camp money already received on an invoiced order that Holded does not hold: it is in the cash and

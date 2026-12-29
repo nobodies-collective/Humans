@@ -4,6 +4,7 @@ using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Finance.Services;
+using Humans.Pleo.Contracts;
 using Humans.Store.Contracts;
 using NodaTime;
 
@@ -19,7 +20,7 @@ public class FinanceTodoTests
         balance, refusal, Instant.FromUtc(2026, 6, 1, 0, 0), 0m, 0m);
 
     private static SupplierDocVm Doc(string id, decimal total, decimal? pending) =>
-        new(id, "F-" + id, "Supplier " + id, "c" + id, new LocalDate(2026, 3, 1), total, pending, true, false, null,
+        new(id, "", "Supplier " + id, "c" + id, new LocalDate(2026, 3, 1), total, pending, true, false, null,
             "https://app.holded.com/" + id);
 
     private static CreditorAccountRow Creditor(int num, decimal balance, bool bound) =>
@@ -32,18 +33,23 @@ public class FinanceTodoTests
     private static FinanceTodoSources Sources(
         FinanceCashTable? cash = null, string? creditorsUnavailable = null, IReadOnlyList<SupplierDocVm>? docs = null,
         IReadOnlyList<AccountingCampInvoicingDto>? camps = null, string? reconUnavailable = null,
-        Instant? docsReadAt = null, bool docsUnread = false) =>
+        Instant? docsReadAt = null, bool docsUnread = false, IReadOnlyList<int>? ledgerDiffers = null,
+        IReadOnlyList<PleoChangeRow>? changed = null) =>
         new(cash ?? new FinanceCashTable([]), new FinanceLedgerCardsVm([], [], [], 0m, []), [], creditorsUnavailable,
             NoRecon(reconUnavailable),
             new SupplierReconVm(2026, docsUnread ? null : docsReadAt ?? Read, Read, null, null, [], [], [], docs ?? [], new HashSet<int>()),
-            [], [], [], camps ?? []);
+            [], [], [], camps ?? [],
+            new PleoReconcileVm(new PleoWalletBalance(0m, Read), 0m, Read, null,
+                new PleoLedgerView([], [], [], [], [], [], changed ?? [], new HashSet<string>(StringComparer.Ordinal)),
+                [], null),
+            ledgerDiffers ?? []);
 
     [HumansFact]
     public void Kinds_EachLandsInOneSection() =>
         Enum.GetValues<FinanceTodoKind>().GroupBy(k => k.Section())
             .ToDictionary(g => g.Key, g => g.Count()).Should().BeEquivalentTo(new Dictionary<FinanceTodoSection, int>
             {
-                [FinanceTodoSection.Fix] = 7,
+                [FinanceTodoSection.Fix] = 10,
                 [FinanceTodoSection.Book] = 6,
                 [FinanceTodoSection.Pay] = 4,
                 [FinanceTodoSection.Tidy] = 2,
@@ -64,7 +70,7 @@ public class FinanceTodoTests
                 [], [], new Dictionary<string, Guid>(StringComparer.Ordinal)),
             [], [], new Dictionary<int, decimal> { [44100003] = 5m }, 44100003, [(Guid.NewGuid(), 75m)]));
 
-        var (rows, _) = FinanceTodo.Build(Sources(cash));
+        var (rows, _, _) = FinanceTodo.Build(Sources(cash));
 
         rows.Where(r => r.Section == FinanceTodoSection.Book).Select(r => (r.Kind, r.Amount)).Should().Equal(
             (FinanceTodoKind.CampPayments, 75m), (FinanceTodoKind.SupplierBillsPaid, -30m),
@@ -106,7 +112,7 @@ public class FinanceTodoTests
         var sent = new SepaPayoutTransferRow(Guid.NewGuid(), Guid.NewGuid(), "f.xml", Read, Guid.NewGuid(),
             Guid.NewGuid(), 40000002, null, "Ana", "ES**1234", 30m, null, null, null, null, null, null, null);
 
-        var (rows, _) = FinanceTodo.Build(Sources(cash, docs: [Doc("1", 100m, 100m)]) with { Transfers = [sent] });
+        var (rows, _, _) = FinanceTodo.Build(Sources(cash, docs: [Doc("1", 100m, 100m)]) with { Transfers = [sent] });
 
         rows.Single(r => r.Kind == FinanceTodoKind.PayoutsWaiting).What.Should().EndWith("the bank feed could not be read");
         rows.Single(r => r.Kind == FinanceTodoKind.UnpaidBills).What
@@ -190,12 +196,71 @@ public class FinanceTodoTests
             .Should().ContainSingle().Which.Amount.Should().Be(-121m);
 
     [HumansFact]
+    public void Build_Checks_HoldExactlyTheFixRows()
+    {
+        var cash = new FinanceCashTable([
+            new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, 0m, -40m, -40m, []),
+            new FinanceCashRow(44100001, "Stripe", FinanceCashKind.Stripe, 5m, 0m, 0m, 5m, []),
+            new FinanceCashRow(57000000, "Cash box", FinanceCashKind.Uncompared, 5m, 0m, 0m, 5m, []),
+        ]);
+        var docs = new[]
+        {
+            Doc("1", 121m, 0m) with { ContactId = "w" }, Doc("2", 121m, 0m) with { ContactId = "w" },
+        };
+
+        var (rows, _, checks) = FinanceTodo.Build(Sources(cash, docs: docs, ledgerDiffers: [57200001, 62900000]));
+
+        checks.SelectMany(c => c.Rows).Should().BeEquivalentTo(rows.Where(r => r.Section == FinanceTodoSection.Fix));
+        checks.Where(c => c.IsOff).Select(c => (c.Name, c.Amount)).Should().Equal(
+            ("Bank against Holded", -40m), ("Supplier bills booked twice", -121m),
+            ("Our copy of Holded against Holded", null));
+        checks.Single(c => string.Equals(c.Name, "Our copy of Holded against Holded", StringComparison.Ordinal))
+            .Rows.Should().HaveCount(2);
+        checks.Should().Contain(c => string.Equals(c.Name, "Stripe against Holded", StringComparison.Ordinal) && !c.IsOff && !c.IsUnread);
+        checks.Should().NotContain(c => c.Name.StartsWith("Cash box", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public void Build_UnreadSource_IsNeitherOffNorAgreeing()
+    {
+        var cash = new FinanceCashTable([new FinanceCashRow(44100001, "Stripe", FinanceCashKind.Stripe, 5m, null, null,
+            null, [], "no balance")]);
+
+        var (_, _, checks) = FinanceTodo.Build(Sources(cash, docsUnread: true));
+
+        checks.Where(c => c.IsUnread).Select(c => c.Name).Should().Contain(
+            ["Stripe against Holded", "Supplier bills booked twice", "Expense documents booked twice"]);
+    }
+
+    [HumansFact]
+    public void Build_CardEntryChangedAfterBooking_IsOff()
+    {
+        var change = new PleoChangeRow("p1", null, new Dictionary<int, decimal>(), "Gone from Pleo", []);
+
+        var (_, _, checks) = FinanceTodo.Build(Sources(changed: [change]));
+
+        checks.Single(c => string.Equals(c.Name, "Card entries changed after booking", StringComparison.Ordinal)).IsOff.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public void Build_DoubledExpenseLine_BreaksTheDocumentsCheck()
+    {
+        var line = new ExpenseReconLine(Guid.NewGuid(), null, Guid.NewGuid(), "M", "d", 22.40m, new LocalDate(2026, 10, 19),
+            "", ExpenseReconLineStatus.Duplicated, null, 41000004, 1, null, [2], 22.40m);
+
+        var (_, _, checks) = FinanceTodo.Build(Sources() with { Expenses = NoRecon() with { Lines = [line] } });
+
+        checks.Where(c => c.IsOff).Select(c => (c.Name, c.Amount))
+            .Should().Equal(("Expense documents booked twice", -22.40m));
+    }
+
+    [HumansFact]
     public void Build_UnreadSources_AreNamed()
     {
         var cash = new FinanceCashTable([new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, null, null, null, [],
             "no feed")]);
 
-        var (rows, notShown) = FinanceTodo.Build(Sources(cash, "not read", reconUnavailable: "never synced", docsUnread: true));
+        var (rows, notShown, _) = FinanceTodo.Build(Sources(cash, "not read", reconUnavailable: "never synced", docsUnread: true));
 
         notShown.Should().HaveCount(4).And.Contain("Bank: no feed.");
         rows.Should().BeEmpty();

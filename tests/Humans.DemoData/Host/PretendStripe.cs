@@ -79,6 +79,13 @@ internal sealed class PretendStripe(IHostEnvironment files, IClock clock, Preten
                 Page(call, [.. movements.Where(m => string.Equals(m.PayoutId, payout, StringComparison.Ordinal))], m => m.Id, m => Show(m, now, isExpanded: false)),
             [_, "balance_transactions"] => Page(call, movements, m => m.Id, m => Show(m, now, isExpanded: true)),
             [_, "payouts"] => Page(call, payouts, p => p.Id, p => Show(p, movements, now)),
+            [_, "balance"] when account is Ice && books.IsIceWithoutEuros => Ok(new
+            {
+                @object = "balance",
+                available = Array.Empty<object>(),
+                pending = Array.Empty<object>(),
+                livemode = false,
+            }),
             [_, "balance"] => Ok(new
             {
                 @object = "balance",

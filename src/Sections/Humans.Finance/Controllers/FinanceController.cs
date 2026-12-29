@@ -96,6 +96,17 @@ internal sealed class FinanceController(
         return View(await spending.GetAsync(year, ct));
     }
 
+    [HttpGet("Breaks")]
+    public async Task<IActionResult> Breaks()
+    {
+        return View(await todo.GetAsync());
+    }
+
+    /// <summary>A research page's header: the checks Breaks sends to it.</summary>
+    private async Task SetBreakChecksAsync(params string[] urls) =>
+        ViewData["BreakChecks"] = ((await todo.GetAsync()).Checks ?? [])
+            .Where(c => urls.Contains(c.Url, StringComparer.Ordinal)).ToList();
+
     [HttpGet("TaxForms")]
     public async Task<IActionResult> TaxForms(int? year, int? quarter, CancellationToken ct)
     {
@@ -282,13 +293,18 @@ internal sealed class FinanceController(
     /// <summary>Local mirrors only; fixes stay on the pages it links to.</summary>
     [HttpGet("ExpenseRecon")]
     public async Task<IActionResult> ExpenseRecon(int? year)
-        => View(await finance.GetExpenseReconAsync(year));
+    {
+        // The page lists doubled lines too, which the documents check counts.
+        await SetBreakChecksAsync("/Finance/ExpenseRecon", "/Finance/HoldedDuplicates");
+        return View(await finance.GetExpenseReconAsync(year));
+    }
 
     /// <summary>Mirrors only; it names candidates and never picks or writes. Fixes are made in Holded.</summary>
     [HttpGet("SupplierRecon")]
     public async Task<IActionResult> SupplierRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        await SetBreakChecksAsync("/Finance/SupplierRecon");
         return View(await overview.GetSupplierReconAsync(year));
     }
 
@@ -297,6 +313,7 @@ internal sealed class FinanceController(
     public async Task<IActionResult> StripeRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        await SetBreakChecksAsync("/Finance/StripeRecon");
         return View(await overview.GetStripeReconAsync(year));
     }
 
@@ -469,6 +486,7 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> HoldedDuplicates()
     {
         var plan = await holdedConnector.GetHoldedDuplicatesAsync();
+        await SetBreakChecksAsync("/Finance/HoldedDuplicates");
         return View(plan);
     }
 

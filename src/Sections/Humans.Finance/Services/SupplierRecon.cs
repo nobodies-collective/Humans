@@ -84,8 +84,12 @@ internal static partial class SupplierRecon
         var sameSupplier = (a.ContactId is not null && string.Equals(a.ContactId, b.ContactId, StringComparison.Ordinal))
                            || NamesRelated(a.ContactName, b.ContactName);
         if (!sameSupplier) return false;
-        return a.IsProforma || b.IsProforma
-               || Math.Abs(Period.Between(a.Date, b.Date, PeriodUnits.Days).Days) <= DuplicateWindowDays;
+        if (a.IsProforma || b.IsProforma) return true;
+        // Each carrying its own number, they are two bills: a supplier's monthly ones are alike.
+        if (!string.IsNullOrWhiteSpace(a.DocNumber) && !string.IsNullOrWhiteSpace(b.DocNumber)
+            && !string.Equals(a.DocNumber.Trim(), b.DocNumber.Trim(), StringComparison.OrdinalIgnoreCase))
+            return false;
+        return Math.Abs(Period.Between(a.Date, b.Date, PeriodUnits.Days).Days) <= DuplicateWindowDays;
     }
 
     /// <summary>One name's words, legal form dropped, start the other's: "Cruz Roja" and "Cruz Roja Española".

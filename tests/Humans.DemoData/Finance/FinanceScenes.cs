@@ -205,6 +205,9 @@ internal static class FinanceScenes
 
     private static async Task LoseKeyAsync(World world)
     {
+        // One last sweep finds no euros on it, so Finance has no balance to compare.
+        await world.Outside<PretendStripe>().WriteAsync(books => { books.IsIceWithoutEuros = true; });
+        await AsTreasurerAsync<IStripeMirrorAdminService>(world, stripe => stripe.SyncAsync());
         await world.Outside<PretendStripe>().WriteAsync(books => { books.IsIceKeyExpired = true; });
         await AsTreasurerAsync<IStripeMirrorAdminService>(world, stripe => stripe.SyncAsync());
     }

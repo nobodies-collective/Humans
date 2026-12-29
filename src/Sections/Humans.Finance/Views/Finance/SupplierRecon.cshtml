@@ -63,11 +63,26 @@
         .Css("align-middle")
         .Build();
 
-    var review = Model.ToReview.OrderBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
+    // The lines the bank check cannot name come first: they are what the sum above leaves unexplained.
+    var bankCheck = (ViewData["BreakChecks"] as IReadOnlyList<FinanceCheck> ?? []).FirstOrDefault(c => c.Cash is not null);
+    var unexplained = (bankCheck?.Cash?.Lines ?? []).Select(l => l.MovementId).ToHashSet(StringComparer.Ordinal);
+    // Unread, nothing is known about any line, so none is called explained.
+    var told = bankCheck is { Unread: null };
+    // A payout or top-up line the check cannot name belongs with them, not folded away as paired.
+    var review = Model.BankLines.Where(l => Model.ToReview.Contains(l) || unexplained.Contains(l.MovementId))
+        .OrderBy(l => !unexplained.Contains(l.MovementId)).ThenBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
     Func<SupplierBankLine, IHtmlContent> amountCell =
         @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span></text>;
     Func<SupplierBankLine, IHtmlContent> candidatesCell = @<text>
-        @if (item.Kind == SupplierBankLineKind.Incoming)
+        @if (item.Kind == SupplierBankLineKind.SepaPayout)
+        {
+            <a asp-action="Sepa">SEPA payout</a>
+        }
+        else if (item.Kind == SupplierBankLineKind.PleoTopUp)
+        {
+            <a asp-action="Pleo">Pleo top-up</a>
+        }
+        else if (item.Kind == SupplierBankLineKind.Incoming)
         {
             <span class="text-muted">Money in — match it in Holded</span>
         }
@@ -93,11 +108,13 @@
         .Column("Bank text", l => l.Description ?? "", o => o.Css("small"))
         .Column("Holded status", l => l.Status)
         .Template("Open purchase docs for this amount", candidatesCell, sortBy: l => l.Candidates.Count)
+        .GroupBy(l => !told ? "Not reconciled" : unexplained.Contains(l.MovementId) ? "Nobody has explained" : "Explained")
         .Empty("Every unreconciled line is a SEPA payout or a Pleo top-up.")
         .Css("align-middle")
         .Build();
 
-    var paired = Model.BankLines.Where(l => l.Kind is SupplierBankLineKind.SepaPayout or SupplierBankLineKind.PleoTopUp)
+    var paired = Model.BankLines.Where(l => l.Kind is SupplierBankLineKind.SepaPayout or SupplierBankLineKind.PleoTopUp
+            && !unexplained.Contains(l.MovementId))
         .OrderByDescending(l => l.Date).ToList();
     var pairedTable = TableModel.For(paired)
         .Column("Date", l => l.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
@@ -119,11 +136,24 @@
     </a>
 </page-header>
 
-<p class="text-muted">
-    Read only, from the Holded purchase-document, contact and bank-feed mirrors. Documents of contacts bound to a member,
-    expense-report pushes and Pleo purchases are left out: those are paid by SEPA or from the Pleo wallet. Nothing here
-    is matched, paid or deleted — fix it in Holded.
-</p>
+<partial name="_BreakHeader" />
+
+<h2 class="h4">Unreconciled bank lines</h2>
+@if (Model.FeedUnavailable is not null)
+{
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
+}
+else
+{
+    <div class="mb-4"><partial name="_Table" model="reviewTable" /></div>
+    @if (paired.Count > 0)
+    {
+        <details class="mb-4">
+            <summary class="h5">@paired.Count line@(paired.Count == 1 ? "" : "s") paired to a SEPA payout or Pleo top-up</summary>
+            <partial name="_Table" model="pairedTable" />
+        </details>
+    }
+}
 
 <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
     <span class="text-muted">Year:</span>
@@ -150,7 +180,7 @@
 <p class="text-muted">
     Same total from one contact, or from names where one starts with the other once accents and the legal form are
     dropped (<em>Cruz Roja</em> and <em>Cruz Roja Española</em>), dated within @Humans.Finance.Services.SupplierRecon.DuplicateWindowDays
-    days of each other — any distance when one is a quote. <strong>Paid vs pending</strong> means the payment may sit on
+    days of each other — any distance when one is a quote. Two documents carrying different numbers are two bills. <strong>Paid vs pending</strong> means the payment may sit on
     the wrong document. Some are legitimate instalments: the bank statement decides.
 </p>
 <div class="mb-4"><partial name="_Table" model="duplicatesTable" /></div>
@@ -161,25 +191,3 @@
     whether the real invoice also arrived.
 </p>
 <div class="mb-4"><partial name="_Table" model="proformaTable" /></div>
-
-<h2 class="h4">Unreconciled bank lines</h2>
-@if (Model.FeedUnavailable is not null)
-{
-    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@Model.FeedUnavailable</div>
-}
-else
-{
-    <p class="text-muted">
-        Treasury lines of any year that Holded does not read <code>reconciled</code>, mirrored from
-        @(Model.FeedFrom?.ToInvariantDate() ?? "—"). A payment lists the open supplier documents still owing exactly its
-        amount; none is ever chosen for you.
-    </p>
-    <div class="mb-4"><partial name="_Table" model="reviewTable" /></div>
-    @if (paired.Count > 0)
-    {
-        <details class="mb-4">
-            <summary class="h5">@paired.Count line@(paired.Count == 1 ? "" : "s") paired to a SEPA payout or Pleo top-up</summary>
-            <partial name="_Table" model="pairedTable" />
-        </details>
-    }
-}

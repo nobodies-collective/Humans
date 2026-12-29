@@ -1,7 +1,6 @@
 using Humans.Base.Extensions;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
-using NodaTime;
 
 namespace Humans.Finance.Services;
 
@@ -113,7 +112,8 @@ internal static class FinanceCash
 
         var really = a.Amount;
         var items = new List<FinanceStillToBook>();
-        var unexplained = new List<LocalDate>();
+        var unexplained = new List<FinanceUnexplainedLine>();
+        void Unexplained(SupplierBankLine line) => unexplained.Add(new(line.MovementId, line.Date));
         var inReview = new List<Guid>();
         var maybePaid = new List<string>();
         string? halfSettled = null;
@@ -138,7 +138,8 @@ internal static class FinanceCash
                 really += left;
                 items.AddRange(open.Select(t => new FinanceStillToBook(
                     FinanceTodoKind.PayoutsPaid, a.AccountNum, -t.Amount, t.TransferId.ToString())));
-                if (left != -open.Sum(t => t.Amount)) unexplained.Add(line.Date);
+                var rest = left + open.Sum(t => t.Amount);
+                if (rest != 0m) Unexplained(line);
                 continue;
             }
             if (left == 0m) continue;
@@ -151,18 +152,18 @@ internal static class FinanceCash
                 items.Add(new FinanceStillToBook(FinanceTodoKind.CampPayments, a.AccountNum, left, order.ToString()));
             else if (bank.ReviewLines?.TryGetValue(line.MovementId, out var stuck) == true)
             {
-                unexplained.Add(line.Date);
+                Unexplained(line);
                 inReview.Add(stuck);
             }
             // Store's, but nothing of its order waits to be booked as a whole: a transfer and its refund.
             else if (bank.StoreLines?.Contains(line.MovementId) == true)
-                unexplained.Add(line.Date);
+                Unexplained(line);
             else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
                      && line.Candidates is [var bill] && !bill.IsProforma && claims[bill.Id] == 1)
                 items.Add(new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id));
             else
             {
-                unexplained.Add(line.Date);
+                Unexplained(line);
                 maybePaid.AddRange(line.Candidates.Select(d => d.Id));
             }
             really += left;
@@ -170,16 +171,15 @@ internal static class FinanceCash
 
         var row = Row(a, FinanceCashKind.Bank, really, items) with
         {
-            UnexplainedLines = unexplained.Count,
-            UnexplainedSince = unexplained.Count == 0 ? null : unexplained.Min(),
+            Lines = unexplained,
             InReview = [.. inReview.Distinct()],
             MaybePaid = [.. maybePaid.Distinct(StringComparer.Ordinal)],
         };
         if (halfSettled is not null)
-            return row with { StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, UnexplainedLines = 0, UnexplainedSince = null };
+            return row with { StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, Lines = null };
         // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
         return bank.SplitUnread is not { } split ? row
-            : row with { StillToBook = null, Unexplained = null, Unknown = split, UnexplainedLines = 0, UnexplainedSince = null };
+            : row with { StillToBook = null, Unexplained = null, Unknown = split, Lines = null };
     }
 
     private static bool Pays(SepaPayoutTransferRow t, string movementId) =>

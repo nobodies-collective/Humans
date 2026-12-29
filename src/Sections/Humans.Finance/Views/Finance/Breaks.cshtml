@@ -1,0 +1,116 @@
+@model Humans.Finance.Models.FinanceTodoVm
+@{
+    ViewData["Title"] = "Breaks";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var checks = Model.Checks ?? [];
+    var off = checks.Count(c => c.IsOff);
+    var unreadCount = checks.Count(c => c.IsUnread);
+    string Items(int n) => n.ToString(invariant) + (n == 1 ? " item" : " items");
+    string Counted(int n) => n.ToString(invariant) + (n == 1 ? " check" : " checks");
+    var subtitle = (off > 0 ? $"{Counted(off)} {(off == 1 ? "is" : "are")} off" : "")
+        + (unreadCount == 0 ? "" : $"{(off > 0 ? ", " : "")}{Counted(unreadCount)} could not be read");
+    if (subtitle.Length == 0) subtitle = "Every check agrees";
+
+    // Store publishes no result for its own payments check, so it is only linked.
+    // Money first, biggest first; checks that only count follow.
+    var lines = checks.Select(c => new BreakLine(c.IsOff ? 0 : c.IsUnread ? 1 : 2, c)).OrderBy(l => l.Group)
+        .ThenByDescending(l => l.Check!.Amount is not null)
+        .ThenByDescending(l => Math.Abs(l.Check!.Amount ?? 0m))
+        .Append(new BreakLine(3, null)).ToList();
+
+    Func<BreakLine, IHtmlContent> headingCell = @<text>
+        <span class="@(item.Group == 0 ? "text-danger" : "")">@(item.Group switch { 0 => "Off", 1 => "Could not be read", 2 => "Agree", _ => "Not counted here" })</span>
+    </text>;
+    Func<BreakLine, IHtmlContent> checkCell = @<text>
+        @if (item.Check is { } check)
+        {
+            <a href="@check.Url">@check.Name</a>
+            <div class="small text-muted">@check.Records</div>
+        }
+        else
+        {
+            <a href="/Store/Admin/Payments">Store payments against Stripe</a>
+            <div class="small text-muted">Store's payments and Stripe's charges</div>
+        }
+    </text>;
+    Func<BreakLine, IHtmlContent> foundCell = @<text>
+        @if (item.Check is not { } check)
+        {
+            <span class="text-muted">on its own page</span>
+        }
+        else if (check.IsOff)
+        {
+            // A counted row's name says who it is about; a cash account's row already does.
+            var first = check.Rows[0];
+            var found = check.Cash is null ? $"{first.Name}: {first.What}" : first.What;
+            if (first.WhatUrl is { } url)
+            {
+                <a href="@url">@found</a>
+            }
+            else
+            {
+                @found
+            }
+            @(check.Rows.Count == 1 ? "" : $" (+{(check.Rows.Count - 1).ToString(invariant)} more)")
+            @(check.Unread is null ? "" : "; not all of it could be read")
+        }
+        else if (check.IsUnread)
+        {
+            <span class="text-muted">could not be read</span>
+        }
+        else if (check.Cash?.StillToBook is { } still && still != 0m)
+        {
+            <span class="text-muted"><a href="/Finance/ToDo#book">@still.ToEuro() still to book</a>, nothing unexplained</span>
+        }
+        else
+        {
+            <span class="text-muted">Nothing found</span>
+        }
+    </text>;
+    Func<BreakLine, IHtmlContent> amountCell = @<text>
+        @if (item.Check is { } check)
+        {
+            if (check.IsOff)
+            {
+                <span class="text-danger fw-bold">@(check.Amount?.ToEuro() ?? Items(check.Rows.Count))</span>
+            }
+            else
+            {
+                <span class="text-muted">–</span>
+            }
+        }
+    </text>;
+    var table = TableModel.For(lines)
+        .Template("Check", checkCell, o => o.Css("text-nowrap"))
+        .Template("Found", foundCell)
+        .Template("Unexplained", amountCell, o => o.End().Css("text-nowrap"))
+        .GroupBy(l => l.Group.ToString(invariant), headingCell)
+        .Css("align-top")
+        .Empty("Finance has no check to run yet.")
+        .Build();
+}
+
+@functions {
+    private sealed record BreakLine(int Group, FinanceCheck? Check);
+}
+
+<page-header title="Breaks" subtitle="@subtitle">
+    <a href="/Holded" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-rotate me-1"></i>Holded sync
+    </a>
+</page-header>
+
+@if (Model.NotShown.Count > 0)
+{
+    <div class="alert alert-warning" role="status">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>Could not be read.
+        @foreach (var source in Model.NotShown)
+        {
+            <div class="small">@source</div>
+        }
+    </div>
+}
+
+<div class="card mb-4">
+    <partial name="_Table" model="table" />
+</div>

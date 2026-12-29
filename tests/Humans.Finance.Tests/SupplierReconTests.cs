@@ -13,7 +13,7 @@ public class SupplierReconTests
     private static HoldedPurchaseDocInfo Doc(
         string id, string contact, decimal total, LocalDate date, string? contactId = null, string? number = null,
         string? description = null, string? notes = null, decimal? pending = null, bool approved = true) =>
-        new(id, number ?? id, contact, contactId, description, date, total, approved, notes, [], null,
+        new(id, number ?? "", contact, contactId, description, date, total, approved, notes, [], null,
             $"https://app.holded.com/purchases/{id}", pending);
 
     private static List<SupplierDocVm> Docs(params HoldedPurchaseDocInfo[] docs) =>
@@ -107,6 +107,30 @@ public class SupplierReconTests
         group.PaidVsPending.Should().BeTrue();
         group.Docs.Single(d => string.Equals(d.Id, "offer", StringComparison.Ordinal)).Payment.Should().Be(SupplierDocPayment.Paid);
         group.Docs.Single(d => string.Equals(d.Id, "invoice", StringComparison.Ordinal)).Payment.Should().Be(SupplierDocPayment.Unpaid);
+    }
+
+    [HumansTheory]
+    [InlineData("F-6", "F-7", false)]
+    [InlineData("F-6", " f-6 ", true)]
+    [InlineData("F-6", "", true)]
+    [InlineData("", "", true)]
+    public void Duplicates_DocumentNumbers_DecideAlikeBills(string first, string second, bool duplicate)
+    {
+        var docs = Docs(
+            Doc("a", "Gestoría", 121m, June, "g", number: first),
+            Doc("b", "Gestoría", 121m, June.PlusDays(30), "g", number: second));
+
+        SupplierRecon.Duplicates(docs, 2026).Should().HaveCount(duplicate ? 1 : 0);
+    }
+
+    [HumansFact]
+    public void Duplicates_ProFormaWithItsOwnNumber_StillGrouped()
+    {
+        var docs = Docs(
+            Doc("a", "TOI TOI", 500m, June, "t", number: "OF-1", notes: "Proforma"),
+            Doc("b", "TOI TOI", 500m, June, "t", number: "F-88"));
+
+        SupplierRecon.Duplicates(docs, 2026).Should().ContainSingle();
     }
 
     [HumansFact]
