@@ -249,6 +249,16 @@ public class FinanceCashTests
     }
 
     [HumansFact]
+    public void BankRow_OnlyAProForma_IsUnexplained()
+    {
+        var row = BankRow(Feed([Line("l", -100m, bills: Bill("1", 100m) with { IsProforma = true })]));
+
+        row.Items.Should().BeEmpty();
+        (row.UnexplainedLines, row.Unexplained).Should().Be((1, -100m));
+        row.MaybePaid.Should().Equal("1");
+    }
+
+    [HumansFact]
     public void Build_UnreadSource_IsUnknownNotZero()
     {
         var table = Build([Account(Pleo, 500m, sourced: true), Account(Savings, 50m)]);

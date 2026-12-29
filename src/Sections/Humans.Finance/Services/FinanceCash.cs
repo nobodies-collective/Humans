@@ -158,7 +158,7 @@ internal static class FinanceCash
             else if (bank.StoreLines?.Contains(line.MovementId) == true)
                 unexplained.Add(line.Date);
             else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
-                     && line.Candidates is [var bill] && claims[bill.Id] == 1)
+                     && line.Candidates is [var bill] && !bill.IsProforma && claims[bill.Id] == 1)
                 items.Add(new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id));
             else
             {
