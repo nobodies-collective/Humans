@@ -159,10 +159,10 @@ public sealed class CampAuthorizationHandlerTests
                     JoinedMemberCount: null)
                 {
                     EventSettingsId = ActiveEventId,
-                    LeadUserIds = isLeadCamp ? [UserId] : [],
                     WorkshopLeadUserIds = isLeadCamp ? [WorkshopUserId] : [],
                 },
-            ]);
+            ])
+        { LeadUserIds = isLeadCamp ? [UserId] : [] };
     }
 
     private static ClaimsPrincipal CreateUser(string kind, Guid regularUserId) =>

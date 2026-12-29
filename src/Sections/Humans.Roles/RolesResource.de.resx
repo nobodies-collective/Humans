@@ -36,9 +36,9 @@
   <data name="Roles_Assigned" xml:space="preserve"><value>Person zu {0} hinzugefügt.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Kritisch</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Offene Plätze</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Alle Rollen und wer sie innehat, die dringendsten zuerst.</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Offene Rollen, die dringendsten zuerst.</value></data>
   <data name="Roles_Board_Title" xml:space="preserve"><value>Rollen</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Alle Rollen</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Offene Rollen</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Rollen verwalten</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rollen</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Besetzt</value></data>
@@ -51,7 +51,7 @@
   <data name="Roles_Deleted" xml:space="preserve"><value>{0} gelöscht.</value></data>
   <data name="Roles_Form_Add" xml:space="preserve"><value>Rolle hinzufügen</value></data>
   <data name="Roles_Form_Coordinator" xml:space="preserve"><value>Koordinationsrolle</value></data>
-  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Wer sie hat, darf in diesem Team und den Teams darunter alles.</value></data>
+  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Wer sie hat, darf hier und in den Teams darunter alles.</value></data>
   <data name="Roles_Form_CustomSlug" xml:space="preserve"><value>Eigener Link (optional)</value></data>
   <data name="Roles_Form_Description" xml:space="preserve"><value>Beschreibung</value></data>
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Stunden pro Jahr</value></data>

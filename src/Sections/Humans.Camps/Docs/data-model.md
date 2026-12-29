@@ -115,7 +115,7 @@ Slug has no unique index because it may be empty; the service checks it.
 
 ## CampRoleAssignment
 
-A member holding a role for one season.
+A member holding a role for one season. A camp's leads are a role in Roles, except those on a season that `camps.move-leads` has not moved yet.
 
 **Table:** `camp_role_assignments`
 

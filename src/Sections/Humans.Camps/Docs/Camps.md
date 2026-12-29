@@ -22,7 +22,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 - **Camps-1.** A camp lead belongs to the camp, not to one season.
 - **Camps-4.** Only Active and Full seasons are public.
-- **Camps-5.** Other members see that someone belongs to a camp, and their roles there, only if that person shares their camping plan with them.
+- **Camps-5.** Other members see that someone belongs to a camp, and their roles there, only if that person shares their camping plan with them. Everyone signed in sees who leads it.
 - **Camps-27.** The camp directory never publicly names the people who hold a camp role.
 - **Camps-14.** A full camp still takes join requests: Full is only a label.
 - **Camps-20.** Leaving a camp takes away the Early Entry that the camp gave, and frees the slot if it was not used yet.
@@ -46,7 +46,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 ## Concepts
 
 - **Camp** or **barrio**: the community. It lasts from year to year.
-- **Season**: one camp's registration for one event, with its own name, description, members and roles.
+- **Season**: one camp's registration for one event, with its own name, description, members and roles. The Camp Lead role is the camp's.
 - **Season status**: Pending (waiting for review), Active, Full, Rejected or Withdrawn.
 - **Membership**: a human's place in a camp for one season: Pending, Active or Removed.
 - **Camp role**: a job every camp can fill, such as Camp Lead or Workshop Lead, with a number of slots and a minimum. A minimum of zero means nobody checks whether it is filled.
@@ -55,7 +55,7 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 ## Triggers
 
-- **A returning camp** gets last season's details, but not last season's leads or members.
+- **A returning camp** gets last season's details and keeps its leads, but not last season's members.
 - **A returning camp** is Active at once if an earlier season was ever approved, and otherwise Pending.
 
 ## Architecture
@@ -76,12 +76,12 @@ Camps are the themed communities, also called barrios, that people build and liv
 
 What the code does on purpose, and a change could easily break:
 
-- **Lead checks need the camp with all its seasons.** A renewed season starts without leads, so looking at that season alone locks its leads out.
+- **A camp's leads are the holders of its coordinator role in [Roles](../../Humans.Roles/Docs/Roles.md)**, run on the camp's role pages there, as a team's are. They are never cached here. The Camp Lead row in Camps' own catalogue gives a new camp's number of places and the Google Group.
+- **Leads are read from two places** until the `camps.move-leads` handover is retired: Roles, and season assignments not moved yet.
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
-- **A camp can end up without a lead** if the system roles were never created: registration still succeeds and logs a warning.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.
-- **Removing a member removes their roles in the same save**, so nobody keeps a role in a camp they left.
+- **Removing a member removes their roles in the same save**, so nobody keeps a role, or the lead, in a camp they left. Withdrawing a request that was never accepted leaves the lead alone.
 
 ## Reference
 

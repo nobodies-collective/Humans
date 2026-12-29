@@ -17,5 +17,5 @@ internal sealed record CampRolesPanelSlot(
     Guid AssignmentId,
     Guid UserId)
 {
-    public Instant AssignedAt { get; init; }
+    public Instant? AssignedAt { get; init; }
 }

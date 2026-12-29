@@ -277,6 +277,8 @@
             </div>
         }
 
+        @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(Humans.Camps.Authorization.CampOwner.Of(Model.Id)))
+
         <partial name="_CampRolesCard" model="Model" />
 
         @* My membership (authenticated only — never shown to anonymous visitors) *@

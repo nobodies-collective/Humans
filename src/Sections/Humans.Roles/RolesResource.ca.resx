@@ -36,9 +36,9 @@
   <data name="Roles_Assigned" xml:space="preserve"><value>S'ha afegit la persona a {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Crítiques</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Places obertes</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tots els rols i qui els ocupa, els més necessaris primer.</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Rols oberts, els més necessaris primer.</value></data>
   <data name="Roles_Board_Title" xml:space="preserve"><value>Rols</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Tots els rols</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Rols oberts</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Gestiona els rols</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rols</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Cobertes</value></data>
@@ -51,7 +51,7 @@
   <data name="Roles_Deleted" xml:space="preserve"><value>S'ha eliminat {0}.</value></data>
   <data name="Roles_Form_Add" xml:space="preserve"><value>Afegeix el rol</value></data>
   <data name="Roles_Form_Coordinator" xml:space="preserve"><value>Rol de coordinació</value></data>
-  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Qui el té pot fer-ho tot en aquest equip i en els de sota.</value></data>
+  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Qui el té pot fer-ho tot aquí i en els equips de sota.</value></data>
   <data name="Roles_Form_CustomSlug" xml:space="preserve"><value>Enllaç propi (opcional)</value></data>
   <data name="Roles_Form_Description" xml:space="preserve"><value>Descripció</value></data>
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Hores l'any</value></data>

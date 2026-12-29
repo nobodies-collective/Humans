@@ -342,15 +342,17 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
         property.ClrType.Should().Be(typeof(bool?));
     }
 
-    /// <summary>Registers a fresh 2026 camp whose single season <c>leadId</c> leads.</summary>
+    /// <summary>Registers a fresh 2026 camp that <c>leadId</c> leads.</summary>
     private (Guid LeadId, Guid SeasonId) SetUpLead()
     {
         var leadId = Guid.NewGuid();
         var campId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
-        var season = MakeCampSeasonInfo(seasonId, campId, 2026) with { LeadUserIds = [leadId] };
+        var season = MakeCampSeasonInfo(seasonId, campId, 2026);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>()).Returns(season);
-        _camps.Add(new CampInfo(campId, $"camp-{campId:N}", string.Empty, string.Empty, false, 0, [season]));
+        var camp = new CampInfo(campId, $"camp-{campId:N}", string.Empty, string.Empty, false, 0, [season]) { LeadUserIds = [leadId] };
+        _camps.Add(camp);
+        _campService.GetCampByIdAsync(campId, Arg.Any<CancellationToken>()).Returns(camp);
         _campService.GetCampsForEventAsync(EventIdOf(2026), Arg.Any<CancellationToken>()).Returns([.. _camps]);
         return (leadId, seasonId);
     }

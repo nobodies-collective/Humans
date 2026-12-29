@@ -4,12 +4,10 @@ using Humans.EarlyEntry.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Notifications.Contracts;
 using Humans.Settings.Contracts;
-using Humans.Base.Enums;
 using NodaTime;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 
-using Humans.Teams.Contracts;
 using System.Transactions;
 using System.Resources;
 
@@ -18,10 +16,10 @@ namespace Humans.Camps.Services;
 internal sealed class CampService(
     ICampRepository repo,
     IAuditLogService auditLog,
-    ISystemTeamSync systemTeamSync,
     IFileStorage fileStorage,
     INotificationEmitter notificationEmitter,
     Lazy<ICampRoleAssignment> campRoleService,
+    CampLeads campLeads,
     Lazy<IEnumerable<ICampDeletionListener>> deletionListeners,
     IUserService userService,
     ITicketService tickets,
@@ -35,8 +33,6 @@ internal sealed class CampService(
     private readonly IClock _clock = clock;
 
     private readonly IUserService _userService = userService;
-
-    private readonly ISystemTeamSync _systemTeamSync = systemTeamSync;
 
     private readonly IAuditLogService _auditLog = auditLog;
 
@@ -79,10 +75,9 @@ internal sealed class CampService(
         if (!result.Succeeded) throw new InvalidOperationException(result.ErrorMessage);
     }
 
-    async Task ICampSeeding.AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken) =>
-        await AddMemberWithRoleCoreAsync(campId, roleDefinitionId, userId, actorUserId, cancellationToken);
+    // The caching decorator seats leads: Roles looks the camp up through its cache.
+    Task ICampSeeding.AddLeadAsync(Guid campId, Guid userId, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("ICampSeeding must resolve to CachingCampService.");
 
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default)
@@ -187,8 +182,8 @@ internal sealed class CampService(
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
-        _repo.GetActiveLeadUserIdsAsync(cancellationToken);
+    public async Task<IReadOnlyList<Guid>> GetActiveLeadUserIdsAsync(CancellationToken cancellationToken = default) =>
+        [.. (await campLeads.ListAsync(cancellationToken)).Select(l => l.UserId).Distinct()];
 
     public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default)
     {
@@ -201,24 +196,18 @@ internal sealed class CampService(
     }
 
     /// <inheritdoc />
-    public Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        _repo.IsLeadAnywhereAsync(userId, cancellationToken);
+    public async Task<bool> IsLeadAnywhereAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        (await campLeads.ListAsync(cancellationToken)).Any(l => l.UserId == userId);
 
     /// <summary>GDPR export JSON key for this contributor's data.</summary>
     internal const string CampRoleAssignments = "CampRoleAssignments";
     internal const string CampMemberships = "CampMemberships";
     internal const string CampingPlans = "CampingPlans";
 
-    public async Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
-        CancellationToken ct)
-    {
+    public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
+        CancellationToken ct) =>
         // Called from AccountMergeService.MergeAsync's ordered fan-out; must stay idempotent.
-        await _repo.ReassignMembershipsToUserAsync(sourceUserId, targetUserId, ct);
-
-        // Lead moves change Barrio Leads team membership for both users.
-        await _systemTeamSync.SyncMembershipForUserAsync(sourceUserId, SystemTeamType.BarrioLeads, ct);
-        await _systemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.BarrioLeads, ct);
-    }
+        _repo.ReassignMembershipsToUserAsync(sourceUserId, targetUserId, ct);
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -273,10 +262,7 @@ internal sealed class CampService(
             [CampingPlans] = null,
         };
 
-    /// <summary>
-    /// Drops the user's camp memberships and every role assignment hanging off
-    /// them (Camp Lead included — it is a role assignment).
-    /// </summary>
+    /// <summary>Drops the user's camp memberships, every role assignment hanging off them.</summary>
     public async Task EraseForUserAsync(Guid userId, CancellationToken ct)
     {
         await _repo.DeleteCampFootprintForUserAsync(userId, ct);
@@ -536,7 +522,6 @@ internal sealed class CampService(
         Guid actorUserId,
         AuditActionDefinition auditAction,
         string auditMessage,
-        bool cascadeRoleAssignments,
         CancellationToken cancellationToken)
     {
         // A grant whose holder already entered the event is consumed: keep the
@@ -545,12 +530,15 @@ internal sealed class CampService(
         var retainConsumedEeGrant = member.HasEarlyEntry
             && await HasEnteredEventAsync(member.UserId, member.CampSeason.EventSettingsId, cancellationToken);
 
+        // Withdrawing a request that was never confirmed must not cost a lead the camp.
+        if (member.Status == CampMemberStatus.Active)
+            await campLeads.EndAsync(member.CampSeason.CampId, member.UserId, cancellationToken);
         var now = _clock.GetCurrentInstant();
         member.Status = CampMemberStatus.Removed;
         member.RemovedAt = now;
         member.RemovedByUserId = actorUserId;
         member.HasEarlyEntry = retainConsumedEeGrant;
-        var removedAssignments = await _repo.SaveMemberAsync(member, cancellationToken, cascadeRoleAssignments);
+        var removedAssignments = await _repo.SaveMemberAsync(member, cancellationToken);
 
         if (removedAssignments > 0)
         {
@@ -658,7 +646,7 @@ internal sealed class CampService(
             if (previous?.CampMemberId is { } oldId && oldId != plan.CampMemberId
                 && await _repo.GetMemberForOwnMutationAsync(oldId, userId, ct) is { Status: CampMemberStatus.Pending } old)
                 await TransitionMemberToRemovedAsync(old, userId, CampsAuditActions.CampMemberWithdrawn,
-                    "Withdrew the previous camping request", cascadeRoleAssignments: true, ct);
+                    "Withdrew the previous camping request", ct);
             await _auditLog.LogAsync(CampsAuditActions.CampingPlanUpdated, nameof(CampingPlan), plan.Id,
                 "Updated camping plans");
         }
@@ -675,18 +663,18 @@ internal sealed class CampService(
             return result;
         var plans = await _repo.GetCampingPlansAsync(eventId, ct: ct);
         if (plans.Count == 0) return result;
-        var seasons = (await GetCampsForEventAsync(eventId, ct)).SelectMany(c => c.Seasons).ToList();
+        var camps = await GetCampsForEventAsync(eventId, ct);
         var managesCamps = await _caller.IsCampsAdminAsync(viewer, ct);
         var visible = FilterPlans(eventId, viewer, managesCamps,
-            await _caller.CanManageFreeCampingAsync(ct), plans, seasons, await _tickets.GetAllParticipationsAsync(ct));
-        var members = seasons.SelectMany(s => s.Members.Select(m => (Member: m, Season: s)))
+            await _caller.CanManageFreeCampingAsync(ct), plans, camps, await _tickets.GetAllParticipationsAsync(ct));
+        var members = camps.SelectMany(c => c.Seasons.SelectMany(s => s.Members.Select(m => (Member: m, Season: s, Camp: c))))
             .ToDictionary(row => row.Member.Id);
         foreach (var plan in visible)
         {
             if (plan.CampMemberId is { } id && plan.Choice == CampingChoice.Named)
             {
                 var row = members[id];
-                var showRoles = viewer == plan.UserId || managesCamps || row.Season.IsLead(viewer);
+                var showRoles = viewer == plan.UserId || managesCamps || row.Camp.IsLead(viewer);
                 result[plan.UserId] = new CampingInfo(row.Season.CampId, row.Season.Name, showRoles ? row.Member.Roles : []);
             }
             else
@@ -701,7 +689,7 @@ internal sealed class CampService(
     /// </summary>
     internal static IReadOnlyList<CampingPlan> FilterPlans(
         Guid eventId, Guid? viewerId, bool managesCamps, bool managesFreeCamping,
-        IReadOnlyList<CampingPlan> plans, IReadOnlyList<CampSeasonInfo> seasons,
+        IReadOnlyList<CampingPlan> plans, IReadOnlyList<CampInfo> camps,
         IReadOnlyList<EventParticipationInfo> participation)
     {
         if (viewerId is not { } viewer) return [];
@@ -710,8 +698,9 @@ internal sealed class CampService(
             .Select(p => p.UserId).ToHashSet();
         var current = plans.Where(p => p.EventSettingsId == eventId && ticketHolders.Contains(p.UserId)).ToList();
         var freeCamper = current.Any(p => p.UserId == viewer && p.Choice == CampingChoice.Free);
-        var confirmed = seasons.Where(s => s.EventSettingsId == eventId && s.IsPublic)
-            .SelectMany(s => s.ActiveMembers.Select(m => (Member: m, Season: s)))
+        var confirmed = camps
+            .SelectMany(c => c.Seasons.Where(s => s.EventSettingsId == eventId && s.IsPublic)
+                .SelectMany(s => s.ActiveMembers.Select(m => (Member: m, Season: s, Camp: c))))
             .ToDictionary(row => row.Member.Id);
 
         var visible = new List<CampingPlan>();
@@ -728,7 +717,7 @@ internal sealed class CampService(
                 && confirmed.TryGetValue(memberId, out var row) && row.Member.UserId == plan.UserId)
             {
                 sameGroup = row.Season.Members.Any(m => m.UserId == viewer && m.Status == CampMemberStatus.Active);
-                manages = managesCamps || row.Season.IsLead(viewer);
+                manages = managesCamps || row.Camp.IsLead(viewer);
             }
             else
             {
@@ -832,7 +821,6 @@ internal sealed class CampService(
             member, rejectedByUserId,
             CampsAuditActions.CampMemberRejected,
             $"Rejected camp membership request for season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
-            cascadeRoleAssignments: false,
             cancellationToken);
 
         await NotifyDecisionAsync(scopedCampId, seasonId, requesterUserId, member.Id, approved: false);
@@ -854,12 +842,11 @@ internal sealed class CampService(
             member, removedByUserId,
             CampsAuditActions.CampMemberRemoved,
             $"Removed camp member from season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
-            cascadeRoleAssignments: true,
             cancellationToken);
         return CampMembershipMutationResult.Success();
     }
 
-    private async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
+    public async Task<Guid?> EnsureActiveCampMemberAsync(Guid campSeasonId, Guid userId, Guid actorUserId, CancellationToken cancellationToken = default)
     {
         var user = await _userService.GetUserInfoAsync(userId, cancellationToken);
         if (user is null)
@@ -916,13 +903,6 @@ internal sealed class CampService(
         CancellationToken cancellationToken = default, Guid? eventSettingsId = null)
     {
         var actorUserId = await _caller.RequireCampManagerAsync(campId, cancellationToken);
-        return await AddMemberWithRoleCoreAsync(campId, roleDefinitionId, userId, actorUserId, cancellationToken, eventSettingsId);
-    }
-
-    private async Task<AssignCampRoleOutcome> AddMemberWithRoleCoreAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, Guid actorUserId,
-        CancellationToken cancellationToken = default, Guid? eventSettingsId = null)
-    {
         var openSeason = await FindOpenSeasonAsync(campId, eventSettingsId, cancellationToken);
         if (openSeason is null)
             return AssignCampRoleOutcome.SeasonNotFound;
@@ -948,7 +928,6 @@ internal sealed class CampService(
             member, userId,
             CampsAuditActions.CampMemberWithdrawn,
             $"Withdrew camp membership request for season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
-            cascadeRoleAssignments: true,
             cancellationToken);
 
         return CampMembershipMutationResult.Success();
@@ -973,7 +952,6 @@ internal sealed class CampService(
             member, userId,
             CampsAuditActions.CampMemberLeft,
             $"Left camp season {await EventNameOfAsync(member.CampSeason, cancellationToken)}",
-            cascadeRoleAssignments: true,
             cancellationToken);
 
         return CampMembershipMutationResult.Success();
@@ -1026,43 +1004,32 @@ internal sealed class CampService(
         (await _tickets.GetParticipationsAsync(userId, ct)).Any(p =>
             p.EventSettingsId == eventSettingsId && p.Status == ParticipationStatus.Attended);
 
-    /// <summary>
-    /// Special-role user-id lists (Lead/Workshop) keyed by season+role, plus the full
-    /// named-role list per camp member — both projected from a single active-assignment
-    /// fetch (active definitions, active members).
-    /// </summary>
+    /// <summary>Leads by camp, workshop leads by season, and each season member's roles in use.</summary>
     internal sealed record CampRoleProjection(
-        IReadOnlyDictionary<(Guid CampSeasonId, CampSpecialRole Role), IReadOnlyList<Guid>> SpecialRoleUserIds,
-        IReadOnlyDictionary<Guid, IReadOnlyList<(string Name, int SortOrder)>> MemberRoles)
-    {
-        public static readonly CampRoleProjection Empty = new(
-            new Dictionary<(Guid, CampSpecialRole), IReadOnlyList<Guid>>(),
-            new Dictionary<Guid, IReadOnlyList<(string Name, int SortOrder)>>());
-    }
+        IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> LeadUserIds,
+        IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> WorkshopLeadUserIds,
+        IReadOnlyDictionary<(Guid CampSeasonId, Guid UserId), IReadOnlyList<(string Name, int SortOrder)>> MemberRoles);
 
     internal async Task<CampRoleProjection> GetRoleProjectionForEventsAsync(
         IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken cancellationToken)
     {
-        if (eventSettingsIds.Count == 0) return CampRoleProjection.Empty;
+        var leads = await campLeads.ListAsync(cancellationToken);
+        var holders = (await campLeads.GetRoleHoldersAsync(eventSettingsIds, cancellationToken))
+            .Where(h => h.Definition.DeactivatedAt is null)
+            .ToList();
 
-        var assignments = await _repo.GetActiveAssignmentsForEventsAsync(eventSettingsIds, cancellationToken);
-
-        var specialRoleUserIds = assignments
-            .Where(a => a.Definition.SpecialRole is CampSpecialRole.Lead or CampSpecialRole.Workshop)
-            .GroupBy(a => (a.CampSeasonId, a.Definition.SpecialRole))
-            .ToDictionary(
+        return new CampRoleProjection(
+            leads.GroupBy(l => l.CampId).ToDictionary(
                 group => group.Key,
-                group => (IReadOnlyList<Guid>)[.. group
-                    .Select(a => a.CampMember.UserId)
-                    .Distinct()]);
-
-        var memberRoles = assignments
-            .GroupBy(a => a.CampMemberId)
-            .ToDictionary(
+                group => (IReadOnlyList<Guid>)[.. group.Select(l => l.UserId)]),
+            holders.Where(h => h.Definition.SpecialRole == CampSpecialRole.Workshop)
+                .GroupBy(h => h.CampSeasonId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlyList<Guid>)[.. group.Select(h => h.UserId).Distinct()]),
+            holders.GroupBy(h => (h.CampSeasonId, h.UserId)).ToDictionary(
                 group => group.Key,
-                group => (IReadOnlyList<(string Name, int SortOrder)>)[.. group.Select(a => (a.Definition.Name, a.Definition.SortOrder))]);
-
-        return new CampRoleProjection(specialRoleUserIds, memberRoles);
+                group => (IReadOnlyList<(string Name, int SortOrder)>)[.. group.Select(h => (h.Definition.Name, h.Definition.SortOrder))]));
     }
 
     internal static CampInfo CreateCampInfo(
@@ -1083,6 +1050,7 @@ internal sealed class CampService(
             Links = camp.Links,
             HideHistoricalNames = camp.HideHistoricalNames,
             HistoricalNames = [.. camp.HistoricalNames.Select(name => name.Name)],
+            LeadUserIds = roles?.LeadUserIds.GetValueOrDefault(camp.Id, []) ?? [],
             Images = [.. camp.Images.Select(image => new CampImageSummary(image.Id, $"/{image.StoragePath}", image.SortOrder))],
         };
     }
@@ -1134,10 +1102,11 @@ internal sealed class CampService(
                     m.RequestedAt,
                     m.HasEarlyEntry)
                 {
-                    Roles = roles?.MemberRoles.GetValueOrDefault(m.Id, []) ?? [],
+                    Roles = m.Status == CampMemberStatus.Active
+                        ? roles?.MemberRoles.GetValueOrDefault((season.Id, m.UserId), []) ?? []
+                        : [],
                 })],
-            LeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Lead), []) ?? [],
-            WorkshopLeadUserIds = roles?.SpecialRoleUserIds.GetValueOrDefault((season.Id, CampSpecialRole.Workshop), []) ?? [],
+            WorkshopLeadUserIds = roles?.WorkshopLeadUserIds.GetValueOrDefault(season.Id, []) ?? [],
         };
     }
 
@@ -1328,27 +1297,6 @@ internal sealed class CampService(
             ConfirmedByUserId = createdByUserId,
         };
 
-        var leadDef = await _repo.GetSpecialDefinitionAsync(CampSpecialRole.Lead, cancellationToken);
-        CampRoleAssignment? leadAssignment = null;
-        if (leadDef is not null)
-        {
-            leadAssignment = new CampRoleAssignment
-            {
-                Id = Guid.NewGuid(),
-                CampSeasonId = season.Id,
-                CampRoleDefinitionId = leadDef.Id,
-                CampMemberId = member.Id,
-                AssignedAt = now,
-                AssignedByUserId = createdByUserId,
-            };
-        }
-        else
-        {
-            _logger.LogWarning(
-                "Camp Lead role definition missing while creating camp {CampId}; creator added as Active member without a lead assignment. Run 'Seed system roles'.",
-                camp.Id);
-        }
-
         List<CampHistoricalName>? historicalNameEntities = null;
         if (historicalNames is { Count: > 0 })
         {
@@ -1362,14 +1310,11 @@ internal sealed class CampService(
             })];
         }
 
-        await _repo.CreateCampAsync(camp, season, member, leadAssignment, historicalNameEntities, cancellationToken);
+        await _repo.CreateCampAsync(camp, season, member, historicalNameEntities, cancellationToken);
 
         await _auditLog.LogAsync(
             CampsAuditActions.CampCreated, nameof(Camp), camp.Id,
             $"Registered camp '{name}' for {targetEvent.EventName}");
-
-        await _systemTeamSync.SyncMembershipForUserAsync(
-            createdByUserId, SystemTeamType.BarrioLeads, cancellationToken);
 
         return new(camp);
     }
@@ -1915,6 +1860,7 @@ internal sealed class CampService(
                 }
 
                 attempted = true;
+                await campLeads.EndAllAsync(campId, cancellationToken);
                 deletedImagePaths = await _repo.DeleteCampAsync(campId, cancellationToken);
                 if (deletedImagePaths is null)
                 {

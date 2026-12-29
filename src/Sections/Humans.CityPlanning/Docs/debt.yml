@@ -1,5 +1,9 @@
 # Section debt ledger for Humans.CityPlanning. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 14
-inbox: []
+next_id: 15
+inbox:
+  - added: 2026-12-29
+    id: CITYPLANNING-14
+    what: "CityPlanningService.SaveCampPolygonAsync and RestoreCampPolygonVersionAsync store generated English history notes; barrio-map/edit.js prints them as text. Scenario: a member using Spanish opens Barrio Map History after a save or restore and reads English save and restore notes in the translated panel. Store enough information to localize generated notes while preserving authored notes and existing history."
+    review: panel
