@@ -1,6 +1,6 @@
 # Calendar — Language
 
-What teams put on the calendar, and the feed that puts a human's own commitments in their calendar app. Settled in the 2026-12-23 terminology grill. Shared words live in the root [`CONTEXT.md`](../../../../CONTEXT.md).
+What teams put on the calendar, and the feed that puts a human's own commitments in their calendar app. Settled in the December 2026 terminology grill. Shared words live in the root [`CONTEXT.md`](../../../../CONTEXT.md).
 
 ## Events
 
@@ -17,10 +17,10 @@ _Avoid_: series, parent event
 A **Calendar event** that is for everyone, such as a community call. The team's coordinators or the Board make it public.
 
 **Team event**:
-A **Calendar event** for the people on its **Team**, and nobody else.
+A **Calendar event** that is on its **Team** members' calendars. Anyone else can find it on the team's page.
 
 **Favourite**:
-Put an event that isn't yours on **My calendar**, the same way as a workshop in the event guide.
+An event a human put on **My calendar** themselves, the same way as a workshop in the event guide.
 
 **Date**:
 One day a **Repeating event** happens on (Tuesday the 5th).
@@ -56,11 +56,11 @@ _Avoid_: location URL, location link
 ## Views
 
 **My calendar**:
-What one human sees on the Calendar page: **Public events**, their teams' events, their workgroups' meetings and what is personal to them. Hiding a kind changes the page, never the **iCal feed**.
+What one human sees on the Calendar page: **Public events**, **Team events**, their workgroups' meetings, and what is personal: their shifts and **Favourites**. Each kind has a checkbox. A General Assembly has none, and always shows for the association. Hiding a kind changes the page, never the **iCal feed**.
 _Avoid_: community calendar
 
 **The association**:
-Asociados, Colaboradores and the Board. General Assemblies are on their calendars only.
+Asociados, Colaboradores and the Board. Only they get General Assemblies on **My calendar**.
 
 **Month** / **List** / **Upcoming**:
 The three views of **My calendar**: a month as a grid, the same month day by day, and what comes next from today.
