@@ -17,7 +17,6 @@ using BudgetServiceImpl = Humans.Budget.Services.BudgetService;
 
 namespace Humans.Budget.Tests.Services;
 
-/// <summary>Who may open a budget category and edit its line items, as the service reads its caller.</summary>
 public sealed class BudgetAccessTests
 {
     private static readonly Guid EditorTeamId = Guid.NewGuid();
@@ -101,11 +100,41 @@ public sealed class BudgetAccessTests
         (await _service.CanEditCategoryAsync(category)).Should().BeFalse();
     }
 
+    private static readonly Dictionary<string, Func<BudgetServiceImpl, Task>> AdminWrites = new(StringComparer.Ordinal)
+    {
+        ["create-year"] = s => s.CreateYearAsync(Guid.NewGuid()),
+        ["update-year"] = s => s.UpdateYearAsync(Guid.NewGuid(), Guid.NewGuid()),
+        ["year-status"] = s => s.UpdateYearStatusAsync(Guid.NewGuid(), BudgetYearStatus.Closed),
+        ["archive-year"] = s => s.ArchiveYearAsync(Guid.NewGuid()),
+        ["sync-departments"] = s => s.SyncDepartmentsAsync(Guid.NewGuid()),
+        ["ticketing-group"] = s => s.EnsureTicketingGroupAsync(Guid.NewGuid()),
+        ["ticketing-actuals"] = s => s.SyncTicketingActualsAsync(Guid.NewGuid(), []),
+        ["projection"] = s => s.UpdateTicketingProjectionAsync(Guid.NewGuid(), null, null, 0, 0m, 0m, 0, 0m, 0m, 0m),
+        ["create-group"] = s => s.CreateGroupAsync(Guid.NewGuid(), "Group", false),
+        ["update-group"] = s => s.UpdateGroupAsync(Guid.NewGuid(), "Group", 0, false),
+        ["delete-group"] = s => s.DeleteGroupAsync(Guid.NewGuid()),
+        ["create-category"] = s => s.CreateCategoryAsync(Guid.NewGuid(), "Category", 0m, ExpenditureType.OpEx),
+        ["update-category"] = s => s.UpdateCategoryAsync(Guid.NewGuid(), "Category", 0m, ExpenditureType.OpEx),
+        ["delete-category"] = s => s.DeleteCategoryAsync(Guid.NewGuid()),
+    };
+
+    public static TheoryData<string> AdminWriteNames => new(AdminWrites.Keys);
+
+    [HumansTheory]
+    [MemberData(nameof(AdminWriteNames))]
+    public async Task AdminWrite_DepartmentEditor_Throws(string write)
+    {
+        SetCaller("editor");
+
+        var act = () => AdminWrites[write](_service);
+
+        await act.Should().ThrowAsync<AccessDeniedException>();
+    }
+
     [HumansTheory]
     [InlineData("nobody")]
     [InlineData("system")]
-    [InlineData("editor")]
-    public async Task CreateYearAsync_NotFinanceAdmin_Throws(string caller)
+    public async Task CreateYearAsync_NoUser_Throws(string caller)
     {
         SetCaller(caller);
 

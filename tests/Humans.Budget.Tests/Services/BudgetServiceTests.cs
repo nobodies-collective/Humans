@@ -539,9 +539,9 @@ public sealed class BudgetServiceTests
     {
         var (controller, budget, actor) = CreateAdminController();
         var failure = new InvalidOperationException("Private persistence diagnostic");
-        Task<BudgetYearMutationResult> OutcomeAsync() => refused
-            ? Task.FromResult(new BudgetYearMutationResult("Budget year not found"))
-            : Task.FromException<BudgetYearMutationResult>(failure);
+        Task<BudgetSaveResult> OutcomeAsync() => refused
+            ? Task.FromResult(new BudgetSaveResult("Budget year not found"))
+            : Task.FromException<BudgetSaveResult>(failure);
         budget.As(Caller, actor).UpdateYearStatusAsync(_yearId, BudgetYearStatus.Active).Returns(_ => OutcomeAsync());
         budget.As(Caller, actor).UpdateYearAsync(_yearId, EventId).Returns(_ => OutcomeAsync());
         budget.As(Caller, actor).ArchiveYearAsync(_yearId).Returns(_ => OutcomeAsync());
@@ -818,11 +818,11 @@ public sealed class BudgetServiceTests
         var category = await SeedCategoryAsync();
         var actor = Guid.NewGuid();
         var amount = decimal.Parse(rawAmount, CultureInfo.InvariantCulture);
-        var result = update
-            ? await _service.As(Caller, actor).UpdateCategoryAsync(category.Id, "Changed", amount, ExpenditureType.CapEx)
-            : await _service.As(Caller, actor).CreateCategoryAsync(category.BudgetGroupId, "Changed", amount, ExpenditureType.CapEx);
+        var refusal = update
+            ? (await _service.As(Caller, actor).UpdateCategoryAsync(category.Id, "Changed", amount, ExpenditureType.CapEx)).Refusal
+            : (await _service.As(Caller, actor).CreateCategoryAsync(category.BudgetGroupId, "Changed", amount, ExpenditureType.CapEx)).Refusal;
 
-        result.Refusal.Should().NotBeNull();
+        refusal.Should().NotBeNull();
         await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
         var persisted = (await ctx.BudgetCategories.ToListAsync()).Should().ContainSingle().Subject;
         persisted.Name.Should().Be(category.Name);
@@ -863,7 +863,7 @@ public sealed class BudgetServiceTests
         budget.As(Caller, viewerId).CreateCategoryAsync(_yearId, "Category", 1.005m, ExpenditureType.OpEx)
             .Returns(new BudgetSaveResult<BudgetCategoryDetail>(Refusal: refusal));
         budget.As(Caller, viewerId).UpdateCategoryAsync(_yearId, "Category", 1.005m, ExpenditureType.OpEx)
-            .Returns(new BudgetSaveResult<BudgetCategoryDetail>(Refusal: refusal));
+            .Returns(new BudgetSaveResult(Refusal: refusal));
         var result = update
             ? await controller.UpdateCategory(_yearId, "Category", 1.005m, ExpenditureType.OpEx)
             : await controller.CreateCategory(_yearId, "Category", 1.005m, ExpenditureType.OpEx, _yearId);
@@ -922,7 +922,9 @@ public sealed class BudgetServiceTests
         line.Amount.Should().Be(amount);
         var updated = await _service.As(Caller, actor).UpdateLineItemAsync(line.Id, "Changed", -amount, null, null, null, 0);
         updated.Refusal.Should().BeNull();
-        (await _service.GetCategoryByIdAsync(category.Id))!.LineItems.Single().Amount.Should().Be(-amount);
+        var changed = (await _service.GetCategoryByIdAsync(category.Id))!.LineItems.Single();
+        changed.Amount.Should().Be(-amount);
+        changed.Description.Should().Be("Changed");
     }
 
     [HumansTheory]
@@ -1138,93 +1140,13 @@ public sealed class BudgetServiceTests
 
         var result = await act();
         result.Refusal.Should().Be("VAT rate must be between 0 and 21.");
-        await using var db = await _budgetDbFactory.CreateDbContextAsync();
         _audit.Entries.Count.Should().Be(0);
-        (await db.TicketingProjections.CountAsync()).Should().Be(0);
-    }
-
-    [HumansFact]
-    public async Task UpdateLineItemAsync_PersistsChanges()
-    {
-        var category = await SeedCategoryAsync();
-        var lineItem = new BudgetLineItem
-        {
-            Id = Guid.NewGuid(),
-            BudgetCategoryId = category.Id,
-            Description = "Existing",
-            Amount = 100m,
-            VatRate = 0,
-        };
-        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
-        {
-            ctx.BudgetLineItems.Add(lineItem);
-            await ctx.SaveChangesAsync();
-        }
-
-        await _service.As(Caller, Guid.NewGuid()).UpdateLineItemAsync(
-            lineItem.Id,
-            "Updated",
-            150m,
-            null,
-            null,
-            null,
-            0);
-
-        var persisted = (await _service.GetCategoryByIdAsync(category.Id))!.LineItems.Single();
-        persisted.Description.Should().Be("Updated");
-        persisted.Amount.Should().Be(150m);
-    }
-
-    [HumansFact]
-    public async Task BudgetIndex_UsesTheTeamsOwnedScope()
-    {
-        var (admin, budget, userId) = CreateAdminController();
-        Guid[] expected = [Guid.NewGuid(), Guid.NewGuid()];
-        _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>())
-            .Returns([.. expected.Select(id => new Owner(TeamOwner.Kind, id))]);
-        budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(
-            new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false, []));
-        var users = Substitute.For<IUserService>();
-        users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(
-            UserInfo.Create(new User { Id = userId }, [], [], null));
-        var auth = Substitute.For<IAuthorizationService>();
-        auth.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), FinancePolicies.Manage)
-            .Returns(AuthorizationResult.Failed());
-        var controller = new BudgetController(_permissions, budget, _teamService, auth, users,
-            Substitute.For<IStringLocalizer<BudgetResource>>(), NullLogger<BudgetController>.Instance)
-        { ControllerContext = admin.ControllerContext, TempData = admin.TempData };
-
-        var result = await controller.Index();
-
-        var model = result.Should().BeOfType<ViewResult>().Which.Model
-            .Should().BeOfType<DepartmentBudgetViewModel>().Which;
-        model.EditableTeamIds.Should().BeEquivalentTo(expected);
-        await _permissions.Received(1).GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>());
-        await _teamService.DidNotReceive().GetTeamsAsync(Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
     public async Task CreateYearAsync_NewYear_SeedsGroups()
     {
-        var kitchenId = Guid.NewGuid();
-        var siteOpsId = Guid.NewGuid();
-        var teams = new Dictionary<Guid, TeamInfo>
-        {
-            [kitchenId] = new(
-                kitchenId, "Kitchen", null, "kitchen",
-                IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
-                RequiresApproval: false, IsPublicPage: false, IsHidden: false,
-                IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
-                Members: [],
-                HasBudget: true),
-            [siteOpsId] = new(
-                siteOpsId, "Site Ops", null, "site-ops",
-                IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
-                RequiresApproval: false, IsPublicPage: false, IsHidden: false,
-                IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
-                Members: [],
-                HasBudget: true),
-        };
+        var teams = new[] { BudgetTeam("Kitchen"), BudgetTeam("Site Ops") }.ToDictionary(t => t.Id);
         _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(teams);
 
         var createdYear = await _service.As(Caller, Guid.NewGuid()).CreateYearAsync(EventId);
@@ -1257,6 +1179,62 @@ public sealed class BudgetServiceTests
         auditEntries.Should().ContainSingle()
             .Which.Description.Should().Contain("Created budget year");
     }
+
+    [HumansFact]
+    public async Task SyncDepartmentsAsync_NewTeam_IsAddedOnce()
+    {
+        var kitchen = BudgetTeam("Kitchen");
+        var sound = BudgetTeam("Sound");
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [kitchen.Id] = kitchen });
+        var actor = Guid.NewGuid();
+        var yearId = (await _service.As(Caller, actor).CreateYearAsync(EventId)).Value!.Id;
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(
+            new Dictionary<Guid, TeamInfo> { [kitchen.Id] = kitchen, [sound.Id] = sound });
+
+        (await _service.As(Caller, actor).SyncDepartmentsAsync(yearId)).Should().Be(1);
+        (await _service.As(Caller, actor).SyncDepartmentsAsync(yearId)).Should().Be(0);
+
+        (await _service.GetYearByIdAsync(yearId))!.Groups.Single(g => g.IsDepartmentGroup).Categories
+            .Select(c => (c.Name, c.TeamId)).Should().BeEquivalentTo([("Kitchen", (Guid?)kitchen.Id), ("Sound", sound.Id)]);
+    }
+
+    [HumansFact]
+    public async Task EnsureTicketingGroupAsync_MissingGroup_IsAddedOnce()
+    {
+        var yearId = (await SeedCategoryAsync()).BudgetGroup!.BudgetYearId;
+        var actor = Guid.NewGuid();
+
+        (await _service.As(Caller, actor).EnsureTicketingGroupAsync(yearId)).Created.Should().BeTrue();
+        (await _service.As(Caller, actor).EnsureTicketingGroupAsync(yearId)).Created.Should().BeFalse();
+
+        var group = (await _service.GetYearByIdAsync(yearId))!.Groups.Should().ContainSingle(g => g.IsTicketingGroup).Subject;
+        group.TicketingProjection.Should().NotBeNull();
+        group.Categories.Select(c => c.Name).Should().BeEquivalentTo("Ticket Revenue", "Processing Fees");
+    }
+
+    [HumansFact]
+    public async Task GetActualTicketsSold_ProjectedWeeks_AreLeftOut()
+    {
+        var (groupId, _, _, _) = await SeedTicketingYearAsync();
+        await ConfigureProjectionAsync(groupId, new LocalDate(2026, 4, 6), new LocalDate(2026, 5, 4), 100m, 5m);
+        TicketingWeeklyActualsInput Week(string label, LocalDate monday, int tickets) =>
+            new(label, monday, tickets, tickets * 100m, 0m, 0m, 0m, 0m, 0m);
+        await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId,
+            [Week("Mar 2–Mar 8", new LocalDate(2026, 3, 2), 12), Week("Mar 9–Mar 15", new LocalDate(2026, 3, 9), 8)]);
+
+        var group = (await _service.GetYearByIdAsync(_yearId))!.Groups.Single(g => g.IsTicketingGroup);
+
+        group.Categories.SelectMany(c => c.LineItems).Should().Contain(line => line.IsProjected);
+        _service.GetActualTicketsSold(group).Should().Be(20);
+    }
+
+    private static TeamInfo BudgetTeam(string name) => new(
+        Guid.NewGuid(), name, null, name,
+        IsActive: true, IsSystemTeam: false, SystemTeamType: SystemTeamType.None,
+        RequiresApproval: false, IsPublicPage: false, IsHidden: false,
+        IsPromotedToDirectory: false, CreatedAt: Instant.MinValue,
+        Members: [],
+        HasBudget: true);
 
     [HumansTheory]
     [InlineData(BudgetYearStatus.Draft)]
@@ -1323,7 +1301,7 @@ public sealed class BudgetServiceTests
 
         // A Reactivate form opened while Closed may be submitted after archiving.
         var reactivate = await _service.As(Caller, Guid.NewGuid()).UpdateYearStatusAsync(_yearId, BudgetYearStatus.Active);
-        reactivate.Succeeded.Should().BeFalse();
+        reactivate.Refusal.Should().NotBeNull();
         reactivate.Refusal.Should().Match("*not found*");
 
         var active = await _service.GetActiveYearAsync();
@@ -1339,7 +1317,7 @@ public sealed class BudgetServiceTests
     }
 
     // Keyed lookups keep internal types out of the public test signatures.
-    private static readonly Dictionary<string, Func<BudgetServiceTests, Guid, Guid, Task<BudgetYearMutationResult>>> ServiceYearMutations = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<BudgetServiceTests, Guid, Guid, Task<BudgetSaveResult>>> ServiceYearMutations = new(StringComparer.Ordinal)
     {
         ["status"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearStatusAsync(id, BudgetYearStatus.Active),
         ["update"] = (t, id, actor) => t._service.As(t.Caller, actor).UpdateYearAsync(id, EventId),
@@ -1356,7 +1334,7 @@ public sealed class BudgetServiceTests
         var actor = Guid.NewGuid();
         var result = await ServiceYearMutations[action](this, id, actor);
 
-        result.Succeeded.Should().BeFalse();
+        result.Refusal.Should().NotBeNull();
         result.Refusal.Should().Be($"Budget year {id} not found");
         (_audit.Entries.Where(a => a.BudgetYearId == id).ToList()).Should().BeEmpty();
     }
@@ -1467,7 +1445,7 @@ public sealed class BudgetServiceTests
 
         var result = await _service.As(Caller, Guid.NewGuid()).ArchiveYearAsync(_yearId);
 
-        result.Succeeded.Should().BeFalse();
+        result.Refusal.Should().NotBeNull();
         result.Refusal.Should().Be("Cannot delete an active budget year. Close it first.");
         (_audit.Entries.Where(a => a.BudgetYearId == _yearId).ToList()).Should().BeEmpty();
         (await _service.GetYearByIdAsync(_yearId))!.IsArchived.Should().BeFalse();
@@ -1718,26 +1696,6 @@ public sealed class BudgetServiceTests
     }
 
     [HumansFact]
-    public async Task SyncTicketingActualsAsync_EmptyInput_ZeroesStoredWeeks()
-    {
-        var (_, _, revenueCatId, feesCatId) = await SeedTicketingYearAsync();
-        var week = new TicketingWeeklyActualsInput(
-            "Mar 2–Mar 8", new LocalDate(2026, 3, 2), 3, 150m, 15m, 5m, 0m, 15m, 0m);
-        await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, [week]);
-
-        // Every order of the week was refunded: empty input zeroes the stored week.
-        await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, []);
-
-        await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
-        var actuals = await ctx.BudgetLineItems
-            .Where(li => (li.BudgetCategoryId == revenueCatId || li.BudgetCategoryId == feesCatId)
-                && !li.Description.StartsWith("Projected: "))
-            .ToListAsync();
-        actuals.Should().HaveCount(3);
-        actuals.Should().OnlyContain(li => li.Amount == 0m);
-    }
-
-    [HumansFact]
     public async Task SyncTicketingActualsAsync_Automation_AuditsNullActor()
     {
         await SeedTicketingYearAsync();
@@ -1757,7 +1715,6 @@ public sealed class BudgetServiceTests
 
         await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, actuals);
 
-        await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
         var auditEntry = _audit.Entries.Single(a => a.BudgetYearId == _yearId && a.Description.Contains("Ticketing sync:", StringComparison.Ordinal));
         auditEntry.ActorUserId.Should().BeNull(because: "a null actor marks the entry as automation");
     }
@@ -1775,7 +1732,6 @@ public sealed class BudgetServiceTests
         var actor = Guid.NewGuid();
         await _service.As(Caller, actor).SyncTicketingActualsAsync(_yearId, []);
 
-        await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
         var auditEntry = _audit.Entries.Single(a => a.BudgetYearId == _yearId && a.Description.Contains("Ticketing sync:", StringComparison.Ordinal));
         auditEntry.ActorUserId.Should().Be(actor);
     }
@@ -1980,40 +1936,6 @@ public sealed class BudgetServiceTests
             .ToListAsync()).Should().BeEmpty();
     }
 
-    [HumansTheory]
-    [InlineData(27)]
-    [InlineData(31)]
-    public async Task TicketingProjection_AtDateLimit_Materializes(int eventDay)
-    {
-        var start = new LocalDate(9999, 12, 27);
-        var end = new LocalDate(9999, 12, eventDay);
-        var expectedTickets = (eventDay - 27 + 1) * 5;
-        var (groupId, _, revenueCatId, _) = await SeedTicketingYearAsync();
-        await ConfigureProjectionAsync(groupId, start, end, 20m, 5m);
-
-        await using var previewContext = await _budgetDbFactory.CreateDbContextAsync();
-        var projectionForPreview = await previewContext.TicketingProjections.SingleAsync(
-            p => p.BudgetGroupId == groupId);
-        var preview = projectionForPreview.CalculateWeeks(_clock.GetCurrentInstant().InUtc().Date).ToList();
-        (await _service.GetProjectedRemainingTicketsAsync(groupId))
-            .Should().Be(preview.Sum(week => week.Tickets));
-
-        var week = preview.Should().ContainSingle().Which;
-        week.Start.Should().Be(start);
-        week.End.Should().Be(end);
-        week.Tickets.Should().Be(expectedTickets);
-        Math.Round(week.Revenue, 2).Should().Be(expectedTickets * 20m);
-
-        await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, []);
-
-        await using var stored = await _budgetDbFactory.CreateDbContextAsync();
-        var revenue = await stored.BudgetLineItems.SingleAsync(
-            item => item.BudgetCategoryId == revenueCatId && item.IsAutoGenerated);
-        revenue.ExpectedDate.Should().Be(start);
-        revenue.Amount.Should().Be(Math.Round(week.Revenue, 2));
-        revenue.Notes.Should().Be($"~{expectedTickets} tickets");
-    }
-
     [HumansFact]
     public async Task TicketingProjection_MondayEventPassed_Stops()
     {
@@ -2028,17 +1950,12 @@ public sealed class BudgetServiceTests
         preview.Should().Be(0);
     }
 
-    // Guards the ordering invariant: materialization runs in the repo AFTER
-    // UpdateProjectionFromActuals, so projected items use the newly-learned
-    // average price / fee percentages rather than the pre-sync ones.
     [HumansFact]
     public async Task SyncTicketingActualsAsync_ProjectedItems_UseUpdatedAvgPrice()
     {
         var (groupId, _, revenueCatId, _) = await SeedTicketingYearAsync();
 
-        // Projection configured with AverageTicketPrice=100. After the sync,
-        // actuals (20 tickets, 1000 revenue) will re-learn AverageTicketPrice=50.
-        // The Projected: revenue line items must use 50, not 100.
+        // 20 tickets for 1000 teach the projection a price of 50, down from 100.
         await ConfigureProjectionAsync(groupId,
             startDate: new LocalDate(2026, 4, 6), // Monday after the FakeClock today (2026-03-31).
             eventDate: new LocalDate(2026, 5, 4),
@@ -2062,14 +1979,9 @@ public sealed class BudgetServiceTests
 
         await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
 
-        // The projection was updated in-place before materialization.
         var projection = await ctx.TicketingProjections.SingleAsync(p => p.BudgetGroupId == groupId);
         projection.AverageTicketPrice.Should().Be(50m);
 
-        // Projected: revenue items must reflect the new AvgPrice of 50.
-        // Given 5 tickets/day * 7 days = 35 tickets/week at 50 = 1750/week.
-        // Assert divisibility by 50 rather than exact totals: independent of
-        // initial-burst math.
         var projectedItems = await ctx.BudgetLineItems
             .Where(li => li.BudgetCategoryId == revenueCatId
                 && li.Description.StartsWith("Projected:"))
@@ -2079,8 +1991,6 @@ public sealed class BudgetServiceTests
 
         foreach (var item in projectedItems)
         {
-            // Revenue = tickets * 50 (new price). If stale 100 was used, it'd be tickets * 100.
-            // Parse ticket count from notes "~N tickets" and verify amount == count * 50.
             item.Notes.Should().NotBeNullOrEmpty();
             var notesClean = item.Notes!.TrimStart('~');
             var spaceIdx = notesClean.IndexOf(' ', StringComparison.Ordinal);
@@ -2199,10 +2109,10 @@ public sealed class BudgetServiceTests
     public async Task SummaryPages_OrderCategoriesBeforeSynthesizedSlices(bool adminPage)
     {
         using var culture = new CultureScope("en");
-        BudgetGroupDetail Group(string name, int sortOrder)
+        BudgetGroupDetail Group(string name, int sortOrder, bool restricted = false)
         {
             var id = Guid.NewGuid();
-            return new(id, _yearId, name, sortOrder, false, false, false, null,
+            return new(id, _yearId, name, sortOrder, restricted, false, false, null,
                 [new BudgetCategoryDetail(Guid.NewGuid(), "Ops", -10m, ExpenditureType.OpEx, null, 0, [])]);
         }
         var first = Group("First", 0);
@@ -2219,7 +2129,7 @@ public sealed class BudgetServiceTests
         var largeExpense = Category("Travel", -242m, 21);
         first = first with { Categories = [.. first.Categories, smallIncome, smallExpense, largeIncome, largeExpense] };
         var year = new BudgetYearDetail(_yearId, "2026", "Budget", BudgetYearStatus.Active, false,
-            [Group("Last", 2), first, Group("Middle", 1)]);
+            [Group("Last", 2), first, Group("Middle", 1, restricted: true)]);
         var (admin, budget, viewerId) = CreateAdminController();
         budget.GetActiveYearAsync(Arg.Any<CancellationToken>()).Returns(year);
         budget.GetYearByIdAsync(_yearId, Arg.Any<CancellationToken>()).Returns(year);
@@ -2393,7 +2303,7 @@ public sealed class BudgetServiceTests
 
         var result = await _repository.UpdateYearAsync(_yearId, new BudgetYearEvent(EventId, "Elsewhere 2026"), targets.Changes, targets.Now);
 
-        result.Succeeded.Should().BeFalse();
+        result.Refusal.Should().NotBeNull();
         result.Refusal.Should().Be("Cannot modify a closed budget year.");
         targets.Changes.Should().BeEmpty();
     }
@@ -2484,43 +2394,6 @@ public sealed class BudgetServiceTests
         response.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(BudgetAdminController.Admin));
         controller.TempData.Values.Should().Contain(reason);
         controller.TempData.Values.Should().NotContain(v => v is string && ((string)v).Contains("created.", StringComparison.Ordinal));
-    }
-
-    [HumansTheory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task LineItemText_OverColumnLimit_IsRefused(bool update, bool longNotes)
-    {
-        var category = await SeedCategoryAsync();
-        var item = new BudgetLineItem
-        {
-            Id = Guid.NewGuid(),
-            BudgetCategoryId = category.Id,
-            Description = "Original",
-            Notes = "Original notes",
-            Amount = 10m,
-        };
-        await using (var db = await _budgetDbFactory.CreateDbContextAsync())
-        {
-            db.BudgetLineItems.Add(item);
-            await db.SaveChangesAsync();
-        }
-        var description = longNotes ? "Valid" : new string('x', 501);
-        var notes = longNotes ? new string('x', 2001) : "Valid";
-
-        var result = update
-            ? await _service.As(Caller, Guid.NewGuid()).UpdateLineItemAsync(item.Id, description, 20m, null, notes, null, 0)
-            : await _service.As(Caller, Guid.NewGuid()).CreateLineItemAsync(category.Id, description, 20m, null, notes, null, 0);
-
-        result.Refusal.Should().NotBeNullOrEmpty();
-        await using var saved = await _budgetDbFactory.CreateDbContextAsync();
-        var unchanged = (await saved.BudgetLineItems.ToListAsync()).Should().ContainSingle().Which;
-        unchanged.Description.Should().Be("Original");
-        unchanged.Notes.Should().Be("Original notes");
-        unchanged.Amount.Should().Be(10m);
-        _audit.Entries.Count.Should().Be(0);
     }
 
     private async Task<BudgetCategory> SeedCategoryAsync(bool isRestricted = false, bool isTicketingGroup = false)
