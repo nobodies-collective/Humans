@@ -414,6 +414,27 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
         found.Rota.TeamId.Should().Be(rota.TeamId);
     }
 
+    [HumansTheory]
+    [InlineData(2, false)]
+    [InlineData(8, true)]
+    public async Task GetOnSiteUserIds_OvernightShift_UsesExclusiveMidnight(int hours, bool nextDay)
+    {
+        var (eventSettings, rota) = SeedRotaScenario(RotaPeriod.Event);
+        var shift = SeedShift(rota, dayOffset: 1);
+        shift.StartTime = new LocalTime(22, 0);
+        shift.Duration = Duration.FromHours(hours);
+        var worker = SeedUser("Overnight");
+        SeedSignup(shift, worker, SignupStatus.Confirmed);
+        await SaveAllAsync();
+
+        (await _service.GetOnSiteUserIdsAsync(eventSettings.Id, 0)).Should().BeEmpty();
+        (await _service.GetOnSiteUserIdsAsync(eventSettings.Id, 1)).Should().Equal(worker.Id);
+        if (nextDay)
+            (await _service.GetOnSiteUserIdsAsync(eventSettings.Id, 2)).Should().Equal(worker.Id);
+        else
+            (await _service.GetOnSiteUserIdsAsync(eventSettings.Id, 2)).Should().BeEmpty();
+    }
+
     [HumansFact]
     public async Task GetRotasByDepartmentAsync_Rotas_CarryShiftsWithSignups()
     {

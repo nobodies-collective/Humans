@@ -1506,13 +1506,17 @@ internal sealed class ShiftManagementService(
             && s.Shift.GetAbsoluteEnd(eventSettings) > now);
     }
 
-    public Task<IReadOnlyList<Guid>> GetOnSiteUserIdsAsync(
-        Guid eventSettingsId, int dayOffset, CancellationToken ct = default) =>
-        repo.GetUserIdsForDayAsync(
-            eventSettingsId,
-            dayOffset,
-            ShiftDayUserStatusScope.ConfirmedOnly,
-            ct);
+    public async Task<IReadOnlyList<Guid>> GetOnSiteUserIdsAsync(
+        Guid eventSettingsId, int dayOffset, CancellationToken ct = default)
+    {
+        var calendar = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
+        if (calendar is null)
+            return [];
+
+        var day = calendar.GateOpeningDate.PlusDays(dayOffset);
+        var shifts = await repo.GetConfirmedShiftsInRangeAsync(eventSettingsId, calendar, day, day, departmentId: null, ct);
+        return [.. shifts.Select(shift => shift.UserId).Distinct()];
+    }
 
     public Task ReassignAsync(Guid sourceUserId, Guid targetUserId, Guid actorUserId, Instant updatedAt,
         CancellationToken ct) =>
