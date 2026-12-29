@@ -81,6 +81,42 @@ public class SpendingTreeTests
     }
 
     [HumansFact]
+    public void Build_BudgetYearWithNoPostings_IsOffered()
+    {
+        var sources = Sources() with
+        {
+            BudgetYears =
+            [
+                Budget(Year + 1, Category(CantinaCategory, "La Cantina", -1000m)),
+                Budget(Year + 2) with { Status = BudgetYearStatus.Draft },
+            ],
+        };
+
+        Build(sources).Years.Should().Equal(Year + 1, Year);
+    }
+
+    [HumansFact]
+    public void Build_UncategorisedTeam_TakesItsIdleAccount()
+    {
+        var vm = Build(Sources(budget: Budget(), store: [Order(CantinaTeam, 50m, label: "La Cantina")]));
+
+        var row = Row(vm, "Departments", "La Cantina");
+        row.Account.Should().Be(Cantina);
+        row.Figures.Store.Should().Be(-50m);
+    }
+
+    [HumansFact]
+    public void Build_SiblingsDifferingInPunctuation_GetDistinctIds()
+    {
+        var vm = Build(Sources(ledger: [.. Spend(1, Cantina, 10m), .. Spend(2, Power, 20m)]) with
+        {
+            Chart = [Account(Cantina, "Departments / Site Power / A"), Account(Power, "Departments / Site-Power / B")],
+        });
+
+        vm.Rows.Single().Children.Select(r => r.Id).Should().HaveCount(2).And.OnlyHaveUniqueItems();
+    }
+
+    [HumansFact]
     public void Build_Measures_SumUpTheTree()
     {
         var vm = Build(Sources(ledger: [.. Spend(1, Cantina, 10m), .. Spend(2, Power, 20m)]));

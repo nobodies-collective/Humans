@@ -143,10 +143,19 @@ internal static class SpendingTree
                 Allocate(leaf, own.Category);
                 return leaf;
             }
-            var sameName = leaves.Values.Where(l => l.Path.Length == 2
-                && string.Equals(l.Path[0], Departments, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(l.Path[1], name, StringComparison.OrdinalIgnoreCase)).ToList();
-            return sameName.Count == 1 ? sameName[0] : Named($"team-{team:N}", null, Departments, name);
+            bool Theirs(string[] path) => path.Length == 2
+                && string.Equals(path[0], Departments, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(path[1], name, StringComparison.OrdinalIgnoreCase);
+
+            var rows = leaves.Values.Where(l => Theirs(l.Path)).ToList();
+            if (rows.Count == 1) return rows[0];
+            // No row yet: the account may simply not have moved.
+            var accounts = s.Chart
+                .Where(a => !a.Archived && IsExpense(a.Number) && Theirs(PathOf(a.Name, a.Number)))
+                .ToList();
+            return rows.Count == 0 && accounts.Count == 1
+                ? Account(accounts[0].Number)
+                : Named($"team-{team:N}", null, Departments, name);
         }
 
         foreach (var line in (s.StoreLines ?? []).Where(l => l.TeamId is not null))
@@ -210,9 +219,14 @@ internal static class SpendingTree
             Ledger = read.Ledger ? tree.Sum(r => r.Figures.Ledger) : null,
         };
 
+        // A budget year can be in force before anything is posted in it.
+        var budgeted = s.BudgetYears.Where(b => b.Status != BudgetYearStatus.Draft)
+            .Select(b => int.TryParse(b.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
+            .OfType<int>();
+
         return new SpendingVm(
             year,
-            [.. activity.Select(a => a.Date.Year).Append(year).Append(currentYear).Distinct().OrderDescending()],
+            [.. activity.Select(a => a.Date.Year).Concat(budgeted).Append(year).Append(currentYear).Distinct().OrderDescending()],
             budget?.Id,
             tree,
             total,
@@ -280,7 +294,10 @@ internal static class SpendingTree
         };
     }
 
-    /// <summary>For a row id in a URL and in HTML.</summary>
+    /// <summary>For a row id in a URL and in HTML. Punctuation is spelled out, so sibling names that differ only in it
+    /// get different ids.</summary>
     private static string Slug(string name) =>
-        string.Concat(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '_'));
+        string.Concat(name.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c)
+            ? c.ToString()
+            : string.Create(CultureInfo.InvariantCulture, $"_{(int)c:x}_")));
 }
