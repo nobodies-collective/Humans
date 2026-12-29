@@ -35,24 +35,15 @@ internal interface IApplicationRepository : IRepository
     Task AddAsync(MemberApplication application, CancellationToken ct = default);
 
     /// <summary>
-    /// Does NOT delete BoardVotes — see <see cref="FinalizeAsync"/> for the
-    /// approve/reject/withdraw transactional commit.
-    /// </summary>
-    Task UpdateAsync(MemberApplication application, CancellationToken ct = default);
-
-    /// <summary>
     /// Persists the mutated application, optional tier grant and deletion of every <c>BoardVote</c> row for it in one
-    /// <c>SaveChangesAsync</c>. Read <see cref="GetVoterIdsForApplicationAsync"/> first if the
-    /// caller needs voter ids for cache invalidation.
+    /// <c>SaveChangesAsync</c>.
     /// </summary>
     Task FinalizeAsync(MemberApplication application, CancellationToken ct = default, MembershipTierRecord? tierGrant = null);
 
-    /// <summary>Distinct voters on this application, for badge invalidation after finalize.</summary>
+    /// <summary>Distinct voters on this application.</summary>
     Task<IReadOnlyList<Guid>> GetVoterIdsForApplicationAsync(Guid applicationId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Includes <c>BoardVotes</c>; ordered by tier then <c>SubmittedAt</c>.
-    /// </summary>
+    /// <summary>Includes <c>BoardVotes</c>; unordered.</summary>
     Task<IReadOnlyList<MemberApplication>> GetAllSubmittedWithVotesAsync(
         CancellationToken ct = default);
 
@@ -64,6 +55,7 @@ internal interface IApplicationRepository : IRepository
         Guid applicationId,
         Guid boardMemberUserId,
         VoteChoice vote,
+        string? note,
         Instant now,
         CancellationToken ct = default);
 
@@ -73,9 +65,6 @@ internal interface IApplicationRepository : IRepository
 
     Task<int> GetUnvotedCountForBoardMemberAsync(
         Guid boardMemberUserId, CancellationToken ct = default);
-
-    /// <summary>Unordered applications excluding <see cref="ApplicationStatus.Withdrawn"/>.</summary>
-    Task<IReadOnlyList<MemberApplication>> GetNonWithdrawnAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Returns the latest Approved application per user and tier when its <c>TermExpiresAt</c> falls
@@ -111,16 +100,16 @@ internal interface IApplicationRepository : IRepository
 
     /// <summary>
     /// Active-approved non-Volunteer tiers other than <paramref name="excludeTier"/>,
-    /// one arbitrary row per user. Drives the system team sync's downgrade.
+    /// one arbitrary row per user: the tier a member falls back to when
+    /// <paramref name="excludeTier"/> lapses.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, MembershipTier>> GetOtherActiveTierAssignmentsAsync(
         MembershipTier excludeTier, LocalDate today, CancellationToken ct = default);
 
     /// <summary>
-    /// GDPR Art. 17: clears the applicant's own free text (motivation, additional
-    /// info, contribution, role understanding) and the reviewer prose attached to
-    /// their applications, leaving the tier/status/date skeleton the association
-    /// must keep. Also clears notes on votes the user cast as a Board member.
+    /// GDPR Art. 17: clears the applicant's free text and the notes on their applications and Board
+    /// votes, plus the notes the user wrote as reviewer or Board member. Keeps the tier, status
+    /// and date skeleton.
     /// </summary>
     Task<int> ScrubFreeTextForUserAsync(Guid userId, Instant updatedAt, CancellationToken ct = default);
 

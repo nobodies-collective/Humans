@@ -1,4 +1,3 @@
-using Humans.Base.ModelBinding;
 using Humans.Governance.Contracts;
 using Humans.Base.Extensions;
 using AwesomeAssertions;
@@ -34,32 +33,10 @@ using Xunit;
 namespace Humans.Governance.Tests.Services;
 
 /// <summary>
-/// Ballot casting/changing, lifecycle transitions, the lapse sweep, and GDPR erasure — see
-/// <c>Docs/features/assembly-votes.md</c>'s Implementation checklist.
+/// Ballot casting/changing, lifecycle transitions, the lapse sweep, and GDPR erasure.
 /// </summary>
 public sealed class AssemblyVoteServiceTests : IDisposable
 {
-    public enum AdminOperation
-    {
-        Create,
-        Edit,
-        Delete,
-        Open,
-        Stop,
-        Cancel,
-        Peek,
-        Ballots,
-    }
-
-    public enum MemberOperation
-    {
-        Index,
-        Details,
-        Ballot,
-        Results,
-        ResultsCsv,
-    }
-
     private readonly AssemblyVoteServiceFixture _fx = new();
 
     public void Dispose() => _fx.Dispose();
@@ -473,7 +450,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             draft);
 
         voteId.Should().BeNull(
-            "instant runoff has no 2/3 rule, so the pair would store an acta claiming a "
+            "ranked pairs has no 2/3 rule, so the pair would store an acta claiming a "
             + "threshold the count never applied");
     }
 
@@ -490,7 +467,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             draft);
 
         voteId.Should().BeNull(
-            "an undefined kind stores no options but counts as instant-runoff, which opens a vote nobody can win");
+            "an undefined kind stores no options but counts as ranked, which opens a vote nobody can win");
     }
 
     [HumansFact]
@@ -752,7 +729,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RunLapseAndReminderSweepAsync_ClosesLapsedVotes()
+    public async Task RunSweepAsync_LapsedVotes_Close()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromMinutes(5));
@@ -797,37 +774,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
         var result = await _fx.AsAdmin(Guid.NewGuid()).CancelAsync(
             vote.Id, "reason");
-
-        result.Should().Be(AssemblyVoteActionResult.WrongState);
-    }
-
-    [HumansFact]
-    public async Task ChangeSeatsAsync_OpenElection_CountsCastBallotsForNewSeats()
-    {
-        var vote = await _fx.AddVoteAsync(
-            kind: AssemblyVoteKind.RankedChoice,
-            options: [("a", 0), ("b", 1), ("c", 2)]);
-        for (var i = 0; i < 3; i++)
-        {
-            var voter = Guid.NewGuid();
-            await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
-            await _fx.AsMember(voter).CastBallotAsync(vote.Id, AssemblyBallotChoice.Ranked, ["a", "b"]);
-        }
-        _fx.Db.ChangeTracker.Clear();
-
-        (await _fx.AsAdmin(Guid.NewGuid()).ChangeSeatsAsync(vote.Id, 2)).Should().Be(AssemblyVoteActionResult.Ok);
-        _fx.Db.ChangeTracker.Clear();
-
-        var (_, elections, _) = await _fx.AsAdmin(Guid.NewGuid()).PeekAsync(vote.Id);
-        elections!.Official.Branches.Single().Count.Elected.Should().BeEquivalentTo(["a", "b"]);
-    }
-
-    [HumansFact]
-    public async Task ChangeSeatsAsync_DraftVote_ReturnsWrongState()
-    {
-        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft, kind: AssemblyVoteKind.RankedChoice);
-
-        var result = await _fx.AsAdmin(Guid.NewGuid()).ChangeSeatsAsync(vote.Id, 2);
 
         result.Should().Be(AssemblyVoteActionResult.WrongState);
     }
@@ -951,7 +897,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             kind: AssemblyVoteKind.RankedChoice, options: [("a", 0), ("b", 1)]);
         var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["a", "b"]);
         var model = AssemblyVoteDraftFormViewModel.FromDraft(vote.Id,
-            draft with { Options = [.. draft.Options.Reverse()] }, FixedOrgTimeZone.Madrid.Zone);
+            draft with { Options = [.. draft.Options.Reverse()] });
         model.Options.Select(option => option.Key).Should().Equal("a", "b");
         model.ItemType = null; // Kind posted as its own field, not through the item type.
         model.Kind = AssemblyVoteKind.YesNo; // The default left by a failed Kind binding is itself valid.
@@ -961,7 +907,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test")),
         };
         _fx.AsBoard(actorId);
-        var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
+        var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service,
             Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -1014,15 +960,14 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             Kind = kind,
             RequiredMajority = majority,
             IndicativeAudience = audience,
-            ClosesAt = new LocalDateTime(2026, 9, 2, 15, 0),
             GeneralAssemblyId = _fx.AgendaId,
             Options = [new() { Key = "a", Label = new(StringComparer.Ordinal) { ["en"] = "A", ["es"] = "A" } },
                 new() { Key = "b", Label = new(StringComparer.Ordinal) { ["en"] = "B", ["es"] = "B" } }],
         };
-        var voteId = edit ? (await _fx.AsBoard(actor).CreateDraftAsync(baseline.ToDraft(FixedOrgTimeZone.Madrid.Zone))).VoteId : null;
+        var voteId = edit ? (await _fx.AsBoard(actor).CreateDraftAsync(baseline.ToDraft())).VoteId : null;
         if (edit) voteId.Should().NotBeNull();
         var registrations = new ServiceCollection().AddLogging();
-        registrations.AddControllers(options => options.ModelBinderProviders.Insert(0, new LocalDateTimeModelBinderProvider()));
+        registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
         var http = new DefaultHttpContext
         {
@@ -1030,7 +975,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
         };
         _fx.AsBoard(actor);
-        var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service, FixedOrgTimeZone.Madrid,
+        var controller = new GovernanceVotesAdminController(_fx.Users, _fx.Service,
             Substitute.For<IStringLocalizer<GovernanceResource>>(), NullLogger<GovernanceVotesAdminController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -1047,7 +992,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             ["Kind"] = ((int)kind).ToString(CultureInfo.InvariantCulture),
             ["RequiredMajority"] = ((int)majority).ToString(CultureInfo.InvariantCulture),
             ["IndicativeAudience"] = ((int)audience).ToString(CultureInfo.InvariantCulture),
-            ["ClosesAt"] = "2026-09-02T15:00",
             ["GeneralAssemblyId"] = _fx.AgendaId.ToString(),
             ["Options[0].Key"] = "a",
             ["Options[0].Label[en]"] = "A",
@@ -1071,7 +1015,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         services.GetRequiredService<IObjectModelValidator>().Validate(controller.ControllerContext, binding.ValidationState, "", model);
         model.Title.Should().ContainKey("en").WhoseValue.Should().Be("Changed");
         model.OfficialText.Should().ContainKey("es").WhoseValue.Should().Be("Moción");
-        model.ClosesAt.Should().Be(new LocalDateTime(2026, 9, 2, 15, 0));
         if (omitted.Length == 0) controller.ModelState.IsValid.Should().BeTrue();
         _fx.Audit.ClearReceivedCalls();
 
@@ -1120,7 +1063,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Read_AfterClosesAtPasses_StampsAnnouncedClosingTime()
+    public async Task Read_AfterClosesAtPasses_StampsTheDeadline()
     {
         var closesAt = _fx.Clock.GetCurrentInstant() + Duration.FromMinutes(5);
         var vote = await _fx.AddVoteAsync(closesAt: closesAt);
@@ -1177,22 +1120,16 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     [HumansFact]
     public async Task CreateDraft_UnlabelledOption_IsRejected()
     {
-        var draft = new AssemblyVoteDraft(
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Test vote" },
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Text" },
-            "en",
-            null,
-            AssemblyVoteKind.RankedChoice,
-            RequiredMajority.Simple,
-            IndicativeAudience.None,
-            null,
-            _fx.Clock.GetCurrentInstant() + Duration.FromDays(1),
+        var vote = await _fx.AddVoteAsync(status: AssemblyVoteStatus.Draft);
+        var draft = _fx.DraftFor(vote, AssemblyVoteKind.RankedChoice, ["a", "b"]);
+        draft = draft with
+        {
+            Options =
             [
-                new AssemblyVoteDraftOption("a", 0,
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Option A" }),
-                new AssemblyVoteDraftOption("b", 1,
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)),
-            ]);
+                draft.Options[0],
+                draft.Options[1] with { Label = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) },
+            ],
+        };
 
         var (voteId, _) = await _fx.AsBoard(Guid.NewGuid()).CreateDraftAsync(
             draft);
@@ -1510,32 +1447,6 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     // A snapshot taken before somebody else's transition never undoes it.
 
     [HumansFact]
-    public async Task Update_SnapshotOlderThanClose_WritesNothing()
-    {
-        var vote = await _fx.AddVoteAsync(
-            closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
-
-        // What an Admin's Cancel form would be holding: the vote as it was Open.
-        var stale = await _fx.Repository.GetByIdAsync(
-            vote.Id);
-        _fx.Db.ChangeTracker.Clear();
-
-        await _fx.AsAdmin(Guid.NewGuid()).StopAsync(
-            vote.Id);
-        _fx.Db.ChangeTracker.Clear();
-
-        var written = await _fx.Repository.UpdateAsync(
-            stale!, AssemblyVoteStatus.Open);
-
-        written.Should().BeFalse();
-        var stored = await _fx.Db.AssemblyVotes.AsNoTracking()
-            .SingleAsync(v => v.Id == vote.Id);
-        stored.Status.Should().Be(AssemblyVoteStatus.Closed,
-            "a closed vote never reopens, whatever an earlier read was holding");
-        stored.ResultJson.Should().NotBeNull("and its stored tally is not blanked either");
-    }
-
-    [HumansFact]
     public async Task ReplaceOptionsAsync_DraftReadBeforeOpen_WritesNothing()
     {
         var vote = await _fx.AddVoteAsync(
@@ -1676,7 +1587,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         _fx.StubActiveUsers(asociado);
 
         // Building the roster reads three other sections; here that takes long enough for the
-        // announced deadline to pass.
+        // deadline to pass.
         _fx.Applications.GetActiveApprovedTierUserIdsAsync(
                 MembershipTier.Asociado, Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
@@ -1736,7 +1647,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         var roster = await _fx.AddRosterRowAsync(vote.Id, voter, isOfficial: true);
         await _fx.AddBallotAsync(vote.Id, roster.Id, AssemblyBallotChoice.Yes);
 
-        // Past the announced deadline the vote is closed for ballots and for the embargo, so
+        // Past the deadline the vote is closed for ballots and for the embargo, so
         // this is an ordinary results read. Recording it would accuse the Admin, on the
         // published peek list, of a look they did not take early.
         _fx.Clock.AdvanceHours(1);
@@ -1986,7 +1897,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
 
 
     [HumansFact]
-    public async Task StopAsync_AlreadyStoppedByAnotherAdmin_ChangesNothing()
+    public async Task UpdateAsync_ReadBeforeClose_WritesNothing()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));
@@ -2135,7 +2046,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task PeekAsync_VoteClosedMidRequest_RecordsNoPeek()
+    public async Task AddPeekAsync_VoteClosedMidRequest_RecordsNothing()
     {
         var vote = await _fx.AddVoteAsync(
             closesAt: _fx.Clock.GetCurrentInstant() + Duration.FromHours(6));

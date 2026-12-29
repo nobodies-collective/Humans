@@ -17,12 +17,12 @@ public sealed class CurrencyFormattingExtensionsTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en");
         var ui = CultureInfo.CurrentUICulture;
         const decimal amount = 1234.56m;
-        var expected = amount.ToString("N2", ui) + " €";
+        var expected = amount.ToString("N2", ui);
 
         amount.ToEuro().Should().Be(expected);
         ((decimal?)amount).ToEuro().Should().Be(expected);
         ((decimal?)null).ToEuro().Should().BeEmpty();
-        amount.ToEuro(0).Should().Be(amount.ToString("N0", ui) + " €");
+        amount.ToEuro(0).Should().Be(amount.ToString("N0", ui));
         amount.ToSignedEuro().Should().Be($"+{expected}");
         (-amount).ToSignedEuro().Should().Be($"-{expected}");
         amount.ToString("0.00", CultureInfo.CurrentCulture).Should().Be("1234.56");
@@ -31,16 +31,17 @@ public sealed class CurrencyFormattingExtensionsTests
         CultureInfo.CurrentUICulture.Name.Should().Be(culture);
     }
 
-    /// <summary>Pins the shape (grouping, decimals, trailing symbol) in a dot- and a comma-decimal culture.</summary>
+    /// <summary>Pins the shape (grouping, decimals, a sign only when asked for) in a dot- and a comma-decimal culture.</summary>
     [HumansTheory]
-    [Xunit.InlineData(CultureCatalog.DefaultCultureCode, "1,234.56 €", "1,235 €")]
-    [Xunit.InlineData(CultureCatalog.CanonicalLegalCultureCode, "1.234,56 €", "1.235 €")]
-    public void EuroDisplay_GroupedAmount_TrailsSymbol(
+    [Xunit.InlineData(CultureCatalog.DefaultCultureCode, "1,234.56", "1,235")]
+    [Xunit.InlineData(CultureCatalog.CanonicalLegalCultureCode, "1.234,56", "1.235")]
+    public void EuroDisplay_GroupedAmount_HasNoSymbolUnlessAsked(
         string culture, string expected, string expectedWhole)
     {
         using var scope = new CultureScope(culture);
 
         1234.56m.ToEuro().Should().Be(expected);
         1234.56m.ToEuro(0).Should().Be(expectedWhole);
+        1234.56m.ToEuro(symbol: true).Should().Be(expected + " €");
     }
 }

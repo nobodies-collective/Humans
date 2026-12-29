@@ -38,10 +38,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
             .FirstOrDefaultAsync(ct);
         if (persisted is null) return false;
 
-        // A caller that spent time outside the transaction building this write — the
-        // translator waiting on Google — says which revision of the row it read. The status
-        // alone does not catch an edit that left the draft a draft, and this write carries
-        // every authored field, so a newer edit would be overwritten.
+        // The status alone misses an edit that left the draft a draft, and this write carries
+        // every authored field.
         if (expectedUpdatedAt is { } since && persisted.UpdatedAt != since) return false;
 
         // Every lifecycle write is a snapshot read earlier, so a write built before somebody
@@ -108,10 +106,8 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         await using var ctx = await CreateDbContextAsync(ct);
         await using var tx = await BeginLockedWriteAsync(ctx, voteId, ct);
 
-        // Status re-read under the lock, for the same reason every other write re-reads it:
-        // a vote opened between the caller's check and here has a frozen roster and an
-        // electorate that has been told to vote, and deleting it would take the vote away
-        // from them with nothing left to show it existed.
+        // Re-read under the lock: a vote opened since the caller's check has an electorate and
+        // must not vanish.
         var vote = await ctx.AssemblyVotes.FirstOrDefaultAsync(v => v.Id == voteId, ct);
         if (vote is null || vote.Status != AssemblyVoteStatus.Draft) return false;
 
@@ -143,9 +139,7 @@ internal sealed class AssemblyVoteRepository(IDbContextFactory<GovernanceDbConte
         // roster can never correct — so the open is refused and the caller rebuilds.
         if (persisted.UpdatedAt != vote.UpdatedAt) return false;
 
-        // Only the lifecycle fields are written, onto the row as it stands: the content is
-        // identical to the caller's by the check above, and writing the whole snapshot back
-        // would put this section one careless edit away from the bug that check prevents.
+        // Lifecycle fields only: the content is the caller's by the check above.
         persisted.Status = vote.Status;
         persisted.OpenedAt = vote.OpenedAt;
         persisted.OpenedByUserId = vote.OpenedByUserId;

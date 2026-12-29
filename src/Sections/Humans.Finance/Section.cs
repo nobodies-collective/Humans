@@ -96,7 +96,7 @@ public sealed class Section :
         services.AddScoped<IFinanceAdminService>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<SepaBankBookingJob>();
         services.AddScoped<ExpenseReconJob>();
-        services.AddScoped<CreditorLinkCheckJob>();
+        services.AddScoped<CreditorContactSyncJob>();
         services.AddScoped<DailyDifferenceJob>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<Service>());
@@ -170,7 +170,7 @@ public sealed class Section :
         // stampede.
         yield return new RecurringJobDescriptor(
             "sepa-bank-booking", typeof(SepaBankBookingJob), "17 */2 * * *",
-            "Books the SEPA transfers whose bank line has arrived from Sabadell, and retries reconciliations still pending.");
+            "Reads new Sabadell bank lines for `/Finance/Sepa` and retries the reconcile of SEPA transfers already booked. It never books one.");
 
         // After Holded's nightly sync (03:00: purchase documents, then the ledger), so both mirrors it reads are fresh.
         yield return new RecurringJobDescriptor(
@@ -179,8 +179,8 @@ public sealed class Section :
 
         // After Holded's nightly sync, off the expense recon's minute.
         yield return new RecurringJobDescriptor(
-            CreditorLinkCheckJob.JobId, typeof(CreditorLinkCheckJob), "45 3 * * *",
-            "Checks every creditor binding against its Holded contact: flags a contact that is gone or carries another account on `/Finance/Creditors` (never rebinds), and carries a changed legal name or IBAN to Holded.");
+            CreditorContactSyncJob.JobId, typeof(CreditorContactSyncJob), "45 3 * * *",
+            "Carries members' changed legal names and IBANs to their Holded contacts.");
 
         // After Holded's nightly sync, off the two jobs above.
         yield return new RecurringJobDescriptor(

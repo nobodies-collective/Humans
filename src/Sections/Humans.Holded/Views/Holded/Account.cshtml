@@ -12,10 +12,20 @@
 
 <page-header>
     <page-header-title><code>@a.Number</code> @(string.IsNullOrWhiteSpace(a.Name) ? "" : a.Name)</page-header-title>
-    <a href="https://app.holded.com/accounting/ledger/@a.Number" target="_blank" rel="noopener noreferrer"
-       class="btn btn-outline-primary" title="This account's ledger in Holded itself.">
-        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>See in Holded
-    </a>
+    @if (a.Archived || !a.InChart)
+    {
+        <page-header-badge>
+            <status-badge value="@(a.InChart ? HoldedAccountState.Archived : HoldedAccountState.NotInHolded)"
+                          text="@(a.InChart ? "archived in Holded" : "no longer in Holded")" />
+        </page-header-badge>
+    }
+    @if (a.InChart)
+    {
+        <a href="https://app.holded.com/accounting/ledger/@a.Number" target="_blank" rel="noopener noreferrer"
+           class="btn btn-outline-primary" title="This account's ledger in Holded itself.">
+            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i>See in Holded
+        </a>
+    }
 </page-header>
 
 <p class="text-muted">
@@ -29,14 +39,10 @@
     {
         <text>Group: <strong>@a.Group</strong>.</text>
     }
-    @if (a.Archived)
-    {
-        <span class="badge bg-secondary">archived in Holded</span>
-    }
 </p>
 
 <div class="stats mb-4">
-    <partial name="_StatTile" model='new StatTileViewModel("Holded balance", a.HoldedBalance.ToSignedEuro())' />
+    <partial name="_StatTile" model='new StatTileViewModel("Holded balance", a.InChart ? a.HoldedBalance.ToSignedEuro() : "—")' />
     <partial name="_StatTile" model='new StatTileViewModel("Mirror balance", a.LocalBalance is null ? "—" : a.LocalBalance.Value.ToSignedEuro())' />
     <partial name="_StatTile" model='new StatTileViewModel("Cached lines", a.LocalLineCount.ToString("N0", CultureInfo.InvariantCulture))' />
     <partial name="_StatTile" model='new StatTileViewModel("Reconciled", a.Reconciled ? "Yes" : "No", Severity: a.Reconciled ? TileSeverity.Normal : TileSeverity.Critical)' />
@@ -52,7 +58,7 @@
     {
             Func<HoldedStatementLine, IHtmlContent> dateCell = @<text>@item.Date.ToDate(orgZone)</text>;
             Func<HoldedStatementLine, IHtmlContent> entryCell = @<text>
-                <a asp-action="Entry" asp-route-number="@item.EntryNumber">@item.EntryNumber/@item.Line</a>
+                <a asp-action="Entry" asp-route-number="@item.EntryNumber">@(item.EntryNumber == 0 ? "Not numbered yet" : $"{item.EntryNumber}/{item.Line}")</a>
                 @if (!string.IsNullOrEmpty(item.EntryId))
                 {
                     <div class="font-monospace small" title="Holded's entry id">@item.EntryId</div>
@@ -83,7 +89,7 @@
             Func<HoldedStatementLine, IHtmlContent> checkedCell = @<text>
                 @if (item.Checked == true)
                 {
-                    <i class="fa-solid fa-check text-success"></i>
+                    <i class="fa-solid fa-check text-success" role="img" aria-label="Checked"></i>
                 }
                 else if (item.Checked is null)
                 {

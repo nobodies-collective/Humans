@@ -17,7 +17,7 @@ namespace Humans.Finance.Services;
 internal sealed record PleoSnapshot(
     IReadOnlyList<PleoEntryInfo> Entries,
     IReadOnlyList<HoldedLedgerLineInfo> PleoLines,
-    IReadOnlySet<int> SabadellEntries,
+    IReadOnlySet<string> SabadellEntries,
     IReadOnlyList<HoldedChartAccountInfo> Chart,
     IReadOnlyList<HoldedPurchaseDocInfo> Purchases,
     IReadOnlyList<HoldedLedgerLineInfo> ExpenseLines,
@@ -173,7 +173,7 @@ internal sealed partial class PleoBooking(
         foreach (var l in s.PleoLines)
         {
             if (PleoIdOf(l.Description) is { } id) namedOnPleo.Add(id);
-            else if (l.Debit > 0m && s.SabadellEntries.Contains(l.EntryNumber)) topUpLines.Add(l);
+            else if (l.Debit > 0m && s.SabadellEntries.Contains(l.EntryKey())) topUpLines.Add(l);
             else unattributed.Add(l);
         }
 
@@ -374,9 +374,16 @@ internal sealed partial class PleoBooking(
         var settings = await repo.GetSettingsAsync(ct);
         settings.PleoHoldedContactId = Clean(contactId);
         settings.PleoHoldedTreasuryId = Clean(treasuryId);
+        var contact = (await holded.GetContactsAsync(ct)).Contacts
+            .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))?.Name;
+        var treasury = (await holded.GetTreasuryAccountsAsync(ct))?
+            .FirstOrDefault(t => string.Equals(t.Id, settings.PleoHoldedTreasuryId, StringComparison.Ordinal))?.Name;
+        // The names are read first: nothing that can fail stands between the save and its audit entry.
         await repo.SaveSettingsAsync(settings, ct);
         await audit.LogAsync(FinanceAuditActions.FinancePleoSettingsUpdated, "FinanceSettings", Guid.Empty,
-            $"Pleo booking: Holded contact {settings.PleoHoldedContactId ?? "unset"}, treasury {settings.PleoHoldedTreasuryId ?? "unset"}");
+            $"Pleo booking: Holded contact {Named(settings.PleoHoldedContactId, contact)}, treasury {Named(settings.PleoHoldedTreasuryId, treasury)}");
+
+        static string Named(string? id, string? name) => id is null ? "unset" : name is null ? id : $"{name} [{id}]";
     }
 
     private string? NotConfigured(FinanceSettings settings)
@@ -393,13 +400,15 @@ internal sealed partial class PleoBooking(
         var today = OrgDate(clock.GetCurrentInstant(), OrgZone);
         var entries = await pleo.GetSettledEntriesAsync(Inception, today, ct);
         var pleoLines = await holded.GetLedgerLinesAsync(PleoTreasury, ct);
-        var sabadell = (await holded.GetLedgerLinesAsync(SabadellTreasury, ct)).Select(l => l.EntryNumber).ToHashSet();
+        var sabadell = (await holded.GetLedgerLinesAsync(SabadellTreasury, ct)).Select(l => l.EntryKey()).ToHashSet(StringComparer.Ordinal);
         var chart = await holded.GetChartAsync(ct);
         var purchases = (await holded.GetPurchaseDocumentsAsync(ct)).Docs
             .Where(d => d.DocNumber.StartsWith(NumberPrefix, StringComparison.Ordinal))
             .ToList();
         var expenseLines = new List<HoldedLedgerLineInfo>();
-        foreach (var account in chart.Where(a => IsExpenseAccount(a.Number)).Select(a => a.Number))
+        // Lines can outlive their account in the chart.
+        var accounts = chart.Select(a => a.Number).Union((await holded.GetAccountBalancesAsync(ct)).Keys);
+        foreach (var account in accounts.Where(IsExpenseAccount))
             expenseLines.AddRange((await holded.GetLedgerLinesAsync(account, ct)).Where(l => PleoIdOf(l.Description) is not null));
         return new PleoSnapshot(entries, pleoLines, sabadell, chart, purchases, expenseLines,
             await repo.GetPleoBookingClaimsAsync(ct), await repo.GetPleoReceiptUploadsAsync(ct));
@@ -475,12 +484,41 @@ internal sealed partial class PleoBooking(
             if (kind == PleoRunKind.Corrections) await holded.SyncLedgerAsync(full: false, CancellationToken.None);
             else await holded.SyncPurchaseDocumentsAsync(CancellationToken.None);
             await holded.SyncAccountLedgerAsync(PleoTreasury, CancellationToken.None);
+            // A card payment is booked on its own date, often before the nightly ledger window, and the nightly balance
+            // check re-reads only a few accounts and never the supplier's, where a purchase and its payment cancel out.
+            // Not only after a booking: pressing Book again repairs a re-read that failed or was skipped.
+            if (kind == PleoRunKind.Book)
+            {
+                var posted = lines.Select(l => l.Account).Where(IsExpenseAccount).Distinct().ToList();
+                foreach (var account in posted)
+                    await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+
+                if ((await holded.GetContactsAsync(CancellationToken.None)).Contacts
+                        .FirstOrDefault(c => string.Equals(c.Id, settings.PleoHoldedContactId, StringComparison.Ordinal))
+                        ?.SupplierAccountNum is { } supplier)
+                    await holded.SyncAccountLedgerAsync(supplier, CancellationToken.None);
+
+                await holded.SyncChartAsync(CancellationToken.None);
+                foreach (var account in (await DriftedExpenseAccountsAsync()).Except(posted))
+                    await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+            }
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
             logger.LogWarning(ex, "Could not re-read Holded after a Pleo {Kind} run", kind);
         }
         return refused;
+    }
+
+    /// <summary>The expense accounts whose mirrored lines disagree with Holded's balance: an earlier run's re-read
+    /// failed, or a half-done purchase was created on another account than Pleo's today.</summary>
+    private async Task<IReadOnlyList<int>> DriftedExpenseAccountsAsync()
+    {
+        var mirrored = await holded.GetAccountBalancesAsync(CancellationToken.None);
+        return [.. (await holded.GetChartAsync(CancellationToken.None))
+            .Where(a => IsExpenseAccount(a.Number) && !a.Archived
+                && a.HoldedBalance != mirrored.GetValueOrDefault(a.Number))
+            .Select(a => a.Number)];
     }
 
     private async Task<string?> BookRowsAsync(

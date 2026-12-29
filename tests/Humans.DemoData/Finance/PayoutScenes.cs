@@ -36,7 +36,7 @@ internal static class PayoutScenes
             yield break;
         if (plan.Bank is not BankAnswer.Refused)
             yield return new Scene(plan.Day + 1, "The bank made the transfers", world => AnswerAsync(world, plan)) { Time = new LocalTime(12, 0) };
-        if (plan.Bank is not BankAnswer.Named || plan.But.Values.Contains(BankAnswer.Stopped))
+        if (!plan.IsUnbooked)
             yield return new Scene(plan.Day + 1, "The treasurer goes through the transfers", world => SettleAsync(world, plan)) { Time = new LocalTime(21, 30) };
     }
 
@@ -62,13 +62,14 @@ internal static class PayoutScenes
     private static async Task AnswerAsync(World world, PayoutPlan plan)
     {
         var transfers = await TransfersAsync(world, plan);
-        var holded = world.Outside<PretendHolded>();
-        var lines = await holded.WriteAsync(books =>
+        await world.Outside<PretendHolded>().WriteAsync(books =>
         {
             if (plan.Bank is BankAnswer.Together)
-                return [books.Statement(PretendHolded.Bank, world.Today, -transfers.Sum(t => t.Amount), "REMESA TRANSFERENCIAS SEPA")];
+            {
+                books.Statement(PretendHolded.Bank, world.Today, -transfers.Sum(t => t.Amount), "REMESA TRANSFERENCIAS SEPA");
+                return;
+            }
 
-            var written = new List<HoldedBooks.BankLine>();
             foreach (var transfer in transfers)
             {
                 var name = string.Create(CultureInfo.InvariantCulture, $"TRANSF. {transfer.SupplierAccountNum} - NCA - {transfer.CreditorName}");
@@ -80,22 +81,19 @@ internal static class PayoutScenes
                     _ => (0m, ""),
                 };
                 if (amount != 0)
-                    written.Add(books.Statement(PretendHolded.Bank, world.Today, -amount, text));
+                    books.Statement(PretendHolded.Bank, world.Today, -amount, text);
             }
-
-            return written;
         });
 
-        holded.IsMatchingDown = plan.IsHalfMatched;
         await world.RunJobAsync("sepa-bank-booking");
-        holded.IsMatchingDown = false;
-        if (plan.IsHalfMatched)
-            await holded.WriteAsync(_ => lines[0].Status = "partial");
     }
 
     private static async Task SettleAsync(World world, PayoutPlan plan)
     {
         var transfers = await TransfersAsync(world, plan);
+        var named = transfers.Where(t => t.CanBook && t.CandidateMatchedByText).ToList();
+        var holded = world.Outside<PretendHolded>();
+        holded.IsMatchingDown = plan.IsHalfMatched;
         await AsTreasurerAsync(world, async services =>
         {
             var admin = services.GetRequiredService<IFinanceAdminService>();
@@ -103,6 +101,10 @@ internal static class PayoutScenes
             var file = world.Cast.Id(KeyOf(plan));
             switch (plan.Bank)
             {
+                case BankAnswer.Named:
+                    foreach (var transfer in named)
+                        Accepted(await admin.BookSepaTransferAsync(transfer.TransferId, transfer.CandidateBankMovementId!, treasurer));
+                    break;
                 case BankAnswer.Refused:
                     Accepted(await admin.CancelSepaFileAsync(file));
                     break;
@@ -117,6 +119,10 @@ internal static class PayoutScenes
             foreach (var stopped in transfers.Where(t => AnswerTo(world, plan, t) is BankAnswer.Stopped))
                 Accepted(await admin.WithdrawSepaTransferAsync(stopped.TransferId));
         });
+        holded.IsMatchingDown = false;
+        if (plan.IsHalfMatched)
+            await holded.WriteAsync(books =>
+                books.BankLines.Single(l => string.Equals(l.Id, named[0].CandidateBankMovementId, StringComparison.Ordinal)).Status = "partial");
     }
 
     /// <summary>Two people the bookkeeper paid back outside the app. The app only sees accounts it doesn't know.</summary>
@@ -137,7 +143,7 @@ internal static class PayoutScenes
             var account = (await services.GetRequiredService<IFinanceService>().ListCreditorAccountsAsync()).Accounts
                 .Single(a => string.Equals(a.Name, LegalNameOf(NamedPeople.Twice), StringComparison.Ordinal)).SupplierAccountNum;
             var bound = await services.GetRequiredService<IFinanceAdminService>().SetCreditorContactAsync(world.Cast[NamedPeople.Twice].Id, account);
-            World.Require(bound.Succeeded, $"The app would not say who has account {account}: {bound.ErrorMessage}");
+            World.Require(bound.ErrorMessage is null, $"The app would not say who has account {account}: {bound.ErrorMessage}");
         });
     }
 

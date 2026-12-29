@@ -1,9 +1,10 @@
+using Humans.Holded.Contracts;
 using NodaTime;
 
 namespace Humans.Holded.Models;
 
 /// <summary>/Holded. <paramref name="FullSyncCalls"/> estimates a full resync's cost: one call per 200-line page plus
-/// the chart.</summary>
+/// the chart's two lists.</summary>
 internal sealed record HoldedSummary(
     bool IsConfigured,
     HoldedUsageReading? Usage,
@@ -32,6 +33,12 @@ internal sealed record HoldedSyncStateRow(
 /// <paramref name="Mismatched"/> narrows to the accounts where the mirror disagrees with Holded.</summary>
 internal sealed record HoldedAccountsFilter(bool ShowArchived = false, bool ShowEmpty = false, bool Mismatched = false);
 
+internal sealed record HoldedAccountLabel(int Number, string Name);
+
+/// <summary><paramref name="AccountsById"/> names each document's booked account.</summary>
+internal sealed record HoldedPurchasesPage(
+    Instant? LastSyncAt, IReadOnlyList<HoldedPurchaseDocInfo> Docs, IReadOnlyDictionary<string, HoldedAccountLabel> AccountsById);
+
 internal sealed record HoldedAccountsPage(
     HoldedAccountsFilter Filter,
     IReadOnlyList<HoldedAccountGroup> Groups,
@@ -55,12 +62,13 @@ internal sealed record HoldedAccountSubgroup(
 /// <paramref name="Group"/> comes from the number's leading digit, not Holded's Spanish <c>group</c> string.
 /// A null <paramref name="LocalBalance"/> means no cached line, unlike a cached zero. <paramref name="HoldedHasPostings"/>
 /// isn't derivable from <paramref name="HoldedBalance"/>: a clearing account nets to zero after a year of postings.
-/// <paramref name="EnglishName"/> is null when Holded's name is not the standard PGC one.
+/// <paramref name="EnglishName"/> is null when Holded's name is not the standard PGC one. <paramref name="InChart"/> is
+/// false for a number only mirrored lines name: Holded no longer lists the account.
 /// </summary>
 internal sealed record HoldedAccountRow(
     int Number, string Name, string? Group,
     decimal HoldedBalance, decimal? LocalBalance, int LocalLineCount, bool Reconciled,
-    bool HoldedHasPostings, string? EnglishName = null, bool Archived = false)
+    bool HoldedHasPostings, string? EnglishName = null, bool Archived = false, bool InChart = true)
 {
     /// <summary>Hidden by default: no cached line, nothing at Holded, and no disagreement. "No lines" alone would
     /// hide both missing-data alarms: a Holded balance the mirror has no line for, and postings netting to zero.</summary>
@@ -88,11 +96,15 @@ internal sealed record HoldedStatementLine(
 internal sealed record HoldedEntryLine(
     int Line, int AccountNum, string? AccountName, string? Type, string? Description, decimal Amount, bool? Checked = null);
 
-/// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it.</summary>
+/// <summary><paramref name="EntryId"/> is Holded's id for the entry, null until a sync has read it. Number 0 is not one
+/// entry but the legs of every entry Holded has not numbered yet, and has no id.</summary>
 internal sealed record HoldedEntry(int EntryNumber, string? EntryId, IReadOnlyList<HoldedEntryLine> Lines);
 
 /// <summary>The API connection's badge states.</summary>
 internal enum HoldedConnectionState { NotConfigured, Configured, Unreachable, Connected }
+
+/// <summary>The badge states of an account Holded no longer keeps open.</summary>
+internal enum HoldedAccountState { Archived, NotInHolded }
 
 /// <summary>The mirror's badge state; disagreements show as a count instead.</summary>
 internal enum HoldedMirrorState { Agrees }

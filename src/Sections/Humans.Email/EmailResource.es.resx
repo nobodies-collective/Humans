@@ -209,4 +209,6 @@
   <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirmar suscripción</value></data>
   <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Gracias, ya estás en la lista.</value></data>
   <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Este enlace de suscripción ha caducado</value></data>
+  <data name="Email_Permission_View_Title" xml:space="preserve"><value>Leer los correos de otras personas</value></data>
+  <data name="Email_Permission_View_Blurb" xml:space="preserve"><value>Leer todo lo que dicen los correos de cualquier persona, incluidos los mensajes privados y los enlaces personales.</value></data>
 </root>

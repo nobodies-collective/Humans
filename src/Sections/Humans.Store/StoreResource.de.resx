@@ -42,9 +42,14 @@
   </resheader>
   <data name="Enum_OrderCounterpartyType_Camp" xml:space="preserve"><value>Camp</value></data>
   <data name="Enum_OrderCounterpartyType_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Enum_BalanceState_ToPay" xml:space="preserve"><value>Zu zahlen</value></data>
+  <data name="Enum_BalanceState_ToRefund" xml:space="preserve"><value>Zu erstatten</value></data>
   <data name="Store_AdminCatalog" xml:space="preserve"><value>Katalog</value></data>
   <data name="Store_AdminPayments" xml:space="preserve"><value>Zahlungen</value></data>
   <data name="Store_AdminSummary" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="Store_CampsHeading" xml:space="preserve"><value>Camps</value></data>
+  <data name="Store_TeamsHeading" xml:space="preserve"><value>Teams</value></data>
+  <data name="Store_WithoutOrder" xml:space="preserve"><value>Ohne Bestellung ({0})</value></data>
   <data name="Store_CatalogHeading" xml:space="preserve"><value>Katalog ({0})</value></data>
   <data name="Store_ColBalance" xml:space="preserve"><value>Saldo</value></data>
   <data name="Store_ColDeposit" xml:space="preserve"><value>Kaution</value></data>
@@ -56,13 +61,11 @@
   <data name="Store_ColOrderBy" xml:space="preserve"><value>Bestellen bis</value></data>
   <data name="Store_ColState" xml:space="preserve"><value>Status</value></data>
   <data name="Store_ColUnitPrice" xml:space="preserve"><value>Einzelpreis (inkl. MwSt.)</value></data>
-  <data name="Store_CreateOrder" xml:space="preserve"><value>Bestellung erstellen</value></data>
-  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Diese Bestellung mit Saldo null löschen? Dies kann nicht rückgängig gemacht werden.</value></data>
+  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Bestellung von {0} löschen? Dies kann nicht rückgängig gemacht werden.</value></data>
   <data name="Store_DeleteOrderTitle" xml:space="preserve"><value>Löschen (Saldo null)</value></data>
   <data name="Store_NoCounterpartiesAlert" xml:space="preserve"><value>Du leitest keine Camps und koordinierst keine Abteilungen mit einer aktiven Saison in diesem Jahr. Der Katalog unten ist schreibgeschützt.</value></data>
   <data name="Store_NoOrders" xml:space="preserve"><value>Noch keine Bestellungen.</value></data>
   <data name="Store_NoProducts" xml:space="preserve"><value>Für {0} sind keine Produkte aktiv.</value></data>
-  <data name="Store_OpenOrder" xml:space="preserve"><value>Öffnen</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Bestellung starten</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
   <data name="Store_CheckoutFailed" xml:space="preserve"><value>Stripe Checkout konnte nicht gestartet werden. Versuche es erneut oder kontaktiere eine Administration.</value></data>
@@ -76,7 +79,7 @@
   <data name="Store_RemoveLineFailed" xml:space="preserve"><value>Position konnte nicht entfernt werden.</value></data>
   <data name="Store_LineRemoved" xml:space="preserve"><value>Position entfernt.</value></data>
   <data name="Store_UpdateCounterpartyFailed" xml:space="preserve"><value>Gegenpartei konnte nicht aktualisiert werden.</value></data>
-  <data name="Store_CounterpartyTooLong" xml:space="preserve"><value>Die Rechnungsangaben sind zu lang. Bitte kürzen und erneut versuchen.</value></data>
+  <data name="Store_CounterpartyTooLong" xml:space="preserve"><value>Die Rechnungsangaben sind zu lang. Kürze sie und versuche es erneut.</value></data>
   <data name="Store_CounterpartyUpdated" xml:space="preserve"><value>Gegenpartei aktualisiert.</value></data>
   <data name="Store_PaymentRecorded" xml:space="preserve"><value>Erfasst.</value></data>
   <data name="Store_RecordPaymentHeading" xml:space="preserve"><value>Zahlung, Kautionsrückgabe oder Erstattung erfassen</value></data>
@@ -87,13 +90,13 @@
   <data name="Store_RecordPaymentValueDate" xml:space="preserve"><value>Valutadatum</value></data>
   <data name="Enum_PaymentMethod_DepositReturn" xml:space="preserve"><value>Kautionsrückgabe</value></data>
   <data name="Enum_PaymentMethod_Refund" xml:space="preserve"><value>Erstattung</value></data>
-  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Betrag (EUR)</value></data>
+  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Betrag</value></data>
   <data name="Store_RecordPaymentRef" xml:space="preserve"><value>Referenz</value></data>
   <data name="Store_RecordPaymentRefHint" xml:space="preserve"><value>Holded-Bankbewegungs-ID oder Stripe-Erstattungs-ID</value></data>
   <data name="Store_RecordPaymentNotes" xml:space="preserve"><value>Notizen</value></data>
   <data name="Store_RecordPaymentSubmit" xml:space="preserve"><value>Erfassen</value></data>
   <data name="Enum_OrderState_Open" xml:space="preserve"><value>Offen</value></data><data name="Enum_OrderState_InvoiceIssued" xml:space="preserve"><value>Rechnung ausgestellt</value></data><data name="Enum_PaymentMethod_Stripe" xml:space="preserve"><value>Stripe</value></data><data name="Enum_PaymentMethod_BankTransfer" xml:space="preserve"><value>Banküberweisung</value></data><data name="Enum_PaymentMethod_Manual" xml:space="preserve"><value>Manuell</value></data><data name="Enum_PaymentStatus_Paid" xml:space="preserve"><value>Bezahlt</value></data><data name="Enum_PaymentStatus_Pending" xml:space="preserve"><value>Abrechnung ausstehend</value></data><data name="Enum_PaymentStatus_Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
-  <data name="Store_AddLine" xml:space="preserve"><value>Position hinzufügen</value></data><data name="Store_AmountToPay" xml:space="preserve"><value>Zahlbetrag (EUR)</value></data><data name="Store_BalanceOwed" xml:space="preserve"><value>Offener Betrag</value></data><data name="Store_ChooseProduct" xml:space="preserve"><value>Produkt auswählen…</value></data><data name="Store_ColAddress" xml:space="preserve"><value>Adresse</value></data><data name="Store_ColAmount" xml:space="preserve"><value>Betrag</value></data><data name="Store_ColCountry" xml:space="preserve"><value>Land</value></data><data name="Store_ColDate" xml:space="preserve"><value>Datum</value></data><data name="Store_ColEmail" xml:space="preserve"><value>E-Mail</value></data><data name="Store_ColLineTotal" xml:space="preserve"><value>Positionssumme (inkl. MwSt. und Kaution)</value></data><data name="Store_ColMethod" xml:space="preserve"><value>Methode</value></data><data name="Store_ColProduct" xml:space="preserve"><value>Produkt</value></data><data name="Store_ColQty" xml:space="preserve"><value>Menge</value></data><data name="Store_ColReference" xml:space="preserve"><value>Referenz</value></data><data name="Store_ColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Store_AddLine" xml:space="preserve"><value>Position hinzufügen</value></data><data name="Store_AmountToPay" xml:space="preserve"><value>Zahlbetrag</value></data><data name="Store_BalanceOwed" xml:space="preserve"><value>Offener Betrag</value></data><data name="Store_ChooseProduct" xml:space="preserve"><value>Produkt auswählen…</value></data><data name="Store_ColAddress" xml:space="preserve"><value>Adresse</value></data><data name="Store_ColAmount" xml:space="preserve"><value>Betrag</value></data><data name="Store_ColCountry" xml:space="preserve"><value>Land</value></data><data name="Store_ColDate" xml:space="preserve"><value>Datum</value></data><data name="Store_ColEmail" xml:space="preserve"><value>E-Mail</value></data><data name="Store_ColLineTotal" xml:space="preserve"><value>Positionssumme (inkl. MwSt. und Kaution)</value></data><data name="Store_ColMethod" xml:space="preserve"><value>Methode</value></data><data name="Store_ColProduct" xml:space="preserve"><value>Produkt</value></data><data name="Store_ColQty" xml:space="preserve"><value>Menge</value></data><data name="Store_ColReference" xml:space="preserve"><value>Referenz</value></data><data name="Store_ColStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Store_CounterpartyForInvoice" xml:space="preserve"><value>Vertragspartner (für Rechnung)</value></data><data name="Store_Delete" xml:space="preserve"><value>Löschen</value></data><data name="Store_IssueInvoice" xml:space="preserve"><value>Rechnung ausstellen</value></data><data name="Store_IssueInvoiceConfirm" xml:space="preserve"><value>Rechnung für diese Bestellung in Holded ausstellen? Die Preise werden mit dem heutigen Katalog eingefroren und die Bestellung kann nicht erneut abgerechnet werden.</value></data><data name="Store_LinesSubtotal" xml:space="preserve"><value>Zwischensumme</value></data><data name="Store_NoLines" xml:space="preserve"><value>Diese Bestellung enthält noch keine Positionen.</value></data><data name="Store_NoPayments" xml:space="preserve"><value>Noch keine Zahlungen erfasst.</value></data>  <data name="Store_NonBillable" xml:space="preserve"><value>Nicht abrechenbar.</value></data><data name="Store_NonBillableText" xml:space="preserve"><value>Teambestellungen zählen nur zu den Lieferantensummen — ohne Rechnung oder Zahlung.</value></data><data name="Store_Order" xml:space="preserve"><value>Bestellung</value></data><data name="Store_OrderTitle" xml:space="preserve"><value>Shop-Bestellung — {0}</value></data><data name="Store_Payments" xml:space="preserve"><value>Zahlungen</value></data><data name="Store_PaymentsRecordedFinance" xml:space="preserve"><value>Das Finanzteam erfasst Zahlungen.</value></data><data name="Store_PayWithStripe" xml:space="preserve"><value>Mit Stripe bezahlen</value></data><data name="Store_PaymentDisabledPending" xml:space="preserve"><value>Zahlung ist deaktiviert, solange eine Zahlung abgerechnet wird.</value></data><data name="Store_PendingSettlementNotice" xml:space="preserve"><value>{0} Abrechnung ausstehend (Mandat erfasst, noch nicht abgerechnet) — bis zur Stripe-Bestätigung nicht im offenen Betrag enthalten.</value></data><data name="Store_ProductOption" xml:space="preserve"><value>{0} — {1} inkl. MwSt. (Frist {2})</value></data><data name="Store_Remove" xml:space="preserve"><value>Entfernen</value></data><data name="Store_RemoveLineConfirm" xml:space="preserve"><value>Diese Position entfernen?</value></data><data name="Store_SaveCounterparty" xml:space="preserve"><value>Vertragspartner speichern</value></data><data name="Store_StripeNotConfigured" xml:space="preserve"><value>Stripe Checkout ist für diese Umgebung nicht eingerichtet.</value></data><data name="Store_StripeRedirect" xml:space="preserve"><value>Du wirst zu Stripe Checkout weitergeleitet.</value></data><data name="Store_TotalPayments" xml:space="preserve"><value>Summe Zahlungen</value></data><data name="Store_UnitPriceBreakdown" xml:space="preserve"><value>({0} + {1}% MwSt.)</value></data><data name="Store_Vat" xml:space="preserve"><value>MwSt.</value></data>
   <data name="Store_ColVatId" xml:space="preserve"><value>MwSt. / Steuer-ID</value></data>
   <data name="Store_DepositsReturned" xml:space="preserve"><value>Zurückgegebene Kautionen</value></data>
@@ -109,7 +112,7 @@
   <data name="Store_LineWrongOrder" xml:space="preserve"><value>Diese Position gehört nicht zu dieser Bestellung.</value></data>
   <data name="Store_CheckoutUnconfigured" xml:space="preserve"><value>Stripe-Zahlungen sind nicht eingerichtet. Wende dich an einen Administrator.</value></data>
   <data name="Store_PaymentPositive" xml:space="preserve"><value>Der Zahlungsbetrag muss größer als null sein.</value></data>
-  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Der Zahlungsbetrag darf den offenen Betrag nicht überschreiten (EUR {0:0.00}).</value></data>
+  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Der Zahlungsbetrag darf den offenen Betrag nicht überschreiten ({0:0.00}).</value></data>
   <data name="Store_PaymentPending" xml:space="preserve"><value>Eine Zahlung für diese Bestellung wird noch abgewickelt. Warte, bis sie abgeschlossen oder fehlgeschlagen ist, bevor du erneut zahlst.</value></data>
   <data name="Store_CampSeasonMissing" xml:space="preserve"><value>Diese Campsaison existiert nicht mehr.</value></data>
   <data name="Store_CampOrderExists" xml:space="preserve"><value>Diese Campsaison hat bereits eine Shop-Bestellung.</value></data>
@@ -123,7 +126,7 @@
   <data name="Store_UnknownCounterparty" xml:space="preserve"><value>(unbekannt)</value></data>
   <data name="Store_CheckoutCampOrder" xml:space="preserve"><value>Bestellung des Camps</value></data>
   <data name="Store_PaymentPrecision" xml:space="preserve"><value>Gib einen Betrag mit höchstens zwei Nachkommastellen ein.</value></data>
-  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Der Zahlungsbetrag darf {0:0.00} EUR pro Zahlung nicht überschreiten. Bezahle den Restbetrag in einer weiteren Zahlung.</value></data>
+  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Der Zahlungsbetrag darf {0:0.00} pro Zahlung nicht überschreiten. Bezahle den Restbetrag in einer weiteren Zahlung.</value></data>
   <data name="Store_HistoryTitle" xml:space="preserve"><value>Bestellverlauf</value></data>
   <data name="Store_NoHistory" xml:space="preserve"><value>Für diese Bestellung ist noch nichts erfasst.</value></data>
   <data name="Store_ColWho" xml:space="preserve"><value>Wer</value></data>

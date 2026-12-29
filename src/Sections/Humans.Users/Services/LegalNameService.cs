@@ -16,7 +16,7 @@ namespace Humans.Users.Services;
 /// </summary>
 internal sealed class LegalNameService(
     IUserRepository repo,
-    IUserManagement users,
+    IUserService users,
     IConsentService consent,
     UsersCaller usersCaller,
     IEmailService emailService,

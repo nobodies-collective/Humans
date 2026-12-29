@@ -89,7 +89,8 @@ else
         .Link("Name", w => w.Name, w => Url.Action("Details", "Workgroups", new { slug = w.Slug }))
         .Template("Coordinators", coordinatorsCell)
         .Column("Budget", w => w.BudgetAmount, o => o.Currency())
-        .Column("Holded account", w => w.HoldedAccountNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Link("Holded account", w => w.HoldedAccountNumber,
+            w => w.HoldedAccountNumber is { } number ? Url.Action("Account", "Holded", new { number }) : null)
         .Template("Flags", flagsCell)
         .Css("align-middle")
         .Build();

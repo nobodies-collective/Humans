@@ -84,6 +84,7 @@ public sealed class CampPlacementPhaseViewComponentTests : CityPlanningTestBase
         [
             new CampSeasonInfo(Guid.NewGuid(), CampId, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
-                0, null, null, null, 0, null, null) { LeadUserIds = leadUserIds, EventSettingsId = EventIdOf(2026) },
-        ]);
+                0, null, null, null, 0, null, null) { EventSettingsId = EventIdOf(2026) },
+        ])
+        { LeadUserIds = leadUserIds };
 }

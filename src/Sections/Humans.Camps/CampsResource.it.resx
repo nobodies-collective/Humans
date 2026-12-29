@@ -155,8 +155,6 @@
   <data name="Camps_MyCamps_Pending" xml:space="preserve"><value>In attesa</value></data>
   <data name="Camps_RolesCard_Roles" xml:space="preserve"><value>Ruoli</value></data>
   <data name="Camps_RolesCard_Leads" xml:space="preserve"><value>Responsabili</value></data>
-  <data name="Camps_RolesCard_OpenSlot" xml:space="preserve"><value>posto libero</value></data>
-  <data name="Camps_RolesCard_OpenSlots" xml:space="preserve"><value>posti liberi</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Cerca</value></data>
   <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Scrivi il nome di un {0}…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Mostra posizioni di lead</value></data>
@@ -205,22 +203,12 @@
   <data name="Camps_Details_SwissCampBadge" xml:space="preserve"><value>Swiss Camp</value></data>
   <data name="Camps_Details_RosterEmpty" xml:space="preserve"><value>Nessun human registrato per questa stagione.</value></data>
   <data name="Camps_Details_Roster" xml:space="preserve"><value>Elenco {0}</value></data>
-  <data name="Camps_Members_NoRolesDefined" xml:space="preserve"><value>Nessun ruolo del camp ancora definito.</value></data>
-  <data name="Camps_Members_NoRolesAdminHint" xml:space="preserve"><value>CampAdmin può aggiungerli in</value></data>
-  <data name="Camps_Members_NoRolesAdminHintLink" xml:space="preserve"><value>Ruoli del camp</value></data>
-  <data name="Camps_Members_RoleRequiredBadge" xml:space="preserve"><value>obbligatorio</value></data>
-  <data name="Camps_Members_RoleSlotsFilled" xml:space="preserve"><value>{0} / {1} occupati</value></data>
-  <data name="Camps_Members_RoleOverCapacityBadge" xml:space="preserve"><value>Oltre la capacità</value></data>
-  <data name="Camps_Members_RoleOverCapacityTitle" xml:space="preserve"><value>Più assegnazioni del numero di posti configurato.</value></data>
   <data name="Camps_Members_AddMemberSearchHelp" xml:space="preserve"><value>Cerca per nome. Lo human viene aggiunto alla stagione aperta del camp come Attivo.</value></data>
   <data name="Camps_Members_NoPendingRequests" xml:space="preserve"><value>Nessuna richiesta in sospeso.</value></data>
   <data name="Camps_Members_Members" xml:space="preserve"><value>Membri</value></data>
   <data name="Camps_Members_Roles" xml:space="preserve"><value>Ruoli</value></data>
-  <data name="Camps_Members_ShowDescription" xml:space="preserve"><value>Mostra descrizione</value></data>
-  <data name="Camps_Members_AddToRole" xml:space="preserve"><value>Aggiungi al ruolo</value></data>
   <data name="Camps_Members_RemoveAssignment" xml:space="preserve"><value>Rimuovi questa assegnazione</value></data>
   <data name="Camps_Members_RemoveAssignmentConfirm" xml:space="preserve"><value>Rimuovere questa assegnazione?</value></data>
-  <data name="Camps_Members_AssignHelp" xml:space="preserve"><value>Assegna — aggiunge al camp se non è ancora membro</value></data>
   <data name="Camps_Members_AddActiveMember" xml:space="preserve"><value>Aggiungi membro attivo</value></data>
   <data name="Camps_Members_SeasonHumans" xml:space="preserve"><value>Humans in questa stagione</value></data>
   <data name="Camps_Members_PendingRequests" xml:space="preserve"><value>Richieste in attesa</value></data>
@@ -230,6 +218,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Revoca ingresso anticipato</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Concedi ingresso anticipato</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>Concedi EE</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>Rimuovere questo human?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Questo è un record che permette all'app di sapere chi appartiene a ciascun camp. L'approvazione qui non ammette una persona nel tuo camp: questo avviene tramite il processo proprio del tuo camp.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Approva</value></data>
@@ -272,17 +262,8 @@
   <data name="Camps_Flash_NoActiveSeason" xml:space="preserve"><value>Nessuna stagione attiva per questo camp.</value></data>
   <data name="Camps_Flash_HumanAdded" xml:space="preserve"><value>Human aggiunto al camp.</value></data>
   <data name="Camps_Flash_HumanAddFailed" xml:space="preserve"><value>Impossibile aggiungere l'human al camp.</value></data>
-  <data name="Camps_Flash_RoleAssignFailed" xml:space="preserve"><value>Impossibile assegnare il ruolo.</value></data>
-  <data name="Camps_Flash_RoleAssigned" xml:space="preserve"><value>Ruolo assegnato.</value></data>
-  <data name="Camps_Flash_RoleNotFound" xml:space="preserve"><value>Definizione del ruolo non trovata.</value></data>
-  <data name="Camps_Flash_RoleDeactivated" xml:space="preserve"><value>Questo ruolo è disattivato.</value></data>
   <data name="Camps_Flash_RoleMemberNotFound" xml:space="preserve"><value>Membro del camp non trovato.</value></data>
-  <data name="Camps_Flash_RoleActiveMembersOnly" xml:space="preserve"><value>Solo i membri attivi del camp possono avere ruoli.</value></data>
-  <data name="Camps_Flash_RoleMemberSeasonMismatch" xml:space="preserve"><value>Il membro non è in questa stagione.</value></data>
-  <data name="Camps_Flash_RoleSlotsFilled" xml:space="preserve"><value>Tutti i posti per questo ruolo sono occupati.</value></data>
-  <data name="Camps_Flash_RoleAlreadyHeld" xml:space="preserve"><value>Questo human ha già questo ruolo.</value></data>
   <data name="Camps_Flash_RoleSeasonNotFound" xml:space="preserve"><value>Stagione non trovata.</value></data>
-  <data name="Camps_Flash_UnknownError" xml:space="preserve"><value>Errore sconosciuto.</value></data>
   <data name="Camps_Flash_RoleUnassigned" xml:space="preserve"><value>Ruolo rimosso.</value></data>
   <data name="Camps_Flash_AssignmentNotFound" xml:space="preserve"><value>Assegnazione non trovata.</value></data>
   <data name="Camps_Details_Slide" xml:space="preserve"><value>Diapositiva {0}</value></data>
@@ -317,7 +298,6 @@
   <data name="Camps_Notification_GenericCamp" xml:space="preserve"><value>un camp</value></data>
   <data name="Camps_Notification_SeasonClosed" xml:space="preserve"><value>La stagione {0} per {1} non è più aperta</value></data>
   <data name="Camps_Notification_SeasonClosedBody" xml:space="preserve"><value>La tua richiesta in sospeso di unirti a questo camp non verrà esaminata perché la stagione è stata ritirata o respinta.</value></data>
-  <data name="Camps_Notification_RoleAssigned" xml:space="preserve"><value>Ti è stato assegnato il ruolo {0}.</value></data>
   <data name="Camps_Validation_ImageCount" xml:space="preserve"><value>Un barrio può avere al massimo 5 immagini.</value></data>
   <data name="Camps_Validation_ImageType" xml:space="preserve"><value>Sono consentite solo immagini JPEG, PNG e WebP.</value></data>
   <data name="Camps_Validation_ImageSize" xml:space="preserve"><value>L’immagine deve essere inferiore a 10 MB.</value></data>

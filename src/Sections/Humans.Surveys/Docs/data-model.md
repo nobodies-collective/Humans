@@ -23,7 +23,7 @@ Ids of members, teams and work groups are scalar: no table has a foreign key or 
 | InvitationEmailSubject / InvitationEmailMessage | LocalizedText | optional custom initial-invitation copy; jsonb default `'{}'::jsonb` means use standard localized wording |
 | DefaultCulture | string | max 10; fallback culture for resolution |
 | AllowAnonymous | bool | gates the anonymity selector and the public slug |
-| IsAsociadoVote | bool? | binding Asociado vote; null and false both mean an ordinary survey |
+| IsAsociadoVote | bool? | Asociado vote; null and false both mean an ordinary survey |
 | Status | SurveyStatus | string-converted; Draft / PendingApproval / Open / Closed |
 | OpensAt / ClosesAt | Instant? | optional open/close window; closing by hand sets `ClosesAt` to now unless it already passed; reopening clears a passed one |
 | AudienceType | SurveyAudienceType? | string-converted; null = no audience |

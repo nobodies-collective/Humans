@@ -22,7 +22,7 @@ Store Admin and Finance Admin look after the catalogue, keep an eye on orders, a
 - **Add / edit a product** (`/Store/Admin/Catalog/Edit`) — product form: name, description, price, VAT, optional deposit, ordering deadline, Holded income, cost and dept-transfer accounts (Store Admin, Finance Admin, Admin)
 - **Map accounts** (`/Store/Admin/Catalog/Accounts`): set the Holded accounts for every product of an event on one page (Store Admin, Finance Admin, Admin)
 - **Summary report** (`/Store/Admin/Summary`) — totals by camp and by product for an event (Store Admin, Finance Admin, Admin; Board read-only)
-- **Stripe payments** (`/Store/Admin/Payments`) — reconcile card payments against the ledger and record any that weren't picked up automatically (Store Admin, Finance Admin, Admin; Board read-only)
+- **Stripe payments** (`/Store/Admin/Payments`) — see card payments and refunds, and fix any that Humans and Stripe disagree on (Store Admin, Finance Admin, Admin; Board read-only)
 - **Team transfers** (`/Store/Admin/Transfers`): book department orders into Holded as internal transfers, month by month (Store Admin, Finance Admin, Admin; Board read-only)
 
 ## Ordering for your camp (camp leads)
@@ -63,7 +63,16 @@ Go to `/Store/Admin/Catalog` to see all products, and add or edit one at `/Store
 
 ### Stripe payments
 
-`/Store/Admin/Payments` reconciles card payments taken through Stripe against what's recorded on orders. Card payments normally record themselves automatically, but if that automatic step isn't set up (or a payment slips through), this page lists every Stripe checkout and flags any paid one that hasn't been recorded yet. One click records all the missing ones — pulling the amount straight from Stripe, never re-typing it — and it's safe to run again any time. Payments recorded here but no longer found in Stripe are listed separately for you to look into; nothing is ever removed automatically. Sessions that are recorded but still awaiting settlement (e.g. a SEPA debit mandate that has been captured but hasn't cleared yet) are shown as **Recorded / Pending** — they are not counted toward the order balance until Stripe confirms the transfer.
+`/Store/Admin/Payments` reads every transaction on the Store's Stripe account and lists the payments, refunds and chargebacks, newest first; money going back has a negative amount. Two views hold the rest: **Payouts and fees**, and **Unpaid checkouts**, where no money moved.
+
+Every time you open it, the page compares Stripe with what is recorded on orders. Whatever differs is listed at the top under **Needs review**, with what is wrong:
+
+- **A payment not recorded here.** Payments normally record themselves; if one slipped through, one click records all the missing ones, with the amount taken from Stripe.
+- **A refund that is missing or out of date**, for example completed in Stripe but still pending here. **Update refunds from Stripe** fixes all of them (Finance Admin, Admin). Once a day Humans also updates pending refunds by itself; a missing one waits for the button.
+- **A chargeback**, when the payer's bank took the money back. Record it on the order as a refund, with the reference shown.
+- **Anything else that does not match**: recorded here but not in Stripe, recorded twice, another amount or camp, or a kind of movement Humans does not know. Look into it by hand; nothing is ever removed automatically.
+
+Both buttons are safe to press again. A payment that is still pending does not count toward the order balance until Stripe confirms it; a pending refund counts at once.
 
 ### Issuing a camp's invoice
 

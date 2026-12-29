@@ -200,12 +200,107 @@ public class EarlyEntryRosterControllerTests
             Arg.Is<string>(d => d.Contains("1 people")));
     }
 
+    [HumansFact]
+    public async Task Index_KindFilter_KeepsHumansWithThatKind()
+    {
+        var (camper, _, both) = GivenMixedSources();
+
+        var page = await IndexPageAsync(null, null, EarlyEntrySourceKind.Camp);
+
+        page.Rows.Select(r => r.UserId).Should().BeEquivalentTo([camper, both]);
+    }
+
+    [HumansFact]
+    public async Task Index_GroupFilter_KeepsHumansFromThatGroup()
+    {
+        var (_, builder, both) = GivenMixedSources();
+
+        var page = await IndexPageAsync(null, null, group: "Power");
+
+        page.Rows.Select(r => r.UserId).Should().BeEquivalentTo([builder, both]);
+    }
+
+    [HumansFact]
+    public async Task Index_GroupOfOtherKind_ReturnsNoRows()
+    {
+        GivenMixedSources();
+
+        // The human with both holds a camp grant and a Power grant, but no camp called Power.
+        var page = await IndexPageAsync(null, null, EarlyEntrySourceKind.Camp, "Power");
+
+        page.Rows.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Index_KindFilter_LeavesMatchingRowsWhole()
+    {
+        var (_, _, both) = GivenMixedSources();
+
+        var page = await IndexPageAsync(null, null, EarlyEntrySourceKind.Camp);
+
+        var row = page.Rows.Single(r => r.UserId == both);
+        row.EarliestEntryDate.Should().Be(new LocalDate(2026, 8, 20));
+        row.Sources.Should().Equal("Shift: Power", "Camp: Lotus");
+    }
+
+    [HumansFact]
+    public async Task Index_KindFilter_CountsOnlyMatchingArrivals()
+    {
+        GivenMixedSources();
+
+        var page = await IndexPageAsync(new LocalDate(2026, 8, 25), null, EarlyEntrySourceKind.Camp);
+
+        page.Days.Should().Equal(new EarlyEntryArrivalDay(new LocalDate(2026, 8, 25), Arriving: 1, OnSite: 2));
+    }
+
+    [HumansFact]
+    public async Task Index_GroupFilter_StillOffersEveryGroup()
+    {
+        GivenMixedSources();
+
+        var page = await IndexPageAsync(null, null, group: "Power");
+
+        page.GroupNames.Should().Equal("Lotus", "Power");
+    }
+
+    [HumansFact]
+    public async Task Xlsx_SourceFilter_RecordsFilterInAudit()
+    {
+        GivenMixedSources();
+
+        var file = (await BuildSut(Guid.NewGuid()).Xlsx(null, null, EarlyEntrySourceKind.Shift, "Power"))
+            .Should().BeOfType<FileContentResult>().Subject;
+
+        file.FileDownloadName.Should().Be("early-entry-filtered.xlsx");
+        using var workbook = new XLWorkbook(new MemoryStream(file.FileContents));
+        workbook.Worksheet("Roster").RowsUsed().Should().HaveCount(3);
+        await _audit.Received(1).LogAsync(EarlyEntryAuditActions.EarlyEntryRosterExported, "EarlyEntry", Guid.Empty,
+            Arg.Is<string>(d => d.Contains("source Shift") && d.Contains("group Power")));
+    }
+
+    /// <summary>One camper (25 Aug), one builder (20 Aug), and one human holding both, who enters on the 20th.</summary>
+    private (Guid Camper, Guid Builder, Guid Both) GivenMixedSources()
+    {
+        var (camper, builder, both) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var (early, late) = (new LocalDate(2026, 8, 20), new LocalDate(2026, 8, 25));
+        EarlyEntryGrant Camp(Guid id) => new(id, late, "Camp: Lotus", EarlyEntrySourceKind.Camp, "Lotus");
+        EarlyEntryGrant Shift(Guid id) => new(id, early, "Shift: Power", EarlyEntrySourceKind.Shift, "Power");
+        _earlyEntryService.GetRosterAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            new EarlyEntryRosterRow(camper, late, ["Camp: Lotus"], HasMultiple: false) { Grants = [Camp(camper)] },
+            new EarlyEntryRosterRow(builder, early, ["Shift: Power"], HasMultiple: false) { Grants = [Shift(builder)] },
+            new EarlyEntryRosterRow(both, early, ["Shift: Power", "Camp: Lotus"], HasMultiple: true) { Grants = [Shift(both), Camp(both)] },
+        ]);
+        return (camper, builder, both);
+    }
+
     private void GivenArrivals(params LocalDate[] dates) =>
         _earlyEntryService.GetRosterAsync(Arg.Any<CancellationToken>())
             .Returns([.. dates.Select(d => new EarlyEntryRosterRow(Guid.NewGuid(), d, ["Shift: Gate"], HasMultiple: false))]);
 
-    private async Task<EarlyEntryRosterPageVm> IndexPageAsync(LocalDate? from, LocalDate? to) =>
-        (await BuildSut().Index(from, to)).Should().BeOfType<ViewResult>().Subject
+    private async Task<EarlyEntryRosterPageVm> IndexPageAsync(
+        LocalDate? from, LocalDate? to, EarlyEntrySourceKind? kind = null, string? group = null) =>
+        (await BuildSut().Index(from, to, kind, group)).Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<EarlyEntryRosterPageVm>().Subject;
 
     private static UserInfo MakeUserInfo(Guid userId, string burner, string first, string last) =>

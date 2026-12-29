@@ -32,8 +32,6 @@ Find a promoted sub-team beside its parent and select it independently. Ordinary
 - A department with no requested hours has no pie.
 - The pies follow the chosen date window or day. Department and tag choices do not change them.
 
-[Shifts invariants](../Shifts.md#invariants) owns who sees hidden work and how many hours an all-day shift counts.
-
 ## Related Features
 
 - [Shift Management](shift-management.md)

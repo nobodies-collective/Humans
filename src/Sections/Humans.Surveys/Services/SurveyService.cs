@@ -551,7 +551,7 @@ internal sealed class SurveyService(
         Guid surveyId, SurveyEditInput input, CancellationToken ct = default, string? changeSource = null)
         => UpdateCoreAsync(surveyId, input, allowRankedAvailabilityChanges: false, ct, changeSource);
 
-    internal async Task<SurveySaveResult> UpdateCoreAsync(
+    private async Task<SurveySaveResult> UpdateCoreAsync(
         Guid surveyId,
         SurveyEditInput input,
         bool allowRankedAvailabilityChanges,
@@ -726,7 +726,7 @@ internal sealed class SurveyService(
     private static readonly HashSet<string> AllowedInformationImageExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
 
-    internal async Task<PreparedInformationImages> PrepareAsync(
+    private async Task<PreparedInformationImages> PrepareAsync(
         Guid surveyId,
         SurveyEditInput input,
         Survey? existing,
@@ -867,7 +867,7 @@ internal sealed class SurveyService(
 
     private static string DisplayFileName(string fileName) => fileName.Split('/', '\\').Last();
 
-    internal async Task DeleteBestEffortAsync(
+    private async Task DeleteBestEffortAsync(
         IEnumerable<string> storagePaths,
         CancellationToken ct)
     {
@@ -889,7 +889,7 @@ internal sealed class SurveyService(
         IReadOnlyList<string> NewStoragePaths,
         SurveyAuthoringError? Error = null);
 
-    internal async Task<(SurveyEditInput Input, int Filled)> FillAsync(
+    private async Task<(SurveyEditInput Input, int Filled)> FillAsync(
         SurveyEditInput e, IReadOnlyList<string> targetCultures, CancellationToken ct)
     {
         var source = e.DefaultCulture;

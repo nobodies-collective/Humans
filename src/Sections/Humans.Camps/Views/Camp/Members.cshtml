@@ -18,116 +18,39 @@
 
 <div class="row">
     <div class="col-md-8">
-        @if (Model.RolesPanel is not null)
+        @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(Humans.Camps.Authorization.CampOwner.Of(Model.CampId)))
+
+        @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(Humans.Camps.Authorization.CampSeasonOwner.Of(Model.SeasonId)))
+
+        @if (Model.RolesPanel is { Rows.Count: > 0 })
         {
             <div class="card mb-4">
                 <div class="card-header">
                     <i class="fa-solid fa-list-check me-1"></i> @Localizer["Camps_Members_Roles"] (@Model.EventName)
                 </div>
                 <div class="card-body">
-                    @if (Model.RolesPanel.Rows.Count == 0)
+                    @foreach (var role in Model.RolesPanel.Rows)
                     {
-                        <p class="text-muted small mb-0">
-                            @Localizer["Camps_Members_NoRolesDefined"]
-                            @if (Model.RolesPanel.CanManage)
+                        <h6 class="mb-1">@role.Definition.Name</h6>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach (var holder in role.Holders)
                             {
-                                <text>@Localizer["Camps_Members_NoRolesAdminHint"] <a asp-controller="CampAdmin" asp-action="Roles">@Localizer["Camps_Members_NoRolesAdminHintLink"]</a>.</text>
+                                <div class="d-inline-flex align-items-center gap-2 border rounded-pill px-3 py-2">
+                                    <vc:human user-id="@holder.UserId" layout="AvatarName" size="56" />
+                                    <form asp-action="UnassignRole" asp-route-slug="@Model.Slug" asp-route-assignmentId="@holder.AssignmentId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-0 lh-1" title="@Localizer["Camps_Members_RemoveAssignment"]" data-confirm="@Localizer["Camps_Members_RemoveAssignmentConfirm"]">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             }
-                        </p>
-                    }
-                    else
-                    {
-                        @foreach (var role in Model.RolesPanel.Rows)
-                        {
-                            <div class="mb-3">
-                                @{
-                                    var descId = $"role-desc-{role.Definition.Id:N}";
-                                    var addId = $"role-add-{role.Definition.Id:N}";
-                                }
-                                <h6 class="mb-1">
-                                    @role.Definition.Name
-                                    @if (role.Definition.MinimumRequired > 0)
-                                    {
-                                        <span class="badge bg-secondary">@Localizer["Camps_Members_RoleRequiredBadge"]</span>
-                                    }
-                                    <small class="text-muted">@Localizer["Camps_Members_RoleSlotsFilled", role.CurrentCount, role.Definition.SlotCount]</small>
-                                    @if (role.OverCapacity)
-                                    {
-                                        <status-badge value="@CampRoleSlotState.OverCapacity" title="@Localizer["Camps_Members_RoleOverCapacityTitle"]" text="@Localizer["Camps_Members_RoleOverCapacityBadge"]" />
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(role.Definition.Description))
-                                    {
-                                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline text-muted"
-                                                data-bs-toggle="collapse" data-bs-target="#@descId"
-                                                aria-expanded="false" aria-controls="@descId" title="@Localizer["Camps_Members_ShowDescription"]">
-                                            <i class="fa-solid fa-circle-info"></i>
-                                        </button>
-                                    }
-                                    @if (Model.RolesPanel.CanManage && role.EmptySlotCount > 0)
-                                    {
-                                        <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline text-success"
-                                                data-bs-toggle="collapse" data-bs-target="#@addId"
-                                                aria-expanded="false" aria-controls="@addId" title="@Localizer["Camps_Members_AddToRole"]">
-                                            <i class="fa-solid fa-plus"></i>
-                                        </button>
-                                    }
-                                </h6>
-                                @if (!string.IsNullOrWhiteSpace(role.Definition.Description))
-                                {
-                                    <div class="collapse" id="@descId">
-                                        <div class="text-muted small mb-2">@Html.SanitizedMarkdown(role.Definition.Description)</div>
-                                    </div>
-                                }
-
-                                @if (role.FilledSlots.Count > 0)
-                                {
-                                    <div class="d-flex flex-wrap gap-2 mb-2">
-                                        @foreach (var slot in role.FilledSlots)
-                                        {
-                                            <div class="d-inline-flex align-items-center gap-2 border rounded-pill px-3 py-2">
-                                                <vc:human user-id="@slot.UserId" layout="AvatarName" size="56" />
-                                                @if (Model.RolesPanel.CanManage)
-                                                {
-                                                    <form asp-action="UnassignRole" asp-route-slug="@Model.Slug" asp-route-assignmentId="@slot.AssignmentId" method="post" class="d-inline">
-                                                        @Html.AntiForgeryToken()
-                                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-0 lh-1" title="@Localizer["Camps_Members_RemoveAssignment"]" data-confirm="@Localizer["Camps_Members_RemoveAssignmentConfirm"]">
-                                                            <i class="fa-solid fa-xmark"></i>
-                                                        </button>
-                                                    </form>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
-                                }
-
-                                @if (Model.RolesPanel.CanManage && role.EmptySlotCount > 0)
-                                {
-                                    var alreadyInRole = role.FilledSlots.Select(s => s.UserId).ToList();
-                                    <div class="collapse mt-2" id="@addId">
-                                        <div class="row">
-                                            <form asp-action="AssignRoleByUser" asp-route-slug="@Model.Slug" method="post" class="d-flex gap-2 col-md-6">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
-                                                <input type="hidden" name="roleDefinitionId" value="@role.Definition.Id" />
-                                                <vc:human-search field-name="userId"
-                                                                 instance-key="@($"role-{role.Definition.Id:N}")"
-                                                                 placeholder="@SharedLocalizer["Search_Title"].Value"
-                                                                 exclude-user-ids="@alreadyInRole"
-                                                                 scope="Name" />
-                                                <button class="btn btn-sm btn-outline-primary" type="submit" title="@Localizer["Camps_Members_AssignHelp"]">
-                                                    <i class="fa-solid fa-check"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                        }
+                        </div>
                     }
                 </div>
             </div>
         }
-
     </div>
 
     <div class="col-md-4">
@@ -196,7 +119,7 @@
                 <div class="px-3 pt-3 pb-2 d-flex justify-content-between align-items-center gap-2">
                     <strong class="text-muted small">@Localizer["Camps_Members_ActiveHumans"] (@Model.ActiveMembers.Count)</strong>
                     <span class="badge bg-light text-dark border" title="@Localizer["Camps_Members_EeSlotsHelp", Model.EventName]">
-                        EE: @Model.EeGrantedCount/@Model.EeSlotCount
+                        @Localizer["Camps_Members_EeCount", Model.EeGrantedCount, Model.EeSlotCount]
                     </span>
                 </div>
                 @if (Model.ActiveMembers.Count == 0)
@@ -230,7 +153,7 @@
                                                 class="btn btn-sm @(active.HasEarlyEntry ? "btn-success" : "btn-outline-secondary")"
                                                 title="@(active.HasEarlyEntry ? Localizer["Camps_Members_RevokeEarlyEntry"] : Localizer["Camps_Members_GrantEarlyEntry"])"
                                                 @(eeDisabled ? "disabled" : "")>
-                                            @(active.HasEarlyEntry ? "✓ EE" : Localizer["Camps_Members_GrantEe"].Value)
+                                            @(active.HasEarlyEntry ? Localizer["Camps_Members_HasEe"] : Localizer["Camps_Members_GrantEe"])
                                         </button>
                                     </form>
                                     <form asp-action="RemoveMembership" asp-route-slug="@Model.Slug" asp-route-campMemberId="@active.CampMemberId" method="post" class="d-inline">

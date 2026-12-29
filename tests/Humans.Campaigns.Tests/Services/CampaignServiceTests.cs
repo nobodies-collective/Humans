@@ -710,7 +710,6 @@ public sealed class CampaignServiceTests
             CampaignCodeId = grantedCode.Id,
             UserId = user.Id,
             AssignedAt = _clock.GetCurrentInstant(),
-            RedeemedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
@@ -720,7 +719,6 @@ public sealed class CampaignServiceTests
         page.Campaign.Id.Should().Be(campaign.Id);
         page.Stats.TotalCodes.Should().Be(3);
         page.Stats.AvailableCodes.Should().Be(2);
-        page.Stats.CodesRedeemed.Should().Be(1);
         page.Stats.TotalGrants.Should().Be(1);
     }
 
@@ -1378,31 +1376,29 @@ public sealed class CampaignServiceTests
     }
 
     [HumansFact]
-    public async Task GetCodeTrackingAsync_RedeemedGrant_ShowsRecipient()
+    public async Task GetCodeTrackingAsync_Grant_ShowsRecipient()
     {
         var campaign = await SeedActiveCampaignWithCodesAsync(["TRACK-CODE"]);
         var recipient = SeedUser(displayName: "Tracker");
         var code = await _campaignsDb.CampaignCodes.SingleAsync();
-        var redeemedAt = _clock.GetCurrentInstant();
         await _campaignsDb.CampaignGrants.AddAsync(new CampaignGrant
         {
             Id = Guid.NewGuid(),
             CampaignId = campaign.Id,
             CampaignCodeId = code.Id,
             UserId = recipient.Id,
-            AssignedAt = redeemedAt,
-            RedeemedAt = redeemedAt,
+            AssignedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
 
         var tracking = await _service.GetCodeTrackingAsync();
 
         tracking.Campaigns.Should().ContainSingle(summary =>
-            summary.CampaignId == campaign.Id && summary.TotalGrants == 1 && summary.Redeemed == 1
+            summary.CampaignId == campaign.Id && summary.TotalGrants == 1
             && summary.CreatedAt == campaign.CreatedAt);
         tracking.Grants.Should().ContainSingle(grant =>
             grant.CampaignId == campaign.Id && grant.RecipientName == "Tracker" &&
-            grant.Code == "TRACK-CODE" && grant.RedeemedAt == redeemedAt);
+            grant.Code == "TRACK-CODE");
     }
 
     [HumansFact]

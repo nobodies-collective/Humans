@@ -25,9 +25,7 @@ cache, and API call-metering log) and the purchase-document mirror are owned by 
 Holded-account **provisioning** (mapping budget categories to Holded
 expense accounts, `HoldedCategoryMap`), category/tag **attribution** of the
 purchase documents Holded mirrors (`HoldedMatcher`, computed on read), and the
-creditor-**contact binding** surface (`HoldedCreditorContacts` — user ↔
-Holded supplier-account bindings, including an at-most-one-member
-collision guard).
+**creditor link** (`HoldedCreditorContacts` — which Holded account a member is).
 
 
 ### CashFlowService (Scoped, section-internal)
@@ -43,7 +41,7 @@ Reads and replaces `finance_stripe_ledger_links` through `IFinanceRepository` (`
 `ReplaceStripeLedgerLinksAsync`) for the Finance settings tab; no cache. Composes `/Finance` from the Holded ledger
 mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAsync`, `GetChartAsync`,
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
-(`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsForYearAsync`),
+(`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
 `IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController`, `FinanceTodoService` and
 `FinanceSettingsTabViewComponent`.
@@ -66,7 +64,8 @@ the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `financ
 Orchestrates Pleo → Holded; no cache. Reads `IPleoService.GetSettledEntriesAsync` / `GetWalletBalanceAsync` /
 `GetReceiptFileAsync`, and from `IHoldedService` the 57200003, 57200001 and 629 ledger lines, balances, chart,
 contact and purchase-document mirrors; refreshes the purchase mirror and 57200003 (`SyncPurchaseDocumentsAsync`,
-`SyncAccountLedgerAsync`, `SyncLedgerAsync` for corrections) before and after a run. Writes through `IHoldedWrite`:
+`SyncAccountLedgerAsync`, `SyncLedgerAsync` for corrections) before and after a run, and after a booking the chart,
+the supplier account and the 629 accounts it posted to or that disagree with the chart. Writes through `IHoldedWrite`:
 `CreatePurchaseDocumentAsync`, `EnsurePurchaseDocumentApprovedAsync`, `PayPurchaseDocumentAsync`,
 `UploadPurchaseAttachmentAsync`, `EnsureExpenseAccountAsync` (only for its Holded id) and `PostJournalEntryAsync`. Reads
 and writes `finance_settings`, `finance_pleo_booking_claims` and `finance_pleo_receipt_uploads` through
@@ -87,9 +86,9 @@ Repository: `IFinanceRepository`.
 | Table | R/W |
 |-------|-----|
 | HoldedCategoryMap | R/W |
-| HoldedCreditorContacts | R/W (creditor-contact bindings per user) |
+| HoldedCreditorContacts | R/W (each member's Holded account) |
 | SepaPayoutFiles | R/W (append-only writes; read joined for the Article 15 export and for `/Finance/Sepa`) |
-| SepaPayoutTransfers | R/W (appended at generation, `HoldedContactId` captured from the binding at that point; the booking columns are updated only by `Service`'s bank booking — `SaveSepaTransferBookingAsync` (`BookedAt`/`BookedByUserId`/`HoldedBankMovementId`/`ReconciledAt`/`HoldedPaymentRefs`), `SaveSepaTransferPaymentRefsAsync` (`HoldedPaymentRefs` only, a run that posted and then stopped), `MarkSepaTransferReconciledAsync` (`ReconciledAt` only, a later reconcile pass); the one other update is `SaveSepaTransfersWithdrawnAsync` (`WithdrawnAt`/`WithdrawnByUserId` only, a transfer the bank cancelled or a whole rejected file, written by the facade's `WithdrawSepaTransferAsync` and `CancelSepaFileAsync`). Read per user for the Article 15 export and flattened with the file for `/Finance/Sepa`) |
+| SepaPayoutTransfers | R/W (appended at generation, `HoldedContactId` captured from the link at that point; the booking columns are updated only by `Service`'s bank booking — `SaveSepaTransferBookingAsync` (`BookedAt`/`BookedByUserId`/`HoldedBankMovementId`/`ReconciledAt`/`HoldedPaymentRefs`), `SaveSepaTransferPaymentRefsAsync` (`HoldedPaymentRefs` only, a run that posted and then stopped), `MarkSepaTransferReconciledAsync` (`ReconciledAt` only, a later reconcile pass); the one other update is `SaveSepaTransfersWithdrawnAsync` (`WithdrawnAt`/`WithdrawnByUserId` only, a transfer the bank cancelled or a whole rejected file, written by the facade's `WithdrawSepaTransferAsync` and `CancelSepaFileAsync`). Read per user for the Article 15 export and flattened with the file for `/Finance/Sepa`) |
 
 Cross-section calls via `IBudgetService` (`budget` in the ctor), `IHoldedService` (the Holded section's
 mirror read surface — `holded` in the ctor; ledger-line /
@@ -98,13 +97,12 @@ mirror for actuals, the unmatched queue and expense recon),
 `IHoldedWrite` (Holded's write face: creditor contacts, expense accounts, purchase documents,
 `PayPurchaseDocumentAsync`, bank reconcile, journal entries), `IExpenseHoldedBookingService`
 (Expenses — linked expense lines, DTOs only), `IPaymentDetailsManagement` (IBAN), `IAuditLogService`
-(one entry per SEPA credit transfer generated, and one per transfer booked), `IAuditViewerService` (the
-member's last `HoldedCreditorDriftDetected` entry, so an unchanged drift is audited once), and
+(one entry per SEPA credit transfer generated, and one per transfer booked), and
 `IUserService` / `IEmailService` (the payout-generated and
 payout-withdrawn notification to each creditor, through the section's `FinanceEmails` builder).
 Implements the public `IFinanceService` and `IFinanceWrite` (their IBAN members delegate to
 `IPaymentDetailsManagement`), the internal `IFinanceAdminService`, `IUserDataContributor` and
-`IUserMerge` (an unbound survivor takes the archived creditor binding; both bound, both stay).
+`IUserMerge` (an unlinked survivor takes the archived link; both linked, both stay).
 Injects `IOptions<SepaOptions>` for the organisation's SEPA identity and the singleton
 `TrackedCache<string, Dictionary<string, int>>` (`CacheKeys.SepaStuckBankLines`) for sweep failure counts. No `IMemoryCache`; Holded contacts are read from the
 Holded mirror through `IHoldedService.GetContactsAsync`.
@@ -114,7 +112,7 @@ Holded mirror through `IHoldedService.GetContactsAsync`.
 `GetManagedAccountsAsync` (`/Finance/HoldedAccounts`) reads `HoldedManagedAccounts`.
 `GetProvisioningPlanAsync` /
 `ProvisionAsync` (`/Finance/HoldedAccounts`) and `SetCreditorContactAsync` /
-`ClearCreditorContactAsync` (Bind and Unbind on `/Finance/Creditors`) live here
+`ClearCreditorContactAsync` (Link and Unlink on `/Finance/Creditors`) live here
 too: no other section calls them. The SEPA methods,
 `GetSepaPayoutSettings`, `GenerateSepaPayoutAsync`, `GetSepaPayoutsAsync` and
 `BookSepaTransferAsync(transferId, bankMovementId, actorUserId)`, serve
@@ -139,12 +137,11 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 `/Finance/Creditors` banner, `ExpenseReconJob` and Backdoor) reads `HoldedCreditorContacts` and `SepaPayoutTransfers`, plus
 `IExpenseHoldedBookingService.GetHoldedReconLinesAsync`, `IHoldedService.GetLedgerSyncedAtAsync`,
 `GetAccountBalancesAsync` and `GetLedgerLinesAsync` (every creditor-range account), `IHoldedService.GetContactsAsync`
-(the contact mirror `/Finance/Creditors` also reads — which account each bound contact is on), and
+(the contact mirror `/Finance/Creditors` also reads — the contact on each member's account), and
 `IUserService.GetUserInfosAsync`. **No write.**
 
-`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked
-transfer whose Sabadell line has appeared, and retries the reconcile for every booked-but-unreconciled
-one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
+`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: syncs the bank
+feed, and retries the reconcile for every booked-but-unreconciled transfer. It books none. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
 `17 */2 * * *`.
 
 ### PaymentDetailsService (Scoped)

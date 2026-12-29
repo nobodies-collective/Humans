@@ -31,13 +31,10 @@ internal interface ICampRoleService : IApplicationService
 
     Task<bool> ReactivateDefinitionAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>The people Camps itself still has in a role of the season, until the handovers have moved them to Roles.</summary>
     Task<CampRolesPanelData> BuildPanelAsync(Guid campSeasonId, CancellationToken ct = default);
 
-    /// <summary>Assigns an existing active member, or atomically adds/activates addUserId when supplied.</summary>
-    Task<AssignCampRoleOutcome> AssignAsync(Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId,
-        CancellationToken ct = default, Guid? addUserId = null);
-
-    /// <summary>Includes its season, so callers can verify camp ownership before mutating it.</summary>
+    /// <summary>Includes its camp, so callers can verify camp ownership before mutating it.</summary>
     Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default);
 
     Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default);
@@ -47,8 +44,7 @@ internal interface ICampRoleService : IApplicationService
         GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default);
 
     /// <summary>
-    /// Assignees join by <see cref="CampRoleAssignment.CampRoleDefinitionId"/>, never by role name, which breaks
-    /// silently on rename. Null when the event does not exist. Read-only; caller authorizes.
+    /// Null when the event does not exist. Read-only; caller authorizes.
     /// </summary>
     Task<CampComplianceMatrixData?> BuildComplianceMatrixAsync(Guid eventSettingsId, CancellationToken ct = default);
 
@@ -87,7 +83,14 @@ internal sealed record CampRoleDefinitionInput(
     string? Description,
     int SlotCount,
     int MinimumRequired,
-    int SortOrder);
+    int SortOrder)
+{
+    /// <summary>In any order.</summary>
+    public IReadOnlyList<CampRoleSizeStep> SizeSteps { get; init; } = [];
+}
+
+/// <summary>A camp expecting at least <paramref name="FromPeople"/> humans has <paramref name="Places"/> places for the role.</summary>
+internal sealed record CampRoleSizeStep(int FromPeople, int Places);
 
 internal enum UpdateCampRoleDefinitionStatus
 {
@@ -118,8 +121,12 @@ internal sealed record CampRoleDefinitionInfo(
     int SortOrder,
     Instant? DeactivatedAt)
 {
+    public IReadOnlyList<CampRoleSizeStep> SizeSteps { get; init; } = [];
+
+    /// <summary>"0 (30+: 1, 100+: 2)", for the admin pages.</summary>
+    public string SlotsText => SizeSteps.Count == 0 ? $"{SlotCount}" : $"{SlotCount} ({string.Join(", ", SizeSteps.Select(s => $"{s.FromPeople}+: {s.Places}"))})";
+
     public bool IsActive => DeactivatedAt is null;
 }
 
-internal sealed record CampRoleAssignmentInfo(
-    Guid CampSeasonId);
+internal sealed record CampRoleAssignmentInfo(Guid CampId);

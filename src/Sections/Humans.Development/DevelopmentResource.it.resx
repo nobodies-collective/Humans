@@ -1260,6 +1260,12 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Quattro taglie nascoste in un elenco richiedono un clic in più e non si vedono insieme.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>L’id di un altro sistema non dice nulla. Il nome dice quale conto è.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>Un numero senza link costringe a cercarlo altrove.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>Un nome enum e una chiave di risorsa sono parole per il codice, non per chi legge.</value>
   </data>
@@ -1628,6 +1634,9 @@ Seconda riga (pre-wrap conserva questa interruzione)</value>
   </data>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Selezionata e disabilitata</value>
+  </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Pulsanti di opzione</value>
   </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Opzione selezionata</value>

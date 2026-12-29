@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Governance</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Domanda di Governance</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Dettagli della domanda</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Non ancora candidato/a</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Gli asociados sono i membri votanti formali di Nobodies Collective. Come asociado, può partecipare alle assemblee generali, votare sulle decisioni collettive e partecipare alle elezioni.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Questo è facoltativo. La maggior parte dei humans non ha bisogno di diventare asociado. Ha già accesso alle risorse una volta completato il profilo e i consensi.</value>
@@ -234,7 +228,7 @@
     <value>Torna alle domande</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Domande asociado</value>
+    <value>Domande</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Esamina domanda</value>
@@ -268,6 +262,9 @@
   </data>
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Voto</value>
+  </data>
+  <data name="Governance_BoardVoting_Note" xml:space="preserve">
+    <value>Nota</value>
   </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Data</value>
@@ -525,9 +522,6 @@
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Nessun voto ancora</value>
   </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Orario di chiusura</value>
-  </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Questa votazione è stata annullata.</value>
   </data>
@@ -680,6 +674,7 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Il tuo periodo come {0} scade il {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Presenta una domanda di rinnovo per mantenere la tua categoria di adesione.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Rinnova →</value></data>
+  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>La nota deve contenere al massimo 4000 caratteri. Il tuo voto non è stato modificato.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>La nota della decisione deve contenere al massimo 4000 caratteri. La domanda non è stata finalizzata.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Per respingere una domanda serve una nota della decisione. La domanda non è stata finalizzata.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Membri del Consiglio</value></data>
@@ -699,7 +694,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} fa già parte del Consiglio.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} non fa parte del Consiglio.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>In attesa di decisione</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Al momento non c'è nulla da decidere.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Tutte le votazioni</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Vota</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Candidature in attesa del tuo voto: {0}</value></data>
@@ -978,6 +972,9 @@
   </data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Motivazione della domanda</value>
+  </data>
+  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
+    <value>Note facoltative...</value>
   </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>La votazione è aperta</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Vota ora</value></data>

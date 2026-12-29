@@ -5,7 +5,7 @@ using Humans.Roles.Services;
 
 namespace Humans.Roles.Models;
 
-/// <summary>One role on the board, filled or not.</summary>
+/// <summary>One role with an open slot on the board.</summary>
 internal sealed record BoardRow(string Owner, string OwnerUrl, RoleRow Row);
 
 internal sealed record BoardViewModel(IReadOnlyList<BoardRow> Rows, int OpenCount, int CriticalCount);
@@ -37,6 +37,7 @@ internal sealed record OwnerPageViewModel(
     IReadOnlyList<RoleRow> Roles,
     IReadOnlyList<Permission> Permissions,
     bool CanSetCoordinator,
+    bool CanSetGroup,
     RoleForm AddForm);
 
 internal sealed record RolePageViewModel(
@@ -48,9 +49,10 @@ internal sealed record RolePageViewModel(
     IReadOnlyList<Permission> GrantedPermissions,
     IReadOnlyList<Permission> Permissions,
     bool CanSetCoordinator,
+    bool CanSetGroup,
     RoleForm EditForm);
 
-internal sealed record RolesCardViewModel(IReadOnlyList<RoleRow> Roles, bool CanManage, string ManageUrl);
+internal sealed record RolesCardViewModel(IReadOnlyList<RoleRow> Roles, bool CanManage, string ManageUrl, OwnerView Owner);
 
 /// <summary>What the add and edit forms post.</summary>
 internal sealed class RoleForm
@@ -123,4 +125,5 @@ internal sealed record RoleFormViewModel(
     bool IsNew,
     string Action,
     IReadOnlyList<Permission> Permissions,
-    bool CanSetCoordinator);
+    bool CanSetCoordinator,
+    bool CanSetGroup);

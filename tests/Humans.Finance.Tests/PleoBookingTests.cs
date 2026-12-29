@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Humans.Finance.Tests;
@@ -34,6 +35,7 @@ public class PleoBookingTests
 {
     private const int Food = 62900001;
     private const int Geeks = 62900002;
+    private const int Supplier = 41000077;
     private const string Contact = "contact-pleo";
     private const string Treasury = "treasury-pleo";
     private static readonly DateTimeZone Madrid = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
@@ -52,6 +54,7 @@ public class PleoBookingTests
     private readonly PleoBookingState _state = new();
     private readonly List<HoldedLedgerLineInfo> _ledger = [];
     private readonly List<HoldedLedgerLineInfo> _expenseLines = [];
+    private readonly HashSet<string> _sabadellEntries = new(StringComparer.Ordinal);
     private readonly List<HoldedPurchaseDocInfo> _docs = [];
     private readonly HashSet<string> _claims = new(StringComparer.Ordinal);
     private readonly List<PleoReceiptUpload> _uploads = [];
@@ -72,7 +75,7 @@ public class PleoBookingTests
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
             .Returns(_ => new HoldedPurchaseDocMirror(null, "Idle", null, 0, null, [.. _docs]));
         _holded.GetContactsAsync(Arg.Any<CancellationToken>())
-            .Returns(new HoldedContactMirror(null, [new HoldedContactDto { Id = Contact, Name = "Pleo card purchases" }]));
+            .Returns(new HoldedContactMirror(null, [new HoldedContactDto { Id = Contact, Name = "Pleo card purchases", SupplierAccountNum = Supplier }]));
 
         _repo.GetSettingsAsync().ReturnsForAnyArgs(new FinanceSettings
         {
@@ -124,7 +127,7 @@ public class PleoBookingTests
             "https://app.holded.com/doc-" + pleoId, pending));
 
     private PleoSnapshot Snapshot(params PleoEntryInfo[] entries) =>
-        new(entries, _ledger, new HashSet<int>(), Chart, _docs, _expenseLines, _claims, _uploads);
+        new(entries, _ledger, _sabadellEntries, Chart, _docs, _expenseLines, _claims, _uploads);
 
     [HumansFact]
     public void Readiness_NoReceipt_IsStillReady()
@@ -158,6 +161,21 @@ public class PleoBookingTests
         state["paid"].Should().Be(PleoSpendState.Booked);
         state["amazon"].Should().Be(PleoSpendState.Ready, "a line naming no Pleo id never counts as booked");
         view.Unattributed.Should().ContainSingle().Which.EntryNumber.Should().Be(2061);
+    }
+
+    [HumansFact]
+    public void Classify_UnnumberedEntries_TopUpNeedsOwnBankLeg()
+    {
+        // Two entries Holded has not numbered yet; only the first has a leg on Sabadell.
+        _sabadellEntries.Add("top-up");
+        _ledger.Add(Line(0, 1, 500m, 0m, "Traspaso") with { EntryId = "top-up" });
+        _ledger.Add(Line(0, 1, 20m, 0m, "Correction") with { EntryId = "other" });
+
+        var view = PleoBooking.Classify(Snapshot(
+            Entry("load", 500m, day: 1) with { Family = "WALLET" },
+            Entry("load-2", 20m, day: 1) with { Family = "WALLET" }), Madrid);
+
+        view.Unattributed.Should().ContainSingle().Which.EntryId.Should().Be("other");
     }
 
     [HumansFact]
@@ -195,6 +213,62 @@ public class PleoBookingTests
         await _write.Received(1).UploadPurchaseAttachmentAsync("doc-1",
             Arg.Is<HoldedAttachmentInput>(a => a.FileName == "pleo-r2.pdf"), CancellationToken.None);
         _claims.Should().Contain("old");
+    }
+
+    [HumansFact]
+    public async Task Book_NothingNew_StillRereadsSupplierAccount()
+    {
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Supplier, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Book_TwoExpenseAccounts_RereadsEachOnce()
+    {
+        GivenEntries(Entry("a", -10m), Entry("b", -20m), Entry("c", -30m, code: "62900002"));
+
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Food, CancellationToken.None);
+        await _holded.Received(1).SyncAccountLedgerAsync(Geeks, CancellationToken.None);
+        await _holded.Received(1).SyncChartAsync(CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Book_NothingNew_RereadsOnlyDriftedExpenseAccounts()
+    {
+        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([Chart[0] with { HoldedBalance = 30m }, .. Chart[1..]]);
+
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Food, CancellationToken.None);
+        await _holded.DidNotReceive().SyncAccountLedgerAsync(Geeks, Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Book_ChartUnreadable_StillRereadsPostedAccounts()
+    {
+        GivenEntries(Entry("a", -10m));
+        _holded.SyncChartAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new HoldedTransientException("down"));
+
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Food, CancellationToken.None);
+    }
+
+    [HumansFact]
+    public async Task Book_RereadFails_OutcomeStands()
+    {
+        GivenEntries(Entry("a", -10m));
+        _holded.SyncAccountLedgerAsync(Food, Arg.Any<CancellationToken>())
+            .Returns<bool>(_ => throw new HoldedTransientException("down"));
+
+        var run = await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        await _holded.Received(1).SyncAccountLedgerAsync(Food, CancellationToken.None);
+        run.Refused.Should().BeNull();
+        run.Lines.Should().ContainSingle().Which.Outcome.Should().Be(PleoBookingOutcome.Posted);
     }
 
     [HumansFact]
@@ -303,6 +377,22 @@ public class PleoBookingTests
     }
 
     [HumansFact]
+    public async Task SaveSettings_NamesUnreadable_ChangesNothing()
+    {
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new InvalidOperationException("database"));
+        var caller = new FakeCurrentUserContext();
+        var audit = Substitute.For<IAuditLogService>();
+        var booking = new PleoBooking(FixedOrgTimeZone.Madrid, _pleo, _holded, _write, _repo, audit, _state,
+            TestFinanceCaller.Create(caller), SystemClock.Instance, NullLogger<PleoBooking>.Instance);
+
+        var save = () => booking.As(caller, Guid.NewGuid()).SaveSettingsAsync("c-new", "t-new");
+
+        await save.Should().ThrowAsync<InvalidOperationException>().WithMessage("database");
+        await _repo.DidNotReceiveWithAnyArgs().SaveSettingsAsync(default!);
+        audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
     public async Task Book_MissingSettings_IsRefused()
     {
         _repo.GetSettingsAsync().ReturnsForAnyArgs(new FinanceSettings());
@@ -374,6 +464,26 @@ public class PleoBookingTests
 
         again.Lines.Should().BeEmpty();
         await _write.ReceivedWithAnyArgs(2).PostJournalEntryAsync(default, default, default, default, default!);
+    }
+
+    [HumansFact]
+    public async Task Corrections_LegOnDroppedAccount_IsCounted()
+    {
+        const int dropped = 62900003;
+        GivenPurchase("split", 50m);
+        _expenseLines.Add(Line(10, 1, 50m, 0m, "Purchase Pleo-split", dropped));
+        _expenseLines.Add(Line(11, 2, 0m, 50m, "Pleo split: recategorizado / recategorised", dropped));
+        _expenseLines.Add(Line(11, 2, 50m, 0m, "Pleo split: recategorizado / recategorised", Food));
+        _expenseLines.Add(Line(12, 3, 10m, 0m, "Pleo split: importe cambiado / amount changed", dropped));
+        _holded.GetLedgerLinesAsync(dropped, Arg.Any<CancellationToken>())
+            .Returns(_ => [.. _expenseLines.Where(l => l.AccountNum == dropped)]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal> { [dropped] = 10m });
+        GivenEntries(Entry("split", -60m, day: 1));
+
+        await Booking().RunAsync(PleoRunKind.Corrections, null, CancellationToken.None);
+
+        await _write.Received(1).PostJournalEntryAsync(Arg.Any<LocalDate>(), Food, dropped, 10m, Arg.Any<string>(), CancellationToken.None);
+        await _write.ReceivedWithAnyArgs(1).PostJournalEntryAsync(default, default, default, default, default!);
     }
 
     [HumansFact]

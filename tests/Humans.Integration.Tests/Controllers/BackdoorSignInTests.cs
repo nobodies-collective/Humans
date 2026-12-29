@@ -34,7 +34,7 @@ public sealed class BackdoorSignInTests(HumansTestDatabase database) : Integrati
         var connection = await scope.ServiceProvider.GetRequiredService<BackdoorDbContext>().OAuthConnections.SingleAsync();
         var entry = await scope.ServiceProvider.GetRequiredService<AuditLogDbContext>().AuditLogEntries
             .SingleAsync(a => a.Action == BackdoorAuditActions.BackdoorConnectionApproved.Name);
-        entry.SubjectId.Should().Be(connection.Id, "a new connection is audited (Backdoor-11)");
+        entry.SubjectId.Should().Be(connection.Id, "a new connection is audited");
         entry.TargetId.Should().Be(connection.UserId);
     }
 
@@ -73,7 +73,7 @@ public sealed class BackdoorSignInTests(HumansTestDatabase database) : Integrati
 
         Clock.Ahead = Duration.FromMinutes(61);
 
-        (await app.CallAsync(tokens.Access)).Should().Be(HttpStatusCode.Unauthorized, "access lasts an hour (Backdoor-13)");
+        (await app.CallAsync(tokens.Access)).Should().Be(HttpStatusCode.Unauthorized, "access lasts an hour");
         using var renewed = await app.RefreshAsync(tokens.Refresh);
         (await app.CallAsync((await BackdoorApp.ReadTokensAsync(renewed)).Access)).Should().Be(HttpStatusCode.OK);
     }
@@ -90,7 +90,7 @@ public sealed class BackdoorSignInTests(HumansTestDatabase database) : Integrati
         Clock.Ahead = Duration.FromDays(31);
         using var late = await app.RefreshAsync(renewed.Refresh);
 
-        await ShouldRefuseAsync(late, "renewing does not stretch the 30 days (Backdoor-13)");
+        await ShouldRefuseAsync(late, "renewing does not stretch the 30 days");
     }
 
     [HumansFact(Timeout = 60000)]
@@ -102,7 +102,7 @@ public sealed class BackdoorSignInTests(HumansTestDatabase database) : Integrati
 
         await app.PostFormAsync(KeysPage, $"{KeysPage}/Connections/{await ConnectionIdAsync()}/Revoke");
 
-        (await app.CallAsync(tokens.Access)).Should().Be(HttpStatusCode.Unauthorized, "Backdoor-12");
+        (await app.CallAsync(tokens.Access)).Should().Be(HttpStatusCode.Unauthorized, "a revoked connection stops at once");
         using var refreshed = await app.RefreshAsync(tokens.Refresh);
         await ShouldRefuseAsync(refreshed, "it must not come back on its own either");
     }
@@ -121,7 +121,7 @@ public sealed class BackdoorSignInTests(HumansTestDatabase database) : Integrati
         }
 
         (await ToolsAsync(app, tokens)).Should().Contain("| camps |")
-            .And.NotContain("team_manage", "a connection has the rights its person has now (Backdoor-8, Backdoor-17)");
+            .And.NotContain("team_manage", "a connection has the rights its person has now (Backdoor-1)");
     }
 
     [HumansFact(Timeout = 60000)]

@@ -107,7 +107,7 @@ public class PageHeaderTagHelper : TagHelper
             html.Append("<div class=\"page-head\"><div>").Append(titleInner).Append("</div>");
             if (hasActions)
             {
-                html.Append("<div class=\"d-flex align-items-center gap-3\">").Append(actions).Append("</div>");
+                html.Append("<div class=\"d-flex flex-wrap align-items-center gap-3\">").Append(actions).Append("</div>");
             }
             html.Append("</div>");
         }

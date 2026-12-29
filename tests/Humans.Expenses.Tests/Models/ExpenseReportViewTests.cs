@@ -6,10 +6,12 @@ using Humans.Base;
 using Humans.Users.Contracts;
 using System.Text.Encodings.Web;
 using AwesomeAssertions;
+using Humans.Base.Interfaces;
 using Humans.Base.ViewComponents;
 using Humans.Base.Extensions;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Models;
+using Humans.Finance.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -64,6 +66,30 @@ public class ExpenseReportViewTests
         html.Should().Contain($">{HtmlEncoder.Default.Encode(expected)}</span>");
     }
 
+    [HumansFact]
+    public async Task MemberList_LedgerDate_IsTheMadridDay()
+    {
+        // Holded dates an entry at midnight in Madrid: 22:00 the evening before in UTC.
+        var line = new CreditorLedgerLine
+        {
+            EntryNumber = 1,
+            Line = 1,
+            AccountNum = 40000001,
+            Debit = 0m,
+            Credit = 42.50m,
+            Date = new LocalDate(2026, 7, 14).AtStartOfDayInZone(FixedOrgTimeZone.Madrid.Zone).ToInstant(),
+        };
+
+        var html = await RenderAsync("Index", new ExpensesIndexViewModel
+        {
+            Reports = [],
+            BoundAccountNum = 40000001,
+            AccountLedger = new CreditorLedger(40000001, -42.50m, 42.50m, [line]),
+        });
+
+        html.Should().Contain("2026-07-14");
+    }
+
     [HumansTheory]
     [Xunit.InlineData(false, false)] // category coordinator: views the report, neither submitter nor finance admin
     [Xunit.InlineData(true, false)]
@@ -76,7 +102,7 @@ public class ExpenseReportViewTests
             Report = Report(ExpenseReportStatus.Approved),
             BookingLabel = "2026",
             IsSubmitter = isSubmitter,
-            CanBindCreditor = isFinanceAdmin,
+            ShowHoldedAccount = isFinanceAdmin,
             HoldedTimeline = new ExpenseHoldedTimeline
             {
                 RegisteredInHolded = true,
@@ -136,7 +162,7 @@ public class ExpenseReportViewTests
             Report = Report(ExpenseReportStatus.Approved),
             BookingLabel = "2026",
             IsSubmitter = isSubmitter,
-            CanBindCreditor = isFinanceAdmin,
+            ShowHoldedAccount = isFinanceAdmin,
             HoldedTimeline = new ExpenseHoldedTimeline
             {
                 RegisteredInHolded = true,
@@ -200,12 +226,13 @@ public class ExpenseReportViewTests
             BookingLabels = new Dictionary<Guid, string>(),
             FailedHoldedPushReportIds = new HashSet<Guid> { report.Id },
             Grants = new Dictionary<Guid, Humans.Preapprovals.Contracts.GrantOption>(),
-            IsFinanceAdmin = true,
+            HoldedAccounts = new Dictionary<Guid, int> { [report.SubmitterUserId] = 41000004 },
         }, users);
         var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]*>", string.Empty, RegexOptions.NonBacktracking));
 
         Regex.Replace(text, @"\s+", " ", RegexOptions.NonBacktracking).Should().Contain(name + ",");
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice()).And.NotContain("<script>");
+        html.Should().Contain("href=\"/Finance/Creditors/41000004\"");
     }
 
     [HumansFact]
@@ -325,6 +352,7 @@ public class ExpenseReportViewTests
             EnvironmentName = "Testing",
         });
         builder.Services.AddLocalization();
+        builder.Services.AddSingleton<IOrgTimeZone>(FixedOrgTimeZone.Madrid);
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(ExpensesResource).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly)

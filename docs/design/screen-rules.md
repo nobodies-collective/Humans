@@ -202,8 +202,10 @@ up this table as checks get built.
   a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
-  Units go in the header, not in every cell: a `.Currency()` column names € in its header, and `ToEuro()` writes
-  its own, so its header does not repeat it. `look`
+  Units go in the header, not in every cell. Money names no unit at all: every amount here is in euros, so no "€"
+  or "EUR" in a cell, a header, a tile, a label or beside a field. The one price a buyer is asked to pay is the
+  exception (R72); only another currency is named. Nothing else follows a figure: a word behind it ("over", "left")
+  pushes the digits out of line. `lint` `look`
 - R55. The first column names the thing and is the link that opens it. A person's name there links to the person;
   the rest of the row, and a link in another column, open the record. `look`
 - R56. Row actions sit in the last column as a button group or a menu, at most two visible. Never a run of text
@@ -233,7 +235,8 @@ up this table as checks get built.
   or rejected, plain for not started. Categories, types, counts and the sign of an amount are not coloured, except
   a count that asks for action: it may be amber (pending, gaps, unmatched, overdue), as
   `<span class="badge bg-warning text-dark">@Model.PendingCount</span>`, or red when it reports a failure or something
-  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`. `lint` `look`
+  urgent, as `<span class="badge bg-danger">@Model.FailedCount</span>`. A state is still a `<status-badge>`.
+  What is available may be red below zero: the minus sign says it too. `lint` `look`
 - R61. A badge is one or two words, the same word for the same state on member and admin pages, and is not a
   button. `look`
 
@@ -262,12 +265,22 @@ up this table as checks get built.
   `read`
 - R68. No internals on screen: no enum names, ids, resource keys, raw timestamps or encoded characters. Every
   value has a label or reads as a sentence. `look` `read`
+- R102. An outside system's id (Holded, Stripe, Pleo) is never the only label of anything that has a name: show the
+  name, or pick it from a list that stores the id. The id may stand beside the name, small and in `<code>`, when an
+  operator needs it. When no name can be found, the page says so beside the id. A document or account number people
+  search by is not an id. `look` `read`
+- R103. A reference to something Humans has its own page for links to that page: an account number to
+  `/Holded/Accounts/{number}`, an entry number to `/Holded/Entries/{number}`, a Pleo entry, a creditor, an order, a
+  camp. In a `_Table` that is `.Link(...)`. It stays plain text when the page does not exist, or for a
+  reader who may not open it (R30).
+  `look` `read`
 - R69. No "Please", "Sorry", "Oops", "successfully" or exclamation marks: "Team saved". `lint` `read`
 - R70. On a member page every word comes from the section's resx, in every culture. Pages only admin or operator
   roles can reach are exempt. `test` `read`
 - R71. A person is shown with `<vc:human>`, link kept; never as a name string. `lint`
 - R72. Dates, times and money come from `DateFormattingExtensions` and `ToEuro()`, in the reader's culture and
-  time zone ("14 Nov 2026"); no ISO date in front of a reader. A value a script reads is invariant.
+  time zone ("14 Nov 2026"); no ISO date in front of a reader. A value a script reads is invariant. `ToEuro()`
+  writes the bare figure (R54); `symbol: true` is for the price a ticket buyer is asked to pay and for emails.
   `lint` `read`
 - R73. What the screen says is true: numbers, dates, counts and badges are the service's values, not worked out
   again in the view, and the copy promises only what the app does. `use` `read`
@@ -299,8 +312,9 @@ up this table as checks get built.
   A map's own zoom, compass and attribution controls, drawn by the map library, are exempt.
   `measured` `look`
 - R81. No information or control that shows only on hover. A tooltip repeats, never replaces. `use`
-- R82. An image has `alt`, a decorative icon is `aria-hidden`, and a button that is only an icon has an accessible
-  name. `lint` `measured`
+- R82. An image has `alt`, a decorative icon is `aria-hidden` (`IconTagHelper` adds it in a view; a script or C# string
+  writes it), an icon that alone carries a meaning has `role="img"` and an `aria-label`, and a button that is only an
+  icon has an accessible name. `lint` `measured`
 - R83. Text zooms to 200% without loss: no fixed height on a container of text. `use`
 - R96. Link text repeated on a page for different targets ("How to make it", "Edit") names its target in the
   link's accessible name, as a visually hidden suffix, so a list of the page's links tells them apart. `read`
@@ -383,6 +397,7 @@ Rules that are this app's own, with where each is written down:
 | R88, R90 | How the rules are used: plan first, and feed findings back into this file |
 | R91 | Previews are cloned from QA and show real members |
 | R92 | [`admin-shell.md`](../sections/admin-shell.md), which picks the layout |
+| R102, R103 | Peter, December 2026: "It should say what it is", "you're able to click on an account number" |
 | R95 to R100 | Screen reviews: R95 to R97 from nobodies-collective/Humans#1379, R98 to R100 from nobodies-collective/Humans#1384 (R90) |
 
 ## Where the sources disagree, and where this app differs

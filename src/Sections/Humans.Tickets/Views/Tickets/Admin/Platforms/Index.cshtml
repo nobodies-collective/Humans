@@ -30,7 +30,7 @@
     var byStateTable = TableModel.For(byState)
         .Column("State", x => x.State, c => c.EnumBadge())
         .Column("Orders", x => x.Count, c => c.Number().End())
-        .Column("Order value (€)", x => x.TotalMinor / 100m, c => c.Currency().End())
+        .Column("Order value", x => x.TotalMinor / 100m, c => c.Currency().End())
         .Empty("No orders on this platform yet.")
         .Build();
 
@@ -53,7 +53,7 @@
     var openRefundsTable = TableModel.For(openRefunds)
         .Template("Order", refundOrderCell, c => c.NoSort())
         .Column("Requested", r => r.CreatedAt, c => c.DateTime())
-        .Column("Amount (€)", r => r.AmountMinor / 100m, c => c.Currency().End())
+        .Column("Amount", r => r.AmountMinor / 100m, c => c.Currency().End())
         .Column("State", r => r.State, c => c.EnumBadge())
         .Template("Detail", refundDetailCell, c => c.NoSort())
         .Empty("Every refund has settled.")
@@ -62,7 +62,7 @@
     var failedRefundsTable = TableModel.For(failedRefunds)
         .Template("Order", refundOrderCell, c => c.NoSort())
         .Column("Requested", r => r.CreatedAt, c => c.DateTime())
-        .Column("Amount (€)", r => r.AmountMinor / 100m, c => c.Currency().End())
+        .Column("Amount", r => r.AmountMinor / 100m, c => c.Currency().End())
         .Column("Reason", r => r.FailureReason)
         .Empty("No failed refunds.")
         .Build();
@@ -78,7 +78,7 @@
         .Column("Created", o => o.CreatedAt, c => c.DateTime())
         .Column("Buyer", o => o.BuyerName, c => c.TextFilter())
         .Column("Tickets", o => o.Lines.Count(l => l.Kind == OrderLineKind.Ticket), c => c.Number().End())
-        .Column("Total (€)", o => o.TotalMinor / 100m, c => c.Currency().End())
+        .Column("Total", o => o.TotalMinor / 100m, c => c.Currency().End())
         .Column("State", o => o.State, c => c.EnumBadge().SelectFilter())
         .Template("", platformCell, c => c.NoSort().End().Css("text-nowrap"))
         .RowHref(o => Url.Action("Order", "TicketsSalesAdmin", new { id = o.Id }))

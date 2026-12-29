@@ -177,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>¿Qué compraste?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>p. ej., mano de obra del equipo de montaje, factura 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>p. ej., madera para la estructura de sombra</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Importe (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Importe</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>La factura (PDF o foto)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>El recibo (foto o PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Guardar y añadir recibos</value></data>
@@ -262,8 +262,8 @@
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Se te deben {0}</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se le deben {0} a quien presenta el informe</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Incluye {0} por otros conceptos (anticipos / ajustes en Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagado {0} — saldo 0 €</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagado {0} el {1} — saldo 0 €</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagado {0} — saldo 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagado {0} el {1} — saldo 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>Pendiente de pago</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>¿Listo para enviar?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Asegúrate de que todas las líneas tengan un archivo adjunto y de que hayas añadido tu IBAN.</value></data>

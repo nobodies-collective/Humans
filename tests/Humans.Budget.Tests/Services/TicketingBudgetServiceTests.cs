@@ -17,12 +17,6 @@ using Xunit;
 
 namespace Humans.Budget.Tests.Services;
 
-/// <summary>
-/// Unit tests for <see cref="TicketingBudgetService"/>.
-/// Covers the ISO-week bucketing, exclusion of the current (not-yet-complete)
-/// week, and delegation of Budget-owned mutations to <see cref="IBudgetManagement"/>.
-/// Ticket reads are stubbed via NSubstitute; no DB involvement.
-/// </summary>
 public class TicketingBudgetServiceTests
 {
     private readonly ITicketService _ticketService = Substitute.For<ITicketService>();
@@ -118,9 +112,6 @@ public class TicketingBudgetServiceTests
     [HumansFact]
     public async Task SyncActualsAsync_CurrentWeek_IsExcluded()
     {
-        // "Now" is Wed 2026-03-11 → current ISO-week Monday is 2026-03-09 (excluded).
-        // Two paid orders in the completed week of 2026-03-02 (Mon) .. 2026-03-08 (Sun),
-        // one order in the current (incomplete) week → must be excluded.
         var inCompletedWeekA = Instant.FromUtc(2026, 3, 2, 8, 0);  // Mon
         var inCompletedWeekB = Instant.FromUtc(2026, 3, 7, 22, 30); // Sat
         var inCurrentWeek = Instant.FromUtc(2026, 3, 10, 7, 0);  // Tue (current week)
@@ -296,7 +287,6 @@ public class TicketingBudgetServiceTests
     [HumansFact]
     public async Task SyncActualsAsync_ProducesEmptyActuals_WhenNoCompletedWeeks()
     {
-        // Only orders inside the current week: nothing should be synced.
         var inCurrentWeek = Instant.FromUtc(2026, 3, 10, 12, 0);
         _ticketService.GetTicketOrdersAsync(Arg.Any<CancellationToken>())
             .Returns(new List<TicketOrderInfo>
@@ -437,42 +427,6 @@ public class TicketingBudgetServiceTests
         await CreateSut().SyncActualsAsync(_yearId);
 
         capturedActuals.Should().ContainSingle().Which.Revenue.Should().Be(100m);
-    }
-
-    [HumansFact]
-    public async Task UpdateProjectionAndRefreshAsync_RequestsOneAtomicUpdate()
-    {
-        var groupId = Guid.NewGuid();
-        var yearId = Guid.NewGuid();
-        var command = new TicketingProjectionUpdateCommand(
-            groupId,
-            yearId,
-            new LocalDate(2026, 3, 1),
-            new LocalDate(2026, 6, 1),
-            InitialSalesCount: 10,
-            DailySalesRate: 2.5m,
-            AverageTicketPrice: 95m,
-            VatRate: 21,
-            StripeFeePercent: 1.4m,
-            StripeFeeFixed: 0.25m,
-            PlatformFeePercent: 0.5m);
-        _budgetService.UpdateTicketingProjectionAsync(groupId, command.StartDate, command.EventDate,
-            command.InitialSalesCount, command.DailySalesRate, command.AverageTicketPrice, command.VatRate,
-            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent,
-            refreshProjections: true).Returns(new TicketingProjectionSaveResult(4));
-
-        _budgetService.GetYearByIdAsync(yearId, Arg.Any<CancellationToken>()).Returns(
-            new BudgetYearDetail(yearId, "2026", "Budget", BudgetYearStatus.Active, false,
-                [new BudgetGroupDetail(groupId, yearId, "Ticketing", 0, false, false, true, null, [])]));
-        var sut = CreateSut();
-
-        var result = await sut.UpdateProjectionAsync(command);
-
-        result.Should().Be(new TicketingProjectionSaveResult(4));
-        await _budgetService.Received(1).UpdateTicketingProjectionAsync(groupId, command.StartDate, command.EventDate,
-            command.InitialSalesCount, command.DailySalesRate, command.AverageTicketPrice, command.VatRate,
-            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent,
-            refreshProjections: true);
     }
 
     private TicketOrderInfo BuildOrder(

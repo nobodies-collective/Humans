@@ -27,12 +27,12 @@ public sealed class HoldedAccountsToolTests
         var client = Substitute.For<IHoldedClient>();
         client.IsConfigured.Returns(true);
         return new HoldedAccountsTool(new Service(_repo, client, Substitute.For<IHoldedCallLog>(), new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid));
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(client)));
     }
 
     private async Task SeedAsync()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(57200001, "Bancos e instituciones de crédito c/c vista, euros", 100m),
             Account(57200002, "Caja vieja", 5m, archived: true),
@@ -83,7 +83,7 @@ public sealed class HoldedAccountsToolTests
         view.Accounts.Select(a => a.Account).Should().Equal("41000012", "43000000", "57200001", "TOTAL");
         view.HiddenArchived.Should().Be(1);
         view.HiddenEmpty.Should().Be(1);
-        view.Accounts[^1].Should().Be(new HoldedAccountBalance("TOTAL", null, "50.00", "100.00", 1, false, false));
+        view.Accounts[^1].Should().Be(new HoldedAccountBalance("TOTAL", null, "50.00", "100.00", 1, false, false, true));
     }
 
     [HumansFact]
@@ -95,6 +95,17 @@ public sealed class HoldedAccountsToolTests
 
         view.Accounts.Select(a => (a.Account, a.Archived)).Should().Equal(
             ("57200001", false), ("57200002", true), ("TOTAL", false));
+    }
+
+    [HumansFact]
+    public async Task List_DroppedAccount_HasNoHoldedBalance()
+    {
+        await _repo.ReplaceLedgerWindowAsync(Instant.FromUtc(2020, 1, 1, 0, 0), FixedNow, null,
+            [Line(62100002, debit: 60m)], FixedNow);
+
+        var view = await CreateTool().ListAsync("62100002", ct: Xunit.TestContext.Current.CancellationToken);
+
+        view.Accounts[0].Should().Match<HoldedAccountBalance>(a => a.Holded == null && !a.InHolded && a.Mirror == "-60.00");
     }
 
     [HumansFact]

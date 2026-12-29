@@ -295,7 +295,7 @@ public sealed class WorkgroupServiceRegistrationTests : WorkgroupsTestHarness
 
     [HumansTheory]
     [InlineData("apply", "研究组")]
-    [InlineData("existing", "é")]
+    [InlineData("existing", "Группа")]
     [InlineData("rename", "🛠️")]
     public async Task Names_NoAsciiSlugCharacters_ReserveFallback(string path, string name)
     {

@@ -86,7 +86,7 @@ else
     <p class="pe-5 pe-md-0">For each 303 and 111 box, add the quarters covered and enter that total.
         Use the results to review annual forms 390 and 190.</p>
 }
-<p class="pe-5 pe-md-0">For this draft, enter EUR as 1234,56 or 1234.56. Figures stay in this tab until you reload or change periods.
+<p class="pe-5 pe-md-0">For this draft, enter amounts as 1234,56 or 1234.56. Figures stay in this tab until you reload or change periods.
     <br />Difference = <strong>books minus accountant</strong>. A dash means unavailable.</p>
 
 <section id="comparison" class="pe-5 pe-md-0" aria-label="Compare tax boxes">
@@ -200,9 +200,7 @@ else
     const inputs = [...document.querySelectorAll('#comparison input')];
     const clear = document.getElementById('clear-tax');
     const euros = new Intl.NumberFormat(document.documentElement.lang || 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const symbol = new Intl.NumberFormat('es', { style: 'currency', currency: 'EUR' }).formatToParts(0)
-        .find(part => part.type === 'currency').value;
-    const display = cents => euros.format(cents / 100) + ' ' + symbol;
+    const display = cents => euros.format(cents / 100);
     function cents(value) {
         const match = /^([+-]?)(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(value.trim());
         if (!match) return null;

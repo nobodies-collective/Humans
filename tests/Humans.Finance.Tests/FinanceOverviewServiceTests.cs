@@ -48,12 +48,12 @@ public class FinanceOverviewServiceTests
         var vat = FinanceOverviewService.VatDue(
             [Line(1, 47700000, 0m, 100m), Line(2, 47700000, 10m, 0m), Line(4, 47700000, 90m, 0m)],
             [Line(3, 47200000, 30m, 0m), Line(4, 47200000, 0m, 30m)],
-            new HashSet<int> { 4 }, from, to, FixedOrgTimeZone.Madrid.Zone);
+            new HashSet<string>(StringComparer.Ordinal) { "4" }, from, to, FixedOrgTimeZone.Madrid.Zone);
         vat.Should().Be(60m);
 
         var irpf = FinanceOverviewService.IrpfDue(
             [Line(5, 47510000, 0m, 50m), Line(6, 47510000, 5m, 0m), Line(7, 47510000, 40m, 0m)],
-            new HashSet<int> { 7 }, from, to, FixedOrgTimeZone.Madrid.Zone);
+            new HashSet<string>(StringComparer.Ordinal) { "7" }, from, to, FixedOrgTimeZone.Madrid.Zone);
         irpf.Should().Be(45m);
     }
 
@@ -64,7 +64,7 @@ public class FinanceOverviewServiceTests
         var links = new Dictionary<int, string> { [44100003] = "acct_store", [44100004] = "acct_unswept" };
 
         var sources = FinanceOverviewService.StripeSources([44100003, 44100004, 44100005], links,
-            [new StripeAccountBalance("acct_store", 2000m, 500m, at)]);
+            [new StripeAccount("acct_store", "Store", 2000m, 500m, at)]);
 
         sources[44100003].Should().Be(new FinanceAccountSourceVm(2500m, "/Finance/StripeRecon", ReadAt: at, Pending: 500m));
         sources[44100004].Balance.Should().BeNull();
@@ -99,8 +99,8 @@ public class FinanceOverviewServiceTests
             .Returns(new Dictionary<int, decimal> { [44100002] = 12m });
         _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, string> { [44100003] = "acct_old" });
-        _stripe.GetEurBalancesAsync(Arg.Any<CancellationToken>())
-            .Returns([new StripeAccountBalance("acct_store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
+        _stripe.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new StripeAccount("acct_store", "Store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
         return new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(),
             Substitute.For<IFinanceAdminService>(), Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(),
             Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
@@ -114,6 +114,35 @@ public class FinanceOverviewServiceTests
         var (ledger, _, _) = await LinkService().GetStripeLinkSettingsAsync();
 
         ledger.Select(a => a.Number).Should().Equal(44100001, 44100002, 44100003);
+    }
+
+    [HumansFact]
+    public async Task StripeLinkSettings_DroppedLinkedAccount_IsListed()
+    {
+        var service = LinkService();
+        _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, string> { [44100009] = "acct_old" });
+
+        (await service.GetStripeLinkSettingsAsync()).LedgerAccounts.Select(a => a.Number).Should().Contain(44100009);
+    }
+
+    [HumansFact]
+    public async Task CashAccounts_DroppedAccountWithMoney_IsShown()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 12, 10, 3, 0));
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(57200001, "Bank", null, false, 5m)]);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal>
+        {
+            [57200001] = 5m,
+            [57200009] = 7m,
+            [57200010] = 0m,
+            [44100009] = 3m,
+        });
+
+        var cards = await TaxService().GetCashAccountsAsync();
+
+        cards!.CashAccounts.Select(a => (a.AccountNum, a.Amount))
+            .Should().Equal((57200001, 5m), (57200009, 7m), (44100009, 3m));
     }
 
     [HumansFact]
@@ -196,17 +225,25 @@ public class FinanceOverviewServiceTests
             new HoldedChartAccountInfo(44100001, "Active", null, false, 0m),
         ]);
         var syncedAt = Instant.FromUtc(2026, 11, 1, 0, 0);
-        _stripe.GetEurBalancesAsync(Arg.Any<CancellationToken>()).Returns([
-            new StripeAccountBalance("acct_z", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_A", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_a", 1m, 0m, syncedAt),
-            new StripeAccountBalance("acct_z", 1m, 0m, syncedAt),
+        _stripe.GetAccountsAsync(Arg.Any<CancellationToken>()).Returns([
+            new StripeAccount("acct_z", "z name", 1m, 0m, syncedAt),
+            new StripeAccount("acct_A", "A name", 1m, 0m, syncedAt),
+            new StripeAccount("acct_a", "a name", 1m, 0m, syncedAt),
+            new StripeAccount("acct_z", "z name", 1m, 0m, syncedAt),
         ]);
-        _repo.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new FinanceSettings());
+        _repo.GetSettingsAsync(Arg.Any<CancellationToken>())
+            .Returns(new FinanceSettings { PleoHoldedContactId = "gone", PleoHoldedTreasuryId = "t-pleo" });
+        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedContactMirror(syncedAt,
+            [new HoldedContactDto { Id = "c-pleo", Name = "Pleo card purchases", SupplierAccountNum = 40000060 },
+                new HoldedContactDto { Id = "c-nameless", Name = null, TradeName = "Shop" }]));
+        _holded.GetTreasuryAccountsAsync(Arg.Any<CancellationToken>()).Returns([
+            new HoldedTreasuryAccountInfo("t-bank", "Sabadell", IsGateway: false, 57200001),
+            new HoldedTreasuryAccountInfo("t-pleo", "Pleo", IsGateway: false, PleoBooking.PleoTreasury),
+        ]);
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, Substitute.For<IPleoService>(), _holded,
             Substitute.For<IHoldedWrite>(), _repo, _audit, new PleoBookingState(), TestFinanceCaller.Create(Caller), SystemClock.Instance,
             NullLogger<PleoBooking>.Instance);
-        var component = new FinanceSettingsTabViewComponent(overview, pleo)
+        var component = new FinanceSettingsTabViewComponent(overview, pleo, _holded)
         {
             ViewComponentContext = new ViewComponentContext
             {
@@ -225,7 +262,12 @@ public class FinanceOverviewServiceTests
         model.Rows.Select(r => r.LedgerAccountNum).Should().Equal(44100001, 44100002, 44100003);
         model.Rows.Select(r => r.Index).Should().Equal(0, 1, 2);
         model.Rows.Last().StripeAccountId.Should().Be("acct_old");
-        model.StripeAccounts.Should().Equal("acct_A", "acct_a", "acct_z");
+        model.StripeAccounts.Select(a => (a.Id, a.Label)).Should()
+            .Equal(("acct_A", "A name"), ("acct_a", "a name"), ("acct_z", "z name"));
+        model.PleoContact.Choices!.Select(c => c.Label).Should().Equal("Pleo card purchases (40000060)");
+        model.PleoContact.IsMissing.Should().BeTrue();
+        model.PleoTreasury.Choices!.Select(c => c.Id).Should().Equal("t-pleo");
+        model.PleoTreasury.IsMissing.Should().BeFalse();
     }
 
     [HumansFact]
@@ -606,6 +648,21 @@ public class FinanceOverviewServiceTests
 
     private FinanceOverviewService TaxService() =>
         ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>());
+
+    [HumansFact]
+    public async Task TaxFilings_VatOnDroppedAccount_IsCounted()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 10, 4, 12, 0));
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47700000] = -21m });
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns([]);
+        _holded.GetLedgerLinesAsync(47700000).Returns([
+            new(1, 1, 47700000, Instant.FromUtc(2026, 11, 15, 12, 0), null, null, 0m, 21m)]);
+
+        var cards = await TaxService().GetCashAccountsAsync();
+
+        cards!.TaxFilings.Single(f => string.Equals(f.Model, "303", StringComparison.Ordinal)).Amount.Should().Be(21m);
+    }
 
     [HumansFact]
     public async Task TaxForms_Unswept_ShowsNoAmounts()

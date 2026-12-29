@@ -387,8 +387,8 @@ public class EventsControllerTests
         var season = new CampSeasonInfo(
             Guid.NewGuid(), campId, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        { EventSettingsId = Guid.NewGuid(), LeadUserIds = [userId] };
-        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
+        { EventSettingsId = Guid.NewGuid() };
+        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]) { LeadUserIds = [userId] };
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
@@ -555,8 +555,8 @@ public class EventsControllerTests
         var season = new CampSeasonInfo(
             Guid.NewGuid(), campId, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        { EventSettingsId = Guid.NewGuid(), LeadUserIds = [userId] };
-        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
+        { EventSettingsId = Guid.NewGuid() };
+        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]) { LeadUserIds = [userId] };
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
         _authz.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
@@ -802,10 +802,11 @@ public class EventsControllerTests
         var season = new CampSeasonInfo(
             Guid.NewGuid(), campId, null, "Guide Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        { LeadUserIds = [userId], EventSettingsId = settings.EventSettingsId };
+        { EventSettingsId = settings.EventSettingsId };
         var future = season with { Id = Guid.NewGuid(), Name = "Future Camp", EventSettingsId = Guid.NewGuid() };
         var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0,
-            hasSeason ? [future, season] : [future]);
+            hasSeason ? [future, season] : [future])
+        { LeadUserIds = [userId] };
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns(hasSeason ? [camp with { Seasons = [season] }] : []);
         _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
@@ -841,14 +842,14 @@ public class EventsControllerTests
             default, default, default, default, 1, null, null, null, 0, null, null)
         {
             EventSettingsId = settings.EventSettingsId,
-            LeadUserIds = workshopLead ? [] : [userId],
             WorkshopLeadUserIds = workshopLead ? [userId] : [],
         };
-        var selectedCamp = new CampInfo(campId, "selected", "camp@example.org", "", false, 0, [selected]);
+        var selectedCamp = new CampInfo(campId, "selected", "camp@example.org", "", false, 0, [selected])
+        { LeadUserIds = workshopLead ? [] : [userId] };
         var otherCampId = Guid.NewGuid();
-        var unowned = selected with { Id = Guid.NewGuid(), CampId = otherCampId, LeadUserIds = [], WorkshopLeadUserIds = [] };
-        var otherEvent = unowned with { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), LeadUserIds = [userId] };
-        var otherCamp = selectedCamp with { Id = otherCampId, Slug = "other", Seasons = [otherEvent, unowned] };
+        var unowned = selected with { Id = Guid.NewGuid(), CampId = otherCampId, WorkshopLeadUserIds = [] };
+        var otherEvent = unowned with { Id = Guid.NewGuid(), EventSettingsId = Guid.NewGuid(), WorkshopLeadUserIds = [userId] };
+        var otherCamp = selectedCamp with { Id = otherCampId, Slug = "other", LeadUserIds = [], Seasons = [otherEvent, unowned] };
         _camps.GetSettingsAsync(Arg.Any<CancellationToken>()).Returns(new CampSettingsInfo());
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>())
             .Returns([selectedCamp, otherCamp with { Seasons = [unowned] }]);
@@ -885,11 +886,8 @@ public class EventsControllerTests
         var season = new CampSeasonInfo(
             Guid.NewGuid(), campId, null, "Camp", "", "en", [],
             default, default, default, default, 1, null, null, null, 0, null, null)
-        {
-            LeadUserIds = [userId],
-            EventSettingsId = settings.EventSettingsId,
-        };
-        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]);
+        { EventSettingsId = settings.EventSettingsId };
+        var camp = new CampInfo(campId, "camp", "camp@example.org", "", false, 0, [season]) { LeadUserIds = [userId] };
         _camps.GetCampsForEventAsync(settings.EventSettingsId, Arg.Any<CancellationToken>()).Returns([camp]);
         _guide.GetGuideSettingsAsync(Arg.Any<CancellationToken>()).Returns(settings with
         {

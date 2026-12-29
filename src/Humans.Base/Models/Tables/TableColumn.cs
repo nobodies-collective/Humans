@@ -27,6 +27,7 @@ public sealed class TableColumnOptions
     internal bool CodeValue { get; private set; }
     internal Func<Enum, string>? EnumTextValue { get; private set; }
     internal PhonePriority? PhoneValue { get; private set; }
+    private bool _end;
 
     /// <summary>
     /// Identifies this column for an initial client sort, or makes it server-sortable under the given sortBy key.
@@ -45,8 +46,10 @@ public sealed class TableColumnOptions
 
     public TableColumnOptions Date() { FormatOverride = CellFormat.Date; return this; }
     public TableColumnOptions DateTime() { FormatOverride = CellFormat.DateTime; return this; }
-    public TableColumnOptions Currency() { FormatOverride = CellFormat.Currency; return this; }
-    public TableColumnOptions Number() { FormatOverride = CellFormat.Number; return this; }
+    /// <summary>A right-aligned amount.</summary>
+    public TableColumnOptions Currency() { FormatOverride = CellFormat.Currency; return End(); }
+    /// <summary>A right-aligned number.</summary>
+    public TableColumnOptions Number() { FormatOverride = CellFormat.Number; return End(); }
     /// <summary>Formats an enum as a badge; optional display text leaves its value and colour unchanged.</summary>
     public TableColumnOptions EnumBadge(Func<Enum, string>? text = null)
     {
@@ -88,9 +91,12 @@ public sealed class TableColumnOptions
         return this;
     }
 
-    /// <summary>Right-align (text-end) both header and cells — numeric column convention.</summary>
+    /// <summary>Right-aligns header and cells. Number and currency columns do it themselves; a template showing one needs it.</summary>
     public TableColumnOptions End()
     {
+        if (_end)
+            return this;
+        _end = true;
         CellCssValue = Append(CellCssValue, "text-end");
         HeaderCssValue = Append(HeaderCssValue, "text-end");
         return this;

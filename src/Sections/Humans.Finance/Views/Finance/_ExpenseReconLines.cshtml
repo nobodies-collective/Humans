@@ -16,9 +16,8 @@
     Func<ExpenseReconLine, IHtmlContent> entryCell = @<text>
         @if (item.LedgerEntryNumber is { } entry)
         {
-            <a asp-action="CreditorStatement" asp-route-accountNum="@item.LedgerAccountNum">@item.LedgerAccountNum</a>
-            <span>#@entry</span>
-            <div class="small text-muted">@item.LedgerDate?.ToInvariantDate()</div>
+            <a asp-controller="Holded" asp-action="Entry" asp-route-number="@entry">Entry @entry</a>
+            <div class="small text-muted"><a asp-action="CreditorStatement" asp-route-accountNum="@item.LedgerAccountNum">@item.LedgerAccountNum</a> · @item.LedgerDate?.ToInvariantDate()</div>
         }
         else
         {

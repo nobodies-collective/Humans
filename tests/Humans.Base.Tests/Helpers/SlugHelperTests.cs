@@ -9,7 +9,10 @@ public class SlugHelperTests
     [HumansTheory]
     [InlineData("Camp Funhouse", "camp-funhouse")]
     [InlineData("  Spaced  Out  ", "spaced-out")]
-    [InlineData("Über Cämp", "ber-c-mp")]
+    [InlineData("Über Cämp", "uber-camp")]
+    [InlineData("Café Niño", "cafe-nino")]
+    [InlineData("Cafe\u0301", "cafe")]
+    [InlineData("Straße Øst", "strasse-ost")]
     [InlineData("LOUD & PROUD!!!", "loud-proud")]
     [InlineData("---dashes---", "dashes")]
     public void GenerateSlug_VariousInputs_ReturnsExpectedSlug(string input, string expected)

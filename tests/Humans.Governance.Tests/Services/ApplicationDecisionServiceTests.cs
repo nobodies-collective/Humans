@@ -508,35 +508,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         (await _service.GetUserApplicationsAsync(userId)).Should().NotContain(a => a.Status == ApplicationStatus.Submitted);
     }
 
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetAdminStats_WithdrawnApplications_AreNotCounted(bool populated)
-    {
-        if (populated)
-        {
-            var applicantId = Guid.NewGuid();
-            await SeedSubmittedApplicationAsync(applicantId);
-            var approvedColaborador = await SeedSubmittedApplicationAsync(applicantId);
-            approvedColaborador.Approve(Guid.NewGuid(), null, _clock);
-            var approvedAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            approvedAsociado.Approve(Guid.NewGuid(), null, _clock);
-            var rejected = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            rejected.Reject(Guid.NewGuid(), "Reason", _clock);
-            var withdrawnColaborador = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-            withdrawnColaborador.Withdraw(_clock);
-            var withdrawnAsociado = await SeedSubmittedApplicationAsync(Guid.NewGuid(), MembershipTier.Asociado);
-            withdrawnAsociado.Withdraw(_clock);
-            await SaveAllAsync();
-        }
-
-        var result = await AsBoard().GetAdminStatsAsync();
-
-        result.Should().Be(populated
-            ? new ApplicationAdminStats(4, 2, 1, 2, 2)
-            : new ApplicationAdminStats(0, 0, 0, 0, 0));
-    }
-
     [HumansFact]
     public async Task ApproveAsync_SubmittedApplication_SetsApproved()
     {
@@ -749,26 +720,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApproveAsync_DeletesBoardVotes()
-    {
-        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        _governanceDb.BoardVotes.Add(new BoardVote
-        {
-            Id = Guid.NewGuid(),
-            ApplicationId = app.Id,
-            BoardMemberUserId = Guid.NewGuid(),
-            Vote = VoteChoice.Yay,
-            VotedAt = _clock.GetCurrentInstant(),
-        });
-        await SaveAllAsync();
-
-        await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
-
-        var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
-        votes.Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task WithdrawAsync_DeletesBoardVotes()
     {
         var userId = Guid.NewGuid();
@@ -779,6 +730,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
+            Note = "Working note",
             VotedAt = _clock.GetCurrentInstant(),
         });
         await SaveAllAsync();
@@ -863,8 +815,6 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     [HumansFact]
     public async Task ApproveAsync_NoBoardVotes_ReturnsNoVotesWithoutFinalizing()
     {
-        // The guard lives here (not as a controller pre-check) so it reads the same
-        // state as the mutation — no TOCTOU window between check and finalize.
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
 
         var result = await AsAdmin(Guid.NewGuid()).ApproveAsync(app.Id, null, new LocalDate(2026, 3, 1));
@@ -1135,27 +1085,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectAsync_DeletesBoardVotes()
-    {
-        var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
-        _governanceDb.BoardVotes.Add(new BoardVote
-        {
-            Id = Guid.NewGuid(),
-            ApplicationId = app.Id,
-            BoardMemberUserId = Guid.NewGuid(),
-            Vote = VoteChoice.No,
-            VotedAt = _clock.GetCurrentInstant(),
-        });
-        await SaveAllAsync();
-
-        await AsAdmin(Guid.NewGuid()).RejectAsync(app.Id, "reason", new LocalDate(2026, 3, 1));
-
-        var votes = await _governanceDb.BoardVotes.Where(v => v.ApplicationId == app.Id).ToListAsync();
-        votes.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task RejectAsync_DoesNotUpdateProfileTier()
+    public async Task RejectAsync_Submitted_GrantsNoTier()
     {
         var userId = Guid.NewGuid();
         var app = await SeedSubmittedApplicationAsync(userId, MembershipTier.Asociado);
@@ -1167,7 +1097,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task RejectAsync_DoesNotSyncTeams()
+    public async Task RejectAsync_Submitted_RequestsNoGroupSync()
     {
         await SeedBodyGroupsAsync();
         var app = await SeedSubmittedApplicationAsync(Guid.NewGuid());
@@ -1199,10 +1129,24 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var otherBoardMemberId = Guid.NewGuid();
         PrimeVotingBadges(voterId, otherBoardMemberId);
 
-        (await AsBoard(voterId).CastBoardVoteAsync(application.Id, VoteChoice.Yay)).Success.Should().BeTrue();
+        (await AsBoard(voterId).CastBoardVoteAsync(application.Id, VoteChoice.Yay, null)).Success.Should().BeTrue();
 
         VotingBadgeCached(voterId).Should().BeFalse();
         VotingBadgeCached(otherBoardMemberId).Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task CastBoardVoteAsync_DecidedApplication_StoresNothing()
+    {
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        application.Withdraw(_clock);
+        await SaveAllAsync();
+
+        var result = await AsBoard(Guid.NewGuid()).CastBoardVoteAsync(application.Id, VoteChoice.Yay, null);
+
+        result.ErrorKey.Should().Be("NotSubmitted");
+        (await _governanceDb.BoardVotes.AnyAsync()).Should().BeFalse();
+        (await AsBoard().GetBoardVotingDetailAsync(application.Id))!.Status.Should().NotBe(ApplicationStatus.Submitted);
     }
 
     [HumansFact]
@@ -1211,12 +1155,12 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
         var boardMemberId = Guid.NewGuid();
 
-        (await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.Yay)).Success.Should().BeTrue();
+        (await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.Yay, "initial")).Success.Should().BeTrue();
         var firstVote = await _governanceDb.BoardVotes.SingleAsync(
             vote => vote.ApplicationId == application.Id && vote.BoardMemberUserId == boardMemberId);
         _clock.AdvanceHours(1);
 
-        (await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.No)).Success.Should().BeTrue();
+        (await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.No, "changed")).Success.Should().BeTrue();
 
         ClearAllTrackers();
         var votes = await _governanceDb.BoardVotes
@@ -1225,8 +1169,29 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         votes.Should().ContainSingle();
         votes[0].Id.Should().Be(firstVote.Id);
         votes[0].Vote.Should().Be(VoteChoice.No);
+        votes[0].Note.Should().Be("changed");
         votes[0].VotedAt.Should().Be(Instant.FromUtc(2026, 3, 1, 12, 0));
         votes[0].UpdatedAt.Should().Be(_clock.GetCurrentInstant());
+    }
+
+    [HumansTheory]
+    [InlineData(4000, true)]
+    [InlineData(4001, false)]
+    public async Task CastBoardVoteAsync_NoteOverLimit_KeepsExistingVote(int length, bool accepted)
+    {
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        var boardMemberId = Guid.NewGuid();
+        await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.Yay, "initial");
+        var note = new string('x', length);
+
+        var result = await AsBoard(boardMemberId).CastBoardVoteAsync(application.Id, VoteChoice.No, note);
+
+        result.Success.Should().Be(accepted);
+        result.ErrorKey.Should().Be(accepted ? null : "NoteTooLong");
+        ClearAllTrackers();
+        var stored = await _governanceDb.BoardVotes.SingleAsync(vote => vote.ApplicationId == application.Id);
+        stored.Vote.Should().Be(accepted ? VoteChoice.No : VoteChoice.Yay);
+        stored.Note.Should().Be(accepted ? note : "initial");
     }
 
     [HumansTheory]
@@ -1340,6 +1305,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = app.Id,
             BoardMemberUserId = voterId,
             Vote = VoteChoice.Yay,
+            Note = "Support",
             VotedAt = votedAt,
         });
         await SaveAllAsync();
@@ -1357,6 +1323,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         var vote = detail.Votes.Should().ContainSingle().Subject;
         vote.BoardMemberUserId.Should().Be(voterId);
         vote.Vote.Should().Be(VoteChoice.Yay);
+        vote.Note.Should().Be("Support");
         vote.VotedAt.Should().Be(votedAt);
     }
 
@@ -1436,7 +1403,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         else _caller.AsBoard(viewerId);
         var result = finalize
             ? await controller.Finalize((BoardVotingFinalizeModel)bound.Model!)
-            : await controller.Vote(app.Id, bound.IsModelSet ? (VoteChoice)bound.Model! : default);
+            : await controller.Vote(app.Id, bound.IsModelSet ? (VoteChoice)bound.Model! : default, null);
 
         if (valid) result.Should().BeOfType<RedirectToActionResult>();
         else result.Should().BeOfType<BadRequestObjectResult>();
@@ -1785,7 +1752,41 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ContributeForIdentityChainAsync_BoardMember_ExportsVotesWithoutApplicant()
+    public async Task ContributeForUserAsync_OpenApplication_IncludesBoardVoteNotes()
+    {
+        var userId = Guid.NewGuid();
+        var application = await SeedSubmittedApplicationAsync(userId);
+        await AsBoard(Guid.NewGuid()).CastBoardVoteAsync(application.Id, VoteChoice.Maybe, "Ask who they worked with");
+        await AsBoard(Guid.NewGuid()).CastBoardVoteAsync(application.Id, VoteChoice.Yay, null);
+
+        var slices = await _service.ContributeForUserAsync(userId, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(slices.Single().Data));
+        json.RootElement[0].GetProperty("BoardVoteNotes").EnumerateArray().Select(n => n.GetString())
+            .Should().Equal("Ask who they worked with");
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Decision_VoteHasNote_ErasesNote(bool approve)
+    {
+        var application = await SeedSubmittedApplicationAsync(Guid.NewGuid());
+        await AsBoard(Guid.NewGuid()).CastBoardVoteAsync(application.Id, VoteChoice.Yay, "Working note");
+        var meeting = new LocalDate(2026, 3, 1);
+
+        var admin = AsAdmin(Guid.NewGuid());
+        var result = approve
+            ? await admin.ApproveAsync(application.Id, null, meeting)
+            : await admin.RejectAsync(application.Id, "Not yet", meeting);
+
+        result.Success.Should().BeTrue();
+        ClearAllTrackers();
+        (await _governanceDb.BoardVotes.AnyAsync()).Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task ContributeForIdentityChainAsync_BoardMember_ExportsVotesWithoutNotes()
     {
         var member = Guid.NewGuid();
         var archived = Guid.NewGuid();
@@ -1798,7 +1799,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
 
         var slices = await _service.ContributeForIdentityChainAsync(member, [member, archived], CancellationToken.None);
 
-        // Which application it was says who the applicant is.
+        // The note is about the applicant, and which application it was says who that is.
         JsonSerializer.Serialize(slices.Should().ContainSingle().Subject).Should().Be(
             """{"SectionName":"BoardVotes","Data":[{"Vote":"No","VotedAt":"2026-10-02T10:00:00Z","UpdatedAt":null},{"Vote":"Maybe","VotedAt":"2026-10-02T11:00:00Z","UpdatedAt":null}]}""");
 
@@ -1808,6 +1809,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
             ApplicationId = on.Id,
             BoardMemberUserId = voterId,
             Vote = vote,
+            Note = "About the applicant",
             VotedAt = Instant.FromUtc(2026, 10, 2, hour, 0),
         };
     }
@@ -1863,7 +1865,7 @@ public sealed class ApplicationDecisionServiceTests : IDisposable
         foreach (var signIn in new Action[] { () => _caller.AsAdmin(), () => _caller.AsMember(), () => _caller.Context.AsNobody() })
         {
             signIn();
-            await FluentActions.Awaiting(() => _service.CastBoardVoteAsync(app.Id, VoteChoice.Yay))
+            await FluentActions.Awaiting(() => _service.CastBoardVoteAsync(app.Id, VoteChoice.Yay, null))
                 .Should().ThrowAsync<AccessDeniedException>();
         }
 

@@ -1,7 +1,11 @@
 @model AdminProgramViewModel
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthService
 @{
     var p = Model.Program;
     ViewData["Title"] = p.Name;
+    // A manager here may not open the finance pages; the number is a link only for one who can.
+    var canOpenAccount = (await AuthService.AuthorizeAsync(User, Humans.Finance.Contracts.FinancePolicies.Read)).Succeeded;
     var fixedKind = p.Kind == ProgramKind.FixedPerPerson;
     var canCommit = p.Status == ProgramStatus.Open && !p.DeadlinePassed(Model.Today);
     var canIssue = canCommit && Model.CanManage;
@@ -21,7 +25,7 @@
     var applicationsTable = TableModel.For(Model.Applications.ToList())
         .Template("Who", whoCell)
         .Template("For", forCell)
-        .Column("Requested (€)", g => g.MaxAmount, o => o.Currency().End().HeaderCss("text-nowrap"))
+        .Column("Requested", g => g.MaxAmount, o => o.Currency().End())
         .Column("Applied", g => g.CreatedAt, o => o.Date())
         .RowHref(g => $"#grant-{g.Id}")
         .Empty("No applications waiting. Members apply from the program page.")
@@ -30,7 +34,7 @@
     var grantsTable = TableModel.For(Model.Decided.ToList())
         .Template("Who", whoCell)
         .Template("For", forCell)
-        .Column("Amount (€)", g => g.MaxAmount, o => o.Currency().End())
+        .Column("Amount", g => g.MaxAmount, o => o.Currency().End())
         .Template("Status", statusCell)
         .RowHref(g => $"#grant-{g.Id}")
         .Empty("No grants yet. They appear once one is issued or an application is approved.")
@@ -64,7 +68,16 @@
     <dt class="col-sm-2">Kind</dt>
     <dd class="col-sm-10">@(fixedKind ? $"Fixed, {p.PerPersonAmount!.Value.ToEuro()} per person" : "Amount set per grant")</dd>
     <dt class="col-sm-2">Account</dt>
-    <dd class="col-sm-10">@p.HoldedAccountNumber</dd>
+    <dd class="col-sm-10">
+        @if (canOpenAccount)
+        {
+            <a asp-controller="Holded" asp-action="Account" asp-route-number="@p.HoldedAccountNumber">@p.HoldedAccountNumber</a>
+        }
+        else
+        {
+            @p.HoldedAccountNumber
+        }
+    </dd>
     <dt class="col-sm-2">Applications</dt>
     <dd class="col-sm-10">@(p.AcceptsApplications ? "accepted" : "not accepted")</dd>
     <dt class="col-sm-2">Managers</dt>
@@ -139,9 +152,8 @@ else
         <form method="post" asp-action="@(fixedKind ? "IssueMany" : "Issue")" asp-route-programId="@p.Id">
             @if (fixedKind)
             {
-                <label for="human-search-many" class="form-label">People</label>
-                <div class="d-flex gap-2 mb-2">
-                    <vc:human-search field-name="pendingUserId" scope="Name" placeholder="Search by name" instance-key="many" />
+                <div class="d-flex align-items-end gap-2 mb-2">
+                    <vc:human-search field-name="pendingUserId" label="People" scope="Name" placeholder="Search by name" instance-key="many" />
                     <button type="button" class="btn btn-outline-primary" id="pre-add-many">@SharedLocalizer["Common_Add"]</button>
                 </div>
                 <ul class="list-group mb-3" id="pre-many-list"></ul>
@@ -149,16 +161,12 @@ else
             else
             {
                 <div class="mb-3">
-                    <label for="human-search-issue" class="form-label">Person</label>
-                    <vc:human-search field-name="userId" scope="Name" placeholder="Search by name" instance-key="issue" />
+                    <vc:human-search field-name="userId" label="Person" scope="Name" placeholder="Search by name" instance-key="issue" />
                 </div>
                 <div class="mb-3">
                     <label for="issue-amount" class="form-label">Amount</label>
                     <input type="hidden" name="__Invariant" value="amount" />
-                    <div class="input-group mw-240">
-                        <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control" required />
-                        <span class="input-group-text">€</span>
-                    </div>
+                    <input type="number" id="issue-amount" name="amount" step="0.01" min="0.01" class="form-control mw-240" required />
                 </div>
             }
             <label for="issue-label" class="form-label">Label (optional)</label>

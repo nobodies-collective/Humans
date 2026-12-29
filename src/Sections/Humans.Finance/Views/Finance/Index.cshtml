@@ -6,6 +6,9 @@
     var work = Model.Work;
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
 
+    Func<FinanceAccountLineVm, IHtmlContent> cashAccountCell = @<text>
+        <a href="/Holded/Accounts/@item.AccountNum.ToString(invariant)">@item.Name <span class="d-block small text-muted">@item.AccountNum.ToString(invariant)</span></a>
+    </text>;
     Func<FinanceAccountLineVm, IHtmlContent> holdedCell =
         @<text><span class="@(item.Amount < 0m ? "text-danger fw-bold" : item.Amount == 0m ? "text-muted" : "")">@item.Amount.ToEuro()</span></text>;
     Func<FinanceAccountLineVm, IHtmlContent> sourceCell = @<text>
@@ -31,13 +34,12 @@
         }
     </text>;
     var cashTable = ledger is null ? null : TableModel.For(ledger.CashAccounts)
-        .Link("Account", a => a.Name, a => $"/Holded/Accounts/{a.AccountNum.ToString(invariant)}")
-        .Column("Number", a => a.AccountNum.ToString(invariant))
+        .Template("Account", cashAccountCell, sortBy: a => a.Name)
         .Template("In Holded", holdedCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Amount)
         .Template("At the source", sourceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Source?.Balance)
         .Template("Difference", differenceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Difference)
         .Template("Unreconciled", unreconciledCell, o => o.End().Css("text-nowrap"), sortBy: a => a.BankFeed?.Unreconciled)
-        .Footer(new TableFooterCell("Total"), new TableFooterCell(""),
+        .Footer(new TableFooterCell("Total"),
             new TableFooterCell(ledger.CashTotal.ToEuro(), "text-end fw-bold"),
             new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""))
         .Css("table-sm mb-0")
@@ -125,7 +127,7 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-lg-6">
+    <div class="col-xxl-6">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-baseline">
                 <span>Cash on hand</span>
@@ -156,7 +158,7 @@
         </div>
     </div>
 
-    <div class="col-lg-6 d-flex flex-column gap-3">
+    <div class="col-xxl-6 d-flex flex-column gap-3">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-baseline">
                 <span>Position</span>

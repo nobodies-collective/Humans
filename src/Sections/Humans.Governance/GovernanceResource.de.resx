@@ -43,17 +43,11 @@
   <data name="Governance_Title" xml:space="preserve">
     <value>Governance</value>
   </data>
-  <data name="Governance_Application_Title" xml:space="preserve">
-    <value>Governance-Antrag</value>
-  </data>
   <data name="Governance_ApplicationDetail_Title" xml:space="preserve">
     <value>Antragsdetails</value>
   </data>
   <data name="Governance_NotYetApplied" xml:space="preserve">
     <value>Noch nicht beworben</value>
-  </data>
-  <data name="Governance_AsociadoDescription" xml:space="preserve">
-    <value>Asociados sind die formellen stimmberechtigten Mitglieder von Nobodies Collective. Als Asociado kannst du an Mitgliederversammlungen teilnehmen, über kollektive Entscheidungen abstimmen und an Wahlen teilnehmen.</value>
   </data>
   <data name="Governance_Optional" xml:space="preserve">
     <value>Dies ist freiwillig. Die meisten humans müssen keine Asociados werden. Du hast bereits Zugang zu Ressourcen, sobald du dein Profil und deine Einwilligungen abgeschlossen hast.</value>
@@ -234,7 +228,7 @@
     <value>Zurück zu den Anträgen</value>
   </data>
   <data name="Governance_AdminApplications_Title" xml:space="preserve">
-    <value>Asociado-Anträge</value>
+    <value>Anträge</value>
   </data>
   <data name="Governance_AdminApplicationDetail_Title" xml:space="preserve">
     <value>Antrag prüfen</value>
@@ -268,6 +262,9 @@
   </data>
   <data name="Governance_BoardVoting_Vote" xml:space="preserve">
     <value>Stimme</value>
+  </data>
+  <data name="Governance_BoardVoting_Note" xml:space="preserve">
+    <value>Notiz</value>
   </data>
   <data name="Governance_BoardVoting_Date" xml:space="preserve">
     <value>Datum</value>
@@ -525,9 +522,6 @@
   <data name="Governance_Votes_NoBallotsYetValue" xml:space="preserve">
     <value>Noch keine Stimmen</value>
   </data>
-  <data name="Governance_Votes_ClosingTimeLabel" xml:space="preserve">
-    <value>Schließzeit</value>
-  </data>
   <data name="Governance_Votes_CancelledNotice" xml:space="preserve">
     <value>Diese Abstimmung wurde abgebrochen.</value>
   </data>
@@ -680,6 +674,7 @@
   <data name="Governance_Notification_TermRenewalReminder" xml:space="preserve"><value>Deine Amtszeit als {0} endet am {1}</value></data>
   <data name="Governance_Notification_TermRenewalReminderBody" xml:space="preserve"><value>Stelle einen Verlängerungsantrag, um deine Mitgliedschaftskategorie zu behalten.</value></data>
   <data name="Governance_Notification_Renew" xml:space="preserve"><value>Verlängern →</value></data>
+  <data name="Governance_BoardVoting_NoteTooLong" xml:space="preserve"><value>Die Notiz darf höchstens 4000 Zeichen enthalten. Deine Stimme wurde nicht geändert.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteTooLong" xml:space="preserve"><value>Die Entscheidungsnotiz darf höchstens 4000 Zeichen enthalten. Der Antrag wurde nicht abgeschlossen.</value></data>
   <data name="Governance_BoardVoting_DecisionNoteRequired" xml:space="preserve"><value>Zum Ablehnen eines Antrags ist eine Entscheidungsnotiz erforderlich. Der Antrag wurde nicht abgeschlossen.</value></data>
   <data name="Governance_BoardMembers" xml:space="preserve"><value>Vorstandsmitglieder</value></data>
@@ -699,7 +694,6 @@
   <data name="Governance_BoardMemberAlreadyOn" xml:space="preserve"><value>{0} ist bereits im Vorstand.</value></data>
   <data name="Governance_BoardMemberNotOn" xml:space="preserve"><value>{0} ist nicht im Vorstand.</value></data>
   <data name="Governance_NeedsDecision" xml:space="preserve"><value>Entscheidung nötig</value></data>
-  <data name="Governance_NothingToDecide" xml:space="preserve"><value>Derzeit steht nichts zur Entscheidung an.</value></data>
   <data name="Governance_AllVotes" xml:space="preserve"><value>Alle Abstimmungen</value></data>
   <data name="Governance_CastVote" xml:space="preserve"><value>Abstimmen</value></data>
   <data name="Governance_UnvotedApplications" xml:space="preserve"><value>Mitgliedschaftsanträge, die auf deine Stimme warten: {0}</value></data>
@@ -978,6 +972,9 @@
   </data>
   <data name="Governance_BoardVoting_Motivation" xml:space="preserve">
     <value>Antragsmotivation</value>
+  </data>
+  <data name="Governance_BoardVoting_NotePlaceholder" xml:space="preserve">
+    <value>Optionale Notizen...</value>
   </data>
   <data name="Governance_Flow_VotingOpen" xml:space="preserve"><value>Die Abstimmung läuft</value></data>
   <data name="Governance_Flow_VoteNow" xml:space="preserve"><value>Jetzt abstimmen</value></data>

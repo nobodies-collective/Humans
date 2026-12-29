@@ -555,87 +555,25 @@
             </div>
         }
 
-        @if (Model.CanBindCreditor)
+        @if (Model.ShowHoldedAccount)
         {
-            <div class="card mb-3 border-danger">
-                <div class="card-header"><strong><i class="fa-solid fa-link me-1"></i>Holded creditor account</strong> <small class="text-muted">(Finance admin only)</small></div>
-                <div class="card-body">
-                    @if (Model.CreditorAccountsUnavailable is { } creditorUnavailable)
+            <div class="card mb-3">
+                <div class="card-header"><strong>Holded account</strong> <small class="text-muted">(Finance admin only)</small></div>
+                <div class="card-body small">
+                    @if (Model.HoldedAccountNum is { } holdedAccount)
                     {
-                        <p class="small mb-0 text-danger">
-                            <i class="fa-solid fa-circle-exclamation me-1"></i>@creditorUnavailable
-                        </p>
+                        <a href="/Finance/Creditors/@holdedAccount">@holdedAccount</a>
+                    }
+                    else if (Model.HasHoldedContact)
+                    {
+                        <text>This member is in Holded. Holded gives them an account number with their first expense.</text>
                     }
                     else
                     {
-                    @if (Model.BoundAccountNum is { } boundAcct)
-                    {
-                        <p class="small mb-2">
-                            <i class="fa-solid fa-circle-check text-success me-1"></i>Bound to account
-                            <strong>@boundAcct@(string.IsNullOrWhiteSpace(Model.BoundAccountName) ? "" : $" — {Model.BoundAccountName}")</strong>.
-                            Change below if needed.
-                        </p>
-                    }
-                    else if (Model.HasCreditorContact && Model.Report.HoldedDocIds.Count == 0)
-                    {
-                        <p class="small mb-2 text-muted">
-                            <i class="fa-solid fa-circle-info me-1"></i>This member has a Holded contact; its 400000xx
-                            account number is assigned by Holded on the next push. Nothing to do before approving.
-                        </p>
-                    }
-                    else if (Model.HasCreditorContact)
-                    {
-                        @* Pushed, yet still no number: the push resolves it best-effort and does not retry for
-                           this report, so the binding can sit unresolved. The member is missing from the creditor
-                           overview and has no statement until it lands — not a blocker here, but not "nothing to do". *@
-                        <p class="small mb-2 text-muted">
-                            <i class="fa-solid fa-triangle-exclamation text-danger me-1"></i>This report was already
-                            pushed to Holded, but the member's 400000xx account number never resolved, so they do not
-                            appear on the creditor overview. It is not retried for this report &mdash; bind below to fix it now.
-                        </p>
-                    }
-                    else
-                    {
-                        <p class="small mb-2 text-muted">
-                            <i class="fa-solid fa-circle-info me-1"></i>No Holded creditor account yet &mdash; one is created
-                            automatically when this report is pushed. That is the expected state for a first-time submitter,
-                            so approve as normal. Bind below only if this member already has an account in Holded.
-                        </p>
-                    }
-                    <form asp-controller="Finance" asp-action="BindCreditor" method="post" class="row g-2 align-items-center">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="userId" value="@Model.Report.SubmitterUserId" />
-                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                        <div class="col-auto">
-                            @{
-                                // Holded is the only source of the account name; fall back to the bare number
-                                // for an account we hold a binding for but Holded has no contact for.
-                                // Accounts held by another member are marked, not hidden — the bind will be
-                                // refused, and seeing why beats a round-trip into a red error.
-                                var submitterId = Model.Report.SubmitterUserId;
-                                var accountItems = Model.CreditorAccounts.Select(a =>
-                                {
-                                    var label = string.IsNullOrWhiteSpace(a.Name)
-                                        ? a.SupplierAccountNum.ToString()
-                                        : $"{a.SupplierAccountNum} — {a.Name}";
-                                    if (a.OwedToMember > 0) label += $" (owed {a.OwedToMember.ToEuro()})";
-                                    if (a.Bindings.Any(b => b.UserId != submitterId)) label += " — bound to another member";
-                                    return new SelectListItem
-                                    {
-                                        Value = a.SupplierAccountNum.ToString(),
-                                        Text = label,
-                                        Selected = Model.BoundAccountNum == a.SupplierAccountNum,
-                                    };
-                                });
-                            }
-                            <select name="supplierAccountNum" class="form-select form-select-sm" asp-items="accountItems" required>
-                                <option value="">Select account…</option>
-                            </select>
-                        </div>
-                        <div class="col-auto">
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Bind</button>
-                        </div>
-                    </form>
+                        <text>
+                            None yet: it is found or created when this report goes to Holded. If this member already has an
+                            account there under another name, <a href="/Finance/Creditors">link it</a> before you approve.
+                        </text>
                     }
                 </div>
             </div>

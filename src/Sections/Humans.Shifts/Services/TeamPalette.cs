@@ -16,7 +16,7 @@ internal static class TeamPalette
 
     internal static string ColorFor(Guid teamId)
     {
-        // Guid.ToString("D") is load-bearing — see the section's Docs/Shifts.md (Invariants).
+        // Guid.ToString("D") is load-bearing — see the section's Docs/Shifts.md (Architecture).
         var idString = teamId.ToString("D");
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(idString));
         var index = (uint)(bytes[0] << 24 | bytes[1] << 16 | bytes[2] << 8 | bytes[3]);

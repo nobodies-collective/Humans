@@ -60,7 +60,7 @@
         .Template("Holder", holderCell, o => o.NoSort())
         .Template("Ticket", ticketCell, o => o.NoSort())
         .Column("Waiting since", r => r.Offer.OfferedAt, o => o.DateTime())
-        .Column("Owed (€)", r => r.Offer.RefundOwedMinor / 100m, o => o.Currency().End())
+        .Column("Owed", r => r.Offer.RefundOwedMinor / 100m, o => o.Currency().End())
         .Template("State", waitingStateCell, sortBy: r => r.Offer.State.ToString())
         .Column("Invited buyers", r => r.DirectedLive ? string.Join(", ", r.Offer.Invites.Select(i => i.Email)) : null)
         .Template("", waitingActionsCell, o => o.NoSort().End())

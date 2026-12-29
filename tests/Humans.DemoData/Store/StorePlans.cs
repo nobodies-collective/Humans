@@ -231,7 +231,11 @@ internal static class StorePlans
         {
             Paid = [new(-106, Paying.Card, 500m), new(-79, Paying.Card)],
         },
-        new(BarrioPlans.Workshop, -107, (Container, 2), (MuchPower, 1), (Water, 3), (Shade, 2), (Clean, 1)) { Paid = [new(-95, Paying.Bank)] },
+        new(BarrioPlans.Workshop, -107, (Container, 2), (MuchPower, 1), (Water, 3), (Shade, 2), (Clean, 1))
+        {
+            // One shade cloth less after they paid, and nobody has sent the difference back yet.
+            Paid = [new(-95, Paying.Bank)], Changed = (-88, Shade, 1),
+        },
         new(BarrioPlans.Loud, -106, (Container, 4), (MuchPower, 3), (Water, 10), (Toilet, 3), (Extinguisher, 5), (Clean, 1))
         {
             Paid = [new(-104, Paying.Card, 2500m), new(-82, Paying.Bank, 1500m)],
@@ -273,8 +277,9 @@ internal static class StorePlans
     /// <summary>One payment Holded never heard about, so that invoice waits.</summary>
     public static readonly string NotInHolded = BarrioPlans.Of(BarrioPlans.Cabaret).Email;
 
+    /// <summary>Its bank took a day longer over the refund, and nobody looked again.</summary>
+    public const string SlowRefund = BarrioPlans.Stars;
+
     /// <summary>The bank kept a little of this transfer, and nobody noticed.</summary>
     public const string ShortTransfer = "barrio:casa-queerida";
-
-    public static ProductPlan ProductOf(string key) => Products.Single(p => string.Equals(p.Key, key, StringComparison.Ordinal));
 }

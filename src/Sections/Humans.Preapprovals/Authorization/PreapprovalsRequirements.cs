@@ -37,10 +37,10 @@ internal sealed class PreapprovalsPolicyHandler(IPreapprovalManagement preapprov
     }
 
     /// <summary>Sees every program. Board reads and changes nothing; see <see cref="ProgramAuthorizationHandler"/>.</summary>
-    internal static bool IsReadingRole(ClaimsPrincipal user) =>
+    private static bool IsReadingRole(ClaimsPrincipal user) =>
         IsAdministeringRole(user) || user.IsInRole(RoleNames.Board);
 
-    internal static bool IsAdministeringRole(ClaimsPrincipal user) =>
+    private static bool IsAdministeringRole(ClaimsPrincipal user) =>
         user.IsInRole(RoleNames.Admin) || user.IsInRole(FinanceRoles.FinanceAdmin);
 
     private async Task<bool> ManagesAsync(ClaimsPrincipal user) =>

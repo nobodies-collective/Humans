@@ -3,6 +3,7 @@ using System.Globalization;
 using Humans.Base.Configuration;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
+using Humans.Base.Interfaces.Caching;
 using Humans.Holded.Contracts;
 using Humans.Holded.Services;
 using Humans.Holded.Data;
@@ -30,6 +31,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
             [HoldedConnectionState.Unreachable] = "bg-warning text-dark",
             [HoldedConnectionState.Connected] = "bg-success",
             [HoldedMirrorState.Agrees] = "bg-success",
+            [HoldedAccountState.Archived] = "bg-secondary",
+            [HoldedAccountState.NotInHolded] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, HoldedAuditActions>();
@@ -59,6 +62,9 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         {
             client.Timeout = TimeSpan.FromSeconds(30);
         });
+
+        services.AddSingleton<HoldedTreasuryAccounts>();
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<HoldedTreasuryAccounts>());
 
         services.AddScoped<IHoldedMirrorRepository, Repository>();
         services.AddScoped<Service>();

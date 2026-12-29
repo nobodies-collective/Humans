@@ -4,6 +4,7 @@ using Humans.Finance.Services;
 using Humans.Holded.Contracts;
 using Humans.Stripe.Contracts;
 using NodaTime;
+using Xunit;
 
 namespace Humans.Finance.Tests;
 
@@ -42,7 +43,7 @@ public class StripeLedgerReconTests
             links,
             new Dictionary<int, decimal> { [Store] = lines.Sum(l => l.Debit - l.Credit) },
             new Dictionary<int, IReadOnlyList<HoldedLedgerLineInfo>> { [Store] = lines },
-            [new StripeAccountBalance("acct_s", stripeBalance, 0m, Synced)],
+            [new StripeAccount("acct_s", "Store", stripeBalance, 0m, Synced)],
             activity is null ? [] : [activity],
             feed ?? [],
             Madrid);
@@ -118,6 +119,46 @@ public class StripeLedgerReconTests
         account.OpeningDifference.Should().Be(50m);
         account.Months.Should().ContainSingle().Which.RunningDifference.Should().Be(50m);
     }
+
+    [HumansFact]
+    public void Build_YearEndPair_IsNoMovement()
+    {
+        var account = Build(YearEnd(reopened: 150m), InDecember, 150m).Single();
+
+        account.OpeningDifference.Should().Be(0m);
+        account.Months.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public void Build_OpeningLostMoney_StaysInTheDifference()
+    {
+        var account = Build(YearEnd(reopened: 100m), InDecember, 150m).Single();
+
+        account.Months[^1].RunningDifference.Should().Be(50m).And.Be(account.Difference);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)] // the account ended the year in credit, so the opening is the credit
+    public void Build_YearEndEntry_IsNoPayoutCredit(bool endsInCredit)
+    {
+        var activity = InDecember with { Payouts = [Payout("po_1", 150m, new LocalDate(2026, 1, 2))] };
+        var lines = YearEnd(reopened: 150m)[1..]
+            .Select(l => endsInCredit ? l with { Debit = l.Credit, Credit = l.Debit } : l).ToList();
+
+        var account = Build(lines, activity, 0m).Single();
+
+        account.Payouts.Single().LedgerEntryNumber.Should().BeNull("nobody booked it");
+    }
+
+    private static readonly StripeAccountActivity InDecember = new("acct_s", 0m, [Month(2025, 12, charges: 150m)], []);
+
+    private static HoldedLedgerLineInfo[] YearEnd(decimal reopened) =>
+    [
+        Ledger(1, new LocalDate(2025, 12, 5), 150m, 0m),
+        Ledger(2, new LocalDate(2025, 12, 31), 0m, 150m) with { Type = "closing" },
+        Ledger(3, new LocalDate(2026, 1, 1), reopened, 0m) with { Description = "Asiento de apertura 2026" },
+    ];
 
     [HumansFact]
     public void Build_Payouts_FeedStateWithoutFailures()

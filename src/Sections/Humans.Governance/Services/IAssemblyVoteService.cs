@@ -5,10 +5,9 @@ using Humans.Governance.Services.Dtos;
 namespace Humans.Governance.Services;
 
 /// <summary>
-/// <strong>The embargo is enforced here, not in the controllers.</strong> Only
-/// <see cref="GetResultsAsync"/> and <see cref="PeekAsync"/>
-/// return anything derived from ballot content; a third is a change to the association's voting
-/// guarantees, not a refactor.
+/// <strong>The embargo is enforced here, not in the controllers.</strong> A tally
+/// leaves only through <see cref="GetResultsAsync"/> (which <see cref="GetAssemblyResultsAsync"/>
+/// reads) and <see cref="PeekAsync"/>; another way out changes the association's voting guarantees.
 /// </summary>
 /// <remarks>
 /// Each method reads who is calling and checks it: drafting takes Board or Admin, everything that emails, opens,
@@ -60,7 +59,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Creates a draft. Returns its id, or a null id with why the draft was rejected
     /// (<see cref="AssemblyVoteActionResult.Invalid"/>, <see cref="AssemblyVoteActionResult.ChainLocked"/>, or
-    /// <see cref="AssemblyVoteActionResult.WrongState"/> when its assembly's voting has opened).
+    /// <see cref="AssemblyVoteActionResult.AgendaLocked"/> when its assembly's voting has opened).
     /// </summary>
     Task<(Guid? VoteId, AssemblyVoteActionResult Result)> CreateDraftAsync(
         AssemblyVoteDraft draft, CancellationToken ct = default);
@@ -71,7 +70,7 @@ internal interface IAssemblyVoteService : IApplicationService
     /// <summary>
     /// Replaces a draft's authored content. Draft-only: content is immutable once the vote
     /// is Open. Moving it onto an
-    /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.WrongState"/>.
+    /// assembly whose voting has opened is <see cref="AssemblyVoteActionResult.AgendaLocked"/>.
     /// </summary>
     Task<AssemblyVoteActionResult> UpdateDraftAsync(
         Guid voteId, AssemblyVoteDraft draft, CancellationToken ct = default);
@@ -90,8 +89,7 @@ internal interface IAssemblyVoteService : IApplicationService
 
     /// <summary>
     /// Opens a draft: snapshots the roster (active Asociados and Board role holders as
-    /// official, the configured indicative audience alongside), emails everyone on it,
-    /// raises the in-app notification, and audits with the roster counts. On
+    /// official, the configured indicative audience alongside), raises the in-app notification, and audits with the roster counts. On
     /// <see cref="AssemblyVoteActionResult.ChainWaiting"/>, <c>EarlierItem</c> names the earlier
     /// ranked draft to open first, in its official culture.
     /// </summary>
@@ -103,14 +101,6 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid voteId, CancellationToken ct = default);
 
     /// <summary>
-    /// TEMPORARY (December 2026 test GA): changes how many seats an open election fills.
-    /// Ballots store rankings only and seats are read at counting time, so ballots already cast
-    /// stay valid and count toward the new number. Remove once the seat count is clear on entry.
-    /// </summary>
-    Task<AssemblyVoteActionResult> ChangeSeatsAsync(
-        Guid voteId, int seats, CancellationToken ct = default);
-
-    /// <summary>
     /// Cancels an open vote with a required reason: ballots are retained for the record, no
     /// result is computed, and the roster is emailed. Terminal. This is the exit for an
     /// assembly that refuses electronic voting (statutes Art. 8.2).
@@ -119,16 +109,17 @@ internal interface IAssemblyVoteService : IApplicationService
         Guid voteId, string reason, CancellationToken ct = default);
 
     /// <summary>
-    /// The live tally of an open vote, with the audit entry and peek row written in the same unit
-    /// of work. <c>Recorded</c> is false when the vote had already closed, so the caller can send
-    /// the reader to the results page instead.
+    /// The live tally of an open vote; the peek row and audit entry are written before the tally is
+    /// read. <c>Recorded</c> is false when the vote had already closed, so the caller can send the
+    /// reader to the results page.
     /// </summary>
     Task<(AssemblyVoteResult? Result, AssemblyElections? Elections, bool Recorded)> PeekAsync(
         Guid voteId, CancellationToken ct = default);
 
     /// <summary>
-    /// The hourly sweep: closes votes whose deadline has passed and sends the T-24h
-    /// reminder to roster members who have not voted. Returns how many votes it closed.
+    /// The hourly sweep: closes votes past their deadline, finishes interrupted closes, and reminds
+    /// roster members who have not voted in the 24 hours before their assembly. Returns how many
+    /// votes it closed.
     /// </summary>
     Task<int> RunSweepAsync(CancellationToken ct = default);
 

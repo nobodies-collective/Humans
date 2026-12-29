@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Humans.Base.Interfaces;
 using Humans.Teams.Contracts;
 using Humans.Budget.Contracts;
 using Humans.Finance.Contracts;
@@ -13,7 +14,6 @@ internal sealed class FinanceOverviewViewModel
     public required BudgetYearDetail Year { get; init; }
     public required IReadOnlyList<BudgetYearSummarySnapshot> AllYears { get; init; }
 
-    // Unlike the member summary, includes restricted groups.
     public decimal TotalIncome { get; init; }
     public decimal TotalExpenses { get; init; }
     public decimal NetBalance { get; init; }
@@ -79,6 +79,19 @@ internal sealed class BudgetSummaryViewModel
     public bool CanEditBudget { get; init; }
 }
 
+/// <summary>
+/// How a plan compares with its budget. Spending is stored as a negative amount, so planned minus budget is positive
+/// when all is well either way: spending with money available, or income above its target.
+/// </summary>
+internal sealed record BudgetBalance(decimal Budget, decimal Planned)
+{
+    public decimal Amount => Planned - Budget;
+
+    public bool IsIncome => Budget > 0 || (Budget == 0 && Planned > 0);
+
+    public TileSeverity Severity => Amount < 0 ? TileSeverity.Critical : TileSeverity.Normal;
+}
+
 /// <summary>A virtual VAT cash flow entry for a line item with VatRate &gt; 0.</summary>
 internal sealed class VatProjection
 {
@@ -103,7 +116,6 @@ internal sealed class VatProjection
             .OrderBy(v => v.SettlementDate)];
 }
 
-/// <summary>Whether the viewer may change a category, shown with <c>&lt;status-badge&gt;</c>.</summary>
 internal enum CategoryAccess
 {
     Editable,

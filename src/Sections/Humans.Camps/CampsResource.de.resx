@@ -155,8 +155,6 @@
   <data name="Camps_MyCamps_Pending" xml:space="preserve"><value>Ausstehend</value></data>
   <data name="Camps_RolesCard_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Camps_RolesCard_Leads" xml:space="preserve"><value>Leads</value></data>
-  <data name="Camps_RolesCard_OpenSlot" xml:space="preserve"><value>offener Platz</value></data>
-  <data name="Camps_RolesCard_OpenSlots" xml:space="preserve"><value>offene Plätze</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Suche</value></data>
   <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Gib den Namen eines Barrios ein…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Lead-Positionen anzeigen</value></data>
@@ -205,22 +203,12 @@
   <data name="Camps_Details_SwissCampBadge" xml:space="preserve"><value>Swiss Camp</value></data>
   <data name="Camps_Details_RosterEmpty" xml:space="preserve"><value>Für diese Saison sind noch keine Humans erfasst.</value></data>
   <data name="Camps_Details_Roster" xml:space="preserve"><value>Mitgliederliste {0}</value></data>
-  <data name="Camps_Members_NoRolesDefined" xml:space="preserve"><value>Noch keine Camp-Rollen definiert.</value></data>
-  <data name="Camps_Members_NoRolesAdminHint" xml:space="preserve"><value>CampAdmin kann sie hinzufügen unter</value></data>
-  <data name="Camps_Members_NoRolesAdminHintLink" xml:space="preserve"><value>Camp-Rollen</value></data>
-  <data name="Camps_Members_RoleRequiredBadge" xml:space="preserve"><value>erforderlich</value></data>
-  <data name="Camps_Members_RoleSlotsFilled" xml:space="preserve"><value>{0} / {1} besetzt</value></data>
-  <data name="Camps_Members_RoleOverCapacityBadge" xml:space="preserve"><value>Überbelegt</value></data>
-  <data name="Camps_Members_RoleOverCapacityTitle" xml:space="preserve"><value>Mehr Zuweisungen als die konfigurierte Anzahl an Plätzen.</value></data>
   <data name="Camps_Members_AddMemberSearchHelp" xml:space="preserve"><value>Suche nach Namen. Der Human wird der offenen Saison des Camps als Aktiv hinzugefügt.</value></data>
   <data name="Camps_Members_NoPendingRequests" xml:space="preserve"><value>Keine ausstehenden Anfragen.</value></data>
   <data name="Camps_Members_Members" xml:space="preserve"><value>Mitglieder</value></data>
   <data name="Camps_Members_Roles" xml:space="preserve"><value>Rollen</value></data>
-  <data name="Camps_Members_ShowDescription" xml:space="preserve"><value>Beschreibung anzeigen</value></data>
-  <data name="Camps_Members_AddToRole" xml:space="preserve"><value>Zur Rolle hinzufügen</value></data>
   <data name="Camps_Members_RemoveAssignment" xml:space="preserve"><value>Diese Zuweisung entfernen</value></data>
   <data name="Camps_Members_RemoveAssignmentConfirm" xml:space="preserve"><value>Diese Zuweisung entfernen?</value></data>
-  <data name="Camps_Members_AssignHelp" xml:space="preserve"><value>Zuweisen — fügt die Person dem Camp hinzu, falls sie noch kein Mitglied ist</value></data>
   <data name="Camps_Members_AddActiveMember" xml:space="preserve"><value>Aktives Mitglied hinzufügen</value></data>
   <data name="Camps_Members_SeasonHumans" xml:space="preserve"><value>Humans in dieser Saison</value></data>
   <data name="Camps_Members_PendingRequests" xml:space="preserve"><value>Ausstehende Anfragen</value></data>
@@ -230,6 +218,8 @@
   <data name="Camps_Members_RevokeEarlyEntry" xml:space="preserve"><value>Frühen Einlass entziehen</value></data>
   <data name="Camps_Members_GrantEarlyEntry" xml:space="preserve"><value>Frühen Einlass gewähren</value></data>
   <data name="Camps_Members_GrantEe" xml:space="preserve"><value>EE gewähren</value></data>
+  <data name="Camps_Members_EeCount" xml:space="preserve"><value>EE: {0}/{1}</value></data>
+  <data name="Camps_Members_HasEe" xml:space="preserve"><value>✓ EE</value></data>
   <data name="Camps_Members_RemoveHumanConfirm" xml:space="preserve"><value>Diesen Human entfernen?</value></data>
   <data name="Camps_Members_RecordHelp" xml:space="preserve"><value>Dies ist ein Eintrag, damit die App weiß, wer zu welchem Camp gehört. Eine Genehmigung hier nimmt niemanden in dein Camp auf — das geschieht über den eigenen Aufnahmeprozess deines Camp.</value></data>
   <data name="Camps_Members_Approve" xml:space="preserve"><value>Genehmigen</value></data>
@@ -272,17 +262,8 @@
   <data name="Camps_Flash_NoActiveSeason" xml:space="preserve"><value>Keine aktive Saison für dieses Camp.</value></data>
   <data name="Camps_Flash_HumanAdded" xml:space="preserve"><value>Human zum Camp hinzugefügt.</value></data>
   <data name="Camps_Flash_HumanAddFailed" xml:space="preserve"><value>Human konnte nicht zum Camp hinzugefügt werden.</value></data>
-  <data name="Camps_Flash_RoleAssignFailed" xml:space="preserve"><value>Rolle konnte nicht zugewiesen werden.</value></data>
-  <data name="Camps_Flash_RoleAssigned" xml:space="preserve"><value>Rolle zugewiesen.</value></data>
-  <data name="Camps_Flash_RoleNotFound" xml:space="preserve"><value>Rollendefinition nicht gefunden.</value></data>
-  <data name="Camps_Flash_RoleDeactivated" xml:space="preserve"><value>Diese Rolle ist deaktiviert.</value></data>
   <data name="Camps_Flash_RoleMemberNotFound" xml:space="preserve"><value>Camp-Mitglied nicht gefunden.</value></data>
-  <data name="Camps_Flash_RoleActiveMembersOnly" xml:space="preserve"><value>Nur aktive Camp-Mitglieder können Rollen haben.</value></data>
-  <data name="Camps_Flash_RoleMemberSeasonMismatch" xml:space="preserve"><value>Mitglied ist nicht in dieser Saison.</value></data>
-  <data name="Camps_Flash_RoleSlotsFilled" xml:space="preserve"><value>Alle Plätze für diese Rolle sind belegt.</value></data>
-  <data name="Camps_Flash_RoleAlreadyHeld" xml:space="preserve"><value>Dieser Human hat diese Rolle bereits.</value></data>
   <data name="Camps_Flash_RoleSeasonNotFound" xml:space="preserve"><value>Saison nicht gefunden.</value></data>
-  <data name="Camps_Flash_UnknownError" xml:space="preserve"><value>Unbekannter Fehler.</value></data>
   <data name="Camps_Flash_RoleUnassigned" xml:space="preserve"><value>Rollenzuweisung aufgehoben.</value></data>
   <data name="Camps_Flash_AssignmentNotFound" xml:space="preserve"><value>Zuweisung nicht gefunden.</value></data>
   <data name="Camps_Details_Slide" xml:space="preserve"><value>Folie {0}</value></data>
@@ -317,7 +298,6 @@
   <data name="Camps_Notification_GenericCamp" xml:space="preserve"><value>ein Camp</value></data>
   <data name="Camps_Notification_SeasonClosed" xml:space="preserve"><value>Die Saison {0} für {1} ist nicht mehr geöffnet</value></data>
   <data name="Camps_Notification_SeasonClosedBody" xml:space="preserve"><value>Deine ausstehende Anfrage, diesem Camp beizutreten, wird nicht geprüft, weil die Saison zurückgezogen oder abgelehnt wurde.</value></data>
-  <data name="Camps_Notification_RoleAssigned" xml:space="preserve"><value>Dir wurde die Rolle {0} zugewiesen.</value></data>
   <data name="Camps_Validation_ImageCount" xml:space="preserve"><value>Ein Barrio darf höchstens 5 Bilder haben.</value></data>
   <data name="Camps_Validation_ImageType" xml:space="preserve"><value>Nur JPEG-, PNG- und WebP-Bilder sind zulässig.</value></data>
   <data name="Camps_Validation_ImageSize" xml:space="preserve"><value>Das Bild muss kleiner als 10 MB sein.</value></data>

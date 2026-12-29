@@ -28,7 +28,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Fina
 | `/HoldedAccounts/Provision` | Creates the missing Holded accounts |
 | `/HoldedSync/Run` | Fetches purchase documents now |
 | `/HoldedDuplicates/Apply` | Deletes the confirmed duplicates |
-| `/Creditors/Bind`, `/Creditors/Unbind`, `/Creditors/LinkCheck` | Links or unlinks a member; runs the nightly link check now |
+| `/Creditors/Link`, `/Creditors/Unlink` | Links a member to their account in Holded; undoes a mistaken link (Admin only) |
 | `/Sepa/Review`, `/Sepa/Generate` | Checks a batch without saving it; makes the bank file |
 | `/Sepa/Book`, `/Sepa/BookMatches`, `/Sepa/BookFile` | Books one transfer; a file with one bank line per transfer; a file the bank debited as one line |
 | `/Sepa/Withdraw`, `/Sepa/CancelFile` | Withdraws one transfer; cancels a whole file |

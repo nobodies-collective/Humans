@@ -26,7 +26,7 @@
 
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalIncome"].Value, Model.TotalIncome.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalExpenses"].Value, Math.Abs(Model.TotalExpenses).ToEuro(), Severity: Humans.Base.Interfaces.TileSeverity.Critical))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalExpenses"].Value, Math.Abs(Model.TotalExpenses).ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_NetBalance"].Value, Model.NetBalance.ToEuro(), Severity: Model.NetBalance < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 
@@ -118,12 +118,16 @@
         var expenseColors = window.HumansBudgetCharts.expenseColors();
         var tooltipCallback = {
             label: function(ctx) {
-                return ctx.label + ': \u20ac' + ctx.raw.toLocaleString(document.documentElement.lang || 'en', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                return ctx.label + ': ' + ctx.raw.toLocaleString(document.documentElement.lang || 'en', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             }
         };
         var legendOpts = {
             position: 'bottom',
             labels: { padding: 16, usePointStyle: true }
+        };
+        // The legend sits under the ring in the same canvas. On a phone it takes many lines, so the canvas grows with it.
+        var aspectRatio = function(slices) {
+            return window.matchMedia('(max-width: 575.98px)').matches ? 1 / (0.85 + 0.07 * slices) : 1;
         };
 
         var incomeLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(incomeLabels, jsonOpts));
@@ -145,6 +149,7 @@
                 },
                 options: {
                     responsive: true,
+                    aspectRatio: aspectRatio(incomeData.length),
                     plugins: {
                         legend: legendOpts,
                         tooltip: { callbacks: tooltipCallback }
@@ -167,6 +172,7 @@
                 },
                 options: {
                     responsive: true,
+                    aspectRatio: aspectRatio(expenseData.length),
                     plugins: {
                         legend: legendOpts,
                         tooltip: { callbacks: tooltipCallback }

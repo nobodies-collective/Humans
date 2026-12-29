@@ -14,6 +14,7 @@ internal sealed class StoreSettingsTabViewComponent(CatalogService catalog) : Vi
         {
             StripeGatewayTreasuryId = settings.StripeGatewayTreasuryId,
             SimplifiedInvoiceThresholdEur = settings.SimplifiedInvoiceThresholdEur,
+            Gateways = await catalog.GetGatewayChoicesAsync(),
         });
     }
 }

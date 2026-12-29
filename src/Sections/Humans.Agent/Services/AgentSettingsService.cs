@@ -37,13 +37,10 @@ internal sealed class AgentSettingsService(
             $"DailyTokenCap={row.DailyTokenCap}; RetentionDays={row.RetentionDays}");
     }
 
-    /// <summary>The signed-in Admin.</summary>
-    private async Task<Guid> RequireAdminAsync(CancellationToken ct)
+    private async Task RequireAdminAsync(CancellationToken ct)
     {
-        var userId = caller.RequireUserId();
-        if (!await roles.IsUserAdminAsync(userId, ct))
+        if (!await roles.IsUserAdminAsync(caller.RequireUserId(), ct))
             throw new AccessDeniedException("Only an Admin does this.");
-        return userId;
     }
 
     private static AgentSettingsDto ToDto(AgentSettings settings) => new(

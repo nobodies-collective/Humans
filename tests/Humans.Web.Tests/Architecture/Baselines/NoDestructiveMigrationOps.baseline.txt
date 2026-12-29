@@ -968,6 +968,16 @@ src/Sections/Humans.Tickets/Data/Migrations/20261205212818_TicketParticipationEv
 # thread: drop User.ProfilePictureUrl (peterdrier/Humans#2802).
 src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureUrl.cs:DropColumn(name=ProfilePictureUrl,table=users)#1
 
+# Users: the GoogleEmail column on users (varchar 256, nullable), an old second copy of the address a
+# person used with Google.
+# Evidence: pickaxe over full history (git log -G 'GoogleEmail'): written from a194a27ad (2026-03-25)
+# until peterdrier/Humans#1514 (2026-08-25); the last reader, Google sync's fallback lookup, went in
+# peterdrier/Humans#1730 (2026-09-18). Since then only erasure touched it, to empty it. Old rows may
+# still hold an address. Down() re-adds it empty.
+# Approval: Peter, 2026-12-25, T3 thread, told that old accounts may still have an address in it:
+# "yes, the Google email column should be gone."
+src/Sections/Humans.Users/Data/Migrations/20261227121213_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
+
 # Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
 # Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),
 # which moved Agent turns to the LLMs default model (set on /LLMs) and removed the settings form's
@@ -1131,3 +1141,26 @@ src/Sections/Humans.Camps/Data/Migrations/20261223125756_RequireCampSeasonEventD
 # Approval: Peter, 2026-12-25, T3 thread, asked "May I drop the BallotDisclosure column once #1586 is
 # merged?": "Yeah, there shouldn't be anything disclosing ballots that can go."
 src/Sections/Humans.Governance/Data/Migrations/20261225165436_DropAssemblyVoteBallotDisclosure.cs:DropColumn(name=BallotDisclosure,table=governance_assembly_votes)#1
+
+# Development: the table demo_ledger.
+# What the removed in-app demo wrote down about each row it made: the row's id, a key from the story, a state.
+# Evidence: pickaxe over full history (git log -G 'DemoLedger|demo_ledger'): the demo runner was its only
+# reader and writer, from 2cd209b1d (2026-11-21) until nobodies-collective/Humans#1642 (fed064143, 2026-12-27).
+# Its ids are of invented people. Production never had it: the context is only registered outside Production.
+# Approval: Peter, 2026-12-27, T3 thread, asked "Old demo's leftover database table (demo_ledger): may I delete
+# it in its own PR? Nothing uses it any more.": "yes fix those two as well".
+src/Sections/Humans.Development/Data/Migrations/20261227120526_DropDemoLedger.cs:DropTable(name=demo_ledger)#1
+
+# Holded: the unique index IX_holded_ledger_lines_EntryNumber_Line on holded_ledger_lines (EntryNumber, Line).
+# Holded gives every new ledger entry the number 0 until it numbers it, so two new entries could not both be
+# stored and one overwrote the other. The unique key moves to IX_holded_ledger_lines_EntryId_Line, on Holded's
+# own entry id, created in the same migration.
+# Evidence: an index holds no data of its own, and the table is a copy that can be re-read from Holded. The
+# repository matches lines by entry id in this PR, so nothing relies on the old key. Checked 2026-12-27: all 9,799
+# lines of a full Holded export carry an id, no (id, line) repeats, and production's line counts match it.
+# Down() recreates the old unique index, which fails while two unnumbered entries share a line number; a Full
+# resync clears that.
+# Approval: Peter, 2026-12-27, in the finance project thread, asked about this index by name and in this PR:
+# "Yeah, you can redo the index. That's fine. I don't really care too much about indexes."
+# Step 4 deviation: ships with the fix that needs it, as the Camps swap did.
+src/Sections/Humans.Holded/Data/Migrations/20261227212728_HoldedLedgerLineEntryIdKey.cs:DropIndex(name=IX_holded_ledger_lines_EntryNumber_Line,table=holded_ledger_lines)#1

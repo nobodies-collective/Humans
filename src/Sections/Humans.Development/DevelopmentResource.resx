@@ -1260,6 +1260,12 @@ Line two (pre-wrap keeps this break)</value>
   <data name="Development_ScreenExample_WhyR39" xml:space="preserve">
     <value>Four sizes hidden in a select: one more click, and the choices cannot be seen at once.</value>
   </data>
+  <data name="Development_ScreenExample_WhyR102" xml:space="preserve">
+    <value>An outside system's id says nothing. The name says which account it is.</value>
+  </data>
+  <data name="Development_ScreenExample_WhyR103" xml:space="preserve">
+    <value>A bare number sends the reader off to look it up.</value>
+  </data>
   <data name="Development_ScreenExample_WhyR68" xml:space="preserve">
     <value>An enum name and a resource key on screen: words for the code, not for the reader.</value>
   </data>
@@ -1628,6 +1634,9 @@ Line two (pre-wrap keeps this break)</value>
   </data>
   <data name="Development_Palette_DisabledChecked" xml:space="preserve">
     <value>Disabled checked</value>
+  </data>
+  <data name="Development_Palette_RadioButtons" xml:space="preserve">
+    <value>Radio buttons</value>
   </data>
   <data name="Development_Palette_SelectedRadio" xml:space="preserve">
     <value>Selected radio</value>

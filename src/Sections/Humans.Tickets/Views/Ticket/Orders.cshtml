@@ -81,7 +81,7 @@
             }
             else
             {
-                <span class="badge bg-secondary"><i class="fa-solid fa-xmark"></i></span>
+                <span class="badge bg-secondary"><i class="fa-solid fa-xmark" role="img" aria-label="Unmatched"></i></span>
             }
         </text>;
         Func<object?, IHtmlContent> extraFilters = @<text>
@@ -105,14 +105,14 @@
             .Column("Date", o => o.PurchasedAt.ToWeekdayDayMonth(), c => c.Css("text-nowrap").Sort("date", descendingFirst: true))
             .Column("Purchaser", o => o.BuyerName, c => c.Sort("name"))
             .Template("Email", emailCell)
-            .Link("Tickets", o => o.AttendeeCount, o => Url.Action("Attendees", new { filterOrderId = o.VendorOrderId }), c => c.Sort("tickets", descendingFirst: true))
-            .Column("Amount (€)", o => o.TotalAmount, c => c.Currency().Sort("amount", descendingFirst: true).End())
-            .Template("Discount", discountCell)
-            .Template("Donation", donationCell)
-            .Template("VAT", vatCell)
+            .Link("Tickets", o => o.AttendeeCount, o => Url.Action("Attendees", new { filterOrderId = o.VendorOrderId }), c => c.Number().Sort("tickets", descendingFirst: true))
+            .Column("Amount", o => o.TotalAmount, c => c.Currency().Sort("amount", descendingFirst: true).End())
+            .Template("Discount", discountCell, c => c.End())
+            .Template("Donation", donationCell, c => c.End())
+            .Template("VAT", vatCell, c => c.End())
             .Template("Method", methodCell)
-            .Template("Stripe Fee", stripeFeeCell)
-            .Template("TT Fee", ttFeeCell)
+            .Template("Stripe Fee", stripeFeeCell, c => c.End())
+            .Template("TT Fee", ttFeeCell, c => c.End())
             .Column("Status", o => o.PaymentStatus, c => c.EnumBadge()
                 .SelectFilter(["Paid", "Pending", "Refunded", "Cancelled"], "filterPaymentStatus", Model.FilterPaymentStatus))
             .Template("Matched", matchedCell)

@@ -20,15 +20,10 @@ Permissions answers one question for the whole app: may this person do this, on 
 
 ## Invariants
 
-- **Permissions-1.** Someone who is not signed in holds no permission.
+- **Permissions-12.** Permissions stores nothing; the sections that hand out roles say who holds what.
 - **Permissions-2.** Admin holds every permission everywhere.
 - **Permissions-3.** Whoever holds an owner's coordinator role holds every permission that can apply to that owner.
 - **Permissions-4.** A permission held on an owner also counts on everything below it, and never on what is above or beside it.
-- **Permissions-5.** A permission marked for top-level owners counts only when it is held on one: Google resources belong to a department, not to a sub-team.
-- **Permissions-6.** Whoever may manage something may also view it. Viewing never brings managing.
-- **Permissions-7.** What someone holds on a closed owner or a system team counts for nothing; only Admin and other system roles still reach it.
-- **Permissions-8.** A permission without an owner comes only from a system role, never from a role on a team, work group or camp.
-- **Permissions-9.** Apart from Admin, a system role gives only the permissions listed for it in code or ticked onto it by an Admin.
 
 ## Actors & Roles
 
@@ -37,12 +32,6 @@ Permissions answers one question for the whole app: may this person do this, on 
 | Admin, Board, Roles Admin | See every permission and who holds it, at `/Permissions/Admin` |
 
 Nobody changes anything here. Team roles are changed in [Roles](../../Humans.Roles/Docs/Roles.md), system roles in [Auth](../../Humans.Auth/Docs/Auth.md).
-
-## Negative Access Rules
-
-- A coordinator **cannot** open the overview.
-- A person **cannot** do something to a parent or neighbouring team because of what they hold on theirs.
-- `EarlyEntry.Manage` on one team **cannot** open the early-entry list of the whole event.
 
 ## Concepts
 

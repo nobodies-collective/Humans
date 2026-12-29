@@ -3,11 +3,13 @@ using System.Net;
 using System.Resources;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
 using Humans.Base;
 using Humans.Base.Extensions;
 using Humans.Base.ViewComponents;
+using Humans.Finance.Contracts;
 using Humans.Preapprovals.Domain;
 using Humans.Preapprovals.Models;
 using Humans.Preapprovals.Services;
@@ -189,7 +191,51 @@ public sealed class ProgramViewTests
             .Should().Equal(canManage ? [0, 1, 2, 2, 0] : [0, 0, 0, 0]);
     }
 
-    private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin")
+    [HumansTheory]
+    [Xunit.InlineData("Form", true)]
+    [Xunit.InlineData("Program", true)]
+    [Xunit.InlineData("Program", false)]
+    public async Task Labels_EachPage_NameTheirField(string view, bool isFixed)
+    {
+        using var culture = new CultureScope("en");
+        var program = new ProgramInfo(Guid.NewGuid(), "Program", null, isFixed ? ProgramKind.FixedPerPerson : ProgramKind.PerGrantAmount,
+            isFixed ? 20m : null, null, 62900001, false, new LocalDate(2027, 5, 1), ProgramStatus.Open, [], []);
+        object model = view is "Form" ? ProgramFormViewModel.From(program) : new AdminProgramViewModel
+        {
+            Program = program,
+            Today = new LocalDate(2027, 3, 1),
+            CanAdminister = true,
+            CanManage = true,
+        };
+
+        var html = await RenderAsync(view, model, Substitute.For<IUserService>());
+
+        // An aria-label beats a <label> for screen readers, so a labelled field must not have one.
+        var page = await new HtmlParser().ParseDocumentAsync(html);
+        page.QuerySelectorAll("label[for]")
+            .Where(label => page.GetElementById(label.GetAttribute("for")!) is not { } field || field.HasAttribute("aria-label"))
+            .Select(label => label.TextContent.Trim()).Should().BeEmpty();
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task Program_Account_LinksOnlyForFinanceReaders(bool canReadFinance)
+    {
+        using var culture = new CultureScope("en");
+        var program = new ProgramInfo(Guid.NewGuid(), "Program", null, ProgramKind.FixedPerPerson,
+            20m, null, 62900001, false, new LocalDate(2027, 5, 1), ProgramStatus.Open, [], []);
+
+        var html = await RenderAsync("Program",
+            new AdminProgramViewModel { Program = program, Today = new LocalDate(2027, 3, 1), CanAdminister = false, CanManage = true },
+            Substitute.For<IUserService>(), canReadFinance: canReadFinance);
+
+        html.Should().Contain("62900001");
+        html.Contains(">62900001</a>", StringComparison.Ordinal).Should().Be(canReadFinance);
+    }
+
+    private static async Task<string> RenderAsync(string page, object model, IUserService users, string controller = "PreapprovalsAdmin",
+        bool canReadFinance = true)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -201,6 +247,7 @@ public sealed class ProgramViewTests
         builder.Services.AddControllersWithViews()
             .AddApplicationPart(typeof(PreapprovalsResource).Assembly)
             .AddApplicationPart(typeof(HumanViewComponent).Assembly);
+        builder.Services.AddAuthorization(o => o.AddPolicy(FinancePolicies.Read, p => p.RequireAssertion(_ => canReadFinance)));
         builder.Services.AddSingleton(users);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/");

@@ -293,9 +293,6 @@
             .Detail(p => sources(p.Sources))
             .Empty("No mapped product postings in the selected period.").Build();
         <h3 class="h5 mt-4">Product breakdown · @current.From.Year</h3>
-        <p class="col-lg-8">Contribution is income plus team recharges less matched costs. Recharges offset department spending within expenses.
-            Shared costs cover the full account. Cost is shown as spending here and as a signed posting in the detail.
-            A missing match or an unposted cost leaves contribution unknown. These figures are already in the statement.</p>
         <div class="pe-5 pe-md-0">
             <partial name="_Table" model="products" />
         </div>

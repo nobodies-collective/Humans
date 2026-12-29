@@ -20,3 +20,10 @@ internal sealed record RecordedStripePayment(
     decimal AmountEur,
     Instant ReceivedAt,
     PaymentStatus Status);
+
+internal sealed record RecordedStripeRefund(
+    string Reference,
+    Guid OrderId,
+    decimal AmountEur,
+    Instant ReceivedAt,
+    PaymentStatus Status);

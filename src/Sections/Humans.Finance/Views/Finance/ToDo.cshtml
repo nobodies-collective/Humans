@@ -40,7 +40,7 @@
     </text>;
     var accountsTable = TableModel.For(Model.Accounts)
         .Link("Account", a => a.Account.Name, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
-        .Column("Number", a => a.Account.AccountNum.ToString(invariant))
+        .Link("Number", a => a.Account.AccountNum, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
         .Template("In Holded", holdedCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Amount)
         .Template("At the source", sourceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Source?.Balance)
         .Template("Difference", differenceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Difference)
@@ -248,8 +248,8 @@
             var ink = token('--h-umber');
             var grid = token('--h-border-light');
             var lang = document.documentElement.lang || 'en';
-            var euro = function (v) {
-                return Number(v).toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' \u20ac';
+            var amount = function (v) {
+                return Number(v).toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             };
             var labels = {};
             ticks.forEach(function (t) { labels[t.x] = t.label; });
@@ -272,7 +272,7 @@
                             displayColors: false,
                             callbacks: {
                                 title: function (items) { return points[items[0].dataIndex].label; },
-                                label: function (c) { return euro(c.parsed.y); }
+                                label: function (c) { return amount(c.parsed.y); }
                             }
                         }
                     },
@@ -285,7 +285,7 @@
                         },
                         y: {
                             beginAtZero: true, grid: { color: grid }, border: { display: false },
-                            ticks: { maxTicksLimit: 5, callback: function (v) { return euro(v); } }
+                            ticks: { maxTicksLimit: 5, callback: function (v) { return amount(v); } }
                         }
                     }
                 }

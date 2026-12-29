@@ -101,7 +101,7 @@ internal static class GovernanceScenes
                 .Where(p => world.At(p.Day, LocalTime.Midnight) <= application.SubmittedAt)
                 .MaxBy(p => p.Day)?.Refusal;
             foreach (var member in new[] { NamedPeople.Chair, NamedPeople.Treasurer })
-                await VoteAsync(world, member, application.ApplicationId, refusal is null ? VoteChoice.Yay : VoteChoice.No, note: null);
+                await VoteAsync(world, member, application.ApplicationId, refusal is null ? VoteChoice.Yay : VoteChoice.No);
 
             var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
             await browser.SubmitAsync($"/Governance/BoardVoting/{application.ApplicationId}", "form[action$='/Finalize']",
@@ -118,15 +118,15 @@ internal static class GovernanceScenes
             if (plan.Day > ApplicationPlans.LastMeeting + 12)
                 continue;
             var waiting = (await ApplicationsAsync(world, world.Cast[plan.Who].Id)).Single(a => a.Status == ApplicationStatus.Submitted);
-            foreach (var (member, said) in ApplicationPlans.Board.Zip(plan.Votes))
+            foreach (var (i, said) in plan.Votes.Index())
             {
                 if (said is { } vote)
-                    await VoteAsync(world, member, waiting.Id, vote.Vote, vote.Note);
+                    await VoteAsync(world, ApplicationPlans.Board[i], waiting.Id, vote, plan.Notes.ElementAtOrDefault(i));
             }
         }
     }
 
-    private static Task VoteAsync(World world, string member, Guid application, VoteChoice vote, string? note) =>
+    private static Task VoteAsync(World world, string member, Guid application, VoteChoice vote, string? note = null) =>
         world.AsAsync(world.Cast[member], async services =>
         {
             var voted = await services.GetRequiredService<ApplicationDecisionService>().CastBoardVoteAsync(application, vote, note);

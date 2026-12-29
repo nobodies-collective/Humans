@@ -154,4 +154,4 @@ Ids of camp seasons, teams, events and members are scalar: no foreign key, no na
 | WaitingForFeed | A payment is not in the feed yet; nothing was posted |
 | Booked | Paid, reconciled, and the camp owes nothing |
 | Stopped | Stopped before posting; can be retried |
-| NeedsReview | Stopped after posting; finished by hand in Holded |
+| NeedsReview | Stopped after posting; finished by hand in Holded, then checked again |

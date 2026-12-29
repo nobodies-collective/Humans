@@ -37,9 +37,14 @@
   <!-- ======================== -->
   <data name="Enum_OrderCounterpartyType_Camp" xml:space="preserve"><value>Camp</value></data>
   <data name="Enum_OrderCounterpartyType_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Enum_BalanceState_ToPay" xml:space="preserve"><value>To pay</value></data>
+  <data name="Enum_BalanceState_ToRefund" xml:space="preserve"><value>To refund</value></data>
   <data name="Store_AdminCatalog" xml:space="preserve"><value>Catalog</value></data>
   <data name="Store_AdminPayments" xml:space="preserve"><value>Payments</value></data>
   <data name="Store_AdminSummary" xml:space="preserve"><value>Summary</value></data>
+  <data name="Store_CampsHeading" xml:space="preserve"><value>Camps</value></data>
+  <data name="Store_TeamsHeading" xml:space="preserve"><value>Teams</value></data>
+  <data name="Store_WithoutOrder" xml:space="preserve"><value>Without an order ({0})</value></data>
   <data name="Store_CatalogHeading" xml:space="preserve"><value>Catalog ({0})</value></data>
   <data name="Store_ColBalance" xml:space="preserve"><value>Balance</value></data>
   <data name="Store_ColDeposit" xml:space="preserve"><value>Deposit</value></data>
@@ -51,13 +56,11 @@
   <data name="Store_ColOrderBy" xml:space="preserve"><value>Order by</value></data>
   <data name="Store_ColState" xml:space="preserve"><value>State</value></data>
   <data name="Store_ColUnitPrice" xml:space="preserve"><value>Unit price (incl. VAT)</value></data>
-  <data name="Store_CreateOrder" xml:space="preserve"><value>Create order</value></data>
-  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Delete this zero-balance order? This cannot be undone.</value></data>
+  <data name="Store_DeleteOrderConfirm" xml:space="preserve"><value>Delete the order of {0}? This cannot be undone.</value></data>
   <data name="Store_DeleteOrderTitle" xml:space="preserve"><value>Delete (zero balance)</value></data>
   <data name="Store_NoCounterpartiesAlert" xml:space="preserve"><value>You don’t lead any camps or coordinate any departments with an active season this year. The catalog below is read-only.</value></data>
   <data name="Store_NoOrders" xml:space="preserve"><value>No orders yet.</value></data>
   <data name="Store_NoProducts" xml:space="preserve"><value>No products are active for {0}.</value></data>
-  <data name="Store_OpenOrder" xml:space="preserve"><value>Open</value></data>
   <data name="Store_StartOrder" xml:space="preserve"><value>Start order</value></data>
   <data name="Store_Title" xml:space="preserve"><value>Store</value></data>
   <data name="Store_CheckoutFailed" xml:space="preserve"><value>Could not start Stripe checkout. Try again or contact an admin.</value></data>
@@ -82,7 +85,7 @@
   <data name="Store_RecordPaymentValueDate" xml:space="preserve"><value>Value date</value></data>
   <data name="Enum_PaymentMethod_DepositReturn" xml:space="preserve"><value>Deposit return</value></data>
   <data name="Enum_PaymentMethod_Refund" xml:space="preserve"><value>Refund</value></data>
-  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Amount (EUR)</value></data>
+  <data name="Store_RecordPaymentAmount" xml:space="preserve"><value>Amount</value></data>
   <data name="Store_RecordPaymentRef" xml:space="preserve"><value>Reference</value></data>
   <data name="Store_RecordPaymentRefHint" xml:space="preserve"><value>Holded bank movement id or Stripe refund id</value></data>
   <data name="Store_RecordPaymentNotes" xml:space="preserve"><value>Notes</value></data>
@@ -96,7 +99,7 @@
   <data name="Enum_PaymentStatus_Pending" xml:space="preserve"><value>Pending settlement</value></data>
   <data name="Enum_PaymentStatus_Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Store_AddLine" xml:space="preserve"><value>Add line</value></data>
-  <data name="Store_AmountToPay" xml:space="preserve"><value>Amount to pay (EUR)</value></data>
+  <data name="Store_AmountToPay" xml:space="preserve"><value>Amount to pay</value></data>
   <data name="Store_BalanceOwed" xml:space="preserve"><value>Balance owed</value></data>
   <data name="Store_ChooseProduct" xml:space="preserve"><value>Choose a product…</value></data>
   <data name="Store_ColAddress" xml:space="preserve"><value>Address</value></data>
@@ -149,7 +152,7 @@
   <data name="Store_LineWrongOrder" xml:space="preserve"><value>This line does not belong to this order.</value></data>
   <data name="Store_CheckoutUnconfigured" xml:space="preserve"><value>Stripe checkout is not configured. Contact an administrator.</value></data>
   <data name="Store_PaymentPositive" xml:space="preserve"><value>Payment amount must be greater than zero.</value></data>
-  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Payment amount cannot exceed the outstanding balance (EUR {0:0.00}).</value></data>
+  <data name="Store_PaymentAboveBalance" xml:space="preserve"><value>Payment amount cannot exceed the outstanding balance ({0:0.00}).</value></data>
   <data name="Store_PaymentPending" xml:space="preserve"><value>A payment on this order is awaiting settlement. Wait for it to clear or fail before paying again.</value></data>
   <data name="Store_CampSeasonMissing" xml:space="preserve"><value>This camp season no longer exists.</value></data>
   <data name="Store_CampOrderExists" xml:space="preserve"><value>This camp season already has a Store order.</value></data>
@@ -163,7 +166,7 @@
   <data name="Store_UnknownCounterparty" xml:space="preserve"><value>(unknown)</value></data>
   <data name="Store_CheckoutCampOrder" xml:space="preserve"><value>Camp order</value></data>
   <data name="Store_PaymentPrecision" xml:space="preserve"><value>Enter an amount with no more than two decimal places.</value></data>
-  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Payment amount cannot exceed EUR {0:0.00} per checkout. Pay the remaining balance in another checkout.</value></data>
+  <data name="Store_PaymentAboveCheckoutLimit" xml:space="preserve"><value>Payment amount cannot exceed {0:0.00} per checkout. Pay the remaining balance in another checkout.</value></data>
   <data name="Store_HistoryTitle" xml:space="preserve"><value>Order history</value></data>
   <data name="Store_NoHistory" xml:space="preserve"><value>Nothing recorded for this order yet.</value></data>
   <data name="Store_ColWho" xml:space="preserve"><value>Who</value></data>

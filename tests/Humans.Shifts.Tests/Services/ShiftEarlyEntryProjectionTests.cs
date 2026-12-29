@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.EarlyEntry.Contracts;
 using Humans.Shifts.Services.Dtos;
 using Humans.Shifts.Services;
 using NodaTime;
@@ -39,6 +40,7 @@ public class ShiftEarlyEntryProjectionTests
         grant.UserId.Should().Be(userId);
         grant.EntryDate.Should().Be(new LocalDate(2026, 6, 30)); // 2026-07-01 - 1
         grant.Source.Should().Be("Shift: Flags");
+        (grant.Kind, grant.GroupName).Should().Be((EarlyEntrySourceKind.Shift, "Flags"));
     }
 
     [HumansFact]

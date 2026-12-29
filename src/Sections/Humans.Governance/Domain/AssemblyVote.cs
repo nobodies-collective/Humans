@@ -4,8 +4,8 @@ namespace Humans.Governance.Domain;
 
 /// <summary>
 /// A secret ballot under embargo: every ballot is changeable until close, no read path exposes
-/// the tally before close except the audited Admin peek, and no screen shows anyone's ballot
-/// after it. Ballots stay linked to the voter in the database for an emergency look-up only.
+/// the tally before close except the audited Admin peek, and no screen ever shows anyone else's
+/// ballot. Ballots stay linked to the voter in the database for an emergency look-up only.
 /// </summary>
 internal sealed class AssemblyVote
 {
@@ -44,19 +44,22 @@ internal sealed class AssemblyVote
     /// </summary>
     public LocalDate? AssemblyDate { get; set; }
 
-    /// <summary>The General Assembly whose agenda this vote is an item of; null for a standalone vote.</summary>
+    /// <summary>
+    /// The General Assembly whose agenda this vote is an item of. Nullable in the schema only: a
+    /// draft without one is refused.
+    /// </summary>
     public Guid? GeneralAssemblyId { get; set; }
 
     /// <summary>Position on the assembly's agenda, ascending.</summary>
     public int? AgendaOrder { get; set; }
 
-    /// <summary>How many people a RankedChoice vote elects; null means one. Immutable once Open.</summary>
+    /// <summary>How many people a RankedChoice vote elects; null means one.</summary>
     public int? Seats { get; set; }
 
     /// <summary>
-    /// The announced closing time, fixed once Open; a vote whose
-    /// <c>ClosesAt</c> has passed is Closed for every purpose, whether or not the
-    /// lapse job has stamped <see cref="ClosedAt"/> yet.
+    /// The backstop closing time, a week after the assembly starts; fixed once Open and never
+    /// announced. Past it the vote is Closed for every purpose, whether or not
+    /// <see cref="ClosedAt"/> is stamped yet.
     /// </summary>
     public Instant ClosesAt { get; set; }
 
@@ -69,12 +72,12 @@ internal sealed class AssemblyVote
     /// <summary>The Admin who stopped the vote; null when it lapsed at <see cref="ClosesAt"/>.</summary>
     public Guid? ClosedByUserId { get; set; }
 
-    /// <summary>Required when cancelling; the reason goes in the audit entry and the acta.</summary>
+    /// <summary>Required when cancelling; shown on the vote page, in the cancellation email and in the audit entry.</summary>
     public string? CancelReason { get; set; }
 
     /// <summary>
-    /// The result computed once at close, serialized so it stays stable even if the
-    /// counting code changes later. The stored result is what the results page renders.
+    /// The tally, computed once at close and never recounted. Who an election elects is worked out
+    /// from it on each read.
     /// </summary>
     public string? ResultJson { get; set; }
 

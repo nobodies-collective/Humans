@@ -141,7 +141,8 @@ internal sealed class HoldedClient(
         {
             return [.. items.Select(n => new HoldedLedgerLineDto
             {
-                // A manufactured 0 key would survive into ReplaceLedgerWindowAsync and evict the real row.
+                // The mirror's key: a line without it could not be told from another entry's.
+                EntryId = ReadRequiredString(Prop(n, "id"), "id"),
                 EntryNumber = ReadRequiredInt(Prop(n, "entry_number"), "entry_number"),
                 Line = ReadRequiredInt(Prop(n, "line"), "line"),
                 Date = DateFormattingExtensions.HoldedLedgerDatePattern.Parse(Prop(n, "date")?.GetValue<string>() ?? "").Value
@@ -151,7 +152,6 @@ internal sealed class HoldedClient(
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
                 Type = Prop(n, "type")?.GetValue<string>(),
                 Description = Prop(n, "description")?.GetValue<string>(),
-                EntryId = Prop(n, "id")?.GetValue<string>(),
                 Checked = Prop(n, "checked")?.GetValue<bool>() ?? false,
             })];
         }
@@ -169,10 +169,13 @@ internal sealed class HoldedClient(
         CancellationToken ct = default)
     {
         const int pageSafetyCap = 5; // a few hundred accounts, unpaginated in practice — headroom
-        var items = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200", pageSafetyCap, ct);
+        // The plain list leaves archived accounts out; archived=true lists only those.
+        var listed = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200", pageSafetyCap, ct);
+        var archived = await _transport.GetPagedAsync("/api/v2/accounting-accounts?limit=200&archived=true", pageSafetyCap, ct);
         try
         {
-            return [.. items.Select(n => new HoldedAccountDto
+            // An account archived between the two reads is in both: the later read wins.
+            return [.. archived.Concat(listed).Select(n => new HoldedAccountDto
             {
                 Id = ReadRequiredString(Prop(n, "id"), "id"),
                 // Required: the number keys the mirror, picks the PGC group and drives the POV flip. A manufactured 0
@@ -184,7 +187,7 @@ internal sealed class HoldedClient(
                 Credit = ReadRequiredDecimalV2(Prop(n, "credit"), "credit"),
                 Balance = ReadRequiredDecimalV2(Prop(n, "balance"), "balance"),
                 Archived = Prop(n, "archived")?.GetValue<bool>() ?? false,
-            })];
+            }).DistinctBy(a => a.Number)];
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException
             or FormatException or OverflowException)
@@ -784,6 +787,28 @@ internal sealed class HoldedClient(
         }).ToList(),
     };
 
+    public async Task<IReadOnlyList<HoldedTreasuryAccountInfo>> ListTreasuryAccountsAsync(CancellationToken ct = default)
+    {
+        const int pageSafetyCap = 5; // six accounts today
+        var items = await _transport.GetPagedAsync("/api/v2/treasury/accounts?limit=200", pageSafetyCap, ct);
+        try
+        {
+            return [.. items
+                .Where(n => Prop(n, "archived")?.GetValue<bool>() != true)
+                .Select(n => new HoldedTreasuryAccountInfo(
+                    ReadRequiredString(Prop(n, "id"), "id"),
+                    ReadRequiredString(Prop(n, "name"), "name"),
+                    string.Equals(ReadRequiredString(Prop(n, "type"), "type"), "gateway", StringComparison.OrdinalIgnoreCase),
+                    // Not account_number: that is the bank's or gateway's own identifier.
+                    ReadInt(Prop(n, "accounting_account_number"))))];
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException
+            or FormatException or OverflowException)
+        {
+            throw new HoldedPermanentException("Holded treasury accounts could not be read.", ex);
+        }
+    }
+
     public async Task<IReadOnlyList<HoldedBankMovementDto>> ListBankMovementsAsync(
         string treasuryAccountId, LocalDate from, LocalDate to, CancellationToken ct = default,
         IReadOnlySet<string>? skipUnreadableDateIds = null)
@@ -845,7 +870,7 @@ internal sealed class HoldedClient(
                     BookedAt = ParseBookedAt(n),
                     Amount = ReadRequiredDecimalV2(Prop(n, "amount"), "amount"),
                     Description = Prop(n, "description")?.GetValue<string>(),
-                    // Never defaulted: "pending" is the one status the SEPA sweep reads as bookable, so inventing it
+                    // Never defaulted: "pending" is the one status SEPA booking reads as bookable, so inventing it
                     // could turn a settled line bookable. Any other present value already fails closed.
                     Status = ReadRequiredString(Prop(n, "status"), "status").ToLowerInvariant(),
                 });
@@ -893,9 +918,9 @@ internal sealed class HoldedClient(
     /// <summary><c>POST /payments</c>: money in (<c>collection</c>) or out (<c>payment</c>) on a contact, outside any
     /// document. Returns the payment's id, or <c>unconfirmed:payment</c> when Holded accepted it without a readable
     /// one; it is posted either way.</summary>
-    public async Task<string> CreatePaymentAsync(
+    private async Task<string> CreatePaymentAsync(
         HoldedTreasuryPaymentKind kind, string contactId, string treasuryId, decimal amount, LocalDate date,
-        string? description, CancellationToken ct = default)
+        string? description, CancellationToken ct)
     {
         var payload = new
         {

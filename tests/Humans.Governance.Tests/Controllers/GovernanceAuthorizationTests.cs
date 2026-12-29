@@ -41,6 +41,23 @@ public sealed class GovernanceAuthorizationTests
             AssertActionPolicy<GovernanceVotesAdminController>(action, PolicyNames.AdminOnly);
     }
 
+    [HumansFact]
+    public void AssemblyAdmin_VotingActions_RequireAdminOnly()
+    {
+        AssertControllerPolicy<GovernanceAssemblyAdminController>(PolicyNames.BoardOrAdmin);
+
+        foreach (var action in new[]
+                 {
+                     nameof(GovernanceAssemblyAdminController.Announce),
+                     nameof(GovernanceAssemblyAdminController.AnnounceToMe),
+                     nameof(GovernanceAssemblyAdminController.OpenVoting),
+                     nameof(GovernanceAssemblyAdminController.MailVotingOpened),
+                     nameof(GovernanceAssemblyAdminController.VotingOpenedToMe),
+                     nameof(GovernanceAssemblyAdminController.StopVoting),
+                 })
+            AssertActionPolicy<GovernanceAssemblyAdminController>(action, PolicyNames.AdminOnly);
+    }
+
     private static void AssertControllerPolicy<TController>(string expectedPolicy)
     {
         var attribute = typeof(TController).GetCustomAttribute<AuthorizeAttribute>(inherit: false);

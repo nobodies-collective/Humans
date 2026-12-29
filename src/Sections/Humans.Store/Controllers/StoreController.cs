@@ -6,7 +6,6 @@ using Humans.Store.Services.Dtos;
 using Humans.Store.Authorization;
 using Humans.Store.Models;
 using Humans.Base.Controllers;
-using Humans.Base.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -36,6 +35,8 @@ internal sealed class StoreController(
         // TeamsAdmins read every counterparty but edit only team orders, so per-row affordances go through the order
         // authorization handler.
         var pageData = await storeService.GetIndexDataAsync();
+        if (pageData.OnlyOrderId is { } onlyOrderId)
+            return RedirectToAction(nameof(Order), new { id = onlyOrderId });
 
         var canManage = new Dictionary<Guid, bool>(pageData.Counterparties.Count);
         foreach (var cp in pageData.Counterparties)
@@ -49,15 +50,17 @@ internal sealed class StoreController(
             canManage[cp.CounterpartyId] = (await authService.AuthorizeAsync(User, resource, requirement)).Succeeded;
         }
 
-        var model = new IndexViewModel
-        {
-            EventLabel = pageData.EventName ?? pageData.Year.ToString(CultureInfo.InvariantCulture),
-            Catalog = [.. pageData.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
-            Counterparties = pageData.Counterparties,
-            CanManageByCounterparty = canManage,
-        };
-        return View(model);
+        return View(ToIndexModel(pageData, canManage));
     }
+
+    private static IndexViewModel ToIndexModel(IndexData data, IReadOnlyDictionary<Guid, bool> canManage) => new()
+    {
+        EventLabel = data.EventName ?? data.Year.ToString(CultureInfo.InvariantCulture),
+        Catalog = [.. data.Catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
+        Counterparties = data.Counterparties,
+        ReadsAllOrders = data.ReadsAllOrders,
+        CanManageByCounterparty = canManage,
+    };
 
     [HttpGet("Order/{id:guid}")]
     public async Task<IActionResult> Order(Guid id)
@@ -78,9 +81,11 @@ internal sealed class StoreController(
         var canDeletePayment = (await authService.AuthorizeAsync(User, order, OrderOperationRequirement.DeletePayment)).Succeeded;
         var pageData = await storeService.GetOrderPageDataAsync(order, canEdit, canPay);
         var (catalog, removableLineIds) = await FilterLineEditAffordancesAsync(order, pageData.Catalog, canEdit);
+        var index = await storeService.GetIndexDataAsync();
         var model = new OrderViewModel
         {
             Order = pageData.Order,
+            Home = index.OnlyOrderId == order.Id ? ToIndexModel(index, new Dictionary<Guid, bool>()) : null,
             Catalog = [.. catalog.OrderBy(p => p.Name, StringComparer.Ordinal)],
             CanEdit = pageData.CanEdit,
             CanPay = pageData.CanPay,
@@ -216,7 +221,8 @@ internal sealed class StoreController(
     }
 
     /// <summary>Books the invoiced order's money in Holded again: after "waiting for the feed", or after a stop a person
-    /// has looked at. FinanceAdmin-only control: plain strings.</summary>
+    /// has looked at. An order that stopped after posting is only checked against Holded, never posted to again.
+    /// FinanceAdmin-only control: plain strings.</summary>
     [HttpPost("Order/{id:guid}/BookInvoice")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> BookInvoice(Guid id)
@@ -307,24 +313,8 @@ internal sealed class StoreController(
 
         // FinanceAdmin-only control: plain strings, exempt from localization.
         var result = await storeService.RecordStripeRefundsAsync(id);
-        if (result.Refusal is { } refusal)
-            SetError(refusal);
-        else
-        {
-            var parts = new List<string>();
-            if (result.RecordedCount > 0)
-                parts.Add($"Recorded {result.RecordedCount} Stripe refund(s) totalling {result.TotalEur.ToEuro()}"
-                    + (result.PendingCount > 0 ? $", {result.PendingCount} still pending in Stripe." : "."));
-            if (result.SettledCount > 0)
-                parts.Add($"{result.SettledCount} pending refund(s) completed.");
-            if (result.FailedCount > 0)
-                parts.Add($"{result.FailedCount} refund(s) failed in Stripe and no longer count.");
-            if (result.CanceledCount > 0)
-                parts.Add($"{result.CanceledCount} refund(s) were canceled in Stripe and no longer count.");
-            var message = parts.Count == 0 ? "No new Stripe refunds to record." : string.Join(' ', parts);
-            if (result.FailedCount + result.CanceledCount > 0) SetError(message);
-            else SetSuccess(message);
-        }
+        if (result.IsProblem) SetError(result.Message);
+        else SetSuccess(result.Message);
         return RedirectToAction(nameof(Order), new { id });
     }
 

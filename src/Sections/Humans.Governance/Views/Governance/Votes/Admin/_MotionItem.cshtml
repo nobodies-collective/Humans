@@ -1,0 +1,73 @@
+@model AssemblyVoteDraftFormViewModel
+@{
+    var others = Model.Cultures.Where(c => !string.Equals(c, Model.OfficialCulture, StringComparison.OrdinalIgnoreCase));
+}
+
+<div class="card mb-3" data-item="other" hidden="@(Model.ItemType == AgendaItemType.Election)">
+    <div class="card-header fw-semibold">Title and text</div>
+    <div class="card-body">
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label asp-for="OfficialCulture" class="form-label small">Official language (binding text)</label>
+                <select asp-for="OfficialCulture" class="form-select form-select-sm">
+                    @foreach (var culture in Model.Cultures)
+                    {
+                        <option value="@culture">@culture.ToDisplayLanguageName()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="InfoUrl" class="form-label small">Information link (optional)</label>
+                <input asp-for="InfoUrl" type="url" class="form-control form-control-sm" maxlength="2000" placeholder="https://…" data-off-when-hidden />
+                <span asp-validation-for="InfoUrl" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div id="officialWording">
+            @{ await Wording(Model.OfficialCulture); }
+        </div>
+
+        <details id="otherWordings" class="mt-2">
+            <summary class="py-2">Other languages</summary>
+            @foreach (var culture in others)
+            {
+                await Wording(culture);
+            }
+        </details>
+    </div>
+</div>
+
+<script>
+    // The official language's fields stay in the open; the one it replaces goes under Other languages.
+    document.addEventListener('DOMContentLoaded', function () {
+        var select = document.getElementById('OfficialCulture');
+        var official = document.getElementById('officialWording');
+        var others = document.getElementById('otherWordings');
+        function sync() {
+            var chosen = others.querySelector('[data-wording="' + select.value + '"]');
+            if (!chosen) return;
+            others.append(official.firstElementChild);
+            official.append(chosen);
+            var editor = chosen.querySelector('textarea[data-humans-markdown-editor]').humansMde;
+            if (editor) editor.codemirror.refresh();
+        }
+        select.addEventListener('change', sync);
+        sync();
+    });
+</script>
+
+@functions {
+    private async Task Wording(string culture)
+    {
+        Model.Title.TryGetValue(culture, out var title);
+        Model.OfficialText.TryGetValue(culture, out var text);
+        <div class="mt-3" data-wording="@culture">
+            <div class="mb-2">
+                <label for="title-@culture" class="form-label small fw-semibold mb-1">Title, @culture.ToDisplayLanguageName()</label>
+                <input type="text" id="title-@culture" name="Title[@culture]" class="form-control form-control-sm" value="@title" maxlength="200" />
+            </div>
+            <label for="official-text-@culture" class="form-label small fw-semibold mb-1">Text, @culture.ToDisplayLanguageName()</label>
+            <markdown-editor name="OfficialText[@culture]" id="official-text-@culture" value="@text" rows="4" />
+        </div>
+    }
+}

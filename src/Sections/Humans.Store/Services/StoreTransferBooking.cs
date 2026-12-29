@@ -105,7 +105,7 @@ internal sealed partial class StoreTransferBooking(
     internal sealed record BookedLine(BookedKey Key, int Account, decimal Amount, string Label);
 
     /// <summary>The key a transfer-account line names, or null for a line booked any other way.</summary>
-    internal static BookedKey? KeyOf(HoldedLedgerLineInfo line)
+    private static BookedKey? KeyOf(HoldedLedgerLineInfo line)
     {
         if (line.Description is not { } d || KeyPattern().Match(d) is not { Success: true } m) return null;
         return new BookedKey(
@@ -239,6 +239,7 @@ internal sealed partial class StoreTransferBooking(
                 .Where(r => r.IsReady).ToList();
 
             var results = new List<TransferBookedLine>();
+            string? stopped = null;
             foreach (var row in ready)
             {
                 var (debit, credit) = row.Sides;
@@ -273,11 +274,13 @@ internal sealed partial class StoreTransferBooking(
                     string.Create(CultureInfo.InvariantCulture, $"{row.TeamName} / {row.ProductName} {row.Month.Year:D4}-{row.Month.Month:D2} ({row.Date.ToInvariantDate()}): ")
                     + $"Dr {debit} / Cr {credit} {amount.ToEuro()} — {result.Outcome}"
                     + (result.Error is null ? "" : ": " + result.Error));
-                if (stop) return (results, "Stopped: Holded did not answer.");
+                if (!stop) continue;
+                stopped = "Stopped: Holded did not answer.";
+                break;
             }
 
             await ResyncAsync(results);
-            return (results, null);
+            return (results, stopped);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
@@ -295,12 +298,17 @@ internal sealed partial class StoreTransferBooking(
     {
         try
         {
-            foreach (var account in results.Select(r => r.Row.TransferAccount!.Value).Distinct())
+            // Both sides: entries are dated month-end, often before the nightly ledger window. The transfer accounts
+            // first, since the plan reads what is booked from them. The chart too, or its older balances disagree with
+            // the lines just read.
+            foreach (var account in results.Select(r => r.Row.TransferAccount!.Value)
+                         .Concat(results.Select(r => r.Row.DepartmentAccount!.Value)).Distinct())
                 await holded.SyncAccountLedgerAsync(account, CancellationToken.None);
+            await holded.SyncChartAsync(CancellationToken.None);
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
-            logger.LogWarning(ex, "Could not re-read the transfer accounts after a store transfer run");
+            logger.LogWarning(ex, "Could not re-read Holded after a store transfer run");
         }
     }
 
@@ -316,12 +324,13 @@ internal sealed partial class StoreTransferBooking(
         return accounts;
     }
 
-    /// <summary>The transfer accounts the year's products name, plus every chart account in the 6299xxxx block, so
-    /// an entry booked on an account a product has since moved off is still seen.</summary>
+    /// <summary>The transfer accounts the year's products name, plus every 6299xxxx account in the chart or named by a
+    /// mirrored line, so an entry booked on an account a product has since moved off is still seen.</summary>
     private async Task<IReadOnlyList<int>> AccountsToReadAsync(
         IReadOnlyDictionary<Guid, int?> catalog, CancellationToken ct) =>
         [.. catalog.Values.OfType<int>()
             .Concat((await holded.GetChartAsync(ct)).Select(a => a.Number)
+                .Concat((await holded.GetAccountBalancesAsync(ct)).Keys)
                 .Where(n => n is >= TransferBlockStart and <= TransferBlockEnd))
             .Distinct().Order()];
 

@@ -200,6 +200,14 @@ internal sealed class Repository(IDbContextFactory<StoreDbContext> factory) : Se
                 p.StripePaymentIntentId!, p.OrderId, p.AmountEur, p.ReceivedAt, p.Status))
             .ToListAsync(ct), ct);
 
+    public async Task<IReadOnlyList<RecordedStripeRefund>> GetRecordedStripeRefundsAsync(CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.Payments.AsNoTracking()
+            .Where(p => p.MethodName == PaymentMethod.Refund && p.ExternalRef != null
+                && (p.ExternalRef.StartsWith("re_") || p.ExternalRef.StartsWith("pyr_") || p.ExternalRef.StartsWith("pi_")
+                    || p.ExternalRef.StartsWith("du_") || p.ExternalRef.StartsWith("dp_")))
+            .Select(p => new RecordedStripeRefund(p.ExternalRef!, p.OrderId, p.AmountEur, p.ReceivedAt, p.Status))
+            .ToListAsync(ct), ct);
+
     public async Task<IReadOnlyList<Invoice>> GetInvoicesForOrdersAsync(
         IReadOnlyCollection<Guid> orderIds,
         CancellationToken ct = default)

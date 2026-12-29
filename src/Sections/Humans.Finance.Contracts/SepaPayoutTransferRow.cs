@@ -84,8 +84,8 @@ public sealed record SepaPayoutTransferRow(
         !IsBooked && !IsWithdrawn && NotBookableReason is null && CandidateBankMovementId is { Length: > 0 };
 }
 
-/// <summary>A Sabadell line that looks like the bank debited a whole multi-transfer file at once. The sweep never books
-/// it: a finance admin checks it and presses Process, which books every transfer in the file against it.</summary>
+/// <summary>A Sabadell line that looks like the bank debited a whole multi-transfer file at once. A
+/// finance admin checks it and presses Process, which books every transfer in the file against it.</summary>
 /// <remarks>
 /// <paramref name="QuotesFileReference"/>: the line's text contains the file's <c>MsgId</c>/<c>PmtInfId</c>, rather than
 /// matching on total and date alone. <paramref name="NotProcessableReason"/> is null when the file can be processed.

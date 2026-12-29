@@ -24,7 +24,7 @@ public sealed class FinanceAuditActions : AuditActionContributor
     // Who started a booking run; its own entries name the job.
     public static readonly AuditActionDefinition SepaBookingStarted = new("SepaBookingStarted", AuditKept.Forever);
 
-    // Written once, when the sweep starts booking past a Sabadell line left pending with no readable date for
+    // Written once, when the sweep starts skipping a Sabadell line left pending with no readable date for
     // several runs.
     public static readonly AuditActionDefinition SepaBankLineSkipped = new("SepaBankLineSkipped", AuditKept.Forever);
 
@@ -39,14 +39,13 @@ public sealed class FinanceAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition HoldedCreditorUnbound = new("HoldedCreditorUnbound", AuditKept.Forever);
 
-    // Holded assigned or reassigned the 400000xx on a creditor binding. Written under the pushing job's name.
+    // Holded gave a new member's contact its account number. Older entries also record a changed one.
     public static readonly AuditActionDefinition HoldedCreditorAccountNumChanged = new("HoldedCreditorAccountNumChanged", AuditKept.Forever);
 
-    // A binding's Holded contact is gone or carries a different 400000xx than the binding. Never rebound
-    // automatically; written once per drifted state, by the push that met it or the nightly link check.
+    // No longer written. Old entries still show.
     public static readonly AuditActionDefinition HoldedCreditorDriftDetected = new("HoldedCreditorDriftDetected", AuditKept.Forever);
 
-    // The link check carried a member's legal name or IBAN to their Holded contact. IBANs are masked.
+    // A member's legal name or IBAN was carried to their Holded contact. IBANs are masked.
     public static readonly AuditActionDefinition HoldedCreditorContactUpdated = new("HoldedCreditorContactUpdated", AuditKept.Forever);
 
     public static readonly AuditActionDefinition HoldedCategoryAccountProvisioned = new("HoldedCategoryAccountProvisioned", AuditKept.Forever);

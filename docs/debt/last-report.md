@@ -1,26 +1,44 @@
-# Debt sweep — 2026-12-27 00:00 UTC
+# Debt sweep — 2026-12-29 00:00 UTC
 
 ## Ledger
 
-Open rows **2 → 2** across 47 valid files. No rows closed or added.
+Open rows **3 → 2** across 47 valid files.
 
-- CENTRAL-114 remains open. TicketTailor still builds, and the rename is scheduled for its retirement.
-- CONTAINERS-4 remains open. Both the camp and City Planning create/edit forms discard validation state on failure. The shared fields render stored values. Keeping selected photos requires retaining the form in the browser, and returning a full page on a failed write would require rebuilding and authorizing each page separately.
+- GOVERNANCE-20 moved to [nobodies-collective/Humans#1699](https://github.com/nobodies-collective/Humans/issues/1699) for a dedicated Board vote note migration that requires approval.
+- CONTAINERS-4 moved to [nobodies-collective/Humans#1700](https://github.com/nobodies-collective/Humans/issues/1700) for shared form recovery on the Camp and City Planning pages.
+- CENTRAL-114 waits for TicketTailor retirement. Both ticket-order names are still in use.
+- Added CITYPLANNING-14. The history panel shows stored English save and restore notes to members using translated pages. Localizing these notes requires preserving the distinction between generated actions and authored text.
 
 ## Completed work
 
-- `2b029c448` records GitHub document sync failures once and preserves warning and error severity. All 355 Consent tests passed.
-- `686a6a029` shares the localized error response for event CSV parse failures. All 559 Events tests passed.
-- `ab081eafa` shares public wizard lookup and eligibility checks before both rendering and submitting a survey page. All 706 Surveys tests passed.
+- Shifts commit `9aca19bb0`. Use shared visible event-shift query and inclusive dates. Coverage method CC 35 → 20, methodComplexity 55 → 25, net −33. 1,176 section tests passed.
+- Holded commit `7db1e7335`. Five local helpers private; each access-width entry 2 → 0, net −10. 389 tests passed.
+- Users commit `df0045a5f`. Separate public bio and admin contacts in PersonSearchMatcher. Match CC 37 → 13, with CC 10 and 4 in the extracted phases. Named rule −31, net −33. 1,064 tests passed.
+- Containers commit `f7bf4c2c6`. Share coordinate bounds and separate ring validation. Envelope CC 24 → 7, ring CC 7. Named rule and net −18. 134 tests passed.
+- Events commit `d99a681c4`. Split CSV text and recurrence checks. ValidateRows CC 32 → 7, content and recurrence CC 6 each. Named rule −30, net −23. 575 tests passed.
+- Shifts commit `3e0a1489f`. Copy each rota with its valid shifts. CopyEventRotasAsync CC 27 → 19, CopyRota CC 4. Named rule −11, net −10. 1,176 tests passed.
+- Hi.Events and Pretix commit `6af8fe596`. Removed two vendor tests and their fixture hooks that repeated shared HttpClient cancellation coverage. Both section suites passed.
+- CityPlanning and Google commit `0dea3eff9`. Removed two private single-value wrappers. CityPlanning passed 220 tests and Google passed 853.
 
-Discovery section: Camps.
+## Score pass
+
+Six scored batches removed 127 points against the 215-point target. The queue examined 113 entries (10 accepted, 3 rejected, 100 skipped), with 1,207 pending.
+
+- Users email-controller dependency change scored −23 with a `traded` verdict and was reverted.
+- The Permissions index extraction saved eight points and the Roles validation extraction saved seven, both below the ten-point gate. The first Shifts coverage extraction saved five points. Reusing the existing query brought the revised batch to 33 points.
+
+## Discovery
+
+Discovery section: CityPlanning.
+
+Reviewed map access and history, event settings and schedule, container writes, and placement geometry. The notes finding is in the ledger. The two test-name baselines are covered by open nobodies-collective/Humans#1570. Default section resource sets follow the prefix rules. Calendar and Tickets had no TODO/HACK results. Literal notices reviewed on operator pages and the Tour followed their documented audience rules.
+
+Issue triage returned two open candidates with a limit of 100 results per label. The remaining work on nobodies-collective/Humans#1434 needs scoped demo scenarios. The remaining work on nobodies-collective/Humans#1667 needs structured audit details for the member-facing Calendar and Store views.
 
 Removal section: CityPlanning, after wrapping through the section inventory.
 
-## Rejected candidates
+The section tests covered filtering and rota copies, public and private search cases, placement errors and audit, imports, and the two private wrappers. The changes use existing contracts and sections' existing data.
 
-Checkout platform-state extraction reduced `ApplyStatusAsync` from CC 43 to CC 37, but raised Reforge's total by 2 points. The change was reverted. Other reviewed hotspots involved accounting sequences, the published shift tool shape, team mutation rules, MailerLite consent reconciliation, or analyzer diagnostic order. The candidates offered no safe reduction.
+Scoped work and discovery took 48 minutes.
 
-Existing PRs cover the Guide placeholders, name-card hover, Google group links, erased-account work, and related Budget changes. The remaining demo review states span work already in progress. Test name baselines were left to their own cleanup.
-
-No contract changes. The remaining ledger work needs TicketTailor retirement or a reviewed form design.
+Stop: six Reforge batches reached. Discovery and removal checks complete.

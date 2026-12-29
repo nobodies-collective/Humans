@@ -210,6 +210,14 @@ internal sealed class CatalogService(
             Block(TeamUsageBlockStart, TeamUsageBlockEnd));
     }
 
+    /// <summary>The Holded payment gateways the Store's Stripe setting may name; null when Holded can't be read.</summary>
+    public async Task<IReadOnlyList<GatewayChoice>?> GetGatewayChoicesAsync(CancellationToken ct = default) =>
+        (await holded.GetTreasuryAccountsAsync(ct))?
+            .Where(t => t.IsGateway)
+            .OrderBy(t => t.LedgerAccountNum).ThenBy(t => t.Name, StringComparer.Ordinal)
+            .Select(t => new GatewayChoice(t.Id, t.Name, t.LedgerAccountNum))
+            .ToList();
+
     public async Task<StoreSettingsDto> GetSettingsAsync(CancellationToken ct = default)
     {
         var s = await repo.GetSettingsAsync(ct);
@@ -222,11 +230,10 @@ internal sealed class CatalogService(
         var actorUserId = await storeCaller.RequireStoreAdminAsync(ct);
         var threshold = settings.SimplifiedInvoiceThresholdEur;
         var gateway = string.IsNullOrWhiteSpace(settings.StripeGatewayTreasuryId) ? null : settings.StripeGatewayTreasuryId.Trim();
+        var choices = await GetGatewayChoicesAsync(ct);
         var refusal = threshold < 0m || threshold > 9_999_999_999.99m || decimal.Round(threshold, 2) != threshold
             ? "The simplified invoice threshold must be zero or more, with no more than two decimal places."
-            : gateway is { Length: > 64 }
-                ? "The Stripe gateway treasury id must be 64 characters or fewer."
-                : null;
+            : await GetGatewayRefusalAsync(gateway, choices, ct);
         if (refusal is not null)
         {
             logger.LogWarning("Store settings save rejected for actor {ActorId}: {Reason}", actorUserId, refusal);
@@ -241,9 +248,29 @@ internal sealed class CatalogService(
         await audit.LogAsync(
             StoreAuditActions.StoreSettingsUpdated, StoreAuditSubjectTypes.Settings, Guid.Empty,
             string.Create(CultureInfo.InvariantCulture,
-                $"Store settings: Stripe gateway treasury {gateway ?? "none"}, simplified invoice threshold EUR {threshold:0.00}"));
+                $"Store settings: Stripe gateway treasury {ShowGateway(gateway, choices)}, simplified invoice threshold {threshold:0.00}"));
         return AdminMutationResult.Success;
     }
+
+    /// <summary>With Holded unreadable only the value already saved is accepted, so the other setting stays editable
+    /// and nothing unchecked, a blank included, replaces it.</summary>
+    private async Task<string?> GetGatewayRefusalAsync(
+        string? gateway, IReadOnlyList<GatewayChoice>? choices, CancellationToken ct)
+    {
+        if (choices is null)
+            return string.Equals(gateway, (await repo.GetSettingsAsync(ct)).StripeGatewayTreasuryId, StringComparison.Ordinal)
+                ? null
+                : "Holded can't be read right now, so the Stripe gateway treasury can't be changed. Nothing was saved.";
+        return gateway is null || choices.Any(c => string.Equals(c.Id, gateway, StringComparison.Ordinal))
+            ? null
+            : "That Stripe gateway treasury is not in Holded's list. Pick another. Nothing was saved.";
+    }
+
+    private static string ShowGateway(string? gateway, IReadOnlyList<GatewayChoice>? choices) =>
+        gateway is null ? "none"
+        : choices?.FirstOrDefault(c => string.Equals(c.Id, gateway, StringComparison.Ordinal)) is { } choice
+            ? $"{choice.Label} [{gateway}]"
+            : gateway;
 
     /// <summary>Sets the three accounts on many products of one event in one save. Any row naming an account the
     /// choices don't hold refuses the whole save; unchanged rows are not written.</summary>

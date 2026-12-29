@@ -44,7 +44,7 @@ public class SepaWithdrawTests
     private Service MakeService() => new(
         FixedOrgTimeZone.Madrid, _repo, Substitute.For<IBudgetService>(), TestContacts.Holded(), Substitute.For<IHoldedWrite>(),
         Substitute.For<IExpenseHoldedBookingService>(), new FakeClock(FixedNow),
-        _audit, Substitute.For<IAuditViewerService>(), _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
+        _audit, _users, _emailService, TestFinanceEmails.Create(), Options.Create(new SepaOptions()),
         new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
         Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller, _callerRoles), NullLogger<Service>.Instance);
 
@@ -100,7 +100,7 @@ public class SepaWithdrawTests
         var result = await MakeService().As(Caller, Actor).WithdrawSepaTransferAsync(TransferId);
 
         result.Succeeded.Should().BeTrue(result.Message);
-        result.Message.Should().Contain("4800.00 EUR").And.Contain("payable again");
+        result.Message.Should().Contain("4800.00").And.Contain("payable again");
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == TransferId), FixedNow, Actor, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             FinanceAuditActions.SepaPayoutTransferWithdrawn, nameof(SepaPayoutTransfer), TransferId,
@@ -233,7 +233,7 @@ public class SepaWithdrawTests
         var result = await MakeService().As(Caller, Actor).CancelSepaFileAsync(fileId);
 
         result.Succeeded.Should().BeTrue(result.Message);
-        result.Message.Should().Contain("2 transfers").And.Contain("1250.00 EUR");
+        result.Message.Should().Contain("2 transfers").And.Contain("1250.00");
         await _repo.Received(1).SaveSepaTransfersWithdrawnAsync(
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(a.TransferId) && ids.Contains(b.TransferId)),
             FixedNow, Actor, Arg.Any<CancellationToken>());

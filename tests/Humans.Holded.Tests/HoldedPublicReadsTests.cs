@@ -30,7 +30,7 @@ public sealed class HoldedPublicReadsTests
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
         _service = new Service(_repo, _client, callLog, new FakeClock(FixedNow),
-            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid);
+            Options.Create(new HoldedSectionOptions()), NullLogger<Service>.Instance, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
     private static Instant Day(int month, int day) =>
@@ -49,7 +49,7 @@ public sealed class HoldedPublicReadsTests
             Description = null,
             Debit = debit,
             Credit = credit,
-            EntryId = entryId,
+            EntryId = entryId ?? $"e{entry}",
             Checked = isChecked,
             CreatedAt = FixedNow,
             LastSyncedAt = FixedNow,
@@ -83,7 +83,7 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task GetChart_Accounts_CarryNoHoldedId()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(57200001, "Banco Sabadell", 1_000m),
             Account(57000000, "Caja, euros", 20m),
@@ -105,7 +105,7 @@ public sealed class HoldedPublicReadsTests
     [HumansFact]
     public async Task AccountsPage_Default_HidesArchivedOrEmpty()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(40000004, "Member A", -10m),
             Account(47200000, "Hacienda Pública, IVA soportado", 5m),
@@ -161,6 +161,35 @@ public sealed class HoldedPublicReadsTests
     }
 
     [HumansFact]
+    public async Task Counterparty_UnnumberedEntries_StaysWithinEntry()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 2, 40000010, "entry", credit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(0, 2, 40000020, "entry", credit: 90m, entryId: "b"));
+
+        var statement = await _service.GetAccountStatementAsync(57200001);
+
+        statement!.Lines.Select(l => (l.Amount, l.Counterparty!.AccountNum, l.Counterparty.TotalOpposingLines))
+            .Should().BeEquivalentTo([(50m, 40000010, 1), (90m, 40000020, 1)]);
+    }
+
+    [HumansFact]
+    public async Task EntryView_NumberZero_ListsEveryUnnumberedLeg()
+    {
+        await SeedAsync(
+            Line(0, 1, 57200001, "entry", debit: 50m, entryId: "a"),
+            Line(0, 1, 57200001, "entry", debit: 90m, entryId: "b"),
+            Line(7, 1, 57200001, "entry", debit: 10m, entryId: "c"));
+
+        var entry = await _service.GetEntryViewAsync(0);
+
+        entry!.Lines.Select(l => l.Amount).Should().BeEquivalentTo([50m, 90m]);
+        entry.EntryId.Should().BeNull("the legs belong to different entries");
+    }
+
+    [HumansFact]
     public async Task Counterparty_NegativePurchaseLine_IsOnNormalSide()
     {
         await SeedAsync(
@@ -176,7 +205,7 @@ public sealed class HoldedPublicReadsTests
     public async Task Summary_Mirror_IsCounted()
     {
         _client.IsConfigured.Returns(false);
-        await _repo.UpsertAccountsAsync([Account(57200001, "Banco", 50m)], FixedNow);
+        await _repo.ReplaceAccountsAsync([Account(57200001, "Banco", 50m)], FixedNow);
         await SeedAsync(
             Line(1, 1, 57200001, "entry", debit: 50m),
             Line(1, 2, 40000010, "entry", credit: 50m));
@@ -188,7 +217,7 @@ public sealed class HoldedPublicReadsTests
         summary.EntryCount.Should().Be(1);
         summary.AccountCount.Should().Be(2, "an account only seen on a line still counts");
         summary.MismatchCount.Should().Be(1, "40000010 has a line but no chart balance");
-        summary.FullSyncCalls.Should().Be(2);
+        summary.FullSyncCalls.Should().Be(3, "one ledger page and the chart's two lists");
         await _client.DidNotReceive().GetUsageAsync(Arg.Any<CancellationToken>());
     }
 }
