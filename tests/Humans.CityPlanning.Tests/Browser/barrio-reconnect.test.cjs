@@ -30,7 +30,7 @@ function client() {
         onreconnected: callback => { reconnect = callback; }, start: () => start.promise,
     };
     const context = {
-        appState: state, CONFIG: { MAP_REFRESH_FAILED: 'localized refresh failure' },
+        appState: state, CONFIG: { EVENT_ID: 'current', MAP_REFRESH_FAILED: 'localized refresh failure' },
         signalR: { HubConnectionBuilder: function () {
             this.withUrl = this.withAutomaticReconnect = () => this; this.build = () => connection;
         } },
@@ -43,7 +43,7 @@ function client() {
     context.initSignalR();
     return { state, draft, start, requests, rendered, toasts, errors,
         reconnect: () => reconnect?.(), controls: () => controls,
-        broadcast: (id, geometry, area) => events.CampPolygonUpdated(id, geometry, area, 2, 'Live name'),
+        broadcast: id => events.CampPlacementsChanged(id),
     };
 }
 
@@ -61,7 +61,7 @@ test('reconnect replaces placements missed while disconnected', async () => {
     const ui = client();
     const refreshed = ui.reconnect();
     assert.equal(ui.requests.length, 1);
-    assert.equal(ui.requests[0].url, '/api/city-planning/state');
+    assert.equal(ui.requests[0].url, '/api/city-planning/state?eventId=current');
     respond(ui.requests[0]); await refreshed;
     assert.equal(ui.state.campMap.campPolygons[0].geoJson, 'fresh');
     assert.equal(ui.state.campMap.campPolygons[0].campSlug, 'camp-a');
@@ -91,35 +91,28 @@ test('refresh retains the active editing session', async () => {
     assert.equal(ui.state.campMap.limitZoneGeoJson, 'original zones');
 });
 
-test('broadcasts during refresh override older snapshot geometry', async () => {
-    const ui = client(); const refreshed = ui.reconnect();
-    assert.equal(ui.requests.length, 1);
-    ui.broadcast('A', 'earlier live', 25); ui.broadcast('A', 'live', 30);
-    respond(ui.requests[0]); await refreshed;
-    const row = ui.state.campMap.campPolygons[0];
-    assert.equal(row.geoJson, 'live'); assert.equal(row.areaSqm, 30);
-    assert.equal(row.campSlug, 'camp-a'); assert.equal(row.spaceRequirementSqm, 100);
-    assert.equal(ui.rendered.at(-1).features[0].geoJson, 'live');
-});
-
-test('new placements during refresh retain snapshot season metadata', async () => {
-    const ui = client(); const refreshed = ui.reconnect();
-    assert.equal(ui.requests.length, 1);
-    ui.broadcast('B', 'new live polygon', 50);
-    respond(ui.requests[0]); await refreshed;
-    const row = ui.state.campMap.campPolygons.find(row => row.campSeasonId === 'B');
-    assert.equal(row.geoJson, 'new live polygon'); assert.equal(row.areaSqm, 50);
-    assert.equal(row.campSlug, 'camp-b'); assert.equal(row.spaceRequirementSqm, 200);
-    assert.equal(row.soundZone, 2); assert.equal(row.campName, 'Live name');
-});
-
-test('broadcasts received while decoding the snapshot are retained', async () => {
-    const ui = client(); const body = deferred(); const refreshed = ui.reconnect();
-    assert.equal(ui.requests.length, 1);
+test('a change signal supersedes a snapshot still being decoded', async () => {
+    const ui = client(); const body = deferred(); const first = ui.reconnect();
     ui.requests[0].resolve({ ok: true, json: () => body.promise });
-    await Promise.resolve(); ui.broadcast('A', 'newest', 40);
-    body.resolve(snapshot()); await refreshed;
-    assert.equal(ui.state.campMap.campPolygons[0].geoJson, 'newest');
+    await Promise.resolve();
+    const latest = ui.broadcast('current');
+    assert.equal(ui.state.campMap.campPolygons[0].geoJson, 'old');
+    respond(ui.requests[1], snapshot('newest'));
+    await latest;
+    body.resolve(snapshot('stale'));
+    await first;
+    const row = ui.state.campMap.campPolygons[0];
+    assert.equal(row.geoJson, 'newest');
+    assert.equal(row.campSlug, 'camp-a');
+    assert.equal(row.spaceRequirementSqm, 100);
+    assert.equal(ui.controls(), 1);
+});
+
+test('a placement change in another event leaves this map on its own event', () => {
+    const ui = client();
+    ui.broadcast('previous');
+    assert.equal(ui.requests.length, 0);
+    assert.equal(ui.state.campMap.campPolygons[0].geoJson, 'old');
 });
 
 test('a newer reconnect supersedes an older snapshot request', async () => {
