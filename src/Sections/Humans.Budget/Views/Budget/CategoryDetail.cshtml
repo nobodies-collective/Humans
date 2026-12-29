@@ -86,7 +86,7 @@
             }
         </text>;
         Func<BudgetCategoryLineItemSnapshot, IHtmlContent> amountCell = @<text>
-            <span class="@(item.Amount >= 0 ? "text-success" : "text-danger")">@item.Amount.ToEuro()</span>
+            @item.Amount.ToEuro()
         </text>;
         Func<BudgetCategoryLineItemSnapshot, IHtmlContent> vatCell = @<text>
             @if (item.VatRate > 0)

@@ -316,8 +316,8 @@ public class BudgetSummaryViewTests
             ExpenseSlices = [],
         }, "BudgetAdmin");
 
-        year.QuerySelectorAll(".accordion-button .budget-num.text-success").Select(figure => figure.TextContent)
-            .Should().Equal("3,584.50");
+        year.QuerySelectorAll(".accordion-button .budget-num:not(.text-danger)").Select(figure => figure.TextContent)
+            .Should().Contain("3,584.50");
         year.QuerySelectorAll(".accordion-button .budget-num.text-danger").Select(figure => figure.TextContent)
             .Should().Equal("-2,365.50", "-5,950.00");
     }

@@ -5,6 +5,9 @@
 @{
     ViewData["Title"] = "Budget admin";
     var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
+    var activeYear = Model.Years.FirstOrDefault(y => y.Status == BudgetYearStatus.Active);
+    // Null leaves the attribute out: nothing closes when no year is active.
+    var activateConfirm = activeYear is null ? null : $"This closes {activeYear.Name}. Continue?";
 }
 
 <page-header title="Budget admin">
@@ -93,13 +96,13 @@
                     <form authorize-policy="@FinancePolicies.Manage" asp-action="UpdateYearStatus" asp-route-id="@budgetYear.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="status" value="@BudgetYearStatus.Active" />
-                        <button type="submit" class="btn btn-success btn-sm">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="@activateConfirm">
                             <i class="fa-solid fa-play me-1"></i>Activate
                         </button>
                     </form>
                     <form authorize-policy="@FinancePolicies.Manage" asp-action="ArchiveYear" asp-route-id="@budgetYear.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this budget year? It will be hidden from non-admin views but its budget changes will be preserved.">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this budget year? This can't be undone.">
                             <i class="fa-solid fa-box-archive me-1"></i>Archive
                         </button>
                     </form>
@@ -109,7 +112,7 @@
                     <form authorize-policy="@FinancePolicies.Manage" asp-action="UpdateYearStatus" asp-route-id="@budgetYear.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="status" value="@BudgetYearStatus.Closed" />
-                        <button type="submit" class="btn btn-warning btn-sm" data-confirm="Close this budget year? It will become read-only.">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="Close this budget year? It will become read-only.">
                             <i class="fa-solid fa-lock me-1"></i>Close
                         </button>
                     </form>
@@ -119,13 +122,13 @@
                     <form authorize-policy="@FinancePolicies.Manage" asp-action="UpdateYearStatus" asp-route-id="@budgetYear.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="status" value="@BudgetYearStatus.Active" />
-                        <button type="submit" class="btn btn-outline-success btn-sm">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="@activateConfirm">
                             <i class="fa-solid fa-rotate-left me-1"></i>Reactivate
                         </button>
                     </form>
                     <form authorize-policy="@FinancePolicies.Manage" asp-action="ArchiveYear" asp-route-id="@budgetYear.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this budget year? It will be hidden from non-admin views but its budget changes will be preserved.">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Archive this budget year? This can't be undone.">
                             <i class="fa-solid fa-box-archive me-1"></i>Archive
                         </button>
                     </form>
@@ -178,14 +181,14 @@
                             }
                             @if (canEdit)
                             {
-                                <button class="btn btn-outline-secondary btn-sm py-0" type="button" data-bs-toggle="collapse" data-bs-target="#@groupEditId" aria-label="Edit group">
+                                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#@groupEditId" aria-label="Edit group">
                                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
                                 </button>
                                 @if (!group.IsDepartmentGroup)
                                 {
                                     <form authorize-policy="@FinancePolicies.Manage" asp-action="DeleteGroup" asp-route-id="@group.Id" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-outline-danger btn-sm py-0" data-confirm="Delete this group and all its categories?" aria-label="Delete group">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="Delete this group and all its categories?" aria-label="Delete group">
                                             <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                         </button>
                                     </form>
