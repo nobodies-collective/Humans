@@ -94,20 +94,22 @@
                     </span>
                     @if (o.IsRecurring && (o.OriginalOccurrenceStartUtc is not null || o.OriginalOccurrenceDate is not null))
                     {
-                        <a class="btn btn-sm btn-outline-secondary"
-                           asp-action="EditOccurrence"
-                           asp-route-id="@Model.Event.Id"
-                           asp-route-originalStartUtc="@occurrenceKey">
-                            @Localizer["Calendar_EditThisOccurrence"]
-                        </a>
-                        <form asp-action="CancelOccurrence"
-                              asp-route-id="@Model.Event.Id"
-                              asp-route-originalStartUtc="@occurrenceKey"
-                              method="post" class="d-inline"
-                              data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-outline-warning">@Localizer["Calendar_CancelThisOccurrence"]</button>
-                        </form>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-sm btn-outline-secondary"
+                               asp-action="EditOccurrence"
+                               asp-route-id="@Model.Event.Id"
+                               asp-route-originalStartUtc="@occurrenceKey">
+                                @Localizer["Calendar_EditThisOccurrence"]
+                            </a>
+                            <form asp-action="CancelOccurrence"
+                                  asp-route-id="@Model.Event.Id"
+                                  asp-route-originalStartUtc="@occurrenceKey"
+                                  method="post" class="d-inline"
+                                  data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-warning">@Localizer["Calendar_CancelThisOccurrence"]</button>
+                            </form>
+                        </div>
                     }
                 </li>
             }
