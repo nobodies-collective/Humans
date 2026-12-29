@@ -172,6 +172,11 @@ internal sealed class Service(
                     .ToDictionary(e => e.Key, e => e.Count(), StringComparer.Ordinal)))];
     }
 
+    public async Task<IReadOnlyDictionary<string, HoldedAccountLabel>> GetAccountsByIdAsync(CancellationToken ct = default) =>
+        (await repo.GetAccountsAsync(ct)).Where(a => a.HoldedId.Length > 0)
+            .GroupBy(a => a.HoldedId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => new HoldedAccountLabel(g.First().Number, g.First().Name), StringComparer.Ordinal);
+
     // The period is the org-zone month of the read: Holded reports the current month.
     private HoldedUsageReading ToReading(HoldedSyncState s)
     {
@@ -290,7 +295,7 @@ internal sealed class Service(
     }
 
     /// <summary>Every chart account plus any number that only appears on a cached line, archived included.</summary>
-    internal async Task<List<HoldedAccountRow>> GetAccountRowsAsync(CancellationToken ct)
+    private async Task<List<HoldedAccountRow>> GetAccountRowsAsync(CancellationToken ct)
     {
         var totals = (await repo.GetAccountTotalsAsync(ct)).ToDictionary(t => t.AccountNum);
         var accounts = await repo.GetAccountsAsync(ct);
@@ -889,7 +894,7 @@ internal sealed class Service(
     }
 
     /// <summary>Local midnight of the start date. Rows dated before it are outside the sweep and must survive.</summary>
-    internal Instant ToWindowStart(LocalDate from) =>
+    private Instant ToWindowStart(LocalDate from) =>
         from.AtStartOfDayInZone(OrgZone).ToInstant();
 
     /// <summary>Reads the month's call count into the Usage state row. A Holded failure is recorded on the row and
@@ -938,7 +943,7 @@ internal sealed class Service(
         LastSyncedAt = now,
     };
 
-    internal static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
+    private static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
     {
         Number = a.Number,
         HoldedId = a.Id,

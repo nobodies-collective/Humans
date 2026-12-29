@@ -54,7 +54,7 @@ How to use the skills and agents in this project. Ordered by typical workflow. E
 
 **When:** Bot or human review findings are open on a PR, before any fix commit in a review loop.
 
-**What it does:** Treats every finding as a hypothesis to refute; fixes only what is proven real, reachable, in scope and above the round's severity bar, and declines or files the rest. The bar rises each round.
+**What it does:** Treats every finding as a hypothesis to refute; fixes only what is proven real, likely to happen here, in scope and above the round's severity bar, and declines or files the rest. The bar rises each round.
 
 ```
 /fix        # current branch's PR

@@ -28,3 +28,9 @@ public class ContainerFormModel
             .Select(f => new ContainerImageUpload(f.OpenReadStream(), f.ContentType, f.FileName, f.Length))],
         RemoveImageIds: RemoveImageIds);
 }
+
+/// <summary>Model of <c>_ContainerFormFields</c>.</summary>
+/// <param name="Key">Tells the forms on one page apart: the container's id, or its new owner's on an add form.</param>
+/// <param name="Container">Null on an add form.</param>
+/// <param name="Refused">What was sent, when this form's save was just refused; its errors are in ModelState.</param>
+public sealed record ContainerFormFields(Guid Key, ContainerDto? Container, ContainerFormModel? Refused);

@@ -112,8 +112,6 @@ internal sealed class TicketingBudgetService(
             command.StripeFeePercent,
             command.StripeFeeFixed,
             command.PlatformFeePercent,
-            refreshProjections: true,
             ct);
     }
-
 }

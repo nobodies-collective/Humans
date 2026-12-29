@@ -57,7 +57,7 @@ else
 @{
     Func<PleoCategoryRow, IHtmlContent> holdedAccountCell = @<text>
         <span class="@(item.CodeProblem ? "text-danger" : "")">
-                                @item.HoldedCode · @(item.HoldedName ?? "not in Pleo's chart")
+                                <partial name="_HoldedCode" model="(item.HoldedCode, item.HoldedName is not null)" /> · @(item.HoldedName ?? "not in Pleo's chart")
                                 @if (item.CodeProblem && item.HoldedName is not null)
                                 {
                                     <span class="small">(archived)</span>

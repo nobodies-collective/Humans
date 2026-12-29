@@ -8,9 +8,11 @@ using Humans.Store.Authorization;
 using Humans.Store.Contracts;
 using Humans.Store.Data;
 using Humans.Store.Domain;
+using Humans.Store.Jobs;
 using Humans.Store.Mcp;
 using Humans.Store.Models;
 using Humans.Store.Services;
+using Humans.Store.Services.Dtos;
 using Humans.Store.ViewComponents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +29,7 @@ public sealed class Section :
     ISectionRoles,
     ISectionAdminNav,
     ISectionHandovers,
+    ISectionJobs,
     ISectionPermissions,
     ISectionPolicies,
     ISectionSettings
@@ -53,6 +56,19 @@ public sealed class Section :
             [InvoiceBookingState.Booked] = "bg-success",
             [InvoiceBookingState.Stopped] = "bg-danger",
             [InvoiceBookingState.NeedsReview] = "bg-danger",
+            [StripeReconciliationStatus.Recorded] = "bg-success",
+            [StripeReconciliationStatus.Pending] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Missing] = "bg-danger",
+            [StripeReconciliationStatus.Unmatched] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Unpaid] = "bg-secondary",
+            [StripeReconciliationStatus.RecordedFailed] = "bg-danger",
+            [StripeReconciliationStatus.NotInStripe] = "bg-warning text-dark",
+            [StripeReconciliationStatus.SettledInStripe] = "bg-warning text-dark",
+            [StripeReconciliationStatus.FailedInStripe] = "bg-danger",
+            [StripeReconciliationStatus.Mismatch] = "bg-warning text-dark",
+            [StripeReconciliationStatus.Duplicate] = "bg-danger",
+            [StripeReconciliationStatus.Failed] = "bg-danger",
+            [StripeReconciliationStatus.StripeOnly] = "bg-secondary",
         });
 
         services.AddSingleton<IAuditActionContributor, StoreAuditActions>();
@@ -67,6 +83,7 @@ public sealed class Section :
         services.AddScoped<InvoiceService>();
         services.AddScoped<IStoreAccountingRead>(sp => sp.GetRequiredService<Service>());
         services.AddScoped<StoreTransferBooking>();
+        services.AddScoped<StripeCheckJob>();
 
         services.AddScoped<IAuthorizationHandler, OrderAuthorizationHandler>();
 
@@ -96,6 +113,12 @@ public sealed class Section :
     [
         new SettingsTab("store", "Settings_TabStore", typeof(StoreSettingsTabViewComponent), StorePolicies.Manage),
     ];
+
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services)
+    {
+        yield return new RecurringJobDescriptor("store-stripe-check", typeof(StripeCheckJob), "25 4 * * *",
+            "Settles Store refunds that Stripe has finished, and logs an error when Stripe and Humans differ. See `/Store/Admin/Payments`.");
+    }
 
     IEnumerable<Handover> ISectionHandovers.Handovers() => [EventIdsHandover.Handover];
 

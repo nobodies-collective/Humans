@@ -7,8 +7,7 @@
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
 
     Func<FinanceAccountLineVm, IHtmlContent> cashAccountCell = @<text>
-        <a href="/Holded/Accounts/@item.AccountNum.ToString(invariant)">@item.Name</a>
-        <div class="small text-muted">@item.AccountNum.ToString(invariant)</div>
+        <a href="/Holded/Accounts/@item.AccountNum.ToString(invariant)">@item.Name <span class="d-block small text-muted">@item.AccountNum.ToString(invariant)</span></a>
     </text>;
     Func<FinanceAccountLineVm, IHtmlContent> holdedCell =
         @<text><span class="@(item.Amount < 0m ? "text-danger fw-bold" : item.Amount == 0m ? "text-muted" : "")">@item.Amount.ToEuro()</span></text>;

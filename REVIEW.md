@@ -41,7 +41,7 @@ In this repository, trace roles, policies and authorization handlers through con
 
 ## 5. Report verified, consequential findings
 
-Each finding needs severity, a precise location, triggering conditions and impact. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
+Each finding needs severity, a precise location and impact. A finding about behavior also says who here would run into it, doing what, in a normal year. If nobody would, it isn't a finding, however possible the code makes it. Someone trying to get in who shouldn't counts as somebody. A broken repository rule is a finding either way. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
 
 **Not findings here:** a missing guard on a cheap `[AllowAnonymous]` read with no data-leak risk; pagination or query tuning at this scale; a missing concurrency token or row version (adding one is itself a finding); users without an email; EF-InMemory tests.
 
@@ -54,7 +54,7 @@ Review the whole change initially, then focus on fixes and affected behavior. Re
 A finding from Codex, Claude, Gemini or a person is a hypothesis, not a work item.
 
 1. **Verify it against the code.** What doesn't reproduce is declined as wrong.
-2. **Judge it.** Fix real, in-scope defects: bugs in code the PR touched, broken hard or review rules, drift from the linked spec. Decline what is unrelated (file it if real), never observed and self-healing, on a path that never runs, against project posture, or pure style. Cheap to fix is not a reason to fix. If the only possible fix guards a state the app can't reach, the finding is impossible.
+2. **Judge it.** Fix real, in-scope defects: bugs in code the PR touched, broken hard or review rules, drift from the linked spec. Decline what is unrelated (file it if real), never observed and self-healing, on a path that never runs, against project posture, or pure style. Cheap to fix is not a reason to fix. Decline what [nobody here would run into](#5-report-verified-consequential-findings), and don't file it or leave it for a later PR.
 3. **The bar rises each round**; the gates are in [`/fix`](.claude/skills/fix/SKILL.md).
 4. **Every finding ends with a disposition** in its own thread. A delegated fixer gets only the findings judged worth fixing.
 

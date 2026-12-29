@@ -180,7 +180,7 @@ internal sealed class ExpenseReviewService(
             return (null, ExpenseMutationResult.OperatorFailure("The report's pre-approval no longer exists; reject the report."));
         if (requestedAmount > grant.MaxAmount)
             return (null, ExpenseMutationResult.OperatorFailure(
-                $"The cap cannot exceed the pre-approved {grant.MaxAmount.ToString("0.00", CultureInfo.InvariantCulture)} EUR."));
+                $"The cap cannot exceed the pre-approved {grant.MaxAmount.ToString("0.00", CultureInfo.InvariantCulture)}."));
 
         return (requestedAmount ?? grant.MaxAmount, null);
     }
@@ -267,7 +267,7 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseLineDeclined,
             ExpensesAuditSubjectTypes.Report, reportId,
             $"{await ReviewerLabelAsync(actorUserId, report!, ct)} declined line "
-                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR): {trimmed}");
+                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)}): {trimmed}");
 
         return ExpenseMutationResult.Success;
     }
@@ -290,7 +290,7 @@ internal sealed class ExpenseReviewService(
             ExpensesAuditActions.ExpenseLineDeclineUndone,
             ExpensesAuditSubjectTypes.Report, reportId,
             $"{await ReviewerLabelAsync(actorUserId, report!, ct)} undid the decline of line "
-                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR); "
+                + $"\"{line.Description}\" ({line.Amount.ToString("0.00", CultureInfo.InvariantCulture)}); "
                 + $"it had been declined: {line.DeclinedReason}");
 
         return ExpenseMutationResult.Success;

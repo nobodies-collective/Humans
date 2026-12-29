@@ -1,6 +1,6 @@
 ---
 name: fix
-description: "Adversarial triage of open review findings on a PR. Every finding (Codex, Claude bot, Gemini) is a hostile hypothesis to REFUTE — fix only what is proven real, reachable, in the PR's scope, and above the round's severity bar. The bar rises every review round. Everything else is declined or filed as an issue. Use for 'fix the PR findings', '/fix', '/fix 123', or before any fix commit in a review loop."
+description: "Adversarial triage of open review findings on a PR. Every finding (Codex, Claude bot, Gemini) is a hostile hypothesis to REFUTE — fix only what is proven real, likely to happen here, in the PR's scope, and above the round's severity bar. The bar rises every review round. Everything else is declined or filed as an issue. Use for 'fix the PR findings', '/fix', '/fix 123', or before any fix commit in a review loop."
 argument-hint: "(none — current branch's PR) | 123 | #123 | URL"
 allowed-tools: "Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(dotnet:*), Read, Edit, Write, Grep, Glob, Agent"
 ---
@@ -39,7 +39,7 @@ For **each** finding, write the verdict before touching code. Burden of proof is
 | # | Gate | Fails when | Verdict |
 |---|------|-----------|---------|
 | 1 | **True?** Read the actual code at the cited lines, not the diff context. | The claim about what the code does is false. | `INVALID` 👎 |
-| 2 | **Reachable?** Write the concrete path: entry point → inputs → state → wrong outcome, using the app's real UI/routes/jobs. | The path needs a state the app never produces: violates an invariant enforced elsewhere, emailless user, concurrent writers on a small single-server deployment, malformed rows the app never writes, a `null` the constructor/EF/`[Required]` already excludes, a rollback path that never runs. | `IMPOSSIBLE` 👎 |
+| 2 | **Would it happen?** Say who here would run into it, doing what, in a normal year, and what goes wrong. Someone trying to get in who shouldn't counts. A broken repository rule passes. | Nobody would, even if the code allows it: `UNLIKELY`. Or the path needs a state the app never produces: violates an invariant enforced elsewhere, emailless user, concurrent writers on a small single-server deployment, malformed rows the app never writes, a `null` the constructor/EF/`[Required]` already excludes, a rollback path that never runs: `IMPOSSIBLE`. | `UNLIKELY` 👍 or `IMPOSSIBLE` 👎 |
 | 3 | **Posture?** Cross-check `memory/INDEX.md` HARD RULE atoms and `REVIEW.md`'s not-findings list. | It asks for pagination, concurrency tokens, check constraints, startup guards, defensive nulls, emailless handling, perf guards, or anything they already reject. | `WONTFIX` 👍 |
 | 4 | **Non-trivial?** | Style, naming, "consider", "might be clearer", log wording, comment text, a null-check on a value that can't be null, micro-perf, "add a test for X" where X is already covered by behaviour. | `WONTFIX` 👍 — no issue |
 | 5 | **In scope?** The cited lines are in this PR's diff hunks, or the behaviour was introduced by this PR. | Pre-existing code the PR only sits next to, moved, or renamed; a different section; a "while you're here". | `OUT-OF-SCOPE` 👍 → §5 unless P0/P1 |
@@ -48,7 +48,7 @@ For **each** finding, write the verdict before touching code. Burden of proof is
 
 Only a finding that passes all seven is `FIX`.
 
-**Severity, for gates 5–6** (assign once, from the reachable path in gate 2):
+**Severity, for gates 5–6** (assign once, from the answer to gate 2):
 
 - **P0** — data loss/corruption, money wrong, auth/authz bypass, sign-in blocked, prod won't boot, PII exposed.
 - **P1** — the PR's stated feature doesn't work for a normal user on the happy path, or a hard-rule violation.
@@ -70,7 +70,7 @@ A re-flag of a finding already declined in an earlier round is not new evidence 
 
 `OUT-OF-SCOPE` and `DEFER` findings become issues **only** if all hold: real (passed gates 1–2), P2 or higher, and not already tracked (`gh issue list --repo nobodies-collective/Humans --search "<keywords>" --state all`). Otherwise decline with a one-line reason and no issue.
 
-Issues live on `nobodies-collective/Humans` (search and create with `--repo`); the thread reply cites the owner-qualified ref (`nobodies-collective/Humans#N`, per `issue-refs-qualified`). Issue body: section label/line (`**Section:** X`), the reachable path from gate 2, link to the PR thread. Title states the bug, not the finding ("Camp roster export drops members without a ticket", not "Codex finding on PR 1234"). Never file P3s. Never file "consider refactoring".
+Issues live on `nobodies-collective/Humans` (search and create with `--repo`); the thread reply cites the owner-qualified ref (`nobodies-collective/Humans#N`, per `issue-refs-qualified`). Issue body: section label/line (`**Section:** X`), who runs into it and how, from gate 2, link to the PR thread. Title states the bug, not the finding ("Camp roster export drops members without a ticket", not "Codex finding on PR 1234"). Never file P3s. Never file "consider refactoring".
 
 ## 6. Emit the triage table, then act
 
@@ -95,7 +95,7 @@ Then:
 ## What this skill never does
 
 - Work through reviewer output as a checklist.
-- Add a guard, fallback, or branch for a state the app cannot reach.
+- Add a guard, fallback, branch or test for a case nobody here will hit.
 - Fix something outside the diff because it was "easy".
 - Fix a P2 after round 2, or anything but a P0 after round 5.
 - File an issue for a P3 or a style opinion.

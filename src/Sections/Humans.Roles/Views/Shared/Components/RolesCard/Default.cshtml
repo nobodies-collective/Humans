@@ -2,9 +2,12 @@
 
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <h2 class="h5 mb-0">@Localizer["Roles_Card_Title"]</h2>
+        <h2 class="h5 mb-0">@(Model.Owner.IsListed ? Localizer["Roles_Card_Title"] : Localizer["Roles_Owner_Title", Model.Owner.Name])</h2>
         <div class="d-flex gap-2">
-            <a href="@Url.Action("Index", "Roles")" class="btn btn-sm btn-outline-secondary">@Localizer["Roles_Card_Board"]</a>
+            @if (Model.Owner.IsListed)
+            {
+                <a href="@Url.Action("Index", "Roles")" class="btn btn-sm btn-outline-secondary">@Localizer["Roles_Card_Board"]</a>
+            }
             @if (Model.CanManage)
             {
                 <a href="@Model.ManageUrl" class="btn btn-sm btn-outline-primary">@Localizer["Roles_Card_Manage"]</a>

@@ -12,7 +12,7 @@
     {
         Model.Why = Localizer["Development_ScreenExample_WhyR54"].Value;
     }
-    var amount = SharedLocalizer["Common_Amount"].Value + " (€)";
+    var amount = SharedLocalizer["Common_Amount"].Value;
     var lines = TableModel.For(Lines)
         .Column(Localizer["Development_ScreenExample_Item"].Value, l => l.Item, c => c.NoSort());
     var table = (Model.Do

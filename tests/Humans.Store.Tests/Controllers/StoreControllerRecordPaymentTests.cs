@@ -74,6 +74,8 @@ public sealed class StoreControllerRecordPaymentTests
         camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(campsAtEvent);
         camps.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => campsAtEvent.SelectMany(c => c.Seasons).SingleOrDefault(s => s.Id == call.Arg<Guid>()));
+        camps.GetCampByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => campsAtEvent.SingleOrDefault(c => c.Id == call.Arg<Guid>()));
         var teams = Substitute.For<ITeamService>();
         teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         _repo.GetActiveProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns(new List<Product>());
@@ -334,7 +336,7 @@ public sealed class StoreControllerRecordPaymentTests
         var controller = BuildController(role);
 
         var result = await controller.RecordPayment(
-            _order.Id, PaymentMethod.Refund, "10", "re_123", null, null, null);
+            _order.Id, PaymentMethod.Refund, "10", "bank-movement", null, null, null);
 
         result.Should().BeOfType<RedirectToActionResult>();
         await _repo.Received(1).AddPaymentAsync(

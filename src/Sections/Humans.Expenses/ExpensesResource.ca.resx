@@ -177,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Què heu comprat?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>p. ex., mà d’obra de l’equip de muntatge, factura 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>p. ex., fusta per a l’estructura d’ombra</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Import (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Import</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>La factura (PDF o foto)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>El rebut (foto o PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Desa i afegeix rebuts</value></data>
@@ -262,8 +262,8 @@
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Se’t deuen {0}</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>Se li deuen {0} a qui presenta l'informe</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Inclou {0} per altres conceptes (bestretes / ajustos a Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagat {0} — saldo 0 €</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagat {0} el {1} — saldo 0 €</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagat {0} — saldo 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagat {0} el {1} — saldo 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>Pendent de pagament</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>A punt per enviar?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Assegura’t que totes les línies tinguin un fitxer adjunt i que hagis afegit el teu IBAN.</value></data>

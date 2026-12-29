@@ -32,7 +32,7 @@ internal static class SepaText
     };
 
     public static string Euros(decimal amount) =>
-        amount.ToString("F2", CultureInfo.InvariantCulture) + " EUR";
+        amount.ToString("F2", CultureInfo.InvariantCulture);
 
     public static string Normalize(string? value, int maxLength)
     {

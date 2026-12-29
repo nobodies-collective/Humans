@@ -28,6 +28,8 @@ export const CONFIG = {
     PREVIEW: el.dataset.preview,
     HISTORY: el.dataset.history,
 
+    SNAP_TOLERANCE_PX: 10,
+
     ESRI_TILES,
     MAP_BOUNDS, // [SW, NE] corners of festival site
 };

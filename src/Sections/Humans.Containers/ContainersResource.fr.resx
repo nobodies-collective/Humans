@@ -115,8 +115,8 @@
   <data name="Containers_MapLegend_Door" xml:space="preserve">
     <value>Triangle = côté porte</value>
   </data>
-  <data name="Containers_ValidationErrors" xml:space="preserve">
-    <value>Corrige les erreurs de validation.</value>
+  <data name="Containers_SelectPhotosAgain" xml:space="preserve">
+    <value>Sélectionne à nouveau ces photos : {0}</value>
   </data>
   <data name="Containers_Added" xml:space="preserve">
     <value>Conteneur ajouté.</value>

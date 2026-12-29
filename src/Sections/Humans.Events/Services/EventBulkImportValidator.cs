@@ -31,14 +31,7 @@ internal static class EventBulkImportValidator
         {
             var rowErrors = new List<string>();
 
-            if (string.IsNullOrWhiteSpace(row.Title)) rowErrors.Add(localizer["Events_Upload_TitleRequired"].Value);
-            else if (row.Title.Length > 80) rowErrors.Add(localizer["Events_Upload_TitleTooLong"].Value);
-
-            if (string.IsNullOrWhiteSpace(row.Description)) rowErrors.Add(localizer["Events_Upload_DescriptionRequired"].Value);
-            else if (row.Description.Length > 450) rowErrors.Add(localizer["Events_Upload_DescriptionTooLong"].Value);
-
-            if (row.LocationNote?.Length > 120) rowErrors.Add(localizer["Events_Upload_LocationNoteTooLong"].Value);
-            if (row.Host?.Length > 40) rowErrors.Add(localizer["Events_Upload_HostTooLong"].Value);
+            ValidateContent(row, rowErrors, localizer);
 
             ValidateCategory(row, categories, rowErrors, localizer);
 
@@ -47,29 +40,49 @@ internal static class EventBulkImportValidator
             if (row.PriorityRank is { } rank && (rank < 1 || rank > 100))
                 rowErrors.Add(localizer["Events_Upload_PriorityRange"].Value);
 
-            if (row.IsRecurring && !string.IsNullOrWhiteSpace(row.RecurrenceDays))
-            {
-                if (!EventRecurrenceDays.HasOnlyDisplayDays(row.RecurrenceDays))
-                    rowErrors.Add(localizer["Events_Upload_RecurrenceDays"].Value);
-                else if (EventRecurrenceDays.DisplayDaysToOffsets(row.RecurrenceDays, gateOpeningDate, eventEndOffset) is null)
-                {
-                    var existing = row.Id is { } id ? existingEvents.FirstOrDefault(e => e.Id == id) : null;
-                    // Unchanged weekdays retain authored offsets instead of converting them again.
-                    var unchanged = existing is { IsRecurring: true }
-                        && EventRecurrenceDays.SameDays(
-                            EventRecurrenceDays.OffsetsToDisplayDays(existing.RecurrenceDays ?? string.Empty, gateOpeningDate),
-                            row.RecurrenceDays);
-                    if (!unchanged)
-                        rowErrors.Add(localizer["Events_RecurrenceDaysInvalid"].Value);
-                }
-            }
-
+            ValidateRecurrence(row, existingEvents, gateOpeningDate, eventEndOffset, rowErrors, localizer);
             ValidateExistingEvent(row, existingEvents, duplicateIds, rowErrors, localizer);
 
             if (rowErrors.Count > 0)
                 errors.Add(new BulkImportRowError(row.RowNumber, row.Title, rowErrors));
         }
         return errors;
+    }
+
+    private static void ValidateContent(
+        BulkCsvRow row, List<string> errors, IStringLocalizer<EventsResource> localizer)
+    {
+        if (string.IsNullOrWhiteSpace(row.Title)) errors.Add(localizer["Events_Upload_TitleRequired"].Value);
+        else if (row.Title.Length > 80) errors.Add(localizer["Events_Upload_TitleTooLong"].Value);
+
+        if (string.IsNullOrWhiteSpace(row.Description)) errors.Add(localizer["Events_Upload_DescriptionRequired"].Value);
+        else if (row.Description.Length > 450) errors.Add(localizer["Events_Upload_DescriptionTooLong"].Value);
+
+        if (row.LocationNote?.Length > 120) errors.Add(localizer["Events_Upload_LocationNoteTooLong"].Value);
+        if (row.Host?.Length > 40) errors.Add(localizer["Events_Upload_HostTooLong"].Value);
+    }
+
+    private static void ValidateRecurrence(
+        BulkCsvRow row, IReadOnlyList<Event> existingEvents, LocalDate gateOpeningDate, int eventEndOffset,
+        List<string> errors, IStringLocalizer<EventsResource> localizer)
+    {
+        if (!row.IsRecurring || string.IsNullOrWhiteSpace(row.RecurrenceDays)) return;
+        if (!EventRecurrenceDays.HasOnlyDisplayDays(row.RecurrenceDays))
+        {
+            errors.Add(localizer["Events_Upload_RecurrenceDays"].Value);
+            return;
+        }
+        if (EventRecurrenceDays.DisplayDaysToOffsets(row.RecurrenceDays, gateOpeningDate, eventEndOffset) is not null)
+            return;
+
+        var existing = row.Id is { } id ? existingEvents.FirstOrDefault(e => e.Id == id) : null;
+        // Unchanged weekdays retain authored offsets instead of converting them again.
+        var unchanged = existing is { IsRecurring: true }
+            && EventRecurrenceDays.SameDays(
+                EventRecurrenceDays.OffsetsToDisplayDays(existing.RecurrenceDays ?? string.Empty, gateOpeningDate),
+                row.RecurrenceDays);
+        if (!unchanged)
+            errors.Add(localizer["Events_RecurrenceDaysInvalid"].Value);
     }
 
     private static void ValidateSchedule(

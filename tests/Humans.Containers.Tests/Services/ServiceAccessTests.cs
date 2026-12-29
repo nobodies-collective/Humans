@@ -134,6 +134,7 @@ public sealed class ServiceAccessTests
             new CampSeasonInfo(Guid.NewGuid(), campId, null, "Camp", string.Empty, string.Empty,
                 [], CampSeasonStatus.Active, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
                 0, null, null, null, 0, null, null)
-            { LeadUserIds = lead ? [LeadUserId] : [], EventSettingsId = evt.Id },
-        ]);
+            { EventSettingsId = evt.Id },
+        ])
+        { LeadUserIds = lead ? [LeadUserId] : [] };
 }

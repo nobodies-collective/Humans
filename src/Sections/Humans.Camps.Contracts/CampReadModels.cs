@@ -57,6 +57,9 @@ public sealed record CampInfo(
 
     public IReadOnlyList<CampImageSummary> Images { get; init; } = [];
 
+    /// <summary>The camp's leads, in every season it has.</summary>
+    public IReadOnlyList<Guid> LeadUserIds { get; init; } = [];
+
     /// <summary>The season of the latest event by gate opening, whatever its status.</summary>
     public CampSeasonInfo? Active => Seasons.MaxBy(s => s.EventGateOpeningDate);
 
@@ -76,9 +79,11 @@ public sealed record CampInfo(
         return season.GetMembershipState(userId);
     }
 
-    public bool IsLead(Guid userId) => Seasons.Any(season => season.IsLead(userId));
+    public bool IsLead(Guid userId) => LeadUserIds.Contains(userId);
 
-    public bool IsEventManager(Guid userId) => Seasons.Any(season => season.IsEventManager(userId));
+    /// <summary>A lead, or a workshop lead of one of <see cref="Seasons"/>.</summary>
+    public bool IsEventManager(Guid userId) =>
+        IsLead(userId) || Seasons.Any(season => season.WorkshopLeadUserIds.Contains(userId));
 }
 
 public sealed record CampSeasonInfo(
@@ -120,8 +125,6 @@ public sealed record CampSeasonInfo(
 
     public IReadOnlyList<CampSeasonMemberInfo> Members { get; init; } = [];
 
-    public IReadOnlyList<Guid> LeadUserIds { get; init; } = [];
-
     public IReadOnlyList<Guid> WorkshopLeadUserIds { get; init; } = [];
 
     /// <summary>Listed in the directory and open for camp management. Full is informational only.</summary>
@@ -147,11 +150,6 @@ public sealed record CampSeasonInfo(
 
         return new CampMembershipState(EventName, Id, member.Id, status);
     }
-
-    public bool IsLead(Guid userId) => LeadUserIds.Contains(userId);
-
-    public bool IsEventManager(Guid userId) =>
-        LeadUserIds.Contains(userId) || WorkshopLeadUserIds.Contains(userId);
 
     public bool IsNameLocked(LocalDate today) =>
         NameLockDate.HasValue && today >= NameLockDate.Value;

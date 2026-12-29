@@ -177,7 +177,7 @@
   <data name="Expenses_ReceiptPurpose" xml:space="preserve"><value>Cosa hai comprato?</value></data>
   <data name="Expenses_InvoicePlaceholder" xml:space="preserve"><value>ad es. lavoro della squadra di montaggio, fattura 2026-042</value></data>
   <data name="Expenses_ReceiptPlaceholder" xml:space="preserve"><value>ad es. legname per la struttura ombreggiante</value></data>
-  <data name="Expenses_AmountEur" xml:space="preserve"><value>Importo (EUR)</value></data>
+  <data name="Expenses_AmountEur" xml:space="preserve"><value>Importo</value></data>
   <data name="Expenses_InvoiceFile" xml:space="preserve"><value>La fattura (PDF o foto)</value></data>
   <data name="Expenses_ReceiptFile" xml:space="preserve"><value>La ricevuta (foto o PDF)</value></data>
   <data name="Expenses_SaveAndAddReceipts" xml:space="preserve"><value>Salva e aggiungi ricevute</value></data>
@@ -262,8 +262,8 @@
   <data name="Expenses_Detail_OwedToYou" xml:space="preserve"><value>Ti sono dovuti {0}</value></data>
   <data name="Expenses_Detail_OwedToMember" xml:space="preserve"><value>A chi presenta il rendiconto sono dovuti {0}</value></data>
   <data name="Expenses_Detail_OtherAmount" xml:space="preserve"><value>Include {0} per altre voci (anticipi / rettifiche in Holded)</value></data>
-  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagati {0} — saldo 0 €</value></data>
-  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagati {0} il {1} — saldo 0 €</value></data>
+  <data name="Expenses_Detail_Paid" xml:space="preserve"><value>Pagati {0} — saldo 0</value></data>
+  <data name="Expenses_Detail_PaidOn" xml:space="preserve"><value>Pagati {0} il {1} — saldo 0</value></data>
   <data name="Expenses_Detail_AwaitingPayment" xml:space="preserve"><value>In attesa di pagamento</value></data>
   <data name="Expenses_Detail_ReadyToSubmit" xml:space="preserve"><value>Pronta per l’invio?</value></data>
   <data name="Expenses_Detail_SubmitGuidance" xml:space="preserve"><value>Assicurati che tutte le voci abbiano un allegato e che il tuo IBAN sia impostato.</value></data>
