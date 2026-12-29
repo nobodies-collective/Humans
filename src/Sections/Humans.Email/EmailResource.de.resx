@@ -209,4 +209,6 @@
   <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Anmeldung bestätigen</value></data>
   <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Danke, du bist angemeldet.</value></data>
   <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Dieser Anmeldelink ist abgelaufen</value></data>
+  <data name="Email_Permission_View_Title" xml:space="preserve"><value>E-Mails anderer lesen</value></data>
+  <data name="Email_Permission_View_Blurb" xml:space="preserve"><value>Alles in den E-Mails aller Personen lesen, auch private Nachrichten und persönliche Links.</value></data>
 </root>

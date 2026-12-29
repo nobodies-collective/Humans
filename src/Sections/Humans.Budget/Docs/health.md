@@ -1,107 +1,94 @@
-# Budget — target shape
+# Budget: target shape
 
-Regenerated each section-doctor run (before any scan; see the skill). History at the bottom.
+Written fresh by each section-doctor run, before it scans anything. History at the bottom.
 
 ## What the section does
 
-Holds the asociación's plan for a fiscal year's money: how much each department and
-workstream intends to raise or spend, in what categories, and when. Finance admins build
-and manage the plan (years, groups, categories); department coordinators fill in the line
-items for their own departments; every member can see a high-level summary. Ticket-sale
-actuals flow in nightly and replace the auto-generated projections (hand-entered line
-items are never touched); projected future ticket weeks are re-projected from those
-actuals. Every change to the plan is recorded in an append-only audit trail FinanceAdmin
-and Admin can read. Finance's cash-flow page reads this plan to answer "when does the money
-move, and do we run out?", including the VAT the association will settle each quarter.
+Holds the association's plan for a year's money: what it expects to earn, what each department may
+spend, and on what. Finance Admin builds the plan and sets the amounts; departments fill in the
+lines of their own part; everyone signed in sees a summary. Income and fees from real ticket sales
+replace the expected ones every night, and the weeks still to come are worked out again from them.
+Changes are kept in the history for as long as Audit keeps entries, and Board can read it too.
 
 ## The shapes
 
 | Question | Surface |
 |---|---|
-| What does the plan look like, for what I'm allowed to see? | `/Budget`, `/Budget/Summary`, `/Budget/Category/{id}`; `/Budget/Admin`, `/Budget/Admin/Years/{id}`, `/Budget/Admin/Categories/{id}` |
-| Change my department's line items (coordinator) | `/Budget/LineItems/*` |
-| Manage the plan tree (admin: year lifecycle, groups, categories, line items) | `/Budget/Admin/Years/*`, `/Budget/Admin/Groups/*`, `/Budget/Admin/Categories/*`, `/Budget/Admin/LineItems/*`, `/Budget/Admin/Years` |
-| Feed ticket actuals in / re-project | `/Budget/Admin/TicketingBudget/{yearId}/Sync`, `/Budget/Admin/TicketingProjection/{groupId}/Update`, `/Budget/Admin/Years/{id}/EnsureTicketingGroup`, nightly `budget-ticketing-sync` job |
-| When does money move? | `/Finance/CashFlow` — served by Finance ([`Finance.md`](../../Humans.Finance/Docs/Finance.md)) |
-| Who changed what? | `/Budget/Audit/{yearId?}` |
-| Cross-section reads (Expenses, Finance, Tickets, Backdoor) | `IBudgetService` (`Contracts/` folder) |
+| Where does the money go? | `/Budget/Summary` |
+| What does the plan look like for my department? | `/Budget`, `/Budget/Category/{id}` |
+| Change a line of my department | `/Budget/LineItems/*` |
+| What does the whole plan look like? | `/Budget/Admin`, `/Budget/Admin/Years/{id}`, `/Budget/Admin/Categories/{id}` |
+| Build the plan: years, groups, categories, lines | `/Budget/Admin/Years`, and the forms on the pages above |
+| Bring ticket sales in, set what is still expected | the sync and projection forms on the year page; the `budget-ticketing-sync` job |
+| Who changed what? | `/Budget/Admin/Changes/{yearId?}` |
+| Reads by Expenses, Finance, Store and Backdoor | `IBudgetService` |
 
 ## Structure
 
-The shapes imply the layered split that exists:
-
-- Two thin controllers — member-facing (`/Budget`) and admin (`/Budget/Admin` prefix) — that
-  parse, call `IBudgetManagement`, and redirect with a flash message; VAT/summary
-  *computation* belongs to the service. Cash flow is Finance's (`CashFlowService`).
-- One `BudgetService`: the tree CRUD pass-through to atomic repository ops, the coordinator
-  scope derivation, the pure summary/VAT computations, and the GDPR contributor.
-- One `TicketingBudgetService` bridge: aggregates paid orders from `ITicketService` into
-  weekly actuals and hands them to `IBudgetManagement`; no data of its own. Anything it does
-  that never reads Tickets is a pass-through the admin controller could make itself.
-- One singleton `BudgetRepository` (`IDbContextFactory`): each mutation is one atomic
-  method that writes its audit rows in the same `SaveChanges`. The projected-week
-  materialization lives here so it runs against post-sync projection parameters.
-- One week-schedule algorithm, `TicketingProjection.CalculateWeeks`, shared by the
-  persisted projected line items and the virtual preview.
-- The `Contracts/` folder carries only what external callers read: the read methods, the
-  seeder hook, the DTO records, the enums.
+- Two thin controllers, one for departments and one for admins. They parse, call
+  `IBudgetManagement`, and answer with a page or a redirect and a message. They decide nothing
+  about money or access.
+- One `BudgetService`: who may do what, which amounts are refused, the summary, the year's label from its
+  event, and the history entries after each save.
+- One `TicketingBudgetService`: turns a year's paid orders into weeks and hands them to
+  `IBudgetManagement`. It holds no data.
+- One `BudgetRepository`: each change is one method and one save.
+- One way of cutting the season into weeks, `TicketingProjection.CalculateWeeks`, for the stored
+  lines. The year page shows a preview while you type, from a JavaScript copy of the same rule.
+- One result type for a save that can be refused. Saving the projection has its own, because it also
+  returns how many lines it wrote.
+- `Contracts/` carries only what other sections call.
 
 ## Invariants
 
-- At most one `Active` year: activating a year auto-closes any other Active year, with
-  audit entries for both transitions — `Data/BudgetRepository.cs:217`.
-- Archived years cannot change status — `Data/BudgetRepository.cs:211`; an Active year
-  cannot be archived — `Data/BudgetRepository.cs:259`.
-- A `Closed` year is read-only: every repository mutation except status change and archive
-  gates on it and refuses — `Data/BudgetRepository.cs:1031`.
-- Every create/update/delete of a year, group, category, line item, or projection adds a
-  `BudgetAuditEntry` that `BudgetService` audits as `BudgetChanged` once the save commits;
-  the two ticketing paths add one summary entry only when the change tracker has changes,
-  audited as the ticketing sync job for the nightly run.
-- Coordinators may write line items only in a category whose `TeamId` is in their effective
-  coordinator set (departments they coordinate plus active child teams), never in archived
-  years, restricted or ticketing groups — `Authorization/BudgetAuthorizationHandler.cs:35`;
-  FinanceAdmin and Admin pass unconditionally — `Authorization/BudgetAuthorizationHandler.cs:29`.
-- Non-finance users get `Forbid` on `/Budget/Category/{id}` for any restricted or ticketing
-  category, or when they coordinate nothing — `Services/BudgetService.cs:307`; the `/Budget`
-  index drops ticketing groups for them — `Views/Budget/Index.cshtml:7`.
-- Ticketing sync only upserts auto-generated rows and only removes `Projected: `-prefixed
-  auto-generated rows — `Data/BudgetRepository.cs:1144`, `Data/BudgetRepository.cs:1117`.
-- GDPR: the actor's audit rows (merge chain included) are exported —
-  `Services/BudgetService.cs:842`; they are retained, not erased, under Spanish accounting
-  law — `Services/BudgetService.cs:865`.
+- At most one year is Active; making one active closes the other
+  (`BudgetRepository.UpdateYearStatusAsync`).
+- Archiving closes a year for good (`BudgetRepository.UpdateYearStatusAsync`), and an active year can't be
+  archived (`BudgetRepository.ArchiveYearAsync`).
+- Nothing inside a closed year changes (`BudgetRepository.EnsureYearNotClosedAsync`). Finance Admin
+  can make the year active again.
+- By hand, only Finance Admin and Admin change years, groups, categories and the projection
+  (`BudgetService.RequireFinanceAdminAsync`).
+- Someone with Edit budget changes lines only in their own department's categories, never in a
+  restricted or ticketing group, and nobody changes lines in a closed or archived year
+  (`BudgetService.CanAsync`).
+- Someone with Edit budget sees every department's categories, but not those of a restricted or
+  ticketing group (`BudgetService.CanAsync`).
+- An amount with more than two decimals is refused, not rounded (`BudgetService.ValidateMoneyAmount`).
+- The ticket sales sync removes only the lines it wrote for expected weeks
+  (`BudgetRepository.RemoveProjectedItems`), and sets a week whose orders are all gone to zero
+  (`BudgetRepository.ZeroDroppedActualWeeks`).
+- Ticket income counts only orders of the year's own event; a year without one, or whose event has
+  no orders, is left alone (`TicketingBudgetService.SyncActualsAsync`).
+- Cashflow-only lines count toward neither income nor spending
+  (`BudgetService.ComputeBudgetSummary`).
+- Every saved change is written to the history (`BudgetService.AuditAsync`).
 
 ## Seams
 
-- None open.
+- Cashflow-only lines: stored, shown and left out of the totals, but no screen marks a line so.
 
 ## Deliberately not done
 
-- No caching decorator: admin-only, low-traffic (same rationale as Governance/User/Feedback).
-- No public-contract widening: `IBudgetService` stays at the methods external
-  callers actually call; the other `IBudgetManagement` members stay internal.
-- `ITicketingBudgetService` stays single-member (the job's test seam); the admin controller
-  injects the concrete `TicketingBudgetService` for its other calls.
-- No cross-domain navs (`Team`, `ResponsibleTeam`, `ActorUser`): labels
-  are stitched in-memory via `ITeamService` / `IUserService`.
-- No pagination beyond the audit log's top-500.
+- No caching: few people use it.
+- No links to other sections' data. Team, person and event names are asked for when a page is built.
+- No own history table. Audit keeps the history.
+- No name or number of its own for a year. It uses its event's.
+- No paging of the history, which shows the newest entries only.
 
 ## Load-bearing weirdness
 
-- **Projected-week materialization is in the repository**, not the service, so it sees the
-  projection parameters updated from actuals in the same `DbContext` (no lag-one-sync).
-- **Ticket counts ride in `Notes`**: actual weeks store `"N tickets"`, projected weeks
-  `"~N tickets"`, and `GetActualTicketsSold` parses them back. The line items *are* the
-  storage; there is no separate actuals table.
-- **Generated line items are keyed by description**: the sync matches an existing row by
-  its exact English description, so descriptions are written under an English
-  `CultureScope` whatever the operator's UI language.
-- **Processing-fee VAT is a constant 21%** (Spanish IVA on Stripe/TicketTailor fees);
-  ticket-revenue VAT comes from the projection row (typically 10).
-- **Scaffold names are contracts**: the `Ticket Revenue`/`Processing Fees` category names
-  are matched by ordinal string in the sync path; renaming them in the UI breaks the sync's
-  category lookup (it logs and no-ops). The groups themselves are found by their
-  `IsDepartmentGroup`/`IsTicketingGroup` flags.
+- **Expected weeks are written in the repository**, not the service, so they use the figures the
+  same sync has just updated from real sales.
+- **Ticket counts live in the notes of the lines** (`BudgetService.GetActualTicketsSold` reads them
+  back). There is no other store of them.
+- **Lines written by the sync are found again by their exact English text**
+  (`BudgetRepository.UpsertTicketingLineItem`), whatever language the person syncing uses.
+- **The two ticketing categories are found by name**, `Ticket Revenue` and `Processing Fees`.
+  Renaming one stops the sync from finding it.
+- **Stripe fees come as up to three lines a week**, by the VAT they carry; a fee whose VAT is unknown
+  is taken as 21%, as is the ticket platform's fee.
+- **History is written after the save**, so a failed entry never undoes a change.
 
 ## History
 
@@ -109,3 +96,4 @@ The shapes imply the layered split that exists:
 |---|---|---|---|
 | section-doctor | 2026-08-30 | First pass: doc truth, one home for the VAT math, untested invariants pinned | peterdrier/Humans#1565 |
 | section-doctor | 2026-10-08 | Docs match the code; dead projection and GDPR plumbing gone | peterdrier/Humans#1936 |
+| section-doctor | 2026-12-29 | "All Years" shows all years; group and summary totals add up; Board no longer sees empty edit boxes | nobodies-collective/Humans#1703 |

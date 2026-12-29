@@ -68,12 +68,6 @@ internal sealed class BudgetAdminController(
     [HttpGet("Changes/{yearId:guid?}")]
     public async Task<IActionResult> Changes(Guid? yearId)
     {
-        if (!yearId.HasValue)
-        {
-            var active = await budgetService.GetActiveYearAsync();
-            yearId = active?.Id;
-        }
-
         var years = await budgetService.GetAllYearsAsync(includeArchived: true);
         if (yearId is { } id && years.All(y => y.Id != id))
             return NotFound();
@@ -147,7 +141,7 @@ internal sealed class BudgetAdminController(
         }
 
         var result = await budgetService.UpdateYearStatusAsync(id, status);
-        if (result.Succeeded)
+        if (result.Refusal is null)
             SetSuccess($"Budget year status updated to {status}.");
         else
         {
@@ -169,7 +163,7 @@ internal sealed class BudgetAdminController(
         }
 
         var result = await budgetService.UpdateYearAsync(id, eventSettingsId);
-        if (result.Succeeded)
+        if (result.Refusal is null)
             SetSuccess("Budget year updated.");
         else
         {
@@ -185,7 +179,7 @@ internal sealed class BudgetAdminController(
     public async Task<IActionResult> ArchiveYear(Guid id)
     {
         var result = await budgetService.ArchiveYearAsync(id);
-        if (result.Succeeded)
+        if (result.Refusal is null)
             SetSuccess("Budget year archived.");
         else
         {
@@ -286,7 +280,7 @@ internal sealed class BudgetAdminController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCategory(Guid budgetGroupId, string name, [BindRequired] decimal allocatedAmount,
-        [BindRequired] ExpenditureType expenditureType, Guid? teamId, Guid budgetYearId)
+        [BindRequired] ExpenditureType expenditureType, Guid budgetYearId)
     {
         if (!ModelState.IsValid)
         {
@@ -296,10 +290,10 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.CreateCategoryAsync(budgetGroupId, name, allocatedAmount, expenditureType, teamId);
+            var result = await budgetService.CreateCategoryAsync(budgetGroupId, name, allocatedAmount, expenditureType);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget category input for actor {ActorId}", CurrentUserId);
+                logger.LogWarning("Rejected budget category input for actor {ActorId}: {Reason}", CurrentUserId, result.Refusal);
                 SetError(result.Refusal);
                 return RedirectToAction(nameof(YearDetail), new { id = budgetYearId });
             }
@@ -331,7 +325,7 @@ internal sealed class BudgetAdminController(
             var result = await budgetService.UpdateCategoryAsync(id, name, allocatedAmount, expenditureType);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget category input for actor {ActorId}", CurrentUserId);
+                logger.LogWarning("Rejected budget category input for actor {ActorId}: {Reason}", CurrentUserId, result.Refusal);
                 SetError(result.Refusal);
                 return RedirectToAction(nameof(CategoryDetail), new { id });
             }
@@ -383,13 +377,12 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-
         try
         {
             var result = await budgetService.CreateLineItemAsync(budgetCategoryId, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget line item input for actor {ActorId}", CurrentUserId);
+                logger.LogWarning("Rejected budget line item input for actor {ActorId}: {Reason}", CurrentUserId, result.Refusal);
                 SetError(result.Refusal);
                 return RedirectToAction(nameof(CategoryDetail), new { id = budgetCategoryId });
             }
@@ -416,13 +409,12 @@ internal sealed class BudgetAdminController(
             return BadRequest(ModelState);
         }
 
-
         try
         {
             var result = await budgetService.UpdateLineItemAsync(id, description, amount, responsibleTeamId, notes, expectedDate, vatRate);
             if (result.Refusal is not null)
             {
-                logger.LogWarning("Rejected budget line item input for actor {ActorId}", CurrentUserId);
+                logger.LogWarning("Rejected budget line item input for actor {ActorId}: {Reason}", CurrentUserId, result.Refusal);
                 SetError(result.Refusal);
                 return RedirectToAction(nameof(CategoryDetail), new { id = budgetCategoryId });
             }
@@ -527,6 +519,7 @@ internal sealed class BudgetAdminController(
 
         return RedirectToAction(nameof(YearDetail), new { id = form.BudgetYearId });
     }
+
     [HttpPost("TicketingBudget/{yearId:guid}/Sync")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
@@ -564,14 +557,6 @@ internal sealed class BudgetAdminController(
             ViewBag.TotalTickets = actualSold + projectedRemaining;
         }
 
-        IReadOnlyDictionary<Guid, CategoryActualRow> holdedActuals = new Dictionary<Guid, CategoryActualRow>();
-        if (int.TryParse(year.Year, System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var calendarYear))
-        {
-            var actuals = await finance.GetActualsForYearAsync(calendarYear);
-            holdedActuals = actuals.ToDictionary(r => r.BudgetCategoryId);
-        }
-
         return new FinanceOverviewViewModel
         {
             Year = year,
@@ -579,9 +564,9 @@ internal sealed class BudgetAdminController(
             TotalIncome = summary.TotalIncome,
             TotalExpenses = summary.TotalExpenses,
             NetBalance = summary.NetBalance,
-            IncomeSlices = [.. summary.IncomeSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
-            ExpenseSlices = [.. summary.ExpenseSlices.OrderBy(slice => slice.BudgetCategoryId is null).ThenByDescending(slice => slice.BudgetCategoryId is null ? 0m : slice.Amount)],
-            HoldedActualsByCategory = holdedActuals,
+            IncomeSlices = summary.IncomeSlices,
+            ExpenseSlices = summary.ExpenseSlices,
+            HoldedActualsByCategory = (await finance.GetActualsAsync()).ToDictionary(r => r.BudgetCategoryId),
         };
     }
 }

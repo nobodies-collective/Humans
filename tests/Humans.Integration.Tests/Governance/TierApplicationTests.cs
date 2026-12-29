@@ -34,7 +34,7 @@ public class TierApplicationTests(HumansTestDatabase database) : GovernanceTestB
         var board = await SignInAsync(DevPersona.Board);
         var admin = await SignInAsync(DevPersona.Admin);
         var applicationId = await ApplyAsync(member, MembershipTier.Colaborador);
-        await VoteOnApplicationAsync(board.Client, applicationId);
+        await VoteOnApplicationAsync(board.Client, applicationId, "Between us, a close call.");
         (await ReadAsync(db => db.BoardVotes.CountAsync())).Should().Be(1);
 
         await ApproveAsync(admin.Client, applicationId);
@@ -58,7 +58,7 @@ public class TierApplicationTests(HumansTestDatabase database) : GovernanceTestB
             .Status.Should().Be(ApplicationStatus.Submitted);
     }
 
-    /// <summary>Governance-41: a Colaborador approval waits behind an Asociado term, and takes over when it ends.</summary>
+    /// <summary>A Colaborador approval waits behind an Asociado term, and takes over when it ends.</summary>
     [HumansFact(Timeout = 120000)]
     public async Task AsociadoTerm_ColaboradorApprovedMeanwhile_FallsBackAtItsEnd()
     {

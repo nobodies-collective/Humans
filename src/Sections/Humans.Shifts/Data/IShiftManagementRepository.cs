@@ -8,8 +8,8 @@ using Humans.Settings.Contracts;
 namespace Humans.Shifts.Data;
 
 /// <summary>
-/// <c>ForMutation</c> reads return tracked entities that the same scoped context persists on
-/// <c>SaveChangesAsync</c>; every other read is <c>AsNoTracking</c>.
+/// Every call opens its own context, so an entity it returns is detached: change a <c>ForMutation</c> read and hand
+/// it to <see cref="UpdateSignupStatusesAsync"/>.
 /// </summary>
 internal interface IShiftManagementRepository : IRepository
 {
@@ -144,9 +144,10 @@ internal interface IShiftManagementRepository : IRepository
     /// </summary>
     Task<int> ClearSignupStatusReasonsForUserAsync(Guid userId, CancellationToken ct = default);
 
-    void AddRange(IEnumerable<ShiftSignup> signups);
+    Task AddSignupsAsync(IReadOnlyCollection<ShiftSignup> signups, CancellationToken ct = default);
 
-    Task SaveChangesAsync(CancellationToken ct = default);
+    /// <summary>One save, of each signup's status change only (<see cref="ShiftSignup.CopyStatusFrom"/>).</summary>
+    Task UpdateSignupStatusesAsync(IReadOnlyCollection<ShiftSignup> signups, CancellationToken ct = default);
 
     /// <summary>
     /// Leaves <paramref name="workedSignupIds"/> alone. Returns each cancelled signup so the caller can audit them

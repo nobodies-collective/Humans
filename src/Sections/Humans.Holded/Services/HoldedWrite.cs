@@ -21,7 +21,15 @@ internal sealed class HoldedWrite(
         // The mirror is as old as the last sync; an account made in Holded's UI since then must not get a twin.
         var live = (await client.ListExpenseAccountsAsync(ct)).FirstOrDefault(a => a.AccountNum == number);
         var id = live?.Id ?? await client.CreateExpenseAccountAsync(number, name, ct);
-        await holded.SyncChartAsync(ct);
+        try
+        {
+            await holded.SyncChartAsync(ct);
+        }
+        catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
+        {
+            // The account stands either way, and the caller must hear of it.
+            logger.LogWarning("The chart mirror could not be refreshed after expense account {Number}: {Reason}", number, ex.Message);
+        }
         return new HoldedExpenseAccountOutcome(id, Created: live is null);
     }
 

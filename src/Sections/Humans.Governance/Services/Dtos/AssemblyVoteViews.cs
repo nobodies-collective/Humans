@@ -36,7 +36,6 @@ internal sealed record AssemblyVoteDetail(
     AssemblyVoteKind Kind,
     RequiredMajority RequiredMajority,
     AssemblyVoteStatus Status,
-    Instant ClosesAt,
     Instant? ClosedAt,
     string? CancelReason,
     bool IsOnRoster,
@@ -88,8 +87,8 @@ internal sealed record AssemblyVotePeekView(Guid AdminUserId, Instant PeekedAt);
 
 /// <summary>Authored content for a draft vote, as submitted by the Board.</summary>
 /// <remarks>
-/// With <paramref name="GeneralAssemblyId"/> set, the saved <c>AssemblyDate</c> comes from that
-/// assembly and <paramref name="AssemblyDate"/> is ignored.
+/// <paramref name="AssemblyDate"/> and <paramref name="ClosesAt"/> are ignored: both come from the
+/// assembly.
 /// </remarks>
 internal sealed record AssemblyVoteDraft(
     IReadOnlyDictionary<string, string> Title,
@@ -170,6 +169,9 @@ internal enum AssemblyVoteActionResult
     /// email links to the agenda page, which members cannot see until then.
     /// </summary>
     NotAnnounced = 9,
+
+    /// <summary>Voting has opened on the assembly this item would join, so its agenda takes no more items.</summary>
+    AgendaLocked = 10,
 }
 
 /// <summary>The outcome of submitting a ballot.</summary>

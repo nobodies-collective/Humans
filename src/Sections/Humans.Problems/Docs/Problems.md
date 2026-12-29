@@ -22,22 +22,15 @@ The behaviour was agreed in the [notification board design](../../Humans.Notific
 
 ## Invariants
 
-- **Problems-1.** A problem is shown exactly as long as the section that owns it still finds it.
-- **Problems-2.** The panel is hidden only when every check worked and none found a problem.
-- **Problems-3.** One failing check never hides the problems other sections found.
-- **Problems-4.** People see only the problems their own roles let them handle, and a check they may not see never shows them a warning.
+- **Problems-1.** Each section finds its own problems, and a problem shows until that section no longer finds it.
 - **Problems-5.** A problem's text never names a person who left or says why they left.
+- **Problems-2.** A check that fails is shown as well, so an empty panel means that all is well.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone who may open the admin dashboard | See the problems each section allows them to see |
-
-## Negative Access Rules
-
-- A link in the panel **cannot** give access; the page it opens checks again.
-- Nobody **can** dismiss or postpone a problem.
 
 ## Concepts
 

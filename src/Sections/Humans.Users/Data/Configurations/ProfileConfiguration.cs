@@ -27,9 +27,6 @@ internal sealed class ProfileConfiguration : IEntityTypeConfiguration<Profile>
         builder.Property(p => p.Pronouns)
             .HasMaxLength(100);
 
-        builder.Property(p => p.AdminNotes)
-            .HasMaxLength(4000);
-
         builder.Property(p => p.DateOfBirth);
 
         builder.Property(p => p.EmergencyContactName)

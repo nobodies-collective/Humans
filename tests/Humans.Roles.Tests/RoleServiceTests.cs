@@ -326,6 +326,21 @@ public sealed class RoleServiceTests
         result.Role.PermissionKeys.Should().Equal("Shifts.Manage");
     }
 
+    [HumansTheory]
+    [InlineData("Café lead", "caf-lead")]
+    [InlineData("Café chief", "cafe-chief")]
+    public async Task UpdateAsync_AccentedName_KeepsLinkUntilRenamed(string name, string expected)
+    {
+        Arrange("coordinator:Production");
+        var role = Role(Cantina, "Café lead");
+        role.Slug = "caf-lead";
+        _repository.Seed(role);
+
+        var result = await _service.UpdateAsync(role.Id, Input(name));
+
+        result.Role!.Slug.Should().Be(expected);
+    }
+
     public static TheoryData<string, string[]> RefusedInputs => new()
     {
         { "shift planner", [] },
@@ -507,6 +522,22 @@ public sealed class RoleServiceTests
         role.Priorities.Should().HaveCount(2);
         role.Assignments.Select(a => (a.UserId, a.Slot)).Should().BeEquivalentTo([(first, 0), (second, 1)]);
         _repository.Saves.Should().Be(1);
+    }
+
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAsync_OwnerItsSectionLetsThemManage_AllowsCoordinatorRole(bool managed)
+    {
+        Arrange("nobody");
+        if (managed) _owner.Managed[Cantina] = _actor;
+
+        var created = await _service.CreateAsync(Owner(Cantina), Input("Camp Lead", coordinator: true));
+        var elsewhere = await _service.CreateAsync(Owner(Art), Input("Camp Lead", coordinator: true));
+
+        created.Succeeded.Should().Be(managed);
+        elsewhere.Succeeded.Should().BeFalse();
+        (await _service.CanTouchAsync(Owner(Cantina), true)).Should().Be(managed);
     }
 
     [HumansFact]
@@ -707,7 +738,13 @@ public sealed class RoleServiceTests
 
         public string? Refusal { get; set; }
 
+        /// <summary>Who may do everything on which owner, as a camp's leads may.</summary>
+        public Dictionary<Guid, Guid> Managed { get; } = [];
+
         public string Kind => Team;
+
+        public Task<IReadOnlySet<Guid>> ListManagedAsync(Guid userId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlySet<Guid>>(Managed.Where(m => m.Value == userId).Select(m => m.Key).ToHashSet());
 
         public Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
         {

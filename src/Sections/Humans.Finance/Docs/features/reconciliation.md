@@ -29,6 +29,7 @@ The treasurer needs to see whether Holded, the bank, Stripe and Pleo agree, and 
 ## Supplier documents
 
 - Member claims, expense bookings and Pleo purchases are left out.
+- The document number opens the purchase in Holded. The account number opens the supplier's ledger in Humans. Only the document's exact contact ID can supply that account, even when similar names group documents together.
 - **Possible duplicates** have the same total, the same or a similar supplier name, and dates within 90 days of each other; a quote matches at any distance.
 - **Quotes booked as purchases** are found by words such as "presupuesto" or "proforma".
 - **Unreconciled bank lines** are listed with the open documents of exactly the same amount.

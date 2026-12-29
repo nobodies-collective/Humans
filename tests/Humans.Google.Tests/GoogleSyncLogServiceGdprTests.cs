@@ -224,7 +224,7 @@ public sealed class GoogleSyncLogServiceGdprTests
                 Arg.Is<IReadOnlyCollection<Guid>>(ids =>
                     ids.Count == 2 && ids.Contains(survivor) && ids.Contains(archived)),
                 Arg.Any<CancellationToken>())
-            .Returns([new GoogleSyncOutboxEvent
+            .Returns([new GoogleSyncOutboxEntry
             {
                 Id = Guid.NewGuid(), UserId = archived, TeamId = team.Id, DeduplicationKey = "key",
                 EventType = GoogleSyncOutboxEventTypes.AddUserToTeamResources,

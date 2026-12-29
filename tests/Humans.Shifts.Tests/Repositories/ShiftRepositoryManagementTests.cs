@@ -20,7 +20,7 @@ public sealed class ShiftRepositoryManagementTests : IDisposable
     {
         var shiftsOptions = TestDbOptions.InMemory<ShiftsDbContext>();
         _shiftsDbContext = new ShiftsDbContext(shiftsOptions);
-        _repo = new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(shiftsOptions), _shiftsDbContext, _clock);
+        _repo = new ShiftRepository(new TestDbContextFactory<ShiftsDbContext>(shiftsOptions), _clock);
     }
 
     public void Dispose() => _shiftsDbContext.Dispose();

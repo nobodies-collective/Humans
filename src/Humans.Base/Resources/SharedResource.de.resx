@@ -1466,6 +1466,24 @@
   <data name="About_Staff_Blurb_TeamsAdmin" xml:space="preserve"><value>Architekten der Zusammenarbeit. Sie organisieren die Arbeitsgruppen, stellen Ressourcen bereit und sorgen dafür, dass jedes Team hat, was es zum Gedeihen braucht.</value></data>
   <data name="About_Staff_Blurb_TicketsAdmin" xml:space="preserve"><value>Sie zaubern Tickets aus den Schnittstellen des Anbieters, ordnen Käufe den Humans zu und sorgen dafür, dass die Zahlen stimmen, bevor sich die Tore öffnen.</value></data>
   <data name="About_Staff_Blurb_UsersAdmin" xml:space="preserve"><value>Die Hüter des Human-Verzeichnisses. Sie verwalten Profile, kümmern sich um Rollenzuweisungen und richten Workspace-Konten ein. Wenn es dich in diesem System gibt, haben sie vermutlich geholfen.</value></data>
+  <data name="About_Staff_Role_Board" xml:space="preserve"><value>Vorstand</value></data>
+  <data name="About_Staff_Role_Admin" xml:space="preserve"><value>Administration</value></data>
+  <data name="About_Staff_Role_CampsAdmin" xml:space="preserve"><value>Barrio-Administration</value></data>
+  <data name="About_Staff_Role_CantinaAdmin" xml:space="preserve"><value>Kantinen-Administration</value></data>
+  <data name="About_Staff_Role_ConsentAdmin" xml:space="preserve"><value>Zustimmungs-Administration</value></data>
+  <data name="About_Staff_Role_EarlyEntryAdmin" xml:space="preserve"><value>Administration des frühen Einlasses</value></data>
+  <data name="About_Staff_Role_EventsAdmin" xml:space="preserve"><value>Event-Administration</value></data>
+  <data name="About_Staff_Role_FinanceAdmin" xml:space="preserve"><value>Finanz-Administration</value></data>
+  <data name="About_Staff_Role_GrantsAdmin" xml:space="preserve"><value>Grant-Administration</value></data>
+  <data name="About_Staff_Role_RideshareAdmin" xml:space="preserve"><value>Mitfahr-Administration</value></data>
+  <data name="About_Staff_Role_RolesAdmin" xml:space="preserve"><value>Rollen-Administration</value></data>
+  <data name="About_Staff_Role_ShiftsAdmin" xml:space="preserve"><value>Schicht-Administration</value></data>
+  <data name="About_Staff_Role_StoreAdmin" xml:space="preserve"><value>Shop-Administration</value></data>
+  <data name="About_Staff_Role_SurveysAdmin" xml:space="preserve"><value>Umfragen-Administration</value></data>
+  <data name="About_Staff_Role_TasksAdmin" xml:space="preserve"><value>Aufgaben-Administration</value></data>
+  <data name="About_Staff_Role_TeamsAdmin" xml:space="preserve"><value>Team-Administration</value></data>
+  <data name="About_Staff_Role_TicketsAdmin" xml:space="preserve"><value>Ticket-Administration</value></data>
+  <data name="About_Staff_Role_UsersAdmin" xml:space="preserve"><value>Benutzer-Administration</value></data>
   <data name="Common_TableEmpty" xml:space="preserve"><value>Keine Daten zum Anzeigen.</value></data>
   <data name="Common_TableNoMatches" xml:space="preserve"><value>Keine passenden Ergebnisse. Ändere oder entferne die Filter.</value></data>
   <data name="Nav_BrowseEvents" xml:space="preserve"><value>Veranstaltungen durchsuchen</value></data>

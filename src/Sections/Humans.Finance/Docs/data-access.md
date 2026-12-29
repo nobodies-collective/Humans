@@ -41,7 +41,7 @@ Reads and replaces `finance_stripe_ledger_links` through `IFinanceRepository` (`
 `ReplaceStripeLedgerLinksAsync`) for the Finance settings tab; no cache. Composes `/Finance` from the Holded ledger
 mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAsync`, `GetChartAsync`,
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
-(`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsForYearAsync`),
+(`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
 `IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController`, `FinanceTodoService` and
 `FinanceSettingsTabViewComponent`.
@@ -64,7 +64,8 @@ the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `financ
 Orchestrates Pleo → Holded; no cache. Reads `IPleoService.GetSettledEntriesAsync` / `GetWalletBalanceAsync` /
 `GetReceiptFileAsync`, and from `IHoldedService` the 57200003, 57200001 and 629 ledger lines, balances, chart,
 contact and purchase-document mirrors; refreshes the purchase mirror and 57200003 (`SyncPurchaseDocumentsAsync`,
-`SyncAccountLedgerAsync`, `SyncLedgerAsync` for corrections) before and after a run. Writes through `IHoldedWrite`:
+`SyncAccountLedgerAsync`, `SyncLedgerAsync` for corrections) before and after a run, and after a booking the chart,
+the supplier account and the 629 accounts it posted to or that disagree with the chart. Writes through `IHoldedWrite`:
 `CreatePurchaseDocumentAsync`, `EnsurePurchaseDocumentApprovedAsync`, `PayPurchaseDocumentAsync`,
 `UploadPurchaseAttachmentAsync`, `EnsureExpenseAccountAsync` (only for its Holded id) and `PostJournalEntryAsync`. Reads
 and writes `finance_settings`, `finance_pleo_booking_claims` and `finance_pleo_receipt_uploads` through
@@ -139,9 +140,8 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 (the contact mirror `/Finance/Creditors` also reads — the contact on each member's account), and
 `IUserService.GetUserInfosAsync`. **No write.**
 
-`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked
-transfer whose Sabadell line has appeared, and retries the reconcile for every booked-but-unreconciled
-one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
+`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: syncs the bank
+feed, and retries the reconcile for every booked-but-unreconciled transfer. It books none. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
 `17 */2 * * *`.
 
 ### PaymentDetailsService (Scoped)

@@ -105,8 +105,6 @@ that enforces each:
 - **`max_tokens` continues the tool loop** and truncated tool-call JSON is replayed as `{}`
   (`ReplayableToolCalls`) while the dispatcher still sees the raw payload — API rejects
   unmatched `tool_use` blocks otherwise.
-- **`AgentRepository.AppendMessageAsync` clears the change tracker on failure** so the
-  follow-up error-trace append doesn't flush the half-written first append.
 - **Preload is index-only by ITPM design.** Anthropic ITPM counts cache reads, so section
   bodies route through tools and the one-size index stays far under the caps.
 - **The section fetches its own repo's docs from GitHub at runtime** (not from disk): the

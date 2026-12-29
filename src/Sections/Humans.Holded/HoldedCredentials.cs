@@ -19,7 +19,7 @@ internal static class HoldedCredentials
             new("accounting:expenses-accounts.write", "Create expense accounts: workgroup budget accounts, Pleo."),
             new("accounting:purchases.read", "Purchase documents: reconciliation, duplicates, approval state."),
             new("accounting:purchases.write", "Push expense reports and Pleo purchases; attach receipts, approve, pay, delete duplicates."),
-            new("accounting:banks.read", "Bank movements for SEPA and Store matching."),
+            new("accounting:banks.read", "Bank movements for SEPA and Store matching; the treasury list in the Store settings."),
             new("accounting:banks.write", "Reconcile bank movements."),
             new("accounting:payments.write", "Book a Store payment against a contact."),
             new("contacts:contacts.read", "Contact copy and live contact reads."),

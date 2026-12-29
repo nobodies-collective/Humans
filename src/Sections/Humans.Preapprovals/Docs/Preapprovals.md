@@ -23,34 +23,13 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ## Invariants
 
-### Promises
-
-- **Preapprovals-1.** The grants of a program that are open, claimed or used never add up to more than its ceiling, and the ceiling cannot be set below what is already promised.
-- **Preapprovals-2.** Issuing to many people at once gives every one of them a grant, or none.
-- **Preapprovals-3.** In a fixed program every grant is issued at the program's amount; in a per-grant program the manager sets the amount of each one.
-- **Preapprovals-4.** A grant's amount changes only when a manager or finance admin changes it, and the old and new amounts are recorded.
-- **Preapprovals-5.** Amounts and ceilings are above zero with at most two decimals; anything else is refused, not rounded.
-- **Preapprovals-6.** Whether a program is fixed or per-grant cannot change once it has a grant.
-
-### Life of a grant
-
-- **Preapprovals-7.** A grant goes from Applied to Open or Declined, from Open to Claimed or Revoked, and from Claimed to Consumed, Revoked or, if the report is withdrawn or drops it, back to Open; Consumed, Declined and Revoked are final.
-- **Preapprovals-8.** A grant is held by one expense report at a time, and used up by one.
-- **Preapprovals-9.** A grant can be claimed only up to and including the claim deadline, in Madrid time, but a report that claimed it in time may be resubmitted later.
-- **Preapprovals-10.** When the deadline passes nothing changes by itself: an unused grant stays Open and still counts as promised.
-- **Preapprovals-11.** No grant is issued or approved in a closed program or after its deadline.
-- **Preapprovals-12.** Closing a program leaves the grants already given usable until the deadline.
-
-### Applications
-
-- **Preapprovals-13.** A person has at most one pending application per program; applying again edits it.
-- **Preapprovals-14.** A person can apply only while the program is open, accepts applications and its deadline has not passed.
-- **Preapprovals-15.** An application promises nothing until a manager approves it, and the manager may approve another amount than was asked in a per-grant program.
-
-### People and records
-
-- **Preapprovals-16.** A grant is issued only to a real, current account; an account that was merged counts as the one that remains.
-- **Preapprovals-17.** Erasing a person deletes their pending applications and their place as a manager, but keeps every decided grant, because accounting records must be kept by law.
+- **Preapprovals-29.** A grant is a promise, not a payment: money moves only through an approved expense report.
+- **Preapprovals-1.** A program never promises more than its ceiling.
+- **Preapprovals-8.** A grant is used once, for one expense report.
+- **Preapprovals-9.** A grant can be claimed up to the claim deadline.
+- **Preapprovals-10.** An unused grant still counts toward the amount promised after the claim deadline.
+- **Preapprovals-28.** Erasing a person keeps every decided grant, as an accounting record.
+- **Preapprovals-15.** An application promises nothing until a manager approves it.
 
 ## Actors & Roles
 
@@ -61,16 +40,6 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 | Program manager | On their own programs: issue, approve, decline and revoke grants, and change an amount. Reviews the expense reports filed against them first |
 | Board | See every program and its grants |
 | FinanceAdmin, Admin | Everything a manager can, on every program. Additionally: create, edit and close programs, set the ceiling, name managers |
-
-## Negative Access Rules
-
-- A member **cannot** open the admin pages, or see another person's grant.
-- A member with no grant, no managed program and nothing to apply to **cannot** open `/Preapprovals`.
-- A program manager **cannot** create, edit or close a program, set its ceiling or name managers.
-- A manager of one program **cannot** see or act on another program's grants.
-- Board **cannot** change anything.
-- An expense report **cannot** claim a grant that another report holds, or release or use one it does not hold.
-- The reminder job **cannot** change a grant or a program.
 
 ## Concepts
 
@@ -84,14 +53,7 @@ Preapprovals is the one place to promise a person money ahead of time: this pers
 
 ## Triggers
 
-- Every program change, manager change, grant decision, claim and reminder writes an audit entry.
-- **Issued or approved**: the person gets a notification and an email. The notification goes away once they file, and returns if they withdraw.
-- **Applied**: every manager of the program gets a notification and an email, until it is decided. Editing the application sends only the email.
-- **Declined, revoked or amount changed**: the person gets a notification and an email. If a claimed grant is revoked, it asks them to correct the report.
-- **Deadline moved**: everybody with an open grant gets an email, also if it had expired, and a new notification if it can be claimed again.
-- **Every night** people with an unused grant get a reminder email in the last 14 days and again in the last 3, once each per deadline.
-- **A data export** holds the person's grants, and the programs and grants they created, managed or decided.
-- **A merge** moves everything to the surviving account; of two pending applications to one program, the older stays.
+- **Before the claim deadline** people with an unused grant get a reminder email.
 
 ## Architecture
 

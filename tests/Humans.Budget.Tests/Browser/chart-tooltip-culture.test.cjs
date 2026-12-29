@@ -21,7 +21,7 @@ for (const page of ['Budget/Summary', 'BudgetAdmin/YearDetail']) {
             vm.createContext(context);
             vm.runInContext(script, context);
 
-            assert.equal(context.tooltipCallback.label({ label: 'Tickets', raw: 1234.5 }), `Tickets: €${amount}`);
+            assert.equal(context.tooltipCallback.label({ label: 'Tickets', raw: 1234.5 }), `Tickets: ${amount}`);
         });
     }
 }

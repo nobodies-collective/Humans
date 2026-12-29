@@ -50,14 +50,14 @@ public class OrderAuthorizationHandlerTests
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CampAccess_RequiresLeadershipOfTheOrdersOwnSeason(bool leadsTargetSeason)
+    public async Task CampAccess_RequiresLeadershipOfTheOrdersCamp(bool leadsCamp)
     {
         var userId = Guid.NewGuid();
         var order = MakeOrder(team: false);
-        var target = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId!.Value, leadsTargetSeason ? userId : Guid.NewGuid())
-            .Seasons[0] with
-        { EventSettingsId = Guid.NewGuid(), };
+        var camp = MakeCampInfo(Guid.NewGuid(), order.CampSeasonId!.Value, leadsCamp ? userId : Guid.NewGuid());
+        var target = camp.Seasons[0] with { EventSettingsId = Guid.NewGuid() };
         _campService.GetCampSeasonByIdAsync(target.Id, Arg.Any<CancellationToken>()).Returns(target);
+        _campService.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
         var resources = new (object Resource, OrderOperationRequirement[] Operations)[]
         {
             (order, [OrderOperationRequirement.View, OrderOperationRequirement.Pay, OrderOperationRequirement.EditCounterparty]),
@@ -71,8 +71,8 @@ public class OrderAuthorizationHandlerTests
 
             await _handler.HandleAsync(context);
 
-            Assert.Equal(leadsTargetSeason, context.HasSucceeded);
-            if (!leadsTargetSeason) Assert.Equal(operations.Length, context.PendingRequirements.Count());
+            Assert.Equal(leadsCamp, context.HasSucceeded);
+            if (!leadsCamp) Assert.Equal(operations.Length, context.PendingRequirements.Count());
         }
     }
 
@@ -283,6 +283,7 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(Guid.NewGuid(), seasonId, leadUserId: otherCampsLead);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
+        _campService.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
 
         var context = new AuthorizationHandlerContext([requirement], Principal(role: null, Guid.NewGuid()), order);
 
@@ -341,6 +342,7 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(campId, seasonId, userId);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
+        _campService.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
 
         var context = new AuthorizationHandlerContext(
             [OrderOperationRequirement.AddLine],
@@ -361,6 +363,7 @@ public class OrderAuthorizationHandlerTests
         var camp = MakeCampInfo(Guid.NewGuid(), seasonId, userId);
         _campService.GetCampSeasonByIdAsync(seasonId, Arg.Any<CancellationToken>())
             .Returns(camp.Seasons[0]);
+        _campService.GetCampByIdAsync(camp.Id, Arg.Any<CancellationToken>()).Returns(camp);
 
         var context = new AuthorizationHandlerContext([requirement], Principal(role: null, userId), order);
 
@@ -417,9 +420,9 @@ public class OrderAuthorizationHandlerTests
                     JoinedMemberCount: null)
                 {
                     EventSettingsId = StoreTestEvents.Active.Id,
-                    LeadUserIds = [leadUserId],
                 },
-            ]);
+            ])
+        { LeadUserIds = [leadUserId] };
 
     private static OrderDto MakeOrder(bool team, OrderState state = OrderState.Open) =>
         new(

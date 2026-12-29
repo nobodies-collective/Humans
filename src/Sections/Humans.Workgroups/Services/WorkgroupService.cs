@@ -338,7 +338,7 @@ internal sealed class WorkgroupService(
         var meetingResult = await RequireLiveMeetingAsync(meetingId, ct);
         if (meetingResult.Refusal is { } meetingRefusal) return new(Refusal: meetingRefusal);
         var meeting = meetingResult.Value!;
-        var ((workgroup, actorUserId), refusal) = await RequireMemberWorkAsync(meeting.WorkgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMemberWorkAsync(meeting.WorkgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
         if (ValidateMeeting(save) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
 
@@ -358,7 +358,7 @@ internal sealed class WorkgroupService(
         var meetingResult = await RequireLiveMeetingAsync(meetingId, ct);
         if (meetingResult.Refusal is { } meetingRefusal) return new(Refusal: meetingRefusal);
         var meeting = meetingResult.Value!;
-        var ((workgroup, actorUserId), refusal) = await RequireMemberWorkAsync(meeting.WorkgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMemberWorkAsync(meeting.WorkgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
 
         var now = clock.GetCurrentInstant();
@@ -409,7 +409,7 @@ internal sealed class WorkgroupService(
     {
         var entry = await repository.GetLogEntryAsync(entryId, ct);
         if (entry is null) return new(Refusal: new(WorkgroupErrorKeys.NotFound));
-        var ((workgroup, actorUserId), refusal) = await RequireMemberWorkAsync(entry.WorkgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMemberWorkAsync(entry.WorkgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
         if (RequireMemberKind(entry.Kind) is { } kindRefusal) return new(Refusal: kindRefusal);
         if (RequireMemberKind(save.Kind) is { } newKindRefusal) return new(Refusal: newKindRefusal);
@@ -439,7 +439,7 @@ internal sealed class WorkgroupService(
     {
         var entry = await repository.GetLogEntryAsync(entryId, ct);
         if (entry is null) return new(Refusal: new(WorkgroupErrorKeys.NotFound));
-        var ((workgroup, actorUserId), refusal) = await RequireMemberWorkAsync(entry.WorkgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMemberWorkAsync(entry.WorkgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
         if (RequireMemberKind(entry.Kind) is { } kindRefusal) return new(Refusal: kindRefusal);
 
@@ -612,11 +612,11 @@ internal sealed class WorkgroupService(
 
     // Read in all supported cultures under the localized "Budget set" badge, so it carries figures only, never English prose.
     private static string BudgetLogBody(Workgroup w) => w.BudgetAmount is { } amount
-        ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR · {w.HoldedAccountNumber}")
+        ? string.Create(CultureInfo.InvariantCulture, $"{amount.ToString("0.00", CultureInfo.InvariantCulture)} · {w.HoldedAccountNumber}")
         : "—";
 
     private static string BudgetAuditSummary(Workgroup w) => w.BudgetAmount is { } amount
-        ? string.Create(CultureInfo.InvariantCulture, $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)} EUR, account {w.HoldedAccountNumber}")
+        ? string.Create(CultureInfo.InvariantCulture, $"Budget set to {amount.ToString("0.00", CultureInfo.InvariantCulture)}, account {w.HoldedAccountNumber}")
         : "Budget cleared";
 
     /// <summary>
@@ -1166,7 +1166,7 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> ApproveMemberAsync(
         Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
-        var ((workgroup, actorUserId), refusal) = await RequireMembershipManagerAsync(workgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMembershipManagerAsync(workgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
 
         var pending = workgroup.Members.FirstOrDefault(m => m.UserId == userId && m.LeftAt is null && m.IsPending == true);
@@ -1179,7 +1179,7 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> DeclineMemberAsync(
         Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
-        var ((workgroup, actorUserId), refusal) = await RequireMembershipManagerAsync(workgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMembershipManagerAsync(workgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
 
         var pending = workgroup.Members.FirstOrDefault(m => m.UserId == userId && m.LeftAt is null && m.IsPending == true);
@@ -1200,7 +1200,7 @@ internal sealed class WorkgroupService(
     public async Task<WorkgroupMutationResult> AddMemberAsync(
         Guid workgroupId, Guid userId, CancellationToken ct = default)
     {
-        var ((workgroup, actorUserId), refusal) = await RequireMembershipManagerAsync(workgroupId, ct);
+        var ((workgroup, _), refusal) = await RequireMembershipManagerAsync(workgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
         var target = await ResolveMemberTargetAsync(userId, ct);
         if (target is null)

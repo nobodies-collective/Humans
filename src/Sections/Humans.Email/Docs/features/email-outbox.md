@@ -20,4 +20,4 @@ Members need transactional messages to survive a temporary mail-server outage. O
 - An Admin pauses sending from Settings during an operational intervention and resumes the queue afterward.
 - An Admin reviews daily send/failure volume and top templates to understand traffic after individual sent messages have expired.
 - An Admin reviews a historical daily-count backfill before confirming it; the preview makes the proposed work visible.
-- A member checks their own outbox history from their profile; an authorized user administrator can inspect a member's history while helping them.
+- A member checks their own outbox history from their profile; an authorized user administrator can check what was sent to a member while helping them.

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;
 using NSubstitute;
+using Xunit;
 
 namespace Humans.Email.Tests.Controllers;
 
@@ -75,4 +76,18 @@ public sealed class MemberOutboxControllerTests
         ((object?)controller.ViewBag.HumanId).Should().Be(target);
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AdminOutbox_RowsOpen_OnlyForWhoMayRead(bool mayRead)
+    {
+        var target = Guid.NewGuid();
+        _outbox.GetMessagesForUserAsync(target, Arg.Any<CancellationToken>()).Returns([Message(target)]);
+        _outbox.CanReadContentAsync(target, Arg.Any<CancellationToken>()).Returns(mayRead);
+
+        var controller = BuildController(UserId);
+        await controller.AdminOutbox(target);
+
+        ((bool)controller.ViewBag.RowsOpen).Should().Be(mayRead);
+    }
 }

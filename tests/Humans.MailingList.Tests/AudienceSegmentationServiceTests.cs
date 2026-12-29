@@ -21,7 +21,7 @@ public class AudienceSegmentationServiceTests
         var users = Substitute.For<IUserService>();
         users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new List<UserInfo>
         {
-            UserInfoFixtures.FromUser(new User { Id = attendeeId }, profile: EmptyProfile()),
+            UserInfoFixtures.FromUser(new User { Id = attendeeId, State = UserState.Active }, profile: EmptyProfile()),
             UserInfoFixtures.FromUser(new User { Id = buyerId }),
             UserInfoFixtures.FromUser(new User { Id = Guid.NewGuid() }),
         });
@@ -52,6 +52,26 @@ public class AudienceSegmentationServiceTests
         selected.WithTicket.Should().Be(1);
         selected.WithBoth.Should().Be(1);
         selected.WithNeither.Should().Be(2);
+    }
+
+    [HumansFact]
+    public async Task WithProfile_NamesNotFilled_IsNotCounted()
+    {
+        var users = Substitute.For<IUserService>();
+        users.GetAllUserInfosAsync(Arg.Any<CancellationToken>()).Returns(new List<UserInfo>
+        {
+            UserInfoFixtures.FromUser(new User { Id = Guid.NewGuid(), State = UserState.Active }, profile: EmptyProfile()),
+            UserInfoFixtures.FromUser(new User { Id = Guid.NewGuid(), State = UserState.Bare }, profile: EmptyProfile()),
+        });
+        var tickets = Substitute.For<ITicketService>();
+        tickets.GetTicketOrdersAsync(Arg.Any<CancellationToken>()).Returns(new List<TicketOrderInfo>());
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([]);
+
+        var result = await new AudienceSegmentationService(users, tickets, settings).GetAudienceSegmentationAsync(null);
+
+        result.WithProfile.Should().Be(1);
+        result.WithNeither.Should().Be(1);
     }
 
     private static EventSettingsInfo Event(int year) => new(

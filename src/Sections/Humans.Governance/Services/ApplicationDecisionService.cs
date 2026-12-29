@@ -307,6 +307,7 @@ internal sealed class ApplicationDecisionService(
     public async Task<ApplicationDecisionResult> CastBoardVoteAsync(
         Guid applicationId,
         VoteChoice vote,
+        string? note,
         CancellationToken ct = default)
     {
         var boardMemberUserId = await caller.RequireBoardMemberAsync(ct);
@@ -317,10 +318,16 @@ internal sealed class ApplicationDecisionService(
         if (application.Status != ApplicationStatus.Submitted)
             return new ApplicationDecisionResult(false, "NotSubmitted");
 
+        if (note?.Length > 4000)
+        {
+            logger.LogWarning("Rejected overlong board vote note for application {ApplicationId}", applicationId);
+            return new ApplicationDecisionResult(false, "NoteTooLong");
+        }
+
         var now = clock.GetCurrentInstant();
         try
         {
-            await repository.UpsertBoardVoteAsync(applicationId, boardMemberUserId, vote, now, ct);
+            await repository.UpsertBoardVoteAsync(applicationId, boardMemberUserId, vote, note, now, ct);
         }
         finally
         {
@@ -393,6 +400,8 @@ internal sealed class ApplicationDecisionService(
             TermExpiresAt = a.TermExpiresAt.ToInvariantDate(),
             BoardMeetingDate = a.BoardMeetingDate.ToInvariantDate(),
             a.DecisionNote,
+            // Without the Board member who wrote it: that is somebody else.
+            BoardVoteNotes = a.BoardVotes.Where(v => !string.IsNullOrWhiteSpace(v.Note)).OrderBy(v => v.VotedAt).Select(v => v.Note),
         }).ToList();
 
         return [new UserDataSlice(Applications, shaped)];
@@ -404,7 +413,7 @@ internal sealed class ApplicationDecisionService(
     {
         var votes = await repository.GetBoardVotesCastAsync(allUserIds, ct);
 
-        // Without the applicant: that is somebody else.
+        // Without the note or the applicant: both are about somebody else.
         return [new UserDataSlice(BoardVotes, votes.OrderBy(v => v.VotedAt).Select(v => new
         {
             Vote = v.Vote.ToString(),
@@ -422,7 +431,7 @@ internal sealed class ApplicationDecisionService(
                 "(Ley Orgánica 1/2002 Art. 14 — register of members and book of Board acts; " +
                 "GDPR Art. 17(3)(b)). Every free-text field the human wrote or that was written " +
                 "about them — motivation, additional info, contribution, role understanding, " +
-                "review and decision notes, and their own Board-vote notes " +
+                "the decision note, and their own Board-vote notes " +
                 "— is cleared.",
             [BoardVotes] =
                 "Partially retained: a vote on an application that is still open stays until the Board decides, as part " +
@@ -570,7 +579,7 @@ internal sealed class ApplicationDecisionService(
         }
     }
 
-    /// <summary>The caller's own, newest first.</summary>
+    /// <summary>The caller's own, unordered.</summary>
     public async Task<IReadOnlyList<UserApplicationSnapshot>> GetOwnApplicationsAsync(CancellationToken ct = default) =>
         await GetUserApplicationsAsync(caller.RequireUserId(), ct);
 
@@ -731,18 +740,8 @@ internal sealed class ApplicationDecisionService(
             RoleUnderstanding: application.RoleUnderstanding,
             AsociadoCriteria: application.AsociadoCriteria,
             SubmittedAt: application.SubmittedAt,
+            Status: application.Status,
             Votes: ProjectBoardVotes(application));
-    }
-
-    public async Task<ApplicationAdminStats> GetAdminStatsAsync(CancellationToken ct = default)
-    {
-        var applications = await repository.GetNonWithdrawnAsync(ct);
-        return new ApplicationAdminStats(
-            applications.Count,
-            applications.Count(a => a.Status == ApplicationStatus.Approved),
-            applications.Count(a => a.Status == ApplicationStatus.Rejected),
-            applications.Count(a => a.MembershipTier == MembershipTier.Colaborador),
-            applications.Count(a => a.MembershipTier == MembershipTier.Asociado));
     }
 
     public Task<int> GetPendingApplicationCountAsync(CancellationToken ct = default) =>
@@ -753,6 +752,7 @@ internal sealed class ApplicationDecisionService(
             .Select(vote => new BoardVoteRow(
                 BoardMemberUserId: vote.BoardMemberUserId,
                 Vote: vote.Vote,
+                Note: vote.Note,
                 VotedAt: vote.VotedAt))];
 
     /// <summary>Submission, then the resolution once there is one: a withdrawal is the applicant's, a decision the

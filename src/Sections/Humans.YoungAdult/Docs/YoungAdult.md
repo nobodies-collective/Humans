@@ -20,13 +20,9 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 
 ## Invariants
 
-- **YoungAdult-1.** A member qualifies when they are at least 18 on the event's first day and under 26 on the day of the check, by Madrid time.
-- **YoungAdult-2.** The birth date and the name on the ID are never stored, logged or passed on.
+- **YoungAdult-1.** A member qualifies when they are at least 18 on the day the gates open and under 26 on the day of the check.
 - **YoungAdult-3.** A member qualifies only when the name on the ID matches their legal name in Humans.
-- **YoungAdult-4.** A check counts only for the member who started it.
-- **YoungAdult-5.** The outcome comes from Didit itself, never from what the member's browser says.
-- **YoungAdult-6.** The check is offered only while the young adult program is open for an event, and only to a member who does not have its grant yet.
-- **YoungAdult-7.** A fault in this section never stops anybody from buying a ticket.
+- **YoungAdult-7.** A problem with the check never stops anybody from buying a ticket.
 
 ## Actors & Roles
 
@@ -35,12 +31,6 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 | Active member | Checks their own age, as often as they like |
 | Grants Admin, Admin | Open and close the young adult program, in Grants |
 
-## Negative Access Rules
-
-- A member **cannot** use somebody else's check to get the price.
-- Signed-out visitors and accounts that are not active yet **cannot** start a check.
-- An Admin **cannot** see a member's ID or birth date in Humans, because neither is here.
-
 ## Concepts
 
 - **Young adult grant**: the grant that unlocks the price. It belongs to the one open Grants program with source key `young-adult`.
@@ -48,7 +38,7 @@ YoungAdult gives members under 26 a cheaper ticket. A member shows their ID and 
 
 ## Triggers
 
-- A passed check gives the member the grant. Grants audits it and tells them by email and in Humans.
+None.
 
 ## Architecture
 

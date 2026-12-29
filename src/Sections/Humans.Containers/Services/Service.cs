@@ -226,11 +226,11 @@ internal sealed class Service(
         return new(ToPlacementDto(placement, eventSettingsId));
     }
 
-    private async Task<Guid> RequirePlacerAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct)
+    private async Task RequirePlacerAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct)
     {
         var container = await repo.GetByIdAsync(containerId, ct)
             ?? throw new InvalidOperationException("Container not found.");
-        return await caller.RequireAsync(container.CampId, eventSettingsId, ContainerOperation.Place, ct);
+        await caller.RequireAsync(container.CampId, eventSettingsId, ContainerOperation.Place, ct);
     }
 
     private static bool IsValidContainerPlacementGeoJson(string json)
@@ -247,32 +247,36 @@ internal sealed class Service(
             if (!IsFiniteNumber(properties.GetProperty("center_lng"))
                 || !IsFiniteNumber(properties.GetProperty("center_lat"))
                 || !IsFiniteNumber(properties.GetProperty("rotation_degrees"))) return false;
-            if (properties.GetProperty("center_lng").GetDouble() is < -180 or > 180
-                || properties.GetProperty("center_lat").GetDouble() is < -90 or > 90) return false;
+            if (!IsInCoordinateBounds(properties.GetProperty("center_lng"), properties.GetProperty("center_lat")))
+                return false;
 
             var coordinates = geometry.GetProperty("coordinates");
-            if (coordinates.GetArrayLength() == 0) return false;
-            foreach (var ring in coordinates.EnumerateArray())
-            {
-                if (ring.GetArrayLength() < 4) return false;
-                foreach (var position in ring.EnumerateArray())
-                {
-                    if (position.GetArrayLength() < 2 || position.EnumerateArray().Any(n => !IsFiniteNumber(n))) return false;
-                    if (position[0].GetDouble() is < -180 or > 180 || position[1].GetDouble() is < -90 or > 90) return false;
-                }
-                if (!ring[0].EnumerateArray().Select(n => n.GetDouble())
-                    .SequenceEqual(ring[ring.GetArrayLength() - 1].EnumerateArray().Select(n => n.GetDouble()))) return false;
-            }
-            return true;
+            return coordinates.GetArrayLength() > 0 && coordinates.EnumerateArray().All(IsValidPlacementRing);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
         {
             return false;
         }
-
-        static bool IsFiniteNumber(JsonElement value) =>
-            value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number);
     }
+
+    private static bool IsValidPlacementRing(JsonElement ring)
+    {
+        if (ring.GetArrayLength() < 4) return false;
+        foreach (var position in ring.EnumerateArray())
+        {
+            if (position.GetArrayLength() < 2 || position.EnumerateArray().Any(n => !IsFiniteNumber(n))) return false;
+            if (!IsInCoordinateBounds(position[0], position[1])) return false;
+        }
+
+        return ring[0].EnumerateArray().Select(n => n.GetDouble())
+            .SequenceEqual(ring[ring.GetArrayLength() - 1].EnumerateArray().Select(n => n.GetDouble()));
+    }
+
+    private static bool IsFiniteNumber(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number);
+
+    private static bool IsInCoordinateBounds(JsonElement longitude, JsonElement latitude) =>
+        longitude.GetDouble() is >= -180 and <= 180 && latitude.GetDouble() is >= -90 and <= 90;
 
     public async Task ClearPlacementAsync(Guid containerId, Guid eventSettingsId, CancellationToken ct = default)
     {

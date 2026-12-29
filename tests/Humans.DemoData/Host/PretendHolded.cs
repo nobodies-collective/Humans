@@ -15,15 +15,15 @@ namespace Humans.DemoData.Host;
 internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : PretendVendor<HoldedBooks>("holded", files)
 {
     /// <summary>The bank account the association pays from.</summary>
-    public static readonly Treasury Bank = new("5f3a1c9e7b2d4a6800c1d2e3", 57200001);
+    public static readonly Treasury Bank = new("5f3a1c9e7b2d4a6800c1d2e3", 57200001, "Cuenta corriente");
 
-    public static readonly Treasury Savings = new("5f3a1c9e7b2d4a6800c1d2e4", 57200002);
+    public static readonly Treasury Savings = new("5f3a1c9e7b2d4a6800c1d2e4", 57200002, "Cuenta de ahorro");
 
     /// <summary>The payment cards.</summary>
-    public static readonly Treasury Cards = new("5f3a1c9e7b2d4a6800c1d2e5", 57200003);
+    public static readonly Treasury Cards = new("5f3a1c9e7b2d4a6800c1d2e5", 57200003, "Pleo");
 
     /// <summary>What the Store has at Stripe. Holded fills its lines from there.</summary>
-    public static readonly Treasury StoreTill = new("5f3a1c9e7b2d4a6800c1d2e6", 44100003);
+    public static readonly Treasury StoreTill = new("5f3a1c9e7b2d4a6800c1d2e6", 44100003, "Stripe - Tienda", IsGateway: true);
 
     /// <summary>What it answers when the app wants to make a bill, until the story clears it.</summary>
     public (HttpStatusCode Status, string Message)? BillTrouble { get; set; }
@@ -43,7 +43,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         return (call.Method, call.Path[2..]) switch
         {
             ("GET", ["usage"]) => Ok(new { period = YearMonthPattern.Iso.Format(month), usage = books.Calls }),
-            ("GET", ["accounting-accounts"]) => Page(call, books.Chart.OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
+            ("GET", ["accounting-accounts"]) => Page(call, books.Chart.Where(a => a.IsArchived == (call["archived"] is "true")).OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
             ("GET", ["expenses-accounts"]) => Page(call, books.Chart.Where(a => a.Number / 1000000 == 62).Select(a => new { id = a.Id, account_num = a.Number })),
             ("POST", ["expenses-accounts"]) => Ok(new { id = books.Open(Number(call.Body, "account_num"), Text(call.Body, "name")).Id }),
             ("GET", ["ledger-entries"]) => ShowJournal(books, call),
@@ -58,6 +58,14 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
             ("POST", ["invoices" or "sales-receipts"]) => Ok(new { id = Sell(books, call.Body!, IsReceipts(call)).Id }),
             (_, ["invoices" or "sales-receipts", var id, .. var rest]) => OneSale(books, call, id, rest),
             ("POST", ["payments"]) => Ok(new { id = Settle(books, call.Body!) }),
+            ("GET", ["treasury", "accounts"]) => Page(call, Accounts.Select(t => new
+            {
+                id = t.Id,
+                name = t.Name,
+                type = t.IsGateway ? "gateway" : "bank",
+                archived = false,
+                accounting_account_number = t.Account,
+            })),
             ("GET", ["treasury", "accounts", var id, "bank-movements"]) => ShowBankLines(books, call, id),
             ("POST", ["treasury", "accounts", _, "bank-movements", var id, "reconcile"]) =>
                 IsMatchingDown ? Refuse(HttpStatusCode.ServiceUnavailable, "Service unavailable") : Match(books, id),
@@ -193,7 +201,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         return Ok(new { id });
     }
 
-    private static Entry Enter(HoldedBooks books, JsonNode body) => books.Enter(Day(body, "date"), "entry",
+    private static JournalEntry Enter(HoldedBooks books, JsonNode body) => books.Enter(Day(body, "date"), "entry",
         [.. body["lines"]!.AsArray().Select(l => new EntryLine(Number(l, "account"), Amount(l, "debit"), Amount(l, "credit"), Text(l, "description")))]);
 
     private static Contact Meet(HoldedBooks books, JsonNode body)
@@ -244,7 +252,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     private static bool IsReceipts(VendorCall call) => call.Path[2] is "sales-receipts";
 
-    private static object ShowAccount(HoldedBooks books, Account account)
+    private static object ShowAccount(HoldedBooks books, LedgerAccount account)
     {
         var (debit, credit) = books.TotalsOf(account.Number);
         return new
@@ -269,7 +277,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         code = contact.TaxCode,
         iban = contact.Iban,
         email = contact.Email,
-        phone = contact.Phone,
+        phone = (string?)null,
         mobile = (string?)null,
         type = contact.IsClient ? "client" : contact.IsMember ? "creditor" : "supplier",
         supplier_record = ShowRecord(books, contact.Account),
@@ -327,7 +335,13 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     private static readonly InstantPattern Second = InstantPattern.CreateWithInvariantCulture("uuuu-MM-dd'T'HH:mm:ss'+00:00'");
 
-    private static readonly IReadOnlyList<Treasury> Accounts = [Bank, Savings, Cards, StoreTill];
+    private static readonly IReadOnlyList<Treasury> Accounts =
+    [
+        Bank, Savings, Cards, StoreTill,
+        new("5f3a1c9e7b2d4a6800c1d2e7", 44100001, "Stripe - Entradas", IsGateway: true),
+        new("5f3a1c9e7b2d4a6800c1d2e8", 44100002, "Stripe - Autobuses", IsGateway: true),
+        new("5f3a1c9e7b2d4a6800c1d2e9", 44100004, "Stripe - Hielo", IsGateway: true),
+    ];
 
     private static Treasury TreasuryOf(JsonNode? node, string field) =>
         Accounts.Single(t => string.Equals(t.Id, Text(node, field), StringComparison.Ordinal));

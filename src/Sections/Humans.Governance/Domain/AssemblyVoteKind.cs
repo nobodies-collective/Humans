@@ -6,6 +6,6 @@ internal enum AssemblyVoteKind
     /// <summary>Fixed Yes / No / Abstain ballot.</summary>
     YesNo = 0,
 
-    /// <summary>Authored options ranked by preference, counted by instant-runoff.</summary>
+    /// <summary>Authored options ranked by preference, counted by ranked pairs.</summary>
     RankedChoice = 1,
 }

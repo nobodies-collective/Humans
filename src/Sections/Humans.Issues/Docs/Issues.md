@@ -24,41 +24,14 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Invariants
 
-"Handler" means an Admin, or someone with a role that the issue's section names for its queue.
-
-### Who sees an issue
-
-- **Issues-1.** A member sees the issues they reported; a handler also sees every issue in their queues; an Admin sees all.
-- **Issues-2.** An issue whose area no section claims, or that has no area, is handled by Admin only.
-- **Issues-3.** An issue somebody may not see looks the same to them as one that does not exist.
-- **Issues-4.** A screenshot is shown only to people who may see its issue, never through a direct file address.
-- **Issues-5.** An API key or agent tool sees and does exactly what its owner may.
-
-### Who changes an issue
-
-- **Issues-6.** Only a handler changes the status, area, assignee or GitHub link; the reporter may only comment.
-- **Issues-7.** A handler may move an issue out of their own queue, but the area of a closed issue cannot change.
-- **Issues-8.** Only an active member who can handle the issue's current queue can be its assignee, and moving the issue removes an assignee who cannot handle the new one.
-- **Issues-9.** Every issue belongs to a known human, also when somebody else files it for them.
-
-### Lifecycle
-
-- **Issues-10.** An issue starts in Triage and ends as Resolved, Won't fix or Duplicate; a handler may set any status at any time.
+- **Issues-1.** An issue is private to its reporter and the people who handle it.
 - **Issues-11.** A comment by the reporter on a closed issue opens it again.
 - **Issues-12.** A closed issue is deleted 180 days after it was closed, with its comments and screenshot.
-
-### Input
-
-- **Issues-13.** A screenshot is a JPEG, PNG or WebP of at most 10 MB; anything else is refused with a reason.
-- **Issues-14.** An issue form requires a category and status.
-
-### Personal data
-
-- **Issues-15.** A data export holds the member's own issues with their whole thread and the browser details stored with them, and only the member's own comments from other people's issues.
-- **Issues-16.** Erasing a member deletes the issues they reported, with comments and screenshots; their comments on other people's issues stay without their name.
-- **Issues-17.** A merge moves reports, assignments and comments to the surviving account.
+- **Issues-2.** Each section says who handles its issues; one that nobody claims goes to Admin.
 
 ## Actors & Roles
+
+"Handler" means an Admin, or someone with a role that the issue's section names for its queue.
 
 | Actor | Capabilities |
 |-------|--------------|
@@ -66,12 +39,6 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 | Handler | On issues in their queues: see, comment, change status, area and GitHub link, assign, and reply and resolve in one step |
 | Admin | A handler's rights on every issue, and the filter by reporter |
 | Personal API key, agent tools | What the owner may do. The API can also file an issue for another human |
-
-## Negative Access Rules
-
-- A handler **cannot** see issues of another queue, unless they reported them.
-- A reporter **cannot** change the status, area, assignee or GitHub link of their own report, or be assigned to it for being its reporter.
-- A handler of the old queue **cannot** follow an issue after moving it, unless they also handle the new queue.
 
 ## Concepts
 
@@ -84,13 +51,7 @@ What members and handlers do here is in the [feature spec](features/issues-syste
 
 ## Triggers
 
-- **A handler's comment** emails the reporter in their own language. A reporter's comment sends no email; it raises the issue in the handlers' live work.
-- **Assigning** somebody else alerts them. The alert goes away when the issue is reassigned, moved or closed.
-- **Closing** an issue tells its reporter, unless they closed it themselves.
-- **An open issue without an assignee** is live work for everyone with the queue's roles; with one, only for that person.
-- **A change** of status, area, assignee or GitHub link writes an audit entry. So does filing through the API, because the filer may not be the reporter; filing in the app and commenting do not.
-- **Every day at 05:00 UTC** expired closed issues are deleted.
-- **A failed email or alert** never undoes the comment or change.
+None.
 
 ## Architecture
 

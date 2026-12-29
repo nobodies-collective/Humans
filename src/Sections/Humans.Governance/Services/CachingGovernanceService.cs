@@ -7,7 +7,7 @@ namespace Humans.Governance.Services;
 
 /// <summary>
 /// Holds each looked-up member's tier, Volunteer included, which the tier pill reads on each render. Writers
-/// of <c>membership_tiers</c> (the expiry job, approvals, merges) call <see cref="TrackedCache{TKey,TValue}.Clear"/>.
+/// of <c>governance_membership_tiers</c> (the expiry job, approvals, merges) call <see cref="TrackedCache{TKey,TValue}.Clear"/>.
 /// Terms end with the UTC day, so the cache starts empty each day.
 /// The full tier list and term reads go to the database: they are rare, and term reads are date-dependent.
 /// </summary>

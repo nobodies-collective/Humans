@@ -20,8 +20,11 @@ internal sealed class CampRoleDefinitionFormViewModel : IValidatableObject
     public string? Description { get; set; }
 
     [BindRequired]
-    [Range(1, 100)]
+    [Range(0, 100)]
     public int SlotCount { get; set; } = 1;
+
+    /// <summary>Rows left blank or half filled are ignored.</summary>
+    public List<CampRoleSizeStepRow> SizeSteps { get; set; } = [];
 
     [BindRequired]
     [Range(0, 100)]
@@ -32,8 +35,23 @@ internal sealed class CampRoleDefinitionFormViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext _)
     {
-        if (MinimumRequired > SlotCount)
+        if (MinimumRequired > ToInput().SizeSteps.Select(s => s.Places).Append(SlotCount).Max())
             yield return new ValidationResult(
-                "Minimum required must be less than or equal to slot count.", [nameof(MinimumRequired)]);
+                "Minimum required must be less than or equal to the most slots a camp can have.", [nameof(MinimumRequired)]);
     }
+
+    public CampRoleDefinitionInput ToInput() => new(Name, Slug, Description, SlotCount, MinimumRequired, SortOrder)
+    {
+        SizeSteps = [.. SizeSteps.Where(s => s is { FromPeople: not null, Places: not null })
+            .Select(s => new CampRoleSizeStep(s.FromPeople!.Value, s.Places!.Value))],
+    };
+}
+
+internal sealed class CampRoleSizeStepRow
+{
+    [Range(1, 10000)]
+    public int? FromPeople { get; set; }
+
+    [Range(0, 100)]
+    public int? Places { get; set; }
 }

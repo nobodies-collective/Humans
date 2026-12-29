@@ -408,7 +408,7 @@ internal sealed partial class TicketCheckoutService(
         await repository.AddOrderAsync(order, ct);
         var ticketCount = lines.Count(l => l.Kind == OrderLineKind.Ticket);
         await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.Created,
-            $"{ticketCount} ticket(s), {FormatMinor(order.TotalMinor)} {order.Currency} on {order.PlatformKey}" +
+            $"{ticketCount} ticket(s), {FormatMinor(order.TotalMinor)} on {order.PlatformKey}" +
             (lines.Any(l => l.ResaleOfferId is not null) ? ", from the resale queue" : string.Empty), buyer.Id, ct);
         if (terms is not null)
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.TermsAccepted,
@@ -758,7 +758,7 @@ internal sealed partial class TicketCheckoutService(
                 (late ? $", after the order was {before.State}: the ticketing team should check capacity" : string.Empty), null, ct);
         if (before.RefundedMinor != order.RefundedMinor)
         {
-            var detail = $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} {order.Currency} refunded in total";
+            var detail = $"{order.PlatformKey} reports {FormatMinor(order.RefundedMinor)} refunded in total";
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged, detail, null, ct);
             // Refunds sent from Humans have their own entries; a change they don't explain was made at the platform.
             var sentSince = (await repository.GetRefundsAsync(order.Id, ct))
@@ -769,7 +769,7 @@ internal sealed partial class TicketCheckoutService(
         if (before.ChargedBackMinor != order.ChargedBackMinor)
         {
             var detail = order.ChargedBackMinor > 0
-                ? $"{order.PlatformKey} reports a chargeback: {FormatMinor(order.ChargedBackMinor)} {order.Currency} taken back by the buyer's bank; the ticketing team should decide on the tickets"
+                ? $"{order.PlatformKey} reports a chargeback: {FormatMinor(order.ChargedBackMinor)} taken back by the buyer's bank; the ticketing team should decide on the tickets"
                 : $"{order.PlatformKey} reports the chargeback closed in the event's favour";
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundedTotalChanged, detail, null, ct);
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, AuditSubjectType, order.Id, detail, JobName);
@@ -784,7 +784,7 @@ internal sealed partial class TicketCheckoutService(
                 ? TicketsAuditActions.TicketCheckoutPaid
                 : TicketsAuditActions.TicketCheckoutClosed;
             await auditLog.LogAsync(action, AuditSubjectType, order.Id,
-                $"{order.PlatformKey} reports the order {order.State}: {FormatMinor(order.TotalMinor)} {order.Currency}" +
+                $"{order.PlatformKey} reports the order {order.State}: {FormatMinor(order.TotalMinor)}" +
                 (order.PaymentMethod is { } method ? $" by {method}" : string.Empty) +
                 (late ? $" after it was {before.State}" : string.Empty), JobName);
         }
@@ -851,7 +851,7 @@ internal sealed partial class TicketCheckoutService(
                 continue;
             }
             await repository.UpdateRefundAsync(refund, CancellationToken.None);
-            var detail = $"Refund of {FormatMinor(refund.AmountMinor)} {order.Currency} {refund.State} per {order.PlatformKey}";
+            var detail = $"Refund of {FormatMinor(refund.AmountMinor)} {refund.State} per {order.PlatformKey}";
             await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundSettled, detail, null, CancellationToken.None);
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, detail, JobName);
             changed = true;
@@ -918,7 +918,7 @@ internal sealed partial class TicketCheckoutService(
             return (new("Only a paid order can be refunded."), null);
         // The guard Peter set for API refunds: tied to this payment, never above what its tickets cost.
         if (amountMinor > detail.RefundableMinor)
-            return (new($"At most {FormatMinor(detail.RefundableMinor)} {order.Currency} of this order's tickets can still be refunded" +
+            return (new($"At most {FormatMinor(detail.RefundableMinor)} of this order's tickets can still be refunded" +
                 (order.ChargedBackMinor > 0 ? $"; the buyer's bank took {FormatMinor(order.ChargedBackMinor)} back in a chargeback." : ".")), null);
         var platform = PlatformFor(order.PlatformKey);
         if (platform is null)
@@ -939,7 +939,7 @@ internal sealed partial class TicketCheckoutService(
             return (AlreadyAsked(refund), refund.Id);
         gate.Dispose();
         await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.RefundRequested,
-            $"Refund of {FormatMinor(amountMinor)} {order.Currency} requested: {refund.Reason.Truncate(MaxReasonLength)}", actorUserId, ct);
+            $"Refund of {FormatMinor(amountMinor)} requested: {refund.Reason.Truncate(MaxReasonLength)}", actorUserId, ct);
 
         var result = await CallPlatformRefundAsync(platform, order, refund, actorUserId, ct);
         return (result.State == RefundState.Failed
@@ -984,9 +984,9 @@ internal sealed partial class TicketCheckoutService(
             $"{order.PlatformKey} answered {result.State}" + (result.PlatformRefundId is { } refundRef ? $" ({refundRef})" : string.Empty) +
             (result.FailureReason is { } failure ? $": {failure.Truncate(MaxReasonLength)}" : string.Empty), null, ct);
 
-        var description = $"Refund of {FormatMinor(amountMinor)} {order.Currency} through {order.PlatformKey}: {result.State}" +
+        var description = $"Refund of {FormatMinor(amountMinor)} through {order.PlatformKey}: {result.State}" +
             (result.FailureReason is { } why ? $" ({why})" : string.Empty) + $". Reason: {refund.Reason}";
-        if (actorUserId is { } actor)
+        if (actorUserId is not null)
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description);
         else
             await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutRefunded, AuditSubjectType, order.Id, description, JobName);
@@ -1506,7 +1506,7 @@ internal sealed partial class TicketCheckoutService(
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.ResaleWithdrawn,
             $"Ticket {ticket.Barcode} taken back out of the resale queue: resale switched off for this event", actorUserId, ct);
         const string detail = "withdrawn from resale: resale switched off for this event";
-        if (actorUserId is { } actor)
+        if (actorUserId is not null)
             await auditLog.LogAsync(TicketsAuditActions.TicketResaleWithdrawn, AuditSubjectType, ticket.OrderId,
                 $"Ticket {ticket.Barcode} {detail}");
         else
@@ -2903,7 +2903,7 @@ internal sealed partial class TicketCheckoutService(
                         FailureReason = (result.Refusal ?? "Refused").Truncate(MaxReasonLength),
                         CreatedAt = now,
                     }, ct);
-                refundNote = $"; the {FormatMinor(refundMinor)} {order.Currency} refund failed " +
+                refundNote = $"; the {FormatMinor(refundMinor)} refund failed " +
                     $"({(result.Refusal ?? "refused").Truncate(MaxReasonLength)}): the ticketing team must refund it by hand";
                 await auditLog.LogAsync(TicketsAuditActions.TicketCheckoutNeedsAttention, AuditSubjectType, order.Id,
                     $"Cancellation refund{refundNote[1..]}", JobName);
@@ -2913,8 +2913,8 @@ internal sealed partial class TicketCheckoutService(
                     .Any(r => r.Id == id && r.State is RefundState.Failed or RefundState.ManualRequired);
         }
         refundNote ??= refundMinor <= 0 ? ", nothing to refund"
-            : refundByHand ? $"; the ticketing team must refund {FormatMinor(refundMinor)} {order.Currency} by hand"
-            : $", {FormatMinor(refundMinor)} {order.Currency} refund asked for";
+            : refundByHand ? $"; the ticketing team must refund {FormatMinor(refundMinor)} by hand"
+            : $", {FormatMinor(refundMinor)} refund asked for";
 
         await TimelineAsync(order.Id, TicketCheckoutOrderEventKind.EventCancelled,
             $"{why}. {live.Count} ticket(s) voided" + (offers.Count > 0 ? $", {offers.Count} taken out of the resale queue" : string.Empty) +

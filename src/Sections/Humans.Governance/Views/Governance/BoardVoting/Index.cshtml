@@ -25,7 +25,6 @@ else
                     <thead class="table-light">
                         <tr>
                             <th>@Localizer["Governance_BoardVoting_Applicant"]</th>
-                            <th class="text-center">@Localizer["Governance_BoardVoting_Tier"]</th>
                             <th class="text-center">@Localizer["Governance_Submitted"]</th>
                             @foreach (var member in Model.BoardMembers)
                             {
@@ -45,8 +44,8 @@ else
                             if (lastTier != app.MembershipTier)
                             {
                                 lastTier = app.MembershipTier;
-                                <tr class="table-secondary">
-                                    <td colspan="@(Model.BoardMembers.Count + 4)">
+                                <tr class="table-light">
+                                    <td colspan="@(Model.BoardMembers.Count + 3)">
                                         <strong>@app.MembershipTier</strong>
                                     </td>
                                 </tr>
@@ -54,11 +53,6 @@ else
                             <tr data-href="@Url.Action("BoardVotingDetail", new { applicationId = app.ApplicationId })">
                                 <td>
                                     <vc:human user-id="@app.UserId" layout="AvatarName" size="32" />
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge bg-secondary">
-                                        @app.MembershipTier
-                                    </span>
                                 </td>
                                 <td class="text-center">
                             <small>@app.SubmittedAt.ToDate()</small>
@@ -69,7 +63,7 @@ else
                                     <td class="text-center">
                                         @if (hasVote && cell?.Vote != null)
                                         {
-                                            <status-badge value="@cell.Vote" />
+                                            <status-badge value="@cell.Vote" title="@cell.Note" />
                                         }
                                         else
                                         {

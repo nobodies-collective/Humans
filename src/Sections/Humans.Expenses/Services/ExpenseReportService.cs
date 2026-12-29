@@ -889,7 +889,7 @@ internal sealed class ExpenseReportService(
 
     internal static string MaxAmountDetail(decimal? maxAmount) =>
         maxAmount is { } cap
-            ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)} EUR."
+            ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)}."
             : "";
 
     private static string DescribeGrant(Guid? grantId) =>
@@ -1095,7 +1095,7 @@ internal sealed class ExpenseReportService(
                         reportId, actorUserId, allowedStatuses, lineId, file.FileName, file.ContentType, file.Content, ct);
                 if (attachmentRefusal is null)
                     await AuditOnBehalfEditAsync(report!, actorUserId,
-                        string.Create(CultureInfo.InvariantCulture, $"Added {(parentLineId is null ? "line" : "proof row")} \"{description}\" €{amount}"), CancellationToken.None);
+                        string.Create(CultureInfo.InvariantCulture, $"Added {(parentLineId is null ? "line" : "proof row")} \"{description}\" ({amount:0.00})"), CancellationToken.None);
             }
             catch
             {
@@ -1167,7 +1167,7 @@ internal sealed class ExpenseReportService(
             reportId, allowedStatuses, description, amount, ExpenseLineType.NoReceipt, null, ct, reason.Trim());
         if (added.Error is not null) return new(false, added.Error);
         await AuditOnBehalfEditAsync(report!, actorUserId,
-            string.Create(CultureInfo.InvariantCulture, $"Added no-receipt line \"{description}\" €{amount} (reason: {reason.Trim()})"), ct);
+            string.Create(CultureInfo.InvariantCulture, $"Added no-receipt line \"{description}\" ({amount:0.00}, reason: {reason.Trim()})"), ct);
         return ExpenseMutationResult.Success;
     }
 
@@ -1205,7 +1205,7 @@ internal sealed class ExpenseReportService(
         if (!ok) throw new InvalidOperationException("Failed to update line.");
 
         var change = string.Create(CultureInfo.InvariantCulture,
-            $"Updated line \"{existing.Description}\" €{existing.Amount} to \"{description}\" €{amount}");
+            $"Updated line \"{existing.Description}\" ({existing.Amount:0.00}) to \"{description}\" ({amount:0.00})");
         if (isNoReceipt && !string.Equals(line.NoReceiptReason, existing.NoReceiptReason, StringComparison.Ordinal))
             change += $" (reason: {line.NoReceiptReason})";
         await AuditOnBehalfEditAsync(report, actorUserId, change, ct);
@@ -1236,7 +1236,7 @@ internal sealed class ExpenseReportService(
             await AuditOnBehalfEditAsync(report, actorUserId,
                 removed is null
                     ? $"Removed line {lineId}"
-                    : string.Create(CultureInfo.InvariantCulture, $"Removed line \"{removed.Description}\" €{removed.Amount}"), CancellationToken.None);
+                    : string.Create(CultureInfo.InvariantCulture, $"Removed line \"{removed.Description}\" ({removed.Amount:0.00})"), CancellationToken.None);
             return ExpenseMutationResult.Success;
         }
         finally

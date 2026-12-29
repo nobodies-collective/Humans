@@ -116,7 +116,8 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
             ToBalances(account.Id, balance));
     }
 
-    private static async Task<List<T>> AllPagesAsync<T>(
+    /// <summary>Every item, or a throw: never the part of a list that happened to arrive.</summary>
+    internal static async Task<List<T>> AllPagesAsync<T>(
         Func<string?, Task<StripeList<T>>> page, Func<T, string> id, string what, CancellationToken ct,
         Action<JsonElement>? validateItem = null)
     {

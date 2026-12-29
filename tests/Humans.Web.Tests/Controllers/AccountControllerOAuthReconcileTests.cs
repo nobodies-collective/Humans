@@ -113,7 +113,7 @@ public class AccountControllerOAuthReconcileTests
     }
 
     private static ErasedAddressService NoErasedAddresses() =>
-        new(Substitute.For<Users.Data.Repositories.IUserRepository>(), Substitute.For<Audit.Contracts.IAuditLogService>());
+        new(Substitute.For<Users.Data.Repositories.IUserRepository>(), Substitute.For<IAuditLogService>());
 
     private static ExternalLoginInfo MakeInfo(string email, bool emailVerified)
     {

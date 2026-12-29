@@ -36,7 +36,7 @@ Inspect row/column counts and row-local percentages. Download raw stable selecti
 - Each cell's percentage is out of the respondents who answered that row.
 - Exports keep the stored row and column values beside their labels. If the definition no longer has a value, the raw value is shown, so old answers never disappear.
 
-[Surveys invariants](../Surveys.md#invariants) owns the show-if and anonymity rules. Its [data model](../data-model.md) owns question rows, reused option columns and structured answer storage. The existing anonymity and GDPR rules apply to Grid answers too.
+[Surveys invariants](../Surveys.md#invariants) owns the anonymity rules. Its [data model](../data-model.md) owns question rows, reused option columns and structured answer storage. The existing anonymity and GDPR rules apply to Grid answers too.
 
 ## Related Features
 

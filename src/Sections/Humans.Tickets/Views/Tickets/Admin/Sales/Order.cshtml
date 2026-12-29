@@ -14,7 +14,7 @@
         .Template("Holder", holderCell, c => c.NoSort())
         .Column("From resale queue", l => l.ResaleOfferId is not null, c => c.BoolIcon().NoSort())
         .Column("VAT", l => (l.VatRate * 100).ToString("0.##", invariant) + " %", c => c.End())
-        .Column("Amount (€)", l => l.AmountMinor / 100m, c => c.Currency().End())
+        .Column("Amount", l => l.AmountMinor / 100m, c => c.Currency().End())
         .Footer(new TableFooterCell("Total"), new TableFooterCell(""), new TableFooterCell(""), new TableFooterCell(""),
             new TableFooterCell((o.TotalMinor / 100m).ToEuro(), "text-end text-nowrap"))
         .Empty("This order has no lines.")
@@ -28,7 +28,7 @@
         .Column("Kind", t => SharedLocalizer.EnumDisplay(t.Kind))
         .Template("Code", codeCell, sortBy: t => t.Barcode)
         .Template("State", ticketStateCell, sortBy: t => t.State.ToString())
-        .Column("Paid (€)", t => t.PricePaidMinor / 100m, c => c.Currency().End())
+        .Column("Paid", t => t.PricePaidMinor / 100m, c => c.Currency().End())
         .Empty("No tickets issued.")
         .Build();
 
@@ -42,7 +42,7 @@
     </text>;
     var refunds = TableModel.For(Model.Refunds)
         .Column("When", r => r.CreatedAt, c => c.DateTime())
-        .Column("Amount (€)", r => r.AmountMinor / 100m, c => c.Currency().End())
+        .Column("Amount", r => r.AmountMinor / 100m, c => c.Currency().End())
         .Template("State", refundStateCell, sortBy: r => r.State.ToString())
         .Column("Reason", r => r.Reason)
         .Column("Platform id", r => r.PlatformRefundId, c => c.Code())
@@ -155,7 +155,7 @@
                             <input type="hidden" name="refundId" value="@Guid.NewGuid()" autocomplete="off" />
                             <h3 class="h6">Refund</h3>
                             <div class="mb-2">
-                                <label class="form-label" for="amount">Amount (€)</label>
+                                <label class="form-label" for="amount">Amount</label>
                                 <input class="form-control w-50" id="amount" name="amount" type="number" step="0.01" min="0.01"
                                        max="@((Model.RefundableMinor / 100m).ToString("0.00", invariant))"
                                        value="@((Model.RefundableMinor / 100m).ToString("0.00", invariant))" required />

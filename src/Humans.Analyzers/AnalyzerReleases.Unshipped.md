@@ -68,3 +68,6 @@ HUM0076 | Humans.Structure      | Error    | Humans.DemoData names a repository,
 HUM0077 | Humans.Architecture   | Error    | A service (an IApplicationService, an IOrchestrator, or a class in a section's .Services namespace) holds IMemoryCache; the reviewed exceptions are listed in the rule
 HUM0078 | Humans.Architecture   | Error    | An MCP tool's result holds a NodaTime or BCL date type, which the MCP library cannot serialize
 HUM0079 | Humans.Architecture   | Error    | A repository sorts (OrderBy/ThenBy/Order, query syntax too) without an arch:db-sort-ok comment on the line or the one above
+HUM0080 | Humans.ScreenRules     | Warning  | Screen rule R54: a euro sign in a view or in neutral resx text; every amount is in euros and written bare
+HUM0081 | Humans.Architecture   | Error    | An entity (a type in a section DbContext's DbSet) is public; framework types and the two entities in Humans.Base excepted
+HUM0082 | Humans.Architecture   | Error    | A repository takes or keeps a DbContext instead of opening one per call through IDbContextFactory

@@ -124,4 +124,6 @@
   <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirm signup</value></data>
   <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Thanks, you're signed up.</value></data>
   <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>This signup link has expired</value></data>
+  <data name="Email_Permission_View_Title" xml:space="preserve"><value>Read other people's mail</value></data>
+  <data name="Email_Permission_View_Blurb" xml:space="preserve"><value>Read everything in anyone's mail, including private messages and personal links.</value></data>
 </root>

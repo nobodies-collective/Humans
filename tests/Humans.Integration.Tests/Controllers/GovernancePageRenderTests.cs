@@ -51,6 +51,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
             ApplicationId = applicationId,
             BoardMemberUserId = Guid.NewGuid(),
             Vote = VoteChoice.Yay,
+            Note = "Strong contributor.",
             VotedAt = now,
         });
 
@@ -149,7 +150,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         list.StatusCode.Should().Be(HttpStatusCode.OK);
         var listHtml = await list.Content.ReadAsStringAsync();
         AssertRenderedCleanly(listHtml, "GET /Governance/Applications/Admin");
-        listHtml.Should().Contain("Asociado Applications");   // Governance_AdminApplications_Title
+        listHtml.Should().Contain("Applications");   // Governance_AdminApplications_Title
         // _ApplicationsListContent is resolved by name across application parts.
         listHtml.Should().Contain("Applicant");               // AdminApp_Applicant, in the partial
         listHtml.Should().NotContain("AdminApp_",
@@ -182,7 +183,7 @@ public class GovernancePageRenderTests(HumansTestDatabase database) : Integratio
         AssertRenderedCleanly(detailHtml, "GET /Governance/BoardVoting/{id}");
         detailHtml.Should().Contain("Votes So Far");                // Governance_BoardVoting_VotesSoFar
         // ProfileCard is invoked by name and throws if unresolvable, so reaching this is the proof.
-        detailHtml.Should().NotContain("name=\"note\"", "a Board member's vote carries no text about the applicant");
+        detailHtml.Should().Contain("Strong contributor.");
         detailHtml.Should().Contain("Membership criteria met");     // Governance_ApplicationDetail_AsociadoCriteria
         detailHtml.Should().Contain("Spanish Burn Lead or Barrio Lead", "the Board sees the criterion the applicant ticked");
     }

@@ -52,7 +52,7 @@ public enum ExpenseReconLineStatus
     /// <see cref="ExpenseReconLine.PushState"/>.</summary>
     Missing,
     /// <summary>Booked, and the account carries more purchase lines with its description and amount than there are
-    /// expense lines.</summary>
+    /// expense lines. Never a legacy report-level document: its text has no marker.</summary>
     Duplicated,
 }
 

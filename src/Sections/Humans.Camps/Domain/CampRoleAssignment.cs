@@ -3,10 +3,8 @@ using NodaTime;
 namespace Humans.Camps.Domain;
 
 /// <summary>
-/// One human filling one role slot for one camp-season. Soft-cap on slots is
-/// enforced by <c>ICampRoleService.AssignAsync</c>; the unique index on
-/// <c>(CampSeasonId, CampRoleDefinitionId, CampMemberId)</c> guarantees a human
-/// cannot hold the same role twice in the same season.
+/// One human in one role of one camp-season, not moved to Roles yet. Nothing adds a row any more; the
+/// <c>camps.move-leads</c> and <c>camps.move-season-roles</c> handovers empty the table.
 /// </summary>
 internal sealed class CampRoleAssignment
 {

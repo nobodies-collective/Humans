@@ -474,8 +474,23 @@ public class HoldedClientReadTests
         // An absent debit/credit must not read as 0.00: replace semantics would overwrite the
         // cached line's real amount and still report the sweep as a success.
         var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
-            {"items":[{"entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
+            {"items":[{"id":"68f0c1a2b3c4d5e6f7a8b9c1","entry_number":1,"line":1,"date":"01/01/2026","account":40000004,
               "debit":"10.00"}],"cursor":null,"has_more":false}
+            """)));
+
+        var act = async () => await client.ListLedgerEntriesAsync(
+            new LocalDate(2026, 1, 1), new LocalDate(2026, 1, 31));
+
+        await act.Should().ThrowAsync<HoldedPermanentException>();
+    }
+
+    [HumansFact]
+    public async Task ListLedgerEntries_NoEntryId_IsRefused()
+    {
+        // The id is what keeps two entries apart in the mirror: a new entry's number is 0.
+        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, """
+            {"items":[{"entry_number":0,"line":1,"date":"01/01/2026","account":40000004,
+              "debit":"10.00","credit":"0.00"}],"cursor":null,"has_more":false}
             """)));
 
         var act = async () => await client.ListLedgerEntriesAsync(
@@ -602,6 +617,32 @@ public class HoldedClientReadTests
         account.Credit.Should().Be(1000.00m);
         account.Balance.Should().Be(-1000.00m);
         account.Archived.Should().BeFalse();
+    }
+
+    [HumansFact]
+    public async Task ListAccountingAccounts_ArchivedList_IsReadToo()
+    {
+        static string Page(int number, string archived) =>
+            $$"""{"items":[{"id":"a{{number}}","number":{{number}},"name":"x","debit":"0.00","credit":"0.00","balance":"0.00","archived":{{archived}}}]}""";
+        var client = Make(new StubHandler(r => Respond(HttpStatusCode.OK,
+            r.RequestUri!.Query.Contains("archived=true", StringComparison.Ordinal) ? Page(40000060, "true") : Page(40000004, "false"))));
+
+        var accounts = await client.ListAccountingAccountsAsync();
+
+        accounts.Select(a => (a.Number, a.Archived)).Should().BeEquivalentTo([(40000004, false), (40000060, true)]);
+    }
+
+    [HumansFact]
+    public async Task ListAccountingAccounts_ArchivedBetweenReads_IsArchived()
+    {
+        var client = Make(new StubHandler(r =>
+        {
+            var archived = r.RequestUri!.Query.Contains("archived=true", StringComparison.Ordinal);
+            return Respond(HttpStatusCode.OK,
+                $$"""{"items":[{"id":"a","number":40000060,"name":"x","debit":"0.00","credit":"0.00","balance":"0.00","archived":{{(archived ? "true" : "false")}}}]}""");
+        }));
+
+        (await client.ListAccountingAccountsAsync()).Should().ContainSingle().Which.Archived.Should().BeTrue();
     }
 
     [HumansTheory]

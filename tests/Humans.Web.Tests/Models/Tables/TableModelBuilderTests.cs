@@ -100,6 +100,19 @@ public class TableModelBuilderTests
     }
 
     [HumansFact]
+    public void NumberColumns_WithoutEnd_AlignRight()
+    {
+        var table = TableModel.For(Rows)
+            .Column("Count", r => r.Amount, c => c.Number())
+            .Column("Amount", r => r.Amount, c => c.Currency())
+            .Column("Name", r => r.Name)
+            .Build();
+
+        table.Columns.Select(c => c.CellCssClass).Should().Equal("text-end text-nowrap", "text-end text-nowrap", null);
+        table.Columns.Select(c => c.HeaderCssClass).Should().Equal("text-end", "text-end", null);
+    }
+
+    [HumansFact]
     public void RowHrefCss_Rendered_UseTypedLambdas()
     {
         var table = TableModel.For(Rows)

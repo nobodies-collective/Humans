@@ -67,12 +67,15 @@ internal sealed record SepaPayoutSettings(decimal MaxPerTransfer, string? Unavai
     public bool IsAvailable => UnavailableReason is null;
 }
 
-/// <summary>An outgoing Sabadell line the sweep could not book: the page's "needs a human" list.</summary>
+/// <summary>An outgoing Sabadell line that pairs with nothing bookable: the page's "needs a human" list.
+/// <paramref name="ParsedAccountNum"/> is what the bank text says; <paramref name="HasStatement"/> is false when the books have
+/// no line on it, so there is no statement to open.</summary>
 internal sealed record SepaBankMovementVm(
     LocalDate Date,
     decimal Amount,
     string? Description,
     int? ParsedAccountNum,
+    bool HasStatement,
     string Reason);
 
 /// <summary>MemberName supplies native confirmation prompts; browser attribution renders Row's user IDs.</summary>

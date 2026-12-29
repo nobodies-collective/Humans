@@ -85,8 +85,7 @@ internal sealed record AssemblyVoteListViewModel(
     IReadOnlyDictionary<Guid, Instant> AssemblyStarts)
 {
     /// <summary>
-    /// Agenda items under their assembly, assemblies by start time, items in agenda order;
-    /// votes outside any assembly last, latest closing first.
+    /// Assemblies by start time, items in agenda order.
     /// </summary>
     public static AssemblyVoteListViewModel Grouped(
         IEnumerable<AssemblyVoteListItem> votes, IEnumerable<GeneralAssemblyListItem> assemblies)

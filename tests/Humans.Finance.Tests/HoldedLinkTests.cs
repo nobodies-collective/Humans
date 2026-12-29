@@ -124,7 +124,7 @@ public sealed class HoldedLinkTests
         MakeService().EnsureCreditorContactAsync(_member, "Ana García", burnerName, iban, "TestJob");
 
     private Task NoContactUpdatedAsync() =>
-        _write.DidNotReceiveWithAnyArgs().UpdateContactIdentityAsync(default!, default, default, default, default);
+        _write.DidNotReceiveWithAnyArgs().UpdateContactIdentityAsync(default!, default, default, default);
 
     [HumansFact]
     public async Task Push_LinkedMember_UsesTheContactOnTheirAccount()
@@ -134,7 +134,7 @@ public sealed class HoldedLinkTests
 
         (await PushAsync()).Should().Be("c2");
 
-        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!, default);
+        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!);
         (await LinkedAccountAsync()).Should().Be(Account);
     }
 
@@ -148,7 +148,7 @@ public sealed class HoldedLinkTests
 
         await FluentActions.Awaiting(() => PushAsync()).Should().ThrowAsync<HoldedPermanentException>().WithMessage("*41000004*exactly one*");
 
-        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!, default);
+        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!);
     }
 
     [HumansFact]
@@ -229,7 +229,7 @@ public sealed class HoldedLinkTests
         await FluentActions.Awaiting(() => PushAsync()).Should().ThrowAsync<HoldedPermanentException>().WithMessage("*41000004*exactly one*");
 
         (await new Repository(_factory).GetCreditorContactByUserAsync(_member)).Should().BeNull();
-        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!, default);
+        await _write.DidNotReceiveWithAnyArgs().CreateContactAsync(default!);
     }
 
     [HumansFact]
@@ -407,7 +407,7 @@ public sealed class HoldedLinkTests
     {
         await LinkAsync(_member, "c1");
         Contacts(Contact("c1", Account, iban: OtherIban));
-        _write.UpdateContactIdentityAsync(default!, default, default, default, default)
+        _write.UpdateContactIdentityAsync(default!, default, default, default)
             .ThrowsAsyncForAnyArgs(new HoldedPermanentException("no"));
 
         (await PreviewAsync()).ErrorMessage.Should().Contain("on account 41000004").And.Contain("no payout was made");

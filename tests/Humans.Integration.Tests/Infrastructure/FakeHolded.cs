@@ -106,7 +106,7 @@ internal sealed class FakeHolded(IClock clock) : HttpMessageHandler
                 .Where(l => !query.TryGetValue("account", out var account) || l.Account == int.Parse(account, CultureInfo.InvariantCulture))
                 .Select(ToJson))),
             ("POST", ["api", "v2", "ledger-entries"]) => PostEntry(body!),
-            ("GET", ["api", "v2", "accounting-accounts"]) => Ok(List(ChartJson())),
+            ("GET", ["api", "v2", "accounting-accounts"]) => Ok(List(query.ContainsKey("archived") ? [] : ChartJson())),
             ("GET", ["api", "v2", "expenses-accounts"]) => Ok(List(_expenseAccounts.Select(a => new JsonObject { ["id"] = AccountId(a.Key), ["account_num"] = a.Key }))),
             ("POST", ["api", "v2", "expenses-accounts"]) => CreateExpenseAccount(body!),
             ("GET", ["api", "v2", "treasury", "accounts", BankAccountId, "bank-movements"]) => Ok(List(_bankLines
@@ -262,7 +262,8 @@ internal sealed class FakeHolded(IClock clock) : HttpMessageHandler
     private static JsonObject ToJson(HoldedLedgerLine l) => new()
     {
         ["id"] = $"ent_{l.Entry}",
-        ["entry_number"] = l.Entry,
+        // Holded numbers an entry a moment after it is posted, and every flow here reads it back before that.
+        ["entry_number"] = 0,
         ["line"] = l.Line,
         ["date"] = LedgerDate.Format(l.Date),
         ["account"] = l.Account,

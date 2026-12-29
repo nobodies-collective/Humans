@@ -25,7 +25,7 @@ internal sealed class ExpensesEmails(
             userEmail, userName, userId,
             localizer["Expenses_Email_Approved_Subject"].Value,
             localizer["Expenses_Email_Approved_Body",
-                WebUtility.HtmlEncode(userName), payable.ToEuro(), WebUtility.HtmlEncode(ibanMasked),
+                WebUtility.HtmlEncode(userName), payable.ToEuro(symbol: true), WebUtility.HtmlEncode(ibanMasked),
                 $"{_settings.BaseUrl.TrimEnd('/')}/Expenses/{reportId}"],
             "expense_approved", MessageCategory.System);
     }

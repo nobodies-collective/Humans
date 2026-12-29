@@ -121,7 +121,7 @@
                         <tr>
                             <td><input type="hidden" name="Waves.Index" value="@key" /><input class="form-control form-control-sm" name="Waves[@key].Name" value="@w.Name" placeholder="Wave 1" aria-label="Wave name" /></td>
                             <td><input class="form-control form-control-sm" type="date" name="Waves[@key].EndsOn" value="@w.EndsOn" aria-label="Last day" /></td>
-                            <td><div class="input-group input-group-sm"><span class="input-group-text">€</span><input class="form-control" type="number" min="0" step="0.01" name="Waves[@key].Price" value="@w.Price" data-wave-price aria-label="Price" /></div></td>
+                            <td><input class="form-control form-control-sm" type="number" min="0" step="0.01" name="Waves[@key].Price" value="@w.Price" data-wave-price aria-label="Price" /></td>
                             <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove wave">&times;</button></td>
                         </tr>
                     }
@@ -131,7 +131,7 @@
                 <tr>
                     <td><input type="hidden" name="Waves.Index" value="__KEY__" /><input class="form-control form-control-sm" name="Waves[__KEY__].Name" placeholder="Wave 2" aria-label="Wave name" /></td>
                     <td><input class="form-control form-control-sm" type="date" name="Waves[__KEY__].EndsOn" aria-label="Last day" /></td>
-                    <td><div class="input-group input-group-sm"><span class="input-group-text">€</span><input class="form-control" type="number" min="0" step="0.01" name="Waves[__KEY__].Price" data-wave-price aria-label="Price" /></div></td>
+                    <td><input class="form-control form-control-sm" type="number" min="0" step="0.01" name="Waves[__KEY__].Price" data-wave-price aria-label="Price" /></td>
                     <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove wave">&times;</button></td>
                 </tr>
             </template>
@@ -185,7 +185,7 @@
                                     }
                                 </select>
                             </td>
-                            <td><div class="input-group input-group-sm"><span class="input-group-text">€</span><input class="form-control" type="number" min="0" step="0.01" name="PriceRules[@key].Amount" value="@r.Amount" data-rule-amount aria-label="Amount" /></div></td>
+                            <td><input class="form-control form-control-sm" type="number" min="0" step="0.01" name="PriceRules[@key].Amount" value="@r.Amount" data-rule-amount aria-label="Amount" /></td>
                             <td><input class="form-control form-control-sm" name="PriceRules[@key].Label" value="@r.Label" placeholder="Low income" aria-label="Shown to the buyer as" /></td>
                             <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove rule">&times;</button></td>
                         </tr>
@@ -211,7 +211,7 @@
                             }
                         </select>
                     </td>
-                    <td><div class="input-group input-group-sm"><span class="input-group-text">€</span><input class="form-control" type="number" min="0" step="0.01" name="PriceRules[__KEY__].Amount" data-rule-amount aria-label="Amount" /></div></td>
+                    <td><input class="form-control form-control-sm" type="number" min="0" step="0.01" name="PriceRules[__KEY__].Amount" data-rule-amount aria-label="Amount" /></td>
                     <td><input class="form-control form-control-sm" name="PriceRules[__KEY__].Label" placeholder="Low income" aria-label="Shown to the buyer as" /></td>
                     <td><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove rule">&times;</button></td>
                 </tr>
@@ -254,7 +254,7 @@
                             var key = Guid.NewGuid().ToString("N");
                             <div class="d-flex gap-2 align-items-center mb-2">
                                 <input type="hidden" name="VipLevels.Index" value="@key" />
-                                <div class="input-group input-group-sm w-auto"><span class="input-group-text">€</span><input class="form-control" type="number" min="0.01" step="0.01" name="VipLevels[@key].Total" value="@level.Total" data-vip-total aria-label="VIP total" /></div>
+                                <input class="form-control form-control-sm w-auto" type="number" min="0.01" step="0.01" name="VipLevels[@key].Total" value="@level.Total" data-vip-total aria-label="VIP total" />
                                 <span class="form-text m-0 flex-grow-1" data-vip-split></span>
                                 <button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove total">&times;</button>
                             </div>
@@ -263,7 +263,7 @@
                     <template data-template="vip">
                         <div class="d-flex gap-2 align-items-center mb-2">
                             <input type="hidden" name="VipLevels.Index" value="__KEY__" />
-                            <div class="input-group input-group-sm w-auto"><span class="input-group-text">€</span><input class="form-control" type="number" min="0.01" step="0.01" name="VipLevels[__KEY__].Total" data-vip-total aria-label="VIP total" /></div>
+                            <input class="form-control form-control-sm w-auto" type="number" min="0.01" step="0.01" name="VipLevels[__KEY__].Total" data-vip-total aria-label="VIP total" />
                             <span class="form-text m-0 flex-grow-1" data-vip-split></span>
                             <button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove total">&times;</button>
                         </div>
@@ -315,7 +315,7 @@
                         <input type="hidden" name="ChildTypes.Index" value="@key" />
                         <input class="form-control form-control-sm w-auto mw-240" maxlength="64" name="ChildTypes[@key].Name" value="@child.Name" placeholder="Child" aria-label="Child ticket name" />
                         <div class="input-group input-group-sm w-auto"><span class="input-group-text">under</span><input class="form-control" type="number" min="1" name="ChildTypes[@key].UnderAge" value="@child.UnderAge" aria-label="Under age" /><span class="input-group-text">years</span></div>
-                        <div class="input-group input-group-sm w-auto"><span class="input-group-text">€</span><input class="form-control" type="number" min="0" step="0.01" name="ChildTypes[@key].Price" value="@child.Price" aria-label="Price" /></div>
+                        <div class="input-group input-group-sm w-auto"><span class="input-group-text">price</span><input class="form-control" type="number" min="0" step="0.01" name="ChildTypes[@key].Price" value="@child.Price" aria-label="Price" /></div>
                         <button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove child ticket">&times;</button>
                     </div>
                 }
@@ -325,7 +325,7 @@
                     <input type="hidden" name="ChildTypes.Index" value="__KEY__" />
                     <input class="form-control form-control-sm w-auto mw-240" maxlength="64" name="ChildTypes[__KEY__].Name" placeholder="Child" aria-label="Child ticket name" />
                     <div class="input-group input-group-sm w-auto"><span class="input-group-text">under</span><input class="form-control" type="number" min="1" name="ChildTypes[__KEY__].UnderAge" aria-label="Under age" /><span class="input-group-text">years</span></div>
-                    <div class="input-group input-group-sm w-auto"><span class="input-group-text">€</span><input class="form-control" type="number" min="0" step="0.01" name="ChildTypes[__KEY__].Price" aria-label="Price" /></div>
+                    <div class="input-group input-group-sm w-auto"><span class="input-group-text">price</span><input class="form-control" type="number" min="0" step="0.01" name="ChildTypes[__KEY__].Price" aria-label="Price" /></div>
                     <button type="button" class="btn btn-outline-danger btn-sm" data-remove-row aria-label="Remove child ticket">&times;</button>
                 </div>
             </template>
@@ -381,8 +381,8 @@
                 return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, '');
             }
 
-            function euro(n) {
-                return '€' + (Math.round(n * 100) / 100).toLocaleString('en', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+            function amount(n) {
+                return (Math.round(n * 100) / 100).toLocaleString('en', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
             }
 
             function refresh() {
@@ -400,7 +400,7 @@
                     var total = parseFloat(input.value);
                     split.textContent = isNaN(price) || isNaN(total) ? ''
                         : total <= price ? 'Not above the first wave price'
-                        : 'At the first wave: ticket ' + euro(price) + ' + donation ' + euro(total - price);
+                        : 'At the first wave: ticket ' + amount(price) + ' + donation ' + amount(total - price);
                 });
             }
 

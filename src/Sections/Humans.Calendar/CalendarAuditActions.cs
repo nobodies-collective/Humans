@@ -5,9 +5,9 @@ namespace Humans.Calendar;
 /// <summary>The audit actions Calendar writes. Names are stored on audit rows: never rename one.</summary>
 internal sealed class CalendarAuditActions : AuditActionContributor
 {
-    public static readonly AuditActionDefinition CalendarEventCreated = new("CalendarEventCreated", AuditKept.Forever);
+    public static readonly AuditActionDefinition CalendarEventCreated = new("CalendarEventCreated", AuditKept.Forever, Verb: "created the event");
 
-    public static readonly AuditActionDefinition CalendarEventUpdated = new("CalendarEventUpdated", AuditKept.Forever);
+    public static readonly AuditActionDefinition CalendarEventUpdated = new("CalendarEventUpdated", AuditKept.Forever, Verb: "updated the event");
 
     public static readonly AuditActionDefinition CalendarEventDeleted = new("CalendarEventDeleted", AuditKept.Forever);
 

@@ -9,8 +9,4 @@ internal sealed record CampRoleDrillDownData(
 internal sealed record CampRoleDrillDownCampRow(
     string CampName,
     string CampSlug,
-    IReadOnlyList<CampRoleDrillDownAssignee> Assignees);
-
-internal sealed record CampRoleDrillDownAssignee(
-    Guid UserId,
-    NodaTime.Instant AssignedAt);
+    IReadOnlyList<Guid> AssigneeUserIds);

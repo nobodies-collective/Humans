@@ -285,13 +285,13 @@ public class CachingUserServiceTests
         var userId = Guid.NewGuid();
         var sut = CreateSut();
         await PrimeAsync(sut, SampleUserInfo(userId) with { Profile = null });
-        _inner.EnsureStubProfileAsync(userId, null, null, null).Returns(true);
+        _inner.EnsureStubProfileAsync(userId).Returns(true);
         _inner.GetUserInfoAsync(userId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(SampleUserInfo(userId)));
 
         (await sut.EnsureStubProfileAsync(userId)).Should().BeTrue();
 
-        await _inner.Received(1).EnsureStubProfileAsync(userId, null, null, null);
+        await _inner.Received(1).EnsureStubProfileAsync(userId);
         (await sut.GetUserInfoAsync(userId))!.Profile.Should().NotBeNull();
     }
 

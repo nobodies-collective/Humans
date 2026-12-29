@@ -19,13 +19,14 @@ Every table but `holded_api_calls` can be rebuilt from Holded, so dropping and r
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| EntryNumber / Line | int | Unique together |
+| EntryNumber | int | 0 until Holded numbers the entry |
+| Line | int | |
 | AccountNum | int | Indexed |
 | Date | Instant | |
 | Type | string(32)? | |
 | Description | string? | |
 | Debit / Credit | decimal(12,2) | |
-| EntryId | string(64)? | Holded's id of the entry, shared by its lines |
+| EntryId | string(64)? | Holded's id of the entry, shared by its lines. Unique with Line; null until read again |
 | Checked | bool? | Manual tick; null until read again |
 | LastSyncedAt / CreatedAt | Instant | |
 

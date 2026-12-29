@@ -25,7 +25,6 @@ public sealed class ErasedAddressServiceTests : ServiceTestHarness
             ErasedOn = new LocalDate(2026, 12, 20),
         });
         await Db.SaveChangesAsync(ct);
-        var admin = Guid.NewGuid();
 
         (await _service.RemoveAsync("Back@Example.com", ct)).Should().BeTrue();
 

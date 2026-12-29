@@ -25,7 +25,7 @@
         .Column("Event", h => h.EventName)
         .Template("Buyer", buyerCell, sortBy: h => h.Order.BuyerName)
         .Template("Holders", holdersCell, o => o.NoSort())
-        .Column("Total (€)", h => h.Order.TotalMinor / 100m, o => o.Currency().End())
+        .Column("Total", h => h.Order.TotalMinor / 100m, o => o.Currency().End())
         .Column("State", h => h.Order.State, o => o.EnumBadge())
         .RowHref(h => Url.Action("Order", "TicketsSalesAdmin", new { id = h.Order.Id }))
         .Empty("No order matches.")

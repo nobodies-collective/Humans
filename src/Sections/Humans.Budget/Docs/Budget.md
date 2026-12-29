@@ -1,6 +1,5 @@
 <!-- freshness:triggers
   src/Sections/Humans.Budget/**
-  src/Sections/Humans.Budget/Contracts/**
 -->
 <!-- freshness:flag-on-change
   Budget lifecycle, restricted/ticketing-group rules, budget changes on Audit's temporary side, and resource-based authorization — review when Budget services/entities/controllers/auth handlers change.
@@ -20,37 +19,13 @@ Budget is where the association plans its money for a year: what it expects to e
 
 ## Invariants
 
-### Access
-
-- **Budget-1.** People with Edit budget can edit line items in categories linked to their team. Closed years are read-only for everyone. Team editors cannot edit restricted or ticketing groups.
-- **Budget-2.** Holding Edit budget on any team lets a person read every category that is not in a restricted or ticketing group, including other departments' and archived years'.
-- **Budget-3.** A group is saved as restricted or open only when the form says which; leaving the choice out never opens a restricted group.
-
-### Budget years
-
-- **Budget-4.** At most one budget year is Active; activating a year closes the one that was Active.
-- **Budget-5.** Nothing in a Closed year can change; the year itself can only change status or be archived.
-- **Budget-6.** An Active year cannot be archived; it is closed first.
-- **Budget-7.** An archived year stays Closed and its status can never change.
-
-### Amounts
-
-- **Budget-8.** An amount with fractions of a cent, or a fee percentage with more than four decimals, is refused, never rounded.
-- **Budget-9.** A VAT rate outside 0 to 21 percent is refused.
-- **Budget-10.** Amount, expenditure type, VAT rate, year status and projection figures are required where the form asks for them.
-- **Budget-11.** Cashflow-only lines never count toward income, expenses, planned or available totals.
-
-### History
-
-- **Budget-12.** Audit changes to the budget.
-
-### Ticketing
-
-- **Budget-13.** Ticket sales reach only the Active year, and only from paid orders of the event it is linked to.
-- **Budget-14.** The ticket sales sync and the projection never change or remove a line item someone entered by hand.
-- **Budget-15.** A week whose orders were all refunded drops to zero but keeps its rows.
-- **Budget-16.** If the year's event has no orders at all, the sync changes nothing.
-- **Budget-17.** The projection never sells tickets before the sales start date or after the event date.
+- **Budget-4.** At most one budget year is Active.
+- **Budget-14.** The ticket sales sync and the projection never change or remove a line somebody entered by hand.
+- **Budget-20.** The budget summary counts the amounts of restricted and ticketing groups.
+- **Budget-2.** Departments see each other's budgets, except the detail of restricted and ticketing groups.
+- **Budget-5.** Nothing in a closed year changes.
+- **Budget-13.** Ticket income in the plan comes from the real paid orders.
+- **Budget-11.** Cashflow-only lines never count toward income or spending.
 
 ## Actors & Roles
 
@@ -62,14 +37,6 @@ Budget is where the association plans its money for a year: what it expects to e
 | FinanceAdmin, Admin | Everything: years, groups, categories, lines, restricted groups, ticket projection, ticket sales sync |
 
 Department coordinators hold Edit budget through their role in Roles. A holding on a sub-team does not count.
-
-## Negative Access Rules
-
-- Humans without Edit budget **cannot** see more than the summary.
-- People with Edit budget **cannot** change a year, group or category, or any line in a restricted or ticketing group.
-- People with Edit budget **cannot** open a category in a restricted group or see its lines. They see the group and category names but no group subtotal or category amounts; the amounts still count in the summary.
-- People with Edit budget **cannot** see ticketing groups or open a ticketing category, although its amounts count in the summary.
-- Board **cannot** change anything.
 
 ## Concepts
 
@@ -83,11 +50,7 @@ Department coordinators hold Edit budget through their role in Roles. A holding 
 
 ## Triggers
 
-- Every change to the budget is added to its history, which is kept for the app-wide retention period and not forever.
-- Saving the projection settings rebuilds the projected lines in the same save. If the save fails, neither changes.
-- Every night, ticket sales update the Active year's weekly lines and the projection is rebuilt. Finance Admin can also run this by hand. The nightly run appears in the history under its job name.
-- Budget holds no personal data of its own. A person's changes reach their data export through the audit log.
-- Issues filed about the budget go to FinanceAdmin and Admin.
+None.
 
 ## Architecture
 
@@ -103,6 +66,8 @@ What the code does on purpose, and a change could easily break:
 
 - **Lines generated from ticket sales are always in English.** The next sync finds last run's line by its exact text, so translating it would create a second one.
 - **A failed history entry never undoes a budget change.** History is written after the save; a failure is only logged.
+- **A week whose orders were all refunded keeps its rows, at zero.**
+- **The ticket sales sync changes nothing while the year's event has no orders at all**, because that means sales have not opened.
 
 ## Reference
 

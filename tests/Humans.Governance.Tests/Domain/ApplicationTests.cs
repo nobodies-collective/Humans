@@ -7,8 +7,6 @@ using Xunit;
 
 namespace Humans.Governance.Tests.Domain;
 
-// A Humans.Application.* namespace exists, so the bare name `Application` would resolve to it
-// instead of the entity. The alias must sit inside the namespace declaration to win the lookup.
 using MemberApplication = Application;
 
 public class ApplicationTests
@@ -90,17 +88,6 @@ public class ApplicationTests
         var act = application.ValidateTier;
         act.Should().Throw<InvalidOperationException>()
             .WithMessage("*Volunteer access does not require an application*");
-    }
-
-    [HumansFact]
-    public void ValidateTier_RejectsVolunteer()
-    {
-        var application = CreateSubmittedApplication();
-        application.MembershipTier = MembershipTier.Volunteer;
-
-        var act = application.ValidateTier;
-        act.Should().Throw<InvalidOperationException>()
-            .WithMessage("*Volunteer*");
     }
 
     [HumansTheory]

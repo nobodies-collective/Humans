@@ -94,12 +94,12 @@ internal static class EmailScenes
     /// <summary>Their mail app's own button, which reads the address from the mail's headers. System mail has none.</summary>
     private static Task UnsubscribeAsync(World world) => world.AsVisitorAsync(async services =>
     {
-        const string Start = "?token=";
+        const string start = "?token=";
         var post = services.GetRequiredService<PretendPostOffice>();
         var header = Enumerable.Range(80, 50)
             .Select(n => post.LastTo(world.Cast[string.Create(CultureInfo.InvariantCulture, $"person-{n:000}")].Email)?.Headers?.GetValueOrDefault("List-Unsubscribe"))
             .First(h => h is not null)!;
-        var token = header[(header.IndexOf(Start, StringComparison.Ordinal) + Start.Length)..header.IndexOf('>', StringComparison.Ordinal)];
+        var token = header[(header.IndexOf(start, StringComparison.Ordinal) + start.Length)..header.IndexOf('>', StringComparison.Ordinal)];
         var result = await services.GetRequiredService<IUnsubscribeService>().ConfirmUnsubscribeAsync(WebUtility.UrlDecode(token), "OneClick");
         World.Require(result.IsValid, "The unsubscribe button does nothing.");
         return result;

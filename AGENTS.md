@@ -74,7 +74,7 @@ Terminology matters here — the full ubiquitous language lives in [`CONTEXT.md`
   association's assembly votes.
 - **Assembly vote** means a binding secret-ballot vote of the Asociados on a motion — Governance's third
   lane beside tier applications and Board voting: the electorate is frozen at open, the tally is embargoed
-  until close, only totals are ever shown, and the result is stored once. Not a Surveys Asociado vote.
+  until close, only totals are ever shown, and the result is stored once. No survey is binding.
 
 ## The ways to hurt yourself
 
@@ -89,7 +89,7 @@ Terminology matters here — the full ubiquitous language lives in [`CONTEXT.md`
 The most common defect here is a change that works on the path you tested and is missing everywhere else. Before calling work done, walk this list and say which entries applied:
 
 - **Every supported culture.** Every user-facing string lives in the section's resx set, in all supported cultures (en, es, de, it, fr, ca, nl — parity tests enforce it). A hardcoded string or a missing translation is an incomplete change. Check the audience of the rendered content, including partials. Operator-only content, access pills and `/About/Logos` have documented exceptions ([`localization-admin-exempt`](memory/code/localization-admin-exempt.md)).
-- **Authorization, including the negative cases.** Each section's invariant doc lists who must *not* see or do a thing. New pages and endpoints need the deny paths verified, not just the happy path.
+- **Authorization, including the negative cases.** New pages and endpoints need the deny paths verified, not just the happy path.
 - **Audit trail.** Actions taken by automation or admins on members' behalf need their audit entries.
 - **GDPR paths.** New personal data → export contributor, deletion path, consent where it applies.
 - **The section's invariant doc.** Touch `src/Sections/Humans.<Section>/Docs/<Section>.md` only when the change made an existing statement false or introduced a new domain rule a member would notice; then update it in the same PR. Never append a summary of what the PR changed ([the bar](docs/sections/SECTION-TEMPLATE.md#the-invariant-bar)). A non-trivial new feature gets its spec in `Docs/features/`.
@@ -97,7 +97,7 @@ The most common defect here is a change that works on the path you tested and is
 - **Navigation.** A feature nobody can find is a dead end: the page needs a link that reaches it and a way back out.
 - **The look.** Any new or changed screen gets asked "is this ugly, and how could it look better?" twice: before building, over two or three sketched layouts (`design-page` skill), and on its screenshots, by a reviewer who did not build it (`screen-review` skill, desktop and phone; desktop only for the admin shell). Ugly means redraw, not patch. A good-looking screen outranks a few saved lines; the fix for an ugly shared piece is to improve it or add one, built once, never a pasted block ([`DESIGN.md`](docs/design/DESIGN.md#the-look)). Then the page passes [`screen-rules.md`](docs/design/screen-rules.md). A PR carries at most six screenshots, each of something it changed.
 - **Demo data.** New data or a new state the UI shows goes into [`tests/Humans.DemoData`](tests/Humans.DemoData/README.md), never into the app ([`demo-data-in-its-own-project`](memory/architecture/demo-data-in-its-own-project.md)).
-- **Tests.** Under the section's own test project (`tests/Humans.<Section>.Tests`), covering the invariant you changed — not a screenshot of the happy path.
+- **Tests.** Under the section's own test project (`tests/Humans.<Section>.Tests`), covering the invariant you changed — not a screenshot of the happy path. Test what people here really do, not cases nobody will hit.
 
 ## Designing
 

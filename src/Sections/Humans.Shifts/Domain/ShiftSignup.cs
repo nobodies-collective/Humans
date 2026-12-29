@@ -107,4 +107,17 @@ internal sealed class ShiftSignup
         StatusReason = reason;
         UpdatedAt = now;
     }
+
+    /// <summary>
+    /// Takes over the status change made to <paramref name="changed"/>, and nothing else: an account merge may have
+    /// moved this row to another person since that copy was read.
+    /// </summary>
+    public void CopyStatusFrom(ShiftSignup changed)
+    {
+        Status = changed.Status;
+        ReviewedByUserId = changed.ReviewedByUserId;
+        ReviewedAt = changed.ReviewedAt;
+        StatusReason = changed.StatusReason;
+        UpdatedAt = changed.UpdatedAt;
+    }
 }

@@ -42,6 +42,11 @@ internal static class Bookkeeper
         foreach (var (number, name) in Chart)
             books.Open(number, name);
         books.Open(Retired.Number, Retired.Name, isArchived: true);
+        // Opened by mistake, put right, then deleted: its lines stay in the journal.
+        const string mistake = "Cuenta creada por error";
+        var deleted = books.Open(Deleted.Number, Deleted.Name);
+        books.Move(first, Deleted.Number, Deleted.Number, 60m, mistake);
+        books.Chart.Remove(deleted);
         var taxCode = 0;
         foreach (var supplier in Suppliers)
         {
@@ -70,7 +75,7 @@ internal static class Bookkeeper
         if ((day.Month, day.Day) == (1, 12))
             books.CloseYear(day.Year - 1);
 
-        foreach (var (on, amount) in OldTicketSales.Where(s => world.Gate.PlusDays(s.Day) == day))
+        foreach (var (_, amount) in OldTicketSales.Where(s => world.Gate.PlusDays(s.Day) == day))
             OldTickets(books, day, amount);
         foreach (var till in tills)
             Empty(books, world, day, till);

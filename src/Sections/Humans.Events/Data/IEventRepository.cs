@@ -77,7 +77,7 @@ internal interface IEventRepository : IRepository
     Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, int? dayOffset, CancellationToken ct = default);
 
     Task<EventPreference?> GetPreferenceAsync(Guid userId, CancellationToken ct = default);
-    Task UpsertPreferenceAsync(Guid userId, string excludedCategorySlugsJson, NodaTime.Instant updatedAt, CancellationToken ct = default);
+    Task UpsertPreferenceAsync(Guid userId, string excludedCategorySlugsJson, Instant updatedAt, CancellationToken ct = default);
 
     /// <summary>Regardless of the event's status.</summary>
     Task<IReadOnlyList<EventFavourite>> GetFavouritesForContributorAsync(Guid userId, CancellationToken ct = default);
@@ -95,5 +95,5 @@ internal interface IEventRepository : IRepository
     /// A source favourite the target already covers is deleted. When both have a preference the target's wins and the
     /// source row stays as archived history. Idempotent.
     /// </summary>
-    Task ReassignToUserAsync(Guid sourceUserId, Guid targetUserId, NodaTime.Instant updatedAt, CancellationToken ct = default);
+    Task ReassignToUserAsync(Guid sourceUserId, Guid targetUserId, Instant updatedAt, CancellationToken ct = default);
 }

@@ -1,27 +1,47 @@
 @model HoldedEntry
 @{
-    ViewData["Title"] = $"Entry {Model.EntryNumber}";
+    var unnumbered = Model.EntryNumber == 0;
+    ViewData["Title"] = unnumbered ? "Entries not numbered yet" : $"Entry {Model.EntryNumber}";
     ViewData[Humans.Base.ViewComponents.AdminNavComposition.ParentKey] = "Accounts";
 }
 
 <page-header>
-    <page-header-title>Entry <code>@Model.EntryNumber</code></page-header-title>
+    <page-header-title>
+        @if (unnumbered)
+        {
+            <text>Entries not numbered yet</text>
+        }
+        else
+        {
+            <text>Entry <code>@Model.EntryNumber</code></text>
+        }
+    </page-header-title>
 </page-header>
 
-<p class="mb-2">
-    Holded entry id:
-    @if (string.IsNullOrEmpty(Model.EntryId))
-    {
-        <span class="text-muted">not read yet: it arrives with the next sync that covers this entry.</span>
-    }
-    else
-    {
-        <code>@Model.EntryId</code>
-    }
-</p>
+@if (unnumbered)
+{
+    <p class="mb-2">
+        Holded gives a new entry number 0 and numbers it a moment later. These legs were read before that and can
+        belong to several entries. A later sync reads their numbers.
+    </p>
+}
+else
+{
+    <p class="mb-2">
+        Holded entry id:
+        @if (string.IsNullOrEmpty(Model.EntryId))
+        {
+            <span class="text-muted">not read yet: it arrives with the next sync that covers this entry.</span>
+        }
+        else
+        {
+            <code>@Model.EntryId</code>
+        }
+    </p>
+}
 
 <p class="text-muted">
-    Every leg of this entry, in the association's own point of view (+ money in, − money out).
+    Every leg@(unnumbered ? "" : " of this entry"), in the association's own point of view (+ money in, − money out).
     No balancing total: a debit and a credit netting to zero is a bookkeeping artifact, not a
     statement about which way the association's money moved.
 </p>

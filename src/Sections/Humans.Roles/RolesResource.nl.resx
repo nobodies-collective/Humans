@@ -36,9 +36,9 @@
   <data name="Roles_Assigned" xml:space="preserve"><value>Persoon toegevoegd aan {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Kritiek</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Open plekken</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Alle rollen en wie ze vervult, de meest nodige eerst.</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Open rollen, de meest nodige eerst.</value></data>
   <data name="Roles_Board_Title" xml:space="preserve"><value>Rollen</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Alle rollen</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Open rollen</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Rollen beheren</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rollen</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Gevuld</value></data>
@@ -51,7 +51,7 @@
   <data name="Roles_Deleted" xml:space="preserve"><value>{0} verwijderd.</value></data>
   <data name="Roles_Form_Add" xml:space="preserve"><value>Rol toevoegen</value></data>
   <data name="Roles_Form_Coordinator" xml:space="preserve"><value>Coördinatorrol</value></data>
-  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Wie deze rol heeft, mag alles in dit team en de teams eronder.</value></data>
+  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Wie deze rol heeft, mag alles hier en in de teams eronder.</value></data>
   <data name="Roles_Form_CustomSlug" xml:space="preserve"><value>Eigen link (optioneel)</value></data>
   <data name="Roles_Form_Description" xml:space="preserve"><value>Beschrijving</value></data>
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Uren per jaar</value></data>
@@ -85,7 +85,7 @@
   <data name="Roles_Refusal_InactiveOwner" xml:space="preserve"><value>Die eigenaar is inactief, dus zijn rollen kunnen niet worden toegevoegd of gewijzigd.</value></data>
   <data name="Roles_Refusal_SystemOwner" xml:space="preserve"><value>Die eigenaar is een systeemeigenaar en heeft geen rollen.</value></data>
   <data name="Roles_Refusal_NoRole" xml:space="preserve"><value>Die rol bestaat niet.</value></data>
-  <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Een rol heeft minstens één plek nodig.</value></data>
+  <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Een rol kan niet minder dan nul plekken hebben.</value></data>
   <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Je kunt hier geen rollen beheren.</value></data>
   <data name="Roles_Refusal_NotHolder" xml:space="preserve"><value>Deze persoon heeft deze rol niet.</value></data>
   <data name="Roles_Refusal_Period" xml:space="preserve"><value>Kies een periode.</value></data>

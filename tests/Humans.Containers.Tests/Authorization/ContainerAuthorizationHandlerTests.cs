@@ -206,10 +206,10 @@ public sealed class ContainerAuthorizationHandlerTests
                     EeGrantedCount: null,
                     JoinedMemberCount: null)
                 {
-                    LeadUserIds = isLead ? [LeadUserId] : [],
                     EventSettingsId = eventId,
                 },
-            ]);
+            ])
+        { LeadUserIds = isLead ? [LeadUserId] : [] };
 
     private Guid CampsAdmin()
     {

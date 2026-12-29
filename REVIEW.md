@@ -37,11 +37,11 @@ Check the words too. Every new or changed name, screen string, doc line and comm
 
 ## 4. Give security a distinct pass
 
-In this repository, trace roles, policies and authorization handlers through controllers, view components, API endpoints, Cron jobs, exports and downloads, including the deny paths in the section's invariant doc. Check personal data (profiles, contact details, IBANs, medical and dietary info) reaching emails, audit descriptions, agent prompts or previews; IBANs stay masked except where the audit rule allows. New personal data needs a GDPR export contributor and a deletion path. Check table ownership (no section touches another's tables) and migration behavior against the data already in QA and prod.
+In this repository, trace roles, policies and authorization handlers through controllers, view components, API endpoints, Cron jobs, exports and downloads, including the deny paths. Check personal data (profiles, contact details, IBANs, medical and dietary info) reaching emails, audit descriptions, agent prompts or previews; IBANs stay masked except where the audit rule allows. New personal data needs a GDPR export contributor and a deletion path. Check table ownership (no section touches another's tables) and migration behavior against the data already in QA and prod.
 
 ## 5. Report verified, consequential findings
 
-Each finding needs severity, a precise location, triggering conditions and impact. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
+Each finding needs severity, a precise location and impact. A finding about behavior also says who here would run into it, doing what, in a normal year. If nobody would, it isn't a finding, however possible the code makes it. Someone trying to get in who shouldn't counts as somebody. A broken repository rule is a finding either way. Exclude cosmetic preferences and speculative improvements. Fix or explicitly dismiss each finding with a reason; accepted risks require Peter's ownership.
 
 **Not findings here:** a missing guard on a cheap `[AllowAnonymous]` read with no data-leak risk; pagination or query tuning at this scale; a missing concurrency token or row version (adding one is itself a finding); users without an email; EF-InMemory tests.
 
@@ -54,7 +54,7 @@ Review the whole change initially, then focus on fixes and affected behavior. Re
 A finding from Codex, Claude, Gemini or a person is a hypothesis, not a work item.
 
 1. **Verify it against the code.** What doesn't reproduce is declined as wrong.
-2. **Judge it.** Fix real, in-scope defects: bugs in code the PR touched, broken hard or review rules, drift from the linked spec. Decline what is unrelated (file it if real), never observed and self-healing, on a path that never runs, against project posture, or pure style. Cheap to fix is not a reason to fix. If the only possible fix guards a state the app can't reach, the finding is impossible.
+2. **Judge it.** Fix real, in-scope defects: bugs in code the PR touched, broken hard or review rules, drift from the linked spec. Decline what is unrelated (file it if real), never observed and self-healing, on a path that never runs, against project posture, or pure style. Cheap to fix is not a reason to fix. Decline what [nobody here would run into](#5-report-verified-consequential-findings), and don't file it or leave it for a later PR.
 3. **The bar rises each round**; the gates are in [`/fix`](.claude/skills/fix/SKILL.md).
 4. **Every finding ends with a disposition** in its own thread. A delegated fixer gets only the findings judged worth fixing.
 

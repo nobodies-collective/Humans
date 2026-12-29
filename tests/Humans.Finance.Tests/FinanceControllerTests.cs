@@ -910,7 +910,7 @@ public class FinanceControllerTests
     {
         var unmatched = new List<SepaBankMovementVm>
         {
-            new(new LocalDate(2026, 9, 18), 50.00m, "unrecognised text", null, "its text names no creditor account"),
+            new(new LocalDate(2026, 9, 18), 50.00m, "unrecognised text", null, false, "its text names no creditor account"),
         };
         _connector.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns((new List<SepaPayoutTransferRow>(), null,
@@ -1154,6 +1154,24 @@ public class FinanceControllerTests
     }
 
     [HumansFact]
+    public async Task Sepa_LineNamesTheAccount_OffersBook()
+    {
+        var generatedBy = Guid.NewGuid();
+        var fileId = Guid.NewGuid();
+        var matched = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002) with
+        {
+            CandidateBankMovementId = "mov-1",
+            CandidateMatchedByText = true,
+        };
+
+        var html = await RenderAsync("Sepa", new SepaPayoutsPageVm(
+            [new(fileId, "f.xml", Stamp(1), generatedBy, [new(matched, "Ana")], null)], null, [], null, null, 3));
+
+        html.Should().Contain("Matched: the line names this account").And.Contain("Book against this line")
+            .And.NotContain("waiting for the Sabadell line");
+    }
+
+    [HumansFact]
     public async Task Creditors_RenderCurrentHumansWhileKeepingConfirmationText()
     {
         _users.GetUserInfoAsync(Ana, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(Ana, "Current <b>&"));
@@ -1193,7 +1211,7 @@ public class FinanceControllerTests
         var html = await RenderAsync("ExpenseRecon", report);
 
         html.Should().Contain(HtmlEncoder.Default.Encode(name), Exactly.Twice())
-            .And.Contain("#4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
+            .And.Contain("Entry 4711").And.NotContain("Stored member A").And.NotContain("Stored member B")
             .And.NotContain(name);
         html.Should().Contain(HtmlEncoder.Default.Encode(new ResourceManager(typeof(SharedResource))
             .GetString("Common_Unknown", CultureInfo.CurrentUICulture)!), Exactly.Twice());

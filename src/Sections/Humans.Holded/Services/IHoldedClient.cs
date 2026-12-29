@@ -112,6 +112,7 @@ internal interface IHoldedClient
     Task<IReadOnlyList<HoldedLedgerLineDto>> ListLedgerEntriesAsync(
         LocalDate from, LocalDate to, int? accountNum = null, CancellationToken ct = default);
 
+    /// <summary>Every account Holded has, archived ones included: two list calls.</summary>
     Task<IReadOnlyList<HoldedAccountDto>> ListAccountingAccountsAsync(CancellationToken ct = default);
 
     Task<long> GetUsageAsync(CancellationToken ct = default);
@@ -119,6 +120,9 @@ internal interface IHoldedClient
     /// <summary>A page that can't be completed throws rather than returning the prefix, and so does one unreadable
     /// contact: a shortened list would delete mirror rows and let a find-or-create mint a twin.</summary>
     Task<IReadOnlyList<HoldedContactDto>> ListContactsAsync(CancellationToken ct = default);
+
+    /// <summary>Active accounts only.</summary>
+    Task<IReadOnlyList<HoldedTreasuryAccountInfo>> ListTreasuryAccountsAsync(CancellationToken ct = default);
 
     /// <summary>Order not guaranteed. The window is also applied client-side, whether or not Holded honours the
     /// date parameters. A pending outgoing line with no readable date fails the read closed

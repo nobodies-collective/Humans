@@ -6,8 +6,7 @@ public record UserTicketOrderSummary(
     string BuyerName,
     Instant PurchasedAt,
     int AttendeeCount,
-    decimal TotalAmount,
-    string Currency);
+    decimal TotalAmount);
 
 public record UserTicketHoldings(
     int OrderCount,

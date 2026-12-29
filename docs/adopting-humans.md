@@ -80,8 +80,8 @@ Then look up your user id and add the role. Sign-in addresses live in the `user_
 ```sql
 SELECT "UserId", "Email" FROM user_emails WHERE lower("Email") = 'you@example.org';
 
-INSERT INTO auth_role_assignments ("Id", "UserId", "RoleName", "ValidFrom", "ValidTo", "Notes", "CreatedAt", "CreatedByUserId")
-VALUES (gen_random_uuid(), '<user-id>', 'Admin', now(), NULL, 'Initial admin setup', now(), '<user-id>');
+INSERT INTO auth_role_assignments ("Id", "UserId", "RoleName", "ValidFrom", "ValidTo", "CreatedAt", "CreatedByUserId")
+VALUES (gen_random_uuid(), '<user-id>', 'Admin', now(), NULL, now(), '<user-id>');
 ```
 
 Then restart the app with `docker-compose restart app` (or stop and start `dotnet run`). The app keeps role assignments in memory and only refreshes them when it changes them itself, so it cannot see a row added behind its back until it restarts. You do not need to sign out.
@@ -309,7 +309,7 @@ Who can do what in this layer:
 
 Nothing is stored for permissions. The answer is always worked out from who currently holds which role, so removing someone from a role removes what it gave them.
 
-One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, including who must not see a thing, its `Docs/<Section>.md` has "Actors & Roles" and "Negative Access Rules" parts.
+One default worth knowing: every page requires a signed-in user unless it explicitly opts out, and pages gated by a role also require the account to be Active. If you want the precise rules for a section, its `Docs/<Section>.md` has them, with an "Actors & Roles" part.
 
 ## Things that will bite you
 

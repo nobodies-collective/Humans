@@ -16,4 +16,5 @@ internal sealed record BoardVotingDetailData(
     string? RoleUnderstanding,
     AsociadoCriteria? AsociadoCriteria,
     Instant SubmittedAt,
+    ApplicationStatus Status,
     IReadOnlyList<BoardVoteRow> Votes);
