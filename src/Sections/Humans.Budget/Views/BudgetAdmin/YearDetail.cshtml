@@ -6,7 +6,7 @@
 @using Microsoft.AspNetCore.Html
 @inject IAuthorizationService Authorization
 @{
-    string Amount(decimal value) => value.ToString("N2", System.Globalization.CultureInfo.CurrentUICulture);
+    string Amount(decimal value) => value.ToString("N2", CultureInfo.CurrentUICulture);
     ViewData["Title"] = $"Budget - {Model.Year.Name}";
     var year = Model.Year;
     var canEdit = !year.IsReadOnly && (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;

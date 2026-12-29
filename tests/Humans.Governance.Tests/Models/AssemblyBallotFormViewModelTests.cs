@@ -31,7 +31,7 @@ public class AssemblyBallotFormViewModelTests
         new(
             Guid.NewGuid(), "Amend Art. 10", "text", "es", false, null,
             AssemblyVoteKind.RankedChoice, RequiredMajority.Simple, AssemblyVoteStatus.Open,
-            Instant.FromUtc(2026, 9, 20, 12, 0), null, null,
+            null, null,
             IsOnRoster: true, IsOfficial: true, CanCastBallot: true,
             Options: [],
             OwnBallot: new AssemblyBallotView(

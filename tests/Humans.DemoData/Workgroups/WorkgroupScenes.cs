@@ -44,7 +44,7 @@ internal static class WorkgroupScenes
             case GoogleGroup address:
                 Done(await groups.SetGoogleGroupAsync(group, address.Name), what);
                 break;
-            case Join join:
+            case Join:
                 Done(await groups.JoinAsync(group), what);
                 break;
             case TurnDown turnDown:

@@ -153,7 +153,7 @@ public class AccountProvisioningServiceTests
         public Task EraseUserEmailsAsync(
             Guid userId, IReadOnlyCollection<byte[]> fingerprints, LocalDate erasedOn, CancellationToken ct = default) =>
             throw new NotSupportedException();
-        public Task<IReadOnlyList<Humans.Users.Domain.ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
+        public Task<IReadOnlyList<ErasedAddress>> GetErasedAddressesAsync(CancellationToken ct = default) =>
             throw new NotSupportedException();
         public Task<bool> RemoveErasedAddressAsync(byte[] fingerprint, CancellationToken ct = default) =>
             throw new NotSupportedException();
@@ -170,7 +170,7 @@ public class AccountProvisioningServiceTests
 
         public List<byte[]> Erased { get; } = [];
         public Task<LocalDate?> GetErasedOnAsync(byte[] fingerprint, CancellationToken ct = default) =>
-            Task.FromResult(Erased.Any(f => f.AsSpan().SequenceEqual(fingerprint)) ? new LocalDate(2026, 12, 20) : (LocalDate?)null);
+            Task.FromResult<LocalDate?>(Erased.Any(f => f.AsSpan().SequenceEqual(fingerprint)) ? new LocalDate(2026, 12, 20) : null);
         public Task<bool> MarkUserEmailVerifiedAsync(
             Guid emailId, Instant now, CancellationToken ct = default) =>
             throw new NotSupportedException();

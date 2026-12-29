@@ -39,7 +39,7 @@ public sealed class ShiftWeeklyDigestTests : ShiftsTestHarness
         _roles.GetActiveUserIdsInRoleAsync(ShiftsRoles.ShiftsAdmin, Arg.Any<CancellationToken>()).Returns([_adminId]);
 
         _job = new ShiftWeeklyDigestJob(new ShiftSignupService(
-            new ShiftRepository(ShiftsDbFactory, ShiftsDb, Clock),
+            new ShiftRepository(ShiftsDbFactory, Clock),
             Substitute.For<IVolunteerTrackingRepository>(),
             NewCalendarResolver(),
             AuditLog,

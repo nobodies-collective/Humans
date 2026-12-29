@@ -39,10 +39,10 @@ internal sealed class InvoiceService(
         return result;
     }
 
-    private async Task<Guid> RequireAsync(Guid orderId, OrderOperationRequirement op, CancellationToken ct)
+    private async Task RequireAsync(Guid orderId, OrderOperationRequirement op, CancellationToken ct)
     {
         var order = await repo.GetOrderByIdAsync(orderId, ct);
-        return await storeCaller.RequireAsync(order is null ? null : OrderAccess.Of(order), op, ct);
+        await storeCaller.RequireAsync(order is null ? null : OrderAccess.Of(order), op, ct);
     }
 
     /// <summary>What issuing would invoice, and why it may not yet; null for an order that can't be invoiced at all.</summary>

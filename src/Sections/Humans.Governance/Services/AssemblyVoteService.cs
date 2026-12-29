@@ -1257,7 +1257,6 @@ internal sealed class AssemblyVoteService(
             vote.Kind,
             vote.RequiredMajority,
             vote.Status,
-            vote.ClosesAt,
             vote.ClosedAt,
             vote.CancelReason,
             IsOnRoster: roster is not null,

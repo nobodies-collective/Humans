@@ -71,7 +71,7 @@ public class AgentSettingsServiceTests
 
         var store = new AgentSettingsStore();
         var clock = new TestClock(Instant.FromUtc(2026, 4, 22, 9, 0));
-        var repo = new AgentRepository(db, clock);
+        var repo = new AgentRepository(db.Factory(), clock);
         var audit = Substitute.For<IAuditLogService>();
         var actorId = Guid.NewGuid();
         var roles = Substitute.For<ISystemRoleService>();

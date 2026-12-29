@@ -3,6 +3,7 @@ using Humans.Base.Authorization;
 using Humans.DemoData.Host;
 using Humans.DemoData.People;
 using Humans.DemoData.Telling;
+using JetBrains.Annotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ActionConstraints;
@@ -38,6 +39,7 @@ internal enum PageKind
 /// is null when the address names no record. <paramref name="Shows"/> are words of the story the page must have: text, or
 /// text by culture.
 /// </summary>
+[UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
 internal sealed record DemoPage(string Action, string? Template, string Url, string Actor, Audience Audience, PageKind Kind, object? Shows = null);
 
 internal sealed record PageGap(string Action, string Template, string Why);

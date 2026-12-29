@@ -1,4 +1,4 @@
-using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using NodaTime;
 using Humans.Base.Interfaces.Repositories;
 
@@ -9,23 +9,23 @@ namespace Humans.Google.Data;
 /// </summary>
 internal interface IGoogleSyncOutboxRepository : IRepository
 {
-    Task AddAsync(GoogleSyncOutboxEvent outboxEvent, CancellationToken ct = default);
+    Task AddAsync(GoogleSyncOutboxEntry outboxEvent, CancellationToken ct = default);
 
     Task AddRangeAsync(
-        IReadOnlyCollection<GoogleSyncOutboxEvent> outboxEvents,
+        IReadOnlyCollection<GoogleSyncOutboxEntry> outboxEvents,
         CancellationToken ct = default);
 
     Task<int> CountPendingAsync(CancellationToken ct = default);
 
-    Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetRecentAsync(
+    Task<IReadOnlyList<GoogleSyncOutboxEntry>> GetRecentAsync(
         int take, CancellationToken ct = default);
 
     /// <summary>Pending events, oldest first. Detached: change them through the Mark and Increment methods.</summary>
-    Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetProcessingBatchAsync(
+    Task<IReadOnlyList<GoogleSyncOutboxEntry>> GetProcessingBatchAsync(
         int batchSize, int maxRetryCount, CancellationToken ct = default);
 
     /// <summary>GDPR Art. 15: every event about these ids, processed or not, newest first.</summary>
-    Task<IReadOnlyList<GoogleSyncOutboxEvent>> GetByUserIdsAsync(
+    Task<IReadOnlyList<GoogleSyncOutboxEntry>> GetByUserIdsAsync(
         IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
     /// <summary>GDPR Art. 17: every event about this person, processed or not.</summary>

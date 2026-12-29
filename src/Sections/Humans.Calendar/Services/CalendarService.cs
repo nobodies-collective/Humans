@@ -260,7 +260,7 @@ internal sealed class CalendarService(
 
     public async Task DeleteEventAsync(Guid id, CancellationToken ct = default)
     {
-        var deletedByUserId = caller.RequireUserId();
+        caller.RequireUserId();
         var now = clock.GetCurrentInstant();
         var result = await repo.SoftDeleteAsync(id, now, ct);
         if (result is null) return;

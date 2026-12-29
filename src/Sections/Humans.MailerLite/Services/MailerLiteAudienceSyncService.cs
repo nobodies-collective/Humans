@@ -223,7 +223,7 @@ internal sealed class MailerLiteAudienceSyncService(
         var description = $"Audience '{audience.DisplayName}' synced to " +
                           $"'{result.GroupName}': {result.FormatSummary()}";
 
-        if (actorUserId is { } actor)
+        if (actorUserId is not null)
         {
             await audit.LogAsync(
                 MailerLiteAuditActions.MailerLiteAudienceSyncCompleted,

@@ -105,7 +105,7 @@ internal sealed class BackdoorConnectionService(
             return false;
         }
 
-        if (await caller.GetManagerOfAsync(connection.UserId, ct) is not { } actorUserId)
+        if (await caller.GetManagerOfAsync(connection.UserId, ct) is null)
             return false;
 
         await RevokeWithTokensAsync([connectionId], ct);

@@ -158,7 +158,7 @@ internal sealed class AccountMergeService(
                 "Partially retained: the merge row (source id, target id, status, dates) is what " +
                 "keeps a tombstoned account's history reachable — deleting it would strand every " +
                 "chain-followed record and break the erasure's own provability (GDPR Art. 5(2)). " +
-                "The requested email address and any admin notes on it are cleared.",
+                "The requested email address is cleared.",
         };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;

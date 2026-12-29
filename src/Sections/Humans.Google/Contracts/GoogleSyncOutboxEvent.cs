@@ -2,18 +2,15 @@ using NodaTime;
 
 namespace Humans.Google.Contracts;
 
-public class GoogleSyncOutboxEvent
+/// <summary>A team membership change for Google to follow. <see cref="EventType"/> is a <see cref="GoogleSyncOutboxEventTypes"/> value.</summary>
+public sealed record GoogleSyncOutboxEvent
 {
-    public Guid Id { get; init; }
-    public string EventType { get; set; } = string.Empty;
-    public Guid TeamId { get; set; }
-    public Guid UserId { get; set; }
-    public Instant OccurredAt { get; init; }
-    public Instant? ProcessedAt { get; set; }
-    public int RetryCount { get; set; }
-    public string DeduplicationKey { get; set; } = string.Empty;
-    public string? LastError { get; set; }
+    public required Guid Id { get; init; }
+    public required string EventType { get; init; }
+    public required Guid TeamId { get; init; }
+    public required Guid UserId { get; init; }
+    public required Instant OccurredAt { get; init; }
 
-    /// <summary>A permanent error (400/403/404): ProcessedAt is set and the event is never retried.</summary>
-    public bool FailedPermanently { get; set; }
+    /// <summary>Unique: a second event with the same key fails to save.</summary>
+    public required string DeduplicationKey { get; init; }
 }

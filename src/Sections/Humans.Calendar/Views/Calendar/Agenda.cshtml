@@ -1,16 +1,19 @@
 @model Humans.Calendar.Models.CalendarAgendaViewModel
 @{
-    ViewData["Title"] = $"{Localizer["Calendar_Title"].Value} — {Localizer["Calendar_Agenda"].Value}";
-    ViewData["ActiveView"] = "agenda";
     var zone = DateTimeZoneProviders.Tzdb[Model.ViewerTimezoneLabel];
     var windowStart = Model.FromUtc.InZone(zone).Date;
     var windowEnd = Model.ToUtc.Minus(Duration.FromNanoseconds(1)).InZone(zone).Date;
+    // The month grid's "+N more" opens one day here, past days included.
+    var isOneDay = windowStart == windowEnd;
+    var heading = isOneDay ? windowStart.ToWeekdayDayMonth() : Localizer["Calendar_Agenda"].Value;
+    ViewData["Title"] = $"{Localizer["Calendar_Title"].Value} — {heading}";
+    ViewData["ActiveView"] = isOneDay ? "day" : "agenda";
 }
 
 <div class="container py-4">
     <partial name="_CalendarViewPills" />
 
-    <page-header title="@(Localizer["Calendar_Agenda"].Value)">
+    <page-header title="@heading">
         <div>
             <a class="btn btn-sm btn-primary" asp-action="Create">@Localizer["Calendar_NewEvent"]</a>
         </div>

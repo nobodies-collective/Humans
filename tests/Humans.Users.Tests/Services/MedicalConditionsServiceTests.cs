@@ -17,12 +17,10 @@ public class MedicalConditionsServiceTests
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private readonly FakeCurrentUserContext _caller = new();
     private readonly MedicalConditionsService _sut;
-    private readonly Guid _actorId;
 
     public MedicalConditionsServiceTests()
     {
-        _actorId = StubMember(null);
-        _caller.AsUser(_actorId);
+        _caller.AsUser(StubMember(null));
         _roles.IsUserBoardMemberAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _sut = new MedicalConditionsService(_repo, _userService, _audit, new UsersCaller(_caller, _roles));
     }

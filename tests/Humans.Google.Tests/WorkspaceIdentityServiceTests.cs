@@ -164,7 +164,6 @@ public sealed class WorkspaceIdentityServiceTests
     public async Task Set_VerifiedAddress_IsAudited()
     {
         var info = Seed(new Addr("alice@example.org", Primary: true), new Addr("alice@gmail.com"));
-        var actor = Guid.NewGuid();
         var targetRowId = info.UserEmails.Single(e => string.Equals(e.Email, "alice@gmail.com", StringComparison.Ordinal)).Id;
 
         (await _sut.SetCheckedAsync(info.Id, "alice@gmail.com")).Should().BeNull();

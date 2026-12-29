@@ -22,7 +22,7 @@ internal sealed class Service(
     /// Settings sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
     /// system and anonymous callers.
     /// </summary>
-    private Guid RequireSignedInCaller() => caller.RequireUserId();
+    private void RequireSignedInCaller() => caller.RequireUserId();
 
     public Task<string?> GetValueAsync(string key, CancellationToken cancellationToken = default) =>
         repository.GetValueAsync(key, cancellationToken);

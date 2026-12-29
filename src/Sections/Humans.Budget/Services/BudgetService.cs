@@ -291,7 +291,7 @@ internal sealed class BudgetService(
     {
         foreach (var change in changes)
         {
-            if (actorUserId is { } actor)
+            if (actorUserId is not null)
                 await auditLogService.LogAsync(BudgetAuditActions.BudgetChanged, change.EntityType, change.EntityId,
                     change.Description, change.BudgetYearId, nameof(BudgetYear));
             else

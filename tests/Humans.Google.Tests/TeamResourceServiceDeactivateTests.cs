@@ -1,4 +1,5 @@
 using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using AwesomeAssertions;
 using Xunit;
 using Humans.Google.Services;
@@ -54,7 +55,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
             await _service.As(Caller, actorId).UpdatePermissionLevelAsync(resourceId, DrivePermissionLevel.Viewer);
 
         await AuditLog.Received(1).LogAsync(
-            unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
+            unlink ? GoogleAuditActions.GoogleResourceUnlinked : GoogleAuditActions.GoogleResourceUpdated, GoogleAuditActions.ResourceSubjectType, resourceId,
             Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
@@ -85,7 +86,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         row.ResourceType.Should().Be(type);
         row.GoogleId.Should().Be(googleId);
         row.TeamId.Should().Be(teamId);
-        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, TeamGoogleResource.AuditSubjectType, row.Id,
+        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceLinked, GoogleAuditActions.ResourceSubjectType, row.Id,
             Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 
@@ -148,7 +149,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         Assert.False(result.Succeeded);
         var row = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync();
         Assert.True(row.RestrictInheritedAccess);
-        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
+        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, GoogleAuditActions.ResourceSubjectType, resourceId,
             Arg.Is<string>(text => text.Contains("desired", StringComparison.Ordinal)), teamId, TeamAuditSubjectType);
     }
 
@@ -196,7 +197,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
         // Exactly two audit entries (for the two previously-active doomed resources).
         await AuditLog.Received(2).LogAsync(
             GoogleAuditActions.GoogleResourceDeactivated,
-            TeamGoogleResource.AuditSubjectType,
+            GoogleAuditActions.ResourceSubjectType,
             Arg.Any<Guid>(),
             Arg.Any<string>(),
             Arg.Any<string>(),
@@ -246,7 +247,7 @@ public sealed class TeamResourceServiceDeactivateTests : Infrastructure.GoogleTe
 
         var stored = await GoogleDb.GoogleResources.AsNoTracking().SingleAsync(r => r.Id == resourceId);
         stored.RestrictInheritedAccess.Should().BeTrue();
-        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, TeamGoogleResource.AuditSubjectType, resourceId,
+        await AuditLog.Received(1).LogAsync(GoogleAuditActions.GoogleResourceUpdated, GoogleAuditActions.ResourceSubjectType, resourceId,
             Arg.Any<string>(), teamId, TeamAuditSubjectType);
     }
 

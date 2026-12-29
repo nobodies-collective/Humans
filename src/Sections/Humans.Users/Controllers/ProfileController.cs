@@ -196,8 +196,8 @@ internal sealed class ProfileController(
         {
             // Locked while the form was open: show the real name, or the form could never be saved.
             model.LegalNameLocked = true;
-            model.FirstName = person.FirstName ?? string.Empty;
-            model.LastName = person.LastName ?? string.Empty;
+            model.FirstName = person.FirstName;
+            model.LastName = person.LastName;
         }
         model.ShowPrivateFirst = string.IsNullOrEmpty(model.FirstName)
             && string.IsNullOrEmpty(model.LastName)

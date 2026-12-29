@@ -160,10 +160,10 @@ public sealed class GoogleWorkspaceSyncServiceReconciliationTests : GoogleTestHa
 
         await _googleGroupSync.DidNotReceiveWithAnyArgs().ReconcileOneAsync(default!, default);
         await AuditLog.Received(1).LogAsync(
-            GoogleAuditActions.GoogleResourceDeactivated, TeamGoogleResource.AuditSubjectType, selectedOldId,
+            GoogleAuditActions.GoogleResourceDeactivated, GoogleAuditActions.ResourceSubjectType, selectedOldId,
             Arg.Any<string>(), nameof(GoogleWorkspaceSyncService), teamId, "Team");
         await AuditLog.Received(1).LogAsync(
-            GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, inactiveId,
+            GoogleAuditActions.GoogleResourceProvisioned, GoogleAuditActions.ResourceSubjectType, inactiveId,
             Arg.Any<string>(), nameof(GoogleWorkspaceSyncService), teamId, "Team");
     }
 

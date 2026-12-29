@@ -17,6 +17,12 @@ internal sealed record VendorCall(string Method, string[] Path, IReadOnlyDiction
     public string? this[string name] => Query.TryGetValue(name, out var value) ? value.ToString() : null;
 }
 
+/// <summary>How every vendor's books are saved.</summary>
+file static class SavedBooks
+{
+    internal static readonly JsonSerializerOptions Json = new JsonSerializerOptions().ConfigureForNodaTime(DateTimeZoneProviders.Tzdb);
+}
+
 /// <summary>
 /// A company the app calls over the internet, played by the demo. The section's own client, sync and checks all run;
 /// only the wire is cut. Its books live in the demo's folder, so a demo that is opened again tomorrow still agrees with
@@ -25,8 +31,6 @@ internal sealed record VendorCall(string Method, string[] Path, IReadOnlyDiction
 internal abstract class PretendVendor<TBooks> : IPretendVendor
     where TBooks : class, new()
 {
-    private static readonly JsonSerializerOptions Json = new JsonSerializerOptions().ConfigureForNodaTime(DateTimeZoneProviders.Tzdb);
-
     private readonly string _file;
     private readonly SemaphoreSlim _turn = new(1, 1);
     private readonly TBooks _books;
@@ -35,7 +39,7 @@ internal abstract class PretendVendor<TBooks> : IPretendVendor
     {
         Name = name;
         _file = Path.Combine(files.ContentRootPath, $"{name}.json");
-        _books = File.Exists(_file) ? JsonSerializer.Deserialize<TBooks>(File.ReadAllText(_file), Json)! : new TBooks();
+        _books = File.Exists(_file) ? JsonSerializer.Deserialize<TBooks>(File.ReadAllText(_file), SavedBooks.Json)! : new TBooks();
     }
 
     public string? NotUnderstood { get; private set; }
@@ -106,7 +110,7 @@ internal abstract class PretendVendor<TBooks> : IPretendVendor
         {
             var answer = await act(_books);
             if (writes)
-                await DemoFiles.WriteAsync(_file, JsonSerializer.Serialize(_books, Json));
+                await DemoFiles.WriteAsync(_file, JsonSerializer.Serialize(_books, SavedBooks.Json));
             return answer;
         }
         finally
