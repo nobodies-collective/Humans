@@ -158,14 +158,16 @@ internal sealed partial class PleoBooking(
             .Where(d => d.DocNumber.StartsWith(NumberPrefix, StringComparison.Ordinal))
             .GroupBy(d => d.DocNumber[NumberPrefix.Length..], StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
-        var purchases = docGroups.ToDictionary(g => g.Key, g =>
+        var purchases = docGroups.Where(g => g.Value.Count == 1).ToDictionary(g => g.Key, g =>
         {
-            var d = g.Value.MaxBy(x => x.IsApproved)!;
+            var d = g.Value[0];
             return new PleoPurchaseRef(d.Id, d.DocNumber, d.IsApproved, d.PaymentsPending, d.HoldedUrl);
         }, StringComparer.Ordinal);
         var duplicates = docGroups.Where(g => g.Value.Count > 1)
             .Select(g => new PleoDuplicate(g.Key, [.. g.Value.Select(d => d.HoldedUrl)]))
             .ToList();
+
+        var duplicateIds = duplicates.Select(d => d.PleoId).ToHashSet(StringComparer.Ordinal);
 
         var namedOnPleo = new HashSet<string>(StringComparer.Ordinal);
         var topUpLines = new List<HoldedLedgerLineInfo>();
@@ -202,6 +204,8 @@ internal sealed partial class PleoBooking(
             {
                 var date = OrgDate(e.SettledAt, zone);
                 var account = AccountOf(e, open);
+                if (duplicateIds.Contains(e.Id))
+                    return new PleoSpendRow(e, date, PleoSpendState.CheckInHolded, account, null);
                 if (purchases.TryGetValue(e.Id, out var p))
                     return new PleoSpendRow(e, date, p.Complete ? PleoSpendState.Booked : PleoSpendState.Unfinished, account, p);
                 if (namedOnPleo.Contains(e.Id)) return new PleoSpendRow(e, date, PleoSpendState.Booked, account, null);
@@ -222,7 +226,7 @@ internal sealed partial class PleoBooking(
             unattributed,
             RefundOrigins(spendEntries),
             waiting,
-            Changes(s, spend, purchases, names),
+            Changes(s, spend, purchases, duplicateIds, names),
             s.Uploads.Where(u => !u.Confirmed).Select(u => u.PleoEntryId).ToHashSet(StringComparer.Ordinal));
     }
 
@@ -254,7 +258,7 @@ internal sealed partial class PleoBooking(
     /// </summary>
     private static List<PleoChangeRow> Changes(
         PleoSnapshot s, IReadOnlyList<PleoSpendRow> spend, IReadOnlyDictionary<string, PleoPurchaseRef> purchases,
-        IReadOnlyDictionary<int, string> names)
+        IReadOnlySet<string> duplicateIds, IReadOnlyDictionary<int, string> names)
     {
         var holdedById = s.ExpenseLines
             .Select(l => (Id: PleoIdOf(l.Description), Line: l))
@@ -269,7 +273,7 @@ internal sealed partial class PleoBooking(
         var rows = spend.ToDictionary(r => r.Entry.Id, StringComparer.Ordinal);
         var changes = new List<PleoChangeRow>();
 
-        foreach (var id in purchases.Keys.Union(holdedById.Keys, StringComparer.Ordinal))
+        foreach (var id in purchases.Keys.Union(holdedById.Keys, StringComparer.Ordinal).Where(id => !duplicateIds.Contains(id)))
         {
             var read = holdedById.TryGetValue(id, out var lines);
             var held = lines ?? new Dictionary<int, decimal>();

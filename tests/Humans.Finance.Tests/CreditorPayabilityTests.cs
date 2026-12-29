@@ -37,6 +37,7 @@ public class CreditorPayabilityTests
     private readonly IHoldedService _holded = TestContacts.Holded();
     private readonly IHoldedWrite _write = Substitute.For<IHoldedWrite>();
     private readonly IExpenseHoldedBookingService _expenses = Substitute.For<IExpenseHoldedBookingService>();
+    private readonly IPaymentDetailsManagement _paymentDetails = Substitute.For<IPaymentDetailsManagement>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly SepaOptions _sepa = new()
     {
@@ -50,10 +51,11 @@ public class CreditorPayabilityTests
         Substitute.For<IAuditLogService>(), _users,
         Substitute.For<IEmailService>(), TestFinanceEmails.Create(),
         Options.Create(_sepa), new TrackedCache<string, Dictionary<string, int>>("Finance.SepaStuckBankLines", warmOnStartup: false, NullLogger<Service>.Instance),
-        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
+        _paymentDetails, TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
 
     public CreditorPayabilityTests()
     {
+        _paymentDetails.GetIbanAsync(UserId, Arg.Any<CancellationToken>()).Returns("ES7921000813610123456789");
         // A payout refreshes the contact mirror first; an unstubbed Task<bool> reads as a sync already running.
         _holded.SyncContactsAsync(Arg.Any<CancellationToken>()).Returns(true);
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
@@ -139,6 +141,22 @@ public class CreditorPayabilityTests
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Contain("duplicate documents in Holded");
         await _repo.DidNotReceiveWithAnyArgs().AddSepaPayoutAsync(default!, default!);
+    }
+
+    [HumansFact]
+    public async Task Generate_ClearedHumansIban_RefusesPayout()
+    {
+        _paymentDetails.GetIbanAsync(UserId, Arg.Any<CancellationToken>()).Returns(string.Empty);
+        var service = MakeService();
+
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
+        var result = await service.As(Caller, Guid.NewGuid())
+            .GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 1m)], 10000m);
+
+        rows.Should().ContainSingle().Which.NotPayableReason.Should().Contain("add their IBAN in Humans");
+        result.ErrorMessage.Should().Be(rows[0].NotPayableReason);
+        await _repo.DidNotReceiveWithAnyArgs().AddSepaPayoutAsync(default!, default!);
+        _write.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

@@ -13,7 +13,8 @@
     var toBook = ready.Count + unfinished.Count;
     var readyNoReceipt = ready.Count(r => !r.Entry.HasReceipt && !r.IsRefund);
     var notReady = spend.Where(r => r.State is PleoSpendState.NoCategory or PleoSpendState.NotMapped or PleoSpendState.NoAmount).ToList();
-    var checkInHolded = spend.Where(r => r.State == PleoSpendState.CheckInHolded).ToList();
+    var duplicateIds = Model.View.Duplicates.Select(d => d.PleoId).ToHashSet(StringComparer.Ordinal);
+    var checkInHolded = spend.Where(r => r.State == PleoSpendState.CheckInHolded && !duplicateIds.Contains(r.Entry.Id)).ToList();
     var groups = new[]
     {
         (PleoSpendState.NoCategory, "No category"),

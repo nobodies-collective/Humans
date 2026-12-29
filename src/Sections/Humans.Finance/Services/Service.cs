@@ -843,34 +843,36 @@ internal sealed class Service(
 
         // Plus bound accounts with no lines yet and every Holded creditor contact: a first-time submitter's account
         // exists before any activity. The mirror spans the whole chart, so balances are range-filtered here.
-        var rows = byAccount.Keys
-            .Where(num => IsMemberCreditorAccount(num))
-            .Union(bindings.Keys).Union(contacts.Keys)
-            .Select(num =>
-            {
-                decimal? balance = byAccount.TryGetValue(num, out var b) ? b : null;
-                bindings.TryGetValue(num, out var bound);
+        var rows = new List<CreditorAccountRow>();
+        foreach (var num in byAccount.Keys.Where(num => IsMemberCreditorAccount(num))
+                     .Union(bindings.Keys).Union(contacts.Keys))
+        {
+            decimal? balance = byAccount.TryGetValue(num, out var b) ? b : null;
+            bindings.TryGetValue(num, out var bound);
 
-                var contact = contacts.GetValueOrDefault(num);
+            var contact = contacts.GetValueOrDefault(num);
 
-                var row = new CreditorAccountRow(
-                    SupplierAccountNum: num,
-                    Name: contact?.Name ?? "",
-                    Balance: balance,
-                    OwedToMember: balance is { } bal ? Math.Max(0m, -bal) : 0m,
-                    Bindings: bound ?? [],
-                    IbanMasked: string.IsNullOrWhiteSpace(contact?.Iban)
-                        ? null
-                        : IbanFormatter.Mask(contact.Iban),
-                    OpenDocumentCount: bound is { Count: 1 } && openDocsByContact is not null
-                        ? openDocsByContact.GetValueOrDefault(bound[0].HoldedContactId ?? "", 0)
-                        : null,
-                    PendingPayoutFileName: pendingFileByAccount.GetValueOrDefault(num),
-                    HasDuplicateDocuments: bound is { Count: 1 }
-                        ? flaggedUsers?.Contains(bound[0].UserId)
-                        : false);
-                return row with { NotPayableReason = GetNotPayableReason(row) };
-            }).ToList();
+            var row = new CreditorAccountRow(
+                SupplierAccountNum: num,
+                Name: contact?.Name ?? "",
+                Balance: balance,
+                OwedToMember: balance is { } bal ? Math.Max(0m, -bal) : 0m,
+                Bindings: bound ?? [],
+                IbanMasked: string.IsNullOrWhiteSpace(contact?.Iban)
+                    ? null
+                    : IbanFormatter.Mask(contact.Iban),
+                OpenDocumentCount: bound is { Count: 1 } && openDocsByContact is not null
+                    ? openDocsByContact.GetValueOrDefault(bound[0].HoldedContactId ?? "", 0)
+                    : null,
+                PendingPayoutFileName: pendingFileByAccount.GetValueOrDefault(num),
+                HasDuplicateDocuments: bound is { Count: 1 }
+                    ? flaggedUsers?.Contains(bound[0].UserId)
+                    : false);
+            var reason = GetNotPayableReason(row);
+            if (reason is null && string.IsNullOrWhiteSpace(await paymentDetails.GetIbanAsync(row.Bindings[0].UserId, ct)))
+                reason = $"Creditor account {num}: the member must add their IBAN in Humans.";
+            rows.Add(row with { NotPayableReason = reason });
+        }
 
         // Accounts but no names at all means an unusable contact list, leaving the bind card as bare numbers. One
         // missing name is a real gap in Holded, so only the all-or-nothing case is logged.
@@ -3031,7 +3033,7 @@ internal sealed class Service(
 
             // The re-read after an update can fail without an error, leaving the old IBAN here.
             var ownIban = await paymentDetails.GetIbanAsync(row.Bindings[0].UserId, ct);
-            if (!string.IsNullOrWhiteSpace(ownIban) && !SameIban(ownIban, contact.Iban))
+            if (!SameIban(ownIban, contact.Iban))
                 return (null, $"Holded does not show the member's current IBAN on account {s.SupplierAccountNum} yet, "
                               + "so no payout was made. Try again in a moment.");
 

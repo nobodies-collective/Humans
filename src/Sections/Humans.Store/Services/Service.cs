@@ -1009,29 +1009,32 @@ internal sealed class Service(
             errorKey = "Store_PaymentPositive";
         else if (decimal.Round(amountEur, 2) != amountEur)
             errorKey = "Store_PaymentPrecision";
-        else if (amountEur > order.BalanceEur)
-        {
-            errorKey = "Store_PaymentAboveBalance";
-            maximumAmount = order.BalanceEur;
-        }
         else if (amountEur > MaximumCheckoutAmountEur)
         {
             errorKey = "Store_PaymentAboveCheckoutLimit";
             maximumAmount = MaximumCheckoutAmountEur;
         }
-        else if (order.HasPendingSettlement)
-            errorKey = "Store_PaymentPending";
-
         if (errorKey is not null)
         {
             logger.LogWarning("Store checkout rejected for order {OrderId}: {ErrorKey}", order.Id, errorKey);
             return new CheckoutSessionResult(null, errorKey, maximumAmount);
         }
 
+        using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
+        var current = await repo.GetOrderWithLinesAsync(order.Id, ct);
+        if (current is null)
+            return new CheckoutSessionResult(null, "Store_OrderMissing");
+
+        var balance = BalanceCalculator.Compute(current, await LoadCurrentPricesAsync(current, ct)).BalanceEur;
+        if (amountEur > balance)
+            return new CheckoutSessionResult(null, "Store_PaymentAboveBalance", balance);
+        if (current.Payments.Any(p => p.Status == PaymentStatus.Pending && p.AmountEur > 0))
+            return new CheckoutSessionResult(null, "Store_PaymentPending");
+
         var name = order.CounterpartyName ?? Resources.GetString("Store_CheckoutCampOrder", CultureInfo.CurrentUICulture);
         var description = $"Nobodies Collective - {name}";
         var sessionUrl = await OpenCheckoutSessionAsync(
-            order.Id, amountEur, returnUrl, order.CounterpartyEmail, description, ct);
+            current, amountEur, returnUrl, order.CounterpartyEmail, description, ct);
         if (sessionUrl is null)
             return new CheckoutSessionResult(null, "Store_PaymentPending");
         return new CheckoutSessionResult(sessionUrl, null);
@@ -1467,11 +1470,9 @@ internal sealed class Service(
     /// paid, so no replacement exists.
     /// </summary>
     private async Task<string?> OpenCheckoutSessionAsync(
-        Guid orderId, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
+        Order order, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
     {
-        using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
-        var order = await repo.GetOrderByIdAsync(orderId, ct)
-            ?? throw new InvalidOperationException($"Store order {orderId} not found.");
+        var orderId = order.Id;
 
         var session = order is { CheckoutAttemptId: { } openAttempt } && order.CheckoutAmountEur == amountEur
             ? await TryReplayAsync(openAttempt)
