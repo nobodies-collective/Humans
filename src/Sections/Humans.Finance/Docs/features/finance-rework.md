@@ -84,7 +84,7 @@ One row per cash account, on Overview only.
 
 A feed line whose payment is already in the ledger and only waits to be reconciled counts as nothing: its money is in *Holded says*.
 
-**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, camp transfer, bill. Store naming the line beats a bill that only has its amount. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained.
+**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, camp transfer, bill. Store naming the line beats a bill that only has its amount. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained. A pro forma is never a bill: a line that matches only a pro forma is a payment ahead of its invoice ([question 2](#open-questions)), gets no Link button, and stays unexplained, with the pro forma named, until it is booked.
 
 **What we owe** gets the same treatment in the Position card: Holded's figure less what is already paid and waiting to be booked, so a payout the bank has paid is not counted against cash and again as debt.
 
@@ -189,7 +189,7 @@ Each slice is its own PR off main and leaves Finance better alone.
 | a | **Overview and To do.** The cash table; To do as the ordered list; chart and job out. The table's drop is its own PR after | Contract 1 |
 | b | **Spending.** The tree with the six measures, to ledger lines and entries | Nothing new |
 | c | **Tabs.** Seven tabs, the Sources page, pages under their tabs, the three links, Card spend's name | Contract 2 |
-| d | **Breaks.** The list of checks and one shared header on the research pages: the sum, then only what is unexplained | Nothing new; contract 4 widens it |
+| d | **Breaks.** The list of checks and one shared header on the research pages: the sum, then what is unexplained. The pages keep every row they list today | Nothing new; contract 4 widens it |
 | e | **Pay.** The pipeline page with the full list of unpaid bills, then the Link button | Decision 6 |
 | f | **Supplier queue,** as its spec says | Questions 1 and 2 |
 | g | **Year end.** The checklist | d |
