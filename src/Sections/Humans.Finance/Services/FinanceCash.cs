@@ -87,7 +87,8 @@ internal static class FinanceCash
     }
 
     /// <summary>Really there is the ledger plus every unreconciled line's money the ledger does not hold. Each line
-    /// goes to the first queue that claims it: payout transfer, top-up, bill, camp transfer.</summary>
+    /// goes to the first queue that claims it: payout transfer, top-up, camp transfer, bill. Store naming the line
+    /// beats a bill that only matches its amount.</summary>
     private static FinanceCashRow BankRow(FinanceAccountLineVm a, FinanceBankSources bank)
     {
         if (bank.Unread is { } why) return Unread(a, FinanceCashKind.Bank, why);
@@ -98,9 +99,11 @@ internal static class FinanceCash
         var lines = bank.Lines.OrderBy(l => l.Date).ThenBy(l => l.MovementId, StringComparer.Ordinal).ToList();
         var payout = lines.ToDictionary(l => l.MovementId,
             l => live.Where(t => !t.IsBooked && Pays(t, l.MovementId)).ToList(), StringComparer.Ordinal);
+        bool IsCamps(string id) => bank.CampLines.ContainsKey(id) || bank.ReviewLines?.ContainsKey(id) == true;
         // A bill two lines could each have paid is nobody's to say.
         var claims = lines
-            .Where(l => l.Kind == SupplierBankLineKind.Outgoing && payout[l.MovementId].Count == 0)
+            .Where(l => l.Kind == SupplierBankLineKind.Outgoing && payout[l.MovementId].Count == 0
+                        && !IsCamps(l.MovementId))
             .SelectMany(l => l.Candidates.Select(d => d.Id))
             .GroupBy(id => id, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
@@ -141,16 +144,20 @@ internal static class FinanceCash
                 if (line.TopUpId is { } load && bookedTopUps.Contains(load)) continue;
                 items.Add(new FinanceStillToBook(FinanceTodoKind.CardTopUps, a.AccountNum, left, line.MovementId));
             }
+            else if (bank.CampLines.TryGetValue(line.MovementId, out var order))
+                items.Add(new FinanceStillToBook(FinanceTodoKind.CampPayments, a.AccountNum, left, order.ToString()));
+            else if (bank.ReviewLines?.TryGetValue(line.MovementId, out var stuck) == true)
+            {
+                unexplained.Add(line.Date);
+                inReview.Add(stuck);
+            }
             else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
                      && line.Candidates is [var bill] && claims[bill.Id] == 1)
                 items.Add(new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id));
-            else if (bank.CampLines.TryGetValue(line.MovementId, out var order))
-                items.Add(new FinanceStillToBook(FinanceTodoKind.CampPayments, a.AccountNum, left, order.ToString()));
             else
             {
                 unexplained.Add(line.Date);
                 maybePaid.AddRange(line.Candidates.Select(d => d.Id));
-                if (bank.ReviewLines?.TryGetValue(line.MovementId, out var stuck) == true) inReview.Add(stuck);
             }
             really += left;
         }

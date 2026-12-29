@@ -16,7 +16,7 @@ Both pages show the association's view: plus is money in, minus is money out.
 - **The cash table** has one row per cash account: Holded says + still to book + unexplained = really there.
   - *Bank*: really there is Holded's ledger plus every unreconciled feed line, of any date, whose money the ledger does not hold.
   - *Pleo*: the wallet. *Stripe*: available plus pending. A cash box, a savings account or a 441 account with no Stripe account linked has nothing to compare with and counts at Holded's figure.
-- **Still to book** is money Humans can name: payouts the bank has paid, card entries and top-ups, a bank line that matches exactly one unpaid bill, camp payments Store has not booked, and the reserve Stripe holds. A bank line counts once: payout, top-up, bill, camp transfer, in that order.
+- **Still to book** is money Humans can name: payouts the bank has paid, card entries and top-ups, a bank line that matches exactly one unpaid bill, camp payments Store has not booked, and the reserve Stripe holds. A bank line counts once: payout, top-up, camp transfer, bill, in that order.
 - A line Holded reads `forced_reconciled` is settled. A `partial` one that no transfer booked here explains leaves the bank row unread: how much is left is not known.
 - **Unexplained** is the rest. A source that cannot be read shows "could not be read", and so does every total resting on it, never zero.
 - **Store's Stripe row** is the ledger account linked to the Stripe mirror account named `Store`. A camp order whose invoice booking needs review adds nothing to still to book: its money is unexplained, the row names it and Fix lists it.

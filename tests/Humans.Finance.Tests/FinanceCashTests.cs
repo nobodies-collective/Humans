@@ -202,6 +202,36 @@ public class FinanceCashTests
     }
 
     [HumansFact]
+    public void BankRow_CampRefundWithABill_IsTheCamps()
+    {
+        var bill = Bill("1", 100m);
+        var feed = Feed([Line("refund", -100m, bills: bill), Line("other", -100m, bills: bill)],
+            campLines: new Dictionary<string, Guid>(StringComparer.Ordinal) { ["refund"] = Order });
+
+        var row = BankRow(feed);
+
+        row.Items.Should().BeEquivalentTo(
+        [
+            new FinanceStillToBook(FinanceTodoKind.CampPayments, Bank, -100m, Order.ToString()),
+            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1"),
+        ]);
+    }
+
+    [HumansFact]
+    public void BankRow_ReviewRefundWithABill_IsUnexplained()
+    {
+        var feed = Feed([Line("refund", -100m, bills: Bill("1", 100m))]) with
+        {
+            ReviewLines = new Dictionary<string, Guid>(StringComparer.Ordinal) { ["refund"] = Order },
+        };
+
+        var row = BankRow(feed);
+
+        (row.StillToBook, row.Unexplained).Should().Be((0m, -100m));
+        row.MaybePaid.Should().BeEmpty();
+    }
+
+    [HumansFact]
     public void Build_UnreadSource_IsUnknownNotZero()
     {
         var table = Build([Account(Pleo, 500m, sourced: true), Account(Savings, 50m)]);
