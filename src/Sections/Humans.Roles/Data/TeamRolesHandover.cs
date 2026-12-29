@@ -210,7 +210,7 @@ internal static class TeamRolesHandover
         [RolesAuditActions.RoleCreated, RolesAuditActions.HolderAdded, RolesAuditActions.RoleUpdated],
         [
             // Until then role_assignments is Auth's table.
-            new MigrationStep("Auth", "20261227125138_DropRoleAssignmentNotes"),
+            new MigrationStep("Auth", "20261113002711_RenameRoleAssignmentsToAuthPrefix"),
             new MigrationStep("Roles", "20261217123908_AddRoleGoogleGroup"),
             new MigrationStep("Teams", "20260811151411_BaselineTeams"),
             new MigrationStep("Users", "20261227121213_DropUsersGoogleEmail"),
