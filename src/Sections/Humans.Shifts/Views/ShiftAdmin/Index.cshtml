@@ -147,12 +147,13 @@
 
                     </text>;
                     var pendingTable = TableModel.For(pendingGroups.Select(g => g.OrderBy(s => s.Shift.DayOffset).ToList()).ToList())
-                        .Human("Human", g => g[0].UserId)
-                        .Template("Profile", pendingProfileCell, o => o.NoSort())
-                        .Column("Shift", g => g[0].RotaName)
-                        .Template("Date", pendingDateCell, c => c.Css("text-nowrap"), sortBy: g => g[0].Shift.DayOffset)
-                        .Template("Submitted", pendingSubmittedCell, sortBy: g => g[0].CreatedAt)
-                        .Template("", pendingActionsCell, o => o.NoSort())
+                        .Human("Human", g => g[0].UserId, configure: c => c.Phone(PhonePriority.Primary))
+                        .Template("Profile", pendingProfileCell, o => o.NoSort().Phone(PhonePriority.Key))
+                        .Column("Shift", g => g[0].RotaName, c => c.Phone(PhonePriority.Key))
+                        .Template("Date", pendingDateCell, c => c.Css("text-nowrap").Phone(PhonePriority.Key), sortBy: g => g[0].Shift.DayOffset)
+                        .Template("Submitted", pendingSubmittedCell, c => c.Phone(PhonePriority.Detail), sortBy: g => g[0].CreatedAt)
+                        .Template("", pendingActionsCell, o => o.NoSort().Css("flex-wrap justify-content-start gap-2").Phone(PhonePriority.Detail))
+                        .Css("table-cards-compact")
                         .Build();
                     <partial name="_Table" model="pendingTable" />
                 }
@@ -164,7 +165,7 @@
     {
         var rota = rotaRow.Rota;
         <div class="card mb-3" id="rota-@rota.Id.ToString("N")">
-            <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card-header d-flex flex-wrap flex-md-nowrap justify-content-between align-items-center gap-2">
                 <div>
                     <h5 class="mb-0 d-inline">@rota.Name</h5>
                     <span class="badge bg-secondary ms-2">@rota.Priority</span>
@@ -189,7 +190,7 @@
                 </div>
                 @if (Model.CanManageShifts)
                 {
-                    <div class="d-flex gap-1">
+                    <div class="d-flex flex-wrap flex-md-nowrap gap-1">
                         <form asp-action="ToggleVisibility" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post" class="d-inline">
                             @Html.AntiForgeryToken()
                             @if (rota.IsVisibleToVolunteers)
@@ -357,22 +358,23 @@
                 {
                     <div class="table-responsive">
                         @* screen-rules: hand-written table (edit and sign-up panels open under each shift row) *@
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Shift</th>
-                                    <th>Date</th>
-                                    <th>Start</th>
-                                    <th>Hours</th>
-                                    <th>Filled</th>
+                        <table class="table table-sm table-cards table-cards-compact" role="table">
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader">Shift</th>
+                                    <th role="columnheader">Date</th>
+                                    <th role="columnheader">Start</th>
+                                    <th role="columnheader">Hours</th>
+                                    <th role="columnheader">Filled</th>
                                     @if (Model.CanApproveSignups)
                                     {
-                                        <th>@Localizer["Shifts_SignedUp"]</th>
+                                        <th role="columnheader">@Localizer["Shifts_SignedUp"]</th>
                                     }
-                                    <td></td>
+                                    <td role="cell" class="d-md-none"></td>
+                                    <td role="cell"></td>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody role="rowgroup">
                                 @foreach (var shiftRow in rotaRow.Shifts.OrderBy(s => s.Shift.DayOffset).ThenBy(s => s.Shift.StartTime))
                                 {
                                     var shift = shiftRow.Shift;
@@ -384,8 +386,9 @@
                                         .OrderBy(su => su.Status)
                                         .ThenBy(su => Model.Users.GetValueOrDefault(su.UserId)?.BurnerName, StringComparer.OrdinalIgnoreCase)
                                         .ToList();
-                                    <tr>
-                                        <td>
+                                    var actionsId = "actions-" + shift.Id.ToString("N");
+                                    <tr role="row">
+                                        <td role="cell" data-phone="key" data-label="Shift">
                                             @{
                                                 var shiftLabel = shift.IsAllDay
                                                     ? "All day"
@@ -406,14 +409,14 @@
                                                 _ => ""
                                             };
                                         }
-                                        <td><status-badge value="@phase" text="@phaseLabel" class="me-1" />@if (isPast){<span class="badge bg-secondary bg-opacity-50 me-1">past</span>}@shiftDateLabel</td>
-                                        <td>@shift.StartTime.ToTime()</td>
-                                        <td>@(shift.IsAllDay ? "Full day" : $"{shift.DurationHours}h")</td>
+                                        <td role="cell" data-phone="primary"><status-badge value="@phase" text="@phaseLabel" class="me-1 d-none d-md-inline-block" />@if (isPast){<span class="badge bg-secondary bg-opacity-50 me-1">past</span>}<span>@shiftDateLabel</span></td>
+                                        <td role="cell" class="d-none d-md-table-cell">@shift.StartTime.ToTime()</td>
+                                        <td role="cell" class="d-none d-md-table-cell">@(shift.IsAllDay ? "Full day" : $"{shift.DurationHours}h")</td>
                                         @{
                                             var confirmed = shiftRow.ConfirmedCount;
                                             var understaffed = confirmed < shift.MinVolunteers;
                                         }
-                                        <td>
+                                        <td role="cell" class="on-title-line" data-phone="key" data-label="Filled">
                                             <span class="@(understaffed ? "text-danger fw-bold" : "")">@confirmed</span>
                                             <small class="text-muted">/ @shift.MinVolunteers–@shift.MaxVolunteers</small>
                                         </td>
@@ -423,7 +426,7 @@
                                                 .Where(ss => ss.Status is SignupStatus.Confirmed or SignupStatus.Pending)
                                                 .OrderBy(ss => ss.Status == SignupStatus.Confirmed ? 0 : 1).ThenBy(ss => Model.Users.GetValueOrDefault(ss.UserId)?.BurnerName, StringComparer.OrdinalIgnoreCase)
                                                 .ToList();
-                                            <td class="small">
+                                            <td role="cell" class="small" data-phone="key" data-label="@Localizer["Shifts_SignedUp"]">
                                                 @if (rota.Period == RotaPeriod.Event)
                                                 {
                                                     @for (var i = 0; i < activeSignups.Count; i++)
@@ -445,7 +448,16 @@
                                                 }
                                             </td>
                                         }
-                                        <td>
+                                        <td role="cell" class="table-detail-toggle d-md-none">
+                                            @if (Model.CanManageShifts || Model.CanApproveSignups)
+                                            {
+                                                <button type="button" class="btn btn-sm btn-link text-muted" data-bs-toggle="collapse" data-bs-target="#@actionsId"
+                                                        aria-expanded="false" aria-controls="@actionsId" aria-label="@SharedLocalizer["Common_Details"]">
+                                                    <i class="fa-solid fa-chevron-down role-desc-chevron"></i>
+                                                </button>
+                                            }
+                                        </td>
+                                        <td role="cell" class="collapse flex-wrap justify-content-start gap-2" data-phone="detail" id="@actionsId">
                                             @if (Model.CanManageShifts)
                                             {
                                                 <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-shift-@shift.Id.ToString("N")">Edit</button>
@@ -467,7 +479,7 @@
                                                 if (hasManagePanel)
                                                 {
                                                     var manageBtnId = "manage-" + shift.Id.ToString("N");
-                                                    <button class="btn btn-sm btn-outline-secondary ms-1" type="button"
+                                                    <button class="btn btn-sm btn-outline-secondary ms-md-1" type="button"
                                                             data-bs-toggle="collapse" data-bs-target="#@manageBtnId">
                                                         @* Counts confirmed only; no numeral at zero, so it never reads "Manage (0)". *@
                                                         Manage@(confirmedSignups.Count > 0 ? $" ({confirmedSignups.Count})" : "")
@@ -477,7 +489,7 @@
                                             @if (Model.CanApproveSignups)
                                             {
                                                 var voluntellBtnId = "dept-voluntell-" + shift.Id.ToString("N");
-                                                <button class="btn btn-sm btn-outline-success ms-1" type="button"
+                                                <button class="btn btn-sm btn-outline-success ms-md-1" type="button"
                                                         data-bs-toggle="collapse" data-bs-target="#@voluntellBtnId">
                                                     Voluntell
                                                 </button>
@@ -487,8 +499,8 @@
                                     @if (Model.CanManageShifts)
                                     {
                                         var isEditingShift = invalidShiftEdit?.ShiftId == shift.Id;
-                                        <tr class="collapse @(isEditingShift ? "show" : null)" id="edit-shift-@shift.Id.ToString("N")">
-                                            <td colspan="@(Model.CanApproveSignups ? 7 : 6)">
+                                        <tr class="collapse @(isEditingShift ? "show" : null)" id="edit-shift-@shift.Id.ToString("N")" role="row" data-table-detail>
+                                            <td role="cell" colspan="@(Model.CanApproveSignups ? 7 : 6)">
                                                 <form asp-action="EditShift" asp-route-slug="@Model.Department.Slug" asp-route-shiftId="@shift.Id" method="post">
                                                     @Html.AntiForgeryToken()
                                                     @if (isEditingShift)
@@ -579,12 +591,12 @@
                                         if (manageConfirmed.Count > 0 || manageHistory.Count > 0)
                                         {
                                             var manageCollapseId = "manage-" + shift.Id.ToString("N");
-                                            <tr class="collapse" id="@manageCollapseId">
-                                                <td colspan="@(Model.CanApproveSignups ? 7 : 6)">
+                                            <tr class="collapse" id="@manageCollapseId" role="row" data-table-detail>
+                                                <td role="cell" colspan="@(Model.CanApproveSignups ? 7 : 6)">
                                                     <div class="p-2">
                                                         @foreach (var signup in manageConfirmed)
                                                         {
-                                                            <div class="d-flex justify-content-between align-items-center border-bottom py-1">
+                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-1">
                                                                 <div>
                                                                     <vc:human user-id="@signup.UserId" />
                                                                     @{
@@ -620,7 +632,7 @@
                                                         }
                                                         @foreach (var signup in manageHistory)
                                                         {
-                                                            <div class="d-flex justify-content-between align-items-center border-bottom py-1">
+                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-1">
                                                                 <div>
                                                                     <vc:human user-id="@signup.UserId" />
                                                                     @{
@@ -646,8 +658,8 @@
                                     @if (Model.CanApproveSignups)
                                     {
                                         var voluntellCollapseId = "dept-voluntell-" + shift.Id.ToString("N");
-                                        <tr class="collapse" id="@voluntellCollapseId">
-                                            <td colspan="@(Model.CanApproveSignups ? 7 : 6)" class="table-light">
+                                        <tr class="collapse" id="@voluntellCollapseId" role="row" data-table-detail>
+                                            <td role="cell" colspan="@(Model.CanApproveSignups ? 7 : 6)" class="table-light">
                                                 <div class="p-3">
                                                     <div class="row">
                                                         <div class="col-md-6">

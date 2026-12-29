@@ -63,12 +63,14 @@
                 </form>
             </text>;
             var grantsTable = TableModel.For(Model.Grants)
-                .Human("Human", g => g.UserId)
-                .Template("Event", eventCell, c => c.NoSort())
-                .Template("Entry date", dateCell, c => c.NoSort())
-                .Template("Project", projectCell, c => c.NoSort())
-                .Template("Actions", actionsCell, c => c.NoSort().End())
-                .Css("align-middle")
+                .Human("Human", g => g.UserId, configure: c => c.Phone(PhonePriority.Primary))
+                // A phone hides the fields behind the row's arrow, so the row says what they hold.
+                .Column("Now", g => $"{g.EntryDate.ToDate()} · {g.ProjectName}", c => c.NoSort().Css("d-md-none").HeaderCss("d-md-none").Phone(PhonePriority.Key))
+                .Template("Event", eventCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                .Template("Entry date", dateCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                .Template("Project", projectCell, c => c.NoSort().Phone(PhonePriority.Detail))
+                .Template("Actions", actionsCell, c => c.NoSort().End().Css("justify-content-start gap-2").Phone(PhonePriority.Detail))
+                .Css("align-middle table-cards-compact")
                 .Build();
             <partial name="_Table" model="grantsTable" />
         }
