@@ -870,7 +870,7 @@ internal sealed class HoldedClient(
                     BookedAt = ParseBookedAt(n),
                     Amount = ReadRequiredDecimalV2(Prop(n, "amount"), "amount"),
                     Description = Prop(n, "description")?.GetValue<string>(),
-                    // Never defaulted: "pending" is the one status the SEPA sweep reads as bookable, so inventing it
+                    // Never defaulted: "pending" is the one status SEPA booking reads as bookable, so inventing it
                     // could turn a settled line bookable. Any other present value already fails closed.
                     Status = ReadRequiredString(Prop(n, "status"), "status").ToLowerInvariant(),
                 });

@@ -68,20 +68,21 @@ internal interface IFinanceAdminService : IApplicationService
 
     /// <summary>Re-validates the pairing, pays open documents oldest first (dated the bank line), settles any
     /// remainder as one journal entry, stamps the row and reconciles. A run Holded refuses mid-way is retryable and
-    /// posts only the difference. <paramref name="actorUserId"/> is the finance admin who started the run, carried as data because the run is the system caller; null is the sweep. No <c>CancellationToken</c> on
-    /// purpose: a booking that has posted a payment must run to the end.</summary>
+    /// posts only the difference. <paramref name="actorUserId"/> is the finance admin who
+    /// started the run, carried as data because the run is the system caller. No <c>CancellationToken</c> on purpose:
+    /// a booking that has posted a payment must run to the end.</summary>
     [ExternalWrite]
     Task<SepaBookingResult> BookSepaTransferAsync(
-        Guid transferId, string bankMovementId, Guid? actorUserId,
+        Guid transferId, string bankMovementId, Guid actorUserId,
         int toleranceDays = DefaultSepaMatchToleranceDays);
 
-    /// <summary>The two-hourly sweep: books every unbooked transfer whose outgoing Sabadell line has appeared, and
-    /// retries the reconcile for every booked-but-unreconciled one.</summary>
+    /// <summary>The two-hourly sweep: refreshes the bank feed <c>/Finance/Sepa</c> pairs over, and retries the reconcile
+    /// for every booked-but-unreconciled transfer. It never books one: only a finance admin's click does.</summary>
     [ExternalWrite]
     Task RunSepaBookingSweepAsync(CancellationToken ct = default);
 
-    /// <summary>The line's amount must be the file's total, exactly. Only a finance admin's Process click, never the
-    /// sweep. Every transfer is checked before any is posted; a refusal part-way leaves booked ones booked, and a rerun
+    /// <summary>The line's amount must be the file's total, exactly. Only a finance admin's Process click.
+    /// Every transfer is checked before any is posted; a refusal part-way leaves booked ones booked, and a rerun
     /// finishes. No <c>CancellationToken</c>, for the same reason.</summary>
     [ExternalWrite]
     Task<SepaBookingResult> BookSepaFileAsync(

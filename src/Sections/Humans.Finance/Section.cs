@@ -172,7 +172,7 @@ public sealed class Section :
         // stampede.
         yield return new RecurringJobDescriptor(
             "sepa-bank-booking", typeof(SepaBankBookingJob), "17 */2 * * *",
-            "Books the SEPA transfers whose bank line has arrived from Sabadell, and retries reconciliations still pending.");
+            "Reads new Sabadell bank lines for `/Finance/Sepa` and retries the reconcile of SEPA transfers already booked. It never books one.");
 
         // After Holded's nightly sync (03:00: purchase documents, then the ledger), so both mirrors it reads are fresh.
         yield return new RecurringJobDescriptor(

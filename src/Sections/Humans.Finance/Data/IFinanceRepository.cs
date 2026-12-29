@@ -47,9 +47,9 @@ internal interface IFinanceRepository : IRepository
 
     Task<SepaPayoutTransfer?> GetSepaTransferAsync(Guid transferId, CancellationToken ct = default);
 
-    /// <summary>A null actor is the sweep. The payment ids are comma-joined; null when it posted none.</summary>
+    /// <summary>The payment ids are comma-joined; null when it posted none.</summary>
     Task SaveSepaTransferBookingAsync(
-        Guid transferId, Instant bookedAt, Guid? bookedByUserId,
+        Guid transferId, Instant bookedAt, Guid bookedByUserId,
         string bankMovementId, Instant? reconciledAt, string? holdedPaymentRefs,
         CancellationToken ct = default);
 

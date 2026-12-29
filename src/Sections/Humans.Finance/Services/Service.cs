@@ -1397,7 +1397,8 @@ internal sealed class Service(
     // Persisted audit entity type, shared with payout generation: never rename.
     internal const string SepaTransferSubjectType = nameof(SepaPayoutTransfer);
 
-    /// <summary>The audit actor for the sweep.</summary>
+    /// <summary>The audit actor for the sweep and for a booking run's postings; who started the run is on its
+    /// <see cref="FinanceAuditActions.SepaBookingStarted"/> entry.</summary>
     internal const string SepaBookingJobName = "sepa-bank-booking";
 
     /// <summary>The line has no Guid, so its movement id rides in the description.</summary>
@@ -1644,6 +1645,7 @@ internal sealed class Service(
         var rows = Live(await repo.GetSepaPayoutTransferRowsAsync(ct));
         var pending = rows.Where(r => r.ReconcilePending).ToList();
         var unbooked = rows.Where(r => r.BookedAt is null).ToList();
+        // The read is also what brings a new bank line to /Finance/Sepa, so an unbooked transfer is reason enough for it.
         // The sweep runs every two hours, so exactly one run a day lands in this band. That run reads the whole window
         // whatever is open, so /Finance's count of unreconciled Sabadell lines is at most a day behind.
         var nightRun = clock.GetCurrentInstant().InZone(OrgZone).Hour is 3 or 4;
@@ -1666,7 +1668,7 @@ internal sealed class Service(
         }
         catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
         {
-            logger.LogWarning("The SEPA sweep could not read the Sabadell bank feed; nothing was booked. {Reason}", ex.Message);
+            logger.LogWarning("The SEPA sweep could not read the Sabadell bank feed; no reconcile was retried. {Reason}", ex.Message);
             return;
         }
 
@@ -1714,48 +1716,6 @@ internal sealed class Service(
                 throw new InvalidOperationException(ex.Message, ex);
             }
         }
-
-        foreach (var m in movements.Where(NeedsAMatch))
-        {
-            ct.ThrowIfCancellationRequested();
-            if (rows.Any(r => string.Equals(r.HoldedBankMovementId, m.Id, StringComparison.Ordinal)))
-                continue;
-
-            // The sweep books only a line whose text names the account; textless ones wait for a human on the page.
-            var account = RemittanceAccountNum(m.Description);
-            if (account is null) continue;
-
-            var matches = UnbookedMatches(unbooked, account.Value, Math.Abs(m.Amount), m.Date, GenerationSlackDays);
-            if (matches.Count != 1)
-            {
-                // Surfaced on the page's panel; the sweep only logs it once per run.
-                logger.LogInformation(
-                    "SEPA sweep: Sabadell line {MovementId} matches {Count} unbooked transfer(s) on "
-                    + "account {Account} — left for a human.", m.Id, matches.Count, account.Value);
-                continue;
-            }
-
-            try
-            {
-                var result = await BookSepaTransferAsync(matches[0].TransferId, m.Id, actorUserId: null);
-                if (!result.Succeeded)
-                    logger.LogWarning(
-                        "SEPA sweep: transfer {TransferId} was not booked against line {MovementId}: {Reason}",
-                        matches[0].TransferId, m.Id, result.Message);
-            }
-            catch (OperationCanceledException ex)
-            {
-                // Booking already uses None; its dependency failures are not job shutdown.
-                throw new InvalidOperationException(ex.Message, ex);
-            }
-            catch (Exception ex) when (ex is HoldedTransientException or HoldedPermanentException)
-            {
-                // One bad line never aborts the sweep.
-                logger.LogError(ex,
-                    "SEPA sweep: booking transfer {TransferId} against line {MovementId} threw.",
-                    matches[0].TransferId, m.Id);
-            }
-        }
     }
 
     /// <summary>An undated pending outgoing line fails the read closed (it could be a SEPA rival) for
@@ -1789,13 +1749,13 @@ internal sealed class Service(
                 RememberStuckLines(thisRun);
                 logger.LogWarning(
                     "SEPA sweep: skipping Sabadell line {MovementId}, pending outgoing with no readable date "
-                    + "for {Runs} consecutive runs; the rest of the feed is booked without it.", id, runs);
+                    + "for {Runs} consecutive runs; the rest of the feed is read without it.", id, runs);
                 if (runs == StuckLineSkipAfterRuns)
                     await audit.LogAsync(
                         FinanceAuditActions.SepaBankLineSkipped, SepaBankLineSubjectType, Guid.Empty,
                         $"The SEPA sweep skipped Sabadell line {id}: it has been pending outgoing with no "
                         + $"readable date for {runs} consecutive runs, and blocked every booking until now. "
-                        + "The rest of the feed books without it, so it can no longer count as a rival of a "
+                        + "The rest of the feed can be booked without it, so it no longer counts as a rival of a "
                         + "transfer's amount — fix or reconcile it in Holded.",
                         SepaBookingJobName);
             }
@@ -1813,7 +1773,7 @@ internal sealed class Service(
     }
 
     public Task<SepaBookingResult> BookSepaTransferAsync(
-        Guid transferId, string bankMovementId, Guid? actorUserId,
+        Guid transferId, string bankMovementId, Guid actorUserId,
         int toleranceDays = IFinanceAdminService.DefaultSepaMatchToleranceDays) =>
         RunBookingAsync(() => BookOneTransferAsync(
             transferId, bankMovementId, actorUserId, ClampTolerance(toleranceDays)));
@@ -1978,8 +1938,8 @@ internal sealed class Service(
         if (BookingUnavailableReason() is { } unavailable)
             return new SepaBookingResult(false, unavailable);
 
-        // The "already booked?" read and the stamp sit either side of several Holded round-trips, so two callers (a Book
-        // click during the sweep, a double submit) would both post the whole amount. Serialize both entry points.
+        // The "already booked?" read and the stamp sit either side of several Holded round-trips, so two callers (a double
+        // submit) would both post the whole amount. Serialize every entry point.
         return await UnderBookingGateAsync(booking);
     }
 
@@ -2105,7 +2065,7 @@ internal sealed class Service(
     }
 
     private async Task<SepaBookingResult> BookOneTransferAsync(
-        Guid transferId, string bankMovementId, Guid? actorUserId, int tolerance, BatchBooking? batch = null)
+        Guid transferId, string bankMovementId, Guid actorUserId, int tolerance, BatchBooking? batch = null)
     {
         // No request token at all: once a payment is posted to Holded the rest of the allocation has to finish.
         var ct = CancellationToken.None;
