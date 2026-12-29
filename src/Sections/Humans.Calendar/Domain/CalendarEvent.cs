@@ -11,6 +11,9 @@ internal sealed class CalendarEvent
     public string? LocationUrl { get; set; }
     public Guid OwningTeamId { get; set; }
 
+    /// <summary>On everyone's calendar. Null, on rows older than the column, means not public.</summary>
+    public bool? IsPublic { get; set; }
+
     public Instant? StartUtc { get; set; }
     public Instant? EndUtc { get; set; }
     public LocalDate? StartDate { get; set; }

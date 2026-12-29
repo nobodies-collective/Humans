@@ -2,133 +2,126 @@
 @{
     ViewData["Title"] = $"{Localizer["Calendar_EventTitle"].Value} — {Model.Event.Title}";
     var zone = DateTimeZoneProviders.Tzdb[Model.ViewerTimezoneLabel];
-    var firstLocal = Model.Event.StartUtc?.InZone(zone).LocalDateTime;
-    var endLocal = Model.Event.EndUtc?.InZone(zone).LocalDateTime;
+    var ev = Model.Event;
+    // A repeating event's own time and zone, so its weekday and hour agree with the sentence above them.
+    var eventZone = Humans.Calendar.Contracts.CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? zone;
+    var start = ev.StartUtc?.InZone(eventZone).LocalDateTime;
+    var end = ev.EndUtc?.InZone(eventZone).LocalDateTime ?? start;
+    var firstDate = ev.StartDate ?? start!.Value.Date;
+    var lastDate = ev.EndDateExclusive is { } endExclusive ? CalendarService.AllDayInclusiveEndDate(endExclusive) : end!.Value.Date;
+    var time = ev.IsAllDay ? null : end == start ? start!.Value.ToTime() : $"{start!.Value.ToTime()} – {end!.Value.ToTime()}";
 }
 
 <div class="container py-4">
-    <page-header title="@Model.Event.Title">
+    <page-header title="@ev.Title">
         <page-header-subtitle>
-            <a asp-action="Team" asp-route-teamId="@Model.Event.OwningTeamId">@Model.OwningTeamName</a>
+            <a asp-action="Team" asp-route-teamId="@ev.OwningTeamId">@Model.OwningTeamName</a>
+            @if (ev.IsPublic)
+            {
+                <span class="badge bg-secondary ms-1">@Localizer["Calendar_PublicBadge"]</span>
+            }
         </page-header-subtitle>
-        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Event.Id">@SharedLocalizer["Common_Edit"]</a>
-        <form asp-action="Delete" asp-route-id="@Model.Event.Id" method="post" class="d-inline"
+        <partial name="_CalendarFavourite" model="(ev.Id, Model.MyKinds)" />
+        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@ev.Id">@SharedLocalizer["Common_Edit"]</a>
+        <form asp-action="Delete" asp-route-id="@ev.Id" method="post" class="d-inline"
               data-confirm="@Localizer["Calendar_DeleteConfirm"]">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-sm btn-outline-danger">@SharedLocalizer["Common_Delete"]</button>
         </form>
     </page-header>
 
-    <dl class="row">
-        <dt class="col-sm-3">@Localizer["Calendar_FirstStart"]</dt>
-        <dd class="col-sm-9">
-            @if (Model.Event.IsAllDay)
-            {
-                @Model.Event.StartDate.ToDate()
-            }
-            else
-            {
-                @firstLocal?.ToMonthDayTime()
-                <small class="text-muted">(@Model.ViewerTimezoneLabel)</small>
-            }
-        </dd>
-
-        @if (Model.Event.EndDateExclusive is { } endDate)
-        {
-            <dt class="col-sm-3">@Localizer["Calendar_End"]</dt>
-            <dd class="col-sm-9">@CalendarService.AllDayInclusiveEndDate(endDate).ToDate()</dd>
-        }
-        @if (endLocal is { } el)
-        {
-            <dt class="col-sm-3">@Localizer["Calendar_End"]</dt>
-            <dd class="col-sm-9">@el.ToMonthDayTime()</dd>
-        }
-
-        @if (Model.Event.IsAllDay)
-        {
-            <dt class="col-sm-3">@Localizer["Calendar_AllDayLabel"]</dt>
-            <dd class="col-sm-9">@Localizer["Calendar_Yes"]</dd>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(Model.Event.Location) || !string.IsNullOrWhiteSpace(Model.Event.LocationUrl))
-        {
-            <dt class="col-sm-3">@SharedLocalizer["Profile_Location"]</dt>
-            <dd class="col-sm-9"><partial name="_CalendarLocation" model="(Model.Event.Location, Model.Event.LocationUrl)" /></dd>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(Model.Event.Description))
-        {
-            <dt class="col-sm-3">@Localizer["Calendar_Description"]</dt>
-            <dd class="col-sm-9">@Html.SanitizedMarkdown(Model.Event.Description)</dd>
-        }
-
-        @if (!string.IsNullOrWhiteSpace(Model.Event.RecurrenceRule))
-        {
-            <dt class="col-sm-3">@Localizer["Calendar_Recurrence"]</dt>
-            <dd class="col-sm-9">
-                <code>@Model.Event.RecurrenceRule</code>
-                @if (!Model.Event.IsAllDay)
-                {
-                    <small class="text-muted d-block">@Localizer["Calendar_RecurrenceTimezoneNote", Model.Event.RecurrenceTimezone ?? string.Empty]</small>
-                }
-            </dd>
-        }
-    </dl>
-
-    @if (Model.UpcomingOccurrences.Count > 0)
-    {
-        <h2 class="h5 mt-4">@Localizer["Calendar_UpcomingOccurrences"]</h2>
-        <ul class="list-unstyled">
-            @foreach (var o in Model.UpcomingOccurrences)
-            {
-                var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
-                var occurrenceKey = o.OriginalOccurrenceDate is { } date
-                    ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : o.OriginalOccurrenceStartUtc?.ToIso8601();
-                <li class="mb-1 d-flex flex-wrap align-items-center gap-2">
-                    <span>
-                        <strong>@(o.IsAllDay ? o.StartDate.ToDate() : localStart?.ToMonthDayTime())</strong>
-                        @if (!string.Equals(o.Title, Model.Event.Title, StringComparison.Ordinal))
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="d-flex gap-3 mb-3">
+                <i class="fa-regular fa-clock fa-fw mt-1 text-muted" aria-hidden="true"></i>
+                <div>
+                    <div class="h5 mb-1">
+                        @if (ev.RecurrenceRule is { } rule)
                         {
-                            <em class="text-muted">— @o.Title</em>
+                            @RecurrenceSentence.Describe(rule, firstDate, Localizer)
                         }
-                    </span>
-                    @if (o.IsRecurring && (o.OriginalOccurrenceStartUtc is not null || o.OriginalOccurrenceDate is not null))
+                        else if (lastDate > firstDate && !ev.IsAllDay)
+                        {
+                            @($"{start!.Value.ToMonthDayTime()} – {end!.Value.ToMonthDayTime()}")
+                        }
+                        else
+                        {
+                            @(lastDate > firstDate ? $"{firstDate.ToDate()} – {lastDate.ToDate()}" : $"{firstDate.ToWeekdayDayMonth()} {firstDate.Year}")
+                        }
+                    </div>
+                    @if (ev.IsAllDay)
                     {
-                        <div class="d-flex gap-2">
-                            <a class="btn btn-sm btn-outline-secondary"
-                               asp-action="EditOccurrence"
-                               asp-route-id="@Model.Event.Id"
-                               asp-route-originalStartUtc="@occurrenceKey">
-                                @Localizer["Calendar_EditThisOccurrence"]
-                            </a>
-                            <form asp-action="CancelOccurrence"
-                                  asp-route-id="@Model.Event.Id"
-                                  asp-route-originalStartUtc="@occurrenceKey"
-                                  method="post" class="d-inline"
-                                  data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-sm btn-outline-warning">@Localizer["Calendar_CancelThisOccurrence"]</button>
-                            </form>
+                        <div class="text-muted">@Localizer["Calendar_AllDayLabel"]</div>
+                    }
+                    else
+                    {
+                        <div>
+                            @if (ev.RecurrenceRule is not null || lastDate == firstDate)
+                            {
+                                @time
+                            }
+                            <span class="text-muted">@eventZone.Id</span>
                         </div>
                     }
-                </li>
+                </div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(ev.Location) || !string.IsNullOrWhiteSpace(ev.LocationUrl))
+            {
+                <div class="d-flex gap-3 mb-3">
+                    <i class="fa-solid fa-location-dot fa-fw mt-1 text-muted" aria-hidden="true"></i>
+                    <div><span class="visually-hidden">@SharedLocalizer["Profile_Location"]</span> <partial name="_CalendarLocation" model="(ev.Location, ev.LocationUrl)" /></div>
+                </div>
             }
-        </ul>
-    }
+            @if (!string.IsNullOrWhiteSpace(ev.Description))
+            {
+                <div class="mt-4">@Html.SanitizedMarkdown(ev.Description)</div>
+            }
+        </div>
+
+        @if (ev.RecurrenceRule is not null && Model.UpcomingOccurrences.Count > 0)
+        {
+            <div class="col-lg-5">
+                <h2 class="h5">@Localizer["Calendar_UpcomingOccurrences"]</h2>
+                <div class="list-group">
+                    @foreach (var o in Model.UpcomingOccurrences)
+                    {
+                        var occurrenceKey = o.OriginalOccurrenceDate is { } date
+                            ? NodaTime.Text.LocalDatePattern.Iso.Format(date) : o.OriginalOccurrenceStartUtc?.ToIso8601();
+                        <a class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+                           asp-action="EditOccurrence" asp-route-id="@ev.Id" asp-route-originalStartUtc="@occurrenceKey"
+                           title="@Localizer["Calendar_EditThisOccurrence"]">
+                            <span class="me-auto">
+                                @o.StartLocalDate(eventZone).ToWeekdayDayMonth()
+                                @if (o.OccurrenceStartUtc is { } at)
+                                {
+                                    <span class="text-muted ms-1">@at.ToTime(eventZone)</span>
+                                }
+                                @if (!string.Equals(o.Title, ev.Title, StringComparison.Ordinal))
+                                {
+                                    <span class="d-block small text-muted">@o.Title</span>
+                                }
+                            </span>
+                            <i class="fa-solid fa-pen fa-sm text-muted" aria-hidden="true"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
 
     @{
-        var createdLocal = Model.Event.CreatedAt.InZone(zone).LocalDateTime;
-        var updatedLocal = Model.Event.UpdatedAt.InZone(zone).LocalDateTime;
+        var createdLocal = ev.CreatedAt.InZone(zone).LocalDateTime;
+        var updatedLocal = ev.UpdatedAt.InZone(zone).LocalDateTime;
     }
-    <p class="text-muted small mt-4">
+    <p class="text-muted small mt-2">
         @Localizer["Calendar_Created", createdLocal.ToDateTime()]
-        @if (Model.Event.UpdatedAt != Model.Event.CreatedAt)
+        @if (ev.UpdatedAt != ev.CreatedAt)
         {
             <span>@Localizer["Calendar_LastUpdated", updatedLocal.ToDateTime()]</span>
         }
     </p>
 
-    <vc:audit-log subject-type="@CalendarAuditSubjectTypes.CalendarEvent" subject-id="@Model.Event.Id"
+    <vc:audit-log subject-type="@CalendarAuditSubjectTypes.CalendarEvent" subject-id="@ev.Id"
         title="@Localizer["Calendar_ChangeHistory"].Value"
         empty-text="@Localizer["Calendar_NoAuditHistory"].Value" limit="50" />
 

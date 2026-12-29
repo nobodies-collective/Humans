@@ -47,6 +47,20 @@ internal interface ICalendarRepository : IRepository
         Action<CalendarEventException> apply,
         CancellationToken ct = default, LocalDate? originalDate = null);
 
+    /// <summary>The live events the member favourited.</summary>
+    Task<IReadOnlyList<CalendarEvent>> GetFavouriteEventsAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>False when it was already there.</summary>
+    Task<bool> AddFavouriteAsync(Guid userId, Guid eventId, CancellationToken ct = default);
+
+    /// <summary>False when there was none.</summary>
+    Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, CancellationToken ct = default);
+
+    Task DeleteFavouritesAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Moves every favourite across, dropping the ones the target already has.</summary>
+    Task MoveFavouritesAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default);
+
     /// <summary>Null when the member has none.</summary>
     Task<Guid?> GetFeedTokenAsync(Guid userId, CancellationToken ct = default);
 

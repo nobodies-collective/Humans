@@ -1,7 +1,7 @@
-@model Humans.Events.Models.FavouriteButtonModel
+@model FavouriteButtonModel
 @*
     Instant favourite heart — single source of truth for the JS contract:
-    .js-favourite-toggle + data-event-id [+ data-day] + data-favourited, handled by
+    .js-favourite-toggle + data-favourites-url + data-event-id [+ data-day] + data-favourited, handled by
     wwwroot/js/site.js. Two modes:
       • toggle (Browse, events card) — flips the heart in place.
       • remove (My Schedule) — removes the row; sets data-remove-row + data-favourite-confirm.
@@ -19,6 +19,7 @@
     @Html.AntiForgeryToken()
     <button type="button"
             class="btn btn-sm js-favourite-toggle @stateClass"
+            data-favourites-url="@Model.FavouritesUrl"
             data-event-id="@Model.EventId"
             data-day="@Model.DayOffset"
             data-favourited="@favourited"

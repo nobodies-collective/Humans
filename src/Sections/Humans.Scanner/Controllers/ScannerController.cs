@@ -111,7 +111,8 @@ internal sealed class ScannerController(
                         Start: start,
                         End: start.Plus(Duration.FromMinutes(e.DurationMinutes)),
                         Location: e.VenueName ?? e.LocationNote,
-                        Url: null);
+                        Url: null,
+                        Kinds: CalendarItemKinds.Personal);
                 });
             });
 

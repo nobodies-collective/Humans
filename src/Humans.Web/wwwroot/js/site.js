@@ -1165,7 +1165,7 @@ document.addEventListener('click', function (e) {
     });
 })();
 
-// Favourite hearts (Events): toggle the favourite in place — or remove the row
+// Favourite hearts (event guide and calendar): toggle the favourite in place — or remove the row
 // on My Schedule — via the JSON favourites API, so the action never reloads the
 // page and the user's filters/scroll survive. The JS contract (including its
 // antiforgery token) is rendered by Views/Shared/_FavouriteButton.cshtml.
@@ -1199,7 +1199,8 @@ document.addEventListener('click', function (e) {
         if (confirmMsg && !confirm(confirmMsg)) return;
 
         var favourited = btn.getAttribute('data-favourited') === 'true';
-        var url = '/api/events/favourites/' + encodeURIComponent(btn.getAttribute('data-event-id'));
+        var listUrl = btn.getAttribute('data-favourites-url');
+        var url = listUrl + '/' + encodeURIComponent(btn.getAttribute('data-event-id'));
         var day = btn.getAttribute('data-day');
         if (day !== null && day !== '') url += '?day=' + encodeURIComponent(day);
 
@@ -1208,7 +1209,7 @@ document.addEventListener('click', function (e) {
         Humans.postJson(url, undefined, { method: favourited ? 'DELETE' : 'POST', redirect: 'error' })
             .then(function (r) {
                 if (!r.ok) throw new Error(r.status);
-                return fetch('/api/events/favourites', { redirect: 'error' });
+                return fetch(listUrl, { redirect: 'error' });
             })
             .then(function (r) {
                 if (!r.ok) throw new Error(r.status);

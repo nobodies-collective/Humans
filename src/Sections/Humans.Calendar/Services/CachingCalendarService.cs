@@ -14,17 +14,17 @@ internal sealed class CachingCalendarService(
     /// <summary>DI key for the undecorated inner <see cref="ICalendarService"/>.</summary>
     public const string InnerServiceKey = "calendar-inner";
 
-    public async Task<IReadOnlyList<CalendarOccurrence>> GetOccurrencesInWindowAsync(
-        Instant from, Instant to, DateTimeZone viewerZone, Guid? teamId = null, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CalendarOccurrence>> GetTeamOccurrencesAsync(
+        Guid teamId, Instant from, Instant to, DateTimeZone viewerZone, CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return await ComposeOccurrencesAsync([.. Snapshot().Select(kvp => kvp.Value)], from, to, viewerZone, teamId, ct);
+        var matched = CalendarOccurrenceExpander.FilterForWindow(
+            Snapshot().Select(kvp => kvp.Value).Where(e => e.OwningTeamId == teamId), from, to, viewerZone);
+        return CalendarOccurrenceExpander.Expand(matched, from, to, new Dictionary<Guid, string>(), viewerZone);
     }
 
-    public Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
-        IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to, DateTimeZone viewerZone,
-        Guid? teamId = null, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.ComposeOccurrencesAsync(events, from, to, viewerZone, teamId, ct));
+    public Task<IReadOnlySet<Guid>> GetTeamsCallerCanPublishForAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetTeamsCallerCanPublishForAsync(ct));
 
     public async Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default)
     {

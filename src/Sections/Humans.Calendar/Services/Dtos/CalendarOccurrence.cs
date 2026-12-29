@@ -1,3 +1,4 @@
+using Humans.Calendar.Contracts;
 using NodaTime;
 using Microsoft.Extensions.Localization;
 
@@ -23,7 +24,8 @@ internal sealed record CalendarOccurrence(
     LocalDate? EndDateExclusive = null,
     LocalDate? OriginalOccurrenceDate = null,
     string Source = CalendarOccurrence.CalendarSource,
-    string? Url = null)
+    string? Url = null,
+    CalendarItemKinds Kinds = CalendarItemKinds.None)
 {
     public const string CalendarSource = "Calendar";
 
@@ -65,8 +67,12 @@ internal sealed record CalendarOccurrence(
         return label.ResourceNotFound ? Source : label.Value;
     }
 
+    /// <summary>What the checkboxes left ticked show. An assembly has no checkbox, so it always shows.</summary>
+    internal bool IsShown(CalendarItemKinds hidden) =>
+        Kinds.HasFlag(CalendarItemKinds.Assembly) || (Kinds & ~hidden) != CalendarItemKinds.None;
+
     /// <summary>True for an item from an <c>ICalendarFeedContributor</c>, not Calendar's own events.</summary>
-    internal bool IsCommunityContribution() =>
+    internal bool IsContributed() =>
         !string.Equals(Source, CalendarOccurrence.CalendarSource, StringComparison.Ordinal);
 }
 

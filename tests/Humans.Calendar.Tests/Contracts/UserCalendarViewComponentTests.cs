@@ -25,8 +25,8 @@ public sealed class UserCalendarViewComponentTests
         var feed = Substitute.For<IICalFeedService>();
         feed.GetFeedItemsAsync(userId, Arg.Any<CancellationToken>()).Returns(new List<CalendarFeedItem>
         {
-            new("late", "Events", "Late", null, late, late.Plus(Duration.FromHours(1)), null, null),
-            new("early", "Shifts", "Early", null, early, early.Plus(Duration.FromHours(1)), null, null),
+            new("late", "Events", "Late", null, late, late.Plus(Duration.FromHours(1)), null, null, CalendarItemKinds.Personal),
+            new("early", "Shifts", "Early", null, early, early.Plus(Duration.FromHours(1)), null, null, CalendarItemKinds.Personal),
         });
         var tokens = Substitute.For<ICalendarFeedTokenService>();
         tokens.GetAsync(userId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());

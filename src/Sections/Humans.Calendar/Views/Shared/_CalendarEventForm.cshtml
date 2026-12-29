@@ -96,9 +96,9 @@
                     <option value="DAILY">@Localizer["Calendar_RepeatDaily"]</option>
                     <option value="WEEKLY">@Localizer["Calendar_RepeatWeekly"]</option>
                     <option value="MONTHLY">@Localizer["Calendar_RepeatMonthly"]</option>
-                    <option value="YEARLY">@Localizer["Calendar_RepeatYearly"]</option>
-                    <option value="CUSTOM">@Localizer["Calendar_RepeatCustom"]</option>
                 </select>
+                <input type="hidden" asp-for="RecurrenceRule" />
+                <span asp-validation-for="RecurrenceRule" class="text-danger small"></span>
             </div>
         </div>
 
@@ -110,7 +110,6 @@
                     <span data-unit="DAILY">@Localizer["Calendar_RepeatUnitDay"]</span>
                     <span data-unit="WEEKLY">@Localizer["Calendar_RepeatUnitWeek"]</span>
                     <span data-unit="MONTHLY">@Localizer["Calendar_RepeatUnitMonth"]</span>
-                    <span data-unit="YEARLY">@Localizer["Calendar_RepeatUnitYear"]</span>
                 </div>
             </div>
 
@@ -139,12 +138,8 @@
 
             <fieldset class="mb-3">
                 <legend class="h6">@Localizer["Calendar_RepeatEnds"]</legend>
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-never" checked />
-                    <label class="form-check-label" for="rec-ends-never">@Localizer["Calendar_RepeatEndsNever"]</label>
-                </div>
                 <div class="form-check d-flex align-items-center gap-2">
-                    <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-on" />
+                    <input class="form-check-input" type="radio" name="rec-ends" id="rec-ends-on" checked />
                     <label class="form-check-label" for="rec-ends-on">@Localizer["Calendar_RepeatEndsOn"]</label>
                     <input type="date" id="rec-until" class="form-control form-control-sm w-auto" aria-label="@Localizer["Calendar_RepeatEndsOn"]" />
                 </div>
@@ -154,16 +149,8 @@
                     <div class="col-3 col-md-2"><input type="number" id="rec-count" min="1" value="10" class="form-control form-control-sm" aria-label="@Localizer["Calendar_RepeatEndsAfter"]" /></div>
                     <span>@Localizer["Calendar_RepeatOccurrences"]</span>
                 </div>
+                <div class="text-warning-emphasis small mt-2 d-none" role="status" data-rec="long">@Localizer["Calendar_RepeatLong"]</div>
             </fieldset>
-        </div>
-
-        <div class="row">
-            <div class="col-12 mb-3 d-none" data-rec="custom">
-                <label asp-for="RecurrenceRule" class="form-label">@Localizer["Calendar_RRule"]</label>
-                <input asp-for="RecurrenceRule" class="form-control" maxlength="500" placeholder="FREQ=WEEKLY;BYDAY=TU" />
-                <span asp-validation-for="RecurrenceRule" class="text-danger small"></span>
-                <small class="text-muted">@Localizer["Calendar_RRuleHelpPrefix"] <code>FREQ=WEEKLY;BYDAY=TU;COUNT=10</code></small>
-            </div>
         </div>
     </div>
 
@@ -182,14 +169,31 @@
             var weekdayBoxes = [].slice.call(root.querySelectorAll('[data-weekday]'));
             var monthNth = $('rec-month-nth'), endsOn = $('rec-ends-on'), endsAfter = $('rec-ends-after');
             var dayNames = root.dataset.dayNames.split('|');
-            var weekdaysTouched = false;
+            var weekdaysTouched = false, untilTouched = false;
 
             // Falls back to today while the form is still empty.
             function start() {
                 var m = /^(\d{4})-(\d{2})-(\d{2})/.exec($('StartDate').value);
                 var d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : new Date();
                 if (!m) d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-                return { day: d.getUTCDate(), dow: d.getUTCDay() };
+                return { date: d, day: d.getUTCDate(), dow: d.getUTCDay() };
+            }
+            function plusMonths(d, n) {
+                var last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n + 1, 0)).getUTCDate();
+                return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, Math.min(d.getUTCDate(), last)));
+            }
+            function plusDays(d, n) { return new Date(d.getTime() + n * 86400000); }
+            function iso(d) { return isNaN(d) ? '' : d.toISOString().slice(0, 10); }
+            // The limits count from the first date, or from today for a series that has already begun.
+            function limitsFrom() { return new Date(Math.max(start().date, new Date(iso(new Date())))); }
+            // Close enough for a warning; the server works out the exact last date.
+            function lastDate() {
+                if (endsOn.checked) return new Date(until.value);
+                var s = start().date, n = (parseInt(interval.value, 10) || 1), times = (parseInt(count.value, 10) || 1) - 1;
+                if (freq.value === 'DAILY') return plusDays(s, times * n);
+                if (freq.value === 'MONTHLY') return plusMonths(s, times * n);
+                var perWeek = weekdayBoxes.filter(function (b) { return b.checked; }).length || 1;
+                return plusDays(s, Math.floor(times / perWeek) * n * 7);
             }
             // The 5th weekday is expressed as the last (-1).
             function nth(s) { var n = Math.ceil(s.day / 7); return n > 4 ? -1 : n; }
@@ -213,32 +217,27 @@
                 return p.join(';');
             }
 
-            // A rule the picker can't reproduce exactly (as an unordered set of parts) is left to Custom, so nothing is rewritten.
+            // Older rules can say more than the form does: it takes what it knows and leaves the rest.
             function load(text) {
                 var kv = {};
-                var ok = text.split(';').every(function (part) {
+                text.split(';').forEach(function (part) {
                     var i = part.indexOf('=');
-                    if (i < 1 || part.slice(0, i) in kv) return false;
-                    kv[part.slice(0, i)] = part.slice(i + 1);
-                    return true;
+                    kv[part.slice(0, i).trim().toUpperCase()] = part.slice(i + 1).trim().toUpperCase();
                 });
-                if (!ok || ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].indexOf(kv.FREQ) < 0) return false;
+                if (['DAILY', 'WEEKLY', 'MONTHLY'].indexOf(kv.FREQ) < 0) return;
                 freq.value = kv.FREQ;
                 interval.value = kv.INTERVAL || 1;
                 weekdayBoxes.forEach(function (b) { b.checked = (kv.BYDAY || '').split(',').indexOf(b.value) >= 0; });
                 weekdaysTouched = kv.FREQ === 'WEEKLY' && !!kv.BYDAY;
                 monthNth.checked = !!kv.BYDAY && kv.FREQ === 'MONTHLY';
                 $('rec-month-day').checked = !monthNth.checked;
-                var m = /^(\d{4})(\d{2})(\d{2})(T235959)?$/.exec(kv.UNTIL || '');
-                if (m) { until.value = m[1] + '-' + m[2] + '-' + m[3]; endsOn.checked = true; }
+                var m = /^(\d{4})(\d{2})(\d{2})/.exec(kv.UNTIL || '');
+                if (m) { until.value = m[1] + '-' + m[2] + '-' + m[3]; untilTouched = true; }
                 else if (kv.COUNT) { count.value = kv.COUNT; endsAfter.checked = true; }
-                else $('rec-ends-never').checked = true;
-                var canon = function (t) { return t.split(';').sort().join(';'); };
-                return canon(compose()) === canon(text);
             }
 
             function refresh() {
-                var f = freq.value, s = start(), picker = f !== 'NONE' && f !== 'CUSTOM';
+                var f = freq.value, s = start(), picker = f !== 'NONE';
                 if (!weekdaysTouched) weekdayBoxes.forEach(function (b) { b.checked = b.value === CODES[s.dow]; });
                 $('rec-month-day-label').textContent = root.dataset.monthDay.replace('{0}', s.day);
                 var n = nth(s);
@@ -246,7 +245,12 @@
                 q('[data-rec=picker]').classList.toggle('d-none', !picker);
                 q('[data-rec=weekly]').classList.toggle('d-none', f !== 'WEEKLY');
                 q('[data-rec=monthly]').classList.toggle('d-none', f !== 'MONTHLY');
-                q('[data-rec=custom]').classList.toggle('d-none', f !== 'CUSTOM');
+                var from = limitsFrom();
+                if (!untilTouched) until.value = iso(plusMonths(from, 3));
+                until.min = iso(s.date);
+                until.max = iso(plusMonths(from, 6));
+                // A week's grace, so a three-month series planned from a few days ahead isn't nagged.
+                q('[data-rec=long]').classList.toggle('d-none', !picker || !(lastDate() > plusDays(plusMonths(from, 3), 7)));
                 root.querySelectorAll('[data-unit]').forEach(function (u) { u.classList.toggle('d-none', u.dataset.unit !== f); });
                 interval.disabled = !picker;
                 until.disabled = !picker || !endsOn.checked;
@@ -254,16 +258,13 @@
                 until.required = !until.disabled;
                 count.required = !count.disabled;
                 isRecurring.value = f === 'NONE' ? 'false' : 'true';
-                if (f === 'NONE') rule.value = '';
-                else if (picker) rule.value = compose();
+                rule.value = picker ? compose() : '';
             }
 
-            // Existing values: the rule text wins; a posted-back "recurring" flag with no rule shows Custom.
-            var existing = rule.value.trim();
-            if (existing) { if (!load(existing)) freq.value = 'CUSTOM'; }
-            else freq.value = isRecurring.value.toLowerCase() === 'true' ? 'CUSTOM' : 'NONE';
+            if (rule.value) load(rule.value);
 
             weekdayBoxes.forEach(function (b) { b.addEventListener('change', function () { weekdaysTouched = true; }); });
+            until.addEventListener('input', function () { untilTouched = true; });
             form.addEventListener('input', function (e) { if (root.contains(e.target) || e.target.id === 'StartDate') refresh(); });
             form.addEventListener('change', function (e) { if (root.contains(e.target) || e.target === allDay) refresh(); });
             refresh();

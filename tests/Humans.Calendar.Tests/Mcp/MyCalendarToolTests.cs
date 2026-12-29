@@ -2,6 +2,8 @@ using System.Security.Claims;
 using AwesomeAssertions;
 using Humans.Calendar.Contracts;
 using Humans.Calendar.Mcp;
+using Humans.Calendar.Services;
+using Humans.Teams.Contracts;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using NodaTime;
@@ -14,26 +16,26 @@ public sealed class MyCalendarToolTests
 {
     private static readonly Instant Now = Instant.FromUtc(2026, 12, 1, 12, 0);
     private readonly Guid _userId = Guid.NewGuid();
-    private readonly IICalFeedService _feed = Substitute.For<IICalFeedService>();
 
     [HumansFact]
-    public async Task List_FourteenDays_KeepsOccurrencesInWindow()
+    public async Task List_FourteenDays_ListsEachDateInWindow()
     {
-        _feed.GetFeedItemsAsync(_userId, Arg.Any<CancellationToken>()).Returns(
+        var contributor = Substitute.For<ICalendarFeedContributor>();
+        contributor.GetCalendarItemsForUserAsync(_userId, Arg.Any<CancellationToken>()).Returns(
         [
             Item("past", -3), Item("soon", 2), Item("later", 30),
-            Item("exhausted-count", -60) with { RecurrenceRule = "FREQ=WEEKLY;COUNT=2", RecurrenceTimezone = "Europe/Madrid" },
-            Item("exhausted-until", -60) with { RecurrenceRule = "FREQ=WEEKLY;UNTIL=20261101T235959Z", RecurrenceTimezone = "Europe/Madrid" },
-            Item("future-series", 30) with { RecurrenceRule = "FREQ=WEEKLY", RecurrenceTimezone = "Europe/Madrid" },
-            Item("sparse-series", -2) with { RecurrenceRule = "FREQ=YEARLY", RecurrenceTimezone = "Europe/Madrid" },
-            Item("ongoing", -1) with { End = Now + Duration.FromHours(1), RecurrenceRule = "FREQ=YEARLY", RecurrenceTimezone = "Europe/Madrid" },
+            Item("ended", -60) with { RecurrenceRule = "FREQ=WEEKLY;COUNT=2", RecurrenceTimezone = "Europe/Madrid" },
+            Item("ongoing", 0) with { Start = Now - Duration.FromHours(1) },
             Item("weekly", -60) with { RecurrenceRule = "FREQ=WEEKLY", RecurrenceTimezone = "Europe/Madrid" },
         ]);
+        var calendar = Substitute.For<ICalendarQueries>();
+        calendar.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
+        var feed = CalendarFeeds.Create(calendar, Substitute.For<ITeamService>(), contributor);
 
-        var result = await new MyCalendarTool(_feed, new FakeClock(Now))
+        var result = await new MyCalendarTool(feed, FixedOrgTimeZone.Madrid, new FakeClock(Now))
             .ListAsync(Context(), days: 14);
 
-        result.Select(i => i.Title).Should().Equal("weekly", "ongoing", "soon");
+        result.Select(i => i.Title).Should().Equal("ongoing", "soon", "weekly", "weekly");
     }
 
     private RequestContext<CallToolRequestParams> Context() =>
@@ -43,5 +45,5 @@ public sealed class MyCalendarToolTests
         };
 
     private static CalendarFeedItem Item(string title, int days) =>
-        new(title, "Shifts", title, null, Now + Duration.FromDays(days), Now + Duration.FromDays(days) + Duration.FromHours(2), null, null);
+        new(title, "Shifts", title, null, Now + Duration.FromDays(days), Now + Duration.FromDays(days) + Duration.FromHours(2), null, null, CalendarItemKinds.Personal);
 }

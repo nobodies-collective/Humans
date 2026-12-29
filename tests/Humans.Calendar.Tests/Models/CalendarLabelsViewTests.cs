@@ -1,5 +1,6 @@
 using Humans.Audit.Contracts;
 using Humans.Audit.ViewComponents;
+using Humans.Calendar.Contracts;
 using Humans.Calendar.Services.Dtos;
 using System.Text.Encodings.Web;
 using AwesomeAssertions;
@@ -67,7 +68,7 @@ public class CalendarLabelsViewTests
         var now = Instant.FromUtc(2026, 7, 1, 0, 0);
         var detail = new CalendarEventInfo(Guid.NewGuid(), "Fixture", null, null, null,
             Guid.NewGuid(), now, now + Duration.FromHours(1), false, null, null, RecurrenceUntilUtc: null, now, now, Exceptions: []);
-        var model = new CalendarEventViewModel(detail, "Team", [], "Europe/Madrid");
+        var model = new CalendarEventViewModel(detail, "Team", [], "Europe/Madrid", CalendarItemKinds.None);
 
         var html = await RenderAsync("Event", model);
 

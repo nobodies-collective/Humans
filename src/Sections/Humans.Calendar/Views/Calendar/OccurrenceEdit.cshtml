@@ -74,4 +74,10 @@
         <button type="submit" class="btn btn-primary">@Localizer["Calendar_SaveOverride"]</button>
         <a class="btn btn-link" asp-action="Event" asp-route-id="@Model.EventId">@SharedLocalizer["Common_Cancel"]</a>
     </form>
+
+    <form asp-action="CancelOccurrence" asp-route-id="@Model.EventId" asp-route-originalStartUtc="@Model.OriginalOccurrenceStartUtc"
+          method="post" class="mt-4" data-confirm="@Localizer["Calendar_CancelOccurrenceConfirm"]">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-outline-danger">@Localizer["Calendar_CancelThisOccurrence"]</button>
+    </form>
 </div>

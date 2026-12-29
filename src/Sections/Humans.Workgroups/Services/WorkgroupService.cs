@@ -273,10 +273,13 @@ internal sealed class WorkgroupService(
         if (result.Refusal is { } refusal) return new(Refusal: refusal);
         var workgroup = result.Value!;
         var userId = caller.RequireUserId();
-        if (!ToInfo(workgroup).IsCoordinator(userId) && !await IsBoardOrAdminAsync(userId, ct))
+        if (!await IsCoordinatorOrBoardAsync(workgroup, userId, ct))
             throw new AccessDeniedException("Only the group's coordinators decide membership.");
         return new((workgroup, userId));
     }
+
+    private async Task<bool> IsCoordinatorOrBoardAsync(Workgroup workgroup, Guid userId, CancellationToken ct) =>
+        ToInfo(workgroup).IsCoordinator(userId) || await IsBoardOrAdminAsync(userId, ct);
 
     private async Task<bool> IsBoardOrAdminAsync(Guid userId, CancellationToken ct) =>
         await roles.IsUserAdminAsync(userId, ct) || await roles.IsUserBoardMemberAsync(userId, ct);
@@ -315,7 +318,7 @@ internal sealed class WorkgroupService(
     {
         var ((workgroup, actorUserId), refusal) = await RequireMemberWorkAsync(workgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
-        if (ValidateMeeting(save) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
+        if (ValidateMeeting(save, clock.GetCurrentInstant()) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
 
         var now = clock.GetCurrentInstant();
         var meeting = new WorkgroupMeeting
@@ -327,6 +330,7 @@ internal sealed class WorkgroupService(
             UpdatedAt = now,
         };
         ApplyMeetingFields(meeting, save);
+        meeting.IsPublic = save.IsPublic && await IsCoordinatorOrBoardAsync(workgroup, actorUserId, ct);
         await repository.AddMeetingAsync(meeting, ct);
 
         return new(meeting.Id);
@@ -340,15 +344,19 @@ internal sealed class WorkgroupService(
         var meeting = meetingResult.Value!;
         var ((workgroup, actorUserId), refusal) = await RequireMemberWorkAsync(meeting.WorkgroupId, ct);
         if (refusal is not null) return new(Refusal: refusal);
-        if (ValidateMeeting(save) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
+        if (ValidateMeeting(save, clock.GetCurrentInstant()) is { } meetingValidationRefusal) return new(Refusal: meetingValidationRefusal);
 
         ApplyMeetingFields(meeting, save);
+        var wasPublic = meeting.IsPublic;
+        // Anyone else's edit leaves the meeting as public as it was: they aren't shown the box.
+        if (await IsCoordinatorOrBoardAsync(workgroup, actorUserId, ct)) meeting.IsPublic = save.IsPublic;
         meeting.UpdatedAt = clock.GetCurrentInstant();
         await repository.UpdateMeetingAsync(meeting, ct);
 
         // The row is overwritten, so the audit entry is the only record of the meeting the members were told about.
         await AuditAsync(WorkgroupsAuditActions.WorkgroupMeetingUpdated, workgroup,
-            $"Edited the meeting of {meeting.StartUtc.InUtc().Date.ToInvariantDate()}",
+            $"Edited the meeting of {meeting.StartUtc.InUtc().Date.ToInvariantDate()}"
+            + (wasPublic == meeting.IsPublic ? "" : meeting.IsPublic ? " and made it public" : " and made it no longer public"),
             WorkgroupsAuditSubjectTypes.WorkgroupMeeting, meeting.Id);
         return new();
     }
@@ -482,7 +490,7 @@ internal sealed class WorkgroupService(
         return null;
     }
 
-    private static WorkgroupRefusal? ValidateMeeting(WorkgroupMeetingSave save)
+    private static WorkgroupRefusal? ValidateMeeting(WorkgroupMeetingSave save, Instant now)
     {
         if (string.IsNullOrWhiteSpace(save.Title))
             return new(WorkgroupErrorKeys.NameRequired);
@@ -499,6 +507,9 @@ internal sealed class WorkgroupService(
         if (hasRule != !string.IsNullOrWhiteSpace(save.RecurrenceTimezone)
             || !CalendarRecurrence.IsValidRule(save.RecurrenceRule)
             || (hasRule && (CalendarEventForm.TryResolveZone(save.RecurrenceTimezone) is null || RepeatsWithinADay(save.RecurrenceRule!))))
+            return new(WorkgroupErrorKeys.RecurrenceInvalid);
+        if (hasRule && !CalendarRecurrence.EndsInTime(save.RecurrenceRule,
+                save.StartUtc.InZone(CalendarEventForm.TryResolveZone(save.RecurrenceTimezone)!).Date, now.InUtc().Date))
             return new(WorkgroupErrorKeys.RecurrenceInvalid);
         return null;
     }
@@ -522,7 +533,6 @@ internal sealed class WorkgroupService(
         meeting.Description = Trimmed(save.Description);
         meeting.Location = Trimmed(save.Location);
         meeting.LocationUrl = Trimmed(save.LocationUrl);
-        meeting.IsPublic = save.IsPublic;
         meeting.RecurrenceRule = Trimmed(save.RecurrenceRule);
         meeting.RecurrenceTimezone = meeting.RecurrenceRule is null ? null : save.RecurrenceTimezone!.Trim();
     }

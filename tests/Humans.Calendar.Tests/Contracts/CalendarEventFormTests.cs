@@ -12,13 +12,14 @@ namespace Humans.Calendar.Tests.Contracts;
 public sealed class CalendarEventFormTests
 {
     private static readonly IStringLocalizer<CalendarResource> Localizer = CreateLocalizer();
+    private static readonly LocalDate Today = new(2026, 6, 1);
 
     [HumansFact]
     public void Resolve_TimedFields_UseChosenZone()
     {
         var form = Timed("Europe/Madrid", new LocalTime(19, 0), new LocalTime(20, 0));
 
-        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer);
+        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer, Today);
 
         // June in Madrid is UTC+2.
         times!.Start.Should().Be(Instant.FromUtc(2026, 6, 2, 17, 0));
@@ -33,7 +34,7 @@ public sealed class CalendarEventFormTests
         var form = new Form();
 
         CalendarEventForm.SetTimed(form, start, start + Duration.FromHours(1), zone);
-        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer);
+        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer, Today);
 
         times!.Start.Should().Be(start);
         times.End.Should().Be(start + Duration.FromHours(1));
@@ -49,7 +50,7 @@ public sealed class CalendarEventFormTests
         form.EndDate = LocalDate.MaxIsoValue;
         var state = new ModelStateDictionary();
 
-        CalendarEventForm.Resolve(form, state, Localizer).Should().BeNull();
+        CalendarEventForm.Resolve(form, state, Localizer, Today).Should().BeNull();
 
         state[string.Empty]!.Errors.Should().ContainSingle()
             .Which.ErrorMessage.Should().Be("Calendar_InvalidTimedEvent");
@@ -61,7 +62,7 @@ public sealed class CalendarEventFormTests
         var form = Timed("UTC", new LocalTime(11, 0), new LocalTime(10, 0));
         var modelState = new ModelStateDictionary();
 
-        CalendarEventForm.Resolve(form, modelState, Localizer).Should().BeNull();
+        CalendarEventForm.Resolve(form, modelState, Localizer, Today).Should().BeNull();
 
         modelState[nameof(ICalendarEventForm.EndTime)]!.Errors.Should().ContainSingle()
             .Which.ErrorMessage.Should().Be("Calendar_EndBeforeStart");
@@ -74,23 +75,23 @@ public sealed class CalendarEventFormTests
         form.IsAllDay = true;
         form.AllDay = false;
 
-        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer);
+        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer, Today);
 
         times!.Start.Should().Be(Instant.FromUtc(2026, 6, 2, 10, 0));
         times.StartDate.Should().BeNull();
     }
 
     [HumansTheory]
-    [InlineData(true, "FREQ=WEEKLY", "UTC")]
+    [InlineData(true, "FREQ=WEEKLY;COUNT=4", "UTC")]
     [InlineData(false, null, null)]
     public void Resolve_RecurrenceUnsupported_IsIgnored(bool supported, string? rule, string? zone)
     {
         var form = Timed("UTC", new LocalTime(10, 0), new LocalTime(11, 0));
         form.Recurrence = supported;
         form.IsRecurring = true;
-        form.RecurrenceRule = "FREQ=WEEKLY";
+        form.RecurrenceRule = "FREQ=WEEKLY;COUNT=4";
 
-        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer);
+        var times = CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer, Today);
 
         times!.RecurrenceRule.Should().Be(rule);
         times.RecurrenceTimezone.Should().Be(zone);
@@ -104,10 +105,42 @@ public sealed class CalendarEventFormTests
         form.RecurrenceRule = "FREQ=FORTNIGHTLY";
         var modelState = new ModelStateDictionary();
 
-        CalendarEventForm.Resolve(form, modelState, Localizer).Should().BeNull();
+        CalendarEventForm.Resolve(form, modelState, Localizer, Today).Should().BeNull();
 
         modelState[nameof(ICalendarEventForm.RecurrenceRule)]!.Errors.Should().ContainSingle()
-            .Which.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
+            .Which.ErrorMessage.Should().Be("Calendar_InvalidRepeat");
+    }
+
+    [HumansTheory]
+    [InlineData("FREQ=WEEKLY;UNTIL=20261202T235959", true)]
+    [InlineData("FREQ=WEEKLY;UNTIL=20261203T235959", false)]
+    [InlineData("FREQ=MONTHLY;COUNT=7", true)]
+    [InlineData("FREQ=MONTHLY;COUNT=8", false)]
+    [InlineData("FREQ=WEEKLY", false)]
+    public void Resolve_RepeatPastSixMonths_IsFieldError(string rule, bool allowed)
+    {
+        var form = Timed("Europe/Madrid", new LocalTime(19, 0), new LocalTime(20, 0));
+        form.IsRecurring = true;
+        form.RecurrenceRule = rule;
+        var modelState = new ModelStateDictionary();
+
+        CalendarEventForm.Resolve(form, modelState, Localizer, Today);
+
+        modelState.IsValid.Should().Be(allowed);
+        if (!allowed)
+            modelState[nameof(ICalendarEventForm.RecurrenceRule)]!.Errors.Should().ContainSingle()
+                .Which.ErrorMessage.Should().Be("Calendar_RepeatTooLong");
+    }
+
+    [HumansFact]
+    public void Resolve_SeriesAlreadyRunning_CountsFromToday()
+    {
+        var form = Timed("Europe/Madrid", new LocalTime(19, 0), new LocalTime(20, 0));
+        form.IsRecurring = true;
+        form.RecurrenceRule = "FREQ=WEEKLY;UNTIL=20280630T235959";
+
+        CalendarEventForm.Resolve(form, new ModelStateDictionary(), Localizer, new LocalDate(2028, 1, 15))
+            .Should().NotBeNull();
     }
 
     private static Form Timed(string zone, LocalTime start, LocalTime end) => new()

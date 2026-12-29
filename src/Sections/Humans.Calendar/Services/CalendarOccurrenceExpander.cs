@@ -10,7 +10,7 @@ namespace Humans.Calendar.Services;
 internal static class CalendarOccurrenceExpander
 {
     /// <summary>Fallback for expansion without a viewer zone and for legacy rows without a stored zone.</summary>
-    private static readonly DateTimeZone OrganisationZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
+    internal static readonly DateTimeZone OrganisationZone = DateTimeZoneProviders.Tzdb["Europe/Madrid"];
 
     public static IReadOnlyList<CalendarOccurrence> Expand(
         IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to,
@@ -32,6 +32,24 @@ internal static class CalendarOccurrenceExpander
                 .Where(result => OverlapsWindow(result, from, to, fromDate, toDate)));
         }
         return results;
+    }
+
+    /// <summary>The dates of a repeating event that were changed on their own, as they now stand.</summary>
+    public static IReadOnlyList<CalendarOccurrence> ChangedOccurrences(CalendarEventInfo ev)
+    {
+        var changed = ev.Exceptions.Where(x => !x.IsCancelled).ToList();
+        if (changed.Count == 0) return [];
+
+        // Wide enough to hold each date both where it was and where it went, in any zone.
+        var days = changed.SelectMany(x => new[]
+            {
+                x.OriginalOccurrenceDate, x.OverrideStartDate, x.OverrideEndDateExclusive,
+                x.OriginalOccurrenceStartUtc?.InUtc().Date, x.OverrideStartUtc?.InUtc().Date, x.OverrideEndUtc?.InUtc().Date,
+            }).OfType<LocalDate>().ToList();
+        var from = days.Min().PlusDays(-1).AtMidnight().InUtc().ToInstant();
+        var to = days.Max().PlusDays(2).AtMidnight().InUtc().ToInstant();
+        return [.. Expand([ev], from, to, new Dictionary<Guid, string>(), DateTimeZone.Utc)
+            .Where(o => ev.FindException(o.OriginalOccurrenceStartUtc, o.OriginalOccurrenceDate) is not null)];
     }
 
     private static IEnumerable<CalendarOccurrence> ApplyExceptions(
@@ -192,12 +210,11 @@ internal static class CalendarOccurrenceExpander
 
     /// <summary>Conservative prefilter; exceptions may move occurrences beyond either series boundary.</summary>
     public static List<CalendarEventInfo> FilterForWindow(IEnumerable<CalendarEventInfo> snapshot,
-        Instant from, Instant to, Guid? teamId, DateTimeZone? viewerZone = null)
+        Instant from, Instant to, DateTimeZone? viewerZone = null)
     {
         var displayZone = viewerZone ?? OrganisationZone;
         return [.. snapshot.Where(e =>
         {
-            if (teamId is not null && e.OwningTeamId != teamId) return false;
             if (e.Exceptions.Count > 0) return true;
             if (e.IsAllDay)
                 return e.StartDate <= to.InZone(displayZone).Date &&
@@ -253,6 +270,7 @@ internal static class CalendarOccurrenceExpander
                         x.OverrideEndUtc?.Minus(NodaTime.Duration.FromNanoseconds(1)).InZone(zone).Date.PlusDays(1) : null))],
             StartDate: startDate,
             EndDateExclusive: endDate,
-            RecurrenceUntilDate: ev.IsAllDay ? ev.RecurrenceUntilDate : null);
+            RecurrenceUntilDate: ev.IsAllDay ? ev.RecurrenceUntilDate : null,
+            IsPublic: ev.IsPublic == true);
     }
 }

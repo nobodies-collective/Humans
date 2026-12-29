@@ -1,4 +1,6 @@
 using Humans.Calendar.Contracts;
+using Humans.Calendar.Services.Dtos;
+using Humans.Teams.Contracts;
 using Humans.Base.Configuration;
 using Humans.Base.Extensions;
 using Ical.Net.CalendarComponents;
@@ -10,36 +12,89 @@ using NodaTime;
 
 namespace Humans.Calendar.Services;
 
-/// <summary>Sequential only for consistency with the other contributor fan-outs; concurrency would be safe.</summary>
+/// <summary>
+/// What is on a person's calendar. The page, the phone feed and the assistant's tool all read it here, so they agree.
+/// </summary>
 internal sealed class ICalFeedService(
     IUserService users,
     ICalendarFeedTokenService tokens,
     IEnumerable<ICalendarFeedContributor> contributors,
+    ICalendarQueries calendar,
+    CalendarFavouriteService favourites,
+    ITeamService teams,
     IOptions<EmailSettings> emailSettings,
     ILogger<ICalFeedService> logger) : IICalFeedService
 {
-    public async Task<IReadOnlyList<CalendarFeedItem>> GetFeedItemsAsync(Guid userId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CalendarFeedItem>> GetFeedItemsAsync(Guid userId, CancellationToken ct = default) =>
+        [.. await FanOutAsync(userId, skipFailures: false, ct), .. (await GetOwnEventsAsync(userId, ct)).Select(ToItem)];
+
+    /// <summary>
+    /// What the calendar page shows between two moments. <paramref name="skipFailures"/> logs and leaves out a section
+    /// that fails, so it can't take the whole page down; otherwise the failure is thrown.
+    /// </summary>
+    public async Task<IReadOnlyList<CalendarOccurrence>> GetOccurrencesAsync(
+        Guid userId, Instant from, Instant to, DateTimeZone zone, bool skipFailures = false, CancellationToken ct = default)
+    {
+        var own = await GetOwnEventsAsync(userId, ct);
+        var kinds = own.ToDictionary(e => e.Event.Id, e => e.Kinds);
+        var matched = CalendarOccurrenceExpander.FilterForWindow(own.Select(e => e.Event), from, to, zone);
+        var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, await GetTeamNamesAsync(ct), zone)
+            .Select(o => o with { Kinds = kinds[o.EventId] });
+
+        var contributed = (await FanOutAsync(userId, skipFailures, ct))
+            .SelectMany(item => CalendarRecurrence
+                .Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
+                .Select(o => ToOccurrence(item, o)));
+
+        return [.. occurrences, .. contributed];
+    }
+
+    /// <summary>Why each calendar event is on this person's calendar. An event that isn't on it is not in here.</summary>
+    public async Task<IReadOnlyDictionary<Guid, CalendarItemKinds>> GetEventKindsAsync(Guid userId, CancellationToken ct = default) =>
+        (await GetOwnEventsAsync(userId, ct)).ToDictionary(e => e.Event.Id, e => e.Kinds);
+
+    /// <summary>
+    /// The calendar events this person sees: the public ones, their teams' and their favourites. Being on a sub-team
+    /// also brings its department's events.
+    /// </summary>
+    private async Task<IReadOnlyList<(CalendarEventInfo Event, CalendarItemKinds Kinds)>> GetOwnEventsAsync(Guid userId, CancellationToken ct)
+    {
+        var teamsById = await teams.GetTeamsAsync(ct);
+        var myTeams = (await teams.GetUserTeamMembershipsAsync(userId, ct)).Select(m => m.TeamId).ToHashSet();
+        Guid[] departments = [.. myTeams.Select(id => teamsById.GetValueOrDefault(id)?.ParentTeamId).OfType<Guid>()];
+        myTeams.UnionWith(departments);
+        var favouriteIds = await favourites.GetEventIdsAsync(userId, ct);
+
+        return [.. (await calendar.GetAllEventInfosAsync(ct))
+            .Select(e => (Event: e, Kinds:
+                (e.IsPublic ? CalendarItemKinds.Public : CalendarItemKinds.None)
+                | (myTeams.Contains(e.OwningTeamId) ? CalendarItemKinds.Teams : CalendarItemKinds.None)
+                | (favouriteIds.Contains(e.Id) ? CalendarItemKinds.Personal : CalendarItemKinds.None)))
+            .Where(e => e.Kinds != CalendarItemKinds.None)];
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> GetTeamNamesAsync(CancellationToken ct) =>
+        (await teams.GetTeamsAsync(ct)).ToDictionary(t => t.Key, t => t.Value.Name);
+
+    private async Task<IReadOnlyList<CalendarFeedItem>> FanOutAsync(Guid userId, bool skipFailures, CancellationToken ct)
     {
         var items = new List<CalendarFeedItem>();
         foreach (var contributor in contributors)
         {
-            IReadOnlyList<CalendarFeedItem> contributed;
             try
             {
-                contributed = await contributor.GetCalendarItemsForUserAsync(userId, ct);
+                items.AddRange(await contributor.GetCalendarItemsForUserAsync(userId, ct));
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                // Never swallow: a silently missing section would look like the member has no commitments there.
                 logger.LogError(
                     ex,
-                    "iCal feed contributor {Contributor} failed for user {UserId}",
+                    "Calendar contributor {Contributor} failed for user {UserId}",
                     contributor.GetType().Name,
                     userId);
-                throw;
+                // In a feed, a silently missing section would delete the member's commitments from their phone.
+                if (!skipFailures) throw;
             }
-
-            items.AddRange(contributed);
         }
 
         return items;
@@ -62,47 +117,131 @@ internal sealed class ICalFeedService(
         }
 
         using var ownerCulture = new CultureScope(user.PreferredLanguage, logger);
-        var items = await GetFeedItemsAsync(userId, ct);
+        var items = await FanOutAsync(userId, skipFailures: false, ct);
+        var own = await GetOwnEventsAsync(userId, ct);
+        var teamNames = await GetTeamNamesAsync(ct);
 
-        var calendar = new Ical.Net.Calendar { ProductId = "-//Nobodies Collective//Humans//EN" };
-        calendar.AddProperty("X-WR-CALNAME", "Nobodies");
+        var ics = new Ical.Net.Calendar { ProductId = "-//Nobodies Collective//Humans//EN" };
+        ics.AddProperty("X-WR-CALNAME", "Nobodies");
 
-        var zonesAdded = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in items.OrderBy(i => i.Start))
+        foreach (var item in items.OrderBy(i => i.Start)) AddItem(ics, item);
+        foreach (var (ev, _) in own) AddOwnEvent(ics, ev, teamNames.GetValueOrDefault(ev.OwningTeamId));
+
+        return new CalendarSerializer().SerializeToString(ics);
+    }
+
+    private void AddItem(Ical.Net.Calendar ics, CalendarFeedItem item)
+    {
+        var ev = NewEvent(item.Uid, item.Source, item.Summary, item.Description, item.Location, item.LocationUrl, item.Url);
+        SetTimes(ics, ev, item.Start, item.End, item.RecurrenceRule is null ? null : item.RecurrenceTimezone, item.RecurrenceRule);
+        ics.Events.Add(ev);
+    }
+
+    private void AddOwnEvent(Ical.Net.Calendar ics, CalendarEventInfo info, string? teamName)
+    {
+        var url = EventUrl(info.Id);
+        var ev = NewEvent(Uid(info.Id), CalendarOccurrence.CalendarSource, WithTeam(info.Title), info.Description, info.Location, info.LocationUrl, url);
+        var zone = info.RecurrenceRule is null ? null : CalendarEventForm.TryResolveZone(info.RecurrenceTimezone);
+        if (info.IsAllDay)
         {
-            var ev = new CalendarEvent
-            {
-                Uid = item.Uid,
-                Summary = item.Summary,
-                // Google and Outlook ignore URL and don't link LOCATION, but every client links a URL in DESCRIPTION.
-                Description = item.LocationUrl is null
-                    ? item.Description
-                    : string.IsNullOrWhiteSpace(item.Description) ? item.LocationUrl : $"{item.LocationUrl}\n\n{item.Description}",
-                Location = string.IsNullOrWhiteSpace(item.Location) ? item.LocationUrl : item.Location,
-                // ToDateTimeUtc keeps Kind=Utc so DTSTART gets its Z suffix (Ical.Net version-sensitive; a test guards it).
-                DtStart = new CalDateTime(item.Start.ToDateTimeUtc()),
-                DtEnd = new CalDateTime(item.End.ToDateTimeUtc()),
-                Categories = [item.Source],
-                Url = item.Url is null ? null : new Uri($"{emailSettings.Value.BaseUrl.TrimEnd('/')}/{item.Url.TrimStart('/')}"),
-            };
-            // A rule repeats in local time, so DTSTART carries the zone; a UTC start would drift an hour across DST.
-            if (item.RecurrenceRule is { } rule && CalendarEventForm.TryResolveZone(item.RecurrenceTimezone) is { } zone)
-            {
-                ev.DtStart = new CalDateTime(item.Start.InZone(zone).LocalDateTime.ToDateTimeUnspecified(), zone.Id, hasTime: true);
-                ev.DtEnd = new CalDateTime(item.End.InZone(zone).LocalDateTime.ToDateTimeUnspecified(), zone.Id, hasTime: true);
-                var pattern = CalendarRecurrenceRules.ParseRecurrenceRule(rule);
-                // TZID DTSTART requires UTC UNTIL; retain the rule's local cutoff, including legacy DATE midnight.
-                if (pattern.Until is { IsUtc: false } until)
-                    pattern.Until = new CalDateTime(LocalDateTime.FromDateTime(until.Value)
-                        .InZoneLeniently(zone).ToInstant().ToDateTimeUtc());
-                ev.RecurrenceRule = pattern;
-                if (zonesAdded.Add(zone.Id)) calendar.AddTimeZone(zone.Id);
-            }
-            // Google Calendar draws its Join button from this property; other clients ignore it.
-            if (item.LocationUrl is not null) ev.AddProperty("X-GOOGLE-CONFERENCE", item.LocationUrl);
-            calendar.Events.Add(ev);
+            ev.DtStart = Day(info.StartDate!.Value);
+            ev.DtEnd = Day(info.EndDateExclusive!.Value);
+            if (info.RecurrenceRule is { } rule) ev.RecurrenceRule = CalendarRecurrenceRules.ParseRecurrenceRule(rule);
+        }
+        else
+        {
+            SetTimes(ics, ev, info.StartUtc!.Value, info.EndUtc ?? info.StartUtc.Value, info.RecurrenceTimezone, info.RecurrenceRule);
+        }
+        ics.Events.Add(ev);
+        if (info.RecurrenceRule is null) return;
+
+        foreach (var cancelled in info.Exceptions.Where(x => x.IsCancelled))
+            ev.ExceptionDates.Add(Original(cancelled.OriginalOccurrenceStartUtc, cancelled.OriginalOccurrenceDate));
+
+        foreach (var o in CalendarOccurrenceExpander.ChangedOccurrences(info))
+        {
+            var changed = NewEvent(Uid(info.Id), CalendarOccurrence.CalendarSource, WithTeam(o.Title), o.Description, o.Location, o.LocationUrl, url);
+            changed.RecurrenceIdentifier = new RecurrenceIdentifier(Original(o.OriginalOccurrenceStartUtc, o.OriginalOccurrenceDate));
+            changed.DtStart = o.IsAllDay ? Day(o.StartDate!.Value) : At(o.OccurrenceStartUtc!.Value, zone);
+            changed.DtEnd = o.IsAllDay ? Day(o.EndDateExclusive!.Value) : At(o.OccurrenceEndUtc ?? o.OccurrenceStartUtc!.Value, zone);
+            ics.Events.Add(changed);
         }
 
-        return new CalendarSerializer().SerializeToString(calendar);
+        string WithTeam(string title) => teamName is null ? title : $"{teamName}: {title}";
+        // Written the way the series' own start is, or a phone can't match it to the date it replaces.
+        CalDateTime Original(Instant? start, LocalDate? date) => date is { } d ? Day(d) : At(start!.Value, zone);
     }
+
+    private CalendarEvent NewEvent(
+        string uid, string source, string summary, string? description, string? location, string? locationUrl, string? url)
+    {
+        var ev = new CalendarEvent
+        {
+            Uid = uid,
+            Summary = summary,
+            // Google and Outlook ignore URL and don't link LOCATION, but every client links a URL in DESCRIPTION.
+            Description = locationUrl is null
+                ? description
+                : string.IsNullOrWhiteSpace(description) ? locationUrl : $"{locationUrl}\n\n{description}",
+            Location = string.IsNullOrWhiteSpace(location) ? locationUrl : location,
+            Categories = [source],
+            Url = url is null ? null : new Uri($"{emailSettings.Value.BaseUrl.TrimEnd('/')}/{url.TrimStart('/')}"),
+        };
+        // Google Calendar draws its Join button from this property; other clients ignore it.
+        if (locationUrl is not null) ev.AddProperty("X-GOOGLE-CONFERENCE", locationUrl);
+        return ev;
+    }
+
+    private static void SetTimes(Ical.Net.Calendar ics, CalendarEvent ev, Instant start, Instant end, string? zoneId, string? rule)
+    {
+        // A rule repeats in local time, so DTSTART carries the zone; a UTC start would drift an hour across DST.
+        var zone = rule is null ? null : CalendarEventForm.TryResolveZone(zoneId);
+        ev.DtStart = At(start, zone);
+        ev.DtEnd = At(end, zone);
+        if (zone is null) return;
+
+        var pattern = CalendarRecurrenceRules.ParseRecurrenceRule(rule!);
+        // TZID DTSTART requires UTC UNTIL; retain the rule's local cutoff, including legacy DATE midnight.
+        if (pattern.Until is { IsUtc: false } until)
+            pattern.Until = new CalDateTime(LocalDateTime.FromDateTime(until.Value)
+                .InZoneLeniently(zone).ToInstant().ToDateTimeUtc());
+        ev.RecurrenceRule = pattern;
+        if (!ics.TimeZones.Any(z => string.Equals(z.TzId, zone.Id, StringComparison.Ordinal))) ics.AddTimeZone(zone.Id);
+    }
+
+    // ToDateTimeUtc keeps Kind=Utc so the value gets its Z suffix (Ical.Net version-sensitive; a test guards it).
+    private static CalDateTime At(Instant instant, DateTimeZone? zone) => zone is null
+        ? new CalDateTime(instant.ToDateTimeUtc())
+        : new CalDateTime(instant.InZone(zone).LocalDateTime.ToDateTimeUnspecified(), zone.Id, hasTime: true);
+
+    private static CalDateTime Day(LocalDate date) => new(date.ToDateTimeUnspecified(), hasTime: false);
+
+    private static string Uid(Guid eventId) => $"calendar-event-{eventId}@humans.nobodies.team";
+
+    private static string EventUrl(Guid eventId) => $"/Calendar/Event/{eventId}";
+
+    private static CalendarFeedItem ToItem((CalendarEventInfo Event, CalendarItemKinds Kinds) own)
+    {
+        var (e, kinds) = own;
+        var start = e.StartUtc ?? CalendarOccurrenceExpander.OrganisationZone.AtStartOfDay(e.StartDate!.Value).ToInstant();
+        var end = e.IsAllDay ? CalendarOccurrenceExpander.OrganisationZone.AtStartOfDay(e.EndDateExclusive!.Value).ToInstant() : e.EndUtc ?? start;
+        return new(Uid(e.Id), CalendarOccurrence.CalendarSource, e.Title, e.Description, start, end, e.Location, EventUrl(e.Id),
+            kinds, e.RecurrenceRule, e.RecurrenceTimezone, e.LocationUrl);
+    }
+
+    private static CalendarOccurrence ToOccurrence(CalendarFeedItem item, Interval when) => new(
+        EventId: Guid.Empty,
+        OccurrenceStartUtc: when.Start,
+        OccurrenceEndUtc: when.End,
+        IsAllDay: false,
+        Title: item.Summary,
+        Description: item.Description,
+        Location: item.Location,
+        LocationUrl: item.LocationUrl,
+        OwningTeamName: string.Empty,
+        IsRecurring: item.RecurrenceRule is not null,
+        OriginalOccurrenceStartUtc: item.RecurrenceRule is null ? null : when.Start,
+        Source: item.Source,
+        Url: item.Url,
+        Kinds: item.Kinds);
 }

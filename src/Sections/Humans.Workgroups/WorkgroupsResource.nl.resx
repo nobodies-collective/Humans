@@ -130,7 +130,7 @@
   <data name="Workgroups_Error_CategoriesRequired" xml:space="preserve"><value>Er is minstens één reactiecategorie verplicht.</value></data>
   <data name="Workgroups_Error_CategoryTooLong" xml:space="preserve"><value>Een reactiecategorie mag niet langer zijn dan 100 tekens.</value></data>
   <data name="Workgroups_Error_WindowInvalid" xml:space="preserve"><value>De reactieperiode is ongeldig.</value></data>
-  <data name="Workgroups_Error_RecurrenceInvalid" xml:space="preserve"><value>De herhalingsregel is ongeldig.</value></data>
+  <data name="Workgroups_Error_RecurrenceInvalid" xml:space="preserve"><value>Herhalingen moeten binnen 6 maanden eindigen.</value></data>
   <data name="Workgroups_Error_CommentsClosed" xml:space="preserve"><value>De reactieperiode is niet geopend.</value></data>
   <data name="Workgroups_Error_CommentsStillOpen" xml:space="preserve"><value>Sluit de reactieperiode voordat je dit document oplevert.</value></data>
   <data name="Workgroups_Error_UnknownCategory" xml:space="preserve"><value>Dat is geen reactiecategorie van dit document.</value></data>
@@ -214,7 +214,7 @@
   <data name="Workgroups_Error_BudgetNegative" xml:space="preserve"><value>Het budgetbedrag mag niet negatief zijn.</value></data>
   <data name="Workgroups_Error_BudgetAccountFailed" xml:space="preserve"><value>Financiën kon de Holded-rekening niet aanmaken of koppelen. Er is niets opgeslagen.</value></data>
   <data name="Workgroups_NextMeeting" xml:space="preserve"><value>Volgende vergadering</value></data>
-  <data name="Workgroups_PublicMeeting" xml:space="preserve"><value>Communitykalender</value></data>
+  <data name="Workgroups_PublicMeeting" xml:space="preserve"><value>Openbaar</value></data>
   <data name="Workgroups_Roster" xml:space="preserve"><value>Ledenlijst</value></data>
   <data name="Workgroups_Field_ReplacementCoordinator" xml:space="preserve"><value>Vervangende coördinator (jij bent de laatste)</value></data>
   <data name="Workgroups_SaveCoordinators" xml:space="preserve"><value>Coördinatoren opslaan</value></data>
@@ -239,8 +239,7 @@
   <data name="Workgroups_MeetingNewTitle" xml:space="preserve"><value>Nieuwe vergadering</value></data>
   <data name="Workgroups_MeetingEditTitle" xml:space="preserve"><value>Vergadering bewerken</value></data>
   <data name="Workgroups_Field_TimesAreUtc" xml:space="preserve"><value>Tijden zijn in UTC.</value></data>
-  <data name="Workgroups_Field_IsPublic" xml:space="preserve"><value>Tonen op communitykalender</value></data>
-  <data name="Workgroups_Field_IsPublicHelp" xml:space="preserve"><value>Iedereen met toegang tot de app kan de vergadering en notulen op de pagina van deze groep lezen. Met deze optie wordt de vergadering ook op de communitykalender vermeld.</value></data>
+  <data name="Workgroups_Field_IsPublic" xml:space="preserve"><value>Openbaar, in ieders kalender</value></data>
 
   <!-- Log entry form -->
   <data name="Workgroups_LogEntryNewTitle" xml:space="preserve"><value>Nieuwe logboekvermelding</value></data>

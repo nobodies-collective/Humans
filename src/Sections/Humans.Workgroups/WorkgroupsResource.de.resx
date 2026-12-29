@@ -130,7 +130,7 @@
   <data name="Workgroups_Error_CategoriesRequired" xml:space="preserve"><value>Mindestens eine Kommentarkategorie ist erforderlich.</value></data>
   <data name="Workgroups_Error_CategoryTooLong" xml:space="preserve"><value>Eine Kommentarkategorie darf nicht länger als 100 Zeichen sein.</value></data>
   <data name="Workgroups_Error_WindowInvalid" xml:space="preserve"><value>Der Kommentierungszeitraum ist ungültig.</value></data>
-  <data name="Workgroups_Error_RecurrenceInvalid" xml:space="preserve"><value>Die Wiederholungsregel ist ungültig.</value></data>
+  <data name="Workgroups_Error_RecurrenceInvalid" xml:space="preserve"><value>Wiederholungen müssen innerhalb von 6 Monaten enden.</value></data>
   <data name="Workgroups_Error_CommentsClosed" xml:space="preserve"><value>Die Kommentierungsphase ist nicht geöffnet.</value></data>
   <data name="Workgroups_Error_CommentsStillOpen" xml:space="preserve"><value>Beende die Kommentierungsphase, bevor du dieses Dokument einreichst.</value></data>
   <data name="Workgroups_Error_UnknownCategory" xml:space="preserve"><value>Das ist keine der Kommentarkategorien dieses Dokuments.</value></data>
@@ -214,7 +214,7 @@
   <data name="Workgroups_Error_BudgetNegative" xml:space="preserve"><value>Der Budgetbetrag darf nicht negativ sein.</value></data>
   <data name="Workgroups_Error_BudgetAccountFailed" xml:space="preserve"><value>Finanzen konnte das Holded-Konto weder anlegen noch verknüpfen. Nichts wurde gespeichert.</value></data>
   <data name="Workgroups_NextMeeting" xml:space="preserve"><value>Nächstes Treffen</value></data>
-  <data name="Workgroups_PublicMeeting" xml:space="preserve"><value>Community-Kalender</value></data>
+  <data name="Workgroups_PublicMeeting" xml:space="preserve"><value>Öffentlich</value></data>
   <data name="Workgroups_Roster" xml:space="preserve"><value>Mitgliederliste</value></data>
   <data name="Workgroups_Field_ReplacementCoordinator" xml:space="preserve"><value>Nachfolger als Koordinator (du bist der letzte)</value></data>
   <data name="Workgroups_SaveCoordinators" xml:space="preserve"><value>Koordinatoren speichern</value></data>
@@ -239,8 +239,7 @@
   <data name="Workgroups_MeetingNewTitle" xml:space="preserve"><value>Neues Treffen</value></data>
   <data name="Workgroups_MeetingEditTitle" xml:space="preserve"><value>Treffen bearbeiten</value></data>
   <data name="Workgroups_Field_TimesAreUtc" xml:space="preserve"><value>Zeiten sind UTC.</value></data>
-  <data name="Workgroups_Field_IsPublic" xml:space="preserve"><value>Im Community-Kalender anzeigen</value></data>
-  <data name="Workgroups_Field_IsPublicHelp" xml:space="preserve"><value>Alle mit Zugang zur App können das Treffen und das Protokoll auf der Gruppenseite lesen. Diese Option zeigt das Treffen zusätzlich im Community-Kalender.</value></data>
+  <data name="Workgroups_Field_IsPublic" xml:space="preserve"><value>Öffentlich, in allen Kalendern</value></data>
 
   <!-- Log entry form -->
   <data name="Workgroups_LogEntryNewTitle" xml:space="preserve"><value>Neuer Protokolleintrag</value></data>

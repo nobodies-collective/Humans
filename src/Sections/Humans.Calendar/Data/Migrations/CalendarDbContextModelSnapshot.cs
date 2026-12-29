@@ -18,7 +18,7 @@ namespace Humans.Calendar.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -49,6 +49,9 @@ namespace Humans.Calendar.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsAllDay")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("IsPublic")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Location")
@@ -165,6 +168,21 @@ namespace Humans.Calendar.Data.Migrations
                     b.ToTable("calendar_event_exceptions", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Calendar.Domain.CalendarEventFavourite", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "EventId");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("calendar_event_favourites", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Calendar.Domain.CalendarFeedToken", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -182,6 +200,17 @@ namespace Humans.Calendar.Data.Migrations
                 {
                     b.HasOne("Humans.Calendar.Domain.CalendarEvent", "Event")
                         .WithMany("Exceptions")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("Humans.Calendar.Domain.CalendarEventFavourite", b =>
+                {
+                    b.HasOne("Humans.Calendar.Domain.CalendarEvent", "Event")
+                        .WithMany()
                         .HasForeignKey("EventId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

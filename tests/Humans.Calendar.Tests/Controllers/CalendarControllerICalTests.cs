@@ -4,8 +4,10 @@ using Humans.Calendar.Controllers;
 using Humans.Calendar.Domain;
 using Humans.Calendar.Data;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using Humans.Calendar.Models;
+using Humans.Calendar.Contracts;
 using Humans.Calendar.Services;
 using Humans.Calendar.Services.Dtos;
 using Humans.Base;
@@ -38,6 +40,7 @@ public class CalendarControllerICalTests
     private readonly ICalendarQueries _calendarRead = Substitute.For<ICalendarQueries>();
     private readonly ICalendarService _calendar = Substitute.For<ICalendarService>();
     private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly ICalendarFeedContributor _contributor = Substitute.For<ICalendarFeedContributor>();
     private readonly InMemorySession _session = new();
     private Instant _now = Instant.FromUtc(2026, 6, 1, 12, 0);
 
@@ -49,10 +52,8 @@ public class CalendarControllerICalTests
         _calendar.CancelOccurrenceAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(),
             Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>()).Returns(true);
         _calendar.OverrideOccurrenceAsync(Arg.Any<Guid>(), Arg.Any<Instant?>(), Arg.Any<OverrideOccurrenceDto>(), Arg.Any<CancellationToken>(), Arg.Any<LocalDate?>()).Returns(true);
-        _calendarRead
-            .GetOccurrencesInWindowAsync(
-                Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
-            .Returns([]);
+        _calendarRead.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _contributor.GetCalendarItemsForUserAsync(_viewer, Arg.Any<CancellationToken>()).Returns([]);
         _teams.GetTeamsAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, TeamInfo>());
     }
@@ -90,7 +91,7 @@ public class CalendarControllerICalTests
             ["StartTime"] = "10:00:00",
             ["EndDate"] = "2026-06-02",
             ["EndTime"] = "11:00:00",
-            ["RecurrenceRule"] = "FREQ=WEEKLY",
+            ["RecurrenceRule"] = "FREQ=WEEKLY;COUNT=4",
             ["TimeZoneId"] = "UTC",
         };
         if (choice is not null) fields[fieldName] = choice;
@@ -125,13 +126,13 @@ public class CalendarControllerICalTests
             controller.ModelState.ContainsKey(fieldName).Should().BeTrue(errors);
             // A malformed required property reports both conversion failure and the missing bound value.
             controller.ModelState[fieldName]!.Errors.Should().HaveCount(choice is null ? 1 : 2);
-            _calendar.ReceivedCalls().Should().BeEmpty();
+            Saves().Should().BeEmpty();
         }
         else
         {
             result.Should().BeOfType<RedirectToActionResult>(errors);
             var changingRecurrence = string.Equals(fieldName, nameof(form.IsRecurring), StringComparison.Ordinal);
-            var expectedRule = changingRecurrence && string.Equals(choice, "false", StringComparison.Ordinal) ? null : "FREQ=WEEKLY";
+            var expectedRule = changingRecurrence && string.Equals(choice, "false", StringComparison.Ordinal) ? null : "FREQ=WEEKLY;COUNT=4";
             var expectedAllDay = !changingRecurrence && string.Equals(choice, "true", StringComparison.Ordinal);
             await _calendar.Received(1).UpdateEventWithResultAsync(id,
                 Arg.Is<CreateCalendarEventDto>(d => d.RecurrenceRule == expectedRule && d.IsAllDay == expectedAllDay));
@@ -180,7 +181,7 @@ public class CalendarControllerICalTests
             fields["OwningTeamId"] = teamId.ToString();
             fields["IsAllDay"] = allDay.ToString();
             fields["IsRecurring"] = "true";
-            fields["RecurrenceRule"] = allDay ? "FREQ=DAILY" : "FREQ=WEEKLY";
+            fields["RecurrenceRule"] = allDay ? "FREQ=DAILY;COUNT=4" : "FREQ=WEEKLY;COUNT=4";
         }
         else if (spoofAllDay) fields["IsAllDay"] = "true";
         // The occurrence override keeps its own field names; the event form uses the shared calendar form's.
@@ -229,7 +230,7 @@ public class CalendarControllerICalTests
 
         if (!allDay && !postedZone)
         {
-            _calendar.ReceivedCalls().Should().BeEmpty();
+            Saves().Should().BeEmpty();
             result.Should().BeOfType<ViewResult>();
             controller.ModelState[zoneField]!.Errors.Should().ContainSingle();
         }
@@ -302,7 +303,7 @@ public class CalendarControllerICalTests
         else
         {
             result.Should().BeOfType<NotFoundResult>();
-            _calendar.ReceivedCalls().Should().BeEmpty();
+            Saves().Should().BeEmpty();
         }
         if (missingEvent)
             await _teams.DidNotReceive().GetTeamAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -317,7 +318,7 @@ public class CalendarControllerICalTests
         var options = TestDbOptions.InMemory<CalendarDbContext>();
         var repository = new CalendarRepository(new TestDbContextFactory<CalendarDbContext>(options));
         var audit = Substitute.For<IAuditLogService>();
-        var calendar = new CalendarService(repository, _teams, new FakeClock(_now), audit, CalendarCaller, NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+        var calendar = new CalendarService(repository, _teams, Substitute.For<ISystemRoleService>(), new FakeClock(_now), audit, CalendarCaller, NullLogger<CalendarService>.Instance);
         var id = Guid.NewGuid();
         var teamId = Guid.NewGuid();
         await repository.AddAsync(new CalendarEvent
@@ -413,7 +414,7 @@ public class CalendarControllerICalTests
             result.Should().BeOfType<ViewResult>().Which.Model.Should().BeSameAs(form);
             controller.ModelState[nameof(form.EndDate)]!.Errors.Should().ContainSingle()
                 .Which.ErrorMessage.Should().Be("Calendar_InvalidAllDayEvent");
-            _calendar.ReceivedCalls().Should().BeEmpty();
+            Saves().Should().BeEmpty();
         }
     }
 
@@ -431,8 +432,8 @@ public class CalendarControllerICalTests
             new TeamInfo(teamId, "Team", null, "team", true, false, SystemTeamType.None,
                 false, false, false, false, Instant.MinValue, []));
 
-        (await CreateController().Index(year, month, null)).Should().BeOfType<BadRequestResult>();
-        (await CreateController().List(year, month, null)).Should().BeOfType<BadRequestResult>();
+        (await CreateController().Index(year, month, CalendarItemKinds.None)).Should().BeOfType<BadRequestResult>();
+        (await CreateController().List(year, month, CalendarItemKinds.None)).Should().BeOfType<BadRequestResult>();
         (await CreateController().Team(teamId, year, month)).Should().BeOfType<BadRequestResult>();
         _calendarRead.ReceivedCalls().Should().BeEmpty();
         _feedTokens.ReceivedCalls().Should().BeEmpty();
@@ -444,7 +445,7 @@ public class CalendarControllerICalTests
         var controller = CreateController();
         controller.ModelState.AddModelError("month", "Not a number.");
 
-        (await controller.Index(null, null, null))
+        (await controller.Index(null, null, CalendarItemKinds.None))
             .Should().BeOfType<BadRequestResult>();
         _calendarRead.ReceivedCalls().Should().BeEmpty();
         _feedTokens.ReceivedCalls().Should().BeEmpty();
@@ -455,7 +456,7 @@ public class CalendarControllerICalTests
     [Xunit.InlineData(9999, 11)]
     public async Task MonthPages_RepresentableBoundaryMonths_RemainAvailable(int year, int month)
     {
-        var result = await CreateController().Index(year, month, null);
+        var result = await CreateController().Index(year, month, CalendarItemKinds.None);
 
         result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CalendarMonthViewModel>()
             .Which.Month.Should().Be(new YearMonth(year, month));
@@ -480,7 +481,7 @@ public class CalendarControllerICalTests
         var (from, to, bindingError) = InvalidAgendaRanges[failure];
         if (bindingError) controller.ModelState.AddModelError("from", "Not a date.");
 
-        (await controller.Agenda(from, to, null))
+        (await controller.Agenda(from, to, CalendarItemKinds.None))
             .Should().BeOfType<BadRequestResult>();
         _calendarRead.ReceivedCalls().Should().BeEmpty();
     }
@@ -492,7 +493,7 @@ public class CalendarControllerICalTests
     public async Task Agenda_ValidSameDayRange_IncludesTheWholeDay(int year, int month, int day)
     {
         var date = new LocalDate(year, month, day);
-        var result = await CreateController().Agenda(date, date, null);
+        var result = await CreateController().Agenda(date, date, CalendarItemKinds.None);
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CalendarAgendaViewModel>().Subject;
         var zone = DateTimeZoneProviders.Tzdb[model.ViewerTimezoneLabel];
         model.FromUtc.InZone(zone).Date.Should().Be(date);
@@ -508,21 +509,41 @@ public class CalendarControllerICalTests
         string timezone, int contributedDay, bool contributionFirst)
     {
         _session.SetString(DateTimeDisplayExtensions.SessionKey, timezone);
-        var allDay = new CalendarOccurrence(Guid.NewGuid(), null, null, true, "All-day", null, null, null,
-            "Team", false, null, new LocalDate(2026, 6, 6), new LocalDate(2026, 6, 7));
+        _calendarRead.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([new CalendarEventInfo(
+            Guid.NewGuid(), "All-day", null, null, null, Guid.NewGuid(), null, null, true, null, null, null, _now, _now, [],
+            new LocalDate(2026, 6, 6), new LocalDate(2026, 6, 7)) { IsPublic = true }]);
         var start = Instant.FromUtc(2026, 6, contributedDay, 0, 0);
-        var contributed = new CalendarOccurrence(Guid.Empty, start, start.Plus(Duration.FromHours(1)), false,
-            "Contributed", null, null, null, "", false, start, Source: "Workgroups");
-        IReadOnlyList<CalendarOccurrence> unordered = contributionFirst ? [allDay, contributed] : [contributed, allDay];
-        _calendarRead.GetOccurrencesInWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(),
-            Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
-            .Returns(unordered);
+        _contributor.GetCalendarItemsForUserAsync(_viewer, Arg.Any<CancellationToken>()).Returns([new CalendarFeedItem(
+            "wg", "Workgroups", "Contributed", null, start, start.Plus(Duration.FromHours(1)), null, null, CalendarItemKinds.Workgroups)]);
 
         var model = await IndexModelAsync();
 
         model.ViewerTimezoneLabel.Should().Be(timezone);
         model.Occurrences.Select(o => o.Title).Should().Equal(contributionFirst
             ? ["Contributed", "All-day"] : ["All-day", "Contributed"]);
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(CalendarItemKinds.None, true)]
+    [Xunit.InlineData(CalendarItemKinds.Teams, true)]
+    [Xunit.InlineData(CalendarItemKinds.Teams | CalendarItemKinds.Public, false)]
+    public async Task Index_KindsUnticked_HidesEventsOfOnlyThose(object hide, bool shown)
+    {
+        var teamId = Guid.NewGuid();
+        var assembly = new CalendarFeedItem("ga", "Governance", "Assembly", null, _now, _now + Duration.FromHours(1),
+            null, null, CalendarItemKinds.Assembly);
+        _contributor.GetCalendarItemsForUserAsync(_viewer, Arg.Any<CancellationToken>()).Returns([assembly]);
+        _calendarRead.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([new CalendarEventInfo(
+            Guid.NewGuid(), "Community call", null, null, null, teamId, _now, _now + Duration.FromHours(1),
+            false, null, null, null, _now, _now, []) { IsPublic = true }]);
+        var controller = CreateController();
+        _teams.GetUserTeamMembershipsAsync(_viewer, Arg.Any<CancellationToken>())
+            .Returns([new UserTeamMembershipInfo(teamId, "Team", TeamMemberRole.Member)]);
+
+        var result = await controller.Index(null, null, (CalendarItemKinds)hide);
+
+        var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CalendarMonthViewModel>().Subject;
+        model.Occurrences.Select(o => o.Title).Should().BeEquivalentTo(shown ? ["Community call", "Assembly"] : ["Assembly"]);
     }
 
     [HumansFact]
@@ -539,8 +560,8 @@ public class CalendarControllerICalTests
             return new CalendarOccurrence(id, start, start.Plus(Duration.FromHours(1)), false,
                 "Recurring", null, null, null, "Team", true, start);
         }).ToList();
-        _calendarRead.GetOccurrencesInWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(),
-            Arg.Any<DateTimeZone>(), teamId, Arg.Any<CancellationToken>()).Returns(occurrences);
+        _calendarRead.GetTeamOccurrencesAsync(teamId, Arg.Any<Instant>(), Arg.Any<Instant>(),
+            Arg.Any<DateTimeZone>(), Arg.Any<CancellationToken>()).Returns(occurrences);
 
         var result = await CreateController().Event(id);
         var model = result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<CalendarEventViewModel>().Subject;
@@ -751,17 +772,6 @@ public class CalendarControllerICalTests
     }
 
     [HumansFact]
-    public async Task Index_MonthView_DoesNotLoadTeams()
-    {
-        StubViewer();
-        _feedTokens.GetAsync(_viewer, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
-
-        await IndexModelAsync();
-
-        await _teams.DidNotReceive().GetTeamsAsync(Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
     public async Task RegenerateIcal_Viewer_RotatesOwnToken()
     {
         StubViewer();
@@ -773,6 +783,10 @@ public class CalendarControllerICalTests
             .Which.ActionName.Should().Be(nameof(CalendarController.Index));
     }
 
+    /// <summary>Every call but the one that decides whether the form offers Public.</summary>
+    private IEnumerable<NSubstitute.Core.ICall> Saves() => _calendar.ReceivedCalls()
+        .Where(call => !string.Equals(call.GetMethodInfo().Name, nameof(ICalendarService.GetTeamsCallerCanPublishForAsync), StringComparison.Ordinal));
+
     private void StubViewer() =>
         _users.GetUserInfoAsync(_viewer, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(UserInfo.Create(
@@ -782,7 +796,7 @@ public class CalendarControllerICalTests
     private async Task<CalendarMonthViewModel> IndexModelAsync()
     {
         var result = await CreateController()
-            .Index(null, null, null);
+            .Index(null, null, CalendarItemKinds.None);
         return result.Should().BeOfType<ViewResult>()
             .Which.Model.Should().BeOfType<CalendarMonthViewModel>().Subject;
     }
@@ -849,6 +863,7 @@ public class CalendarControllerICalTests
         return new CalendarController(
             _users,
             _feedTokens,
+            CalendarFeeds.Create(_calendarRead, _teams, _contributor),
             _calendarRead,
             calendar ?? _calendar,
             _teams,

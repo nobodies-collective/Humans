@@ -193,10 +193,6 @@ internal sealed class EventService(
         RecurrenceDays: e.RecurrenceDays,
         PriorityRank: e.PriorityRank);
 
-    // Nothing public to contribute to the community calendar yet.
-    public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
-
     // Static and internal: CachingEventService returns it from an uninitialized instance.
     internal static readonly IReadOnlyDictionary<string, string?> Erasure =
         new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -786,7 +782,8 @@ internal sealed class EventService(
                     End: start.Plus(Duration.FromMinutes(e.DurationMinutes)),
                     Location: location.Length == 0 ? null : location,
                     // No per-event public page; the schedule is where favourites live.
-                    Url: "/Events/Schedule"));
+                    Url: "/Events/Schedule",
+                    Kinds: CalendarItemKinds.Personal));
             }
         }
 

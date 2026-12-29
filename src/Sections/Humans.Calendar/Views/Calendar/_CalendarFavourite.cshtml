@@ -1,0 +1,16 @@
+@using Humans.Base.Models
+@using Humans.Calendar.Contracts
+@model (Guid EventId, CalendarItemKinds MyKinds)
+@* Only for an event that isn't on the viewer's calendar anyway. *@
+@if ((Model.MyKinds & (CalendarItemKinds.Public | CalendarItemKinds.Teams)) == CalendarItemKinds.None)
+{
+    @await Html.PartialAsync("_FavouriteButton", new FavouriteButtonModel
+    {
+        FavouritesUrl = "/api/calendar/favourites",
+        EventId = Model.EventId,
+        IsFavourited = Model.MyKinds.HasFlag(CalendarItemKinds.Personal),
+        AddTitle = Localizer["Calendar_AddToFavourites"].Value,
+        RemoveTitle = Localizer["Calendar_RemoveFromFavourites"].Value,
+        ErrorMessage = SharedLocalizer["Common_Error"].Value,
+    })
+}

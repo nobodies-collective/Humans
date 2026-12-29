@@ -76,11 +76,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2027, 1, 1, 1, 0),
             false, null, null));
 
-        var occ = await read.GetOccurrencesInWindowAsync(
-            from: Instant.FromUtc(2026, 6, 1, 0, 0),
-            to: Instant.FromUtc(2026, 7, 1, 0, 0),
-            viewerZone: DateTimeZone.Utc,
-            teamId: team.Id);
+        var occ = await read.GetTeamOccurrencesAsync(
+            team.Id,
+            Instant.FromUtc(2026, 6, 1, 0, 0),
+            Instant.FromUtc(2026, 7, 1, 0, 0),
+            DateTimeZone.Utc);
 
         occ.Should().ContainSingle(o => o.Title == "Inside");
         occ.Should().NotContain(o => o.Title == "Outside");
@@ -109,11 +109,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             Instant.FromUtc(2026, 6, 15, 19, 0),
             Instant.FromUtc(2026, 6, 15, 20, 0), false, null, null));
 
-        var occ = await read.GetOccurrencesInWindowAsync(
+        var occ = await read.GetTeamOccurrencesAsync(
+            a.Id,
             Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 7, 1, 0, 0),
-            viewerZone: DateTimeZone.Utc,
-            teamId: a.Id);
+            DateTimeZone.Utc);
 
         occ.Should().ContainSingle(o => o.Title == "A-evt");
         occ.Should().NotContain(o => o.Title == "B-evt");
@@ -137,11 +137,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
 
         await svc.DeleteEventAsync(ev.Id);
 
-        var occ = await read.GetOccurrencesInWindowAsync(
+        var occ = await read.GetTeamOccurrencesAsync(
+            team.Id,
             Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 7, 1, 0, 0),
-            viewerZone: DateTimeZone.Utc,
-            teamId: team.Id);
+            DateTimeZone.Utc);
 
         occ.Should().BeEmpty();
     }
@@ -171,11 +171,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             RecurrenceRule: "FREQ=WEEKLY;BYDAY=TU;COUNT=4",
             RecurrenceTimezone: "Europe/Madrid"));
 
-        var occ = await read.GetOccurrencesInWindowAsync(
-            from: Instant.FromUtc(2026, 3, 1, 0, 0),
-            to: Instant.FromUtc(2026, 5, 1, 0, 0),
-            viewerZone: zone,
-            teamId: team.Id);
+        var occ = await read.GetTeamOccurrencesAsync(
+            team.Id,
+            Instant.FromUtc(2026, 3, 1, 0, 0),
+            Instant.FromUtc(2026, 5, 1, 0, 0),
+            zone);
 
         occ.Should().HaveCount(4);
         foreach (var o in occ)
@@ -205,11 +205,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             RecurrenceRule: "FREQ=WEEKLY;UNTIL=20240201T000000Z",
             RecurrenceTimezone: "Europe/Madrid"));
 
-        var occ = await read.GetOccurrencesInWindowAsync(
+        var occ = await read.GetTeamOccurrencesAsync(
+            team.Id,
             Instant.FromUtc(2026, 1, 1, 0, 0),
             Instant.FromUtc(2026, 2, 1, 0, 0),
-            viewerZone: DateTimeZone.Utc,
-            teamId: team.Id);
+            DateTimeZone.Utc);
 
         occ.Should().BeEmpty();
     }
@@ -237,11 +237,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
         var cancel = new LocalDateTime(2026, 5, 19, 19, 0).InZoneLeniently(zone).ToInstant();
         await svc.CancelOccurrenceAsync(ev.Id, cancel);
 
-        var occ = await read.GetOccurrencesInWindowAsync(
+        var occ = await read.GetTeamOccurrencesAsync(
+            team.Id,
             Instant.FromUtc(2026, 5, 1, 0, 0),
             Instant.FromUtc(2026, 6, 1, 0, 0),
-            viewerZone: zone,
-            teamId: team.Id);
+            zone);
 
         occ.Should().HaveCount(3);
         occ.Select(o => o.OccurrenceStartUtc).Should().NotContain(cancel);
@@ -278,11 +278,11 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             OverrideLocation: null,
             OverrideLocationUrl: null));
 
-        var occ = await read.GetOccurrencesInWindowAsync(
+        var occ = await read.GetTeamOccurrencesAsync(
+            team.Id,
             Instant.FromUtc(2026, 5, 1, 0, 0),
             Instant.FromUtc(2026, 6, 1, 0, 0),
-            viewerZone: zone,
-            teamId: team.Id);
+            zone);
 
         occ.Should().HaveCount(4);
         var special = occ.Single(o => string.Equals(o.Title, "Special week", StringComparison.Ordinal));
@@ -338,7 +338,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             RecurrenceTimezone: "Europe/Madrid"));
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
+        result.ErrorMessage.Should().Be("Calendar_InvalidRepeat");
     }
 
     [HumansFact]
@@ -365,7 +365,7 @@ public class CalendarServiceTests(HumansTestDatabase database) : IntegrationTest
             RecurrenceTimezone: "Europe/Madrid"));
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
+        result.ErrorMessage.Should().Be("Calendar_InvalidRepeat");
     }
 
     [HumansFact]

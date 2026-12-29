@@ -297,7 +297,7 @@ internal sealed class PageExamples(DemoApp app, Cast cast)
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         var planned = await AskAsync<ICalendarQueries, IReadOnlyList<CalendarOccurrence>>(calendar =>
-            calendar.GetOccurrencesInWindowAsync(now, now + Duration.FromDays(60), World.Zone));
+            calendar.GetTeamOccurrencesAsync(cast.Id(TeamPlans.CityPlanning), now, now + Duration.FromDays(60), World.Zone));
         return InstantPattern.ExtendedIso.Format(planned.First(o => o.EventId == MapEvening).OriginalOccurrenceStartUtc!.Value);
     }
 

@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using AwesomeAssertions;
 using Humans.Calendar.Services.Dtos;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Calendar.Data;
 using Humans.Calendar.Services;
 using Humans.Base.Enums;
@@ -41,8 +41,8 @@ public class CalendarServiceValidationTests
     [InlineData(true, false)]
     public async Task EventWithResultAsync_RecurrenceRuleMustFitStorage(bool update, bool oversized)
     {
-        // With two weekday selectors, 144 positions fill the 500-character column.
-        var rule = "FREQ=YEARLY;BYSETPOS=" + string.Join(',', Enumerable.Range(1, oversized ? 145 : 144)) + ";BYDAY=MO,TU";
+        // With two weekday selectors, 142 positions fill the 500-character column.
+        var rule = "FREQ=YEARLY;COUNT=1;BYSETPOS=" + string.Join(',', Enumerable.Range(1, oversized ? 143 : 142)) + ";BYDAY=MO,TU";
         Action parse = () => _ = new Ical.Net.DataTypes.RecurrencePattern(rule);
         parse.Should().NotThrow();
         rule.Length.Should().Be(oversized ? 504 : 500);
@@ -68,7 +68,7 @@ public class CalendarServiceValidationTests
         {
             result.Succeeded.Should().BeFalse();
             result.ValidationMemberName.Should().Be(nameof(CreateCalendarEventDto.RecurrenceRule));
-            result.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
+            result.ErrorMessage.Should().Be("Calendar_InvalidRepeat");
             repo.ReceivedCalls().Should().BeEmpty();
             audit.ReceivedCalls().Should().BeEmpty();
         }
@@ -135,7 +135,7 @@ public class CalendarServiceValidationTests
 
         result.Succeeded.Should().BeFalse();
         result.ValidationMemberName.Should().Be(nameof(CreateCalendarEventDto.RecurrenceRule));
-        result.ErrorMessage.Should().Be(allDay ? "Calendar_InvalidAllDayRecurrence" : "Calendar_InvalidTimedRecurrence");
+        result.ErrorMessage.Should().Be("Calendar_InvalidRepeat");
         repo.ReceivedCalls().Should().BeEmpty();
         audit.ReceivedCalls().Should().BeEmpty();
     }
@@ -296,9 +296,9 @@ public class CalendarServiceValidationTests
     {
         var repo = Substitute.For<ICalendarRepository>();
         var logger = Substitute.For<ILogger<CalendarService>>();
-        var service = new CalendarService(repo, ActiveTeams(),
+        var service = new CalendarService(repo, ActiveTeams(), Substitute.For<ISystemRoleService>(),
             new FakeClock(Instant.FromUtc(2026, 5, 15, 12, 0)),
-            Substitute.For<IAuditLogService>(), CalendarCaller, logger, Substitute.For<IServiceScopeFactory>());
+            Substitute.For<IAuditLogService>(), CalendarCaller, logger);
         var dto = new CreateCalendarEventDto(
             "Planning",
             Description: null,
@@ -318,7 +318,7 @@ public class CalendarServiceValidationTests
         log[0].Should().Be(LogLevel.Warning);
         log[3].Should().BeNull("invalid user input should not log an exception stack");
         result.ValidationMemberName.Should().Be(nameof(CreateCalendarEventDto.RecurrenceRule));
-        result.ErrorMessage.Should().Be("Calendar_InvalidTimedRecurrence");
+        result.ErrorMessage.Should().Be("Calendar_InvalidRepeat");
         await repo.DidNotReceive().AddAsync(Arg.Any<Humans.Calendar.Domain.CalendarEvent>(), Arg.Any<CancellationToken>());
     }
 
@@ -327,9 +327,9 @@ public class CalendarServiceValidationTests
     {
         var repo = Substitute.For<ICalendarRepository>();
         var logger = Substitute.For<ILogger<CalendarService>>();
-        var service = new CalendarService(repo, ActiveTeams(),
+        var service = new CalendarService(repo, ActiveTeams(), Substitute.For<ISystemRoleService>(),
             new FakeClock(Instant.FromUtc(2026, 5, 15, 12, 0)),
-            Substitute.For<IAuditLogService>(), CalendarCaller, logger, Substitute.For<IServiceScopeFactory>());
+            Substitute.For<IAuditLogService>(), CalendarCaller, logger);
         var dto = new CreateCalendarEventDto(
             "Planning",
             Description: null,
@@ -684,11 +684,10 @@ public class CalendarServiceValidationTests
     {
         return new CalendarService(
             repo,
-            teams ?? ActiveTeams(),
+            teams ?? ActiveTeams(), Substitute.For<ISystemRoleService>(),
             new FakeClock(Instant.FromUtc(2026, 5, 15, 12, 0)),
             audit, CalendarCaller,
-            logger ?? NullLogger<CalendarService>.Instance,
-            Substitute.For<IServiceScopeFactory>());
+            logger ?? NullLogger<CalendarService>.Instance);
     }
 
 }

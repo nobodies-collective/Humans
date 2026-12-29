@@ -40,6 +40,7 @@ else
                         </div>
                         @await Html.PartialAsync("_FavouriteButton", new FavouriteButtonModel
                         {
+                            FavouritesUrl = "/api/events/favourites",
                             EventId = item.EventId,
                             DayOffset = item.FavouriteDayOffset,
                             IsFavourited = true,

@@ -51,8 +51,7 @@ public sealed class CalendarTeamViewTests
     [HumansFact]
     public async Task ViewPills_MonthSelected_KeepsRouteValues()
     {
-        var teamId = Guid.NewGuid();
-        var model = new CalendarMonthViewModel(new YearMonth(2027, 8), [], teamId, "Europe/Madrid");
+        var model = new CalendarMonthViewModel(new YearMonth(2027, 8), [], null, "Europe/Madrid");
         var urls = new List<UrlActionContext>();
 
         await RenderAsync("_CalendarViewPills", model, new ModelStateDictionary(), urls);
@@ -60,8 +59,7 @@ public sealed class CalendarTeamViewTests
         var monthLinks = urls.Where(url => url.Action is nameof(CalendarController.Index) or nameof(CalendarController.List));
         monthLinks.Should().HaveCount(2).And.OnlyContain(url =>
             Equals(new RouteValueDictionary(url.Values)["year"], "2027") &&
-            Equals(new RouteValueDictionary(url.Values)["month"], "8") &&
-            Equals(new RouteValueDictionary(url.Values)["teamId"], teamId.ToString()));
+            Equals(new RouteValueDictionary(url.Values)["month"], "8"));
     }
 
     private static async Task<string> RenderAsync(

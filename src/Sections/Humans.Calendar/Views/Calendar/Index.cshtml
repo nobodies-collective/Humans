@@ -41,14 +41,17 @@
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-primary" asp-action="Create">@Localizer["Calendar_NewEvent"]</a>
             <div class="btn-group">
-                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-teamId="@Model.FilterTeamId">&larr; @Localizer["Calendar_Prev"]</a>
-                <a class="btn btn-sm btn-outline-secondary" asp-action="Index">@Localizer["Calendar_Today"]</a>
-                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_Next"] &rarr;</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-hide="@ViewData["Hide"]">&larr; @Localizer["Calendar_Prev"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-hide="@ViewData["Hide"]">@Localizer["Calendar_Today"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-hide="@ViewData["Hide"]">@Localizer["Calendar_Next"] &rarr;</a>
             </div>
         </div>
     </page-header>
 
-    <partial name="_CalendarTimeZonePicker" model="Model.ViewerTimezoneLabel" />
+    <div class="d-flex flex-wrap justify-content-between align-items-start column-gap-4">
+        <partial name="_CalendarKinds" />
+        <partial name="_CalendarTimeZonePicker" model="Model.ViewerTimezoneLabel" />
+    </div>
 
     <table class="table table-bordered calendar-grid">
         <thead>
@@ -106,8 +109,8 @@
                                         if (isStart && !openLeft) classes.Add("calendar-banner-cap-left");
                                         if (isEnd && !openRight) classes.Add("calendar-banner-cap-right");
 
-                                        var isCommunityItem = banner.Occurrence.IsCommunityContribution();
-                                        var ownerSuffix = isCommunityItem
+                                        var isContributed = banner.Occurrence.IsContributed();
+                                        var ownerSuffix = isContributed
                                             ? $" — {banner.Occurrence.LocalizedSource(Localizer)}"
                                             : string.IsNullOrEmpty(banner.Occurrence.OwningTeamName) ? "" : $" — {banner.Occurrence.OwningTeamName}";
                                         var titleAttr = $"{banner.Occurrence.Title}{ownerSuffix}";
@@ -118,7 +121,7 @@
                                                 {
                                                     <span class="calendar-banner-cue" aria-hidden="true">&larr;</span>
                                                 }
-                                                @if (isCommunityItem)
+                                                @if (isContributed)
                                                 {
                                                     if (banner.Occurrence.Url is { } bannerUrl)
                                                     {
@@ -148,13 +151,13 @@
                                 @foreach (var o in singleDay.Take(singleDayTake))
                                 {
                                     var localStart = o.OccurrenceStartUtc?.InZone(zone).LocalDateTime;
-                                    var isCommunityItem = o.IsCommunityContribution();
-                                    <div class="small text-truncate" title="@(isCommunityItem ? $"{o.Title} — {o.LocalizedSource(Localizer)}" : $"{o.Title} — {o.OwningTeamName}")">
+                                    var isContributed = o.IsContributed();
+                                    <div class="small text-truncate" title="@(isContributed ? $"{o.Title} — {o.LocalizedSource(Localizer)}" : $"{o.Title} — {o.OwningTeamName}")">
                                         @if (!o.ShouldHideTimeLabel(zone))
                                         {
                                             <span class="text-muted">@DateFormattingExtensions.TimeOfDayPattern.Format(localStart!.Value.TimeOfDay)</span>
                                         }
-                                        @if (isCommunityItem)
+                                        @if (isContributed)
                                         {
                                             if (o.Url is { } occUrl)
                                             {
@@ -175,7 +178,7 @@
                                 @if (moreCount > 0)
                                 {
                                     var isoDay = day.ToInvariantDate();
-                                    <a class="small text-muted" asp-action="Agenda" asp-route-from="@isoDay" asp-route-to="@isoDay" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_MoreCount", moreCount]</a>
+                                    <a class="small text-muted" asp-action="Agenda" asp-route-from="@isoDay" asp-route-to="@isoDay" asp-route-hide="@ViewData["Hide"]">@Localizer["Calendar_MoreCount", moreCount]</a>
                                 }
                             </div>
                         </td>

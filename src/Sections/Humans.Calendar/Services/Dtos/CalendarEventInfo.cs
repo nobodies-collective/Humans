@@ -24,7 +24,8 @@ internal sealed record CalendarEventInfo(
     IReadOnlyList<CalendarEventExceptionInfo> Exceptions,
     LocalDate? StartDate = null,
     LocalDate? EndDateExclusive = null,
-    LocalDate? RecurrenceUntilDate = null)
+    LocalDate? RecurrenceUntilDate = null,
+    bool IsPublic = false)
 {
     internal CalendarEventExceptionInfo? FindException(Instant? originalUtc, LocalDate? originalDate) =>
         Exceptions.FirstOrDefault(x => IsAllDay

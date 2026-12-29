@@ -42,12 +42,16 @@ public sealed class Section : SectionBase, ISectionChrome, ISectionNav, IUserPar
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CalendarFeedTokenService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CalendarFeedTokenService>());
 
+        services.AddScoped<CalendarFavouriteService>();
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CalendarFavouriteService>());
+        services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CalendarFavouriteService>());
+
         services.AddScoped<ICalFeedService>();
         services.AddScoped<IICalFeedService>(sp => sp.GetRequiredService<ICalFeedService>());
     }
 
     IEnumerable<MemberNavItem> ISectionNav.Items() =>
-        [new("LinkPreview_Calendar_Title", Controller: "Calendar", Action: "Index", Weight: 1, IconCssClass: "fa-solid fa-calendar-days")];
+        [new("Nav_MyCalendar", Controller: "Calendar", Action: "Index", Weight: 1, IconCssClass: "fa-solid fa-calendar-days")];
 
     IEnumerable<UserPart> IUserPart.Parts() => [new(UserPartSlots.AdminDetail, typeof(UserCalendarViewComponent))];
 }

@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Humans.Calendar.Services;
 using Humans.Calendar.Services.Dtos;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime.Testing;
 using NSubstitute;
@@ -268,7 +268,7 @@ public sealed class CalendarRepositoryTests : IDisposable
             x => x.IsCancelled = true);
         var service = CreateService();
         var result = await service.UpdateEventWithResultAsync(ev.Id, new CreateCalendarEventDto(
-            "Edited", null, null, null, ev.OwningTeamId, null, null, true, "FREQ=DAILY", null,
+            "Edited", null, null, null, ev.OwningTeamId, null, null, true, "FREQ=DAILY;COUNT=30", null,
             day, day.PlusDays(1)));
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         var stored = (await _repo.GetEventByIdAsync(ev.Id))!;
@@ -276,7 +276,7 @@ public sealed class CalendarRepositoryTests : IDisposable
         stored.RecurrenceTimezone.Should().BeNull();
         stored.Exceptions.Should().ContainSingle().Subject.OriginalOccurrenceDate.Should().Be(day);
         var changeType = await service.UpdateEventWithResultAsync(ev.Id, new CreateCalendarEventDto(
-            "Timed", null, null, null, ev.OwningTeamId, ev.StartUtc, ev.EndUtc, false, "FREQ=DAILY", zone.Id));
+            "Timed", null, null, null, ev.OwningTeamId, ev.StartUtc, ev.EndUtc, false, "FREQ=DAILY;COUNT=30", zone.Id));
         changeType.Succeeded.Should().BeFalse();
         changeType.ErrorMessage.Should().Be("Calendar_CannotChangeEventType");
         var unchanged = (await _repo.GetEventByIdAsync(ev.Id))!;
@@ -299,14 +299,46 @@ public sealed class CalendarRepositoryTests : IDisposable
         (await _repo.GetAllAsync()).Should().BeEmpty();
     }
 
-    private CalendarService CreateService() => new(_repo, Services.CalendarServiceValidationTests.ActiveTeams(),
+    private CalendarService CreateService() => new(_repo, Services.CalendarServiceValidationTests.ActiveTeams(), Substitute.For<ISystemRoleService>(),
         new FakeClock(Instant.FromUtc(2026, 3, 1, 0, 0)),
         Substitute.For<IAuditLogService>(), new FakeCurrentUserContext().AsUser(Guid.NewGuid()),
-        NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+        NullLogger<CalendarService>.Instance);
 
     public void Dispose()
     {
         _dbContext.Dispose();
+    }
+
+    [HumansFact]
+    public async Task Favourites_MergedAccount_KeepsOneOfEach()
+    {
+        var (from, to) = (Guid.NewGuid(), Guid.NewGuid());
+        var (both, onlyFrom) = (BuildEvent(), BuildEvent());
+        await _repo.AddAsync(both);
+        await _repo.AddAsync(onlyFrom);
+        await _repo.AddFavouriteAsync(from, both.Id);
+        await _repo.AddFavouriteAsync(from, onlyFrom.Id);
+        await _repo.AddFavouriteAsync(to, both.Id);
+
+        await _repo.MoveFavouritesAsync(from, to);
+
+        (await _repo.GetFavouriteEventsAsync(to)).Select(e => e.Id).Should().BeEquivalentTo([both.Id, onlyFrom.Id]);
+        (await _repo.GetFavouriteEventsAsync(from)).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task DeleteFavouritesAsync_ErasedPerson_LeavesOthers()
+    {
+        var (erased, other) = (Guid.NewGuid(), Guid.NewGuid());
+        var ev = BuildEvent();
+        await _repo.AddAsync(ev);
+        await _repo.AddFavouriteAsync(erased, ev.Id);
+        await _repo.AddFavouriteAsync(other, ev.Id);
+
+        await _repo.DeleteFavouritesAsync(erased);
+
+        (await _repo.GetFavouriteEventsAsync(erased)).Should().BeEmpty();
+        (await _repo.GetFavouriteEventsAsync(other)).Should().ContainSingle();
     }
 
     [HumansFact]

@@ -16,7 +16,7 @@ internal sealed class CalendarGalleryViewComponent(IStringLocalizer<CalendarReso
             new CalendarFeedItem(
                 "sample-shift@example.org", "Shifts", localizer["Calendar_Gallery_Shift"].Value, null,
                 Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 12, 0),
-                localizer["Calendar_Gallery_Workshop"].Value, null),
+                localizer["Calendar_Gallery_Workshop"].Value, null, CalendarItemKinds.Personal),
         ],
     });
 }

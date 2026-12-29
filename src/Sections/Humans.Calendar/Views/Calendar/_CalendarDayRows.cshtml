@@ -51,6 +51,10 @@
             {
                 <div>
                     @await Html.PartialAsync("_CalendarOccurrenceLabel", (o, item.Item1, zone, showTeamName, "badge bg-light text-dark"))
+                    @if (Model.MyKinds is { } myKinds)
+                    {
+                        <partial name="_CalendarFavourite" model="(o.EventId, myKinds.GetValueOrDefault(o.EventId))" />
+                    }
                 </div>
             }
         }

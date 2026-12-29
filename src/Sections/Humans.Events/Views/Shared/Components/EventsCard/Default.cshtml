@@ -22,6 +22,7 @@
                     <span class="ms-2">
                         @await Html.PartialAsync("_FavouriteButton", new FavouriteButtonModel
                         {
+                            FavouritesUrl = "/api/events/favourites",
                             EventId = row.EventId,
                             IsFavourited = row.IsFavourited,
                             AddTitle = Localizer["Events_AddToFavourites"].Value,

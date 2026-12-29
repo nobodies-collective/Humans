@@ -266,10 +266,10 @@ public class ScannerControllerTests
         var calendarFeed = Substitute.For<IICalFeedService>();
         var shiftItem = new CalendarFeedItem(
             "shift-1@humans.nobodies.team", "Shifts", "Gate: Morning",
-            null, Instant.FromUtc(2026, 6, 18, 8, 0), Instant.FromUtc(2026, 6, 18, 12, 0), null, null);
+            null, Instant.FromUtc(2026, 6, 18, 8, 0), Instant.FromUtc(2026, 6, 18, 12, 0), null, null, CalendarItemKinds.Personal);
         var favouritedItem = new CalendarFeedItem(
             "event-fav-20260618@humans.nobodies.team", "Events", "Someone Else's Concert",
-            null, Instant.FromUtc(2026, 6, 18, 20, 0), Instant.FromUtc(2026, 6, 18, 22, 0), null, null);
+            null, Instant.FromUtc(2026, 6, 18, 20, 0), Instant.FromUtc(2026, 6, 18, 22, 0), null, null, CalendarItemKinds.Personal);
         calendarFeed.GetFeedItemsAsync(userId, Arg.Any<CancellationToken>())
             .Returns([shiftItem, favouritedItem]);
 

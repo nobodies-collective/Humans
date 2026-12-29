@@ -2,7 +2,11 @@ using AwesomeAssertions;
 using System.Globalization;
 using Humans.Base.Extensions;
 using Humans.Calendar.Contracts;
+using Humans.Calendar.Data;
 using Humans.Calendar.Services;
+using Humans.Calendar.Services.Dtos;
+using Humans.Base.Enums;
+using Humans.Teams.Contracts;
 using Microsoft.Extensions.Logging;
 using Xunit;
 using NodaTime;
@@ -19,8 +23,37 @@ public class ICalFeedServiceTests
     private readonly ILogger<ICalFeedService> _logger = Substitute.For<ILogger<ICalFeedService>>();
     private readonly ICalendarFeedTokenService _tokens = Substitute.For<ICalendarFeedTokenService>();
 
+    private readonly ICalendarQueries _calendar = Substitute.For<ICalendarQueries>();
+    private readonly ICalendarRepository _repo = Substitute.For<ICalendarRepository>();
+    private readonly ITeamService _teams = Substitute.For<ITeamService>();
+    private readonly Guid _department = Guid.NewGuid();
+    private readonly Guid _subTeam = Guid.NewGuid();
+    private readonly Guid _otherTeam = Guid.NewGuid();
+
+    public ICalFeedServiceTests()
+    {
+        _calendar.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _repo.GetFavouriteEventsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        _teams.GetUserTeamMembershipsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        _teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>
+        {
+            [_department] = Team(_department, "Site", null),
+            [_subTeam] = Team(_subTeam, "Power", _department),
+            [_otherTeam] = Team(_otherTeam, "Kitchen", null),
+        });
+    }
+
+    private static TeamInfo Team(Guid id, string name, Guid? parent) => new(
+        id, name, null, name.ToLowerInvariant(), true, false, SystemTeamType.None, false,
+        false, false, false, Instant.MinValue, [], parent);
+
+    private static CalendarEventInfo Event(Guid teamId, string title, Instant start, string? rule = null) => new(
+        Guid.NewGuid(), title, null, null, null, teamId, start, start + Duration.FromHours(1), false,
+        rule, rule is null ? null : "Europe/Madrid", null, start, start, []);
+
     private ICalFeedService CreateService(params ICalendarFeedContributor[] contributors) =>
-        new(_users, _tokens, contributors,
+        new(_users, _tokens, contributors, _calendar,
+            new CalendarFavouriteService(_repo, _calendar, new FakeCurrentUserContext()), _teams,
             Options.Create(new EmailSettings { BaseUrl = "https://calendar.example" }),
             _logger);
 
@@ -33,7 +66,8 @@ public class ICalFeedServiceTests
             Start: start,
             End: start.Plus(Duration.FromHours(2)),
             Location: null,
-            Url: "/Shifts/Mine");
+            Url: "/Shifts/Mine",
+            Kinds: CalendarItemKinds.Personal);
 
     /// <summary>
     /// Stubs the read the way Users answers it: <paramref name="requestedId"/> is the id
@@ -286,6 +320,101 @@ public class ICalFeedServiceTests
         parsed!.Events.Should().BeEmpty();
     }
 
+    private static readonly Instant June5 = Instant.FromUtc(2026, 6, 5, 9, 0);
+
+    private static Task<IReadOnlyList<CalendarOccurrence>> JuneAsync(ICalFeedService service, Guid userId, bool skipFailures = false) =>
+        service.GetOccurrencesAsync(userId, Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 7, 1, 0, 0),
+            DateTimeZoneProviders.Tzdb["Europe/Madrid"], skipFailures);
+
+    [HumansFact]
+    public async Task GetOccurrencesAsync_MemberOfSubTeam_SeesPublicOwnFavourites()
+    {
+        var userId = Guid.NewGuid();
+        var favourite = Event(_otherTeam, "Favourite", June5);
+        _calendar.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns(
+        [
+            Event(_otherTeam, "Community call", June5) with { IsPublic = true },
+            Event(_subTeam, "Own team", June5),
+            Event(_department, "Department", June5),
+            favourite,
+            Event(_otherTeam, "Someone else's", June5),
+        ]);
+        _teams.GetUserTeamMembershipsAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([new UserTeamMembershipInfo(_subTeam, "Power", TeamMemberRole.Member)]);
+        _repo.GetFavouriteEventsAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([new Humans.Calendar.Domain.CalendarEvent { Id = favourite.Id, Title = favourite.Title }]);
+
+        var occurrences = await JuneAsync(CreateService(), userId);
+
+        occurrences.ToDictionary(o => o.Title, o => o.Kinds, StringComparer.Ordinal).Should().BeEquivalentTo(
+            new Dictionary<string, CalendarItemKinds>(StringComparer.Ordinal)
+            {
+                ["Community call"] = CalendarItemKinds.Public,
+                ["Own team"] = CalendarItemKinds.Teams,
+                ["Department"] = CalendarItemKinds.Teams,
+                ["Favourite"] = CalendarItemKinds.Personal,
+            });
+    }
+
+    [HumansFact]
+    public async Task GetOccurrencesAsync_RepeatingContributedItem_IsExpanded()
+    {
+        var item = MakeItem("wg@x", "Workgroups", Instant.FromUtc(2026, 5, 4, 17, 0))
+            with
+        { RecurrenceRule = "FREQ=WEEKLY;UNTIL=20260610T235959", RecurrenceTimezone = "Europe/Madrid", };
+
+        var occurrences = await JuneAsync(CreateService(new FakeContributor(item)), Guid.NewGuid());
+
+        occurrences.Select(o => o.OccurrenceStartUtc).Should().Equal(
+            Instant.FromUtc(2026, 6, 1, 17, 0), Instant.FromUtc(2026, 6, 8, 17, 0));
+        occurrences.Should().OnlyContain(o => o.IsContributed() && o.Kinds == CalendarItemKinds.Personal);
+    }
+
+    [HumansFact]
+    public async Task GetOccurrencesAsync_SkippingFailures_KeepsTheRest()
+    {
+        _calendar.GetAllEventInfosAsync(Arg.Any<CancellationToken>())
+            .Returns([Event(_otherTeam, "Community call", June5) with { IsPublic = true }]);
+        var service = CreateService(new FakeContributor(new InvalidOperationException("boom")),
+            new FakeContributor(MakeItem("a@x", "Shifts", June5)));
+
+        var occurrences = await JuneAsync(service, Guid.NewGuid(), skipFailures: true);
+
+        occurrences.Select(o => o.Title).Should().Equal("Community call", "Summary a@x");
+        _logger.ReceivedCalls().Where(call => call.GetArguments()[0] is LogLevel.Error).Should().ContainSingle();
+    }
+
+    [HumansFact]
+    public async Task GetFeedIcsAsync_ChangedSeries_SendsEachChange()
+    {
+        var userId = Guid.NewGuid();
+        var token = Guid.NewGuid();
+        StubUser(userId, token);
+        var start = Instant.FromUtc(2026, 6, 2, 17, 0);
+        var second = start + Duration.FromDays(7);
+        var moved = start + Duration.FromDays(15);
+        var series = Event(_otherTeam, "Community call", start, "FREQ=WEEKLY;COUNT=4") with
+        {
+            IsPublic = true,
+            Exceptions =
+            [
+                new(Guid.NewGuid(), second, true, null, null, null, null, null, null),
+                new(Guid.NewGuid(), start + Duration.FromDays(14), false, moved, moved + Duration.FromHours(1), "Moved call", null, null, null),
+            ],
+        };
+        _calendar.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([series]);
+
+        var ics = await CreateService().GetFeedIcsAsync(userId, token);
+
+        ics.Should().Contain("SUMMARY:Kitchen: Community call");
+        ics.Should().Contain("EXDATE;TZID=Europe/Madrid:20260609T190000");
+        ics.Should().Contain("RECURRENCE-ID;TZID=Europe/Madrid:20260616T190000");
+        // What a calendar app ends up showing.
+        Ical.Net.Calendar.Load(ics)!.GetOccurrences<Ical.Net.CalendarComponents.CalendarEvent>()
+            .Select(o => o.Period.StartTime.AsUtc).Order().Should().Equal(
+                start.ToDateTimeUtc(), moved.ToDateTimeUtc(), (start + Duration.FromDays(21)).ToDateTimeUtc());
+    }
+
     private sealed class FakeContributor : ICalendarFeedContributor
     {
         private readonly CalendarFeedItem[] _items;
@@ -304,8 +433,5 @@ public class ICalFeedServiceTests
             if (_throw is not null) throw _throw;
             return Task.FromResult<IReadOnlyList<CalendarFeedItem>>(_items);
         }
-
-        public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
     }
 }

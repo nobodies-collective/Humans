@@ -15,14 +15,17 @@
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-sm btn-primary" asp-action="Create">@Localizer["Calendar_NewEvent"]</a>
             <div class="btn-group">
-                <a class="btn btn-sm btn-outline-secondary" asp-action="List" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-teamId="@Model.FilterTeamId">&larr; @Localizer["Calendar_Prev"]</a>
-                <a class="btn btn-sm btn-outline-secondary" asp-action="List">@Localizer["Calendar_Today"]</a>
-                <a class="btn btn-sm btn-outline-secondary" asp-action="List" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-teamId="@Model.FilterTeamId">@Localizer["Calendar_Next"] &rarr;</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="List" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-route-hide="@ViewData["Hide"]">&larr; @Localizer["Calendar_Prev"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="List" asp-route-hide="@ViewData["Hide"]">@Localizer["Calendar_Today"]</a>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="List" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-route-hide="@ViewData["Hide"]">@Localizer["Calendar_Next"] &rarr;</a>
             </div>
         </div>
     </page-header>
 
-    <partial name="_CalendarTimeZonePicker" model="Model.ViewerTimezoneLabel" />
+    <div class="d-flex flex-wrap justify-content-between align-items-start column-gap-4">
+        <partial name="_CalendarKinds" />
+        <partial name="_CalendarTimeZonePicker" model="Model.ViewerTimezoneLabel" />
+    </div>
 
     <partial name="_CalendarDayRows" />
 </div>
