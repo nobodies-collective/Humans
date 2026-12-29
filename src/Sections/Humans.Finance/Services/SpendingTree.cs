@@ -269,7 +269,9 @@ internal static class SpendingTree
 
     private static string[] PathOf(string? name, int number)
     {
-        var parts = (name ?? "").Split(PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // Lines can outlive their account in the chart.
+        if (name is null) return [Other, "No longer in Holded"];
+        var parts = name.Split(PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return parts.Length switch
         {
             0 => [Other, number.ToString(CultureInfo.InvariantCulture)],

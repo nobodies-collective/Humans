@@ -68,6 +68,19 @@ public class SpendingTreeTests
     }
 
     [HumansFact]
+    public void Build_AccountDroppedByHolded_SaysSo()
+    {
+        const int dropped = 62900999;
+
+        var vm = Build(Sources(ledger: [.. Spend(1, dropped, 10m)]));
+
+        var row = vm.Rows.Single().Children.Single();
+        row.Name.Should().Be("No longer in Holded");
+        row.Account.Should().Be(dropped);
+        row.Figures.Ledger.Should().Be(-10m);
+    }
+
+    [HumansFact]
     public void Build_Measures_SumUpTheTree()
     {
         var vm = Build(Sources(ledger: [.. Spend(1, Cantina, 10m), .. Spend(2, Power, 20m)]));
