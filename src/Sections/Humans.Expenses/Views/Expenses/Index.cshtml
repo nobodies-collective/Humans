@@ -48,12 +48,12 @@
                 </a>
             </text>;
             var grantsTable = TableModel.For(Model.OpenGrants)
-                .Template(Localizer["Expenses_Preapprovals_Column"].Value, grantProgramCell)
-                .Template(SharedLocalizer["Common_Amount"].Value, grantMaxCell, c => c.Css("text-nowrap"))
-                .Template(SharedLocalizer["Common_Date"].Value, grantClaimByCell, c => c.Css("text-nowrap"))
-                .Template("", grantActionCell, c => c.End())
+                .Template(Localizer["Expenses_Preapprovals_Column"].Value, grantProgramCell, c => c.Phone(PhonePriority.Primary))
+                .Template(SharedLocalizer["Common_Amount"].Value, grantMaxCell, c => c.Css("text-nowrap").Phone(PhonePriority.Key))
+                .Template(SharedLocalizer["Common_Date"].Value, grantClaimByCell, c => c.Css("text-nowrap").Phone(PhonePriority.Key))
+                .Template("", grantActionCell, c => c.End().Phone(PhonePriority.Action))
                 .NoHeader()
-                .Css("align-middle")
+                .Css("align-middle table-cards-compact")
                 .Build();
         }
         <partial name="_Table" model="grantsTable" />
@@ -136,19 +136,23 @@ else if (!Model.HasIban)
 }
 else
 {
-    Func<ExpenseReportDto, IHtmlContent> reportActionCell =
-        @<text><a asp-action="Detail" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">@SharedLocalizer["Common_View"]</a></text>;
     Func<ExpenseReportDto, IHtmlContent> reportStatusCell =
         @<text><status-badge value="@item.Status" localizer="@Localizer" /></text>;
     var reportRows = Model.Reports.OrderByDescending(x => x.CreatedAt).ToList();
+    string Account(ExpenseReportDto r) => Model.BookingLabels.TryGetValue(r.Id, out var booking) ? booking : SharedLocalizer["Common_Unknown"].Value;
+    // The subject is optional, and it is the link: a report without one goes by its account.
+    string Subject(ExpenseReportDto r) => string.IsNullOrWhiteSpace(r.Note) ? Account(r)
+        : r.Note is { Length: > 60 } n ? n[..(char.IsHighSurrogate(n[59]) && char.IsLowSurrogate(n[60]) ? 59 : 60)] + "…" : r.Note;
+    string? DetailUrl(ExpenseReportDto r) => Url.Action("Detail", new { id = r.Id });
+    // order-3: on a phone the status starts the second line, so it is in the same place in every row.
     var reportsTable = TableModel.For(reportRows)
-        .Column(SharedLocalizer["Common_Created"].Value, r => r.CreatedAt, c => c.Date())
-        .Column(Localizer["Expenses_HoldedAccount"].Value, r => Model.BookingLabels.TryGetValue(r.Id, out var booking) ? booking : SharedLocalizer["Common_Unknown"].Value)
-        .Column(Localizer["Expenses_ColSubject"].Value, r => r.Note is { Length: > 60 } n
-            ? n[..(char.IsHighSurrogate(n[59]) && char.IsLowSurrogate(n[60]) ? 59 : 60)] + "…" : r.Note)
-        .Template(SharedLocalizer["Common_Status"].Value, reportStatusCell)
-        .Column(SharedLocalizer["Common_Total"].Value, r => r.Total, c => c.Currency().End())
-        .Template("", reportActionCell, c => c.NoSort().End())
+        .Column(SharedLocalizer["Common_Created"].Value, r => r.CreatedAt, c => c.Date().Css("order-3").Phone(PhonePriority.Key))
+        .Column(Localizer["Expenses_HoldedAccount"].Value, Account, c => c.Css("order-3").Phone(PhonePriority.Key))
+        .Link(Localizer["Expenses_ColSubject"].Value, Subject, DetailUrl, c => c.Phone(PhonePriority.Primary))
+        .Template(SharedLocalizer["Common_Status"].Value, reportStatusCell, c => c.Phone(PhonePriority.Key))
+        .Column(SharedLocalizer["Common_Total"].Value, r => r.Total, c => c.Currency().Css("on-title-line").Phone(PhonePriority.Key))
+        .RowHref(DetailUrl)
+        .Css("table-cards-compact")
         .Empty(Localizer["Expenses_NoReports"].Value)
         .Build();
     <partial name="_Table" model="reportsTable" />

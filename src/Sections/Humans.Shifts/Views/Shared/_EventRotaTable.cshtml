@@ -5,20 +5,20 @@
 }
 <div class="table-responsive">
     @* screen-rules: hand-written table (shifts.js replaces a shift row on each sign-up) *@
-    <table class="table table-sm">
-        <thead>
-            <tr>
-                <th>@Localizer["Shifts_Shift"]</th>
-                <th>@Localizer["Shifts_Phase"]</th>
-                <th>@Localizer["Shifts_Date"]</th>
-                <th>@Localizer["Shifts_Time"]</th>
-                <th>@Localizer["Shifts_Duration"]</th>
-                <th>@Localizer["Shifts_Filled"]</th>
-                <th>@Localizer["Shifts_SignedUp"]</th>
-                <td></td>
+    <table class="table table-sm table-cards table-cards-compact" role="table">
+        <thead role="rowgroup">
+            <tr role="row">
+                <th role="columnheader">@Localizer["Shifts_Shift"]</th>
+                <th role="columnheader">@Localizer["Shifts_Phase"]</th>
+                <th role="columnheader">@Localizer["Shifts_Date"]</th>
+                <th role="columnheader">@Localizer["Shifts_Time"]</th>
+                <th role="columnheader">@Localizer["Shifts_Duration"]</th>
+                <th role="columnheader">@Localizer["Shifts_Filled"]</th>
+                <th role="columnheader">@Localizer["Shifts_SignedUp"]</th>
+                <td role="cell"></td>
             </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
             @foreach (var item in Model.Shifts)
             {
                 @await Html.PartialAsync("_EventRotaRow", new EventRotaRowViewModel
