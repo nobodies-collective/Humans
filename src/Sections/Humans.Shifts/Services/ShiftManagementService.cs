@@ -1010,12 +1010,14 @@ internal sealed class ShiftManagementService(
         var es = await calendarResolver.GetByIdAsync(eventSettingsId, ct);
         if (es is null) return [];
 
-        var allRotas = (await RotaRows.GetRotaRowsAsync(ct: ct))
-            .Where(r => r.Rota.EventSettingsId == eventSettingsId)
-            .ToList();
-        if (allRotas.Count == 0) return [];
+        var shifts = await RotaRows.GetEventShiftsAsync(new ShiftEventQuery(
+            eventSettingsId,
+            MinDayOffset: fromDate is { } from ? Period.Between(es.GateOpeningDate, from, PeriodUnits.Days).Days : null,
+            MaxDayOffset: toDate is { } to ? Period.Between(es.GateOpeningDate, to, PeriodUnits.Days).Days : null,
+            Flags: ShiftEventQueryFlags.ExcludeAdminOnly | ShiftEventQueryFlags.ExcludeHiddenRotas), ct);
+        if (shifts.Count == 0) return [];
 
-        var teamLookup = await GetTeamLookupWithParentsAsync(allRotas.Select(r => r.Rota.TeamId), ct);
+        var teamLookup = await GetTeamLookupWithParentsAsync(shifts.Select(s => s.Rota.TeamId), ct);
 
         var pieTeams = teamLookup.Values.Where(IsInDirectory).ToList();
         var pieTeamIds = pieTeams.Select(t => t.Id).ToHashSet();
@@ -1023,8 +1025,10 @@ internal sealed class ShiftManagementService(
         var requested = new Dictionary<Guid, decimal>();
         var filled = new Dictionary<Guid, decimal>();
 
-        foreach (var row in allRotas.Where(r => r.Rota.IsVisibleToVolunteers))
+        foreach (var row in shifts)
         {
+            var shift = row.Shift;
+            if (onlyDayOffsets is { Count: > 0 } && !onlyDayOffsets.Contains(shift.DayOffset)) continue;
             if (!teamLookup.TryGetValue(row.Rota.TeamId, out var rotaTeam)) continue;
 
             Guid? bucketId = pieTeamIds.Contains(rotaTeam.Id)
@@ -1032,24 +1036,11 @@ internal sealed class ShiftManagementService(
                 : (rotaTeam.ParentTeamId is { } pid && pieTeamIds.Contains(pid) ? pid : null);
             if (bucketId is null) continue;
 
-            foreach (var (shift, confirmed) in row.Shifts.Where(s => !s.Shift.AdminOnly).Select(s => (s.Shift, s.ConfirmedCount)))
-            {
-                if (onlyDayOffsets is { Count: > 0 } && !onlyDayOffsets.Contains(shift.DayOffset)) continue;
+            var hours = (decimal)shift.WorkingHours;
+            requested[bucketId.Value] = requested.GetValueOrDefault(bucketId.Value) + hours * shift.MaxVolunteers;
 
-                if (fromDate is not null || toDate is not null)
-                {
-                    var shiftDate = es.GateOpeningDate.PlusDays(shift.DayOffset);
-                    if (fromDate is { } from && shiftDate < from) continue;
-                    if (toDate is { } to && shiftDate > to) continue;
-                }
-
-                var hours = (decimal)shift.WorkingHours;
-                requested[bucketId.Value] = requested.GetValueOrDefault(bucketId.Value)
-                    + hours * shift.MaxVolunteers;
-
-                var capped = Math.Min(confirmed, shift.MaxVolunteers);
-                filled[bucketId.Value] = filled.GetValueOrDefault(bucketId.Value) + hours * capped;
-            }
+            var capped = Math.Min(row.ConfirmedCount, shift.MaxVolunteers);
+            filled[bucketId.Value] = filled.GetValueOrDefault(bucketId.Value) + hours * capped;
         }
 
         // Display order (sub-team beside parent) lives in the view model.
