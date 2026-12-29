@@ -47,7 +47,7 @@ internal sealed class BudgetService(
         return new(ToGroupDetail(group));
     }
 
-    public async Task<BudgetSaveResult<BudgetGroupDetail>> UpdateGroupAsync(
+    public async Task<BudgetSaveResult> UpdateGroupAsync(
         Guid groupId, string name, int sortOrder, bool isRestricted)
     {
         var actorUserId = await RequireFinanceAdminAsync();
@@ -65,7 +65,7 @@ internal sealed class BudgetService(
         return new();
     }
 
-    public async Task<BudgetSaveResult<BudgetGroupDetail>> DeleteGroupAsync(Guid groupId)
+    public async Task<BudgetSaveResult> DeleteGroupAsync(Guid groupId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
@@ -82,7 +82,7 @@ internal sealed class BudgetService(
 
     public async Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(
         Guid budgetGroupId, string name, decimal allocatedAmount,
-        ExpenditureType expenditureType, Guid? teamId)
+        ExpenditureType expenditureType)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         if (CategoryRefusal(name, allocatedAmount) is { } refusal)
@@ -92,7 +92,7 @@ internal sealed class BudgetService(
 
         var changes = new List<BudgetAuditEntry>();
         var category = await repository.CreateCategoryAsync(
-            budgetGroupId, name, allocatedAmount, expenditureType, teamId, changes, now);
+            budgetGroupId, name, allocatedAmount, expenditureType, changes, now);
         await AuditAsync(changes, actorUserId);
 
         logger.LogInformation(
@@ -101,7 +101,7 @@ internal sealed class BudgetService(
         return new(ToCategoryDetail(category));
     }
 
-    public async Task<BudgetSaveResult<BudgetCategoryDetail>> UpdateCategoryAsync(
+    public async Task<BudgetSaveResult> UpdateCategoryAsync(
         Guid categoryId, string name, decimal allocatedAmount,
         ExpenditureType expenditureType)
     {
@@ -120,7 +120,7 @@ internal sealed class BudgetService(
         return new();
     }
 
-    public async Task<BudgetSaveResult<BudgetCategoryDetail>> DeleteCategoryAsync(Guid categoryId)
+    public async Task<BudgetSaveResult> DeleteCategoryAsync(Guid categoryId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
@@ -250,7 +250,7 @@ internal sealed class BudgetService(
         Guid budgetGroupId, LocalDate? startDate, LocalDate? eventDate,
         int initialSalesCount, decimal dailySalesRate, decimal averageTicketPrice, int vatRate,
         decimal stripeFeePercent, decimal stripeFeeFixed, decimal platformFeePercent,
-        bool refreshProjections = false, CancellationToken ct = default)
+        CancellationToken ct = default)
     {
         var actorUserId = await RequireFinanceAdminAsync(ct);
         if (VatRateRefusal(vatRate) is { } vatRefusal)
@@ -279,7 +279,7 @@ internal sealed class BudgetService(
 
         var changes = new List<BudgetAuditEntry>();
         var created = await repository.UpdateTicketingProjectionAsync(
-            update, changes, now, ct, refreshProjections ? now.InUtc().Date : null);
+            update, now.InUtc().Date, changes, now, ct);
         await AuditAsync(changes, actorUserId);
 
         logger.LogInformation("Updated ticketing projection for group {GroupId}", budgetGroupId);
@@ -373,9 +373,11 @@ internal sealed class BudgetService(
     {
         var summary = ComputeBudgetSummary(groups);
 
-        // Allocated minus line-item total (negative = expense, positive = income).
+        // Negative is spending still available, positive is income.
         var groupAvailable = groups
             .Where(g => !g.IsTicketingGroup)
+            // Over plan is not money available, and would otherwise land in the opposite chart.
+            .Where(g => g.Categories.Any(c => Math.Sign(c.AllocatedAmount) == Math.Sign(g.AvailableAmount)))
             .Select(g => new
             {
                 Name = string.Format(CultureInfo.CurrentCulture,
@@ -405,20 +407,23 @@ internal sealed class BudgetService(
         };
     }
 
+    /// <summary>Categories first, largest first, then the generated entries in the order given.</summary>
     private static IReadOnlyList<BudgetSliceResult> BuildSlices(
         IReadOnlyCollection<(string Name, decimal Amount, Guid? BudgetCategoryId)> entries)
     {
         var total = entries.Sum(entry => entry.Amount);
-        return [.. entries.Select(entry => new BudgetSliceResult
-        {
-            BudgetCategoryId = entry.BudgetCategoryId,
-            Name = entry.Name,
-            Amount = entry.Amount,
-            Percentage = total > 0 ? entry.Amount / total * 100 : 0,
-        })];
+        return [.. entries
+            .OrderBy(entry => entry.BudgetCategoryId is null)
+            .ThenByDescending(entry => entry.BudgetCategoryId is null ? 0m : entry.Amount)
+            .Select(entry => new BudgetSliceResult
+            {
+                BudgetCategoryId = entry.BudgetCategoryId,
+                Name = entry.Name,
+                Amount = entry.Amount,
+                Percentage = total > 0 ? entry.Amount / total * 100 : 0,
+            })];
     }
 
-    // The repository materializes projected weeks, so they never lag one sync behind.
     public async Task<int> SyncTicketingActualsAsync(
         Guid budgetYearId,
         IReadOnlyList<TicketingWeeklyActualsInput> weeklyActuals,
@@ -441,22 +446,18 @@ internal sealed class BudgetService(
         return changed;
     }
 
-    // From auto-generated revenue notes "N tickets" (projections use "~N").
     public int GetActualTicketsSold(BudgetGroupDetail ticketingGroup)
     {
         var revenueCategory = ticketingGroup.Categories
-            .FirstOrDefault(c => string.Equals(c.Name, "Ticket Revenue", StringComparison.Ordinal));
+            .FirstOrDefault(c => string.Equals(c.Name, TicketingProjection.RevenueCategoryName, StringComparison.Ordinal));
 
         if (revenueCategory is null) return 0;
 
         var total = 0;
         foreach (var item in revenueCategory.LineItems)
         {
-            if (!item.IsAutoGenerated) continue;
-            if (item.Description.StartsWith("Projected: ", StringComparison.Ordinal)) continue;
-            if (string.IsNullOrEmpty(item.Notes)) continue;
+            if (!item.IsAutoGenerated || item.IsProjected || item.Notes is not { } notes) continue;
 
-            var notes = item.Notes.TrimStart('~');
             var spaceIdx = notes.IndexOf(' ', StringComparison.Ordinal);
             if (spaceIdx > 0 && int.TryParse(
                 notes.AsSpan(0, spaceIdx),
@@ -682,7 +683,7 @@ internal sealed class BudgetService(
             yearEvent.Id));
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status)
+    public async Task<BudgetSaveResult> UpdateYearStatusAsync(Guid yearId, BudgetYearStatus status)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
@@ -690,7 +691,7 @@ internal sealed class BudgetService(
         var changes = new List<BudgetAuditEntry>();
         var result = await repository.UpdateYearStatusAsync(yearId, status, changes, now);
         await AuditAsync(changes, actorUserId);
-        if (!result.Succeeded) return result;
+        if (result.Refusal is not null) return result;
 
         logger.LogInformation(
             "Updated budget year {YearId} status to {NewStatus}",
@@ -698,7 +699,7 @@ internal sealed class BudgetService(
         return result;
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearAsync(Guid yearId, Guid eventSettingsId)
+    public async Task<BudgetSaveResult> UpdateYearAsync(Guid yearId, Guid eventSettingsId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         if (await settings.GetEventSettingsByIdAsync(eventSettingsId) is not { } yearEvent)
@@ -713,7 +714,7 @@ internal sealed class BudgetService(
         return result;
     }
 
-    public async Task<BudgetYearMutationResult> ArchiveYearAsync(Guid yearId)
+    public async Task<BudgetSaveResult> ArchiveYearAsync(Guid yearId)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         var now = clock.GetCurrentInstant();
@@ -722,7 +723,7 @@ internal sealed class BudgetService(
         var result = await repository.ArchiveYearAsync(
             yearId, (await GetYearByIdAsync(yearId))?.Name ?? "", changes, now);
         await AuditAsync(changes, actorUserId);
-        if (!result.Succeeded) return result;
+        if (result.Refusal is not null) return result;
 
         logger.LogInformation("Archived budget year {YearId}", yearId);
         return result;
@@ -781,10 +782,6 @@ internal sealed class BudgetService(
     public Task<bool> CanEditCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
         CanAsync(category, editing: true, ct);
 
-    /// <summary>
-    /// Finance Admin can view every category and edit those in open years. Team editors can read unrestricted
-    /// non-ticketing categories and edit those linked to their team in an open year.
-    /// </summary>
     private async Task<bool> CanAsync(BudgetCategorySnapshot category, bool editing, CancellationToken ct)
     {
         if (caller.UserId is not { } userId || (editing && category.BudgetGroup?.BudgetYear?.IsReadOnly == true))

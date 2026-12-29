@@ -21,7 +21,7 @@ One budget inside a group, usually one department's ("Sound").
 One planned income or expense inside a category ("Speakers, €3,000").
 
 **Department**:
-A top-level team. Each department gets a category in the Departments group; "Sync departments" adds the missing ones.
+A top-level team. Every team marked "Include in budget planning" gets a category in the Departments group; "Sync departments" adds the missing ones.
 
 ## The amounts
 
@@ -36,7 +36,7 @@ The total of its line items (€3,500).
 _Avoid_: detailed in line items
 
 **Available**:
-Budget minus planned (€1,500): money not in the plan yet. Below zero, the plan is over the budget. The summary shows it per group as "Available in Departments".
+Budget minus planned (€1,500): money not in the plan yet. Below zero, the plan is over the budget. While money is left, the summary shows it per group as "Available in Departments".
 Not on a screen yet: available against what was spent, as budget minus actual (€2,900) or planned minus actual (€1,400).
 _Avoid_: unallocated, buffer
 
