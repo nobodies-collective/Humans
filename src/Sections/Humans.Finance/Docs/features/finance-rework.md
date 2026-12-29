@@ -43,7 +43,7 @@ Binding. His words where they matter.
 | 1 | See where we stand | Daily; before a payment | Cash, what we owe and what we are owed are on one page, nothing unexplained |
 | 2 | See what needs me | Daily | To do is empty, or only waits on someone else |
 | 3 | Fix a break | When one shows | The two records agree again |
-| 4 | Book money that has moved | Weekly; daily at the event | Still to book is zero |
+| 4 | Book money that has moved | Weekly; daily at the event | Nothing is left to book |
 | 5 | Approve and pay members | Weekly | File made, bank line booked, balance zero |
 | 6 | Pay suppliers | Weekly; before the event on pro formas | Paid at the bank, the payment in Holded, the invoice linked when it comes |
 | 7 | See where the money went | Monthly; budget reviews | Group, department, ledger line, against budget |
@@ -84,7 +84,7 @@ One row per cash account, on Overview only.
 
 A feed line whose payment is already in the ledger and only waits to be reconciled counts as nothing: its money is in *Holded says*.
 
-**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, bill, camp transfer. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained.
+**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, camp transfer, bill. Store naming the line beats a bill that only has its amount. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained.
 
 **What we owe** gets the same treatment in the Position card: Holded's figure less what is already paid and waiting to be booked, so a payout the bank has paid is not counted against cash and again as debt.
 
@@ -144,7 +144,7 @@ A source that could not be read is named above all five. Each row is a name that
 | `/Holded/*`, `/Pleo/*`, `/Stripe/*` | Keep, reached from **Sources** and from every number that names them. Their three sidebar groups go ([contract 2](#contracts-for-approval)) |
 | `/Expenses/Review` | Keep in Expenses. Step 1 of Pay |
 | `/Store`, order, `/Store/Admin/*` | Keep in Store. To do's camp row opens Store's list on the orders to invoice |
-| `/Budget/*` | Untouched. Each category links to its row on Spending |
+| `/Budget/*` | Untouched, but for one link: on the finance admin's year page each category opens its row on Spending |
 | `/Settings#finance` | Keep |
 
 - **Camp invoices are not a Finance tab.** The page is Store's, Store admins work it too, and one To do row plus the Stripe cell on Overview reach it. A tab would put a page Finance does not own in Finance's strip.
