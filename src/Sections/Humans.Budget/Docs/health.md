@@ -35,7 +35,8 @@ Changes are kept in the history for as long as Audit keeps entries, and Board ca
 - One `BudgetRepository`: each change is one method and one save.
 - One way of cutting the season into weeks, `TicketingProjection.CalculateWeeks`, for the stored
   lines. The year page shows a preview while you type, from a JavaScript copy of the same rule.
-- One result type for a save that can be refused, carrying a value only where a caller uses it.
+- One result type for a save that can be refused. Saving the projection has its own, because it also
+  returns how many lines it wrote.
 - `Contracts/` carries only what other sections call.
 
 ## Invariants

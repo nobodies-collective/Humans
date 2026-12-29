@@ -26,8 +26,8 @@ internal interface IBudgetRepository : IRepository
     /// </summary>
     Task CreateYearWithScaffoldAsync(BudgetYearDraft draft, ICollection<BudgetAuditEntry> changes, CancellationToken ct = default);
 
-    /// <summary>Links the year to another event, audited when it changes; returns a refusal when the year is missing or Closed.</summary>
-    Task<BudgetYearMutationResult> UpdateYearAsync(
+    /// <summary>Refuses a missing or Closed year.</summary>
+    Task<BudgetSaveResult> UpdateYearAsync(
         Guid yearId,
         BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
@@ -35,9 +35,9 @@ internal interface IBudgetRepository : IRepository
         CancellationToken ct = default);
 
     /// <summary>
-    /// Activating closes every other Active year in the same save, auditing each. Refuses missing or archived years.
+    /// Activating closes every other Active year in the same save. Refuses missing or archived years.
     /// </summary>
-    Task<BudgetYearMutationResult> UpdateYearStatusAsync(
+    Task<BudgetSaveResult> UpdateYearStatusAsync(
         Guid yearId,
         BudgetYearStatus status,
         ICollection<BudgetAuditEntry> changes,
@@ -47,7 +47,7 @@ internal interface IBudgetRepository : IRepository
     /// <summary>
     /// Archives (sets <c>IsArchived</c> and Closed). Refuses Active or missing years.
     /// </summary>
-    Task<BudgetYearMutationResult> ArchiveYearAsync(
+    Task<BudgetSaveResult> ArchiveYearAsync(
         Guid yearId,
         string name,
         ICollection<BudgetAuditEntry> changes,
@@ -81,7 +81,7 @@ internal interface IBudgetRepository : IRepository
         Instant now,
         CancellationToken ct = default);
 
-    /// <summary>Audits each changed field. Throws if the year is closed. False when the group does not exist.</summary>
+    /// <summary>Throws if the year is closed. False when the group does not exist.</summary>
     Task<bool> UpdateGroupAsync(
         Guid groupId,
         string name,
@@ -113,7 +113,7 @@ internal interface IBudgetRepository : IRepository
         Instant now,
         CancellationToken ct = default);
 
-    /// <summary>Audits each changed field. Throws if the year is closed. False when the category does not exist.</summary>
+    /// <summary>Throws if the year is closed. False when the category does not exist.</summary>
     Task<bool> UpdateCategoryAsync(
         Guid categoryId,
         string name,
@@ -140,7 +140,7 @@ internal interface IBudgetRepository : IRepository
         Instant now,
         CancellationToken ct = default);
 
-    /// <summary>Audits each change. Throws if the year is closed. False when the line item does not exist.</summary>
+    /// <summary>Throws if the year is closed. False when the line item does not exist.</summary>
     Task<bool> UpdateLineItemAsync(
         BudgetLineItemUpdate update,
         ICollection<BudgetAuditEntry> changes,
@@ -172,10 +172,6 @@ internal interface IBudgetRepository : IRepository
     /// then re-materializes projected weeks from the <em>freshly updated</em> projection. Returns line items created or
     /// updated.
     /// </summary>
-    /// <remarks>
-    /// <paramref name="today"/> sets the current ISO-week cut-over, passed in so the repository stays
-    /// <c>IClock</c>-free.
-    /// </remarks>
     Task<int> SyncTicketingActualsAsync(
         Guid budgetYearId,
         IReadOnlyList<TicketingWeeklyActualsInput> weeklyActuals,
@@ -241,7 +237,4 @@ internal sealed record TicketingWeeklyActualsInput(
     decimal StripeFeesTaxUnknown,
     decimal StripeFeesUntaxed);
 
-internal sealed record BudgetYearMutationResult(string? Refusal = null)
-{
-    public bool Succeeded => Refusal is null;
-}
+internal readonly record struct BudgetSaveResult(string? Refusal = null);

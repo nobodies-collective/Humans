@@ -11,11 +11,9 @@ namespace Humans.Budget.Data;
 internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factory, ILogger<BudgetRepository> logger)
     : SectionRepository<BudgetDbContext>(factory), IBudgetRepository
 {
-    private const string TicketRevenueCategoryName = "Ticket Revenue";
     private const string ProcessingFeesCategoryName = "Processing Fees";
     private const string DepartmentsGroupName = "Departments";
     private const string TicketingGroupName = "Ticketing";
-    private const string TicketingProjectedPrefix = "Projected: ";
 
     public async Task<IReadOnlyList<BudgetYear>> GetAllYearsAsync(
         bool includeArchived, CancellationToken ct = default)
@@ -38,7 +36,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        // Display sort (SortOrder) is applied by the controllers and views, not here.
         return await ctx.BudgetYears
             .AsNoTracking()
             .Include(y => y.Groups)
@@ -142,7 +139,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearAsync(
+    public async Task<BudgetSaveResult> UpdateYearAsync(
         Guid yearId,
         BudgetYearEvent yearEvent,
         ICollection<BudgetAuditEntry> changes,
@@ -171,7 +168,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return new();
     }
 
-    public async Task<BudgetYearMutationResult> UpdateYearStatusAsync(
+    public async Task<BudgetSaveResult> UpdateYearStatusAsync(
         Guid yearId,
         BudgetYearStatus status,
         ICollection<BudgetAuditEntry> changes,
@@ -214,7 +211,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         return new();
     }
 
-    public async Task<BudgetYearMutationResult> ArchiveYearAsync(
+    public async Task<BudgetSaveResult> ArchiveYearAsync(
         Guid yearId,
         string name,
         ICollection<BudgetAuditEntry> changes,
@@ -466,7 +463,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
-        // Line-item display sort (SortOrder) is applied by the views.
         return await ctx.BudgetCategories
             .AsNoTracking()
             .Include(c => c.BudgetGroup)
@@ -898,7 +894,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         foreach (var (name, sortOrder) in new[]
         {
-            (Name: TicketRevenueCategoryName, SortOrder: 0),
+            (Name: TicketingProjection.RevenueCategoryName, SortOrder: 0),
             (Name: ProcessingFeesCategoryName, SortOrder: 1),
         })
         {
@@ -944,7 +940,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
     private static (BudgetCategory? Revenue, BudgetCategory? Fees) FindTicketingCategories(BudgetGroup ticketingGroup) =>
         (ticketingGroup.Categories.FirstOrDefault(
-            c => string.Equals(c.Name, TicketRevenueCategoryName, StringComparison.Ordinal)),
+            c => string.Equals(c.Name, TicketingProjection.RevenueCategoryName, StringComparison.Ordinal)),
          ticketingGroup.Categories.FirstOrDefault(
             c => string.Equals(c.Name, ProcessingFeesCategoryName, StringComparison.Ordinal)));
 
@@ -966,10 +962,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         projection.UpdatedAt = now;
     }
 
-    /// <summary>
-    /// Reads the <em>current</em> <see cref="TicketingProjection"/> in this context, so it must run AFTER the caller
-    /// updates the parameters from actuals.
-    /// </summary>
     private static int MaterializeProjectedWeeks(
         BudgetDbContext ctx,
         TicketingProjection? projection,
@@ -987,7 +979,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         foreach (var week in projection?.CalculateWeeks(today) ?? [])
         {
             var weekLabel = $"{week.Start.ToWeekdayDayMonth()}–{week.End.ToWeekdayDayMonth()}";
-            var revenueDescription = $"{TicketingProjectedPrefix}Week of {weekLabel}";
+            var revenueDescription = $"{TicketingProjection.LinePrefix}Week of {weekLabel}";
             revenueDescriptions.Add(revenueDescription);
             created += UpsertTicketingLineItem(ctx, revenueCategory,
                 revenueDescription,
@@ -996,7 +988,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
             if (week.StripeFees > 0)
             {
-                var feeDescription = $"{TicketingProjectedPrefix}Stripe fees: {weekLabel}";
+                var feeDescription = $"{TicketingProjection.LinePrefix}Stripe fees: {weekLabel}";
                 feeDescriptions.Add(feeDescription);
                 created += UpsertTicketingLineItem(ctx, feesCategory,
                     feeDescription,
@@ -1005,7 +997,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
             if (week.PlatformFees > 0)
             {
-                var feeDescription = $"{TicketingProjectedPrefix}TT fees: {weekLabel}";
+                var feeDescription = $"{TicketingProjection.LinePrefix}TT fees: {weekLabel}";
                 feeDescriptions.Add(feeDescription);
                 created += UpsertTicketingLineItem(ctx, feesCategory,
                     feeDescription,
@@ -1031,7 +1023,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             foreach (var item in category.LineItems)
             {
                 if (!item.IsAutoGenerated
-                    || item.Description.StartsWith(TicketingProjectedPrefix, StringComparison.Ordinal)
+                    || item.Description.StartsWith(TicketingProjection.LinePrefix, StringComparison.Ordinal)
                     || item.ExpectedDate is not { } monday
                     || syncedMondays.Contains(monday))
                 {
@@ -1059,7 +1051,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     {
         var projected = category.LineItems
             .Where(li => li.IsAutoGenerated
-                && li.Description.StartsWith(TicketingProjectedPrefix, StringComparison.Ordinal)
+                && li.Description.StartsWith(TicketingProjection.LinePrefix, StringComparison.Ordinal)
                 && !retainedDescriptions.Contains(li.Description))
             .ToList();
 
