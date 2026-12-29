@@ -14,10 +14,10 @@ A **Calendar event** that happens on more than one **Date**.
 _Avoid_: series, parent event
 
 **Public event**:
-A **Calendar event** that is for everyone, such as a community call.
+A **Calendar event** that is for everyone, such as a community call. The team's coordinators or the Board make it public.
 
 **Team event**:
-A **Calendar event** for the people on its **Team**.
+A **Calendar event** for the people on its **Team**, and nobody else.
 
 **Favourite**:
 Put an event that isn't yours on **My calendar**, the same way as a workshop in the event guide.
@@ -56,7 +56,11 @@ _Avoid_: location URL, location link
 ## Views
 
 **My calendar**:
-What one human sees on the Calendar page: public, team and personal events, each of which they can hide.
+What one human sees on the Calendar page: **Public events**, their teams' events, their workgroups' meetings and what is personal to them. Hiding a kind changes the page, never the **iCal feed**.
+_Avoid_: community calendar
+
+**The association**:
+Asociados, Colaboradores and the Board. General Assemblies are on their calendars only.
 
 **Month** / **List** / **Upcoming**:
 The three views of **My calendar**: a month as a grid, the same month day by day, and what comes next from today.
