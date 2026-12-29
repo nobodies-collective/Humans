@@ -2,7 +2,14 @@
 @{
     var humanId = (Guid?)ViewBag.HumanId;
     var isAdminView = humanId.HasValue;
+    var rowsOpen = !isAdminView || (bool)ViewBag.RowsOpen;
     ViewData["Title"] = isAdminView ? Localizer["Email_Outbox_AdminTitle"].Value : Localizer["Email_Outbox_MyTitle"].Value;
+
+    Func<Humans.Email.Services.EmailOutboxMessageDto, IHtmlContent> cells = @<text>
+        <td>@item.Subject</td>
+        <td><status-badge value="@item.Status" /></td>
+        <td>@item.CreatedAt.ToDateTime()</td>
+    </text>;
 }
 
 <div class="row">
@@ -48,12 +55,14 @@
                             @for (var i = 0; i < Model.Count; i++)
                             {
                                 var msg = Model[i];
+                                if (!rowsOpen)
+                                {
+                                    <tr>@cells(msg)</tr>
+                                    continue;
+                                }
+
                                 var collapseId = $"msg-body-{i}";
-                                <tr data-bs-toggle="collapse" data-bs-target="#@collapseId" role="button">
-                                    <td>@msg.Subject</td>
-                                    <td><status-badge value="@msg.Status" /></td>
-                                    <td>@msg.CreatedAt.ToDateTime()</td>
-                                </tr>
+                                <tr data-bs-toggle="collapse" data-bs-target="#@collapseId" role="button">@cells(msg)</tr>
                                 <tr class="collapse" id="@collapseId">
                                     <td colspan="3" class="table-light p-0">
                                         <div class="p-3 border-top">

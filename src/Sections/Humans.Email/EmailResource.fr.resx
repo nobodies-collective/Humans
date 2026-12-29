@@ -209,4 +209,6 @@
   <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Confirmer l'inscription</value></data>
   <data name="Email_NewsletterConfirm_Done" xml:space="preserve"><value>Merci, ton inscription est confirmée.</value></data>
   <data name="Email_NewsletterConfirm_Expired" xml:space="preserve"><value>Ce lien d'inscription a expiré</value></data>
+  <data name="Email_Permission_View_Title" xml:space="preserve"><value>Lire les e-mails des autres</value></data>
+  <data name="Email_Permission_View_Blurb" xml:space="preserve"><value>Lire tout le contenu des e-mails de n'importe qui, y compris les messages privés et les liens personnels.</value></data>
 </root>

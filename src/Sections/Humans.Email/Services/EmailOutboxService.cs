@@ -12,6 +12,7 @@ using Humans.Base.Enums;
 using Humans.Users.Contracts;
 using NodaTime;
 using Humans.Email.Contracts;
+using Humans.Permissions.Contracts;
 
 namespace Humans.Email.Services;
 
@@ -22,7 +23,8 @@ internal sealed class EmailOutboxService(
     IClock clock,
     IAuditLogService audit,
     IUserService userService,
-    ICurrentUserContext caller) : IEmailOutboxManagement, IUserDataContributor, IUserMerge
+    ICurrentUserContext caller,
+    IPermissionService permissions) : IEmailOutboxManagement, IUserDataContributor, IUserMerge
 {
     internal const string EmailOutbox = "EmailOutbox";
     internal const string EmailOutboxMergedAccounts = "EmailOutboxMergedAccounts";
@@ -58,8 +60,8 @@ internal sealed class EmailOutboxService(
     }
 
     /// <summary>
-    /// Email sits below Auth, so it cannot read roles: the Admin gate is the route's. The service still refuses
-    /// system and anonymous callers.
+    /// For pausing, retrying and discarding the Admin gate is the route's. The service still refuses system and
+    /// anonymous callers.
     /// </summary>
     private void RequireSignedInCaller() => caller.RequireUserId();
 
@@ -82,16 +84,20 @@ internal sealed class EmailOutboxService(
             sentLast24H,
             failedCount,
             isPaused,
-            [.. messages.Select(ToDto)]);
+            [.. messages.Select(m => ToDto(m) with { HtmlBody = null })]);
     }
 
     public async Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
         Guid userId, CancellationToken cancellationToken = default)
     {
         var messages = await repo.GetForUserAsync(userId, cancellationToken);
+        var canRead = await CanReadContentAsync(userId, cancellationToken);
         var readable = await BodyReadableByAsync(userId, cancellationToken);
-        return [.. messages.Select(m => readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
+        return [.. messages.Select(m => canRead && readable(m) ? ToDto(m) : ToDto(m) with { HtmlBody = null })];
     }
+
+    public async Task<bool> CanReadContentAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        caller.UserId == userId || await permissions.HasAsync(Section.ReadContentPermission.Key, cancellationToken);
 
     /// <summary>
     /// An account's history and export show a body only for mail that went to an address the account has

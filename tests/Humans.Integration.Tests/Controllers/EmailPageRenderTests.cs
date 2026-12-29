@@ -9,7 +9,7 @@ using NodaTime;
 
 namespace Humans.Integration.Tests.Controllers;
 
-/// <summary>Renders both Email pages through the real app.</summary>
+/// <summary>Renders the Email pages through the real app.</summary>
 /// <remarks>
 /// <para>
 /// A missing <c>@@using</c> or <c>@@addTagHelper</c> ships literal markup with a 200. <c>&lt;vc:human&gt;</c> on the
@@ -28,7 +28,7 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
     /// <c>&lt;vc:human&gt;</c> and the check asserts nothing. Email has no caching decorator, so seeding through the
     /// section's own context is enough.
     /// </summary>
-    private async Task SeedOutboxMessageAsync(Guid adminUserId)
+    private async Task SeedOutboxMessageAsync(Guid adminUserId, string recipientEmail = "render-test@example.com")
     {
         var now = SystemClock.Instance.GetCurrentInstant();
         using var scope = Factory.Services.CreateScope();
@@ -37,10 +37,10 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
         db.EmailOutboxMessages.Add(new EmailOutboxMessage
         {
             Id = Guid.NewGuid(),
-            RecipientEmail = "render-test@example.com",
+            RecipientEmail = recipientEmail,
             RecipientName = "Render Test",
             Subject = "Seeded by EmailPageRenderTests",
-            HtmlBody = "<p>Seeded</p>",
+            HtmlBody = "<p>Seeded content</p>",
             TemplateName = "render_test",
             UserId = adminUserId,
             Status = EmailOutboxStatus.Sent,
@@ -84,6 +84,34 @@ public class EmailPageRenderTests(HumansTestDatabase database) : IntegrationTest
         html.Should().Contain("render_test", because: "the grid's Template column names the seeded row");
         html.Should().Contain($"data-user-id=\"{adminUserId}\"",
             because: "the rendered <vc:human> emits the popover hook; the unrendered literal element does not");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task MemberMail_ReadByBoard_HidesContent()
+    {
+        var html = await ReadAdminsMailAsync(DevPersona.Board);
+
+        html.Should().Contain("Seeded by EmailPageRenderTests").And.NotContain("Seeded content");
+    }
+
+    [HumansFact(Timeout = 120000)]
+    public async Task MemberMail_ReadByAdmin_ShowsContent()
+    {
+        var html = await ReadAdminsMailAsync(DevPersona.Admin);
+
+        html.Should().Contain("Seeded by EmailPageRenderTests").And.Contain("Seeded content");
+    }
+
+    private async Task<string> ReadAdminsMailAsync(DevPersona reader)
+    {
+        var adminUserId = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
+        await SeedOutboxMessageAsync(adminUserId, "dev-admin@localhost");
+
+        using var browser = Factory.CreateClient();
+        await Factory.SignInAsFullyOnboardedAsync(browser, reader);
+        var response = await browser.GetAsync($"/Email/Admin/{adminUserId}/Outbox");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return await response.Content.ReadAsStringAsync();
     }
 
     [HumansFact(Timeout = 120000)]

@@ -29,6 +29,7 @@
 - **Email-30.** For a confirmed newsletter signup, Humans keeps when and from where it came, until the account is erased.
 - **Email-15.** A message between members goes through Humans: neither sees the other's address unless the sender chooses to show their own.
 - **Email-22.** The email confirming that an account was erased leaves no record of the address.
+- **Email-49.** Only the member and Admins can read the content of a member's mail.
 - **Email-25.** Sent mail is deleted after 120 days.
 - **Email-8.** Humans sends each message once.
 - **Email-48.** Sections hand Email a finished message and its category; Email does everything after that.
@@ -41,8 +42,8 @@
 | Anyone with a newsletter confirmation link | Confirm that signup |
 | Any signed-in human, before active membership too | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
-| Users Admin, Board, Admin | Read another member's mail history and preferences |
-| Admin | See the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
+| Users Admin, Board, Admin | See the subject, status and date of another member's mail, and their preferences |
+| Admin | Read the content of a member's mail; see the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
 
 ## Concepts
 

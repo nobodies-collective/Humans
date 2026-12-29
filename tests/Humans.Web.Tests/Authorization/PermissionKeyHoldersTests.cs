@@ -30,6 +30,7 @@ public sealed class PermissionKeyHoldersTests
         ["Camp.Manage"] = ["CampsAdmin"],
         ["EarlyEntry.Manage"] = ["TeamsAdmin", "EarlyEntryAdmin"],
         ["EarlyEntry.View"] = [RoleNames.Board, "EarlyEntryAdmin", "TeamsAdmin"],
+        ["Email.View"] = [],
         ["Expenses.Manage"] = ["FinanceAdmin"],
         ["FreeCamping.Manage"] = [],
         ["Google.Manage"] = ["TeamsAdmin"],

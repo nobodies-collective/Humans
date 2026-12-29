@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
+using Humans.Permissions.Contracts;
 using NSubstitute;
 using Humans.Users.Contracts;
 using Humans.Base.Enums;
@@ -33,7 +34,7 @@ public class EmailOutboxRetentionTests : IDisposable
 
         _retention = new EmailOutboxService(
             repo, Substitute.For<ISettingsService>(), settings, new FakeClock(Now), Substitute.For<IAuditLogService>(),
-            Substitute.For<IUserService>(), new FakeCurrentUserContext());
+            Substitute.For<IUserService>(), new FakeCurrentUserContext(), Substitute.For<IPermissionService>());
     }
 
     public void Dispose()
