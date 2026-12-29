@@ -8,7 +8,8 @@ namespace Humans.Finance.Services;
 /// <summary><paramref name="Lines"/> are the feed's unreconciled lines as <see cref="SupplierRecon.BankLines"/>
 /// classes them. <paramref name="Unread"/> says why there is no feed at all, <paramref name="SplitUnread"/> why the
 /// lines cannot be told apart. <paramref name="CampLines"/> maps a feed line id to the camp order whose unbooked bank
-/// payment names it, <paramref name="ReviewLines"/> to the order whose half-booked invoice does.</summary>
+/// payment names it, <paramref name="ReviewLines"/> to the order whose half-booked invoice does.
+/// <paramref name="StoreLines"/> is every line any Store payment names.</summary>
 internal sealed record FinanceBankSources(
     IReadOnlyList<SupplierBankLine> Lines,
     IReadOnlyList<SepaPayoutTransferRow> Transfers,
@@ -16,7 +17,8 @@ internal sealed record FinanceBankSources(
     IReadOnlyDictionary<string, Guid> CampLines,
     string? Unread = null,
     string? SplitUnread = null,
-    IReadOnlyDictionary<string, Guid>? ReviewLines = null);
+    IReadOnlyDictionary<string, Guid>? ReviewLines = null,
+    IReadOnlySet<string>? StoreLines = null);
 
 /// <summary>What the cash table is built from. <paramref name="BankAccount"/> is the ledger account Holded's bank
 /// feed is mirrored for, null when none is configured. <paramref name="Reserves"/> is Stripe's held reserve by ledger
@@ -99,7 +101,8 @@ internal static class FinanceCash
         var lines = bank.Lines.OrderBy(l => l.Date).ThenBy(l => l.MovementId, StringComparer.Ordinal).ToList();
         var payout = lines.ToDictionary(l => l.MovementId,
             l => live.Where(t => !t.IsBooked && Pays(t, l.MovementId)).ToList(), StringComparer.Ordinal);
-        bool IsCamps(string id) => bank.CampLines.ContainsKey(id) || bank.ReviewLines?.ContainsKey(id) == true;
+        bool IsCamps(string id) => bank.CampLines.ContainsKey(id) || bank.ReviewLines?.ContainsKey(id) == true
+            || bank.StoreLines?.Contains(id) == true;
         // A bill two lines could each have paid is nobody's to say.
         var claims = lines
             .Where(l => l.Kind == SupplierBankLineKind.Outgoing && payout[l.MovementId].Count == 0
@@ -151,6 +154,9 @@ internal static class FinanceCash
                 unexplained.Add(line.Date);
                 inReview.Add(stuck);
             }
+            // Store's, but nothing of its order waits to be booked as a whole: a transfer and its refund.
+            else if (bank.StoreLines?.Contains(line.MovementId) == true)
+                unexplained.Add(line.Date);
             else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
                      && line.Candidates is [var bill] && claims[bill.Id] == 1)
                 items.Add(new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id));

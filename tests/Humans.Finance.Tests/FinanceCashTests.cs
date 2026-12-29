@@ -232,6 +232,23 @@ public class FinanceCashTests
     }
 
     [HumansFact]
+    public void BankRow_LineStoreNames_IsNeverABills()
+    {
+        var bill = Bill("1", 100m);
+        var feed = Feed([Line("refund", -100m, bills: bill), Line("other", -100m, bills: bill)]) with
+        {
+            StoreLines = new HashSet<string>(StringComparer.Ordinal) { "refund" },
+        };
+
+        var row = BankRow(feed);
+
+        row.Items.Should().ContainSingle().Which.Should().Be(
+            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1"));
+        (row.UnexplainedLines, row.Unexplained).Should().Be((1, -100m));
+        row.MaybePaid.Should().BeEmpty();
+    }
+
+    [HumansFact]
     public void Build_UnreadSource_IsUnknownNotZero()
     {
         var table = Build([Account(Pleo, 500m, sourced: true), Account(Savings, 50m)]);

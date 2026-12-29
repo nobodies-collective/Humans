@@ -100,7 +100,8 @@ internal sealed class FinanceTodoService(
             : null;
         var bank = new FinanceBankSources(
             suppliers.BankLines, transfers, pleoRecon.View.TopUps, campLines, suppliers.FeedUnavailable, splitUnread,
-            LinesOf([.. camps.Where(c => c.UnbookedBankEur is null).Select(c => c.OrderId)]));
+            LinesOf([.. camps.Where(c => c.UnbookedBankEur is null).Select(c => c.OrderId)]),
+            payments.Select(p => p.ExternalRef).OfType<string>().ToHashSet(StringComparer.Ordinal));
 
         var links = await repo.GetStripeLedgerLinksAsync(ct);
         var reserves = (await stripe.GetAccountActivityAsync(ct))
