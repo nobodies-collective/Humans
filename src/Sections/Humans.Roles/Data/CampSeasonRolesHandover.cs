@@ -12,8 +12,8 @@ namespace Humans.Roles.Data;
 /// </summary>
 /// <remarks>
 /// A season that already has a role of the same name got it since this version was installed, and the others join it.
-/// Every season starts with the catalogue's plain number of places; its size counts from the next save of the camp or
-/// the role. Deleted and merged accounts are not seated.
+/// Every season starts with the catalogue's plain number of places. A role with size steps is only made where somebody
+/// holds it: saving the steps already gave the other seasons theirs. Deleted and merged accounts are not seated.
 /// </remarks>
 internal static class CampSeasonRolesHandover
 {
@@ -48,7 +48,8 @@ internal static class CampSeasonRolesHandover
             CROSS JOIN LATERAL (SELECT count(*)::int AS holders FROM moving_holders h
                 WHERE h.season_id = s."Id" AND h.definition_id = d."Id") h
             WHERE d."SpecialRole" <> 'Lead'
-              AND (h.holders > 0 OR (s."Status" IN ('Pending', 'Active', 'Full') AND d."DeactivatedAt" IS NULL AND d."SlotCount" > 0))),
+              AND (h.holders > 0 OR (s."Status" IN ('Pending', 'Active', 'Full') AND d."DeactivatedAt" IS NULL AND d."SlotCount" > 0
+                    AND d."SizeSteps" IS NULL))),
         created AS (
             INSERT INTO role_definitions ("Id", "OwnerKind", "OwnerId", "Name", "Slug", "Description", "SlotCount", "Priorities",
                 "SortOrder", "Period", "IsPublic", "IsCoordinator", "PermissionKeys", "CreatedAt", "UpdatedAt")

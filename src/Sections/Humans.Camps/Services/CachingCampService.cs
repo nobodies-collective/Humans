@@ -776,7 +776,10 @@ internal sealed class CachingCampService(
         IEnumerable<KeyValuePair<Guid, int>> sizes, CancellationToken ct, (string From, string To)? renamed = null)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<CampSeasonRoles>().SyncAsync(sizes.ToDictionary(), renamed, ct);
+        var seasonRoles = scope.ServiceProvider.GetRequiredService<CampSeasonRoles>();
+        if (renamed is var (from, to) && !string.Equals(from, to, StringComparison.Ordinal))
+            await seasonRoles.RenameAsync(from, to, ct);
+        await seasonRoles.SyncAsync(sizes.ToDictionary(), ct);
     }
 
     private Task MutateAsync(Func<Task> mutation) =>

@@ -31,8 +31,8 @@ public class CampSeasonRolesHandoverTests(HumansTestDatabase database) : EventId
         var camp = new Camp { Id = Guid.NewGuid(), Slug = "moving-camp", ContactEmail = "camp@localhost", ContactPhone = "", CreatedByUserId = Early };
         var (moving, started, past) = (Season(camp.Id), Season(camp.Id), Season(camp.Id, CampSeasonStatus.Withdrawn));
         var lnt = Definition("LNT lead", slots: 1, minimum: 1);
-        var sound = Definition("Sound", slots: 0, minimum: 0);
-        sound.SizeSteps = [new(30, 1), new(100, 2)];
+        var sound = Definition("Sound", slots: 1, minimum: 0);
+        sound.SizeSteps = [new(30, 0), new(100, 2)];
         var former = Definition("Flag bearer", slots: 1, minimum: 0);
         former.DeactivatedAt = Second;
         await using (var ctx = await ContextAsync(ct))
@@ -76,7 +76,7 @@ public class CampSeasonRolesHandoverTests(HumansTestDatabase database) : EventId
 
         await using var saved = await ContextAsync(ct);
         (await saved.CampRoleDefinitions.SingleAsync(d => d.Id == sound.Id, ct)).SizeSteps
-            .Should().Equal(new CampRoleSizeStep(30, 1), new CampRoleSizeStep(100, 2));
+            .Should().Equal(new CampRoleSizeStep(30, 0), new CampRoleSizeStep(100, 2));
     }
 
     private Task SeedPeopleAsync() => ExecuteAsync($"""

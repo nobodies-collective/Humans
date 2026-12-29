@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Humans.EarlyEntry.Contracts;
 using Humans.Base.Enums;
 using Humans.Base.Extensions;
+using Humans.Roles.Contracts;
 using Humans.Settings.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -558,8 +559,11 @@ public sealed class CachingCampServiceTests : CampsTestHarness
             .Which.Owner.Should().Be(CampSeasonOwner.Of(season.Id));
         await _service.UpdateSeasonAsync(camp.Id, season.Id, SeedSeasonData());
         (await Roles.GetRolesAsync()).Single().SlotCount.Should().Be(2);
+        var lastYear = CampSeasonOwner.Of(Guid.NewGuid());
+        await Roles.CreateAsync(lastYear, new RoleInput("LNT", null, null, 1, [], 0, RolePeriod.YearRound, null, true, false, []));
         await ((ICampRoleService)_service).UpdateDefinitionAsync(definition.Id, RoleInput with { Name = "Moop" });
-        (await Roles.GetRolesAsync()).Single().Name.Should().Be("Moop");
+        (await Roles.GetRolesAsync()).Select(r => (r.Owner, r.Name, r.SlotCount))
+            .Should().BeEquivalentTo([(CampSeasonOwner.Of(season.Id), "Moop", 2), (lastYear, "Moop", 1)]);
     }
 
     [HumansFact]

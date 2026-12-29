@@ -96,10 +96,8 @@ internal sealed class CampSeasonRoles(
     /// someone holds is never taken away.
     /// </summary>
     /// <param name="sizes">Expected humans by season.</param>
-    /// <param name="renamed">The definition that was just renamed, whose roles still have the old name.</param>
     /// <param name="ct">The request's cancellation token.</param>
-    public async Task SyncAsync(
-        IReadOnlyDictionary<Guid, int> sizes, (string From, string To)? renamed = null, CancellationToken ct = default)
+    public async Task SyncAsync(IReadOnlyDictionary<Guid, int> sizes, CancellationToken ct = default)
     {
         if (sizes.Count == 0) return;
         var definitions = (await repo.ListDefinitionsAsync(includeDeactivated: true, ct))
@@ -110,14 +108,29 @@ internal sealed class CampSeasonRoles(
         {
             foreach (var definition in definitions)
             {
-                var name = string.Equals(renamed?.To, definition.Name, StringComparison.Ordinal) ? renamed!.Value.From : definition.Name;
-                var role = existing[seasonId].FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase));
+                var role = existing[seasonId].FirstOrDefault(r => string.Equals(r.Name, definition.Name, StringComparison.OrdinalIgnoreCase));
                 var result = await SaveAsync(seasonId, definition, role, definition.PlacesFor(people), ct);
                 if ((result?.Refusal ?? result?.Warning) is { } notice)
                     logger.LogWarning("Syncing role {Role} of camp season {SeasonId}: {Notice}", definition.Name, seasonId, notice);
             }
         }
     }
+
+    /// <summary>Renames a catalogue role in every season, past ones too: its name is what ties it to the catalogue.</summary>
+    public async Task RenameAsync(string from, string to, CancellationToken ct = default)
+    {
+        foreach (var role in (await ListBySeasonAsync(ct)).SelectMany(season => season)
+            .Where(r => string.Equals(r.Name, from, StringComparison.OrdinalIgnoreCase)))
+        {
+            var result = await roleWrite.UpdateAsync(role.Id, InputOf(role) with { Name = to }, ct);
+            if (result.Refusal is { } refusal)
+                logger.LogWarning("Renaming role {Role} of camp season {SeasonId}: {Notice}", from, role.Owner.Id, refusal);
+        }
+    }
+
+    private static RoleInput InputOf(RoleInfo role) => new(
+        role.Name, role.CustomSlug, role.Description, role.SlotCount, role.Priorities, role.SortOrder, role.Period,
+        role.EstimatedHours, role.IsPublic, role.IsCoordinator, role.PermissionKeys, role.GoogleGroupEmail);
 
     /// <summary>Null when there is nothing to change.</summary>
     private async Task<RoleResult?> SaveAsync(
@@ -143,9 +156,14 @@ internal sealed class CampSeasonRoles(
             return null;
         }
 
-        return await roleWrite.UpdateAsync(role.Id, new RoleInput(
-            definition.Name, role.CustomSlug, definition.Description, slots, priorities, definition.SortOrder,
-            role.Period, role.EstimatedHours, role.IsPublic, role.IsCoordinator, role.PermissionKeys, role.GoogleGroupEmail), ct);
+        return await roleWrite.UpdateAsync(role.Id, InputOf(role) with
+        {
+            Name = definition.Name,
+            Description = definition.Description,
+            SlotCount = slots,
+            Priorities = priorities,
+            SortOrder = definition.SortOrder,
+        }, ct);
     }
 
     /// <summary>For someone leaving the season: takes them out of every role it has.</summary>
