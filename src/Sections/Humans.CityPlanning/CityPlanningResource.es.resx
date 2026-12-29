@@ -260,6 +260,9 @@
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve">
     <value>Arrastra un punto de esquina para moverlo</value>
   </data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve">
+    <value>Las esquinas se ajustan a las zonas y a otros barrios; mantén Alt para evitarlo</value>
+  </data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve">
     <value>Arrastra toda la forma para reposicionarla</value>
   </data>

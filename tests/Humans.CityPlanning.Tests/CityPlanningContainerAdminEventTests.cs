@@ -34,6 +34,8 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly IContainerService _containerService = Substitute.For<IContainerService>();
+    private readonly IStringLocalizer<ContainersResource> _containersLocalizer =
+        Substitute.For<IStringLocalizer<ContainersResource>>();
     private readonly CityPlanningService _service;
     private readonly Guid _userId = Guid.NewGuid();
 
@@ -64,15 +66,17 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task CreateBarrioContainer_InvalidModel_RedirectsToTheRouteEvent()
+    public async Task CreateBarrioContainer_InvalidModel_KeepsTheForm()
     {
         var controller = CreateController(CampsRoles.CampsAdmin);
         controller.ModelState.AddModelError("Name", "Required");
 
-        var result = await controller.CreateBarrioContainer(
-            RouteEvent, Guid.NewGuid(), new ContainerFormModel());
+        var campId = Guid.NewGuid();
+        var typed = new ContainerFormModel { Description = "Blue" };
 
-        AssertRedirectsToContainers(result, RouteEvent);
+        var result = await controller.CreateBarrioContainer(RouteEvent, campId, typed);
+
+        AssertKeepsForm(result, campId, typed);
     }
 
     [HumansFact]
@@ -91,17 +95,20 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task EditContainer_InvalidModel_RedirectsToTheRouteEvent()
+    public async Task EditContainer_Refused_KeepsTheForm()
     {
         var id = Guid.NewGuid();
         _containerService.GetByIdAsync(id, Arg.Any<CancellationToken>()).Returns(ContainerDtoFor(id));
+        _containersLocalizer["Taken", Arg.Any<object[]>()].Returns(new LocalizedString("Taken", "Taken"));
+        _containerService.UpdateAsync(id, Arg.Any<ContainerData>(), Arg.Any<CancellationToken>())
+            .Returns(new ContainerMutationResult<ContainerDto>(null, "Taken"));
         var controller = CreateController(CampsRoles.CampsAdmin);
-        controller.ModelState.AddModelError("Name", "Required");
+        var typed = new ContainerFormModel { Name = "Box" };
 
-        var result = await controller.EditContainer(
-            RouteEvent, id, new ContainerFormModel());
+        var result = await controller.EditContainer(RouteEvent, id, typed);
 
-        AssertRedirectsToContainers(result, RouteEvent);
+        AssertKeepsForm(result, id, typed);
+        controller.ModelState.IsValid.Should().BeFalse();
     }
 
     [HumansFact]
@@ -232,6 +239,14 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
         redirect.RouteValues["eventId"].Should().Be(eventId);
     }
 
+    private static void AssertKeepsForm(IActionResult result, Guid key, ContainerFormModel typed)
+    {
+        var page = result.Should().BeOfType<ViewResult>()
+            .Which.Model.Should().BeOfType<OrgContainerIndexViewModel>().Subject;
+        page.RefusedKey.Should().Be(key);
+        page.Refused.Should().BeSameAs(typed);
+    }
+
     private static ContainerDto ContainerDtoFor(Guid id) =>
         new(id, Guid.NewGuid(), "Box", null, []);
 
@@ -260,7 +275,7 @@ public sealed class CityPlanningContainerAdminEventTests : CityPlanningTestBase
         CityPlanningService service, IAuthorizationService authorization, params string[] roles)
     {
         var controller = new CityPlanningController(
-            service, _containerService, Substitute.For<IStringLocalizer<ContainersResource>>(), _userService,
+            service, _containerService, _containersLocalizer, _userService,
             authorization, NullLogger<CityPlanningController>.Instance);
 
         ActAs(_userId, roles);

@@ -58,26 +58,18 @@ internal sealed class InventoryController(
         else if (ModelState.IsValid)
             ModelState.AddModelError(nameof(form.Owner), "Choose a camp or department.");
 
-        if (form.Images.Count > 0 || form.RemoveImageIds.Count > 0)
-            ModelState.AddModelError("", "Select any photos to add or remove again before saving.");
-        var draft = container ?? new ContainerDto(Guid.Empty, null, "", null, []);
-        return await EditorAsync(draft with
-        {
-            Name = form.Name,
-            Description = form.Description,
-            RegistrationNumber = form.RegistrationNumber,
-        }, form.Owner);
+        return await EditorAsync(container, form);
     }
 
-    private async Task<IActionResult> EditorAsync(ContainerDto? container, string? owner = null)
+    private async Task<IActionResult> EditorAsync(ContainerDto? container, InventoryForm? refused = null)
     {
         var options = await containers.GetOwnersAsync(container);
-        return View(nameof(Edit), new InventoryEditor(container, owner, [.. options
+        return View(nameof(Edit), new InventoryEditor(container, refused, [.. options
             .OrderBy(o => o.IsDepartment).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase)]));
     }
 }
 
-internal sealed record InventoryEditor(ContainerDto? Container, string? Owner, IReadOnlyList<InventoryOwner> Options);
+internal sealed record InventoryEditor(ContainerDto? Container, InventoryForm? Refused, IReadOnlyList<InventoryOwner> Options);
 
 [UsedImplicitly(ImplicitUseKindFlags.Assign, ImplicitUseTargetFlags.WithMembers)]
 internal sealed class InventoryForm : ContainerFormModel
