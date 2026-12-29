@@ -2919,14 +2919,20 @@ public class ServiceTests
         row ??= new Order { Id = quote.Id, EventSettingsId = quote.EventSettingsId };
         row.Lines.Add(new OrderLine
         {
-            Id = Guid.NewGuid(), OrderId = quote.Id, ProductId = Guid.NewGuid(),
-            Qty = 1, UnitPriceSnapshot = quote.LinesSubtotalEur,
+            Id = Guid.NewGuid(),
+            OrderId = quote.Id,
+            ProductId = Guid.NewGuid(),
+            Qty = 1,
+            UnitPriceSnapshot = quote.LinesSubtotalEur,
         });
         foreach (var payment in quote.Payments)
             row.Payments.Add(new Payment
             {
-                Id = payment.Id, OrderId = quote.Id, AmountEur = payment.AmountEur,
-                MethodName = payment.Method, Status = payment.Status,
+                Id = payment.Id,
+                OrderId = quote.Id,
+                AmountEur = payment.AmountEur,
+                MethodName = payment.Method,
+                Status = payment.Status,
             });
         _repo.GetOrderWithLinesAsync(quote.Id, Arg.Any<CancellationToken>()).Returns(row);
         return row;
