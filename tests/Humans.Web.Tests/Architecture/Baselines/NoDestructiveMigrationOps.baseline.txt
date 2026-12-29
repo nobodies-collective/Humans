@@ -1213,3 +1213,14 @@ src/Sections/Humans.Development/Data/Migrations/20261227120526_DropDemoLedger.cs
 # "Yeah, you can redo the index. That's fine. I don't really care too much about indexes."
 # Step 4 deviation: ships with the fix that needs it, as the Camps swap did.
 src/Sections/Humans.Holded/Data/Migrations/20261227212728_HoldedLedgerLineEntryIdKey.cs:DropIndex(name=IX_holded_ledger_lines_EntryNumber_Line,table=holded_ledger_lines)#1
+
+# Finance: the table finance_daily_account_differences (Date, Difference, RecordedAt).
+# One row per day: the total difference between Holded and the cash sources, for the chart on /Finance/ToDo.
+# Evidence: pickaxe over full history (git log -G 'DailyAccountDifference|finance_daily_account_differences|
+# DailyDifferenceJob|finance-daily-difference'): DailyDifferenceJob was its only writer and the chart its only
+# reader, both from 3ba53491a (2026-12-21) until nobodies-collective/Humans#1698 (5625d49f4, 2026-12-29).
+# No handover or backfill names it. Its rows are totals derived from mirrored balances, nothing else.
+# Down() recreates it empty.
+# Approval: Peter, decision 1 of src/Sections/Humans.Finance/Docs/features/finance-rework.md (merged in
+# nobodies-collective/Humans#1697): "dropping that table is fine".
+src/Sections/Humans.Finance/Data/Migrations/20261229174914_DropDailyAccountDifferences.cs:DropTable(name=finance_daily_account_differences)#1

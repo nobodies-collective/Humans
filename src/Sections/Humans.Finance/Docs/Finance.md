@@ -72,7 +72,7 @@ None.
 ## Architecture
 
 **Owning services:** `Service` (accounts, creditors, payouts, booking, duplicates), `PaymentDetailsService` (members' IBANs), `FinanceOverviewService` and `FinanceTodoService` (overview, to-do and reconciliation pages), `CashFlowService` (forecast), `PleoBooking` (Pleo)
-**Owned tables:** `finance_holded_category_maps`, `finance_holded_managed_accounts`, `finance_holded_creditor_contacts`, `finance_sepa_payout_files`, `finance_sepa_payout_transfers`, `finance_stripe_ledger_links`, `finance_settings`, `finance_pleo_booking_claims`, `finance_pleo_receipt_uploads`, `finance_manual_todo_items`, `finance_daily_account_differences`, `finance_payment_details`
+**Owned tables:** `finance_holded_category_maps`, `finance_holded_managed_accounts`, `finance_holded_creditor_contacts`, `finance_sepa_payout_files`, `finance_sepa_payout_transfers`, `finance_stripe_ledger_links`, `finance_settings`, `finance_pleo_booking_claims`, `finance_pleo_receipt_uploads`, `finance_manual_todo_items`, `finance_payment_details`
 **Caching:** none here; pages read Holded's, Stripe's and Pleo's local copies.
 
 | Public interface | For |
