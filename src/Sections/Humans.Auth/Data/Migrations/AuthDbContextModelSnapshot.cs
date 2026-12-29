@@ -35,10 +35,6 @@ namespace Humans.Auth.Data.Migrations
                     b.Property<Guid>("CreatedByUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
                     b.Property<string>("RoleName")
                         .IsRequired()
                         .HasMaxLength(256)

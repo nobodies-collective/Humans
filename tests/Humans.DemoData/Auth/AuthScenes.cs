@@ -13,15 +13,15 @@ internal static class AuthScenes
 {
     public static readonly IReadOnlyList<Scene> All =
     [
-        new(-640, "Somebody looks after the task lists", world => PeopleScenes.GiveRoleAsync(world, "production-lead", "TasksAdmin", "Until the first event is over")),
+        new(-640, "Somebody looks after the task lists", world => PeopleScenes.GiveRoleAsync(world, "production-lead", "TasksAdmin")),
         new(-505, "Somebody else takes the task lists", async world =>
         {
-            await RevokeAsync(world, "production-lead", "TasksAdmin", "Trucks and task lists were too much for one person.");
+            await RevokeAsync(world, "production-lead", "TasksAdmin");
             await PeopleScenes.GiveRoleAsync(world, "site-lead", "TasksAdmin");
         }),
         new(-480, "Somebody looks after the surveys", world => PeopleScenes.GiveRoleAsync(world, "consent-lead", "SurveysAdmin")),
-        new(-385, "The gate gets help with the shifts", world => PeopleScenes.GiveRoleAsync(world, "gate-lead", "ShiftsAdmin", "Only during the event")),
-        new(-352, "The help with the shifts ends", world => RevokeAsync(world, "gate-lead", "ShiftsAdmin", "The event is over. Thank you!")),
+        new(-385, "The gate gets help with the shifts", world => PeopleScenes.GiveRoleAsync(world, "gate-lead", "ShiftsAdmin")),
+        new(-352, "The help with the shifts ends", world => RevokeAsync(world, "gate-lead", "ShiftsAdmin")),
 
         new(-478, "The founder decides what roles may do", world => world.AsAsync(world.Cast[NamedPeople.Founder], async services =>
         {
@@ -32,14 +32,14 @@ internal static class AuthScenes
         })),
     ];
 
-    private static async Task RevokeAsync(World world, string role, string name, string notes)
+    private static async Task RevokeAsync(World world, string role, string name)
     {
         var person = world.Cast[role].Id;
         var held = await world.AsAsync(world.Cast[NamedPeople.Founder], async services =>
             (await services.GetRequiredService<ISystemRoleManagement>().GetByUserIdAsync(person))
             .Single(r => string.Equals(r.RoleName, name, StringComparison.Ordinal) && r.IsActive(world.Now)));
         var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
-        await browser.SubmitAsync($"/Users/Admin/{person}", $"form[action$='/Roles/{held.Id}/Revoke']", ("notes", notes));
+        await browser.SubmitAsync($"/Users/Admin/{person}", $"form[action$='/Roles/{held.Id}/Revoke']");
     }
 
     private static async Task AllowAsync(ISystemRoleManagement roles, string role, params string[] keys) =>
