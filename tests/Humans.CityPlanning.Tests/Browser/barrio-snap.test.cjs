@@ -77,6 +77,22 @@ test('Alt leaves a dragged corner under the pointer', () => {
     assert.deepEqual(dragTo(true), ['0.1', ...at(5, 4)]);
 });
 
+test('a second click near the corner just placed does not land on it again', () => {
+    const placed = [];
+    const mode = load().withDrawSnapping({
+        onClick(state, e) {
+            state.polygon.coordinates[0][state.currentVertexPosition++] = [e.lngLat.lng, e.lngLat.lat];
+            placed.push([e.lngLat.lng, e.lngLat.lat]);
+        },
+    });
+    const state = { polygon: { coordinates: [[]] }, currentVertexPosition: 0 };
+    for (const [x, y] of [[-5, -4], [-3, 7]]) {
+        const [lng, lat] = at(x, y);
+        mode.onClick.call({ map }, state, { point: { x, y }, lngLat: { lng, lat }, originalEvent: {} });
+    }
+    assert.deepEqual(placed, [at(0, 0), at(-3, 7)]);
+});
+
 test('a barrio snapped along a neighbour is not reported as overlapping', () => {
     const context = load();
     const [from, to] = [[29, 9], [68, 22]].map(([x, y]) => context.findSnapTarget(map, { x, y }));

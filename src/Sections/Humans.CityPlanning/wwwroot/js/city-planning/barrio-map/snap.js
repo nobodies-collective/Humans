@@ -56,9 +56,10 @@ function showSnapTarget(map, target) {
     });
 }
 
-/** Where the corner belongs for this event; also marks the target on the map. */
-function snap(map, e) {
-    const target = e.originalEvent.altKey ? null : findSnapTarget(map, e.point);
+/** Where the corner belongs for this event, never on the corner just placed; also marks the target on the map. */
+function snap(map, e, lastCorner) {
+    let target = e.originalEvent.altKey ? null : findSnapTarget(map, e.point);
+    if (target && lastCorner && target[0] === lastCorner[0] && target[1] === lastCorner[1]) target = null;
     showSnapTarget(map, target);
     return target ?? [e.lngLat.lng, e.lngLat.lat];
 }
@@ -87,15 +88,16 @@ export function withDragSnapping(mode) {
 }
 
 export function withDrawSnapping(mode) {
-    const snapped = (map, e) => {
-        const [lng, lat] = snap(map, e);
+    // Draw ends the shape on a click at the last corner's exact position, so a second snap there would cut it short.
+    const snapped = (map, state, e) => {
+        const [lng, lat] = snap(map, e, state.polygon.coordinates[0][state.currentVertexPosition - 1]);
         return Object.create(e, { lngLat: { value: { lng, lat } } });
     };
     return {
         ...mode,
-        onMouseMove(state, e) { return mode.onMouseMove.call(this, state, snapped(this.map, e)); },
-        onClick(state, e) { return mode.onClick.call(this, state, snapped(this.map, e)); },
-        onTap(state, e) { return mode.onTap.call(this, state, snapped(this.map, e)); },
+        onMouseMove(state, e) { return mode.onMouseMove.call(this, state, snapped(this.map, state, e)); },
+        onClick(state, e) { return mode.onClick.call(this, state, snapped(this.map, state, e)); },
+        onTap(state, e) { return mode.onTap.call(this, state, snapped(this.map, state, e)); },
         onStop(state) {
             showSnapTarget(this.map, null);
             return mode.onStop.call(this, state);
