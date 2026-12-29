@@ -144,9 +144,10 @@ else
     string Subject(ExpenseReportDto r) => string.IsNullOrWhiteSpace(r.Note) ? Account(r)
         : r.Note is { Length: > 60 } n ? n[..(char.IsHighSurrogate(n[59]) && char.IsLowSurrogate(n[60]) ? 59 : 60)] + "…" : r.Note;
     string? DetailUrl(ExpenseReportDto r) => Url.Action("Detail", new { id = r.Id });
+    // order-3: on a phone the status starts the second line, so it is in the same place in every row.
     var reportsTable = TableModel.For(reportRows)
-        .Column(SharedLocalizer["Common_Created"].Value, r => r.CreatedAt, c => c.Date().Phone(PhonePriority.Key))
-        .Column(Localizer["Expenses_HoldedAccount"].Value, Account, c => c.Phone(PhonePriority.Key))
+        .Column(SharedLocalizer["Common_Created"].Value, r => r.CreatedAt, c => c.Date().Css("order-3").Phone(PhonePriority.Key))
+        .Column(Localizer["Expenses_HoldedAccount"].Value, Account, c => c.Css("order-3").Phone(PhonePriority.Key))
         .Link(Localizer["Expenses_ColSubject"].Value, Subject, DetailUrl, c => c.Phone(PhonePriority.Primary))
         .Template(SharedLocalizer["Common_Status"].Value, reportStatusCell, c => c.Phone(PhonePriority.Key))
         .Column(SharedLocalizer["Common_Total"].Value, r => r.Total, c => c.Currency().Css("on-title-line").Phone(PhonePriority.Key))

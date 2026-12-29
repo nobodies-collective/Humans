@@ -506,6 +506,9 @@ internal sealed class TeamAdminController(
         var events = await settings.GetAllEventSettingsAsync();
         var activeEvent = settings.GetActiveEventSettings();
         var grants = await _teamService.GetEarlyEntryGrantsForTeamAsync(team.Id);
+        // The page groups grants by event: the active one, then the latest; grants without an event come last.
+        List<Guid> eventOrder = [.. events.Where(e => e.Status != EventSettingsStatus.Deleted)
+            .OrderByDescending(e => e.Id == activeEvent?.Id).ThenByDescending(e => e.GateOpeningDate).Select(e => e.Id)];
         var rows = grants
             .Select(g => new TeamEarlyEntryRowViewModel
             {
@@ -515,7 +518,8 @@ internal sealed class TeamAdminController(
                 EntryDate = g.EntryDate,
                 ProjectName = g.ProjectName,
             })
-            .OrderBy(r => r.ProjectName, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(r => r.EventSettingsId is { } id && eventOrder.IndexOf(id) is >= 0 and var place ? place : int.MaxValue)
+            .ThenBy(r => r.ProjectName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.EntryDate)
             .ToList();
 

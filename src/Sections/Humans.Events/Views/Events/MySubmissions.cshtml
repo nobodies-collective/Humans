@@ -5,6 +5,7 @@
 @model Humans.Events.Models.MySubmissionsViewModel
 @{
     ViewData["Title"] = Localizer["Events_MySubmissionsTitle"].Value;
+    // order-3 in the tables: on a phone the status starts the second line, so it is in the same place in every row.
     StatTileViewModel[] Tiles(int submitted, int pending, int approved) =>
     [
         new(Localizer["Events_StatSubmitted"].Value, submitted.ToString(CultureInfo.CurrentCulture)),
@@ -84,8 +85,8 @@
             </text>;
             var personalTable = TableModel.For(Model.Personal.Events)
                 .Column(Localizer["Events_ColEventName"].Value, r => r.Title, c => c.Phone(PhonePriority.Primary))
-                .Column(Localizer["Events_ColCategory"].Value, r => r.CategoryName, c => c.Phone(PhonePriority.Key))
-                .Column(Localizer["Events_ColDateTime"].Value, r => r.StartAt.ToMonthDayTime(), c => c.Css("text-nowrap").Phone(PhonePriority.Key))
+                .Column(Localizer["Events_ColCategory"].Value, r => r.CategoryName, c => c.Css("order-3").Phone(PhonePriority.Key))
+                .Column(Localizer["Events_ColDateTime"].Value, r => r.StartAt.ToMonthDayTime(), c => c.Css("text-nowrap order-3").Phone(PhonePriority.Key))
                 .Template(SharedLocalizer["Common_Status"].Value, personalStatusCell, c => c.Phone(PhonePriority.Key))
                 .Template(Localizer["Events_ColActions"].Value, personalActionsCell, c => c.NoSort().Phone(PhonePriority.Action))
                 .Css("table-cards-compact")
@@ -144,9 +145,9 @@
                 </text>;
                 var barrioTable = TableModel.For(barrio.Events)
                     .Column(Localizer["Events_ColEventName"].Value, r => r.Title, c => c.Phone(PhonePriority.Primary))
-                    .Column(Localizer["Events_ColCategory"].Value, r => r.CategoryName, c => c.Phone(PhonePriority.Key))
-                    .Column(Localizer["Events_ColDateTime"].Value, r => r.StartAt.ToMonthDayTime(), c => c.Css("text-nowrap").Phone(PhonePriority.Key))
-                    .Column(Localizer["Events_ColPriority"].Value, r => r.PriorityRank, c => c.Css("with-label").Phone(PhonePriority.Key))
+                    .Column(Localizer["Events_ColCategory"].Value, r => r.CategoryName, c => c.Css("order-3").Phone(PhonePriority.Key))
+                    .Column(Localizer["Events_ColDateTime"].Value, r => r.StartAt.ToMonthDayTime(), c => c.Css("text-nowrap order-3").Phone(PhonePriority.Key))
+                    .Column(Localizer["Events_ColPriority"].Value, r => r.PriorityRank, c => c.Css("with-label order-3").Phone(PhonePriority.Key))
                     .Template(SharedLocalizer["Common_Status"].Value, barrioStatusCell, c => c.Phone(PhonePriority.Key))
                     .Template(Localizer["Events_ColActions"].Value, barrioActionsCell, c => c.NoSort().Phone(PhonePriority.Action))
                     .Css("table-cards-compact")

@@ -11,7 +11,8 @@
 }
 
 @{
-    var periods = Model.Data.GroupBy(d => d.Period).OrderBy(g => g.Key switch { "Set-up" => 0, "Event" => 1, "Strike" => 2, _ => 3 }).ToList();
+    // Only periods with places: the rest would be empty charts.
+    var periods = Model.Data.GroupBy(d => d.Period).Where(g => g.Any(d => d.TotalSlots > 0)).OrderBy(g => g.Key switch { "Set-up" => 0, "Event" => 1, "Strike" => 2, _ => 3 }).ToList();
 }
 
 @if (periods.Count > 0)
@@ -137,15 +138,11 @@
     @foreach (var group in periods)
     {
         var chartKey = Model.ChartId + "_" + group.Key.Replace("-", "");
-        var totalSlots = group.Sum(d => d.TotalSlots);
-        if (totalSlots > 0)
-        {
-            <div class="card mb-4">
-                <div class="card-header"><h6 class="mb-0">@Localizer["Shifts_Staffing_Title", PeriodLabel(group.Key)]</h6></div>
-                <div class="card-body">
-                    <canvas id="@chartKey" role="img" aria-label="@Localizer["Shifts_Staffing_Title", PeriodLabel(group.Key)]"></canvas>
-                </div>
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">@Localizer["Shifts_Staffing_Title", PeriodLabel(group.Key)]</h6></div>
+            <div class="card-body">
+                <canvas id="@chartKey" role="img" aria-label="@Localizer["Shifts_Staffing_Title", PeriodLabel(group.Key)]"></canvas>
             </div>
-        }
+        </div>
     }
 }

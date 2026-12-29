@@ -38,10 +38,6 @@
     </page-header>
 
 
-    @await Html.PartialAsync("_StaffingChart", (Model.StaffingData, "deptStaffingChart"))
-
-    @await Html.PartialAsync("_StaffingHoursChart", (Model.StaffingHours, "deptStaffingHoursChart"))
-
     @if (Model.CanApproveSignups && (Model.PendingSignups.Count > 0 || Model.IncompleteOnboardingFilter))
     {
         var pendingGroups = Model.PendingSignups
@@ -148,10 +144,10 @@
                     </text>;
                     var pendingTable = TableModel.For(pendingGroups.Select(g => g.OrderBy(s => s.Shift.DayOffset).ToList()).ToList())
                         .Human("Human", g => g[0].UserId, configure: c => c.Phone(PhonePriority.Primary))
-                        .Template("Profile", pendingProfileCell, o => o.NoSort().Phone(PhonePriority.Key))
+                        .Template("Profile", pendingProfileCell, o => o.NoSort().Css("order-3").Phone(PhonePriority.Key))
                         .Column("Shift", g => g[0].RotaName, c => c.Phone(PhonePriority.Key))
                         .Template("Date", pendingDateCell, c => c.Css("text-nowrap").Phone(PhonePriority.Key), sortBy: g => g[0].Shift.DayOffset)
-                        .Template("Submitted", pendingSubmittedCell, c => c.Phone(PhonePriority.Detail), sortBy: g => g[0].CreatedAt)
+                        .Template("Submitted", pendingSubmittedCell, c => c.Css("with-label").Phone(PhonePriority.Key), sortBy: g => g[0].CreatedAt)
                         .Template("", pendingActionsCell, o => o.NoSort().Css("flex-wrap justify-content-start gap-2").Phone(PhonePriority.Detail))
                         .Css("table-cards-compact")
                         .Build();
@@ -160,6 +156,17 @@
             </div>
         </div>
     }
+
+    @if (Model.StaffingData.Count > 0)
+    {
+        <button type="button" class="btn btn-outline-secondary mb-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#staffing-charts" aria-expanded="false" aria-controls="staffing-charts">
+            <i class="fa-solid fa-chart-column me-1"></i>Staffing charts
+        </button>
+    }
+    <div class="collapse d-md-block" id="staffing-charts">
+        @await Html.PartialAsync("_StaffingChart", (Model.StaffingData, "deptStaffingChart"))
+        @await Html.PartialAsync("_StaffingHoursChart", (Model.StaffingHours, "deptStaffingHoursChart"))
+    </div>
 
     @foreach (var rotaRow in Model.Rotas)
     {
@@ -231,8 +238,8 @@
                         <form asp-action="DeleteRota" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post" class="d-inline">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-outline-danger"
-                                    data-confirm="Delete this rota and all its shifts?">
-                                Delete
+                                    data-confirm="Delete this rota and all its shifts?" aria-label="Delete rota">
+                                <i class="fa-solid fa-trash d-md-none"></i><span class="d-none d-md-inline">Delete</span>
                             </button>
                         </form>
                     </div>
@@ -416,7 +423,7 @@
                                             var confirmed = shiftRow.ConfirmedCount;
                                             var understaffed = confirmed < shift.MinVolunteers;
                                         }
-                                        <td role="cell" class="on-title-line" data-phone="key" data-label="Filled">
+                                        <td role="cell" class="on-title-line with-label" data-phone="key" data-label="Filled">
                                             <span class="@(understaffed ? "text-danger fw-bold" : "")">@confirmed</span>
                                             <small class="text-muted">/ @shift.MinVolunteers–@shift.MaxVolunteers</small>
                                         </td>
@@ -457,7 +464,7 @@
                                                 </button>
                                             }
                                         </td>
-                                        <td role="cell" class="collapse flex-wrap justify-content-start gap-2" data-phone="detail" id="@actionsId">
+                                        <td role="cell" class="collapse flex-wrap justify-content-start gap-1" data-phone="detail" id="@actionsId">
                                             @if (Model.CanManageShifts)
                                             {
                                                 <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-shift-@shift.Id.ToString("N")">Edit</button>
@@ -596,7 +603,7 @@
                                                     <div class="p-2">
                                                         @foreach (var signup in manageConfirmed)
                                                         {
-                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-1">
+                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">
                                                                 <div>
                                                                     <vc:human user-id="@signup.UserId" />
                                                                     @{
@@ -632,7 +639,7 @@
                                                         }
                                                         @foreach (var signup in manageHistory)
                                                         {
-                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-1">
+                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">
                                                                 <div>
                                                                     <vc:human user-id="@signup.UserId" />
                                                                     @{
@@ -685,6 +692,32 @@
                     <empty-state>No shifts yet.</empty-state>
                 }
 
+                @{
+                    var addShiftId = "add-shift-" + rota.Id.ToString("N");
+                    var addDaysId = "add-days-" + rota.Id.ToString("N");
+                    var rangeVoluntellId = "range-voluntell-" + rota.Id.ToString("N");
+                    var genCollapseId = "gen-shifts-" + rota.Id.ToString("N");
+                    var hasShifts = rotaRow.Shifts.Count > 0;
+                    // Without shifts yet, setting up the days is what the page is for.
+                    (string Id, string Label, bool Shown, bool Open)[] forms =
+                    [
+                        (addShiftId, "Add Shift", Model.CanManageShifts, false),
+                        (addDaysId, hasShifts ? "Add More Days" : "Configure Staffing", Model.CanManageShifts && rota.Period != RotaPeriod.Event, !hasShifts),
+                        (genCollapseId, "Generate Shifts", Model.CanManageShifts && rota.Period == RotaPeriod.Event && !hasShifts, false),
+                        (rangeVoluntellId, "Voluntell Range", Model.CanApproveSignups && rota.Period != RotaPeriod.Event && hasShifts, false),
+                    ];
+                }
+                @if (forms.Any(f => f.Shown))
+                {
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        @foreach (var form in forms.Where(f => f.Shown))
+                        {
+                            <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#@form.Id"
+                                    aria-expanded="@(form.Open ? "true" : "false")" aria-controls="@form.Id">@form.Label</button>
+                        }
+                    </div>
+                }
+
                 @if (Model.CanManageShifts && rota.Period != RotaPeriod.Event)
                 {
                     var periodRange = rota.Period switch
@@ -695,9 +728,9 @@
                     };
                     var existingDayOffsets = rotaRow.Shifts.Select(s => s.Shift.DayOffset).Distinct().ToHashSet();
 
-                    <div class="mt-3 border-top pt-3 staffing-grid-container" data-rota-id="@rota.Id"
+                    <div class="collapse @(hasShifts ? null : "show") mt-3 staffing-grid-container" id="@addDaysId" data-rota-id="@rota.Id"
                          data-existing-days="@System.Text.Json.JsonSerializer.Serialize(existingDayOffsets)">
-                        <h6>@(rotaRow.Shifts.Count > 0 ? "Add More Days" : "Configure Staffing")</h6>
+                        <h6>@(hasShifts ? "Add More Days" : "Configure Staffing")</h6>
                         <p class="text-muted small">Pick your date range, then set min/max humans per day. Days that already have shifts are excluded.</p>
 
                         <div class="staffing-step1 row g-2 align-items-end mb-3">
@@ -759,7 +792,6 @@
 
                 @if (Model.CanApproveSignups && rota.Period != RotaPeriod.Event && rotaRow.Shifts.Count > 0)
                 {
-                    var rangeVoluntellId = "range-voluntell-" + rota.Id.ToString("N");
                     var firstShiftId = rotaRow.Shifts.OrderBy(s => s.Shift.DayOffset).First().Shift.Id;
                     var rvPeriodRange = rota.Period switch
                     {
@@ -767,138 +799,129 @@
                         RotaPeriod.Strike => (Start: Model.EventSettings.EventEndOffset + 1, End: Model.EventSettings.StrikeEndOffset),
                         _ => (Start: Model.EventSettings.BuildStartOffset, End: Model.EventSettings.StrikeEndOffset)
                     };
-                    <div class="mt-3 border-top pt-3">
-                        <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="collapse" data-bs-target="#@rangeVoluntellId">
-                            Voluntell Range
-                        </button>
-                        <div class="collapse mt-2" id="@rangeVoluntellId">
-                            <form method="post" action="@voluntellRangeUrl">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="rotaId" value="@rota.Id" />
-                                <input type="hidden" name="userId" value="" class="voluntell-range-userId" />
-                                <div class="row g-2 align-items-end mb-2">
-                                    <div class="col-auto">
-                                        <label for="shiftadmin-start-day-offset-range-@rota.Id.ToString("N")" class="form-label form-label-sm">Start</label>
-                                        <select id="shiftadmin-start-day-offset-range-@rota.Id.ToString("N")" name="startDayOffset" class="form-select form-select-sm">
-                                            @for (var d = rvPeriodRange.Start; d <= rvPeriodRange.End; d++)
-                                            {
-                                                var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
-                                                var dateLabel = date.ToWeekdayDayMonth();
-                                                <option value="@d">@dateLabel</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-auto">
-                                        <label for="shiftadmin-end-day-offset-range-@rota.Id.ToString("N")" class="form-label form-label-sm">End</label>
-                                        <select id="shiftadmin-end-day-offset-range-@rota.Id.ToString("N")" name="endDayOffset" class="form-select form-select-sm">
-                                            @for (var d = rvPeriodRange.Start; d <= rvPeriodRange.End; d++)
-                                            {
-                                                var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
-                                                var dateLabel = date.ToWeekdayDayMonth();
-                                                var isSelected = d == rvPeriodRange.End;
-                                                <option value="@d" selected="@isSelected">@dateLabel</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label for="shiftadmin-human-range-@rota.Id.ToString("N")" class="form-label form-label-sm">Human</label>
-                                        <input id="shiftadmin-human-range-@rota.Id.ToString("N")" type="text" class="form-control form-control-sm voluntell-range-search"
-                                               data-shift-id="@firstShiftId"
-                                               data-rota-id="@rota.Id.ToString("N")"
-                                               placeholder="Search by name (min 2 chars)..." />
-                                    </div>
-                                    <div class="col-auto">
-                                        <button type="submit" class="btn btn-sm btn-success voluntell-range-submit" disabled>Assign to Range</button>
-                                    </div>
+                    <div class="collapse mt-3" id="@rangeVoluntellId">
+                        <h6>Voluntell Range</h6>
+                        <form method="post" action="@voluntellRangeUrl">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="rotaId" value="@rota.Id" />
+                            <input type="hidden" name="userId" value="" class="voluntell-range-userId" />
+                            <div class="row g-2 align-items-end mb-2">
+                                <div class="col-auto">
+                                    <label for="shiftadmin-start-day-offset-range-@rota.Id.ToString("N")" class="form-label form-label-sm">Start</label>
+                                    <select id="shiftadmin-start-day-offset-range-@rota.Id.ToString("N")" name="startDayOffset" class="form-select form-select-sm">
+                                        @for (var d = rvPeriodRange.Start; d <= rvPeriodRange.End; d++)
+                                        {
+                                            var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
+                                            var dateLabel = date.ToWeekdayDayMonth();
+                                            <option value="@d">@dateLabel</option>
+                                        }
+                                    </select>
                                 </div>
-                                <div class="voluntell-range-results" data-rota-id="@rota.Id.ToString("N")"></div>
-                            </form>
-                        </div>
+                                <div class="col-auto">
+                                    <label for="shiftadmin-end-day-offset-range-@rota.Id.ToString("N")" class="form-label form-label-sm">End</label>
+                                    <select id="shiftadmin-end-day-offset-range-@rota.Id.ToString("N")" name="endDayOffset" class="form-select form-select-sm">
+                                        @for (var d = rvPeriodRange.Start; d <= rvPeriodRange.End; d++)
+                                        {
+                                            var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
+                                            var dateLabel = date.ToWeekdayDayMonth();
+                                            var isSelected = d == rvPeriodRange.End;
+                                            <option value="@d" selected="@isSelected">@dateLabel</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="shiftadmin-human-range-@rota.Id.ToString("N")" class="form-label form-label-sm">Human</label>
+                                    <input id="shiftadmin-human-range-@rota.Id.ToString("N")" type="text" class="form-control form-control-sm voluntell-range-search"
+                                           data-shift-id="@firstShiftId"
+                                           data-rota-id="@rota.Id.ToString("N")"
+                                           placeholder="Search by name (min 2 chars)..." />
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-sm btn-success voluntell-range-submit" disabled>Assign to Range</button>
+                                </div>
+                            </div>
+                            <div class="voluntell-range-results" data-rota-id="@rota.Id.ToString("N")"></div>
+                        </form>
                     </div>
                 }
 
                 @if (Model.CanManageShifts && rota.Period == RotaPeriod.Event && rotaRow.Shifts.Count == 0)
                 {
-                    var genCollapseId = "gen-shifts-" + rota.Id.ToString("N");
-                    <div class="mt-3 border-top pt-3">
-                        <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#@genCollapseId">
-                            Generate Shifts
-                        </button>
-                        <div class="collapse mt-2" id="@genCollapseId">
-                            <form asp-action="GenerateShifts" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post">
-                                @Html.AntiForgeryToken()
-                                @{
-                                    var (genPeriodStart, genPeriodEnd) = rota.Period switch
-                                    {
-                                        RotaPeriod.Build => (Model.EventSettings.BuildStartOffset, -1),
-                                        RotaPeriod.Event => (0, Model.EventSettings.EventEndOffset),
-                                        RotaPeriod.Strike => (Model.EventSettings.EventEndOffset + 1, Model.EventSettings.StrikeEndOffset),
-                                        _ => (Model.EventSettings.BuildStartOffset, Model.EventSettings.StrikeEndOffset)
-                                    };
-                                    var genDefaultEnd = rota.Period switch
-                                    {
-                                        RotaPeriod.Build => -1,
-                                        RotaPeriod.Strike => Model.EventSettings.StrikeEndOffset,
-                                        _ => Model.EventSettings.EventEndOffset
-                                    };
-                                }
-                                <div class="row g-2 align-items-end mb-2">
-                                    <div class="col-md-2">
-                                        <label for="shiftadmin-start-day-offset-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Start Day</label>
-                                        <select id="shiftadmin-start-day-offset-generate-@rota.Id.ToString("N")" name="StartDayOffset" class="form-select form-select-sm">
-                                            @for (var d = genPeriodStart; d <= genPeriodEnd; d++)
-                                            {
-                                                var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
-                                                var label = date.ToWeekdayDayMonth();
-                                                var isSelected = d == genPeriodStart;
-                                                <option value="@d" selected="@isSelected">@label</option>
-                                            }
-                                        </select>
+                    <div class="collapse mt-3" id="@genCollapseId">
+                        <h6>Generate Shifts</h6>
+                        <form asp-action="GenerateShifts" asp-route-slug="@Model.Department.Slug" asp-route-rotaId="@rota.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            @{
+                                var (genPeriodStart, genPeriodEnd) = rota.Period switch
+                                {
+                                    RotaPeriod.Build => (Model.EventSettings.BuildStartOffset, -1),
+                                    RotaPeriod.Event => (0, Model.EventSettings.EventEndOffset),
+                                    RotaPeriod.Strike => (Model.EventSettings.EventEndOffset + 1, Model.EventSettings.StrikeEndOffset),
+                                    _ => (Model.EventSettings.BuildStartOffset, Model.EventSettings.StrikeEndOffset)
+                                };
+                                var genDefaultEnd = rota.Period switch
+                                {
+                                    RotaPeriod.Build => -1,
+                                    RotaPeriod.Strike => Model.EventSettings.StrikeEndOffset,
+                                    _ => Model.EventSettings.EventEndOffset
+                                };
+                            }
+                            <div class="row g-2 align-items-end mb-2">
+                                <div class="col-md-2">
+                                    <label for="shiftadmin-start-day-offset-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Start Day</label>
+                                    <select id="shiftadmin-start-day-offset-generate-@rota.Id.ToString("N")" name="StartDayOffset" class="form-select form-select-sm">
+                                        @for (var d = genPeriodStart; d <= genPeriodEnd; d++)
+                                        {
+                                            var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
+                                            var label = date.ToWeekdayDayMonth();
+                                            var isSelected = d == genPeriodStart;
+                                            <option value="@d" selected="@isSelected">@label</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="shiftadmin-end-day-offset-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">End Day</label>
+                                    <select id="shiftadmin-end-day-offset-generate-@rota.Id.ToString("N")" name="EndDayOffset" class="form-select form-select-sm">
+                                        @for (var d = genPeriodStart; d <= genPeriodEnd; d++)
+                                        {
+                                            var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
+                                            var label = date.ToWeekdayDayMonth();
+                                            var isSelected = d == genDefaultEnd;
+                                            <option value="@d" selected="@isSelected">@label</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-1">
+                                    <label for="shiftadmin-min-volunteers-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Need</label>
+                                    <input id="shiftadmin-min-volunteers-generate-@rota.Id.ToString("N")" type="number" name="MinVolunteers" class="form-control form-control-sm" value="2" min="0" />
+                                </div>
+                                <div class="col-md-1">
+                                    <label for="shiftadmin-max-volunteers-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Cap</label>
+                                    <input id="shiftadmin-max-volunteers-generate-@rota.Id.ToString("N")" type="number" name="MaxVolunteers" class="form-control form-control-sm" value="5" min="1" />
+                                </div>
+                            </div>
+                            <div class="mb-2" id="time-slots-@rota.Id.ToString("N")" role="group" aria-labelledby="time-slots-label-@rota.Id.ToString("N")">
+                                <div class="form-label form-label-sm" id="time-slots-label-@rota.Id.ToString("N")">Time Slots</div>
+                                <div class="slot-row row g-2 align-items-end mb-1">
+                                    <div class="col-auto">
+                                        <input type="time" name="TimeSlots[0].StartTime" class="form-control form-control-sm" value="08:00" aria-label="Start time" />
                                     </div>
-                                    <div class="col-md-2">
-                                        <label for="shiftadmin-end-day-offset-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">End Day</label>
-                                        <select id="shiftadmin-end-day-offset-generate-@rota.Id.ToString("N")" name="EndDayOffset" class="form-select form-select-sm">
-                                            @for (var d = genPeriodStart; d <= genPeriodEnd; d++)
-                                            {
-                                                var date = Model.EventSettings.GateOpeningDate.PlusDays(d);
-                                                var label = date.ToWeekdayDayMonth();
-                                                var isSelected = d == genDefaultEnd;
-                                                <option value="@d" selected="@isSelected">@label</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-md-1">
-                                        <label for="shiftadmin-min-volunteers-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Need</label>
-                                        <input id="shiftadmin-min-volunteers-generate-@rota.Id.ToString("N")" type="number" name="MinVolunteers" class="form-control form-control-sm" value="2" min="0" />
-                                    </div>
-                                    <div class="col-md-1">
-                                        <label for="shiftadmin-max-volunteers-generate-@rota.Id.ToString("N")" class="form-label form-label-sm">Cap</label>
-                                        <input id="shiftadmin-max-volunteers-generate-@rota.Id.ToString("N")" type="number" name="MaxVolunteers" class="form-control form-control-sm" value="5" min="1" />
+                                    <div class="col-6 col-sm-3 col-md-2">
+                                        <input type="hidden" name="__Invariant" value="TimeSlots[0].DurationHours" />
+                                        <input type="number" name="TimeSlots[0].DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" aria-label="Hours" />
+                                        <small class="text-muted">hours</small>
                                     </div>
                                 </div>
-                                <div class="mb-2" id="time-slots-@rota.Id.ToString("N")" role="group" aria-labelledby="time-slots-label-@rota.Id.ToString("N")">
-                                    <div class="form-label form-label-sm" id="time-slots-label-@rota.Id.ToString("N")">Time Slots</div>
-                                    <div class="slot-row row g-2 align-items-end mb-1">
-                                        <div class="col-auto">
-                                            <input type="time" name="TimeSlots[0].StartTime" class="form-control form-control-sm" value="08:00" aria-label="Start time" />
-                                        </div>
-                                        <div class="col-6 col-sm-3 col-md-2">
-                                            <input type="hidden" name="__Invariant" value="TimeSlots[0].DurationHours" />
-                                            <input type="number" name="TimeSlots[0].DurationHours" class="form-control form-control-sm" value="4" step="0.5" min="0.5" aria-label="Hours" />
-                                            <small class="text-muted">hours</small>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-secondary add-slot-btn" data-rota-id="@rota.Id.ToString("N")">+ Add Slot</button>
-                                <button type="submit" class="btn btn-sm btn-primary ms-2">Generate</button>
-                            </form>
-                        </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary add-slot-btn" data-rota-id="@rota.Id.ToString("N")">+ Add Slot</button>
+                            <button type="submit" class="btn btn-sm btn-primary ms-2">Generate</button>
+                        </form>
                     </div>
                 }
 
                 @if (Model.CanManageShifts)
                 {
-                    <div class="mt-3 border-top pt-3">
+                    <div class="collapse mt-3" id="@addShiftId">
                         <h6>Add Shift</h6>
                         <form asp-action="CreateShift" asp-route-slug="@Model.Department.Slug" method="post">
                             @Html.AntiForgeryToken()
@@ -961,7 +984,11 @@
 
     @if (Model.CanManageShifts)
     {
-        <div class="card mb-4">
+        <button type="button" class="btn btn-outline-primary mb-3" data-bs-toggle="collapse" data-bs-target="#create-rota"
+                aria-expanded="@(Model.Rotas.Count == 0 ? "true" : "false")" aria-controls="create-rota">
+            <i class="fa-solid fa-plus me-1"></i>Create Rota
+        </button>
+        <div class="card mb-4 collapse @(Model.Rotas.Count == 0 ? "show" : null)" id="create-rota">
             <div class="card-header"><h5 class="mb-0">Create Rota</h5></div>
             <div class="card-body">
                 <form asp-action="CreateRota" asp-route-slug="@Model.Department.Slug" method="post">
