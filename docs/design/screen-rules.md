@@ -202,6 +202,8 @@ up this table as checks get built.
   a list of rows and stays hand-written; so does one a page script rewrites row by row or that opens a panel under
   a row, marked with `@* screen-rules: hand-written table (why) *@` directly above it. `lint` `read`
 - R54. Text is left-aligned; numbers, money and counts are right-aligned with the same decimals down the column.
+  A number box (`_StatTile`) puts the label on the left and the figure, date or word on the right, on one line where
+  it fits; what stands under the figure is right-aligned too.
   Units go in the header, not in every cell. Money names no unit at all: every amount here is in euros, so no "€"
   or "EUR" in a cell, a header, a tile, a label or beside a field. The one price a buyer is asked to pay is the
   exception (R72); only another currency is named. Nothing else follows a figure: a word behind it ("over", "left")
