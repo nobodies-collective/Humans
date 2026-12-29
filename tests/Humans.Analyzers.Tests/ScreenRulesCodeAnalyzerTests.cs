@@ -201,7 +201,8 @@ public class ScreenRulesCodeAnalyzerTests
                         audit.LogAsync("Removed", id, "Removed " + what);
                         AuditRemoval(id, id.ToString());
                         audit.LogAsync("Removed", id, $"Removed 5 × '{name}'", targetId: id);
-                        audit.LogAsync("Stored", id, $"Stored {id.ToString("N")}.jpg");
+                        audit.LogAsync("Stored", id, $"Stored {id.ToString("N")}");
+                        audit.LogAsync("Stored", id, $"Stored {id.ToString("N")}.xml"); // screen-rules: id shown (the file's own name)
                     }
 
                     private void AuditRemoval(Guid id, string description) => audit.LogAsync("Removed", id, description);
@@ -212,7 +213,7 @@ public class ScreenRulesCodeAnalyzerTests
         var diagnostics = await AnalyzerTestHarness.RunAsync(new ScreenRulesCodeAnalyzer(), "Humans.Shifts", source);
 
         diagnostics.Where(d => string.Equals(d.Id, ScreenRulesCodeAnalyzer.GuidShown.Id, StringComparison.Ordinal))
-            .Select(Line).Should().BeEquivalentTo([10, 11, 14]);
+            .Select(Line).Should().BeEquivalentTo([10, 11, 14, 16]);
     }
 
     [HumansFact]

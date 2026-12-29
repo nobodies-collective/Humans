@@ -468,8 +468,8 @@ internal sealed class TeamService(
             return new(Refusal: membershipRefusal);
         userId = targetUserId.Value;
 
-        if (await GetEventRefusalAsync(eventSettingsId, ct) is { } eventRefusal)
-            return new(Refusal: eventRefusal);
+        if (await FindAvailableEventAsync(eventSettingsId, ct) is not { } eventSettings)
+            return new(Refusal: EventRefusal);
 
         var grant = new TeamEarlyEntryGrant
         {
@@ -483,7 +483,7 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"Early entry granted from {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
+            $"Early entry to {eventSettings.EventName} granted from {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
             targetId: userId, targetType: AuditSubjectTypes.User);
         return new();
     }
@@ -496,15 +496,15 @@ internal sealed class TeamService(
             return new(Refusal: "Early-entry grant not found.");
         if (await GetTeamRefusalAsync(teamId, ct) is { } teamRefusal)
             return new(Refusal: teamRefusal);
-        if (await GetEventRefusalAsync(eventSettingsId, ct) is { } eventRefusal)
-            return new(Refusal: eventRefusal);
+        if (await FindAvailableEventAsync(eventSettingsId, ct) is not { } eventSettings)
+            return new(Refusal: EventRefusal);
         grant.EventSettingsId = eventSettingsId;
         grant.EntryDate = entryDate;
         grant.ProjectName = projectName.Trim();
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            $"Early entry changed to {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
+            $"Early entry to {eventSettings.EventName} changed to {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
             targetId: grant.UserId, targetType: AuditSubjectTypes.User);
         return new();
     }
@@ -541,13 +541,13 @@ internal sealed class TeamService(
         return team.EarlyEntryEnabled ? null : "Early entry is not enabled for this team.";
     }
 
-    private async Task<string?> GetEventRefusalAsync(Guid eventSettingsId, CancellationToken ct)
-    {
-        if (eventSettingsId == Guid.Empty
-            || await Settings.GetEventSettingsByIdAsync(eventSettingsId, ct) is not { Status: not EventSettingsStatus.Deleted })
-            return "Select an available event for this early-entry grant.";
-        return null;
-    }
+    private const string EventRefusal = "Select an available event for this early-entry grant.";
+
+    private async Task<EventSettingsInfo?> FindAvailableEventAsync(Guid eventSettingsId, CancellationToken ct) =>
+        eventSettingsId != Guid.Empty
+        && await Settings.GetEventSettingsByIdAsync(eventSettingsId, ct) is { Status: not EventSettingsStatus.Deleted } eventSettings
+            ? eventSettings
+            : null;
 
     /// <summary>The caller must load each grant's <see cref="TeamEarlyEntryGrant.Team"/>.</summary>
     internal static IReadOnlyList<EarlyEntryGrant> Project(IReadOnlyList<TeamEarlyEntryGrant> grants) =>

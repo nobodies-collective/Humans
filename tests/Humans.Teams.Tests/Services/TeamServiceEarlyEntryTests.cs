@@ -282,7 +282,7 @@ public sealed class TeamServiceEarlyEntryTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), Arg.Any<Guid>(),
-            Arg.Is<string>(description => description.Contains("\"Trimmed Project\"", StringComparison.Ordinal)), resolvedId, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.StartsWith("Early entry to Current event granted from 2026-07-06 for \"Trimmed Project\"", StringComparison.Ordinal)), resolvedId, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -401,7 +401,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).UpdateEarlyEntryGrantAsync(grant, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>(), grant.UserId, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.StartsWith("Early entry to Current event changed to 2026-07-08 for \"New Name\"", StringComparison.Ordinal)), grant.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]

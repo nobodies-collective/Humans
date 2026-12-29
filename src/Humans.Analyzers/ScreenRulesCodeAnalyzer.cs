@@ -152,8 +152,7 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
     {
         IInterpolationOperation => true,
         IConversionOperation { Type.SpecialType: SpecialType.System_Object } => true,
-        // With a format it makes a file name or a key, not words.
-        IInvocationOperation { TargetMethod.Name: "ToString", Arguments.Length: 0 } call => call.Instance == guid,
+        IInvocationOperation { TargetMethod.Name: "ToString" } call => call.Instance == guid,
         IArgumentOperation { Parent: IInvocationOperation { TargetMethod.Name: "AppendFormatted" } } => true,
         _ => false,
     };
@@ -376,8 +375,9 @@ public sealed class ScreenRulesCodeAnalyzer : DiagnosticAnalyzer
         if (!isView && (!(rule.Equals(CurrencyFormat) || rule.Equals(GuidShown)) || context.IsGeneratedCode))
             return;
 
-        if (isView && ViewText(context, mapped.Path) is { } text
-            && (ScreenRulesAnalyzer.IsExempt(text.ToString())
+        var text = isView ? ViewText(context, mapped.Path) : location.SourceTree?.GetText(context.CancellationToken);
+        if (text is not null
+            && (isView && ScreenRulesAnalyzer.IsExempt(text.ToString())
                 || rule.Equals(GuidShown) && IsMarkedIdShown(text, mapped.StartLinePosition.Line)))
             return;
 
