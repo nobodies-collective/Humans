@@ -19,7 +19,7 @@ internal interface IBudgetManagement : IBudgetService
     Task<TicketingProjectionSaveResult> UpdateTicketingProjectionAsync(Guid budgetGroupId, LocalDate? startDate, LocalDate? eventDate,
         int initialSalesCount, decimal dailySalesRate, decimal averageTicketPrice, int vatRate,
         decimal stripeFeePercent, decimal stripeFeeFixed, decimal platformFeePercent,
-        bool refreshProjections = false, CancellationToken ct = default);
+        CancellationToken ct = default);
 
     /// <summary>
     /// Upserts the completed weeks' revenue and fee rows, refreshes the learned projection parameters from them, and
@@ -42,7 +42,7 @@ internal interface IBudgetManagement : IBudgetService
     Task<BudgetSaveResult<BudgetGroupDetail>> UpdateGroupAsync(Guid groupId, string name, int sortOrder, bool isRestricted);
     Task<BudgetSaveResult<BudgetGroupDetail>> DeleteGroupAsync(Guid groupId);
 
-    Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(Guid budgetGroupId, string name, decimal allocatedAmount, ExpenditureType expenditureType, Guid? teamId);
+    Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(Guid budgetGroupId, string name, decimal allocatedAmount, ExpenditureType expenditureType);
     Task<BudgetSaveResult<BudgetCategoryDetail>> UpdateCategoryAsync(Guid categoryId, string name, decimal allocatedAmount, ExpenditureType expenditureType);
     Task<BudgetSaveResult<BudgetCategoryDetail>> DeleteCategoryAsync(Guid categoryId);
 

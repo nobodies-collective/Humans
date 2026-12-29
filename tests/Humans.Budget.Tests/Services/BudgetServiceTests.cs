@@ -299,7 +299,7 @@ public sealed class BudgetServiceTests
         else
         {
             await budget.Received(1).UpdateTicketingProjectionAsync(_yearId, null, null,
-                0, 0m, 0m, 0, 0m, 0m, 0m, refreshProjections: true, Arg.Any<CancellationToken>());
+                0, 0m, 0m, 0, 0m, 0m, 0m, Arg.Any<CancellationToken>());
         }
     }
 
@@ -357,7 +357,7 @@ public sealed class BudgetServiceTests
             result.Should().BeOfType<RedirectToActionResult>();
             await budget.Received(1).UpdateTicketingProjectionAsync(_yearId, null, null,
                 zero ? 0 : 123, zero ? 0m : 5m, zero ? 0m : 120m, zero ? 0 : 21,
-                zero ? 0m : 1.5m, zero ? 0m : 0.3m, zero ? 0m : 0.5m, refreshProjections: true, Arg.Any<CancellationToken>());
+                zero ? 0m : 1.5m, zero ? 0m : 0.3m, zero ? 0m : 0.5m, Arg.Any<CancellationToken>());
         }
         if (omitted.Length > 0) budget.ReceivedCalls().Should().BeEmpty();
     }
@@ -578,8 +578,8 @@ public sealed class BudgetServiceTests
         Func<BudgetServiceTests, IBudgetManagement, Task> Verify)[] FinancialFormActions =
     [
         (nameof(BudgetAdminController.CreateCategory), "allocatedAmount",
-            (t, c) => c.CreateCategory(t._yearId, "Category", 0m, default, null, t._yearId),
-            (t, b) => b.Received(1).CreateCategoryAsync(t._yearId, "Category", 0m, default, null)),
+            (t, c) => c.CreateCategory(t._yearId, "Category", 0m, default, t._yearId),
+            (t, b) => b.Received(1).CreateCategoryAsync(t._yearId, "Category", 0m, default)),
         (nameof(BudgetAdminController.UpdateCategory), "allocatedAmount",
             (t, c) => c.UpdateCategory(t._yearId, "Category", 0m, default),
             (t, b) => b.Received(1).UpdateCategoryAsync(t._yearId, "Category", 0m, default)),
@@ -806,7 +806,7 @@ public sealed class BudgetServiceTests
         var amount = decimal.Parse(rawAmount, CultureInfo.InvariantCulture);
         var result = update
             ? await _service.As(Caller, actor).UpdateCategoryAsync(category.Id, "Changed", amount, ExpenditureType.CapEx)
-            : await _service.As(Caller, actor).CreateCategoryAsync(category.BudgetGroupId, "Changed", amount, ExpenditureType.CapEx, null);
+            : await _service.As(Caller, actor).CreateCategoryAsync(category.BudgetGroupId, "Changed", amount, ExpenditureType.CapEx);
 
         result.Refusal.Should().NotBeNull();
         await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
@@ -827,7 +827,7 @@ public sealed class BudgetServiceTests
         var category = await SeedCategoryAsync();
         var actor = Guid.NewGuid();
         var amount = decimal.Parse(rawAmount, CultureInfo.InvariantCulture);
-        var result = await _service.As(Caller, actor).CreateCategoryAsync(category.BudgetGroupId, "Created", amount, ExpenditureType.OpEx, null);
+        var result = await _service.As(Caller, actor).CreateCategoryAsync(category.BudgetGroupId, "Created", amount, ExpenditureType.OpEx);
         result.Refusal.Should().BeNull();
         result.Value!.AllocatedAmount.Should().Be(amount);
         var updated = await _service.As(Caller, actor).UpdateCategoryAsync(result.Value.Id, "Changed", -amount, ExpenditureType.CapEx);
@@ -846,13 +846,13 @@ public sealed class BudgetServiceTests
     {
         var (controller, budget, viewerId) = CreateAdminController();
         const string refusal = "Amount cannot be stored exactly.";
-        budget.As(Caller, viewerId).CreateCategoryAsync(_yearId, "Category", 1.005m, ExpenditureType.OpEx, null)
+        budget.As(Caller, viewerId).CreateCategoryAsync(_yearId, "Category", 1.005m, ExpenditureType.OpEx)
             .Returns(new BudgetSaveResult<BudgetCategoryDetail>(Refusal: refusal));
         budget.As(Caller, viewerId).UpdateCategoryAsync(_yearId, "Category", 1.005m, ExpenditureType.OpEx)
             .Returns(new BudgetSaveResult<BudgetCategoryDetail>(Refusal: refusal));
         var result = update
             ? await controller.UpdateCategory(_yearId, "Category", 1.005m, ExpenditureType.OpEx)
-            : await controller.CreateCategory(_yearId, "Category", 1.005m, ExpenditureType.OpEx, null, _yearId);
+            : await controller.CreateCategory(_yearId, "Category", 1.005m, ExpenditureType.OpEx, _yearId);
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(update ? nameof(BudgetAdminController.CategoryDetail) : nameof(BudgetAdminController.YearDetail));
         redirect.RouteValues!["id"].Should().Be(_yearId);
@@ -1070,7 +1070,7 @@ public sealed class BudgetServiceTests
             vatRate: 10,
             stripeFeePercent: field == ProjectionDecimalField.StripeFeePercent ? value : 1.5m,
             stripeFeeFixed: field == ProjectionDecimalField.StripeFeeFixed ? value : 0.3m,
-            platformFeePercent: field == ProjectionDecimalField.PlatformFeePercent ? value : 0.5m, refreshProjections: true);
+            platformFeePercent: field == ProjectionDecimalField.PlatformFeePercent ? value : 0.5m);
 
         result.Refusal.Should().NotBeNull();
         await using var db = await _budgetDbFactory.CreateDbContextAsync();
@@ -2307,7 +2307,7 @@ public sealed class BudgetServiceTests
         ["create-group"] = (t, x) => t._repository.CreateGroupAsync(t._yearId, "New", false, x.Changes, x.Now),
         ["update-group"] = (t, x) => t._repository.UpdateGroupAsync(x.GroupId, "Renamed", 1, false, x.Changes, x.Now),
         ["delete-group"] = (t, x) => t._repository.DeleteGroupAsync(x.GroupId, x.Changes, x.Now),
-        ["create-category"] = (t, x) => t._repository.CreateCategoryAsync(x.GroupId, "New", 0m, ExpenditureType.OpEx, null, x.Changes, x.Now),
+        ["create-category"] = (t, x) => t._repository.CreateCategoryAsync(x.GroupId, "New", 0m, ExpenditureType.OpEx, x.Changes, x.Now),
         ["update-category"] = (t, x) => t._repository.UpdateCategoryAsync(x.CategoryId, "Renamed", 1m, ExpenditureType.OpEx, x.Changes, x.Now),
         ["delete-category"] = (t, x) => t._repository.DeleteCategoryAsync(x.CategoryId, x.Changes, x.Now),
         ["create-line-item"] = (t, x) => t._repository.CreateLineItemAsync(new BudgetLineItemDraft(x.CategoryId, "New", 1m, null, null, null, 0), x.Changes, x.Now),
@@ -2315,7 +2315,7 @@ public sealed class BudgetServiceTests
         ["delete-line-item"] = (t, x) => t._repository.DeleteLineItemAsync(x.LineItemId, x.Changes, x.Now),
         ["sync-departments"] = (t, x) => t._repository.SyncDepartmentCategoriesAsync(t._yearId, [new BudgetableTeamRef(Guid.NewGuid(), "Team")], x.Changes, x.Now),
         ["ensure-ticketing-group"] = (t, x) => t._repository.EnsureTicketingGroupAsync(t._yearId, x.Changes, x.Now),
-        ["update-ticketing-projection"] = (t, x) => t._repository.UpdateTicketingProjectionAsync(new TicketingProjectionUpdate(x.TicketingGroupId, null, null, 0, 0m, 0m, 10, 0m, 0m, 0m), x.Changes, x.Now),
+        ["update-ticketing-projection"] = (t, x) => t._repository.UpdateTicketingProjectionAsync(new TicketingProjectionUpdate(x.TicketingGroupId, null, null, 0, 0m, 0m, 10, 0m, 0m, 0m), x.Now.InUtc().Date, x.Changes, x.Now),
         ["sync-ticketing-actuals"] = (t, x) => t._repository.SyncTicketingActualsAsync(t._yearId, [], t._clock.GetCurrentInstant().InUtc().Date, x.Changes, x.Now),
     };
 
@@ -2395,7 +2395,7 @@ public sealed class BudgetServiceTests
                     : (await service.As(Caller, _yearId).CreateGroupAsync(_yearId, name, false)).Refusal,
                 "Category" => update
                     ? (await service.As(Caller, _yearId).UpdateCategoryAsync(_yearId, name, 1m, ExpenditureType.OpEx)).Refusal
-                    : (await service.As(Caller, _yearId).CreateCategoryAsync(_yearId, name, 1m, ExpenditureType.OpEx, null)).Refusal,
+                    : (await service.As(Caller, _yearId).CreateCategoryAsync(_yearId, name, 1m, ExpenditureType.OpEx)).Refusal,
                 _ => update
                     ? (await service.As(Caller, _yearId).UpdateLineItemAsync(_yearId, description, 1m, null, notes, null, 0)).Refusal
                     : (await service.As(Caller, _yearId).CreateLineItemAsync(_yearId, description, 1m, null, notes, null, 0)).Refusal,
@@ -2419,7 +2419,7 @@ public sealed class BudgetServiceTests
         var createdGroup = await _service.As(Caller, _yearId).CreateGroupAsync(yearId, name, false);
         createdGroup.Refusal.Should().BeNull();
         var groupId = createdGroup.Value!.Id;
-        var createdCategory = await _service.As(Caller, _yearId).CreateCategoryAsync(groupId, name, 1m, ExpenditureType.OpEx, null);
+        var createdCategory = await _service.As(Caller, _yearId).CreateCategoryAsync(groupId, name, 1m, ExpenditureType.OpEx);
         createdCategory.Refusal.Should().BeNull();
         var categoryId = createdCategory.Value!.Id;
         (await _service.As(Caller, _yearId).CreateLineItemAsync(categoryId, description, 1m, null, notes, null, 0)).Refusal.Should().BeNull();

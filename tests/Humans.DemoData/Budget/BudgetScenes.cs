@@ -72,7 +72,7 @@ internal static class BudgetScenes
             Accepted(added.Refusal, $"add {group.Name}");
             foreach (var category in group.Categories)
             {
-                var allocated = await budget.CreateCategoryAsync(added.Value!.Id, category.Name, category.Amount, category.Type, teamId: null);
+                var allocated = await budget.CreateCategoryAsync(added.Value!.Id, category.Name, category.Amount, category.Type);
                 Accepted(allocated.Refusal, $"add {category.Name}");
                 await AddLinesAsync(budget, world.Gate, plan, allocated.Value!.Id, category.Lines);
             }
@@ -103,7 +103,7 @@ internal static class BudgetScenes
         var start = world.Gate.PlusDays(TicketPlans.Opened);
         var guessed = await budget.UpdateTicketingProjectionAsync(year.Groups.Single(g => g.IsTicketingGroup).Id, start, world.Gate,
             initialSalesCount: 60, dailySalesRate: 2.6m, averageTicketPrice: 145m, vatRate: 10,
-            stripeFeePercent: 1.5m, stripeFeeFixed: 0.25m, platformFeePercent: 0m, refreshProjections: true);
+            stripeFeePercent: 1.5m, stripeFeeFixed: 0.25m, platformFeePercent: 0m);
         Accepted(guessed.Refusal, "guess the ticket sales");
     });
 

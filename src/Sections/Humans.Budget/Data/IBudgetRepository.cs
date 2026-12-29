@@ -109,7 +109,6 @@ internal interface IBudgetRepository : IRepository
         string name,
         decimal allocatedAmount,
         ExpenditureType expenditureType,
-        Guid? teamId,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default);
@@ -158,15 +157,15 @@ internal interface IBudgetRepository : IRepository
     Task<TicketingProjection?> GetTicketingProjectionAsync(Guid budgetGroupId, CancellationToken ct = default);
 
     /// <summary>
-    /// Updates parameters and, when requested, re-materializes projections in one save with one audit entry.
-    /// Returns the projected line items created or updated. Throws for a non-ticketing group, missing projection or closed year.
+    /// Updates the parameters and re-materializes projected weeks in one save. Returns the projected line items created
+    /// or updated. Throws for a missing or non-ticketing group, missing projection or closed year.
     /// </summary>
     Task<int> UpdateTicketingProjectionAsync(
         TicketingProjectionUpdate update,
+        LocalDate today,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
-        CancellationToken ct = default,
-        LocalDate? refreshFromDate = null);
+        CancellationToken ct = default);
 
     /// <summary>
     /// In one save: upserts each completed week's revenue and fee rows, refreshes the learned projection parameters,

@@ -286,7 +286,7 @@ internal sealed class BudgetAdminController(
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCategory(Guid budgetGroupId, string name, [BindRequired] decimal allocatedAmount,
-        [BindRequired] ExpenditureType expenditureType, Guid? teamId, Guid budgetYearId)
+        [BindRequired] ExpenditureType expenditureType, Guid budgetYearId)
     {
         if (!ModelState.IsValid)
         {
@@ -296,7 +296,7 @@ internal sealed class BudgetAdminController(
 
         try
         {
-            var result = await budgetService.CreateCategoryAsync(budgetGroupId, name, allocatedAmount, expenditureType, teamId);
+            var result = await budgetService.CreateCategoryAsync(budgetGroupId, name, allocatedAmount, expenditureType);
             if (result.Refusal is not null)
             {
                 logger.LogWarning("Rejected budget category input for actor {ActorId}", CurrentUserId);

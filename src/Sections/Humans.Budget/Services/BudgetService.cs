@@ -82,7 +82,7 @@ internal sealed class BudgetService(
 
     public async Task<BudgetSaveResult<BudgetCategoryDetail>> CreateCategoryAsync(
         Guid budgetGroupId, string name, decimal allocatedAmount,
-        ExpenditureType expenditureType, Guid? teamId)
+        ExpenditureType expenditureType)
     {
         var actorUserId = await RequireFinanceAdminAsync();
         if (CategoryRefusal(name, allocatedAmount) is { } refusal)
@@ -92,7 +92,7 @@ internal sealed class BudgetService(
 
         var changes = new List<BudgetAuditEntry>();
         var category = await repository.CreateCategoryAsync(
-            budgetGroupId, name, allocatedAmount, expenditureType, teamId, changes, now);
+            budgetGroupId, name, allocatedAmount, expenditureType, changes, now);
         await AuditAsync(changes, actorUserId);
 
         logger.LogInformation(
@@ -250,7 +250,7 @@ internal sealed class BudgetService(
         Guid budgetGroupId, LocalDate? startDate, LocalDate? eventDate,
         int initialSalesCount, decimal dailySalesRate, decimal averageTicketPrice, int vatRate,
         decimal stripeFeePercent, decimal stripeFeeFixed, decimal platformFeePercent,
-        bool refreshProjections = false, CancellationToken ct = default)
+        CancellationToken ct = default)
     {
         var actorUserId = await RequireFinanceAdminAsync(ct);
         if (VatRateRefusal(vatRate) is { } vatRefusal)
@@ -279,7 +279,7 @@ internal sealed class BudgetService(
 
         var changes = new List<BudgetAuditEntry>();
         var created = await repository.UpdateTicketingProjectionAsync(
-            update, changes, now, ct, refreshProjections ? now.InUtc().Date : null);
+            update, now.InUtc().Date, changes, now, ct);
         await AuditAsync(changes, actorUserId);
 
         logger.LogInformation("Updated ticketing projection for group {GroupId}", budgetGroupId);

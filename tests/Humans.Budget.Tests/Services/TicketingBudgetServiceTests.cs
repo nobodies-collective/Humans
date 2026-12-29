@@ -439,42 +439,6 @@ public class TicketingBudgetServiceTests
         capturedActuals.Should().ContainSingle().Which.Revenue.Should().Be(100m);
     }
 
-    [HumansFact]
-    public async Task UpdateProjectionAndRefreshAsync_RequestsOneAtomicUpdate()
-    {
-        var groupId = Guid.NewGuid();
-        var yearId = Guid.NewGuid();
-        var command = new TicketingProjectionUpdateCommand(
-            groupId,
-            yearId,
-            new LocalDate(2026, 3, 1),
-            new LocalDate(2026, 6, 1),
-            InitialSalesCount: 10,
-            DailySalesRate: 2.5m,
-            AverageTicketPrice: 95m,
-            VatRate: 21,
-            StripeFeePercent: 1.4m,
-            StripeFeeFixed: 0.25m,
-            PlatformFeePercent: 0.5m);
-        _budgetService.UpdateTicketingProjectionAsync(groupId, command.StartDate, command.EventDate,
-            command.InitialSalesCount, command.DailySalesRate, command.AverageTicketPrice, command.VatRate,
-            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent,
-            refreshProjections: true).Returns(new TicketingProjectionSaveResult(4));
-
-        _budgetService.GetYearByIdAsync(yearId, Arg.Any<CancellationToken>()).Returns(
-            new BudgetYearDetail(yearId, "2026", "Budget", BudgetYearStatus.Active, false,
-                [new BudgetGroupDetail(groupId, yearId, "Ticketing", 0, false, false, true, null, [])]));
-        var sut = CreateSut();
-
-        var result = await sut.UpdateProjectionAsync(command);
-
-        result.Should().Be(new TicketingProjectionSaveResult(4));
-        await _budgetService.Received(1).UpdateTicketingProjectionAsync(groupId, command.StartDate, command.EventDate,
-            command.InitialSalesCount, command.DailySalesRate, command.AverageTicketPrice, command.VatRate,
-            command.StripeFeePercent, command.StripeFeeFixed, command.PlatformFeePercent,
-            refreshProjections: true);
-    }
-
     private TicketOrderInfo BuildOrder(
         Instant purchasedAt,
         decimal totalAmount,

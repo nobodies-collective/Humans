@@ -480,7 +480,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         string name,
         decimal allocatedAmount,
         ExpenditureType expenditureType,
-        Guid? teamId,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -503,7 +502,6 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             Name = name,
             AllocatedAmount = allocatedAmount,
             ExpenditureType = expenditureType,
-            TeamId = teamId,
             SortOrder = maxSortOrder + 1,
             CreatedAt = now,
             UpdatedAt = now,
@@ -745,10 +743,10 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
     public async Task<int> UpdateTicketingProjectionAsync(
         TicketingProjectionUpdate update,
+        LocalDate today,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
-        CancellationToken ct = default,
-        LocalDate? refreshFromDate = null)
+        CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
 
@@ -778,17 +776,12 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         projection.UpdatedAt = now;
 
         var created = 0;
-        if (refreshFromDate is { } today)
-        {
-            var (revenueCategory, feesCategory) = FindTicketingCategories(group);
-            if (revenueCategory is not null && feesCategory is not null)
-                created = MaterializeProjectedWeeks(ctx, projection, revenueCategory, feesCategory, today, now);
-        }
+        var (revenueCategory, feesCategory) = FindTicketingCategories(group);
+        if (revenueCategory is not null && feesCategory is not null)
+            created = MaterializeProjectedWeeks(ctx, projection, revenueCategory, feesCategory, today, now);
 
         changes.Add(new BudgetAuditEntry(group.BudgetYearId, nameof(TicketingProjection), projection.Id,
-            refreshFromDate is null
-                ? "Updated ticketing projection parameters"
-                : $"Updated ticketing projection parameters; refreshed {created} projected line item(s)"));
+            $"Updated ticketing projection parameters; refreshed {created} projected line item(s)"));
 
         await ctx.SaveChangesAsync(ct);
         return created;
