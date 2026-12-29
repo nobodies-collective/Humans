@@ -447,7 +447,7 @@ internal sealed partial class LegalDocumentSyncService(
         var languages = string.Join(", ", content.Keys.Order(StringComparer.Ordinal));
         var description = $"Published '{document.Name}' {versionNumber}: commit {commitSha}, " +
             $"requires re-consent {newVersion.RequiresReConsent}, languages {languages}.";
-        if (actorUserId is { } actor)
+        if (actorUserId is not null)
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionPublished, "LegalDocument", document.Id,
                 description, targetId: newVersion.Id, targetType: "DocumentVersion");
         else

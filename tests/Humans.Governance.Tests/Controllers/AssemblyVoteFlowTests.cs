@@ -199,7 +199,7 @@ public sealed class AssemblyVoteFlowTests
 
     private AssemblyVoteDetail Detail(Guid voteId, AssemblyVoteKind kind = AssemblyVoteKind.YesNo) =>
         new(voteId, "Item", "Text", "en", false, null, kind, RequiredMajority.Simple, AssemblyVoteStatus.Open,
-            ClosesAt, null, null, IsOnRoster: true, IsOfficial: true, CanCastBallot: true,
+            null, null, IsOnRoster: true, IsOfficial: true, CanCastBallot: true,
             kind == AssemblyVoteKind.RankedChoice ? [new("ana", "Ana", 0), new("ben", "Ben", 1)] : [],
             null, Participation(), _assemblyId);
 

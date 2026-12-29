@@ -75,7 +75,7 @@ internal static class Bookkeeper
         if ((day.Month, day.Day) == (1, 12))
             books.CloseYear(day.Year - 1);
 
-        foreach (var (on, amount) in OldTicketSales.Where(s => world.Gate.PlusDays(s.Day) == day))
+        foreach (var (_, amount) in OldTicketSales.Where(s => world.Gate.PlusDays(s.Day) == day))
             OldTickets(books, day, amount);
         foreach (var till in tills)
             Empty(books, world, day, till);

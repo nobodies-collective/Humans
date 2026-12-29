@@ -3,8 +3,7 @@ using Humans.Shifts.Services.Dtos;
 
 namespace Humans.Shifts.Services;
 
-internal sealed record GeneralAvailabilitySnapshot(
-    Guid UserId, Guid Id);
+internal sealed record GeneralAvailabilitySnapshot(Guid UserId);
 
 internal sealed record DayHeadcount(int DayOffset, int Humans);
 

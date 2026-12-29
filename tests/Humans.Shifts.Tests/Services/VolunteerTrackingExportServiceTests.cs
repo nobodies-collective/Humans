@@ -13,7 +13,6 @@ namespace Humans.Shifts.Tests.Services;
 
 public sealed class VolunteerTrackingExportServiceTests
 {
-    private static readonly Guid ActorId = Guid.NewGuid();
     private readonly IAuditLogService _audit = Substitute.For<IAuditLogService>();
     // Fixed test event: Elsewhere 2026 in Europe/Madrid, with stable IDs for assertions.
     private static readonly Guid EventId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -34,7 +33,6 @@ public sealed class VolunteerTrackingExportServiceTests
             StartDate: start ?? Day1,
             EndDate: end ?? Day7,
             Period: null,
-            ActorUserId: ActorId,
             ActorPlayaName: "TestActor",
             GeneratedAtUtc: TestNow);
 

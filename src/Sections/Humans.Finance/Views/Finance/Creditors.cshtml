@@ -258,8 +258,7 @@ else if (Model.DuplicateFlaggedAccounts > 0)
                       data-confirm="Link this member to this Holded account? Only an Admin can undo it, and not once they have been paid.">
                     @Html.AntiForgeryToken()
                     <div class="flex-fill">
-                        <label class="form-label" for="human-search-link-creditor">Member</label>
-                        <vc:human-search field-name="userId" instance-key="link-creditor" />
+                        <vc:human-search field-name="userId" instance-key="link-creditor" label="Member" />
                     </div>
                     <div>
                         <label class="form-label" for="linkAccount">Holded account</label>

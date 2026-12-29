@@ -124,7 +124,7 @@ internal sealed class UserEmailService(
         {
             await AddressRemovedAsync(userId, email.Email, CancellationToken.None);
             // Without an actor the caller is transactional provisioning, which audits after its commit.
-            if (actorUserId is { } actor)
+            if (actorUserId is not null)
                 await LogEmailChangeAsync(UsersAuditActions.UserEmailDeleted, userId, emailId,
                     $"Deleted email row {emailId}");
         }

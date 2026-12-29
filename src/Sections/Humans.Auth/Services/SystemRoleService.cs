@@ -324,7 +324,7 @@ internal sealed class SystemRoleService(
     }
 
     private Task LogRolePermissionAsync(AuditActionDefinition action, string description, Guid? actorUserId) =>
-        actorUserId is { } userId
+        actorUserId is not null
             ? auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description)
             : auditLogService.LogAsync(action, RolePermissionSubject, Guid.Empty, description, caller.SystemName!);
 

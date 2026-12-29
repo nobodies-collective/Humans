@@ -24,7 +24,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
     private readonly IUserManagement _users;
     private readonly Guid _member = Guid.NewGuid();
     private readonly Guid _reviewer = Guid.NewGuid();
-    private static CancellationToken Ct => Xunit.TestContext.Current.CancellationToken;
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public LegalNameServiceTests()
     {
@@ -78,7 +78,7 @@ public sealed class LegalNameServiceTests : ServiceTestHarness
 
         result.Succeeded.Should().BeFalse();
         result.ErrorKey.Should().Be(ProfileEditorService.LegalNameLockedErrorKey);
-        await _users.DidNotReceiveWithAnyArgs().SaveProfileAsync(default, default!, default, Ct, default);
+        await _users.DidNotReceiveWithAnyArgs().SaveProfileAsync(default, default!, default, Ct);
     }
 
     [HumansTheory]
