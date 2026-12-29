@@ -157,7 +157,7 @@
         </div>
     }
 
-    @if (Model.StaffingData.Count > 0)
+    @if (Model.StaffingData.Any(d => d.TotalSlots > 0))
     {
         <button type="button" class="btn btn-outline-secondary mb-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#staffing-charts" aria-expanded="false" aria-controls="staffing-charts">
             <i class="fa-solid fa-chart-column me-1"></i>Staffing charts
@@ -1105,6 +1105,12 @@
         ["OverlapLabel"] = "Overlap",
         ["ShowPoolBadge"] = true
     })
+
+    // On a phone the buttons under a shift open its panels: closing the shift closes those too.
+    document.addEventListener('hide.bs.collapse', function(e) {
+        if (!e.target.matches('td[id^="actions-"]')) return;
+        e.target.querySelectorAll('[data-bs-toggle="collapse"][aria-expanded="true"]').forEach(function(open) { open.click(); });
+    });
 
     document.querySelectorAll('.staffing-grid-container').forEach(function(container) {
         var showBtn = container.querySelector('.staffing-show-btn');
