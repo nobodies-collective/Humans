@@ -467,7 +467,8 @@
                                         <td role="cell" class="collapse flex-wrap justify-content-start gap-1" data-phone="detail" id="@actionsId">
                                             @if (Model.CanManageShifts)
                                             {
-                                                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-shift-@shift.Id.ToString("N")">Edit</button>
+                                                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#edit-shift-@shift.Id.ToString("N")"
+                                                        aria-expanded="@(invalidShiftEdit?.ShiftId == shift.Id ? "true" : "false")">Edit</button>
                                                 <form asp-action="DeleteShift" asp-route-slug="@Model.Department.Slug" asp-route-shiftId="@shift.Id" method="post" class="d-inline">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="btn btn-sm btn-outline-danger"
