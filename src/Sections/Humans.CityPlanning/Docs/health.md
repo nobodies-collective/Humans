@@ -142,7 +142,6 @@ touching these callers are shaped by them.
   container placements keep none. Peter's call: keeping placement history within a season is
   reasonable, and the history is expected to be archived at the rollover into the next season.
   Neither half is built.
-- **Snap to boundaries** (nobodies-collective/Humans#523) — designed, not built.
 
 ## 6. Deliberately not done
 

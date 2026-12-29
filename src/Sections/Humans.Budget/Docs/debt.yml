@@ -1,5 +1,17 @@
 # Section debt ledger for Humans.Budget. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 17
-inbox: []
+next_id: 20
+inbox:
+  - added: 2026-12-29
+    id: BUDGET-17
+    what: "Views/Budget/Index.cshtml works out for itself which categories the viewer may open and edit, repeating the rule in BudgetService.CanAsync. The page should be handed the answers, so the rule has one home."
+    review: light
+  - added: 2026-12-29
+    id: BUDGET-18
+    what: "Budget changes don't say what was changed: BudgetRepository.AddFieldAudit writes 'Changed BudgetCategory.AllocatedAmount from ... to ...' without the category's name, and a changed team as ids. The nightly ticket sync also writes 'Ticketing sync: 0 line item(s)' when no line changed. Name the record in new entries and write none for a sync that changed no line; stored entries stay."
+    review: panel
+  - added: 2026-12-29
+    id: BUDGET-19
+    what: "Budget lines and groups are edited in a form that opens under the row (Views/Budget/CategoryDetail, Views/BudgetAdmin/CategoryDetail, Views/BudgetAdmin/Admin). Screen rule R101 wants a dialog opened from the row."
+    review: panel

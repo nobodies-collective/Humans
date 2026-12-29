@@ -97,7 +97,8 @@ public class CampAdminControllerTests
             {
                 Seasons = [new CampSeasonInfo(Guid.NewGuid(), camp.Id, null,
                     "Camp name", "", "en", [], CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.Yes,
-                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId, LeadUserIds = [leadId] }],
+                    AdultPlayspacePolicy.No, 12, null, null, null, 0, null, null) { EventSettingsId = eventId }],
+                LeadUserIds = [leadId],
             };
         var controller = CreateController(camps, Substitute.For<ICampRoleService>(), users, actorId, audit: audit);
         var ct = controller.HttpContext.RequestAborted;

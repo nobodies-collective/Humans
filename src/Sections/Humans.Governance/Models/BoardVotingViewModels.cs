@@ -37,6 +37,7 @@ internal sealed class BoardVotingDetailViewModel
     public Instant SubmittedAt { get; set; }
     public List<BoardVoteRow> Votes { get; set; } = [];
     public VoteChoice? CurrentUserVote { get; set; }
+    public string? CurrentUserNote { get; set; }
     public ApplicationStatus Status { get; set; }
 }
 

@@ -24,8 +24,8 @@ internal enum Fate
     StaysHome,
 }
 
-/// <summary>A job inside a barrio that the camps admin asks every barrio to fill, or offers it.</summary>
-internal sealed record BarrioJob(string Name, string Slug, string About, int Seats, int Needed);
+/// <summary>A job inside a barrio that the camps admin asks every barrio to fill, or offers it. Big barrios may have other seats.</summary>
+internal sealed record BarrioJob(string Name, string Slug, string About, int Seats, int Needed, (int FromHumans, int Seats)? Big = null);
 
 /// <summary>
 /// One barrio. <paramref name="Humans"/> is how many it says will come; <paramref name="Joins"/> is the day it signs up
@@ -90,9 +90,9 @@ internal static class BarrioPlans
     public static readonly IReadOnlyList<BarrioJob> Jobs =
     [
         new("Power captain", "power", "Knows what the barrio plugs in, and turns it off when Power asks.", Seats: 1, Needed: 1),
-        new("Safety contact", "safety", "Reachable day and night. Knows where the extinguishers are and who is asleep where.", Seats: 2, Needed: 1),
+        new("Safety contact", "safety", "Reachable day and night. Knows where the extinguishers are and who is asleep where.", Seats: 1, Needed: 1, Big: (30, 2)),
         new("Leave No Trace lead", "lnt", "Makes sure the ground looks the way it did before you came.", Seats: 1, Needed: 1),
-        new("Sound captain", "sound", "Holds the volume knob and answers the neighbours.", Seats: 1, Needed: 0),
+        new("Sound captain", "sound", "Holds the volume knob and answers the neighbours.", Seats: 0, Needed: 0, Big: (20, 1)),
         new("Kitchen lead", "kitchen", "Plans meals, shopping and the washing-up rota.", Seats: 2, Needed: 0),
     ];
 

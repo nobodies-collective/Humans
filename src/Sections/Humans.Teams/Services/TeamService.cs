@@ -1442,9 +1442,12 @@ internal sealed class TeamService(
         await repo.ReassignActiveJoinRequestsAsync(sourceUserId, targetUserId, cancellationToken);
 
         await repo.ReassignEarlyEntryGrantsAsync(sourceUserId, targetUserId, cancellationToken);
-        // Always retry both reconciles, even when an earlier pass ended every source membership before failing here.
+        // Both teams follow roles, which Roles moved before this section ran. Always retry every reconcile, even
+        // when an earlier pass ended every source membership before failing here.
         await SystemTeamSync.SyncMembershipForUserAsync(sourceUserId, SystemTeamType.Coordinators, cancellationToken);
         await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.Coordinators, cancellationToken);
+        await SystemTeamSync.SyncMembershipForUserAsync(sourceUserId, SystemTeamType.BarrioLeads, cancellationToken);
+        await SystemTeamSync.SyncMembershipForUserAsync(targetUserId, SystemTeamType.BarrioLeads, cancellationToken);
     }
 
     private static readonly ResourceManager NoticeResources = new(typeof(TeamsResource));

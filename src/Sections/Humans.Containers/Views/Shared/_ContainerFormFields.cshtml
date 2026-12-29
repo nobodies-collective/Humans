@@ -1,17 +1,25 @@
-@model Humans.Containers.Contracts.ContainerDto?
+@model Humans.Containers.Contracts.ContainerFormFields
 @{
-    var c = Model;
-    var idSuffix = c?.Id.ToString() ?? "new";
+    var c = Model.Container;
+    var refused = Model.Refused;
+    var idSuffix = Model.Key;
+    var photosToReselect = refused?.Images.Select(image => image.FileName).ToList() ?? [];
 }
 <div class="mb-3">
     <label for="containerName-@idSuffix" class="form-label">@Localizer["Containers_FieldName"]</label>
-    <input id="containerName-@idSuffix" name="Name" class="form-control" value="@c?.Name" maxlength="256" required placeholder="@Localizer["Containers_NamePlaceholder"]" />
-    @Html.ValidationMessage("Name", null, new { @class = "text-danger" })
+    <input id="containerName-@idSuffix" name="Name" class="form-control" value="@(refused is null ? c?.Name : refused.Name)" maxlength="256" required placeholder="@Localizer["Containers_NamePlaceholder"]" />
+    @if (refused is not null)
+    {
+        @Html.ValidationMessage("Name", null, new { @class = "text-danger", role = "alert" })
+    }
 </div>
 <div class="mb-3">
     <label for="containerDescription-@idSuffix" class="form-label">@Localizer["Containers_FieldDescription"] (@SharedLocalizer["Common_Optional"])</label>
-    <textarea id="containerDescription-@idSuffix" name="Description" class="form-control" rows="3" maxlength="2000" placeholder="@Localizer["Containers_DescPlaceholder"]">@c?.Description</textarea>
-    @Html.ValidationMessage("Description", null, new { @class = "text-danger" })
+    <textarea id="containerDescription-@idSuffix" name="Description" class="form-control" rows="3" maxlength="2000" placeholder="@Localizer["Containers_DescPlaceholder"]">@(refused is null ? c?.Description : refused.Description)</textarea>
+    @if (refused is not null)
+    {
+        @Html.ValidationMessage("Description", null, new { @class = "text-danger", role = "alert" })
+    }
 </div>
 <div class="mb-4">
     <label class="form-label" id="container-images-label-@idSuffix" for="container-images-@idSuffix">@Localizer["Containers_FieldImages"] (@SharedLocalizer["Common_Optional"])</label>
@@ -23,7 +31,7 @@
                 <div class="text-center">
                     <img src="@img.Url" alt="@img.FileName" height="64" class="object-fit-cover rounded" />
                     <div class="form-check text-start small mt-1">
-                        <input type="checkbox" name="RemoveImageIds" value="@img.Id" class="form-check-input" id="removeImage-@idSuffix-@img.Id" />
+                        <input type="checkbox" name="RemoveImageIds" value="@img.Id" class="form-check-input" id="removeImage-@idSuffix-@img.Id" checked="@(refused?.RemoveImageIds.Contains(img.Id) == true)" />
                         <label class="form-check-label" for="removeImage-@idSuffix-@img.Id">@Localizer["Containers_RemoveImage_Label"]</label>
                     </div>
                 </div>
@@ -31,5 +39,22 @@
         </div>
     }
     <input id="container-images-@idSuffix" type="file" name="Images" class="form-control" accept="image/jpeg,image/png,image/webp" multiple />
-    @Html.ValidationMessage("Images", null, new { @class = "text-danger" })
+    @if (refused is not null)
+    {
+        @Html.ValidationMessage("Images", null, new { @class = "text-danger", role = "alert" })
+    }
+    @if (photosToReselect.Count > 0)
+    {
+        <div class="text-danger" role="alert">@Localizer["Containers_SelectPhotosAgain", string.Join(", ", photosToReselect)]</div>
+    }
 </div>
+@if (refused is not null)
+{
+    @* The inventory's own page has no dialog to open. *@
+    <script nonce="@Context.Items["CspNonce"]">
+        document.addEventListener('DOMContentLoaded', () => {
+            const dialog = document.getElementById('containerName-@idSuffix').closest('.modal');
+            if (dialog) bootstrap.Modal.getOrCreateInstance(dialog).show();
+        });
+    </script>
+}

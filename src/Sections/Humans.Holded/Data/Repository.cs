@@ -113,15 +113,14 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
     public Task<bool> HasAnyLedgerLinesAsync(CancellationToken ct = default) =>
         RunAsync(ctx => ctx.HoldedLedgerLines.AsNoTracking().AnyAsync(ct), ct);
 
-    public async Task UpsertAccountsAsync(
+    public async Task ReplaceAccountsAsync(
         IReadOnlyList<HoldedAccount> rows, Instant now, CancellationToken ct = default)
     {
         if (rows.Count == 0) return;
         await using var ctx = await CreateDbContextAsync(ct);
-        var numbers = rows.Select(r => r.Number).ToList();
-        var existing = await ctx.HoldedAccounts
-            .Where(a => numbers.Contains(a.Number))
-            .ToDictionaryAsync(a => a.Number, ct);
+        var numbers = rows.Select(r => r.Number).ToHashSet();
+        var existing = await ctx.HoldedAccounts.ToDictionaryAsync(a => a.Number, ct);
+        ctx.HoldedAccounts.RemoveRange(existing.Values.Where(a => !numbers.Contains(a.Number)));
         foreach (var r in rows)
         {
             if (existing.TryGetValue(r.Number, out var cur))

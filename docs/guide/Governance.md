@@ -120,7 +120,7 @@ If nobody stops voting, it closes automatically seven days after the assembly st
 
 Open `/Governance/BoardVoting`. The dashboard is a spreadsheet: applications on the rows, Board members on the columns, each cell showing that member's current vote (or a dash if they have not voted). Click **Details** on a row to open the application.
 
-On the detail page you see the applicant's profile, their motivation, and the votes cast so far. Vote options are **Yay**, **Maybe**, **No**, and **Abstain**. You can change your vote at any time until the application is finalized. Each Board member gets exactly one vote per application. Admins can view but do not cast individual Board votes (the vote form is gated by the `BoardOnly` policy).
+On the detail page you see the applicant's profile, their motivation, and the votes cast so far. Vote options are **Yay**, **Maybe**, **No**, and **Abstain**. You can add a note and change your vote at any time until the application is finalized. Notes are in the applicant's data export, without your name. Each Board member gets exactly one vote per application. Admins can view but do not cast individual Board votes (the vote form is gated by the `BoardOnly` policy).
 
 ### Finalize the decision
 
@@ -130,7 +130,7 @@ On the detail page, fill in the **meeting date** (required) and a **decision not
 
 On **Approve**, the applicant's membership tier is recorded, their term expiry is set to December 31 of the current cycle's odd year, and they join the Colaboradores or Asociados member list, which gives them that body's Google group and files. An approval email and an in-app notification are sent. On **Reject**, the applicant stays at their current tier and receives a rejection email plus an in-app notification with the decision note.
 
-Either way, finalization immediately **deletes all individual Board vote records** for that application. Only the collective decision — final status, meeting date, and decision note — is retained, per GDPR data minimization. Finalization is not reversible.
+Either way, finalization immediately **deletes all individual Board votes and their notes** for that application. Only the collective decision — final status, meeting date, and decision note — is retained, per GDPR data minimization. Finalization is not reversible.
 
 ### Assign and revoke coordinator and admin roles
 

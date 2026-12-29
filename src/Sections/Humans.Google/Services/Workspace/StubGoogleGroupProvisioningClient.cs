@@ -3,7 +3,7 @@ namespace Humans.Google.Services.Workspace;
 internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupProvisioningClient> logger)
     : IGoogleGroupProvisioningClient
 {
-    private readonly Dictionary<string, StubGroup> _groupsByEmail = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _groupIdsByEmail = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GroupSettingsSnapshot> _settingsByEmail = new(StringComparer.OrdinalIgnoreCase);
     private readonly Lock _gate = new();
     private long _nextGroupId = 1;
@@ -18,7 +18,7 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
 
         lock (_gate)
         {
-            if (_groupsByEmail.ContainsKey(groupEmail))
+            if (_groupIdsByEmail.ContainsKey(groupEmail))
             {
                 return Task.FromResult(new GroupIdResult(
                     GroupNumericId: null,
@@ -26,7 +26,7 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
             }
 
             var id = $"stubgroup-{_nextGroupId++}";
-            _groupsByEmail[groupEmail] = new StubGroup(id);
+            _groupIdsByEmail[groupEmail] = id;
             return Task.FromResult(new GroupIdResult(id, Error: null));
         }
     }
@@ -39,9 +39,9 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
 
         lock (_gate)
         {
-            if (_groupsByEmail.TryGetValue(groupEmail, out var group))
+            if (_groupIdsByEmail.TryGetValue(groupEmail, out var id))
             {
-                return Task.FromResult(new GroupIdResult(group.Id, Error: null));
+                return Task.FromResult(new GroupIdResult(id, Error: null));
             }
         }
 
@@ -143,6 +143,4 @@ internal sealed class StubGoogleGroupProvisioningClient(ILogger<StubGoogleGroupP
         WhoCanAddReferences: null,
         MessageDisplayFont: null,
         MaxMessageBytes: null);
-
-    private sealed record StubGroup(string Id);
 }

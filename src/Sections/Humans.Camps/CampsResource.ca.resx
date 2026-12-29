@@ -155,8 +155,6 @@
   <data name="Camps_MyCamps_Pending" xml:space="preserve"><value>Pendent</value></data>
   <data name="Camps_RolesCard_Roles" xml:space="preserve"><value>Rols</value></data>
   <data name="Camps_RolesCard_Leads" xml:space="preserve"><value>Responsables</value></data>
-  <data name="Camps_RolesCard_OpenSlot" xml:space="preserve"><value>plaça lliure</value></data>
-  <data name="Camps_RolesCard_OpenSlots" xml:space="preserve"><value>places lliures</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Cerca</value></data>
   <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Escriu el nom d'un {0}…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Mostra les posicions de lideratge</value></data>
@@ -205,22 +203,12 @@
   <data name="Camps_Details_SwissCampBadge" xml:space="preserve"><value>Swiss Camp</value></data>
   <data name="Camps_Details_RosterEmpty" xml:space="preserve"><value>Encara no hi ha humans registrats per a aquesta temporada.</value></data>
   <data name="Camps_Details_Roster" xml:space="preserve"><value>Llista {0}</value></data>
-  <data name="Camps_Members_NoRolesDefined" xml:space="preserve"><value>Encara no hi ha rols de barri definits.</value></data>
-  <data name="Camps_Members_NoRolesAdminHint" xml:space="preserve"><value>CampAdmin pot afegir-los a</value></data>
-  <data name="Camps_Members_NoRolesAdminHintLink" xml:space="preserve"><value>Rols de barri</value></data>
-  <data name="Camps_Members_RoleRequiredBadge" xml:space="preserve"><value>obligatori</value></data>
-  <data name="Camps_Members_RoleSlotsFilled" xml:space="preserve"><value>{0} / {1} coberts</value></data>
-  <data name="Camps_Members_RoleOverCapacityBadge" xml:space="preserve"><value>Capacitat excedida</value></data>
-  <data name="Camps_Members_RoleOverCapacityTitle" xml:space="preserve"><value>Més assignacions que el nombre de places configurat.</value></data>
   <data name="Camps_Members_AddMemberSearchHelp" xml:space="preserve"><value>Cerca per nom. El human s'afegeix a la temporada oberta del barri com a Actiu.</value></data>
   <data name="Camps_Members_NoPendingRequests" xml:space="preserve"><value>No hi ha sol·licituds pendents.</value></data>
   <data name="Camps_Members_Members" xml:space="preserve"><value>Membres</value></data>
   <data name="Camps_Members_Roles" xml:space="preserve"><value>Rols</value></data>
-  <data name="Camps_Members_ShowDescription" xml:space="preserve"><value>Mostra la descripció</value></data>
-  <data name="Camps_Members_AddToRole" xml:space="preserve"><value>Afegeix al rol</value></data>
   <data name="Camps_Members_RemoveAssignment" xml:space="preserve"><value>Elimina aquesta assignació</value></data>
   <data name="Camps_Members_RemoveAssignmentConfirm" xml:space="preserve"><value>Vols eliminar aquesta assignació?</value></data>
-  <data name="Camps_Members_AssignHelp" xml:space="preserve"><value>Assigna — afegeix al barri si encara no n'és membre</value></data>
   <data name="Camps_Members_AddActiveMember" xml:space="preserve"><value>Afegeix un membre actiu</value></data>
   <data name="Camps_Members_SeasonHumans" xml:space="preserve"><value>Humans aquesta temporada</value></data>
   <data name="Camps_Members_PendingRequests" xml:space="preserve"><value>Sol·licituds pendents</value></data>
@@ -274,17 +262,8 @@
   <data name="Camps_Flash_NoActiveSeason" xml:space="preserve"><value>No hi ha cap temporada activa per a aquest campament.</value></data>
   <data name="Camps_Flash_HumanAdded" xml:space="preserve"><value>Human afegit al campament.</value></data>
   <data name="Camps_Flash_HumanAddFailed" xml:space="preserve"><value>No s'ha pogut afegir el human al campament.</value></data>
-  <data name="Camps_Flash_RoleAssignFailed" xml:space="preserve"><value>No s'ha pogut assignar el rol.</value></data>
-  <data name="Camps_Flash_RoleAssigned" xml:space="preserve"><value>Rol assignat.</value></data>
-  <data name="Camps_Flash_RoleNotFound" xml:space="preserve"><value>No s'ha trobat la definició del rol.</value></data>
-  <data name="Camps_Flash_RoleDeactivated" xml:space="preserve"><value>Aquest rol està desactivat.</value></data>
   <data name="Camps_Flash_RoleMemberNotFound" xml:space="preserve"><value>No s'ha trobat el membre del campament.</value></data>
-  <data name="Camps_Flash_RoleActiveMembersOnly" xml:space="preserve"><value>Només els membres actius del campament poden tenir rols.</value></data>
-  <data name="Camps_Flash_RoleMemberSeasonMismatch" xml:space="preserve"><value>El membre no és en aquesta temporada.</value></data>
-  <data name="Camps_Flash_RoleSlotsFilled" xml:space="preserve"><value>Totes les places d'aquest rol estan cobertes.</value></data>
-  <data name="Camps_Flash_RoleAlreadyHeld" xml:space="preserve"><value>Aquest human ja té aquest rol.</value></data>
   <data name="Camps_Flash_RoleSeasonNotFound" xml:space="preserve"><value>No s'ha trobat la temporada.</value></data>
-  <data name="Camps_Flash_UnknownError" xml:space="preserve"><value>Error desconegut.</value></data>
   <data name="Camps_Flash_RoleUnassigned" xml:space="preserve"><value>Rol desassignat.</value></data>
   <data name="Camps_Flash_AssignmentNotFound" xml:space="preserve"><value>No s'ha trobat l'assignació.</value></data>
   <data name="Camps_Details_Slide" xml:space="preserve"><value>Diapositiva {0}</value></data>
@@ -319,7 +298,6 @@
   <data name="Camps_Notification_GenericCamp" xml:space="preserve"><value>un camp</value></data>
   <data name="Camps_Notification_SeasonClosed" xml:space="preserve"><value>La temporada {0} de {1} ja no està oberta</value></data>
   <data name="Camps_Notification_SeasonClosedBody" xml:space="preserve"><value>La teva sol·licitud pendent per unir-te a aquest camp no es revisarà perquè la temporada s’ha retirat o rebutjat.</value></data>
-  <data name="Camps_Notification_RoleAssigned" xml:space="preserve"><value>T’han assignat el rol {0}.</value></data>
   <data name="Camps_Validation_ImageCount" xml:space="preserve"><value>Un barri pot tenir com a màxim 5 imatges.</value></data>
   <data name="Camps_Validation_ImageType" xml:space="preserve"><value>Només s’admeten imatges JPEG, PNG i WebP.</value></data>
   <data name="Camps_Validation_ImageSize" xml:space="preserve"><value>La imatge ha de tenir menys de 10 MB.</value></data>

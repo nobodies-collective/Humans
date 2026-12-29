@@ -9,6 +9,9 @@ public class ContainerCardModel
     public string DeleteAction { get; set; } = string.Empty;
     public Dictionary<string, string> ExtraRouteValues { get; set; } = new(StringComparer.Ordinal);
 
+    /// <inheritdoc cref="ContainerFormFields.Refused" />
+    public ContainerFormModel? Refused { get; set; }
+
     public bool IsPlaced => Placement?.IsPlaced ?? false;
     public bool HasPlacementInfo => Placement?.HasPlacementInfo ?? false;
 }

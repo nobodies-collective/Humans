@@ -37,7 +37,7 @@ Governance is where the association decides things about itself on the record: w
 - **Governance-34.** A person counts as Colaborador or Asociado only through an approved application, up to and including the last day of its term.
 - **Governance-35.** A term ends on 31 December of the next odd year, or of the same year if approved before 1 October of an odd year.
 - **Governance-39.** An application is decided only after a Board vote.
-- **Governance-40.** When an application is decided or withdrawn, the individual Board votes are deleted; only the Board's collective note and the meeting date stay.
+- **Governance-40.** When an application is decided or withdrawn, the individual Board votes and their notes are deleted; only the Board's collective note and the meeting date stay.
 
 ## Actors & Roles
 

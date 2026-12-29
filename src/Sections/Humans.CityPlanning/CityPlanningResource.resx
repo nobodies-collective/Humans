@@ -108,6 +108,7 @@
   <data name="CityPlanning_Help_PlacingBody" xml:space="preserve"><value>Click {0} to start drawing. Then click on the map to drop points that define your space — each click adds a corner. Close the shape by clicking back on the first point.</value><comment>{0} = "Add my barrio on the map" button label in bold</comment></data>
   <data name="CityPlanning_Help_AdjustingTitle" xml:space="preserve"><value>Adjusting the shape</value></data>
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve"><value>Drag a corner point to move it</value></data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve"><value>Corners snap to zones and other barrios; hold Alt to stop it</value></data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve"><value>Drag the whole shape to reposition it</value></data>
   <data name="CityPlanning_Help_Adjusting_AddVertex" xml:space="preserve"><value>Click the midpoint of an edge (where the length in metres is shown) to add a new corner</value></data>
   <data name="CityPlanning_Help_Adjusting_DeleteVertex" xml:space="preserve"><value>Click a point to select it (it turns orange), then press Delete or Backspace to remove it</value></data>

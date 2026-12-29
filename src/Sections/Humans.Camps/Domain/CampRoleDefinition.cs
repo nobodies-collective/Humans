@@ -19,10 +19,16 @@ internal sealed class CampRoleDefinition
     [MarkdownContent]
     public string? Description { get; set; }
 
-    /// <summary>How many slot rows the camp Edit view renders per season. Service enforces as a soft cap on assignment.</summary>
+    /// <summary>Places for a camp smaller than the first of <see cref="SizeSteps"/>. 0 = a camp that size doesn't need the role.</summary>
     public int SlotCount { get; set; } = 1;
 
-    /// <summary>How many slots must be filled for the camp to be compliant. 0 ≤ MinimumRequired ≤ SlotCount. 0 = role not tracked in the compliance report.</summary>
+    /// <summary>Smallest camp first. Null when every camp has <see cref="SlotCount"/> places.</summary>
+    public List<CampRoleSizeStep>? SizeSteps { get; set; }
+
+    /// <summary>
+    /// How many places must be filled for the camp to be compliant; a camp with fewer places has to fill those.
+    /// 0 = role not tracked in the compliance report.
+    /// </summary>
     public int MinimumRequired { get; set; } = 1;
 
     public int SortOrder { get; set; }
@@ -35,11 +41,15 @@ internal sealed class CampRoleDefinition
 
     /// <summary>
     /// System-managed rows (Camp Lead, Workshop Lead) carry extra authorization semantics and are immutable except
-    /// for <see cref="SlotCount"/> and <see cref="Description"/>, enforced in <c>CampRoleService</c>.
+    /// for <see cref="SlotCount"/>, <see cref="SizeSteps"/> and <see cref="Description"/>, enforced in <c>CampRoleService</c>.
     /// </summary>
     public CampSpecialRole SpecialRole { get; set; } = CampSpecialRole.None;
 
     public ICollection<CampRoleAssignment> Assignments { get; } = new List<CampRoleAssignment>();
 
     public bool IsActive => DeactivatedAt is null;
+
+    /// <summary>The places a camp expecting this many humans has.</summary>
+    public int PlacesFor(int people) =>
+        IsActive ? SizeSteps?.LastOrDefault(step => step.FromPeople <= people)?.Places ?? SlotCount : 0;
 }

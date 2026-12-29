@@ -41,13 +41,14 @@ internal sealed class RoleService(
 {
     internal const string ExportSection = "Roles";
     internal const string AuditSubjectType = "Role";
+    private static readonly HashSet<Guid> EmptyIds = [];
 
     public async Task<IReadOnlyList<RoleInfo>> GetRolesAsync(CancellationToken ct = default) =>
         [.. (await repository.GetAllAsync(ct)).Select(ToInfo)];
 
     public async Task<bool> CanManageAsync(Owner owner, Guid userId, CancellationToken ct = default)
     {
-        if (await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin))
+        if (await ManagesEveryRoleAsync(owner, userId, ct))
             return true;
 
         var tree = await GetTreeAsync(owner.Kind, ct);
@@ -69,12 +70,14 @@ internal sealed class RoleService(
         {
             var tree = await GetTreeAsync(section.Kind, ct);
             var coordinated = checkCoordinator ? CoordinatorOf(roles, section.Kind, manager!.Value) : [];
+            var managed = checkCoordinator ? await section.ListManagedAsync(manager!.Value, ct) : EmptyIds;
             foreach (var info in await section.ListAsync(ct))
             {
                 var node = tree.GetValueOrDefault(info.Id);
                 var active = node is { IsActive: true, IsSystem: false };
                 var owner = new Owner(section.Kind, info.Id);
-                if (manager.HasValue && (!active || checkCoordinator && !Coordinates(owner, tree, coordinated))) continue;
+                if (manager.HasValue && (!active || checkCoordinator && !managed.Contains(info.Id) && !Coordinates(owner, tree, coordinated)))
+                    continue;
                 owners.Add(new OwnerView(owner, info.Key, info.Name, info.Url, info.IsHidden, active, node?.ParentId));
             }
         }
@@ -89,15 +92,17 @@ internal sealed class RoleService(
         var seesAll = await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin, RoleNames.Board);
         var trees = new Dictionary<string, Dictionary<Guid, OwnerNode>>(StringComparer.Ordinal);
         var coordinated = new Dictionary<string, HashSet<Guid>>(StringComparer.Ordinal);
+        var managed = new Dictionary<string, IReadOnlySet<Guid>>(StringComparer.Ordinal);
         foreach (var kind in owners.Keys.Select(o => o.Kind).Distinct(StringComparer.Ordinal))
         {
             trees[kind] = await GetTreeAsync(kind, ct);
             coordinated[kind] = CoordinatorOf(roles, kind, userId);
+            managed[kind] = seesAll ? EmptyIds : await FindOwnerSection(kind)!.ListManagedAsync(userId, ct);
         }
 
         return [.. roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
-                        && ((r.IsPublic && !o.IsHidden) || seesAll
+                        && ((r.IsPublic && !o.IsHidden) || seesAll || managed[o.Owner.Kind].Contains(o.Owner.Id)
                             || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
             .Select(ToInfo)];
     }
@@ -436,8 +441,13 @@ internal sealed class RoleService(
 
     private async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, Guid userId, CancellationToken ct) =>
         coordinatorRole
-            ? await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+            ? await ManagesEveryRoleAsync(owner, userId, ct)
             : await CanManageAsync(owner, userId, ct);
+
+    /// <summary>The coordinator role included: Admin, RolesAdmin, and whoever the owner's section names.</summary>
+    private async Task<bool> ManagesEveryRoleAsync(Owner owner, Guid userId, CancellationToken ct) =>
+        await HasSystemRoleAsync(userId, ct, RoleNames.Admin, RolesSystemRoles.RolesAdmin)
+        || (FindOwnerSection(owner.Kind) is { } section && (await section.ListManagedAsync(userId, ct)).Contains(owner.Id));
 
     private async Task<bool> HasSystemRoleAsync(Guid userId, CancellationToken ct, params string[] roleNames) =>
         (await systemRoles.GetActiveForUserAsync(userId, ct)).Any(r => roleNames.Contains(r.RoleName, StringComparer.Ordinal));
@@ -473,7 +483,7 @@ internal sealed class RoleService(
         if (taken.Contains(slug) || (customSlug is not null && (taken.Contains(customSlug) || string.Equals(customSlug, slug, StringComparison.Ordinal))))
             return localizer["Roles_Refusal_LinkTaken"];
 
-        if (input.SlotCount < 1)
+        if (input.SlotCount < 0)
             return localizer["Roles_Refusal_NoSlots"];
         // Count separators and default priorities before allocating from the submitted slot count.
         var prioritiesLength = (long)input.SlotCount - 1

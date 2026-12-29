@@ -20,12 +20,12 @@ internal sealed class RolesCardViewComponent(IRoleManagementService roles) : Vie
 
         var canManage = await roles.CanManageAsync(owner, userId);
         var rows = (await roles.GetVisibleRolesAsync(userId))
-            .Where(r => r.Owner == owner)
+            .Where(r => r.Owner == owner && r.SlotCount > 0)
             .OrderBy(r => r.SortOrder).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => new RoleRow(r, Url.Action("Role", "Roles", new { kind = owner.Kind, key = view.Key, slug = r.CustomSlug ?? r.Slug })!))
             .ToList();
         if (rows.Count == 0 && !canManage) return Content(string.Empty);
 
-        return View(new RolesCardViewModel(rows, canManage, Url.Action("Owner", "Roles", new { kind = owner.Kind, key = view.Key })!));
+        return View(new RolesCardViewModel(rows, canManage, Url.Action("Owner", "Roles", new { kind = owner.Kind, key = view.Key })!, view));
     }
 }

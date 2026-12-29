@@ -10,6 +10,10 @@ internal sealed class OrgContainerIndexViewModel
     public bool IsContainerPlacementOpen { get; set; }
     public bool IsActiveEvent { get; set; }
     public List<ContainerCampGroup> BarrioGroups { get; set; } = [];
+
+    /// <summary>The <see cref="ContainerFormFields.Key"/> of the form whose save was refused.</summary>
+    public Guid? RefusedKey { get; set; }
+    public ContainerFormModel? Refused { get; set; }
 }
 
 internal sealed class ContainerMapViewModel

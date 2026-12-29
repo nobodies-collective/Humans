@@ -145,6 +145,8 @@ internal sealed class Service(
         var used = map.Select(m => m.HoldedAccountNumber)
             .Concat(managed.Select(m => m.HoldedAccountNumber))
             .Concat(chart.Select(a => a.Number))
+            // A number Holded dropped but lines still name: a new account there would inherit them.
+            .Concat((await holded.GetAccountBalancesAsync(ct)).Keys)
             .ToHashSet();
         var next = ExpenseAccountBlockStart;
         while (used.Contains(next)) next++;
@@ -233,11 +235,12 @@ internal sealed class Service(
         var map = await repo.GetCategoryMapAsync(ct);
         var activeByCat = map.ToDictionary(m => m.BudgetCategoryId);
 
-        // Avoid numbers in BOTH the local map and the chart mirror, so one taken remotely but missing locally (a failed
+        // Avoid numbers in the local map, the chart mirror and the mirrored lines, so one taken remotely but missing locally (a failed
         // map write, or an account made directly in Holded) is never re-proposed.
         var remoteAccounts = await holded.GetChartAsync(ct);
         var usedNumbers = map.Select(m => m.HoldedAccountNumber)
             .Concat(remoteAccounts.Select(a => a.Number))
+            .Concat((await holded.GetAccountBalancesAsync(ct)).Keys)
             .ToHashSet();
 
         var rows = new List<HoldedProvisioningRow>();
