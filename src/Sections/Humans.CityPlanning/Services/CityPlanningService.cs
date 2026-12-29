@@ -345,8 +345,6 @@ internal sealed class CityPlanningService(
             evt.EventName,
             GetPlacementState(settings.PlacementOverride, opensOn, closesOn, changeableUntilOn, evt),
             settings.PlacementOverride,
-            settings.OpenedAt,
-            settings.ClosedAt,
             settings.PlacementOpensOffset,
             settings.PlacementClosesOffset,
             settings.PlacementChangeableUntilOffset,

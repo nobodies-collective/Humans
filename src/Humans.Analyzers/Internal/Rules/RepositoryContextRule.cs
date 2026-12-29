@@ -38,7 +38,7 @@ internal static class RepositoryContextRule
         if (type.TypeKind != TypeKind.Class || !type.AllInterfaces.Contains(repositoryMarker, SymbolEqualityComparer.Default))
             return;
 
-        var held = type.InstanceConstructors.SelectMany(c => c.Parameters).Cast<ISymbol>()
+        var held = type.InstanceConstructors.SelectMany(c => c.Parameters)
             .Concat(type.GetMembers().Where(m => !m.IsImplicitlyDeclared))
             .FirstOrDefault(m => IsContext(TypeOf(m)));
         if (held is not null)

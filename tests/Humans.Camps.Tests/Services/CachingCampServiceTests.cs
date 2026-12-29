@@ -27,7 +27,6 @@ namespace Humans.Camps.Tests.Services;
 /// </summary>
 public sealed class CachingCampServiceTests : CampsTestHarness
 {
-    private static readonly Guid TestActorId = Guid.NewGuid();
     private readonly ICampManagement _innerSubstitute;
     private readonly ICampRoleService _roleInner = Substitute.For<ICampRoleService>();
     private readonly ISettingsService _settingsService;
@@ -288,7 +287,6 @@ public sealed class CachingCampServiceTests : CampsTestHarness
     public async Task GetCampSeasonByIdAsync_WarmSeason_UsesCache()
     {
         await SeedSettingsAsync(openSeasons: [2026]);
-        var leadUserId = Guid.NewGuid();
         var campId = Guid.NewGuid();
         var seasonId = Guid.NewGuid();
         var cachedSeason = new CampSeasonInfo(

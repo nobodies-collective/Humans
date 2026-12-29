@@ -2,7 +2,7 @@ using Humans.Settings.Contracts;
 
 using NodaTime;
 
-namespace Humans.Testing;
+namespace Humans.Shifts.Tests.Infrastructure;
 
 /// <summary>
 /// Settings' calendar for one event, as a fake <see cref="ISettingsService"/> serves it. Mutable so a test can move

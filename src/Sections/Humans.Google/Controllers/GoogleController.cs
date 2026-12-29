@@ -127,8 +127,8 @@ internal sealed class GoogleController(
         {
             Status = status,
             Scanned = snapshot?.ScannedAt.ToDateTime(zone),
-            ItemsChecked = snapshot?.ItemsChecked,
-            Gaps = snapshot?.Gaps,
+            snapshot?.ItemsChecked,
+            snapshot?.Gaps,
             Items = snapshot?.Items.Select(node => new
             {
                 node.Item.Id,

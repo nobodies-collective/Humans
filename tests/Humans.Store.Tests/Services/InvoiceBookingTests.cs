@@ -178,9 +178,9 @@ public class InvoiceBookingTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData("re_1")]
-    [Xunit.InlineData("pyr_1")]
-    [Xunit.InlineData("du_1")]
+    [InlineData("re_1")]
+    [InlineData("pyr_1")]
+    [InlineData("du_1")]
     public async Task Book_Refund_GoesBackToContact(string refundId)
     {
         // EUR 110 charged on a EUR 100 invoice, EUR 10 refunded in Stripe.
