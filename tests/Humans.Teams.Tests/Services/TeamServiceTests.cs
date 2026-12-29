@@ -3225,10 +3225,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 $"Membership ended when {team.Name} was deactivated",
                 targetId: userId, targetType: nameof(User));
         }
-        AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal))
-            .Should().Be(2, "already-left memberships must not receive another removal audit");
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsActive=False");
+        AuditLog.ReceivedCalls().Should().HaveCount(3, "the team and its two active memberships changed");
         await _service.As(_caller, actor).DeleteTeamAsync(team.Id);
-        AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal)).Should().Be(2);
+        AuditLog.ReceivedCalls().Should().HaveCount(3, "a repeated retirement changes nothing");
 
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
             alice.Id, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
@@ -3257,6 +3257,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         var reloaded = await TeamsDb.Teams.AsNoTracking().FirstOrDefaultAsync(t => t.Id == team.Id);
         reloaded!.IsActive.Should().BeFalse();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsActive=False");
 
         await _teamResourceService.DidNotReceive().DeactivateResourcesForTeamAsync(
             Arg.Any<Guid>(), Arg.Any<GoogleResourceType?>(), Arg.Any<CancellationToken>());

@@ -56,6 +56,7 @@ public class ServiceTests
     private readonly IHoldedService _holded = Substitute.For<IHoldedService>();
     private readonly IHoldedWrite _holdedWrite = Substitute.For<IHoldedWrite>();
     private readonly CatalogService _catalog;
+    private readonly CapturingLogger<Service> _logger = new();
     private readonly Service _service;
 
     public ServiceTests()
@@ -70,7 +71,7 @@ public class ServiceTests
         _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
-            _catalog, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller, _callerRoles), NullLogger<Service>.Instance);
+            _catalog, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller, _callerRoles), _logger);
     }
 
     [HumansFact]
@@ -1600,8 +1601,7 @@ public class ServiceTests
         StubCheckoutOrder(order);
         var result = await _service.CreateStripeCheckoutSessionAsync(order with { Payments = [] }, 20m, "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_PaymentPending");
-        result.SessionUrl.Should().BeNull();
+        AssertCheckoutRefused(result, order.Id, "Store_PaymentPending");
         await _stripeService.DidNotReceive().CreateCheckoutSessionAsync(
             Arg.Any<Guid>(),
             Arg.Any<decimal>(),
@@ -1612,6 +1612,19 @@ public class ServiceTests
             Arg.Any<CancellationToken>(),
             Arg.Any<Guid?>(),
             Arg.Any<string?>());
+    }
+
+    [HumansFact]
+    public async Task Checkout_OrderRemovedBeforeLock_LogsRefusal()
+    {
+        var order = MakeOrderDto(balanceEur: 20m);
+        _stripeService.IsStoreCheckoutConfigured.Returns(true);
+
+        var result = await _service.CreateStripeCheckoutSessionAsync(order, 20m, "https://humans.test/order");
+
+        AssertCheckoutRefused(result, order.Id, "Store_OrderMissing");
+        await _stripeService.DidNotReceiveWithAnyArgs().CreateCheckoutSessionAsync(default, default,
+            default!, default!, default, default!);
     }
 
     [HumansFact]
@@ -1642,9 +1655,8 @@ public class ServiceTests
         StubCheckoutOrder(order);
         var result = await _service.CreateStripeCheckoutSessionAsync(order, 10.01m, "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_PaymentAboveBalance");
+        AssertCheckoutRefused(result, order.Id, "Store_PaymentAboveBalance");
         result.MaximumAmount.Should().Be(10m);
-        result.SessionUrl.Should().BeNull();
         await _stripeService.DidNotReceive().CreateCheckoutSessionAsync(
             Arg.Any<Guid>(),
             Arg.Any<decimal>(),
@@ -1665,8 +1677,7 @@ public class ServiceTests
 
         var result = await _service.CreateStripeCheckoutSessionAsync(order, 5m, "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_CheckoutUnconfigured");
-        result.SessionUrl.Should().BeNull();
+        AssertCheckoutRefused(result, order.Id, "Store_CheckoutUnconfigured");
     }
 
     [HumansTheory]
@@ -1819,7 +1830,7 @@ public class ServiceTests
         var result = await _service.CreateStripeCheckoutSessionAsync(order, 20m,
             "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_PaymentPending");
+        AssertCheckoutRefused(result, order.Id, "Store_PaymentPending");
         await _stripeService.Received(1).CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(),
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
@@ -2913,6 +2924,15 @@ public class ServiceTests
             CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         { EventSettingsId = StoreTestEvents.Active.Id };
+
+    private void AssertCheckoutRefused(CheckoutSessionResult result, Guid orderId, string errorKey)
+    {
+        result.ErrorKey.Should().Be(errorKey);
+        result.SessionUrl.Should().BeNull();
+        _logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning
+            && entry.Message.Contains(orderId.ToString(), StringComparison.Ordinal)
+            && entry.Message.Contains(errorKey, StringComparison.Ordinal));
+    }
 
     private Order StubCheckoutOrder(OrderDto quote, Order? row = null)
     {

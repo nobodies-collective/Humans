@@ -1148,6 +1148,8 @@ internal sealed class TeamService(
             : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
         var pendingRequests = await GetPendingRequestsForTeamAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
+        if (team.IsActive)
+            await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, "IsActive=False");
         foreach (var request in pendingRequests) await ResolveRequestPromptAsync(request.Id, actorUserId);
         foreach (var userId in closedUsers)
         {
