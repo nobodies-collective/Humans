@@ -32,6 +32,7 @@ internal sealed class SepaPayoutTransfer
     /// <summary>There is no status column: null is "not booked yet", and booking is refused while set.</summary>
     public Instant? BookedAt { get; set; }
 
+    /// <summary>Null on a booked row: the sweep booked it, before only a finance admin could.</summary>
     public Guid? BookedByUserId { get; set; }
 
     /// <summary>Comma-joined payment ids in posting order; an accepted-but-unreadable one is an <c>unconfirmed:</c>

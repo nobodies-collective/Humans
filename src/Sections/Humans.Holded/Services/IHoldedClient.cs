@@ -112,6 +112,7 @@ internal interface IHoldedClient
     Task<IReadOnlyList<HoldedLedgerLineDto>> ListLedgerEntriesAsync(
         LocalDate from, LocalDate to, int? accountNum = null, CancellationToken ct = default);
 
+    /// <summary>Every account Holded has, archived ones included: two list calls.</summary>
     Task<IReadOnlyList<HoldedAccountDto>> ListAccountingAccountsAsync(CancellationToken ct = default);
 
     Task<long> GetUsageAsync(CancellationToken ct = default);

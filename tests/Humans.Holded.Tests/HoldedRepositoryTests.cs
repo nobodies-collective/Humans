@@ -248,18 +248,20 @@ public sealed class HoldedRepositoryTests
     }
 
     [HumansFact]
-    public async Task UpsertAccounts_ExistingAccount_ReplacesTotals()
+    public async Task ReplaceAccounts_ExistingAccount_ReplacesTotals()
     {
-
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
             [
                 new HoldedAccount { Number = 40000004, HoldedId = "h1", Name = "Peter D", Balance = -53203m },
                 new HoldedAccount { Number = 62900000, HoldedId = "h2", Name = "Otros servicios", Balance = 133416.45m },
             ],
             Now);
 
-        await _repo.UpsertAccountsAsync(
-            [new HoldedAccount { Number = 40000004, HoldedId = "h1", Name = "Peter Drier", Balance = -1m, Archived = true }],
+        await _repo.ReplaceAccountsAsync(
+            [
+                new HoldedAccount { Number = 40000004, HoldedId = "h1", Name = "Peter Drier", Balance = -1m, Archived = true },
+                new HoldedAccount { Number = 62900000, HoldedId = "h2", Name = "Otros servicios", Balance = 133416.45m },
+            ],
             Now);
 
         var accounts = await _repo.GetAccountsAsync();

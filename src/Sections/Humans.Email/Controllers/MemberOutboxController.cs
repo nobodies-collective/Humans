@@ -28,6 +28,7 @@ internal sealed class MemberOutboxController(
         var messages = await outbox.GetMessagesForUserAsync(id);
 
         ViewBag.HumanId = id;
+        ViewBag.RowsOpen = await outbox.CanReadContentAsync(id);
         return View("Outbox", messages);
     }
 }

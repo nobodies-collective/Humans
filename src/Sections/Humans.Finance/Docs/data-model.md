@@ -83,7 +83,7 @@ Ids of members, categories and files are scalar: no table has a navigation prope
 | IbanMasked | string(34) | What logs, audit entries and cross-section rows use instead. |
 | Amount | numeric(12,2) | EUR. |
 | BookedAt | Instant? | Null = not booked |
-| BookedByUserId | Guid? | Null = booked by the automatic sweep |
+| BookedByUserId | Guid? | Null on a booked row = booked by the sweep, before only a finance admin could |
 | HoldedBankMovementId | string(64)? | The bank line it was booked against. Null on old rows |
 | ReconciledAt | Instant? | When Holded confirmed the bank line against the postings |
 | HoldedPaymentRefs | text? | Comma-joined Holded payment ids in posting order, with `unconfirmed:` marks and `entry:<amount>` for the journal entry. A retry resumes from them |

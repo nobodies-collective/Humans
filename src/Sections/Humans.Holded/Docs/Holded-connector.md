@@ -19,6 +19,7 @@ How the Holded API v2 (`https://api.holded.com/api/v2`) behaves, and what our cl
 - **A list is read to the end or the read fails.** A page without `items`, with an empty item, or with a cursor we already had fails it. A short list would delete good rows from our copy.
 - **A missing id, account number, ledger amount, account total or document total fails the read.** It is never read as zero. An account or entry number with a fraction is refused, not rounded.
 - **An approved purchase document must say what is still unpaid** (`payments_pending`). Without it Finance could miss an unpaid bill. On a draft it may be missing, which means unknown.
+- **The chart list leaves archived accounts out**; `archived=true` lists only those. The client reads both, so an account in neither is gone.
 - **A new ledger entry has `entry_number` 0** until Holded numbers it, a moment after it is posted. Its `id` is there from the start and never changes.
 - **`end_date` is exclusive** for ledger entries and bank movements, so the client asks for one day more.
 - **Dates come in different forms.** Ledger entries use `DD/MM/YYYY`, documents ISO. `approved_at` may have an offset; without one it is Madrid time.
