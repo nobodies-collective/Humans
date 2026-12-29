@@ -915,9 +915,9 @@ internal sealed class HoldedClient(
     /// <summary><c>POST /payments</c>: money in (<c>collection</c>) or out (<c>payment</c>) on a contact, outside any
     /// document. Returns the payment's id, or <c>unconfirmed:payment</c> when Holded accepted it without a readable
     /// one; it is posted either way.</summary>
-    public async Task<string> CreatePaymentAsync(
+    private async Task<string> CreatePaymentAsync(
         HoldedTreasuryPaymentKind kind, string contactId, string treasuryId, decimal amount, LocalDate date,
-        string? description, CancellationToken ct = default)
+        string? description, CancellationToken ct)
     {
         var payload = new
         {
