@@ -20,6 +20,7 @@ internal static class GovernanceBodyHandovers
         string.Join(", ", TeamService.GovernanceBodyTeamIds.Order().Select(id => $"'{id}'"));
 
     private static readonly MigrationStep Baseline = new("Teams", "20260811151411_BaselineTeams");
+    private static readonly MigrationStep RolesDrop = new("Teams", "20261220210655_DropLegacyTeamRoles");
 
     internal static readonly IReadOnlyList<Handover> All =
     [
@@ -60,12 +61,17 @@ internal static class GovernanceBodyHandovers
             "The three governance system teams' role slots, when their rows are deleted",
             $"""t."Id" IN ({Ids})""", " before the team was deleted") with
         {
+            Before = RolesDrop,
             Retired = true,
         },
         RemoveRoles(LeftoverRolesKey,
             "Delete the old role slots of system and closed teams, which own no roles in Roles",
             "The old team role tables, in their drop PR",
-            """(NOT t."IsActive" OR t."SystemTeamType" <> 'None')""", ", which owns no roles"),
+            """(NOT t."IsActive" OR t."SystemTeamType" <> 'None')""", ", which owns no roles") with
+        {
+            Before = RolesDrop,
+            Retired = true,
+        },
     ];
 
     /// <summary>Unassigns every holder, then deletes the old roles, of the teams <paramref name="teams"/> picks.</summary>
@@ -92,7 +98,7 @@ internal static class GovernanceBodyHandovers
                 DELETE FROM team_role_assignments a USING picked p WHERE a."Id" = p."Id"
                 RETURNING p.definition_id, p.role, p.team, p.user_id)
             SELECT DISTINCT '{TeamsAuditActions.TeamRoleUnassigned.Name}' AS action,
-                '{nameof(TeamRoleDefinition)}' AS subject_type, definition_id AS subject_id,
+                'TeamRoleDefinition' AS subject_type, definition_id AS subject_id,
                 'Unassigned from role ''' || role || ''' in ' || team || '{reason}' AS description,
                 '{AuditSubjectTypes.User}' AS target_type, user_id AS target_id
             FROM gone
@@ -101,7 +107,7 @@ internal static class GovernanceBodyHandovers
             DELETE FROM team_role_definitions d USING teams t
             WHERE t."Id" = d."TeamId" AND {teams}
             RETURNING '{TeamsAuditActions.TeamRoleDefinitionDeleted.Name}' AS action,
-                '{nameof(TeamRoleDefinition)}' AS subject_type, d."Id" AS subject_id,
+                'TeamRoleDefinition' AS subject_type, d."Id" AS subject_id,
                 'Role definition ''' || d."Name" || ''' deleted from team ' || t."Name" || '{reason}' AS description,
                 '{nameof(Team)}' AS target_type, t."Id" AS target_id
             """,

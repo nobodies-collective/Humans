@@ -20,6 +20,4 @@ internal sealed class TeamMember
     public Instant? LeftAt { get; set; }
 
     public bool IsActive => !LeftAt.HasValue;
-
-    public ICollection<TeamRoleAssignment> RoleAssignments { get; } = new List<TeamRoleAssignment>();
 }

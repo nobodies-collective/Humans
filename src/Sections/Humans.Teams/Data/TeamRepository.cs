@@ -178,11 +178,8 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
     {
         await using var db = await CreateDbContextAsync(ct);
         var members = await db.TeamMembers.Where(tm => tm.TeamId == teamId).ToListAsync(ct);
-        var memberIds = members.Select(m => m.Id).ToList();
         var requests = await db.TeamJoinRequests.Where(r => r.TeamId == teamId).ToListAsync(ct);
 
-        db.TeamRoleAssignments.RemoveRange(
-            await db.TeamRoleAssignments.Where(a => memberIds.Contains(a.TeamMemberId)).ToListAsync(ct));
         db.TeamEarlyEntryGrants.RemoveRange(
             await db.TeamEarlyEntryGrants.Where(g => g.TeamId == teamId).ToListAsync(ct));
         db.TeamJoinRequests.RemoveRange(requests);
@@ -385,47 +382,25 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         }
     }
 
-    public async Task<IReadOnlyList<TeamRoleAssignment>> MarkMemberLeftAsync(
+    public async Task MarkMemberLeftAsync(
         Guid teamMemberId, Instant leftAt, Guid? mergeIntoMemberId = null, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
         var member = await db.TeamMembers.FirstOrDefaultAsync(tm => tm.Id == teamMemberId, ct)
             ?? throw new InvalidOperationException("Team member not found");
 
-        var roleAssignments = await db.Set<TeamRoleAssignment>()
-            .Include(a => a.TeamRoleDefinition)
-                .ThenInclude(d => d.Team)
-            .Where(a => a.TeamMemberId == teamMemberId)
-            .ToListAsync(ct);
-
         if (mergeIntoMemberId is { } targetId)
         {
             var target = await db.TeamMembers.FirstOrDefaultAsync(
                 m => m.Id == targetId && m.Id != member.Id && m.TeamId == member.TeamId && m.LeftAt == null, ct)
                 ?? throw new InvalidOperationException("Active survivor membership not found on the same team");
-            var targetDefinitions = (await db.Set<TeamRoleAssignment>()
-                    .Where(a => a.TeamMemberId == targetId)
-                    .Select(a => a.TeamRoleDefinitionId).ToListAsync(ct))
-                .ToHashSet();
-            foreach (var assignment in roleAssignments)
-            {
-                if (targetDefinitions.Contains(assignment.TeamRoleDefinitionId))
-                    db.Set<TeamRoleAssignment>().Remove(assignment);
-                else
-                    db.Entry(assignment).Property(nameof(TeamRoleAssignment.TeamMemberId)).CurrentValue = targetId;
-            }
             if (member.Role == TeamMemberRole.Coordinator)
                 target.Role = TeamMemberRole.Coordinator;
-        }
-        else if (roleAssignments.Count > 0)
-        {
-            db.Set<TeamRoleAssignment>().RemoveRange(roleAssignments);
         }
 
         member.LeftAt = leftAt;
 
         await db.SaveChangesAsync(ct);
-        return roleAssignments;
     }
 
     public async Task<TeamMemberRole?> SetMemberRoleAsync(
@@ -486,14 +461,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
 
         if (activeMembers.Count == 0)
             return 0;
-
-        var activeMemberIds = activeMembers.Select(m => m.Id).ToList();
-
-        var roleAssignments = await db.Set<TeamRoleAssignment>()
-            .Where(a => activeMemberIds.Contains(a.TeamMemberId))
-            .ToListAsync(ct);
-        if (roleAssignments.Count > 0)
-            db.Set<TeamRoleAssignment>().RemoveRange(roleAssignments);
 
         foreach (var membership in activeMembers)
             membership.LeftAt = now;
@@ -575,8 +542,6 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         await RunAsync(db => db.TeamMembers
             .AsNoTracking()
             .Include(tm => tm.Team)
-            .Include(tm => tm.RoleAssignments)
-                .ThenInclude(tra => tra.TeamRoleDefinition)
             .Where(tm => tm.UserId == userId)
             .ToListAsync(ct), ct);
 
@@ -670,25 +635,17 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
             });
         }
 
-        // Eager-load role assignments so EF cascades their delete.
         if (userIdsToRemove.Count > 0)
         {
             var removeIds = userIdsToRemove is IList<Guid> list
                 ? list
                 : [.. userIdsToRemove];
             var members = await db.TeamMembers
-                .Include(tm => tm.RoleAssignments)
                 .Where(tm => tm.TeamId == teamId && tm.LeftAt == null && removeIds.Contains(tm.UserId))
                 .ToListAsync(ct);
 
             foreach (var member in members)
-            {
-                if (member.RoleAssignments.Count > 0)
-                {
-                    db.Set<TeamRoleAssignment>().RemoveRange(member.RoleAssignments);
-                }
                 member.LeftAt = now;
-            }
         }
 
         // Bump UpdatedAt so the cached projection refresh picks up the change.

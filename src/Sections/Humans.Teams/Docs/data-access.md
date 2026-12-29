@@ -14,7 +14,7 @@ resx set at the project root. **DbContext:**
 `TeamsDbContext` (`TeamRepository` injects
 `IDbContextFactory<TeamsDbContext>`). Owns `Teams`,
 `TeamMembers`, `TeamJoinRequests`, `TeamJoinRequestStateHistories`,
-`TeamRoleAssignments`, `TeamRoleDefinitions` (old roles, kept for the drop), `TeamEarlyEntryGrants`. On team
+`TeamEarlyEntryGrants`. On team
 mutations it also emits `GoogleSyncOutboxEvents` — those go
 through `IGoogleSyncOutboxService` (the Google section's write
 surface) inside a `TransactionScope`, not through `TeamRepository`. The
@@ -76,8 +76,6 @@ Repository: `ITeamRepository`.
 | TeamMembers | R/W |
 | TeamJoinRequests | R/W |
 | TeamJoinRequestStateHistories | R/W |
-| TeamRoleAssignments | R/W (member-leave, erasure, merge; export reads) |
-| TeamRoleDefinitions | R (export and merge only) |
 | TeamEarlyEntryGrants | R/W |
 | GoogleSyncOutboxEvents | W via `IGoogleSyncOutboxService` (not the Teams repo) |
 
