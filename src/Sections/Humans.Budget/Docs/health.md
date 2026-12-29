@@ -96,4 +96,4 @@ Changes are kept in the history for as long as Audit keeps entries, and Board ca
 |---|---|---|---|
 | section-doctor | 2026-08-30 | First pass: doc truth, one home for the VAT math, untested invariants pinned | peterdrier/Humans#1565 |
 | section-doctor | 2026-10-08 | Docs match the code; dead projection and GDPR plumbing gone | peterdrier/Humans#1936 |
-| section-doctor | 2026-12-29 | "All Years" shows all years; group and summary totals add up; Board no longer sees empty edit boxes | pending |
+| section-doctor | 2026-12-29 | "All Years" shows all years; group and summary totals add up; Board no longer sees empty edit boxes | nobodies-collective/Humans#1703 |
