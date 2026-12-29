@@ -18,6 +18,8 @@
         _ => "bg-success"
     };
 
+    var failed = o.SyncStates.Where(s => s.Status == "Error").Select(s => s.FullName).ToList();
+
     string N(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 }
 
@@ -53,18 +55,20 @@
             <dd class="col-sm-9">
                 @if (o.Usage is { ReadAt: not null } u)
                 {
-                    <text>@N(u.Calls) of @N(o.MonthlyCallBudget) calls in @u.Period</text>
-                    <span class="text-muted small">(read @Stamp(u.ReadAt); budget from <code>Holded:MonthlyCallBudget</code>)</span>
+                    <text>@N(u.Calls) of @N(o.MonthlyCallBudget) calls in @(u.Period?.ToMonthYear())</text>
+                    <span class="text-muted small">as of @Stamp(u.ReadAt)</span>
                 }
                 else
                 {
                     <span class="text-muted">never read</span>
                 }
-                <form authorize-policy="@FinancePolicies.Manage" asp-action="RefreshUsage" method="post" class="d-inline ms-2">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">refresh (one call)</button>
-                </form>
-                <a asp-action="Calls" class="small ms-2">by month and endpoint</a>
+                <div class="d-flex gap-3 align-items-baseline">
+                    <form authorize-policy="@FinancePolicies.Manage" asp-action="RefreshUsage" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Refresh (one call)</button>
+                    </form>
+                    <a asp-action="Calls" class="small">By month and endpoint</a>
+                </div>
             </dd>
 
             <dt class="col-sm-3">Mirror</dt>
@@ -87,6 +91,13 @@
     </div>
 </div>
 
+@if (failed.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        Last sync failed: @string.Join(", ", failed). "Last run" is the last time it worked. The reason is in the app's log.
+    </div>
+}
+
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="fa-solid fa-rotate me-1"></i>Sync</span>
@@ -108,24 +119,35 @@
     @{
         Func<HoldedSyncStateRow, IHtmlContent> statusCell =
             @<text><span class="badge @StatusBadge(item.Status)">@item.Status</span></text>;
+        Func<HoldedSyncStateRow, IHtmlContent> nameCell = @<text>
+            @item.Label
+            @if (item.Treasury is { } treasury)
+            {
+                <text>· </text>
+                @if (treasury.LedgerAccountNum is { } number)
+                {
+                    <a asp-action="Account" asp-route-number="@number">@treasury.Name</a>
+                }
+                else
+                {
+                    @treasury.Name
+                }
+            }
+            else if (item.TreasuryId is not null)
+            {
+                <span class="text-muted">· no name from Holded <code class="small">@item.TreasuryId</code></span>
+            }
+        </text>;
         var syncTable = TableModel.For(o.SyncStates)
-            .Column("Kind", s => s.Kind)
+            .Template("What", nameCell, sortBy: s => s.FullName)
             .Template("Status", statusCell, sortBy: s => s.Status)
             .Template("Last run", s => new HtmlContentBuilder().Append(Stamp(s.LastSyncAt)), c => c.Css("text-nowrap"), sortBy: s => s.LastSyncAt ?? Instant.MinValue)
             .Template("Count", s => new HtmlContentBuilder().Append(N(s.LastCount)), c => c.End(), sortBy: s => s.LastCount)
-            .Column("Last error", s => s.LastError ?? "", c => c.Css("small text-muted"))
             .Empty("Never synced.")
             .Css("align-middle")
             .Build();
     }
     <partial name="_Table" model="syncTable" />
-    <div class="card-footer text-muted small">
-        <strong>Sync now</strong> re-reads the purchase-document list (a few calls, plus up to 50 for
-        missing notes), sweeps the last 45 days of the ledger (one or two calls), refreshes the chart and
-        re-pulls up to 10 drifted accounts. <strong>Last run</strong> is the last success; a failed run
-        shows Error and leaves it. <strong>Full resync</strong> rebuilds the mirror from
-        inception: about @N(o.FullSyncCalls) calls today, one per 200 lines plus the chart.
-    </div>
 </div>
 
 <vc:audit-log subject-type="@HoldedAuditActions.SyncSubjectType"

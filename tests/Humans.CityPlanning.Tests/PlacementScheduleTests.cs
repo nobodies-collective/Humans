@@ -172,7 +172,6 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     public async Task ClearPlacementOverrideAsync_Override_ReturnsToSchedule()
     {
         await SeedScheduleAsync(placementOverride: false);
-        var adminId = Guid.NewGuid();
 
         await AsAdmin(_sut).ClearPlacementOverrideAsync();
 
@@ -242,8 +241,6 @@ public sealed class PlacementScheduleTests : CityPlanningTestBase
     [HumansFact]
     public async Task UpdatePlacementScheduleAsync_ValidOffsets_ArePersisted()
     {
-        var adminId = Guid.NewGuid();
-
         var result = await AsAdmin(_sut).UpdatePlacementScheduleAsync(OpensOffset, ClosesOffset, ChangeableUntilOffset, null);
 
         result.Success.Should().BeTrue();

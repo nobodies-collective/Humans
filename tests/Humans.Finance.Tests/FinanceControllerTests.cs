@@ -76,7 +76,7 @@ public class FinanceControllerTests
 
     private FinanceController MakeController()
     {
-        var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
+        var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _budget,
             new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
             Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
             Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
@@ -84,7 +84,9 @@ public class FinanceControllerTests
         return new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
             new CashFlowService(_budget, Substitute.For<ITicketService>()), overview,
             new FinanceTodoService(FixedOrgTimeZone.Madrid, SystemClock.Instance, overview, TestPleo.Booking(), _finance,
-                Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), Substitute.For<Data.IFinanceRepository>(),
+                Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), _connector, _expenses,
+                Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(), _holdedLedger,
+                Microsoft.Extensions.Options.Options.Create(new SepaOptions()), Substitute.For<Data.IFinanceRepository>(),
                 Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new())),
             TestPleo.Booking(), TestPleo.Runner(), SepaRunner,
             NullLogger<FinanceController>.Instance)

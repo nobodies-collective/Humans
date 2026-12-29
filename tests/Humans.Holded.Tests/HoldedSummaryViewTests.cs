@@ -4,6 +4,7 @@ using Humans.Audit.Contracts;
 using Humans.Audit.ViewComponents;
 using Humans.Base.Interfaces;
 using Humans.Base.ViewComponents;
+using Humans.Holded.Contracts;
 using Humans.Holded.Models;
 using Humans.Holded.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -80,8 +81,14 @@ public sealed class HoldedSummaryViewTests
         var data = new ViewDataDictionary(services.GetRequiredService<IModelMetadataProvider>(), new ModelStateDictionary())
         {
             Model = new HoldedSummary(true, null, 2000,
-                [new HoldedSyncStateRow("Ledger", "Idle", Instant.FromUtc(2026, 12, 2, 3, 0), null, 500)],
-                500, 100, 10, 0, 4),
+                [
+                    new HoldedSyncStateRow("Ledger", "Idle", Instant.FromUtc(2026, 12, 2, 3, 0), "Unreconciled: 57200001", 500),
+                    new HoldedSyncStateRow("Contacts", "Error", null, "Holded did not answer", 0),
+                    new HoldedSyncStateRow("Bank movements", "Idle", null, null, 3, "t1",
+                        new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001)),
+                    new HoldedSyncStateRow("Bank movements", "Idle", null, null, 3, "t2-closed"),
+                ],
+                500, 100, 10, 0),
         };
         using var writer = new StringWriter();
         var context = new ViewContext(action, view.View!, data,
@@ -89,6 +96,9 @@ public sealed class HoldedSummaryViewTests
         await view.View!.RenderAsync(context);
         var html = writer.ToString();
 
+        html.Should().Contain(">Sabadell</a>").And.NotContain(">t1<")
+            .And.Contain("no name from Holded").And.Contain("t2-closed")
+            .And.Contain("Last sync failed: Contacts.").And.NotContain("Holded did not answer").And.NotContain("Unreconciled");
         html.Should().Contain("Skipped nightly syncs").And.Contain(entry.Description)
             .And.Contain("Holded nightly sync").And.Contain("datetime=\"2026-12-03T03:00:00Z\"");
         await viewer.Received(1).GetFilteredAsync(HoldedAuditActions.SyncSubjectType, null, null,

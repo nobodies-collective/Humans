@@ -310,8 +310,45 @@ public class AccountingReadTests
 
         published.Should().Be(new AccountingCampInvoicingDto(
             CampOrderId, "Camp Alpha", OrderState.Open, internalRow.Total, internalRow.Balance,
-            internalRow.Refusal, internalRow.CreatedAt));
+            internalRow.Refusal, internalRow.CreatedAt, internalRow.UnbookedCard, internalRow.UnbookedBank));
         published.BalanceEur.Should().Be(7.40m, "the camp still owes: positive");
+    }
+
+    [HumansTheory]
+    [InlineData(null, 30, 15)]
+    [InlineData("Stopped", 30, 15)]
+    [InlineData("Booked", 0, 0)]
+    [InlineData("NeedsReview", null, null)]
+    public async Task CampInvoicing_UnbookedMoney_SplitsCardFromBank(string? booking, int? card, int? bank)
+    {
+        var orderId = Guid.NewGuid();
+        Payment Pay(decimal amount, PaymentMethod method, PaymentStatus status = PaymentStatus.Paid, string? externalRef = null) =>
+            new() { Id = Guid.NewGuid(), OrderId = orderId, AmountEur = amount, MethodName = method, Status = status, ExternalRef = externalRef };
+        _repo.GetOrdersForEventsAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(StoreTestEvents.Active.Id)), Arg.Any<CancellationToken>())
+            .Returns([new Order
+            {
+                Id = orderId,
+                CampSeasonId = SeasonId,
+                State = OrderState.InvoiceIssued,
+                IssuedInvoiceId = Guid.NewGuid(),
+                Payments =
+                {
+                    Pay(50m, PaymentMethod.Stripe),
+                    Pay(-20m, PaymentMethod.Refund, PaymentStatus.Pending, "re_1"),
+                    Pay(20m, PaymentMethod.BankTransfer),
+                    Pay(-5m, PaymentMethod.Refund, externalRef: "line-1"),
+                    Pay(9m, PaymentMethod.Manual),
+                    Pay(8m, PaymentMethod.DepositReturn),
+                    Pay(99m, PaymentMethod.Stripe, PaymentStatus.Failed),
+                },
+            }]);
+        _repo.GetInvoicesForOrdersAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([new Invoice { Id = Guid.NewGuid(), OrderId = orderId, BookingState = booking is null ? null : Enum.Parse<InvoiceBookingState>(booking) }]);
+
+        var row = (await ((IStoreAccountingRead)_reader.As(Caller, Guid.NewGuid())).GetCampInvoicingAsync(2026)).Single();
+
+        row.UnbookedCardEur.Should().Be(card);
+        row.UnbookedBankEur.Should().Be(bank);
     }
 
     [HumansFact]

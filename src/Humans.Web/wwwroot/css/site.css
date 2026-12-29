@@ -1469,18 +1469,33 @@ body.page-wide .main-content {
     }
 
     /* Rows, not cards, where a card already holds the list. */
-    :is(.card, .card-body) > .table-component > .table-responsive > .table-cards-compact > tbody > tr {
+    .card .table-cards-compact > tbody > tr {
         padding-inline: 0;
         margin-bottom: 0;
         background: transparent;
-        border-width: 0 0 1px;
+        border-width: 1px 0 0;
         border-radius: 0;
         box-shadow: none;
         overflow: visible;
     }
 
-    :is(.card, .card-body) > .table-component > .table-responsive > .table-cards-compact > tbody > tr:last-child {
-        border-bottom: 0;
+    .card .table-cards-compact > tbody > tr:is(:first-child, [data-table-detail]) {
+        border-top: 0;
+    }
+
+    .card .table-cards-compact > tbody > tr[data-table-detail] {
+        padding-top: 0;
+    }
+
+    .table-cards-compact > tbody > tr > td[colspan] {
+        flex: 0 0 100%;
+        min-width: 0;
+        padding: 0;
+    }
+
+    /* A row's colour is painted per cell, and these cells do not fill the row. */
+    .table-cards-compact > tbody > tr > * {
+        --bs-table-bg: transparent;
     }
 
     /* The hover tint is per cell, and these cells do not fill the row. */
@@ -1498,9 +1513,10 @@ body.page-wide .main-content {
         padding: 0;
     }
 
+    /* Room for a date: a longer button goes to its own line instead of squeezing the title. */
     .table-cards-compact > tbody > tr > td[data-phone="primary"] {
         flex: 1 1 0;
-        min-width: 0;
+        min-width: 6rem;
     }
 
     .table-cards-compact > tbody > tr > td[data-phone="key"] {
@@ -1539,6 +1555,12 @@ body.page-wide .main-content {
 
     .table-cards-compact > tbody > tr > td[data-phone="action"] {
         order: 0;
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .table-cards-compact > tbody > tr > td[data-phone="action"] :is(form, .btn-group) {
+        width: auto;
     }
 
     /* The toggle is a bare chevron; its button keeps the name "Details" for a screen reader. */

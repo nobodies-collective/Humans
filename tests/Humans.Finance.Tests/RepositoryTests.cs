@@ -254,34 +254,6 @@ public class RepositoryTests
     }
 
     [HumansFact]
-    public async Task UpsertDailyAccountDifference_SameDay_OverwritesRow()
-    {
-        var (repo, _) = Make();
-        var day = new LocalDate(2026, 12, 20);
-        await repo.UpsertDailyAccountDifferenceAsync(
-            new DailyAccountDifference { Date = day, Difference = 120.50m, RecordedAt = Created });
-
-        await repo.UpsertDailyAccountDifferenceAsync(
-            new DailyAccountDifference { Date = day, Difference = 80m, RecordedAt = Now });
-
-        var row = (await repo.GetDailyAccountDifferencesAsync(2026)).Should().ContainSingle().Subject;
-        row.Difference.Should().Be(80m);
-        row.RecordedAt.Should().Be(Now);
-    }
-
-    [HumansFact]
-    public async Task GetDailyAccountDifferences_Year_ExcludesOtherYears()
-    {
-        var (repo, _) = Make();
-        foreach (var day in new[] { new LocalDate(2027, 1, 1), new LocalDate(2026, 12, 31), new LocalDate(2026, 1, 1), new LocalDate(2025, 12, 31) })
-            await repo.UpsertDailyAccountDifferenceAsync(
-                new DailyAccountDifference { Date = day, Difference = 1m, RecordedAt = Now });
-
-        (await repo.GetDailyAccountDifferencesAsync(2026)).Select(d => d.Date)
-            .Should().BeEquivalentTo([new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 31)]);
-    }
-
-    [HumansFact]
     public async Task MarkManualTodoItemDone_NotOpen_ReturnsFalse()
     {
         var (repo, _) = Make();

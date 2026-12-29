@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Budget.Contracts;
 using Humans.Integration.Tests.Infrastructure;
 using Humans.Teams.Contracts;
+using Humans.Teams.Services;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,7 +16,7 @@ public sealed class BudgetLineItemFlowTests(HumansTestDatabase database) : Money
     {
         await OpenBooksAsync();
         var (coordinator, own) = await CoordinatorAsync();
-        var ownCategory = await CategoryAsync("Shade", own);
+        var ownCategory = await DepartmentCategoryAsync(own);
         await SaveAsync(coordinator, "/Budget/LineItems/Create", ownCategory, "Poles", 100m);
         await SaveAsync(Treasurer, "/Budget/LineItems/Create", CategoryId, "Hammers", 200m);
         var theirs = (await LinesAsync(CategoryId)).Single();
@@ -31,7 +32,7 @@ public sealed class BudgetLineItemFlowTests(HumansTestDatabase database) : Money
     }
 
     /// <summary>The coordinator persona and the department it was seeded with.</summary>
-    private async Task<(TestMember Coordinator, Guid TeamId)> CoordinatorAsync()
+    private async Task<(TestMember Coordinator, TeamInfo Department)> CoordinatorAsync()
     {
         var http = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -39,17 +40,23 @@ public sealed class BudgetLineItemFlowTests(HumansTestDatabase database) : Money
             BaseAddress = new Uri("https://localhost"),
         });
         var id = await Factory.SignInAsFullyOnboardedAsync(http, DevPersona.Coordinator);
-        var teams = await App.AsSystemAsync(sp => sp.GetRequiredService<ITeamService>().GetEffectiveBudgetCoordinatorTeamIdsAsync(id));
-        return (new TestMember(id, string.Empty, string.Empty, http), teams.First());
+        var department = await App.AsSystemAsync(async sp =>
+        {
+            var teams = sp.GetRequiredService<ITeamService>();
+            var own = await teams.GetEffectiveBudgetCoordinatorTeamIdsAsync(id);
+            return (await teams.GetTeamsAsync()).Values.Single(t => own.Contains(t.Id) && t.ParentTeamId is null);
+        });
+        return (new TestMember(id, string.Empty, string.Empty, http), department);
     }
 
-    private async Task<Guid> CategoryAsync(string name, Guid teamId)
+    /// <summary>As finance does it: a team with a budget gets its category from Sync Departments.</summary>
+    private async Task<Guid> DepartmentCategoryAsync(TeamInfo department)
     {
-        var group = (await YearAsync()).Groups.Single(g => g.Name is "Site");
-        await PostOkAsync(Treasurer, "/Budget/Admin/Categories/Create",
-            ("budgetGroupId", group.Id.ToString()), ("name", name), ("allocatedAmount", "1000"), ("teamId", teamId.ToString()),
-            ("expenditureType", nameof(ExpenditureType.OpEx)), ("budgetYearId", BudgetYearId.ToString()));
-        return (await YearAsync()).Groups.Single(g => g.Id == group.Id).Categories.Single(c => string.Equals(c.Name, name, StringComparison.Ordinal)).Id;
+        var updated = await App.AsSystemAsync(sp => sp.GetRequiredService<ITeamManagementService>().UpdateTeamAsync(
+            department.Id, department.Name, department.Description, department.RequiresApproval, isActive: true, hasBudget: true));
+        updated.ErrorMessage.Should().BeNull();
+        await PostOkAsync(Treasurer, $"/Budget/Admin/Years/{BudgetYearId}/SyncDepartments");
+        return (await YearAsync()).Groups.SelectMany(g => g.Categories).Single(c => c.TeamId == department.Id).Id;
     }
 
     private static Task<HttpResponseMessage> SaveAsync(TestMember member, string url, Guid category, string description, decimal amount) =>

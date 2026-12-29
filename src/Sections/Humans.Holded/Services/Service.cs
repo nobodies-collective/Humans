@@ -24,7 +24,6 @@ internal sealed class Service(
     HoldedTreasuryAccounts treasuryAccounts) : IHoldedService, IHoldedAdminService, IRetentionPeriodContributor
 {
     /// <summary>The connector's ledger-entries page size, for the full-resync cost estimate.</summary>
-    private const int LedgerPageSize = 200;
 
     public bool IsConfigured => client.IsConfigured;
 
@@ -131,17 +130,25 @@ internal sealed class Service(
 
         var states = await repo.GetSyncStatesAsync(ct);
         var usage = states.FirstOrDefault(s => s.Kind == HoldedSyncKind.Usage);
+        var rows = await GetAccountRowsAsync(ct);
+        var numbers = rows.Select(r => r.Number).ToHashSet();
+        var treasuries = states.Any(s => s.Kind == HoldedSyncKind.BankMovements && s.Scope.Length > 0)
+            ? (await treasuryAccounts.ListAsync(ct))?
+                // An account newer than the last chart sync has no page here yet.
+                .Select(t => t.LedgerAccountNum is { } number && numbers.Contains(number) ? t : t with { LedgerAccountNum = null })
+                .ToList()
+            : null;
         var syncStates = states
             .Where(s => s.Kind != HoldedSyncKind.Usage)
             // The bank feed's state is per treasury; the unscoped row predates that and describes no feed.
             .Where(s => s.Kind != HoldedSyncKind.BankMovements || s.Scope.Length > 0)
             .Select(s => new HoldedSyncStateRow(
-                s.Scope.Length == 0 ? s.Kind.ToString() : $"{s.Kind} · {s.Scope}",
-                s.SyncStatus.ToString(), s.LastSyncAt, s.LastError, s.LastCount))
+                SyncLabel(s.Kind), s.SyncStatus.ToString(), s.LastSyncAt, s.LastError, s.LastCount,
+                s.Scope.Length == 0 ? null : s.Scope,
+                treasuries?.FirstOrDefault(t => string.Equals(t.Id, s.Scope, StringComparison.Ordinal))))
             .ToList();
 
         var (lineCount, entryCount) = await repo.GetMirrorCountsAsync(ct);
-        var rows = await GetAccountRowsAsync(ct);
 
         return new HoldedSummary(
             IsConfigured: client.IsConfigured,
@@ -151,9 +158,17 @@ internal sealed class Service(
             LedgerLineCount: lineCount,
             EntryCount: entryCount,
             AccountCount: rows.Count(r => !r.Archived),
-            MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled),
-            FullSyncCalls: (lineCount + LedgerPageSize - 1) / LedgerPageSize + 2);
+            MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled));
     }
+
+    private static string SyncLabel(HoldedSyncKind kind) => kind switch
+    {
+        HoldedSyncKind.Accounts => "Chart of accounts",
+        HoldedSyncKind.FullSync => "Full resync",
+        HoldedSyncKind.PurchaseDocs => "Purchase documents",
+        HoldedSyncKind.BankMovements => "Bank movements",
+        _ => kind.ToString(),
+    };
 
     public async Task<IReadOnlyList<HoldedMonthlyCalls>> GetCallsByMonthAsync(CancellationToken ct = default)
     {
@@ -182,7 +197,7 @@ internal sealed class Service(
     {
         var month = s.LastSyncAt?.InZone(OrgZone).Date;
         return new HoldedUsageReading(
-            s.LastCount, month is { } d ? string.Create(CultureInfo.InvariantCulture, $"{d.Year:D4}-{d.Month:D2}") : null, s.LastSyncAt,
+            s.LastCount, month?.ToYearMonth(), s.LastSyncAt,
             s.SyncStatus == HoldedSyncStatus.Error ? s.LastError : null);
     }
 
@@ -295,7 +310,7 @@ internal sealed class Service(
     }
 
     /// <summary>Every chart account plus any number that only appears on a cached line, archived included.</summary>
-    private async Task<List<HoldedAccountRow>> GetAccountRowsAsync(CancellationToken ct)
+    internal async Task<List<HoldedAccountRow>> GetAccountRowsAsync(CancellationToken ct)
     {
         var totals = (await repo.GetAccountTotalsAsync(ct)).ToDictionary(t => t.AccountNum);
         var accounts = await repo.GetAccountsAsync(ct);

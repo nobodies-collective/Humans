@@ -78,7 +78,7 @@ internal static class FinanceScenes
         await CardSales.CatchUpAsync(world);
         await StripeFeed.CatchUpAsync(world);
         await CardSpending.CatchUpAsync(world);
-        foreach (var job in new[] { "holded-sync", "pleo-sync", "expense-recon", "stripe-mirror-sync", "finance-creditor-link-check", "finance-daily-difference", "sepa-bank-booking" })
+        foreach (var job in new[] { "holded-sync", "pleo-sync", "expense-recon", "stripe-mirror-sync", "finance-creditor-link-check", "sepa-bank-booking" })
             await world.RunJobAsync(job);
     }
 
@@ -161,7 +161,7 @@ internal static class FinanceScenes
 
     private static Task FinishTodoAsync(World world) => AsTreasurerAsync<FinanceTodoService>(world, async todo =>
     {
-        var items = (await todo.GetAsync(year: null)).ManualItems;
+        var items = (await todo.GetAsync()).ManualItems;
         World.Require(await todo.MarkManualItemDoneAsync(items.First(i => i.Text.StartsWith("Find", StringComparison.Ordinal)).Id), "The app has no such item.");
     });
 
