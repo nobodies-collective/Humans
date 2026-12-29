@@ -489,7 +489,7 @@ internal sealed class InvoiceService(
 
         // Read once: finishing changes the invoice before saving it, so after a failed save it no longer says.
         var reviewNote = invoice.BookingState == InvoiceBookingState.NeedsReview ? invoice.BookingNote ?? "" : null;
-        var posted = new List<string>();
+        var posted = new List<PostedStep>();
         try
         {
             var (state, note) = reviewNote is not null
@@ -520,7 +520,7 @@ internal sealed class InvoiceService(
     }
 
     private async Task<(InvoiceBookingState State, string? Note)> RunAsync(
-        Order order, Invoice invoice, List<string> posted, CancellationToken ct)
+        Order order, Invoice invoice, List<PostedStep> posted, CancellationToken ct)
     {
         var kind = DocumentKind(invoice);
         var gateway = (await repo.GetSettingsAsync(ct)).StripeGatewayTreasuryId;
@@ -539,7 +539,7 @@ internal sealed class InvoiceService(
         var document = await holded.GetSalesDocumentAsync(kind, invoice.HoldedDocId, ct);
         var unclaimed = document.Payments.ToList();
         var remaining = document.Total;
-        var description = $"Store order {order.Id}";
+        var description = $"Store invoice {invoice.HoldedDocNumber}";
 
         // Oldest money first, so a rerun splits every charge the same way.
         foreach (var (leg, line) in resolved.Lines.Where(r => !r.Leg.IsRefund)
@@ -557,7 +557,7 @@ internal sealed class InvoiceService(
             {
                 var paymentId = onInvoice?.Id ?? await holdedWrite.PaySalesDocumentAsync(
                     kind, document.Id, share, leg.TreasuryId, line.Date, description, CancellationToken.None);
-                if (onInvoice is null) posted.Add(string.Create(CultureInfo.InvariantCulture, $"invoice payment {share:0.00} ({paymentId})"));
+                if (onInvoice is null) posted.Add(new(string.Create(CultureInfo.InvariantCulture, $"invoice payment of {share:0.00}"), paymentId));
                 if (IsUnconfirmed(paymentId))
                     return (InvoiceBookingState.Stopped,
                         string.Create(CultureInfo.InvariantCulture, $"Holded took the invoice payment of {share:0.00} but returned no id to reconcile it with."));
@@ -571,14 +571,14 @@ internal sealed class InvoiceService(
                 var collectionId = await holdedWrite.CreateTreasuryPaymentAsync(
                     HoldedTreasuryPaymentKind.Collection, document.ContactId, leg.TreasuryId, excess, line.Date,
                     description, CancellationToken.None);
-                posted.Add(string.Create(CultureInfo.InvariantCulture, $"collection {excess:0.00} ({collectionId})"));
+                posted.Add(new(string.Create(CultureInfo.InvariantCulture, $"collection of {excess:0.00}"), collectionId));
                 if (IsUnconfirmed(collectionId))
                     return (InvoiceBookingState.Stopped,
                         string.Create(CultureInfo.InvariantCulture, $"Holded took the collection of {excess:0.00} but returned no id to reconcile it with."));
                 refs.Add(new HoldedReconcileDocumentRef(collectionId, HoldedReconcileDocumentType.Payment));
             }
             await holdedWrite.ReconcileBankMovementAsync(leg.TreasuryId, line.Id, refs, CancellationToken.None);
-            posted.Add($"reconciled feed line {line.Id}");
+            posted.Add(new($"reconciled the bank line of {line.Date.ToInvariantDate()}", line.Id));
         }
 
         foreach (var (leg, line) in resolved.Lines.Where(r => r.Leg.IsRefund))
@@ -590,13 +590,13 @@ internal sealed class InvoiceService(
             var paymentId = await holdedWrite.CreateTreasuryPaymentAsync(
                 HoldedTreasuryPaymentKind.Payment, document.ContactId, leg.TreasuryId, -leg.Payment.AmountEur,
                 line.Date, description, CancellationToken.None);
-            posted.Add(string.Create(CultureInfo.InvariantCulture, $"refund payment {-leg.Payment.AmountEur:0.00} ({paymentId})"));
+            posted.Add(new(string.Create(CultureInfo.InvariantCulture, $"refund payment of {-leg.Payment.AmountEur:0.00}"), paymentId));
             if (IsUnconfirmed(paymentId))
                 return (InvoiceBookingState.Stopped,
                     string.Create(CultureInfo.InvariantCulture, $"Holded took the refund payment of {-leg.Payment.AmountEur:0.00} but returned no id to reconcile it with."));
             await holdedWrite.ReconcileBankMovementAsync(leg.TreasuryId, line.Id,
                 [new HoldedReconcileDocumentRef(paymentId, HoldedReconcileDocumentType.Payment)], CancellationToken.None);
-            posted.Add($"reconciled feed line {line.Id}");
+            posted.Add(new($"reconciled the bank line of {line.Date.ToInvariantDate()}", line.Id));
         }
 
         return await EndCheckAsync(kind, invoice, legs, ct);
@@ -757,18 +757,21 @@ internal sealed class InvoiceService(
     private static bool IsUnconfirmed(string paymentRef) =>
         paymentRef.StartsWith("unconfirmed:", StringComparison.Ordinal);
 
+    /// <summary><paramref name="HoldedId"/> is shown only when somebody has to finish the order in Holded by hand.</summary>
+    private sealed record PostedStep(string What, string? HoldedId);
+
     private const string AlreadyPosted = " Already posted: ";
 
     /// <summary>Saves and audits the outcome, and sends a newly booked invoice. <paramref name="reviewNote"/> is the note
     /// of an order under review, null for any other: only Booked takes it out of
     /// <see cref="InvoiceBookingState.NeedsReview"/>, since every other state would let Retry post again.</summary>
     private async Task<InvoiceBookingState> FinishAsync(
-        Order order, Invoice invoice, InvoiceBookingState state, string? note, IReadOnlyList<string> posted, string? reviewNote)
+        Order order, Invoice invoice, InvoiceBookingState state, string? note, IReadOnlyList<PostedStep> posted, string? reviewNote)
     {
         if (state == InvoiceBookingState.Stopped && posted.Count > 0)
         {
             state = InvoiceBookingState.NeedsReview;
-            note += AlreadyPosted + string.Join("; ", posted) + ". Finish this order in Holded by hand, then check again.";
+            note += AlreadyPosted + string.Join("; ", posted.Select(p => $"{p.What} ({p.HoldedId})")) + ". Finish this order in Holded by hand, then check again.";
         }
         else if (reviewNote is not null && state != InvoiceBookingState.Booked)
         {
@@ -777,7 +780,7 @@ internal sealed class InvoiceService(
                 note += reviewNote[at..];
         }
         // An overlong note would fail the save, and an order that posted would read as never booked. The audit entry
-        // of the run that posted has the whole list.
+        // of the run that posted has every step.
         note = note?.Truncate(2000, "…");
         var changed = invoice.BookingState != state || !string.Equals(invoice.BookingNote, note, StringComparison.Ordinal) || posted.Count > 0;
         invoice.BookingState = state;
@@ -786,9 +789,11 @@ internal sealed class InvoiceService(
         if (changed)
             await audit.LogAsync(
                 StoreAuditActions.StoreInvoiceBooked, StoreAuditSubjectTypes.Invoice, invoice.Id,
-                $"Booking of invoice {invoice.HoldedDocNumber}: {state}"
+                (state == InvoiceBookingState.Booked
+                    ? $"Booked invoice {invoice.HoldedDocNumber} in Holded"
+                    : $"Booking of invoice {invoice.HoldedDocNumber}: {state}")
                     + (note is null ? string.Empty : $" — {note}")
-                    + (posted.Count == 0 ? " (nothing posted)" : $". Posted: {string.Join("; ", posted)}"), order.Id, StoreAuditSubjectTypes.Order);
+                    + (posted.Count == 0 ? " (nothing posted)" : $"{(note is null ? ":" : " Posted:")} {string.Join("; ", posted.Select(p => p.What))}"), order.Id, StoreAuditSubjectTypes.Order);
 
         if (state == InvoiceBookingState.Booked && invoice.SentAt is null)
             await SendAsync(order, invoice, CancellationToken.None);
