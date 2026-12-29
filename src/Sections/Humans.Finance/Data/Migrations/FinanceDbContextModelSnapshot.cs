@@ -23,22 +23,6 @@ namespace Humans.Finance.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Humans.Finance.Domain.DailyAccountDifference", b =>
-                {
-                    b.Property<LocalDate>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("Difference")
-                        .HasColumnType("numeric(12,2)");
-
-                    b.Property<Instant>("RecordedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Date");
-
-                    b.ToTable("finance_daily_account_differences", (string)null);
-                });
-
             modelBuilder.Entity("Humans.Finance.Domain.FinanceSettings", b =>
                 {
                     b.Property<int>("Id")

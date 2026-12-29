@@ -14,13 +14,3 @@ internal sealed class ManualTodoItemConfiguration : IEntityTypeConfiguration<Man
         b.Property(x => x.Amount).HasColumnType("numeric(12,2)");
     }
 }
-
-internal sealed class DailyAccountDifferenceConfiguration : IEntityTypeConfiguration<DailyAccountDifference>
-{
-    public void Configure(EntityTypeBuilder<DailyAccountDifference> b)
-    {
-        b.ToTable("finance_daily_account_differences");
-        b.HasKey(x => x.Date);
-        b.Property(x => x.Difference).HasColumnType("numeric(12,2)");
-    }
-}
