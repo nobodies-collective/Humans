@@ -71,8 +71,16 @@ internal sealed class FinanceTodoService(
                 .Select(d => d.Account)]);
         var (rows, notShown, checks) = FinanceTodo.Build(sources);
         return new FinanceTodoVm(today, orgTimeZone.Zone, cash, ledger, await holded.GetLedgerSyncedAtAsync(ct),
-            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps), checks);
+            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps), checks, CampRefundLines(payments));
     }
+
+    /// <summary>Bank lines Store records as money sent back to a camp, by line id.</summary>
+    private static Dictionary<string, FinanceCampRefund> CampRefundLines(IEnumerable<AccountingPaymentDto> payments) =>
+        payments.Where(p => p.AmountEur < 0m && p.ExternalRef is not null)
+            .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key,
+                g => new FinanceCampRefund(g.First().OrderId, IbanFormatter.MaskAllIn(g.First().CounterpartyLabel)),
+                StringComparer.Ordinal);
 
     /// <summary>Camp money already received on an invoiced order that Holded does not hold: it is in the cash and
     /// still in the camp's 430 account. Never more than the invoice, and nothing for an Open order, which has no

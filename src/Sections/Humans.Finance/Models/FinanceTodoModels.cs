@@ -81,6 +81,9 @@ internal sealed record FinanceCheck(
     public decimal? Amount => Rows.Any(r => r.Amount is not null) ? Rows.Sum(r => r.Amount ?? 0m) : null;
 }
 
+/// <summary>The camp order a refund's bank line is recorded on.</summary>
+internal sealed record FinanceCampRefund(Guid OrderId, string CampName);
+
 /// <summary>/Finance/ToDo, and the count /Finance links to it with. <paramref name="NotShown"/> names every source
 /// that could not be read.</summary>
 internal sealed record FinanceTodoVm(
@@ -93,7 +96,8 @@ internal sealed record FinanceTodoVm(
     IReadOnlyList<string> NotShown,
     IReadOnlyList<ManualTodoItemVm> ManualItems,
     decimal ReceivedNotBooked = 0m,
-    IReadOnlyList<FinanceCheck>? Checks = null)
+    IReadOnlyList<FinanceCheck>? Checks = null,
+    IReadOnlyDictionary<string, FinanceCampRefund>? CampRefundLines = null)
 {
     public int NeedCount => Rows.Count(r => r.Section != FinanceTodoSection.ComingUp) + ManualItems.Count;
 

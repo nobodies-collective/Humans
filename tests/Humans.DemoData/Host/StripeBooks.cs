@@ -13,9 +13,6 @@ internal sealed class StripeBooks
     /// <summary>The ice stand's key ran out. Nobody has made a new one yet.</summary>
     public bool IsIceKeyExpired { get; set; }
 
-    /// <summary>The ice stand's balance lists no euros, so the app cannot say what it holds.</summary>
-    public bool IsIceWithoutEuros { get; set; }
-
     public List<Movement> Movements { get; init; } = [];
     public List<Payout> Payouts { get; init; } = [];
     public List<PayPage> PayPages { get; init; } = [];

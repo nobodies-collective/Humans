@@ -1265,6 +1265,17 @@ public class FinanceControllerTests
         return writer.ToString();
     }
 
+    [HumansFact]
+    public async Task Breaks_UnreadCheck_HasItsOwnSection()
+    {
+        var vm = new FinanceTodoVm(new LocalDate(2026, 12, 20), DateTimeZone.Utc, null, null, null, [], [], [],
+            Checks: [new FinanceCheck("Stripe against Holded", "r", "/x", "no balance for acct_1", [])]);
+
+        var html = await RenderAsync("Breaks", vm);
+
+        html.Should().Contain("Could not be read").And.NotContain("acct_1");
+    }
+
     private static SepaPayoutTransferRow Transfer(
         Guid fileId, string fileName, Instant generatedAt, Guid generatedBy, Guid userId, int account) =>
         new(Guid.NewGuid(), fileId, fileName, generatedAt, generatedBy,

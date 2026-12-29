@@ -76,6 +76,21 @@ public class FinanceTodoServiceTests
     }
 
     [HumansFact]
+    public async Task GetAsync_RecordedRefund_NamesItsBankLine()
+    {
+        var order = Guid.NewGuid();
+        _store.GetPaymentsAsync(2026, Arg.Any<CancellationToken>()).Returns([
+            new AccountingPaymentDto(2026, order, OrderCounterpartyType.Camp, "Olive Odyssey", Guid.NewGuid(), -20m,
+                "Refund", null, "line", Now),
+        ]);
+
+        var vm = await Make().GetAsync();
+
+        vm.CampRefundLines.Should().ContainKey("line").WhoseValue
+            .Should().Be(new FinanceCampRefund(order, "Olive Odyssey"));
+    }
+
+    [HumansFact]
     public async Task GetAsync_StoreMoney_LandsOnItsCashRows()
     {
         var order = Guid.NewGuid();

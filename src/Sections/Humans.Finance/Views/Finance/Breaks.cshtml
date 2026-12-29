@@ -42,15 +42,7 @@
         {
             // A counted row's name says who it is about; a cash account's row already does.
             var first = check.Rows[0];
-            var found = check.Cash is null ? $"{first.Name}: {first.What}" : first.What;
-            if (first.WhatUrl is { } url)
-            {
-                <a href="@url">@found</a>
-            }
-            else
-            {
-                @found
-            }
+            @(check.Cash is null ? $"{first.Name}: {first.What}" : first.What)
             @(check.Rows.Count == 1 ? "" : $" (+{(check.Rows.Count - 1).ToString(invariant)} more)")
             @(check.Unread is null ? "" : "; not all of it could be read")
         }
@@ -99,17 +91,6 @@
         <i class="fa-solid fa-rotate me-1"></i>Holded sync
     </a>
 </page-header>
-
-@if (Model.NotShown.Count > 0)
-{
-    <div class="alert alert-warning" role="status">
-        <i class="fa-solid fa-triangle-exclamation me-1"></i>Could not be read.
-        @foreach (var source in Model.NotShown)
-        {
-            <div class="small">@source</div>
-        }
-    </div>
-}
 
 <div class="card mb-4">
     <partial name="_Table" model="table" />

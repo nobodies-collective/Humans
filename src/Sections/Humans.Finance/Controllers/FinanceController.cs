@@ -103,9 +103,12 @@ internal sealed class FinanceController(
     }
 
     /// <summary>A research page's header: the checks Breaks sends to it.</summary>
-    private async Task SetBreakChecksAsync(params string[] urls) =>
-        ViewData["BreakChecks"] = ((await todo.GetAsync()).Checks ?? [])
-            .Where(c => urls.Contains(c.Url, StringComparer.Ordinal)).ToList();
+    private async Task<FinanceTodoVm> SetBreakChecksAsync(params string[] urls)
+    {
+        var read = await todo.GetAsync();
+        ViewData["BreakChecks"] = (read.Checks ?? []).Where(c => urls.Contains(c.Url, StringComparer.Ordinal)).ToList();
+        return read;
+    }
 
     [HttpGet("TaxForms")]
     public async Task<IActionResult> TaxForms(int? year, int? quarter, CancellationToken ct)
@@ -304,7 +307,7 @@ internal sealed class FinanceController(
     public async Task<IActionResult> SupplierRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        await SetBreakChecksAsync("/Finance/SupplierRecon");
+        ViewData["CampRefundLines"] = (await SetBreakChecksAsync("/Finance/SupplierRecon")).CampRefundLines;
         return View(await overview.GetSupplierReconAsync(year));
     }
 

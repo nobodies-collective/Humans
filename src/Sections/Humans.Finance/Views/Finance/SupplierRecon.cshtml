@@ -68,13 +68,22 @@
     var unexplained = (bankCheck?.Cash?.Lines ?? []).Select(l => l.MovementId).ToHashSet(StringComparer.Ordinal);
     // Unread, nothing is known about any line, so none is called explained.
     var told = bankCheck is { Unread: null };
+    // Money sent back to a camp has no purchase document to miss.
+    var refunds = ViewData["CampRefundLines"] as IReadOnlyDictionary<string, FinanceCampRefund>
+        ?? new Dictionary<string, FinanceCampRefund>(StringComparer.Ordinal);
+    var missingInvoices = Model.BankLines.Count(l => l.Kind == SupplierBankLineKind.Outgoing && l.Candidates.Count == 0
+                                                    && !refunds.ContainsKey(l.MovementId));
     // A payout or top-up line the check cannot name belongs with them, not folded away as paired.
     var review = Model.BankLines.Where(l => Model.ToReview.Contains(l) || unexplained.Contains(l.MovementId))
         .OrderBy(l => !unexplained.Contains(l.MovementId)).ThenBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
     Func<SupplierBankLine, IHtmlContent> amountCell =
         @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span></text>;
     Func<SupplierBankLine, IHtmlContent> candidatesCell = @<text>
-        @if (item.Kind == SupplierBankLineKind.SepaPayout)
+        @if (refunds.TryGetValue(item.MovementId, out var refund))
+        {
+            <a href="/Store/Order/@refund.OrderId">Camp refund, @refund.CampName</a>
+        }
+        else if (item.Kind == SupplierBankLineKind.SepaPayout)
         {
             <a asp-action="Sepa">SEPA payout</a>
         }
@@ -172,7 +181,7 @@ else
     <partial name="_StatTile" model='new StatTileViewModel("Possible duplicate groups", groups.Count.ToString(invariant), Severity: groups.Count > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Paid vs pending", groups.Count(g => g.PaidVsPending).ToString(invariant), Severity: groups.Any(g => g.PaidVsPending) ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Quotes booked as purchases", Model.Proformas.Count.ToString(invariant), Severity: Model.Proformas.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
-    <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", Model.MissingInvoices.ToString(invariant), Severity: Model.MissingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", missingInvoices.ToString(invariant), Severity: missingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Bank lines to review", review.Count.ToString(invariant), Subline: $"{paired.Count.ToString(invariant)} paired elsewhere")' />
 </div>
 
