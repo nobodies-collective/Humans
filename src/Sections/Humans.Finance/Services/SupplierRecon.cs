@@ -27,7 +27,7 @@ internal static partial class SupplierRecon
     };
 
     /// <summary>Every contact on a member's account.</summary>
-    internal static HashSet<string> MemberContactIds(
+    private static HashSet<string> MemberContactIds(
         IReadOnlyList<HoldedCreditorContact> bindings, IReadOnlyList<HoldedContactDto> contacts)
     {
         var ids = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
@@ -38,13 +38,21 @@ internal static partial class SupplierRecon
     /// <summary>A member's document (bound contact, or one the expense push wrote) is paid by SEPA, and a
     /// <c>Pleo-</c> one from the Pleo wallet: neither is supplier work on the bank.</summary>
     internal static List<SupplierDocVm> SupplierDocs(
-        IReadOnlyList<HoldedPurchaseDocInfo> docs, IReadOnlySet<string> memberContactIds) =>
-        [.. docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
+        IReadOnlyList<HoldedPurchaseDocInfo> docs, IReadOnlyList<HoldedContactDto> contacts,
+        IReadOnlyList<HoldedCreditorContact> bindings)
+    {
+        var memberContactIds = MemberContactIds(bindings, contacts);
+        var accounts = contacts.ToDictionary(c => c.Id, c => c.SupplierAccountNum, StringComparer.Ordinal);
+        return [.. docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
             .Where(d => !d.DocNumber.StartsWith(PleoBooking.NumberPrefix, StringComparison.Ordinal))
             .Where(d => d.Description?.StartsWith(ExpenseRecon.DescriptionMarker, StringComparison.Ordinal) != true)
             .Select(d => new SupplierDocVm(
                 d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Date, d.Total, d.PaymentsPending, d.IsApproved,
-                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))];
+                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl)
+            {
+                SupplierAccountNum = d.ContactId is { } id ? accounts.GetValueOrDefault(id) : null,
+            })];
+    }
 
     /// <summary>Same total, related supplier, and dated within <see cref="DuplicateWindowDays"/> unless one is a quote.
     /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>.</summary>
