@@ -56,7 +56,7 @@ Signs first: **plus is money in, minus is money out, from the association's side
 
 - **Check.** One comparison of two records of the same money ([`CONTEXT.md`](../../../../../CONTEXT.md)).
 - **Really there.** What the keeper of the money reports: Stripe's balance, Pleo's wallet, the bank's balance as Holded's bank feed gives it.
-- **Still to book.** Money that has moved, that Humans can name item by item, waiting in a queue for a button. Never red. Every such figure is the sum of rows on To do.
+- **Still to book.** Money that has moved, that Humans can name item by item, waiting to be booked: by a button in Humans, or in Holded where Humans has none (a top-up; a bill until the Link button ships). Never red. Every such figure is the sum of rows on To do.
 - **Unexplained.** *Really there − Holded says − still to book.* Compared to the cent.
 - **Break.** A check with an unexplained difference: two records disagree and nothing waiting in Humans says why. A break is never closed by hand; it leaves the list when the records agree.
 - **Committed.** Approved cost that Holded does not hold yet, counted against its budget: card spend ready to book, and (with the supplier queue) a payment approved ahead of its invoice.
@@ -72,7 +72,7 @@ One row per cash account, on Overview only.
 |---|---|
 | Holded says | The account's balance in Holded's ledger |
 | Still to book | The named items of this account, each cell linking to them |
-| Unexplained | The rest. The only red cell; links to the account's research page |
+| Unexplained | The rest. The only red cell; links to the account's research page. The bank's cell also counts the lines nobody has explained, so two that cancel still show |
 | Really there | Holded says + still to book + unexplained |
 
 | Account | Really there comes from | Still to book holds |
@@ -84,7 +84,7 @@ One row per cash account, on Overview only.
 
 A feed line whose payment is already in the ledger and only waits to be reconciled counts as nothing: its money is in *Holded says*.
 
-**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, bill, camp transfer. A line a payout transfer claims is never offered to a bill, and gets no Link button.
+**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, bill, camp transfer. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained.
 
 **What we owe** gets the same treatment in the Position card: Holded's figure less what is already paid and waiting to be booked, so a payout the bank has paid is not counted against cash and again as debt.
 
@@ -175,7 +175,7 @@ Checked against Holded's published API and what was observed before; nothing was
 
 | Need | Holded | So |
 |---|---|---|
-| Record a payment on a bill and tie it to a bank line | Both calls exist and are in use (payouts, Store) | The Link button needs no new contract |
+| Record a payment on a bill and tie it to a bank line | Both calls exist and are in use (payouts, Store) | The two calls need no new contract. If the second fails, the payment stands untied: the next press ties that payment (Holded lists a bill's payments), never records a second |
 | A note on a bill that exists | No call writes a note, a tag or a field to an existing purchase. Replacing the purchase re-posts its entry. The only additive write is an attachment | [Question 3](#open-questions) |
 | A home for a payment made before its invoice | A payment on account on the supplier, reconciled to the bank line: both calls exist. Tying it to the invoice later is a step in Holded's own screen; the API has none. Purchase orders need Holded's Inventory module and cannot be paid or reconciled by API | [Question 2](#open-questions) |
 | The bank's balance | In the bank feed; not copied today | Contract 3 |
@@ -201,7 +201,7 @@ Already moving elsewhere, built on and not repeated: the sweep's automatic booki
 
 1. **Supplier payments, two automatic steps.** The supplier spec lets the sweep confirm a transfer whose bank text names the account, and reconciles the final invoice with no click. Decision 7 says match, then a button. *Recommended:* a button for both.
 2. **Where a payment ahead of its invoice lives in Holded.** *Recommended:* a payment on account on the supplier, tied to the bank line when Peter confirms the batch; the invoice is tied to it in Holded when it arrives, and Humans checks that it was. Needs one trial on a real payment, and the accountant's word on which account Holded posts it to.
-3. **The period on a monthly bill.** Holded's API cannot write a note on an existing bill. *Recommended:* type the period in the bill's note in Holded; Humans reads it and stops flagging. *Otherwise:* a button in Humans that attaches a small period file to the bill, after one trial write.
+3. **The period on a monthly bill.** Holded's API cannot write a note on an existing bill. *Recommended:* type the period in the bill's note in Holded; Humans re-reads the flagged bills' notes on request (the nightly read keeps a note it already has) and stops flagging. *Otherwise:* a button in Humans that attaches a small period file to the bill, after one trial write.
 4. **Manual to-do items** live only in Humans. *Recommended:* no new ones; the open ones stay until ticked; then the table is dropped.
 5. **Two writes to Holded without a click.** The nightly job carries a member's changed name or IBAN to Holded; opening the payout preview does the same. *Recommended:* the preview only reads and shows what differs; the nightly job stays, audited as today.
 6. **Re-reading both sides after every booking** (expense pushes, SEPA, Store invoices), at two or more Holded calls each. *Recommended:* leave it; the nightly read catches up.
