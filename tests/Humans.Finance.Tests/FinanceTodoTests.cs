@@ -37,7 +37,7 @@ public class FinanceTodoTests
         IReadOnlyList<PleoChangeRow>? changed = null) =>
         new(cash ?? new FinanceCashTable([]), new FinanceLedgerCardsVm([], [], [], 0m, []), [], creditorsUnavailable,
             NoRecon(reconUnavailable),
-            new SupplierReconVm(2026, docsUnread ? null : docsReadAt ?? Read, Read, null, null, [], [], [], docs ?? [], new HashSet<int>()),
+            new SupplierReconVm(2026, docsUnread ? null : docsReadAt ?? Read, Read, null, [], [], [], docs ?? [], new HashSet<int>()),
             [], [], [], camps ?? [],
             new PleoReconcileVm(new PleoWalletBalance(0m, Read), 0m, Read, null,
                 new PleoLedgerView([], [], [], [], [], [], changed ?? [], new HashSet<string>(StringComparer.Ordinal)),
@@ -151,7 +151,7 @@ public class FinanceTodoTests
             Creditor(40000002, -25m, bound: false),
             Creditor(40000003, -15m, bound: true),
             Creditor(40000004, 5m, bound: true),
-        ], NoRecon()).ToList();
+        ]).ToList();
 
         rows.Select(r => (r.Kind, r.Amount, r.Member is not null)).Should().Equal(
             (FinanceTodoKind.SuppliersInDebit, 25m, false),
@@ -243,15 +243,26 @@ public class FinanceTodoTests
     }
 
     [HumansFact]
-    public void Build_DoubledExpenseLine_BreaksTheDocumentsCheck()
+    public void Build_DoubledExpenseLine_LeadsToTheLedgerRecon()
     {
         var line = new ExpenseReconLine(Guid.NewGuid(), null, Guid.NewGuid(), "M", "d", 22.40m, new LocalDate(2026, 10, 19),
             "", ExpenseReconLineStatus.Duplicated, null, 41000004, 1, null, [2], 22.40m);
 
         var (_, _, checks) = FinanceTodo.Build(Sources() with { Expenses = NoRecon() with { Lines = [line] } });
 
-        checks.Where(c => c.IsOff).Select(c => (c.Name, c.Amount))
-            .Should().Equal(("Expense documents booked twice", -22.40m));
+        checks.Where(c => c.IsOff).Select(c => (c.Name, c.Amount, c.Rows[0].Url))
+            .Should().Equal(("Expense reports against Holded", -22.40m, "/Finance/ExpenseRecon"));
+    }
+
+    [HumansFact]
+    public void DuplicatesCheck_PlanListsDocuments_IsOff()
+    {
+        var line = new HoldedDuplicateLine(Guid.NewGuid(), Guid.NewGuid(), "d", 20m, "kept", ["twin"], []);
+
+        var check = FinanceTodo.DuplicatesCheck(new HoldedDuplicatesVm(
+            [new HoldedDuplicateMember(Guid.NewGuid(), "Ana", "c", 41000001, [line], [])], [], null));
+
+        (check.IsOff, check.Amount).Should().Be((true, -20m));
     }
 
     [HumansFact]

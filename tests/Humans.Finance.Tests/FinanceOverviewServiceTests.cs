@@ -700,9 +700,9 @@ public class FinanceOverviewServiceTests
         _holded.GetPurchaseDocumentsAsync().Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 5, null,
             [
-                SupplierDoc("invoice", "a", 80m, 0m), SupplierDoc("quote", "b", 80m, 0m),
-                SupplierDoc("unnumbered", "c", 80m, 80m), SupplierDoc("missing", "gone", 80m, 80m),
-                SupplierDoc("unknown", null, 80m, 80m),
+                SupplierDoc("invoice", "a", 80m, 0m, ""), SupplierDoc("quote", "b", 80m, 0m),
+                SupplierDoc("unnumbered", "c", 80m, 80m, ""), SupplierDoc("missing", "gone", 80m, 80m, ""),
+                SupplierDoc("unknown", null, 80m, 80m, ""),
             ]));
         _holded.GetContactsAsync().Returns(TestContacts.Synced([
             new() { Id = "b", Name = "Vendor", SupplierAccountNum = 41000002 },
@@ -786,7 +786,6 @@ public class FinanceOverviewServiceTests
         vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should()
             .ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal)).Which.SupplierAccountNum.Should().Be(40000003);
         vm.LedgerAccounts.Should().NotContain(40000003, "the contact synced before its ledger");
-        vm.FeedFrom.Should().Be(new LocalDate(2026, 5, 2));
     }
 
     [HumansFact]

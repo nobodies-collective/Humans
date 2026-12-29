@@ -56,15 +56,12 @@ internal static class FinanceTodo
                 _ => "Holded's ledger and Stripe's balance",
             }, account.ResearchUrl, account.Unknown, AccountRows(new FinanceCashTable([account])), account);
 
-        var expenseRows = ExpenseMismatches(s.Expenses).ToList();
         Check("Expense reports against Holded", "Approved expense lines and Holded's purchases", "/Finance/ExpenseRecon",
-            s.Expenses.IsAvailable ? null : s.Expenses.UnavailableReason,
-            expenseRows.Where(r => r.Kind == FinanceTodoKind.ExpenseMismatch));
+            s.Expenses.IsAvailable ? null : s.Expenses.UnavailableReason, ExpenseMismatches(s.Expenses));
 
-        var creditorRows = s.CreditorsUnavailable is null ? CreditorRows(s.Creditors, s.Expenses).ToList() : [];
+        var creditorRows = s.CreditorsUnavailable is null ? CreditorRows(s.Creditors).ToList() : [];
         Check("Expense documents booked twice", "Expense lines and Holded's documents", "/Finance/HoldedDuplicates",
-            s.CreditorsUnavailable ?? noDocs,
-            expenseRows.Concat(creditorRows).Where(r => r.Kind == FinanceTodoKind.DoubledExpenses));
+            s.CreditorsUnavailable ?? noDocs, creditorRows.Where(r => r.Kind == FinanceTodoKind.DoubledExpenses));
         Check("Accounts on the wrong side", "Supplier and member accounts in Holded", CreditorsUrl,
             s.CreditorsUnavailable ?? noLedger,
             creditorRows.Where(r => r.Kind is FinanceTodoKind.SuppliersInDebit or FinanceTodoKind.MembersOweUs));
@@ -117,10 +114,9 @@ internal static class FinanceTodo
         foreach (var l in recon.Lines.Where(l => l.IsProblem))
         {
             var twice = l.Status == ExpenseReconLineStatus.Duplicated;
-            // A doubled line is a document booked twice: it belongs with the others, on the page that removes them.
-            yield return new FinanceTodoRow(twice ? FinanceTodoKind.DoubledExpenses : FinanceTodoKind.ExpenseMismatch,
-                twice ? "Remove a doubled expense line" : "Find a missing expense line",
-                twice ? "/Finance/HoldedDuplicates" : url,
+            // Read off the ledger, so it is shown where the ledger is compared; the duplicates page lists documents.
+            yield return new FinanceTodoRow(FinanceTodoKind.ExpenseMismatch,
+                twice ? "Remove a doubled expense line" : "Find a missing expense line", url,
                 // The marker is the push's own, not part of what was bought.
                 $"{l.Description.Replace(ExpenseRecon.DescriptionMarker, "", StringComparison.Ordinal)}, {l.DocumentDate.ToDate()}",
                 -l.ExpectedAmount * (twice ? Math.Max(1, l.DuplicateEntryNumbers.Count) : 1), l.CreditorUserId);
@@ -154,20 +150,14 @@ internal static class FinanceTodo
     /// <summary>Documents booked twice, accounts in debit, and the members ready to be paid. A member's row shows the
     /// member, never the account's name, which is their legal name. <see cref="CreditorAccountRow.Balance"/> is
     /// Σdebit − Σcredit, so positive is owed to us.</summary>
-    internal static IEnumerable<FinanceTodoRow> CreditorRows(
-        IReadOnlyList<CreditorAccountRow> accounts, ExpenseReconReport recon)
+    internal static IEnumerable<FinanceTodoRow> CreditorRows(IReadOnlyList<CreditorAccountRow> accounts)
     {
-        // The recon and the duplicate-document check see the same doubled purchase from two mirrors.
-        var named = recon.Lines
-            .Where(l => l.Status == ExpenseReconLineStatus.Duplicated)
-            .Select(l => l.LedgerAccountNum)
-            .ToHashSet();
         foreach (var a in accounts)
         {
             var number = a.SupplierAccountNum.ToString(CultureInfo.InvariantCulture);
             var url = $"{CreditorsUrl}/{number}";
             var member = a.Bindings.Count > 0 ? a.Bindings[0].UserId : (Guid?)null;
-            if (a.HasDuplicateDocuments == true && !named.Contains(a.SupplierAccountNum))
+            if (a.HasDuplicateDocuments == true)
                 yield return new FinanceTodoRow(FinanceTodoKind.DoubledExpenses, "Remove documents booked twice",
                     "/Finance/HoldedDuplicates", $"Account {number}", null, member, WhatUrl: $"/Holded/Accounts/{number}");
             if (a.Balance is > 0m and var debit)
@@ -189,6 +179,14 @@ internal static class FinanceTodo
             + (blocked == 0 ? "" : $", {blocked.ToString(CultureInfo.InvariantCulture)} cannot be paid yet"),
             -ready.Sum(a => a.OwedToMember));
     }
+
+    /// <summary>The duplicates page's own check, from the plan it lists.</summary>
+    internal static FinanceCheck DuplicatesCheck(HoldedDuplicatesVm plan) =>
+        new("Expense documents booked twice", "Expense lines and Holded's documents", "/Finance/HoldedDuplicates",
+            plan.Error,
+            [.. plan.Members.Where(m => m.DeletableCount + m.RefusedCount > 0).Select(m => new FinanceTodoRow(
+                FinanceTodoKind.DoubledExpenses, "Remove documents booked twice", "/Finance/HoldedDuplicates",
+                m.ContactName, m.DeletableTotal == 0m ? null : -m.DeletableTotal, m.UserId))]);
 
     /// <summary>One row per possible double, of any year: what may be paid twice is every copy but one.</summary>
     internal static IEnumerable<FinanceTodoRow> DoubledBills(IReadOnlyList<SupplierDocVm> docs) =>

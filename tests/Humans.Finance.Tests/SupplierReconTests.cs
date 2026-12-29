@@ -133,6 +133,22 @@ public class SupplierReconTests
         SupplierRecon.Duplicates(docs, 2026).Should().ContainSingle();
     }
 
+    [HumansTheory]
+    [InlineData("OF-1", true)]
+    [InlineData("", false)]
+    public void Duplicates_ChainThroughOneDocument_KeepsBillsApart(string number, bool proforma)
+    {
+        var docs = Docs(
+            Doc("a", "TOI TOI", 500m, June, "t", number: "F-1"),
+            Doc("b", "TOI TOI", 500m, June.PlusDays(1), "t", number: "F-2"),
+            Doc("x", "TOI TOI", 500m, June, "t", number: number, notes: proforma ? "Proforma" : null));
+
+        var groups = SupplierRecon.Duplicates(docs, 2026);
+
+        groups.Select(g => string.Join('+', g.Docs.Select(d => d.Id).Order(StringComparer.Ordinal)))
+            .Should().BeEquivalentTo(["a+x", "b+x"]);
+    }
+
     [HumansFact]
     public void Duplicates_OnlyAnotherYear_Hidden()
     {
@@ -206,8 +222,16 @@ public class SupplierReconTests
         lines["missing"].Candidates.Should().BeEmpty();
         lines["in"].Should().Match<SupplierBankLine>(l => l.Kind == SupplierBankLineKind.Incoming && l.Candidates.Count == 0);
 
-        var vm = new SupplierReconVm(2026, null, null, null, null, [], [], [.. lines.Values], [], new HashSet<int>());
+        var vm = new SupplierReconVm(2026, null, null, null, [], [], [.. lines.Values], [], new HashSet<int>());
         vm.MissingInvoices.Should().Be(1);
+        var refunded = vm with
+        {
+            CampRefunds = new Dictionary<string, FinanceCampRefund>(StringComparer.Ordinal)
+            {
+                ["missing"] = new(Guid.NewGuid(), "Camp"),
+            },
+        };
+        refunded.MissingInvoices.Should().Be(0);
         vm.ToReview.Should().HaveCount(4);
     }
 }

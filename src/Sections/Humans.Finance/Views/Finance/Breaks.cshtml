@@ -36,19 +36,19 @@
     Func<BreakLine, IHtmlContent> foundCell = @<text>
         @if (item.Check is not { } check)
         {
-            <span class="text-muted">on its own page</span>
+            <a href="/Store/Admin/Payments">on its own page</a>
         }
         else if (check.IsOff)
         {
             // A counted row's name says who it is about; a cash account's row already does.
             var first = check.Rows[0];
-            @(check.Cash is null ? $"{first.Name}: {first.What}" : first.What)
+            <a href="@(first.WhatUrl ?? first.Url)">@(check.Cash is null ? $"{first.Name}: {first.What}" : first.What)</a>
             @(check.Rows.Count == 1 ? "" : $" (+{(check.Rows.Count - 1).ToString(invariant)} more)")
             @(check.Unread is null ? "" : "; not all of it could be read")
         }
         else if (check.IsUnread)
         {
-            <span class="text-muted">could not be read</span>
+            <a href="@check.Url">could not be read</a>
         }
         else if (check.Cash?.StillToBook is { } still && still != 0m)
         {
@@ -56,7 +56,7 @@
         }
         else
         {
-            <span class="text-muted">Nothing found</span>
+            <a href="@check.Url">Nothing found</a>
         }
     </text>;
     Func<BreakLine, IHtmlContent> amountCell = @<text>

@@ -4,9 +4,10 @@
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
 
     var groups = Model.Duplicates.OrderByDescending(g => g.Amount).ToList();
-    var groupOf = groups.SelectMany((g, i) => g.Docs.Select(d => (d.Id, Index: i)))
-        .ToDictionary(x => x.Id, x => x.Index, StringComparer.Ordinal);
-    var groupDocs = groups.SelectMany(g => g.Docs.OrderBy(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal)).ToList();
+    // A pro forma or unnumbered document can hang on two bills, so a row is a document in a group.
+    var groupDocs = groups.SelectMany((g, i) => g.Docs.OrderBy(d => d.Date).ThenBy(d => d.DocNumber, StringComparer.Ordinal)
+        .Select(d => new GroupedDoc(i, d))).ToList();
+    var grouped = groupDocs.Select(x => x.Doc.Id).ToHashSet(StringComparer.Ordinal);
 
     Func<SupplierDocVm, IHtmlContent> docCell =
         @<text><a href="@item.HoldedUrl" target="_blank" rel="noopener noreferrer">@item.DocNumber <i class="fa-solid fa-arrow-up-right-from-square small"></i></a>@if (item.IsProforma)
@@ -30,22 +31,26 @@
     </text>;
     Func<SupplierDocVm, IHtmlContent> totalCell = @<text>@item.Total.ToEuro()</text>;
     Func<SupplierDocVm, IHtmlContent> paymentCell = @<text><status-badge value="@item.Payment" /></text>;
-    Func<SupplierDocVm, IHtmlContent> groupHeading = @<text>
-        @{ var g = groups[groupOf[item.Id]]; }
+    Func<GroupedDoc, IHtmlContent> groupHeading = @<text>
+        @{ var g = groups[item.Group]; }
         @g.Amount.ToEuro() × @g.Docs.Count
         @if (g.PaidVsPending) { <status-badge value="@SupplierDocFlag.PaidVsPending" text="paid vs pending" class="ms-1" /> }
         @if (g.HasProforma) { <status-badge value="@SupplierDocFlag.QuoteInGroup" text="quote in group" class="ms-1" /> }
         @if (g.NamesDiffer) { <status-badge value="@SupplierDocFlag.NamesDiffer" text="contact names differ" class="ms-1" /> }
     </text>;
+    Func<GroupedDoc, IHtmlContent> groupedDocCell = @<text>@docCell(item.Doc)</text>;
+    Func<GroupedDoc, IHtmlContent> groupedAccountCell = @<text>@accountCell(item.Doc)</text>;
+    Func<GroupedDoc, IHtmlContent> groupedTotalCell = @<text>@totalCell(item.Doc)</text>;
+    Func<GroupedDoc, IHtmlContent> groupedPaymentCell = @<text>@paymentCell(item.Doc)</text>;
     var duplicatesTable = TableModel.For(groupDocs)
-        .Template("Document", docCell)
-        .Column("Date", d => d.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
-        .Column("Contact", d => d.ContactName)
-        .Template("Account", accountCell, o => o.End())
-        .Column("Description", d => d.Description ?? "", o => o.Css("text-muted small"))
-        .Template("Total", totalCell, o => o.End().Css("text-nowrap"))
-        .Template("Payment", paymentCell)
-        .GroupBy(d => groupOf[d.Id].ToString(invariant), groupHeading)
+        .Template("Document", groupedDocCell)
+        .Column("Date", x => x.Doc.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Column("Contact", x => x.Doc.ContactName)
+        .Template("Account", groupedAccountCell, o => o.End())
+        .Column("Description", x => x.Doc.Description ?? "", o => o.Css("text-muted small"))
+        .Template("Total", groupedTotalCell, o => o.End().Css("text-nowrap"))
+        .Template("Payment", groupedPaymentCell)
+        .GroupBy(x => x.Group.ToString(invariant), groupHeading)
         .Empty("No two supplier documents share an amount and a supplier.")
         .Css("align-middle")
         .Build();
@@ -58,7 +63,7 @@
         .Column("Description", d => d.Description ?? "", o => o.Css("text-muted small"))
         .Template("Total", totalCell, o => o.End().Css("text-nowrap"), sortBy: d => d.Total)
         .Template("Payment", paymentCell, sortBy: d => d.Payment.ToString())
-        .Column("In a group above", d => groupOf.ContainsKey(d.Id) ? "yes" : "no")
+        .Column("In a group above", d => grouped.Contains(d.Id) ? "yes" : "no")
         .Empty("No supplier document reads as a quote or proforma.")
         .Css("align-middle")
         .Build();
@@ -68,18 +73,13 @@
     var unexplained = (bankCheck?.Cash?.Lines ?? []).Select(l => l.MovementId).ToHashSet(StringComparer.Ordinal);
     // Unread, nothing is known about any line, so none is called explained.
     var told = bankCheck is { Unread: null };
-    // Money sent back to a camp has no purchase document to miss.
-    var refunds = ViewData["CampRefundLines"] as IReadOnlyDictionary<string, FinanceCampRefund>
-        ?? new Dictionary<string, FinanceCampRefund>(StringComparer.Ordinal);
-    var missingInvoices = Model.BankLines.Count(l => l.Kind == SupplierBankLineKind.Outgoing && l.Candidates.Count == 0
-                                                    && !refunds.ContainsKey(l.MovementId));
     // A payout or top-up line the check cannot name belongs with them, not folded away as paired.
     var review = Model.BankLines.Where(l => Model.ToReview.Contains(l) || unexplained.Contains(l.MovementId))
         .OrderBy(l => !unexplained.Contains(l.MovementId)).ThenBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
     Func<SupplierBankLine, IHtmlContent> amountCell =
         @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span></text>;
     Func<SupplierBankLine, IHtmlContent> candidatesCell = @<text>
-        @if (refunds.TryGetValue(item.MovementId, out var refund))
+        @if (Model.CampRefunds.TryGetValue(item.MovementId, out var refund))
         {
             <a href="/Store/Order/@refund.OrderId">Camp refund, @refund.CampName</a>
         }
@@ -181,7 +181,7 @@ else
     <partial name="_StatTile" model='new StatTileViewModel("Possible duplicate groups", groups.Count.ToString(invariant), Severity: groups.Count > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Paid vs pending", groups.Count(g => g.PaidVsPending).ToString(invariant), Severity: groups.Any(g => g.PaidVsPending) ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Quotes booked as purchases", Model.Proformas.Count.ToString(invariant), Severity: Model.Proformas.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
-    <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", missingInvoices.ToString(invariant), Severity: missingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", Model.MissingInvoices.ToString(invariant), Severity: Model.MissingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Bank lines to review", review.Count.ToString(invariant), Subline: $"{paired.Count.ToString(invariant)} paired elsewhere")' />
 </div>
 
@@ -200,3 +200,7 @@ else
     whether the real invoice also arrived.
 </p>
 <div class="mb-4"><partial name="_Table" model="proformaTable" /></div>
+
+@functions {
+    private sealed record GroupedDoc(int Group, SupplierDocVm Doc);
+}

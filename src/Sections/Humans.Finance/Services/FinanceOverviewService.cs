@@ -207,7 +207,6 @@ internal sealed class FinanceOverviewService(
 
         return new SupplierReconVm(
             y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
-            feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
             SupplierRecon.Duplicates(docs, y),
             [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
             bankLines,

@@ -103,10 +103,10 @@ internal sealed class FinanceController(
     }
 
     /// <summary>A research page's header: the checks Breaks sends to it.</summary>
-    private async Task<FinanceTodoVm> SetBreakChecksAsync(params string[] urls)
+    private async Task<FinanceTodoVm> SetBreakChecksAsync(string url)
     {
         var read = await todo.GetAsync();
-        ViewData["BreakChecks"] = (read.Checks ?? []).Where(c => urls.Contains(c.Url, StringComparer.Ordinal)).ToList();
+        ViewData["BreakChecks"] = (read.Checks ?? []).Where(c => string.Equals(c.Url, url, StringComparison.Ordinal)).ToList();
         return read;
     }
 
@@ -297,8 +297,7 @@ internal sealed class FinanceController(
     [HttpGet("ExpenseRecon")]
     public async Task<IActionResult> ExpenseRecon(int? year)
     {
-        // The page lists doubled lines too, which the documents check counts.
-        await SetBreakChecksAsync("/Finance/ExpenseRecon", "/Finance/HoldedDuplicates");
+        await SetBreakChecksAsync("/Finance/ExpenseRecon");
         return View(await finance.GetExpenseReconAsync(year));
     }
 
@@ -307,8 +306,9 @@ internal sealed class FinanceController(
     public async Task<IActionResult> SupplierRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        ViewData["CampRefundLines"] = (await SetBreakChecksAsync("/Finance/SupplierRecon")).CampRefundLines;
-        return View(await overview.GetSupplierReconAsync(year));
+        var read = await SetBreakChecksAsync("/Finance/SupplierRecon");
+        var recon = await overview.GetSupplierReconAsync(year);
+        return View(read.CampRefundLines is { } refunds ? recon with { CampRefunds = refunds } : recon);
     }
 
     /// <summary>Mirrors only; nothing is matched in Holded.</summary>
@@ -489,7 +489,8 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> HoldedDuplicates()
     {
         var plan = await holdedConnector.GetHoldedDuplicatesAsync();
-        await SetBreakChecksAsync("/Finance/HoldedDuplicates");
+        // From the plan itself: the mirrors' flag behind Breaks can name fewer members than the plan lists.
+        ViewData["BreakChecks"] = new List<FinanceCheck> { FinanceTodo.DuplicatesCheck(plan) };
         return View(plan);
     }
 

@@ -71,13 +71,35 @@ internal static partial class SupplierRecon
                     if (Related(list[i], list[j])) parent[Root(j)] = Root(i);
 
             groups.AddRange(Enumerable.Range(0, list.Count).GroupBy(Root)
-                .Where(g => g.Count() > 1)
-                .Select(g => g.Select(i => list[i]).ToList())
+                .SelectMany(g => SplitByBill([.. g.Select(i => list[i])]))
+                .Where(g => g.Count > 1)
                 .Where(g => year is null || g.Exists(d => d.Date.Year == year))
                 .Select(g => new SupplierDuplicateGroup(sameAmount.Key, g)));
         }
         return groups;
     }
+
+    /// <summary>A pro forma or an unnumbered document links bills that are not each other's double: one group per bill
+    /// number then, each with whatever of those hangs on it.</summary>
+    private static IEnumerable<List<SupplierDocVm>> SplitByBill(List<SupplierDocVm> chained)
+    {
+        var bills = chained.Where(IsNumberedBill)
+            .GroupBy(d => d.DocNumber.Trim(), StringComparer.OrdinalIgnoreCase).ToList();
+        if (bills.Count < 2)
+        {
+            yield return chained;
+            yield break;
+        }
+        foreach (var bill in bills)
+        {
+            var group = bill.ToList();
+            for (var i = 0; i < group.Count; i++)
+                group.AddRange(chained.Where(d => !IsNumberedBill(d) && !group.Contains(d) && Related(group[i], d)));
+            yield return group;
+        }
+    }
+
+    private static bool IsNumberedBill(SupplierDocVm d) => !d.IsProforma && !string.IsNullOrWhiteSpace(d.DocNumber);
 
     private static bool Related(SupplierDocVm a, SupplierDocVm b)
     {

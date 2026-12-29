@@ -49,14 +49,12 @@ internal sealed record SupplierBankLine(
     SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates, string? TopUpId = null);
 
 /// <summary>The supplier close-out for <paramref name="Year"/>. <paramref name="FeedUnavailable"/> says why the bank
-/// lines are missing; <paramref name="FeedFrom"/> is the oldest mirrored line in the year. <paramref name="Docs"/> is
-/// every supplier document, of any year.</summary>
+/// lines are missing. <paramref name="Docs"/> is every supplier document, of any year.</summary>
 internal sealed record SupplierReconVm(
     int Year,
     Instant? DocsSyncedAt,
     Instant? FeedSyncedAt,
     string? FeedUnavailable,
-    LocalDate? FeedFrom,
     IReadOnlyList<SupplierDuplicateGroup> Duplicates,
     IReadOnlyList<SupplierDocVm> Proformas,
     IReadOnlyList<SupplierBankLine> BankLines,
@@ -66,8 +64,14 @@ internal sealed record SupplierReconVm(
     public IEnumerable<SupplierBankLine> ToReview =>
         BankLines.Where(l => l.Kind is SupplierBankLineKind.Outgoing or SupplierBankLineKind.Incoming);
 
+    /// <summary>Bank lines Store records as money sent back to a camp, by line id.</summary>
+    public IReadOnlyDictionary<string, FinanceCampRefund> CampRefunds { get; init; } =
+        new Dictionary<string, FinanceCampRefund>(StringComparer.Ordinal);
+
+    /// <summary>Money out that no open document owes. A camp refund has no invoice to miss.</summary>
     public int MissingInvoices =>
-        BankLines.Count(l => l.Kind == SupplierBankLineKind.Outgoing && l.Candidates.Count == 0);
+        BankLines.Count(l => l.Kind == SupplierBankLineKind.Outgoing && l.Candidates.Count == 0
+                             && !CampRefunds.ContainsKey(l.MovementId));
 }
 
 internal enum StripePayoutBankState { Matched, NotOnFeed, BeforeFeed, NoFeed }

@@ -66,8 +66,9 @@ internal sealed class FinanceTodoService(
             cash, ledger, creditors, creditorsUnavailable,
             await finance.GetExpenseReconAsync(null, ct), suppliers, transfers,
             await expenseReports.GetReviewQueueAsync(ct), await finance.GetUnmatchedAsync(ct), camps, pleoRecon,
+            // Holded's own mismatch list leaves archived accounts out and no sweep re-reads them: a row would never clear.
             [.. FinanceOverviewService.LedgerDifferences(
-                    await holded.GetAccountBalancesAsync(ct), await holded.GetChartAsync(ct))
+                    await holded.GetAccountBalancesAsync(ct), (await holded.GetChartAsync(ct)).Where(a => !a.Archived))
                 .Select(d => d.Account)]);
         var (rows, notShown, checks) = FinanceTodo.Build(sources);
         return new FinanceTodoVm(today, orgTimeZone.Zone, cash, ledger, await holded.GetLedgerSyncedAtAsync(ct),

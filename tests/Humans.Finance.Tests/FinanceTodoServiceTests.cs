@@ -76,6 +76,21 @@ public class FinanceTodoServiceTests
     }
 
     [HumansFact]
+    public async Task GetAsync_ArchivedAccountDiffers_IsNotListed()
+    {
+        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([
+            new HoldedChartAccountInfo(62900001, "Open", null, false, 5m),
+            new HoldedChartAccountInfo(62900002, "Archived", null, true, 5m),
+        ]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal>());
+
+        var vm = await Make().GetAsync();
+
+        vm.Rows.Where(r => r.Kind == FinanceTodoKind.LedgerCopyDiffers).Select(r => r.WhatUrl)
+            .Should().Equal("/Holded/Accounts/62900001");
+    }
+
+    [HumansFact]
     public async Task GetAsync_RecordedRefund_NamesItsBankLine()
     {
         var order = Guid.NewGuid();

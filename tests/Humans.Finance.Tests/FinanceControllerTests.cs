@@ -1276,6 +1276,20 @@ public class FinanceControllerTests
         html.Should().Contain("Could not be read").And.NotContain("acct_1");
     }
 
+    [HumansFact]
+    public async Task SupplierRecon_DocumentInTwoGroups_Renders()
+    {
+        static SupplierDocVm Doc(string id) => new(id, id, "Vendor", "v", new LocalDate(2026, 6, 1), 500m, 500m, true,
+            string.Equals(id, "quote", StringComparison.Ordinal), null, "https://h/" + id);
+        var vm = new SupplierReconVm(2026, null, null, null,
+            [new(500m, [Doc("F-1"), Doc("quote")]), new(500m, [Doc("F-2"), Doc("quote")])], [], [], [],
+            new HashSet<int>());
+
+        var html = await RenderAsync("SupplierRecon", vm);
+
+        html.Should().Contain("F-1").And.Contain("F-2");
+    }
+
     private static SepaPayoutTransferRow Transfer(
         Guid fileId, string fileName, Instant generatedAt, Guid generatedBy, Guid userId, int account) =>
         new(Guid.NewGuid(), fileId, fileName, generatedAt, generatedBy,
