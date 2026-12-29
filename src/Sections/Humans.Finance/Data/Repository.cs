@@ -143,7 +143,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
             .FirstOrDefaultAsync(t => t.Id == transferId, ct), ct);
 
     public async Task SaveSepaTransferBookingAsync(
-        Guid transferId, Instant bookedAt, Guid? bookedByUserId,
+        Guid transferId, Instant bookedAt, Guid bookedByUserId,
         string bankMovementId, Instant? reconciledAt, string? holdedPaymentRefs,
         CancellationToken ct = default)
     {
