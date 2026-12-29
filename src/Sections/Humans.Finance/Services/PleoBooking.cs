@@ -406,7 +406,9 @@ internal sealed partial class PleoBooking(
             .Where(d => d.DocNumber.StartsWith(NumberPrefix, StringComparison.Ordinal))
             .ToList();
         var expenseLines = new List<HoldedLedgerLineInfo>();
-        foreach (var account in chart.Where(a => IsExpenseAccount(a.Number)).Select(a => a.Number))
+        // Lines can outlive their account in the chart.
+        var accounts = chart.Select(a => a.Number).Union((await holded.GetAccountBalancesAsync(ct)).Keys);
+        foreach (var account in accounts.Where(IsExpenseAccount))
             expenseLines.AddRange((await holded.GetLedgerLinesAsync(account, ct)).Where(l => PleoIdOf(l.Description) is not null));
         return new PleoSnapshot(entries, pleoLines, sabadell, chart, purchases, expenseLines,
             await repo.GetPleoBookingClaimsAsync(ct), await repo.GetPleoReceiptUploadsAsync(ct));
