@@ -43,7 +43,7 @@ internal sealed class CachingCampService(
     /// <summary>A role on the camp makes them a member of its latest season.</summary>
     public async Task<string?> EnsureMemberAsync(Guid ownerId, Guid userId, Guid actorUserId, CancellationToken ct = default)
     {
-        if ((await GetCachedCampsAsync(ct)).FirstOrDefault(camp => camp.Id == ownerId) is not { } camp)
+        if ((await GetCachedCampsAsync(ct)).FirstOrDefault(c => c.Id == ownerId) is not { } camp)
             return localizer["Camps_Flash_CampNotFound"].Value;
         if (camp.Active is not { } season)
             return localizer["Camps_Flash_NoActiveSeason"].Value;
@@ -763,7 +763,9 @@ internal sealed class CachingCampService(
         {
             var before = await GetSizesAsync(ct);
             var result = await mutation();
-            await SyncRolesAsync((await GetSizesAsync(ct)).Except(before), ct);
+            var changed = (await GetSizesAsync(ct))
+                .Where(size => !before.TryGetValue(size.Key, out var count) || count != size.Value);
+            await SyncRolesAsync(changed, ct);
             return result;
         });
 

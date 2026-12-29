@@ -10,6 +10,7 @@ using Humans.Base.Enums;
 using Humans.Shifts.Data;
 using Humans.Shifts.Domain;
 using Humans.Shifts.Services;
+using Humans.Shifts.Tests.Infrastructure;
 using Humans.Tickets.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.EntityFrameworkCore;

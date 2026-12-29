@@ -21,7 +21,6 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     public async Task GetBuildStatusesForEventAsync_NoRow_ReturnsEmpty()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
-        var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
         var sut = new VolunteerTrackingRepository(
             scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
         var userId = Guid.NewGuid();

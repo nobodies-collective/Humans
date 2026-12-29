@@ -760,7 +760,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     public async Task OpenPlacementAsync_ForcesTheOverrideOpen()
     {
         await SeedMapSettingsAsync(placementOpen: false);
-        var adminId = NewUserId();
 
         await AsAdmin(_sut).OpenPlacementAsync();
 
@@ -773,7 +772,6 @@ public sealed class CityPlanningServiceTests : CityPlanningTestBase
     public async Task ClosePlacementAsync_ForcesTheOverrideClosed()
     {
         await SeedMapSettingsAsync(placementOpen: true);
-        var adminId = NewUserId();
 
         await AsAdmin(_sut).ClosePlacementAsync();
 

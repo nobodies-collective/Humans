@@ -451,12 +451,12 @@ public sealed class ShiftManagementServiceTests : ShiftsTestHarness
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, "member")]
-    [Xunit.InlineData(true, "member")]
-    [Xunit.InlineData(false, "coordinator")]
-    [Xunit.InlineData(true, "coordinator")]
-    [Xunit.InlineData(true, "admin")]
-    [Xunit.InlineData(true, "unscoped")]
+    [InlineData(false, "member")]
+    [InlineData(true, "member")]
+    [InlineData(false, "coordinator")]
+    [InlineData(true, "coordinator")]
+    [InlineData(true, "admin")]
+    [InlineData(true, "unscoped")]
     public async Task GetBrowseShifts_EarlyEntryLock_UsesViewerPrivilege(bool closed, string viewerKind)
     {
         var (es, rota) = SeedRotaScenario(RotaPeriod.Build);

@@ -5,6 +5,7 @@ using Humans.Shifts.Controllers;
 using Humans.Shifts.Models;
 using Humans.Shifts.Services;
 using Humans.Shifts.Services.Dtos;
+using Humans.Shifts.Tests.Infrastructure;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using NodaTime;

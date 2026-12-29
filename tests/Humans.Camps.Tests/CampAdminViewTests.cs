@@ -6,6 +6,7 @@ using Humans.Settings.Contracts;
 using Humans.Base.ViewComponents;
 using Humans.Base.Enums;
 using Humans.Camps.ViewComponents;
+using Humans.Roles.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Html;
@@ -170,7 +171,7 @@ public class CampAdminViewTests
         camps.GetCampsForEventAsync(future.EventSettingsId).Returns([camp]);
         var component = new MyCampsViewComponent(camps, NullLogger<MyCampsViewComponent>.Instance)
         {
-            ViewComponentContext = new Microsoft.AspNetCore.Mvc.ViewComponents.ViewComponentContext
+            ViewComponentContext = new ViewComponentContext
             {
                 ViewContext = new ViewContext
                 {
@@ -185,7 +186,7 @@ public class CampAdminViewTests
         };
 
         var result = await component.InvokeAsync(userId, ProfileCardViewMode.Self);
-        var view = result.Should().BeOfType<Microsoft.AspNetCore.Mvc.ViewComponents.ViewViewComponentResult>().Subject;
+        var view = result.Should().BeOfType<ViewViewComponentResult>().Subject;
         var html = await RenderAsync("Default", view.ViewData!.Model!, "Shared/Components/MyCamps");
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var link = document.QuerySelector("a")!;
@@ -281,7 +282,7 @@ public class CampAdminViewTests
         public Task<IHtmlContent> InvokeAsync(string name, object? arguments) => inner.InvokeAsync(name, arguments);
 
         public Task<IHtmlContent> InvokeAsync(Type componentType, object? arguments) =>
-            componentType == Humans.Roles.Contracts.RolesCard.Component
+            componentType == RolesCard.Component
                 ? Task.FromResult<IHtmlContent>(HtmlString.Empty)
                 : inner.InvokeAsync(componentType, arguments);
     }
