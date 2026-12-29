@@ -77,6 +77,7 @@ internal sealed class GovernanceBoardVotingController(
             SubmittedAt = application.SubmittedAt,
             Votes = [.. application.Votes.OrderBy(v => v.VotedAt)],
             CurrentUserVote = currentVote?.Vote,
+            CurrentUserNote = currentVote?.Note,
             Status = application.Status,
         };
 
@@ -86,7 +87,7 @@ internal sealed class GovernanceBoardVotingController(
     [HttpPost("Vote")]
     [ValidateAntiForgeryToken]
     [Authorize(Policy = PolicyNames.BoardOnly)]
-    public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote)
+    public async Task<IActionResult> Vote(Guid applicationId, [BindRequired] VoteChoice vote, string? note)
     {
         if (!ModelState.IsValid)
         {
@@ -94,16 +95,19 @@ internal sealed class GovernanceBoardVotingController(
             return BadRequest(ModelState);
         }
 
-        var result = await applicationDecisionService.CastBoardVoteAsync(applicationId, vote);
+        var result = await applicationDecisionService.CastBoardVoteAsync(applicationId, vote, note);
 
         if (!result.Success)
         {
             SetError(result.ErrorKey switch
             {
                 "NotFound" => localizer["Governance_BoardVoting_ApplicationNotFound"].Value,
+                "NoteTooLong" => localizer["Governance_BoardVoting_NoteTooLong"].Value,
                 _ => localizer["Governance_BoardVoting_ApplicationNotVotable"].Value,
             });
-            return RedirectToAction(nameof(BoardVoting));
+            return result.ErrorKey is "NoteTooLong"
+                ? RedirectToAction(nameof(BoardVotingDetail), new { applicationId })
+                : RedirectToAction(nameof(BoardVoting));
         }
 
         SetSuccess(localizer["Governance_BoardVoting_VoteSaved"].Value);
