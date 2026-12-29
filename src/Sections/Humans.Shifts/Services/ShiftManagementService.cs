@@ -204,18 +204,8 @@ internal sealed class ShiftManagementService(
             var shiftCount = 0;
             foreach (var row in group)
             {
-                var rota = CopyRota(row.Rota, target.Id, now);
-                var (start, end) = GetRotaDayOffsetBounds(rota.Period, target);
-                foreach (var shift in row.Shifts.Select(s => s.Shift))
-                {
-                    if (shift.DayOffset < start || shift.DayOffset > end)
-                    {
-                        dropped.Add(new DroppedShift(name, rota.Name, shift.DayOffset));
-                        continue;
-                    }
-                    rota.Shifts.Add(CopyShift(shift, rota.Id, now));
-                    shiftCount++;
-                }
+                var rota = CopyRota(row, target, now, name, dropped);
+                shiftCount += rota.Shifts.Count;
                 toAdd.Add((rota, row.Rota.Tags.Select(t => t.Id).ToList()));
             }
             outcomes.Add(new(group.Key, name, slug, TeamCopyStatus.Copied, group.Count(), shiftCount));
@@ -252,21 +242,39 @@ internal sealed class ShiftManagementService(
         return new RotaCopyResult(null, outcomes, dropped, [.. toAdd.Select(r => r.Rota.Id)]);
     }
 
-    private static Rota CopyRota(RotaInfo source, Guid targetEventId, Instant now) => new()
+    private static Rota CopyRota(
+        ShiftAdminRota row, BurnSettingsInfo target, Instant now, string teamName, List<DroppedShift> dropped)
     {
-        Id = Guid.NewGuid(),
-        EventSettingsId = targetEventId,
-        TeamId = source.TeamId,
-        Name = source.Name,
-        Description = source.Description,
-        PracticalInfo = source.PracticalInfo,
-        Priority = source.Priority,
-        Policy = source.Policy,
-        Period = source.Period,
-        IsVisibleToVolunteers = false,
-        CreatedAt = now,
-        UpdatedAt = now,
-    };
+        var source = row.Rota;
+        var rota = new Rota
+        {
+            Id = Guid.NewGuid(),
+            EventSettingsId = target.Id,
+            TeamId = source.TeamId,
+            Name = source.Name,
+            Description = source.Description,
+            PracticalInfo = source.PracticalInfo,
+            Priority = source.Priority,
+            Policy = source.Policy,
+            Period = source.Period,
+            IsVisibleToVolunteers = false,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        var (start, end) = GetRotaDayOffsetBounds(rota.Period, target);
+        foreach (var shift in row.Shifts.Select(s => s.Shift))
+        {
+            if (shift.DayOffset < start || shift.DayOffset > end)
+            {
+                dropped.Add(new DroppedShift(teamName, rota.Name, shift.DayOffset));
+                continue;
+            }
+
+            rota.Shifts.Add(CopyShift(shift, rota.Id, now));
+        }
+        return rota;
+    }
 
     private static Shift CopyShift(ShiftInfo source, Guid rotaId, Instant now) => new()
     {
