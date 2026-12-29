@@ -379,26 +379,27 @@ internal sealed class GoogleGroupSyncService(
         CancellationToken ct)
     {
         var mode = await syncSettingsService.GetModeAsync(SyncServiceType.GoogleGroups, ct);
-        // A refused address is reported after removals run, so it never holds them back.
-        ResourceSyncDiff? refusal = null;
+        var failures = new List<(string Error, bool Retryable, bool KnownRejection)>();
         if (mode != SyncMode.None)
-        {
-            (var addError, refusal) = await ApplyMissingGroupMembersAsync(
-                claim, resource, groupNumericId, plan, scheduleRetryOnFailure, nextRetryAttempt, ct);
-            if (addError is not null)
-                return addError;
-        }
-
+            await ApplyMissingGroupMembersAsync(claim, resource, groupNumericId, plan, failures, ct);
         if (mode == SyncMode.AddAndRemove)
-        {
-            var removeError = await ApplyExtraGroupMembersAsync(
-                claim, resource, plan, scheduleRetryOnFailure, nextRetryAttempt, ct);
-            if (removeError is not null)
-                return removeError;
-        }
+            await ApplyExtraGroupMembersAsync(claim, resource, plan, failures, ct);
 
-        if (refusal is not null)
-            return refusal;
+        if (failures.Count > 0)
+        {
+            var error = string.Join("; ", failures.Select(f => f.Error));
+            try
+            {
+                await RecordGroupErrorAsync(resource, error, CancellationToken.None);
+                if (scheduleRetryOnFailure && failures.Any(f => f.Retryable))
+                    await ScheduleRetryAsync(claim.GroupKey, error, nextRetryAttempt, claim.SyncSource);
+            }
+            catch (OperationCanceledException ex)
+            {
+                throw new InvalidOperationException("Failed to finish Google Group membership tracking.", ex);
+            }
+            return BuildErrorDiff(claim.GroupKey, resource, error, plan.Members, failures.All(f => f.KnownRejection));
+        }
 
         if (resource is not null && mode != SyncMode.None)
         {
@@ -415,18 +416,15 @@ internal sealed class GoogleGroupSyncService(
         return null;
     }
 
-    private async Task<(ResourceSyncDiff? Error, ResourceSyncDiff? Refusal)> ApplyMissingGroupMembersAsync(
+    private async Task ApplyMissingGroupMembersAsync(
         GroupClaim claim,
         GoogleResourceSnapshot? resource,
         string groupNumericId,
         GroupMembershipPlan plan,
-        bool scheduleRetryOnFailure,
-        int nextRetryAttempt,
+        List<(string Error, bool Retryable, bool KnownRejection)> failures,
         CancellationToken ct)
     {
         var members = plan.Members;
-        // A refused address must not hold back the members after it.
-        ResourceSyncDiff? refusal = null;
         var hourly = claim.SyncSource == GoogleSyncSource.SystemTeamSync;
         // Read once per group, not per member. An unregistered group logs Guid.Empty and is read per member.
         var checkPriorRejections = hourly || claim.SyncSource == GoogleSyncSource.ScheduledSync;
@@ -435,6 +433,8 @@ internal sealed class GoogleGroupSyncService(
             : null;
         foreach (var member in members.Where(m => m.State == MemberSyncState.Missing))
         {
+            if (ct.IsCancellationRequested && failures.Count > 0)
+                break;
             ct.ThrowIfCancellationRequested();
             // The hourly run skips an address this group refused, so a refusal is not retried and logged every
             // hour; every other sync of the group tries it again.
@@ -459,31 +459,12 @@ internal sealed class GoogleGroupSyncService(
                 if (add.Outcome == GroupMembershipMutationOutcome.Failed)
                 {
                     var failure = DescribeGroupAddFailure(resource, claim.GroupKey, member.Email, add.Error);
-                    var diff = await BuildMemberMutationErrorDiffAsync(
-                        claim,
-                        resource,
-                        member.Email,
-                        failure.Error,
-                        GoogleSyncLogAction.AccessGranted,
-                        members,
-                        scheduleRetryOnFailure && !failure.RejectTarget,
-                        nextRetryAttempt,
-                        member.UserId,
-                        commitCt,
-                        knownRejection: failure.RejectTarget && previouslyRefused);
-                    if (!failure.RejectTarget)
-                    {
-                        logger.LogWarning(
-                            "Google group sync failed for {GroupKey} member {Email} - HTTP {StatusCode}: {ErrorMessage}",
-                            claim.GroupKey, member.Email, add.Error?.StatusCode, add.Error?.RawMessage);
-                        return (diff, null);
-                    }
+                    await LogMemberMutationErrorAsync(claim, resource, member.Email, failure.Error,
+                        GoogleSyncLogAction.AccessGranted, member.UserId, commitCt);
+                    failures.Add((failure.Error, !failure.RejectTarget, failure.RejectTarget && previouslyRefused));
                     logger.LogWarning(
-                        "Google rejected target member email {Email} while adding to Google Group {GroupKey} ({GroupId}) - HTTP {StatusCode}. " +
-                        "Google error: {ErrorMessage}",
-                        member.Email, claim.GroupKey, resource?.GoogleId, add.Error?.StatusCode, add.Error?.RawMessage);
-                    if (refusal is null || !diff.OnlyKnownRejections)
-                        refusal = diff;
+                        "Google group sync failed for {GroupKey} member {Email} - HTTP {StatusCode}: {ErrorMessage}",
+                        claim.GroupKey, member.Email, add.Error?.StatusCode, add.Error?.RawMessage);
                     continue;
                 }
 
@@ -507,20 +488,19 @@ internal sealed class GoogleGroupSyncService(
                 throw new InvalidOperationException("Failed to finish Google Group membership tracking.", ex);
             }
         }
-
-        return (null, refusal);
     }
 
-    private async Task<ResourceSyncDiff?> ApplyExtraGroupMembersAsync(
+    private async Task ApplyExtraGroupMembersAsync(
         GroupClaim claim,
         GoogleResourceSnapshot? resource,
         GroupMembershipPlan plan,
-        bool scheduleRetryOnFailure,
-        int nextRetryAttempt,
+        List<(string Error, bool Retryable, bool KnownRejection)> failures,
         CancellationToken ct)
     {
         foreach (var member in plan.Members.Where(m => m.State == MemberSyncState.Extra))
         {
+            if (ct.IsCancellationRequested && failures.Count > 0)
+                break;
             ct.ThrowIfCancellationRequested();
             try
             {
@@ -544,17 +524,11 @@ internal sealed class GoogleGroupSyncService(
                     logger.LogWarning(
                         "Google group sync failed for {GroupKey} member {Email} - HTTP {StatusCode}: {ErrorMessage}",
                         claim.GroupKey, member.Email, deleteError.StatusCode, deleteError.RawMessage);
-                    return await BuildMemberMutationErrorDiffAsync(
-                        claim,
-                        resource,
-                        member.Email,
-                        FormatGoogleError($"Google group remove failed for {member.Email}", deleteError),
-                        GoogleSyncLogAction.AccessRevoked,
-                        plan.Members,
-                        scheduleRetryOnFailure,
-                        nextRetryAttempt,
-                        member.UserId,
-                        commitCt);
+                    var error = FormatGoogleError($"Google group remove failed for {member.Email}", deleteError);
+                    await LogMemberMutationErrorAsync(claim, resource, member.Email, error,
+                        GoogleSyncLogAction.AccessRevoked, member.UserId, commitCt);
+                    failures.Add((error, true, false));
+                    continue;
                 }
 
                 await googleSyncLog.LogAsync(
@@ -576,27 +550,17 @@ internal sealed class GoogleGroupSyncService(
                 throw new InvalidOperationException("Failed to finish Google Group membership tracking.", ex);
             }
         }
-
-        return null;
     }
 
-    private async Task<ResourceSyncDiff> BuildMemberMutationErrorDiffAsync(
+    private Task LogMemberMutationErrorAsync(
         GroupClaim claim,
         GoogleResourceSnapshot? resource,
         string email,
         string error,
         GoogleSyncLogAction syncAction,
-        List<MemberSyncStatus> members,
-        bool scheduleRetryOnFailure,
-        int nextRetryAttempt,
         Guid? userId,
-        CancellationToken ct,
-        bool knownRejection = false)
-    {
-        if (resource is not null)
-            await teamResourceService.RecordResourceErrorAsync(resource.Id, error, ct);
-
-        await googleSyncLog.LogAsync(
+        CancellationToken ct) =>
+        googleSyncLog.LogAsync(
             syncAction,
             resource?.Id ?? Guid.Empty,
             $"{error} (group {claim.GroupKey})",
@@ -608,12 +572,6 @@ internal sealed class GoogleGroupSyncService(
             errorMessage: error,
             userId: userId,
             ct: ct);
-
-        if (scheduleRetryOnFailure)
-            await ScheduleRetryAsync(claim.GroupKey, error, nextRetryAttempt, claim.SyncSource);
-
-        return BuildErrorDiff(claim.GroupKey, resource, error, members, knownRejection);
-    }
 
     private async Task<ResourceSyncDiff> BuildCollisionDiffAsync(
         GroupClaim claim,

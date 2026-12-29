@@ -4,6 +4,8 @@ using Humans.Teams.Contracts;
 using NodaTime;
 using Humans.Users.Contracts;
 
+using Humans.Google.Services.Workspace;
+
 namespace Humans.Google.Services;
 
 /// <summary>SyncSettings enforcement lives in the <c>GoogleWorkspaceSyncService</c> gateway methods, not here.</summary>
@@ -121,7 +123,7 @@ internal sealed class GoogleSyncOutboxProcessor(
                 {
                     throw;
                 }
-                catch (global::Google.GoogleApiException ex) when (ex.Error?.Code is { } code && DrivePermissionErrorPolicy.IsPermanentFailure(code))
+                catch (global::Google.GoogleApiException ex) when (ex.Error?.Code is { } code && DrivePermissionErrorPolicy.IsPermanentFailure(new GoogleClientError(code, ex.Error.Message)))
                 {
                     completingEvent = true;
                     GoogleMetricsService.SyncOperations.Add(1, new KeyValuePair<string, object?>("result", "permanent_failure"));
