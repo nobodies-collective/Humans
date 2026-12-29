@@ -24,8 +24,6 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
 
         var repo = new CampRepository(CampsDbFactory);
 
-        var campRoleService = Substitute.For<ICampRoleAssignment>();
-
         var userService = Substitute.For<IUserService>();
 
         var settingsService = Substitute.For<ISettingsService>();
@@ -38,7 +36,7 @@ public sealed class CampServiceEarlyEntryTests : CampsTestHarness
             AuditLog,
             fileStorage,
             Notifier,
-            new Lazy<ICampRoleAssignment>(() => campRoleService), LeadsOver(repo),
+            LeadsOver(repo), SeasonRolesOver(repo),
             new Lazy<IEnumerable<ICampDeletionListener>>(() => []),
             userService,
             _tickets,

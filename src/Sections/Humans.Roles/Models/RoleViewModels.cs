@@ -52,7 +52,7 @@ internal sealed record RolePageViewModel(
     bool CanSetGroup,
     RoleForm EditForm);
 
-internal sealed record RolesCardViewModel(IReadOnlyList<RoleRow> Roles, bool CanManage, string ManageUrl, bool IsListed);
+internal sealed record RolesCardViewModel(IReadOnlyList<RoleRow> Roles, bool CanManage, string ManageUrl, OwnerView Owner);
 
 /// <summary>What the add and edit forms post.</summary>
 internal sealed class RoleForm

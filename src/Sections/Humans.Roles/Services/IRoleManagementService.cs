@@ -43,8 +43,6 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// <summary>The declared permissions a role on this owner may carry.</summary>
     Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default);
 
-    Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default);
-
     Task<RoleResult> DeleteAsync(Guid roleId, CancellationToken ct = default);
 
     Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);

@@ -1,8 +1,8 @@
 namespace Humans.Camps.Services;
 
 /// <summary>
-/// Covers all active definitions (not just <c>MinimumRequired &gt; 0</c>) and uses <see cref="SlotCount"/> as the
-/// denominator.
+/// Covers all active definitions, not just <c>MinimumRequired &gt; 0</c>, except those a camp of this size has no
+/// places for.
 /// </summary>
 internal sealed record CampDirectoryRoleSummary(
     string Name,

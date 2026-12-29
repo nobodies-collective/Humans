@@ -52,12 +52,16 @@ public abstract class CampsTestHarness : IDisposable
 
     private protected CampLeads LeadsOver(ICampRepository repo) => new(repo, Roles, Roles, Roles, AuditLog);
 
+    private protected CampSeasonRoles SeasonRolesOver(ICampRepository repo) =>
+        new(repo, LeadsOver(repo), Roles, Roles, NullLogger<CampSeasonRoles>.Instance);
+
     /// <summary>The caching service over <paramref name="inner"/>, reaching leads as the app does.</summary>
     private protected CachingCampService CacheOver(ICampManagement inner, Action<IServiceCollection>? register = null)
     {
         var services = new ServiceCollection();
         services.AddKeyedScoped(CachingCampService.InnerServiceKey, (_, _) => inner);
         services.AddScoped(_ => LeadsOver(new CampRepository(CampsDbFactory)));
+        services.AddScoped(_ => SeasonRolesOver(new CampRepository(CampsDbFactory)));
         services.AddScoped(_ => CampCaller);
         services.AddScoped(_ => TeamSync);
         register?.Invoke(services);

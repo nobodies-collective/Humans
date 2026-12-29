@@ -7,5 +7,5 @@ internal sealed class CampRoleDefinitionListViewModel
 }
 
 internal sealed record CampRoleDefinitionListRowViewModel(
-    Guid Id, string Name, string Slug, string? Description, int SlotCount, int MinimumRequired,
+    Guid Id, string Name, string Slug, string? Description, string Slots, int MinimumRequired,
     int SortOrder, string? GroupEmail);

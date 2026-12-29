@@ -3,7 +3,7 @@ using Humans.Roles.Contracts;
 
 namespace Humans.Camps.Tests.Infrastructure;
 
-/// <summary>Coordinator roles held in memory, as Roles keeps them for the camps.</summary>
+/// <summary>Roles held in memory, as Roles keeps them for the camps.</summary>
 internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
 {
     private readonly List<RoleInfo> _roles = [];
@@ -14,10 +14,24 @@ internal sealed class FakeRoles : IRoleService, IRoleWrite, IRoleSeeding
     public Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default)
     {
         var role = new RoleInfo(
-            Guid.NewGuid(), owner, input.Name, "role", null, null, input.SlotCount, [], input.SortOrder,
+            Guid.NewGuid(), owner, input.Name, "role", null, input.Description, input.SlotCount, input.Priorities, input.SortOrder,
             input.Period, null, input.IsPublic, input.IsCoordinator, [], []);
         _roles.Add(role);
         return Task.FromResult(new RoleResult(role));
+    }
+
+    public Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default)
+    {
+        var index = _roles.FindIndex(r => r.Id == roleId);
+        _roles[index] = _roles[index] with
+        {
+            Name = input.Name,
+            Description = input.Description,
+            SlotCount = input.SlotCount,
+            Priorities = input.Priorities,
+            SortOrder = input.SortOrder,
+        };
+        return Task.FromResult(new RoleResult(_roles[index]));
     }
 
     public Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default)
