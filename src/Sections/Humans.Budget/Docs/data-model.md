@@ -1,6 +1,9 @@
 <!-- freshness:triggers
   src/Sections/Humans.Budget/Domain/**
   src/Sections/Humans.Budget/Data/Configurations/**
+  src/Sections/Humans.Budget/Data/YearEventHandover.cs
+  src/Sections/Humans.Budget/Contracts/BudgetYearStatus.cs
+  src/Sections/Humans.Budget/Contracts/ExpenditureType.cs
 -->
 <!-- freshness:flag-on-change
   The tables Budget owns and what their fields mean: review when an entity or its EF configuration changes.

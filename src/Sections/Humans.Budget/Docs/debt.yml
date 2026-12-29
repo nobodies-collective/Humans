@@ -1,5 +1,9 @@
 # Section debt ledger for Humans.Budget. Shape + routing: memory/process/debt-ledger-additions.md.
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
-next_id: 17
-inbox: []
+next_id: 18
+inbox:
+  - added: 2026-12-29
+    id: BUDGET-17
+    what: "Views/Budget/Index.cshtml works out for itself which categories the viewer may open and edit, repeating the rule in BudgetService.CanAsync. The page should be handed the answers, so the rule has one home."
+    review: light
