@@ -26,7 +26,9 @@ internal sealed class ContainerController(
         (await authorizationService.AuthorizeAsync(User, target, requirement)).Succeeded;
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(string slug)
+    public Task<IActionResult> Index(string slug) => PageAsync(slug);
+
+    private async Task<IActionResult> PageAsync(string slug, Guid? refusedKey = null, ContainerFormModel? refused = null)
     {
         var camp = await campService.GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
@@ -44,6 +46,7 @@ internal sealed class ContainerController(
         var containerIds = sortedContainers.Select(c => c.Id).ToHashSet();
         var vm = new ContainerIndexViewModel
         {
+            CampId = camp.Id,
             CampSlug = camp.Slug,
             CampName = camp.Active?.Name ?? camp.Slug,
             EventId = activeEvent.Id,
@@ -52,8 +55,10 @@ internal sealed class ContainerController(
             PlacementsByContainerId = placements
                 .Where(p => containerIds.Contains(p.ContainerId))
                 .ToDictionary(p => p.ContainerId),
+            RefusedKey = refusedKey,
+            Refused = refused,
         };
-        return View(vm);
+        return View(nameof(Index), vm);
     }
 
     [HttpPost("Create")]
@@ -64,15 +69,9 @@ internal sealed class ContainerController(
         var camp = await campService.GetCampBySlugAsync(slug);
         if (camp is null) return NotFound();
 
-        if (!ModelState.IsValid)
-        {
-            SetError(localizer["Containers_ValidationErrors"].Value);
-            return RedirectToAction(nameof(Index), new { slug });
-        }
-
         return await TryRunContainerWriteAsync(
             () => containerService.CreateAsync(model.ToContainerData(camp.Id)),
-            slug,
+            slug, camp.Id, model,
             localizer["Containers_Added"].Value);
     }
 
@@ -84,15 +83,9 @@ internal sealed class ContainerController(
         var container = await containerService.GetByIdAsync(id);
         if (container is null) return NotFound();
 
-        if (!ModelState.IsValid)
-        {
-            SetError(localizer["Containers_ValidationErrors"].Value);
-            return RedirectToAction(nameof(Index), new { slug });
-        }
-
         return await TryRunContainerWriteAsync(
             () => containerService.UpdateAsync(id, model.ToContainerData(container.CampId)),
-            slug,
+            slug, id, model,
             localizer["Containers_Updated"].Value);
     }
 
@@ -108,14 +101,17 @@ internal sealed class ContainerController(
     }
 
     private async Task<IActionResult> TryRunContainerWriteAsync(
-        Func<Task<ContainerMutationResult<ContainerDto>>> write, string slug, string successMessage)
+        Func<Task<ContainerMutationResult<ContainerDto>>> write, string slug, Guid formKey, ContainerFormModel form,
+        string successMessage)
     {
+        if (!ModelState.IsValid) return await PageAsync(slug, formKey, form);
+
         var result = await write();
         if (result.ErrorKey is { } key)
         {
             logger.LogWarning("Container write refused for camp {Slug}: {ErrorKey}", slug, key);
-            SetError(localizer[key, result.ErrorArgs ?? []].Value);
-            return RedirectToAction(nameof(Index), new { slug });
+            ModelState.AddModelError(result.ErrorField ?? nameof(form.Name), localizer[key, result.ErrorArgs ?? []].Value);
+            return await PageAsync(slug, formKey, form);
         }
 
         SetSuccess(successMessage);
