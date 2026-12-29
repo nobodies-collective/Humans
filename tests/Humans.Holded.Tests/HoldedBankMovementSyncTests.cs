@@ -137,7 +137,7 @@ public sealed class HoldedBankMovementSyncTests
     }
 
     [HumansTheory]
-    [InlineData(false, 2026, 8, 1)]
+    [InlineData(false, 2026, 6, 26)]
     [InlineData(true, 2020, 1, 1)]
     public async Task SyncNow_CopiedFeed_IsReadAgain(bool full, int year, int month, int day)
     {
@@ -153,6 +153,20 @@ public sealed class HoldedBankMovementSyncTests
             Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>());
         (await _service.GetBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9))).Movements
             .Select(m => (m.Id, m.Status)).Should().BeEquivalentTo([("a", "reconciled"), ("b", "pending")]);
+    }
+
+    [HumansFact]
+    public async Task SyncNow_OldSettledLine_StartsAtOldestOpenLine()
+    {
+        StubOtherSyncs();
+        Feed(new HoldedBankMovementDto { Id = "settled", Date = new LocalDate(2026, 3, 3), Amount = -10m, Status = "reconciled" },
+            new HoldedBankMovementDto { Id = "open", Date = new LocalDate(2026, 5, 20), Amount = -10m, Status = "partial" });
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 3, 1), new LocalDate(2026, 8, 9));
+
+        await _service.SyncNowAsync();
+
+        await _client.Received(1).ListBankMovementsAsync("t1", new LocalDate(2026, 5, 20), new LocalDate(2026, 8, 10),
+            Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>());
     }
 
     [HumansFact]

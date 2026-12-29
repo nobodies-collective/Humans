@@ -14,7 +14,7 @@ internal interface IHoldedAdminService : IApplicationService
 
     /// <summary>Purchase documents, contacts, the ledger, then every bank feed already copied, each isolated so one
     /// failure does not skip the others. <paramref name="full"/> reads the ledger and the feeds from inception, not
-    /// just their recent part. Caller cancellation still propagates.</summary>
+    /// just their recent part and the bank lines still open. Caller cancellation still propagates.</summary>
     Task<HoldedSyncNowResult> SyncNowAsync(bool full = false, CancellationToken ct = default);
 
     Task<IReadOnlyList<HoldedMonthlyCalls>> GetCallsByMonthAsync(CancellationToken ct = default);

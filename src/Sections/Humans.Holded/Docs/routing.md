@@ -21,7 +21,7 @@ Who may use them: [authorization](authorization.md). No page calls Holded to loa
 
 | Action (POST) | Does |
 |---|---|
-| `/Holded/SyncNow` | Copies purchase documents, contacts, the recent ledger, and each copied bank feed from its oldest copied line |
+| `/Holded/SyncNow` | Copies purchase documents, contacts, the recent ledger, and each copied bank feed's recent lines and older open ones |
 | `/Holded/FullSync` | The same, with the whole ledger and the whole of each bank feed, one call per 200 lines |
 | `/Holded/RefreshUsage` | Reads this month's call count from Holded |
 

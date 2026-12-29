@@ -217,8 +217,8 @@ internal sealed class Service(
             outcomes.All(o => o.Ran == true));
     }
 
-    /// <summary>Re-reads from the oldest line already copied, so a line settled in Holded stops showing as open
-    /// here; the whole feed when <paramref name="full"/>.</summary>
+    /// <summary>Re-reads the ledger's trailing window, reaching back to the oldest copied line still open, so a line
+    /// settled in Holded stops showing as open here; the whole feed when <paramref name="full"/>.</summary>
     private async Task<bool> SyncBankFeedAsync(string treasuryAccountId, bool full, CancellationToken ct)
     {
         var now = clock.GetCurrentInstant();
@@ -226,8 +226,11 @@ internal sealed class Service(
         var from = LedgerInception;
         if (!full)
         {
-            var copied = await repo.GetBankMovementsAsync(treasuryAccountId, LedgerInception, today, ct);
-            from = copied.Count > 0 ? copied.Min(m => m.Date) : now.Minus(TrailingWindow).InZone(OrgZone).Date;
+            from = now.Minus(TrailingWindow).InZone(OrgZone).Date;
+            var oldestOpen = (await repo.GetBankMovementsAsync(treasuryAccountId, LedgerInception, today, ct))
+                .Where(m => m.Status is not ("reconciled" or "forced_reconciled"))
+                .Select(m => (LocalDate?)m.Date).Min();
+            if (oldestOpen < from) from = oldestOpen.Value;
         }
         return await SyncBankMovementsAsync(treasuryAccountId, from, today, ct: ct);
     }
