@@ -3619,8 +3619,18 @@ body.city-map-fullscreen main {
     background: var(--h-warm-white);
     border: 1px solid var(--h-border);
     border-radius: var(--h-radius-lg);
-    padding: 18px 20px;
+    padding: 14px 18px;
     box-shadow: var(--h-shadow-sm);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: flex-start;
+    gap: 4px 12px;
+    text-align: right;
+}
+
+.stat > * {
+    flex: 1 0 100%;
 }
 
 .stat .label {
@@ -3629,12 +3639,17 @@ body.city-map-fullscreen main {
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--h-sepia);
-    margin-bottom: 6px;
+    text-align: left;
+    /* The label wraps first; a figure that still does not fit beside it goes under it. */
+    flex: 1 1 0;
+    min-width: min-content;
 }
 
 .stat .value {
+    flex: 0 1 auto;
+    margin-left: auto;
     font-family: var(--h-font-display);
-    font-size: 2.2rem;
+    font-size: 1.9rem;
     font-weight: 700;
     line-height: 1;
     color: var(--h-aged-ink);
@@ -3672,7 +3687,7 @@ body.city-map-fullscreen main {
 }
 
 @media (max-width: 767.98px) {
-    .stats { grid-template-columns: repeat(var(--stats-cols-phone, 1), 1fr); }
+    .stats { grid-template-columns: repeat(var(--stats-cols-phone, 1), 1fr); gap: 8px; }
 }
 
 /* Task rows (Tasks lists, the tasks card on a team page): a priority-coloured edge, slot dots in the meta line.
@@ -3889,7 +3904,7 @@ body.city-map-fullscreen main {
     font-variant-numeric: lining-nums tabular-nums;
 }
 
-.buy-lines dt { font-weight: 400; }
+.buy-lines dt { font-weight: 400; text-align: left; }
 .buy-lines dd { margin: 0; padding-left: 16px; text-align: right; white-space: nowrap; }
 .buy-lines .buy-lines-sub { border-top: 1px solid var(--h-border-light); padding-top: 6px; }
 

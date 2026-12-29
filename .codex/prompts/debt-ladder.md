@@ -460,9 +460,6 @@ when time and quota permit.
 Never pick these up unattended — state the reason if you notice them so a
 future run doesn't re-derive it:
 
-- **Entity-to-DTO return types** (`ApplicationServiceEntityReadReturns.baseline.txt`).
-  Peter: "one refactor, outside the tech debt nightly process." Every
-  entry is a public interface return type — changes public surface.
 - **HUM0028 cache invalidators** remain excluded. The [ledger](../../docs/architecture/debt-ledger.yml)
   records the resolution under `grandfathered-hum0028-invalidators`. Do not revive the old sweep.
 - **`NoDestructiveMigrationOps.baseline.txt`.** An approval ledger of

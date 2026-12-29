@@ -30,7 +30,7 @@
     <a asp-controller="GovernanceVotes" asp-action="Index" class="btn btn-outline-secondary btn-sm">@Localizer["Governance_AllVotes"]</a>
 </page-header>
 
-<div class="stats" style="--stats-cols: 3; --stats-cols-phone: 2">
+<div class="stats" style="--stats-cols: 3">
     @foreach (var (tile, body) in tiles)
     {
         <a asp-action="Body" asp-route-body="@body" class="text-reset text-decoration-none d-block">

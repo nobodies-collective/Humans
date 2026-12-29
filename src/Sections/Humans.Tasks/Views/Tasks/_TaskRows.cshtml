@@ -68,7 +68,7 @@ else
                                 @if (item.SlotCount <= 8)
                                 {
                                     <span class="task-dots" aria-hidden="true">
-                                        @for (var i = 0; i < item.SlotCount; i++)
+                                        @foreach (var i in Enumerable.Range(0, item.SlotCount))
                                         {
                                             <i class="@(i < filled ? "fa-solid" : "fa-regular") fa-circle"></i>
                                         }

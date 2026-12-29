@@ -141,7 +141,7 @@ internal static class SurveyPlans
                 new(1, One, Say("How long should a night shift be?", "¿Cuánto debería durar un turno de noche?"))
                 {
                     IsRequired = true,
-                    Choices = [new("4", Say("Four hours", "Cuatro horas"), 6), new("6", Say("Six hours", "Seis horas"), 3), new("8", Say("Eight hours, with a nap", "Ocho horas, con siesta"), 1)],
+                    Choices = [new("4", Say("Four hours", "Cuatro horas"), 6), new("6", Say("Six hours", "Seis horas"), 3), new("8", Say("Eight hours, with a nap", "Ocho horas, con siesta"))],
                     Why = ("8", Say("Why so long?", "¿Por qué tanto?")),
                     Said = [("en", "Because I get into it after hour three."), ("es", "Prefiero una noche larga que tres cortas.")],
                 },

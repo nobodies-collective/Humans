@@ -2,8 +2,7 @@
 # One locator per line: relative/path.cs:stable-key
 # Stable keys only — line numbers and other line-volatile diagnostics
 # are deliberately omitted so unrelated edits don't churn this file in git.
-# Hand-maintained — deliberately excluded from BaselineSeeder.Baselines_SeedEnabled_SeedsAll, which would
-# overwrite the approval comment blocks below with bare locators.
+# Hand-maintained, never generated: the comment blocks below are the approvals.
 # When violations are FIXED, remove the corresponding line from this file.
 #
 # This file is the APPROVAL LEDGER for destructive migrations (rule updated 2026-08-18, Peter).
@@ -764,6 +763,16 @@ src/Sections/Humans.Users/Data/Migrations/20261121114531_DropProfileChildTablesP
 #   PK_role_assignments on role_assignments
 src/Sections/Humans.Auth/Data/Migrations/20261113002711_RenameRoleAssignmentsToAuthPrefix.cs:DropPrimaryKey(name=PK_role_assignments,table=role_assignments)#1
 
+# Auth: the Notes column on auth_role_assignments (varchar 2000, nullable): what an admin wrote about a
+# person when giving or ending a system role.
+# Evidence: pickaxe over full history (git log -G 'Notes'): in use from 28cb74b79 (2026-02-04) until
+# nobodies-collective/Humans#1624 (2026-12-27) took it off the Add role form and every page. Since then
+# only erasure touched it, to empty it. Old rows may still hold text. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the note when giving or ending a role
+# under "Deleted, optional today" and told that deleted text can't be recovered: "go with your
+# recommendations from before.. 2 remove, 2 keep".
+src/Sections/Humans.Auth/Data/Migrations/20261227125138_DropRoleAssignmentNotes.cs:DropColumn(name=Notes,table=auth_role_assignments)#1
+
 # Tickets: resale threshold and directed-link expiry (peterdrier/Humans#2528). Removed:
 # ticket_sales_events.ResaleOpensAtSold (tickets-sold count that opened resale automatically),
 # ticket_sales_events.DirectedResaleDays and ticket_resale_offers.DirectedExpiresAt (how long a
@@ -868,6 +877,15 @@ src/Sections/Humans.Shifts/Data/Migrations/20261126232724_DropVolunteerProfileDi
 # should go."
 src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropTable(name=gate_staff_pins)#1
 src/Sections/Humans.Gate/Data/Migrations/20261127002352_GateSimplify.cs:DropColumn(name=MinorAgeThresholdYears,table=gate_settings)#1
+
+# Gate: the Note column on gate_scan_events (varchar 1000, nullable), meant for a remark on a scan.
+# Evidence: pickaxe over full history (git log -G 'Note: |Note = '): the column came with the Gate in
+# bfc03ccbf (2026-06-30), and its only writer, the kiosk's controller, always passed null. Nothing has
+# read it. nobodies-collective/Humans#1624 (2026-12-27) removed that writer. Down() re-adds it empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the note on gate scans under
+# "Deleted, unused today" and told that deleted text can't be recovered: "go with your recommendations
+# from before.. 2 remove, 2 keep".
+src/Sections/Humans.Gate/Data/Migrations/20261227124155_DropGateScanNote.cs:DropColumn(name=Note,table=gate_scan_events)#1
 
 # Tickets: ticket_sales_events.ChildPriceMinor and ChildMaxAge (the single child price and age limit
 # of a sales event, both nullable). Replaced by per-event child ticket types (ChildTypes) in
@@ -977,6 +995,21 @@ src/Sections/Humans.Users/Data/Migrations/20261206153347_DropUserProfilePictureU
 # Approval: Peter, 2026-12-25, T3 thread, told that old accounts may still have an address in it:
 # "yes, the Google email column should be gone."
 src/Sections/Humans.Users/Data/Migrations/20261227121213_DropUsersGoogleEmail.cs:DropColumn(name=GoogleEmail,table=users)#1
+
+# Users: the AdminNotes column on user_profiles and the one on user_account_merge_requests (varchar 4000
+# each, nullable): what an admin wrote about a person when suspending them or settling a merge.
+# Evidence: pickaxe over full history (git log -G 'AdminNotes'). Profiles: last written by a suspension
+# until 617394d80 (2026-08-20); from bd4b3d45e (2026-11-21) a merge only carried old text over. Merge
+# requests: written from 6437c52de (2026-03-23). nobodies-collective/Humans#1624 (2026-12-27) removed
+# the last writers of both. Since then only erasure and a merge touch them, to empty them. Old rows may
+# still hold text; the audit log also has a merge's note, since 5f6e9ebad (2026-06-07), but not the note
+# on an older merge or a rejected request. Down() re-adds both empty.
+# Approval: Peter, 2026-12-26, T3 thread, shown a table that names the admin notes on profiles and
+# account merges under "Deleted, unused today" and told that deleted text can't be recovered: "go with
+# your recommendations from before.. 2 remove, 2 keep".
+# AdminNotes on user_profiles; AdminNotes on user_account_merge_requests.
+src/Sections/Humans.Users/Data/Migrations/20261227130149_DropPeopleAdminNotes.cs:DropColumn(name=AdminNotes,table=user_profiles)#1
+src/Sections/Humans.Users/Data/Migrations/20261227130149_DropPeopleAdminNotes.cs:DropColumn(name=AdminNotes,table=user_account_merge_requests)#1
 
 # Agent: the Model column on agent_settings, the Agent's own model choice (seed "claude-sonnet-4-6").
 # Evidence: nothing reads or writes it since the 2026-12-06 debt sweep (peterdrier/Humans#2931),

@@ -249,7 +249,7 @@ internal sealed class GoogleGroupSyncService(
 
             logger.LogInformation("Auto-provisioned Google Group for {GroupKey}", groupKey);
             await auditLogService.LogAsync(
-                GoogleAuditActions.GoogleResourceProvisioned, TeamGoogleResource.AuditSubjectType, Guid.Empty,
+                GoogleAuditActions.GoogleResourceProvisioned, GoogleAuditActions.ResourceSubjectType, Guid.Empty,
                 $"Auto-provisioned Google Group '{groupKey}' ({create.GroupNumericId})",
                 nameof(GoogleGroupSyncService));
             await TryApplyProvisionedGroupSettingsAsync(groupKey, commitCt);
@@ -624,7 +624,7 @@ internal sealed class GoogleGroupSyncService(
 
         await auditLogService.LogAsync(
             GoogleAuditActions.AnomalousPermissionDetected,
-            TeamGoogleResource.AuditSubjectType,
+            GoogleAuditActions.ResourceSubjectType,
             Guid.Empty,
             error,
             nameof(GoogleGroupSyncService));
@@ -735,7 +735,7 @@ internal sealed class GoogleGroupSyncService(
 
         await auditLogService.LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled,
-            TeamGoogleResource.AuditSubjectType,
+            GoogleAuditActions.ResourceSubjectType,
             Guid.Empty,
             $"Scheduled retry {retryAttempt}/{MaxScopedRetryAttempts} for {groupKey}: {error}",
             nameof(GoogleGroupSyncService));

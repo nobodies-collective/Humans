@@ -33,8 +33,6 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     [HumansFact]
     public async Task ContainerPlacement_Open_SetsOpenTimestamp()
     {
-        var userId = Guid.NewGuid();
-
         await AsAdmin(_sut).OpenContainerPlacementAsync();
 
         var settings = (await _sut.GetSettingsAsync())!;
@@ -47,7 +45,6 @@ public sealed class ContainerPlacementPhaseTests : CityPlanningTestBase
     [HumansFact]
     public async Task ContainerPlacement_Close_SetsClosedTimestamp()
     {
-        var userId = Guid.NewGuid();
         await AsAdmin(_sut).OpenContainerPlacementAsync();
 
         await AsAdmin(_sut).CloseContainerPlacementAsync();

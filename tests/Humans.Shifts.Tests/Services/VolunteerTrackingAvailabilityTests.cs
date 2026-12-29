@@ -20,7 +20,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
     public VolunteerTrackingAvailabilityTests()
         : base(TestNow)
     {
-        _repo = new VolunteerTrackingRepository(ShiftsDb);
+        _repo = new VolunteerTrackingRepository(ShiftsDbFactory);
         _service = new VolunteerTrackingService(
             _repo,
             Substitute.For<IShiftManagementRepository>(),

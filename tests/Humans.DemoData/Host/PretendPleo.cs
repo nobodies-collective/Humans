@@ -27,7 +27,7 @@ internal sealed class PretendPleo(IHostEnvironment files, IClock clock) : Preten
             externalId = (string?)null,
             archived = c.IsArchived,
         })),
-        ("POST", ["v1", "bookkeeping-categories:search"]) => Page(call, books.Categories.Select(c => new { id = c.Id, name = c.Name, accountId = c.CodeId, archived = c.IsArchived })),
+        ("POST", ["v1", "bookkeeping-categories:search"]) => Page(call, books.Categories.Select(c => new { id = c.Id, name = c.Name, accountId = c.CodeId, archived = false })),
         ("GET", ["v2", "employees"]) => Page(call, books.Holders.Select(h => new { id = h.Id, firstName = h.First, lastName = h.Last, code = h.Code, isDeleted = h.HasLeft })),
         ("GET", ["v1", "companies", Company, "balance"]) => Ok(new { data = new { accounts = new[] { Wallet(books) } } }),
         ("GET", ["v1", "accounting-entries", var id, "receipts"]) => Page(call, books.Entries.Single(p => string.Equals(p.Id, id, StringComparison.Ordinal))

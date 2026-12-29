@@ -82,7 +82,7 @@ public sealed class TeamDirectoryBuilderTests
     }
 
     [HumansFact]
-    public async Task Anonymous_SeesPublicDepartmentsAndPromotedSubTeamsOnly()
+    public async Task GetTeamDirectory_Anonymous_SeesPublicTeamsOnly()
     {
         var publicDept = Team("Build", isPublicPage: true);
         var privateDept = Team("Cantina");
@@ -126,7 +126,7 @@ public sealed class TeamDirectoryBuilderTests
     }
 
     [HumansFact]
-    public async Task Admin_SeesHiddenTeamsAndMayCreate()
+    public async Task GetTeamDirectory_Admin_SeesHiddenTeams()
     {
         var admin = Guid.NewGuid();
         _roles.IsUserAdminAsync(admin, Arg.Any<CancellationToken>()).Returns(true);
@@ -156,7 +156,7 @@ public sealed class TeamDirectoryBuilderTests
     }
 
     [HumansFact]
-    public void Tree_NestsSubTeamsUnderDepartments_AndDropsHiddenSystemInactive()
+    public void BuildTree_SubTeams_NestUnderDepartments()
     {
         var member = Guid.NewGuid();
         var build = Team("Build", isPublicPage: true, memberIds: [member, Guid.NewGuid()]);
@@ -184,7 +184,7 @@ public sealed class TeamDirectoryBuilderTests
     }
 
     [HumansFact]
-    public void Tree_Anonymous_SeesPublicDepartmentsOnly_AndLinksPromotedSubTeams()
+    public void BuildTree_Anonymous_ShowsPublicDepartmentsOnly()
     {
         var build = Team("Build", isPublicPage: true);
         var privateDept = Team("Cantina");

@@ -61,7 +61,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
             await record.Should().NotThrowAsync();
     }
 
-    public static Xunit.TheoryData<string, string, bool, bool, string> ExpectedRefusals => new()
+    public static TheoryData<string, string, bool, bool, string> ExpectedRefusals => new()
     {
         { "invalid", "invalid", true, false, "Validation_EmailAddress" },
         { "overlong", new string('a', 245) + "@example.com", true, false, "Validation_EmailAddress" },
@@ -70,7 +70,7 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
     };
 
     [HumansTheory]
-    [Xunit.MemberData(nameof(ExpectedRefusals))]
+    [MemberData(nameof(ExpectedRefusals))]
     public async Task AddUserEmailAsync_ExpectedRefusal_DoesNotAddRow(
         string kind, string email, bool userExists, bool addressHeld, string errorKey)
     {
@@ -621,7 +621,6 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
         var userId = Guid.NewGuid();
         SeedUser(userId);
         await Db.SaveChangesAsync();
-        var actorId = Guid.NewGuid();
 
         await _service.MarkFakeAsync(userId, "gate");
         await _service.MarkFakeAsync(userId, "gate");

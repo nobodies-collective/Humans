@@ -1,12 +1,10 @@
+using Humans.Google.Contracts;
 using NodaTime;
 
-namespace Humans.Google.Contracts;
+namespace Humans.Google.Domain;
 
-public class TeamGoogleResource
+internal sealed class TeamGoogleResource
 {
-    /// <summary>The audit <c>SubjectType</c> stored on existing rows (the class's former name): never change it.</summary>
-    public const string AuditSubjectType = "GoogleResource";
-
     public Guid Id { get; init; }
 
     public GoogleResourceType ResourceType { get; set; }

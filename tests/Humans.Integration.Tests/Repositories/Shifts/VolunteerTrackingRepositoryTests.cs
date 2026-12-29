@@ -4,6 +4,7 @@ using Humans.Teams.Domain;
 using AwesomeAssertions;
 using Humans.Shifts.Data;
 using Humans.Integration.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
 using Humans.Users.Contracts;
@@ -21,7 +22,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
         var userId = Guid.NewGuid();
 
         var result = await sut.GetBuildStatusesForEventAsync(Guid.NewGuid(), [userId]);
@@ -36,7 +38,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
         var es = await SeedActiveEventAsync(shiftsDb);
         var userId = Guid.NewGuid();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         var trimmed = await sut.UpsertCampSetupAsync(
             userId, es.Id,
@@ -62,7 +65,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var shiftsDb = scope.ServiceProvider.GetRequiredService<ShiftsDbContext>();
         var es1 = await SeedActiveEventAsync(shiftsDb);
         var es2 = await SeedActiveEventAsync(shiftsDb);
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         var u1 = Guid.NewGuid();
         var u2 = Guid.NewGuid();
@@ -131,7 +135,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var markedAt = SystemClock.Instance.GetCurrentInstant();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         await sut.UpsertDayOffAsync(
             userId, es.Id,
@@ -156,7 +161,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var actor = Guid.NewGuid();
         var t1 = SystemClock.Instance.GetCurrentInstant();
         var t2 = t1 + Duration.FromMinutes(5);
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         await sut.UpsertDayOffAsync(
             userId, es.Id,
@@ -182,7 +188,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var t = SystemClock.Instance.GetCurrentInstant();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         // Insert out of order; persisted layout should sort ascending.
         await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "a", actor, t));
@@ -203,7 +210,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var t = SystemClock.Instance.GetCurrentInstant();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "a", actor, t));
         await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-3, "b", actor, t));
@@ -226,7 +234,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var t = SystemClock.Instance.GetCurrentInstant();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         // Row does not exist at all.
         (await sut.RemoveDayOffAsync(userId, es.Id, -5)).Should().BeFalse();
@@ -245,7 +254,8 @@ public class VolunteerTrackingRepositoryTests(HumansTestDatabase database)
         var userId = Guid.NewGuid();
         var actor = Guid.NewGuid();
         var t = SystemClock.Instance.GetCurrentInstant();
-        var sut = new VolunteerTrackingRepository(shiftsDb);
+        var sut = new VolunteerTrackingRepository(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<ShiftsDbContext>>());
 
         await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-8, "a", actor, t));
         await sut.UpsertDayOffAsync(userId, es.Id, new DayOffEntry(-5, "b", actor, t));
