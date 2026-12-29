@@ -370,7 +370,7 @@ internal sealed class CampController(
             viewModel.ActiveMembers = [.. viewModel.ActiveMembers.OrderBy(MemberName, StringComparer.OrdinalIgnoreCase)];
         }
 
-        // Full is informational only: it must not disable camp management, so role management stays available.
+        // Full is informational only: it must not disable camp management.
         viewModel.RolesPanel = editSeason is { IsPublic: true }
             ? await BuildRolesPanelAsync(editSeason, canManage: true)
             : null;
@@ -384,10 +384,7 @@ internal sealed class CampController(
         var panelData = await campRoleService.BuildPanelAsync(season.Id);
         var rows = panelData.Rows
             .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(r => r with
-            {
-                FilledSlots = [.. r.FilledSlots.OrderBy(s => s.AssignedAt)],
-            }).ToList();
+            .ToList();
 
         return new CampRolesPanelViewModel
         {
@@ -886,86 +883,6 @@ internal sealed class CampController(
     }
 
     [Authorize]
-    [HttpPost("{slug}/Roles/Assign")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignRole(string slug, Guid roleDefinitionId, Guid campMemberId)
-    {
-        var (errorResult, _, camp) = await ResolveCampManagementAsync(slug);
-        if (errorResult is not null) return errorResult;
-
-        var openSeason = camp.Seasons.FirstOrDefault(s => s.Members.Any(member => member.Id == campMemberId)
-            && s.IsPublic);
-        var outcome = openSeason is null
-            ? AssignCampRoleOutcome.SeasonNotFound
-            : await campRoleService.AssignAsync(openSeason.Id, roleDefinitionId, campMemberId);
-
-        ApplyAssignRoleOutcomeFlash(outcome);
-
-        return RedirectToAction(nameof(Members), new { slug, eventSettingsId = openSeason?.EventSettingsId });
-    }
-
-    /// <summary>Search-driven assign: adds the human as Active if needed (idempotent), then assigns the role.</summary>
-    [Authorize]
-    [HttpPost("{slug}/Roles/AssignByUser")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignRoleByUser(string slug, Guid roleDefinitionId, Guid userId, Guid? eventSettingsId = null)
-    {
-        var (errorResult, actorId, camp) = await ResolveCampManagementAsync(slug);
-        if (errorResult is not null) return errorResult;
-
-        if (!ModelState.IsValid)
-        {
-            logger.LogWarning("Rejected malformed role-assignment form for camp {CampId} by user {UserId}", camp.Id, actorId);
-            return BadRequest(ModelState);
-        }
-
-        if (userId == Guid.Empty)
-        {
-            SetError(campsLocalizer["Camps_Flash_HumanRequired"].Value);
-            return RedirectToAction(nameof(Members), new { slug, eventSettingsId });
-        }
-
-        AssignCampRoleOutcome outcome;
-        try
-        {
-            outcome = await _campService.AddMemberWithRoleAsync(
-                camp.Id, roleDefinitionId, userId, eventSettingsId: eventSettingsId);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "AssignRoleByUser failed for camp {CampSlug}, user {UserId}.", slug, userId);
-            SetError(campsLocalizer["Camps_Flash_RoleAssignFailed"].Value);
-            return RedirectToAction(nameof(Members), new { slug, eventSettingsId });
-        }
-
-        ApplyAssignRoleOutcomeFlash(outcome);
-
-        return RedirectToAction(nameof(Members), new { slug, eventSettingsId });
-    }
-
-    private void ApplyAssignRoleOutcomeFlash(AssignCampRoleOutcome outcome)
-    {
-        var message = outcome switch
-        {
-            AssignCampRoleOutcome.Assigned => campsLocalizer["Camps_Flash_RoleAssigned"].Value,
-            AssignCampRoleOutcome.RoleNotFound => campsLocalizer["Camps_Flash_RoleNotFound"].Value,
-            AssignCampRoleOutcome.RoleDeactivated => campsLocalizer["Camps_Flash_RoleDeactivated"].Value,
-            AssignCampRoleOutcome.MemberNotFound => campsLocalizer["Camps_Flash_RoleMemberNotFound"].Value,
-            AssignCampRoleOutcome.MemberNotActive => campsLocalizer["Camps_Flash_RoleActiveMembersOnly"].Value,
-            AssignCampRoleOutcome.MemberSeasonMismatch => campsLocalizer["Camps_Flash_RoleMemberSeasonMismatch"].Value,
-            AssignCampRoleOutcome.SlotCapReached => campsLocalizer["Camps_Flash_RoleSlotsFilled"].Value,
-            AssignCampRoleOutcome.AlreadyHoldsRole => campsLocalizer["Camps_Flash_RoleAlreadyHeld"].Value,
-            AssignCampRoleOutcome.SeasonNotFound => campsLocalizer["Camps_Flash_RoleSeasonNotFound"].Value,
-            _ => campsLocalizer["Camps_Flash_UnknownError"].Value,
-        };
-
-        if (outcome == AssignCampRoleOutcome.Assigned)
-            SetSuccess(message);
-        else
-            SetError(message);
-    }
-
-    [Authorize]
     [HttpPost("{slug}/Roles/{assignmentId:guid}/Unassign")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnassignRole(string slug, Guid assignmentId, Guid? eventSettingsId = null)
@@ -1118,10 +1035,6 @@ internal sealed class CampController(
             Membership = membership,
         };
 
-    /// <summary>
-    /// Sourced from CampRoleAssignment, the same data as /Edit/Members, so the detail page never disagrees with the
-    /// roles panel.
-    /// </summary>
     private async Task PopulateDetailCardsAsync(
         CampDetailViewModel vm, CampSeasonInfo season, Guid? currentUserId, bool canManage)
     {
@@ -1150,7 +1063,7 @@ internal sealed class CampController(
             CanManage = false,
             Rows = [.. panel.Rows.Select(row => row with
             {
-                FilledSlots = [.. row.FilledSlots.Where(slot => CanSee(slot.UserId))],
+                Holders = [.. row.Holders.Where(holder => CanSee(holder.UserId))],
             })],
         };
     }

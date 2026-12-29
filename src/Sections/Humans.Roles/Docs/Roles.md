@@ -16,7 +16,7 @@ Roles records who is responsible for what. A team has standing jobs that outlive
 
 **Deliberate choices.** Roles carry over from event to event. The coordinator role holds everything its team can do, and only an Admin or Roles Admin decides who gets it. A role can have an email address, which reaches its holders and nobody else.
 
-Camps have roles the same way teams do: Camp Lead is a camp's coordinator role. The board leaves camps out, because nobody goes there looking for a camp to lead.
+Camps have roles the same way teams do: Camp Lead is a camp's coordinator role, and jobs like Leave No Trace lead belong to the camp's season. The board leaves camps out, because nobody goes there looking for a camp to lead.
 
 **Out of scope.** System roles such as Admin are Auth's. Who belongs to a team is Teams'. Shifts and their signups are Shifts'. What a permission allows is decided in Permissions.
 
@@ -42,7 +42,7 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role. 
 
 ## Concepts
 
-- **Owner**: what a role belongs to: a team or a camp.
+- **Owner**: what a role belongs to: a team, a camp or a camp's season.
 - **Role**: a standing responsibility with a description, a period, an estimate of hours and a number of places (slots).
 - **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager; on a camp, the Camp Lead.
 - **Priority**: how badly each place needs filling: Critical, Important, Nice to have, or none.
@@ -61,8 +61,8 @@ None.
 | Public interface | For |
 |---|---|
 | `IRoleService` | Reading roles (Teams, Shifts, Camps) |
-| `IRoleWrite` | Ending roles with a membership (Teams, Camps); making and filling a role as the signed-in person (Camps, for a new camp's first lead) |
-| `IRoleOwner` | A section whose things have roles implements it (Teams, Camps). It makes the person a member first, or refuses, and says who may set its coordinators |
+| `IRoleWrite` | Ending roles with a membership (Teams, Camps); making, changing and filling a role as the signed-in person (Camps, for a new camp's first lead and the roles of its seasons) |
+| `IRoleOwner` | A section whose things have roles implements it (Teams, and Camps for camps and their seasons). It makes the person a member first, or refuses, and says who may set its coordinators |
 | `RolesCard` | The roles card on the team and camp pages |
 | `IRoleSeeding` | Dev personas and tests |
 | `RolesPolicies`, `RolesSystemRoles` | The policy of `/Roles/Admin` and the Roles Admin role |

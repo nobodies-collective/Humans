@@ -633,16 +633,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Select(m => m.UserId)
             .ToListAsync(ct), ct);
 
-    public async Task<(Guid CampSeasonId, Guid UserId, CampMemberStatus Status)?> GetMemberLookupAsync(
-        Guid campMemberId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var row = await ctx.CampMembers.AsNoTracking()
-            .Where(m => m.Id == campMemberId)
-            .Select(m => new { m.CampSeasonId, m.UserId, m.Status })
-            .FirstOrDefaultAsync(ct);
-        return row is null ? null : (row.CampSeasonId, row.UserId, row.Status);
-    }
 
     public async Task<int> GetGrantedCountForSeasonAsync(
         Guid campSeasonId, CancellationToken cancellationToken = default)
@@ -747,50 +737,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Include(a => a.CampSeason)
             .FirstOrDefaultAsync(a => a.Id == assignmentId, ct), ct);
 
-    public Task<int> CountRoleAssignmentsAsync(Guid campSeasonId, Guid definitionId, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
-            .CountAsync(a => a.CampSeasonId == campSeasonId && a.CampRoleDefinitionId == definitionId, ct), ct);
-
-    public Task<bool> AssignmentExistsAsync(Guid campSeasonId, Guid definitionId, Guid campMemberId, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
-            .AnyAsync(a => a.CampSeasonId == campSeasonId
-                        && a.CampRoleDefinitionId == definitionId
-                        && a.CampMemberId == campMemberId, ct), ct);
-
-    public async Task<(bool Assigned, CampMemberInsertResult? Membership)> AddAssignmentAsync(
-        CampRoleAssignment assignment, CancellationToken ct = default, Guid? addUserId = null)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        CampMemberInsertResult? membership = null;
-        if (addUserId is { } userId)
-        {
-            membership = await PrepareActiveMembershipAsync(
-                ctx, assignment.CampSeasonId, userId, assignment.AssignedAt, assignment.AssignedByUserId, ct);
-            assignment = new CampRoleAssignment
-            {
-                Id = assignment.Id,
-                CampSeasonId = assignment.CampSeasonId,
-                CampRoleDefinitionId = assignment.CampRoleDefinitionId,
-                CampMemberId = membership.MemberId,
-                AssignedAt = assignment.AssignedAt,
-                AssignedByUserId = assignment.AssignedByUserId,
-            };
-        }
-        ctx.CampRoleAssignments.Add(assignment);
-        try
-        {
-            await ctx.SaveChangesAsync(ct);
-            return (true, membership);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException
-        { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_camp_role_assignments_unique", })
-        {
-            // Unique-index race on (CampSeasonId, CampRoleDefinitionId, CampMemberId) —
-            // caller treats false as "already holds role".
-            return (false, null);
-        }
-    }
-
     public async Task<bool> DeleteAssignmentAsync(Guid assignmentId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
@@ -832,35 +778,22 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return assignments.Count + members.Count + plans.Count;
     }
 
-    public async Task<IReadOnlyList<CampRoleHolder>> GetRoleHoldersAsync(
-        IReadOnlyCollection<Guid> eventSettingsIds, IReadOnlyList<CampLead> leads, CancellationToken ct = default)
-    {
-        if (eventSettingsIds.Count == 0) return [];
-        await using var ctx = await CreateDbContextAsync(ct);
-        var holders = await ctx.CampRoleAssignments.AsNoTracking()
+    public async Task<IReadOnlyList<CampRoleHolder>> GetUnmovedHoldersAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
             .Where(a => eventSettingsIds.Contains(a.CampSeason.EventSettingsId)
                      && a.Definition.SpecialRole != CampSpecialRole.Lead
                      && a.CampMember.Status == CampMemberStatus.Active)
             .Select(a => new CampRoleHolder(
-                a.Id, a.Definition, a.CampSeasonId, a.CampSeason.EventSettingsId, a.CampMember.UserId, a.AssignedAt))
-            .ToListAsync(ct);
+                a.Id, a.Definition, a.CampSeasonId, a.CampSeason.EventSettingsId, a.CampMember.UserId))
+            .ToListAsync(ct), ct);
 
-        var leadRole = await ctx.CampRoleDefinitions.AsNoTracking()
-            .FirstOrDefaultAsync(d => d.SpecialRole == CampSpecialRole.Lead, ct);
-        if (leadRole is null) return holders;
-
-        var seasons = await ctx.CampSeasons.AsNoTracking()
+    public async Task<IReadOnlyList<(Guid Id, Guid CampId, Guid EventSettingsId)>> ListSeasonsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
+        [.. (await RunAsync(ctx => ctx.CampSeasons.AsNoTracking()
             .Where(s => eventSettingsIds.Contains(s.EventSettingsId))
             .Select(s => new { s.Id, s.CampId, s.EventSettingsId })
-            .ToListAsync(ct);
-        var byCamp = leads.ToLookup(l => l.CampId);
-        return
-        [
-            .. holders,
-            .. seasons.SelectMany(s => byCamp[s.CampId].Select(l =>
-                new CampRoleHolder(l.SeasonAssignmentId, leadRole, s.Id, s.EventSettingsId, l.UserId, AssignedAt: null))),
-        ];
-    }
+            .ToListAsync(ct), ct)).Select(s => (s.Id, s.CampId, s.EventSettingsId))];
 
     public async Task ReassignMembershipsToUserAsync(
         Guid sourceUserId, Guid targetUserId,

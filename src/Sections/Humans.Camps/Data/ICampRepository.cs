@@ -231,10 +231,6 @@ internal interface ICampRepository : IRepository
     Task<IReadOnlyList<Guid>> GetPendingRequesterIdsAsync(
         Guid campSeasonId, CancellationToken ct = default);
 
-    /// <summary>Returns (CampSeasonId, UserId, Status) for the member, or null if not found. Read-only.</summary>
-    Task<(Guid CampSeasonId, Guid UserId, CampMemberStatus Status)?> GetMemberLookupAsync(
-        Guid campMemberId, CancellationToken ct = default);
-
     /// <summary>
     /// Sets <c>EeSlotCount</c> on the given season. Returns (OldValue, NewValue, CampId),
     /// or null if the season was not found. When old == new, the row is not updated
@@ -267,17 +263,6 @@ internal interface ICampRepository : IRepository
 
     Task<CampRoleAssignment?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default);
 
-    Task<int> CountRoleAssignmentsAsync(Guid campSeasonId, Guid definitionId, CancellationToken ct = default);
-
-    Task<bool> AssignmentExistsAsync(Guid campSeasonId, Guid definitionId, Guid campMemberId, CancellationToken ct = default);
-
-    /// <summary>
-    /// Saves an assignment and optional membership activation together. Assigned is false on a duplicate assignment;
-    /// Membership describes the activation when addUserId is supplied.
-    /// </summary>
-    Task<(bool Assigned, CampMemberInsertResult? Membership)> AddAssignmentAsync(
-        CampRoleAssignment assignment, CancellationToken ct = default, Guid? addUserId = null);
-
     Task<bool> DeleteAssignmentAsync(Guid assignmentId, CancellationToken ct = default);
 
     /// <summary>Every assignment ever made for the user, for the GDPR export.</summary>
@@ -292,11 +277,14 @@ internal interface ICampRepository : IRepository
     Task<int> DeleteCampFootprintForUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// Everyone holding a role in the events' seasons, with <paramref name="leads"/> in every season of their camp.
-    /// Deactivated roles too.
+    /// Holders the <c>camps.move-season-roles</c> handover still has to move; it empties this.
+    /// Deactivated roles too, leads not.
     /// </summary>
-    Task<IReadOnlyList<CampRoleHolder>> GetRoleHoldersAsync(
-        IReadOnlyCollection<Guid> eventSettingsIds, IReadOnlyList<CampLead> leads, CancellationToken ct = default);
+    Task<IReadOnlyList<CampRoleHolder>> GetUnmovedHoldersAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
+
+    Task<IReadOnlyList<(Guid Id, Guid CampId, Guid EventSettingsId)>> ListSeasonsAsync(
+        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
 
     /// <summary>
     /// A source member is re-pointed unless the target already holds a live membership that season (it would violate

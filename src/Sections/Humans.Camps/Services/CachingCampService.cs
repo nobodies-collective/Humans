@@ -14,8 +14,8 @@ using Humans.Users.Contracts;
 namespace Humans.Camps.Services;
 
 /// <summary>
-/// Event-keyed reads are filtered snapshots, not separate cache entries. Leads are not cached: they are roles in Roles,
-/// added to each read. Also carries <see cref="ICampRoleService"/>
+/// Event-keyed reads are filtered snapshots, not separate cache entries. Who holds which role is not cached: that
+/// comes from Roles, added to each read. Also carries <see cref="ICampRoleService"/>
 /// and <see cref="IUserDataContributor"/>: role writes and GDPR erasure change rows the projection serves.
 /// </summary>
 internal sealed class CachingCampService(
@@ -81,26 +81,27 @@ internal sealed class CachingCampService(
         IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
     {
         await EnsureWarmedAsync(ct);
-        return Values
-            .Where(camp => ids.Contains(camp.Id) && camp.Seasons.Count > 0)
-            .ToDictionary(camp => camp.Id, camp => new EntityName(
-                camp.Active!.Name, camp.Slug));
+        var camps = Values.Where(camp => ids.Contains(camp.Id) && camp.Seasons.Count > 0)
+            .Select(camp => (camp.Id, Name: new EntityName(camp.Active!.Name, camp.Slug)));
+        var seasons = Values.SelectMany(camp => camp.Seasons.Where(season => ids.Contains(season.Id))
+            .Select(season => (season.Id, Name: new EntityName(season.Name, camp.Slug))));
+        return camps.Concat(seasons).ToDictionary(row => row.Id, row => row.Name);
     }
 
     public async Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default) =>
-        await FillLeadsAsync(await GetCachedCampsAsync(cancellationToken), cancellationToken);
+        await FillHoldersAsync(await GetCachedCampsAsync(cancellationToken), cancellationToken);
 
-    /// <summary>Without leads: Roles calls this section back through these, so they must not ask Roles.</summary>
-    private async Task<IReadOnlyList<CampInfo>> GetCachedCampsAsync(CancellationToken ct)
+    /// <summary>Without role holders: Roles calls this section back through these, so they must not ask Roles.</summary>
+    internal async Task<IReadOnlyList<CampInfo>> GetCachedCampsAsync(CancellationToken ct)
     {
         await EnsureWarmedAsync(ct);
         return [.. Values];
     }
 
-    private async Task<IReadOnlyList<CampInfo>> FillLeadsAsync(IReadOnlyList<CampInfo> camps, CancellationToken ct)
+    private async Task<IReadOnlyList<CampInfo>> FillHoldersAsync(IReadOnlyList<CampInfo> camps, CancellationToken ct)
     {
-        var leads = (await WithLeadsAsync(l => l.ListAsync(ct))).ToLookup(l => l.CampId, l => l.UserId);
-        return [.. camps.Select(camp => camp with { LeadUserIds = [.. leads[camp.Id]] })];
+        await using var scope = scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<CampSeasonRoles>().FillAsync(camps, ct);
     }
 
     public async Task<CampInfo?> GetCampBySlugAsync(string slug, CancellationToken cancellationToken = default)
@@ -111,20 +112,20 @@ internal sealed class CachingCampService(
             string.Equals(camp.Slug, normalizedSlug, StringComparison.Ordinal));
         return cached is null
             ? await WithInnerAsync(inner => inner.GetCampBySlugAsync(slug, cancellationToken))
-            : (await FillLeadsAsync([cached], cancellationToken))[0];
+            : (await FillHoldersAsync([cached], cancellationToken))[0];
     }
 
     public async Task<CampInfo?> GetCampByIdAsync(Guid campId, CancellationToken cancellationToken = default)
     {
         await EnsureWarmedAsync(cancellationToken);
         return TryGet(campId, out var cached)
-            ? (await FillLeadsAsync([cached], cancellationToken))[0]
+            ? (await FillHoldersAsync([cached], cancellationToken))[0]
             : await WithInnerAsync(inner => inner.GetCampByIdAsync(campId, cancellationToken));
     }
 
     public async Task<IReadOnlyList<CampInfo>> GetCampsForEventAsync(
         Guid eventSettingsId, CancellationToken cancellationToken = default) =>
-        await FillLeadsAsync(await GetCachedCampsForEventAsync(eventSettingsId, cancellationToken), cancellationToken);
+        await FillHoldersAsync(await GetCachedCampsForEventAsync(eventSettingsId, cancellationToken), cancellationToken);
 
     private async Task<IReadOnlyList<CampInfo>> GetCachedCampsForEventAsync(Guid eventSettingsId, CancellationToken cancellationToken)
     {
@@ -239,17 +240,11 @@ internal sealed class CachingCampService(
         Guid campSeasonId, CancellationToken cancellationToken = default)
     {
         await EnsureWarmedAsync(cancellationToken);
-        foreach (var camp in Values)
-        {
-            var season = camp.Seasons.FirstOrDefault(s => s.Id == campSeasonId);
-            if (season is not null) return season;
-        }
+        if (Values.FirstOrDefault(camp => camp.Seasons.Any(s => s.Id == campSeasonId)) is { } cached)
+            return (await FillHoldersAsync([cached], cancellationToken))[0].Seasons.First(s => s.Id == campSeasonId);
 
         return await WithInnerAsync(inner => inner.GetCampSeasonByIdAsync(campSeasonId, cancellationToken));
     }
-
-    public Task<CampMemberLookup?> GetCampMemberStatusAsync(Guid campMemberId, CancellationToken cancellationToken = default) =>
-        WithInnerAsync(inner => inner.GetCampMemberStatusAsync(campMemberId, cancellationToken));
 
     public async Task<IReadOnlyList<(Guid CampId, string CampName, string CampSlug, Guid CampSeasonId,
             CampSeasonStatus Status, int TargetMemberCount, int? JoinedMemberCount)>>
@@ -284,6 +279,8 @@ internal sealed class CachingCampService(
                 // Roles finds the camp through this cache, so it has to be dropped before the first lead goes in.
                 InvalidateCamp(created.Id);
                 await AddLeadAsync(created.CreatedByUserId, leads => leads.AddFirstAsync(created.Id, created.CreatedByUserId, cancellationToken), cancellationToken);
+                var sizes = await GetSizesAsync(cancellationToken);
+                await SyncRolesAsync(sizes.Where(s => created.Seasons.Any(season => season.Id == s.Key)), cancellationToken);
             }
 
             return camp;
@@ -291,21 +288,21 @@ internal sealed class CachingCampService(
 
     public Task<CampWriteResult<CampSeason>> OptInToSeasonAsync(
         Guid campId, Guid eventSettingsId, CancellationToken cancellationToken = default) =>
-        MutateAsync(async () =>
+        ResizeAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.OptInToSeasonAsync(campId, eventSettingsId, cancellationToken));
             InvalidateCamp(campId);
             return result;
-        });
+        }, cancellationToken);
 
     public Task<CampUpdateResult> UpdateSeasonAsync(
         Guid scopedCampId, Guid seasonId, CampSeasonData data, CancellationToken cancellationToken = default) =>
-        MutateAsync(async () =>
+        ResizeAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.UpdateSeasonAsync(scopedCampId, seasonId, data, cancellationToken));
             await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
-        });
+        }, cancellationToken);
 
     public Task<CampAdminMutationResult> ApproveSeasonAsync(
         Guid seasonId, string? notes, CancellationToken cancellationToken = default) =>
@@ -335,12 +332,12 @@ internal sealed class CachingCampService(
         });
 
     public Task<CampAdminMutationResult> ReactivateSeasonAsync(Guid seasonId, CancellationToken cancellationToken = default) =>
-        MutateAsync(async () =>
+        ResizeAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.ReactivateSeasonAsync(seasonId, cancellationToken));
             if (result.Succeeded) await InvalidateBySeasonAsync(seasonId, cancellationToken);
             return result;
-        });
+        }, cancellationToken);
 
     public Task<CampUpdateResult> MarkSeasonFullAsync(
         Guid scopedCampId, Guid seasonId, CancellationToken cancellationToken = default) =>
@@ -353,13 +350,13 @@ internal sealed class CachingCampService(
 
     public Task<CampUpdateResult> UpdateCampAsync(
         CampUpdateInput input, CancellationToken cancellationToken = default) =>
-        MutateAsync(async () =>
+        ResizeAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.UpdateCampAsync(input, cancellationToken));
             // The inner can report failure after committing camp fields.
             InvalidateCamp(input.CampId);
             return result;
-        });
+        }, cancellationToken);
 
     public Task<CampAdminMutationResult> DeleteCampAsync(Guid campId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
@@ -524,18 +521,6 @@ internal sealed class CachingCampService(
             return result;
         });
 
-    public Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId,
-        CancellationToken cancellationToken = default, Guid? eventSettingsId = null) =>
-        MutateAsync(async () =>
-        {
-            var result = await WithInnerAsync(inner => inner.AddMemberWithRoleAsync(
-                campId, roleDefinitionId, userId, cancellationToken, eventSettingsId));
-            // The assignment lands in every camp's role projection, not only this camp's.
-            if (result == AssignCampRoleOutcome.Assigned) RefreshAll(); else InvalidateCamp(campId);
-            return result;
-        });
-
     public Task<CampMembershipMutationResult> WithdrawCampMembershipRequestAsync(
         Guid campMemberId, CancellationToken cancellationToken = default) =>
         MutateAsync(async () =>
@@ -589,8 +574,7 @@ internal sealed class CachingCampService(
             RefreshAll();
         });
 
-    // ICampRoleService — role-definition edits and assignment changes reshape the cached
-    // role projection, so each write that changed something drops it. Reads pass through.
+    // ICampRoleService — a change to the catalogue reaches the camps' roles in Roles. Everything else passes through.
 
     Task<IReadOnlyList<CampRoleDefinitionInfo>> ICampRoleService.ListDefinitionsAsync(
         bool includeDeactivated, CancellationToken ct) =>
@@ -613,39 +597,49 @@ internal sealed class CachingCampService(
         Guid roleDefinitionId, Guid eventSettingsId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.BuildDrillDownAsync(roleDefinitionId, eventSettingsId, ct));
 
-    // A new definition has no assignments yet, so nothing cached changes.
     Task<CampAdminMutationResult> ICampRoleService.CreateDefinitionAsync(
         CampRoleDefinitionInput input, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.CreateDefinitionAsync(input, ct));
+        ChangeCatalogueAsync(inner => inner.CreateDefinitionAsync(input, ct), result => result.Succeeded, ct);
 
-    // Name/SortOrder are baked into the role projection of every camp that assigns the
-    // definition, and (de)activation drops or restores it there: no single camp to target.
-    Task<UpdateCampRoleDefinitionResult> ICampRoleService.UpdateDefinitionAsync(
-        Guid id, CampRoleDefinitionInput input, CancellationToken ct) =>
-        MutateRolesAsync(
+    async Task<UpdateCampRoleDefinitionResult> ICampRoleService.UpdateDefinitionAsync(
+        Guid id, CampRoleDefinitionInput input, CancellationToken ct)
+    {
+        var former = await WithInnerRolesAsync(inner => inner.GetDefinitionByIdAsync(id, ct));
+        return await ChangeCatalogueAsync(
             inner => inner.UpdateDefinitionAsync(id, input, ct),
-            result => result.Status == UpdateCampRoleDefinitionStatus.Updated);
+            result => result.Status == UpdateCampRoleDefinitionStatus.Updated, ct,
+            former is null ? null : (former.Name, input.Name));
+    }
 
     Task<bool> ICampRoleService.DeactivateDefinitionAsync(Guid id, CancellationToken ct) =>
-        MutateRolesAsync(inner => inner.DeactivateDefinitionAsync(id, ct), changed => changed);
+        ChangeCatalogueAsync(inner => inner.DeactivateDefinitionAsync(id, ct), changed => changed, ct);
 
     Task<bool> ICampRoleService.ReactivateDefinitionAsync(Guid id, CancellationToken ct) =>
-        MutateRolesAsync(inner => inner.ReactivateDefinitionAsync(id, ct), changed => changed);
+        ChangeCatalogueAsync(inner => inner.ReactivateDefinitionAsync(id, ct), changed => changed, ct);
+
+    /// <summary>The seasons of the active event and those open for registration get the changed catalogue.</summary>
+    private async Task<T> ChangeCatalogueAsync<T>(
+        Func<ICampRoleService, Task<T>> write, Func<T, bool> changed, CancellationToken ct, (string From, string To)? renamed = null)
+    {
+        var result = await WithInnerRolesAsync(write);
+        if (!changed(result)) return result;
+        var settings = await GetSettingsAsync(ct);
+        var current = settings.Events.Where(e => e.RegistrationOpen || e.EventSettingsId == settings.ActiveEventSettingsId)
+            .Select(e => e.EventSettingsId).ToHashSet();
+        var seasons = (await GetCachedCampsAsync(ct)).SelectMany(camp => camp.Seasons)
+            .Where(season => current.Contains(season.EventSettingsId)).Select(season => season.Id).ToHashSet();
+        await SyncRolesAsync((await GetSizesAsync(ct)).Where(s => seasons.Contains(s.Key)), ct, renamed);
+        return result;
+    }
 
     Task<CampRolesPanelData> ICampRoleService.BuildPanelAsync(Guid campSeasonId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.BuildPanelAsync(campSeasonId, ct));
-
-    Task<AssignCampRoleOutcome> ICampRoleService.AssignAsync(
-        Guid campSeasonId, Guid roleDefinitionId, Guid campMemberId, CancellationToken ct, Guid? addUserId) =>
-        MutateRolesAsync(
-            inner => inner.AssignAsync(campSeasonId, roleDefinitionId, campMemberId, ct, addUserId),
-            outcome => outcome == AssignCampRoleOutcome.Assigned);
 
     Task<CampRoleAssignmentInfo?> ICampRoleService.GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.GetAssignmentByIdAsync(assignmentId, ct));
 
     Task<bool> ICampRoleService.UnassignAsync(Guid assignmentId, CancellationToken ct) =>
-        MutateRolesAsync(inner => inner.UnassignAsync(assignmentId, ct), deleted => deleted);
+        WithInnerRolesAsync(inner => inner.UnassignAsync(assignmentId, ct));
 
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
         ICampRoleService.GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct) =>
@@ -654,9 +648,8 @@ internal sealed class CachingCampService(
     Task<CampComplianceMatrixData?> ICampRoleService.BuildComplianceMatrixAsync(Guid eventSettingsId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.BuildComplianceMatrixAsync(eventSettingsId, ct));
 
-    // Seeding creates definitions only; no assignment, so nothing cached changes.
     Task<int> ICampRoleService.SeedSystemRolesAsync(CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.SeedSystemRolesAsync(ct));
+        ChangeCatalogueAsync(inner => inner.SeedSystemRolesAsync(ct), created => created > 0, ct);
 
     Task<IReadOnlyList<CampSpecialRole>> ICampRoleService.GetMissingSpecialRolesAsync(CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.GetMissingSpecialRolesAsync(ct));
@@ -701,7 +694,7 @@ internal sealed class CachingCampService(
     protected override async Task WarmAllAsync(Action<Guid, CampInfo> publish, CancellationToken ct)
     {
         foreach (var camp in await WithInnerAsync(inner => inner.GetAllCampsAsync(ct)))
-            publish(camp.Id, camp with { LeadUserIds = [] });
+            publish(camp.Id, camp);
     }
 
     /// <summary>Drop the dict; next read triggers a fresh <see cref="WarmAllAsync"/>.</summary>
@@ -756,6 +749,28 @@ internal sealed class CachingCampService(
         }
     }
 
+    /// <summary>For a write that can add a season or change its size: afterwards its roles have the places that size needs.</summary>
+    private Task<T> ResizeAsync<T>(Func<Task<T>> mutation, CancellationToken ct) =>
+        MutateAsync(async () =>
+        {
+            var before = await GetSizesAsync(ct);
+            var result = await mutation();
+            await SyncRolesAsync((await GetSizesAsync(ct)).Except(before), ct);
+            return result;
+        });
+
+    /// <summary>Expected humans of every season that has roles.</summary>
+    private async Task<IReadOnlyDictionary<Guid, int>> GetSizesAsync(CancellationToken ct) =>
+        (await GetCachedCampsAsync(ct)).SelectMany(camp => camp.Seasons).Where(CampSeasonRoleOwner.HasRoles)
+            .ToDictionary(season => season.Id, season => season.MemberCount);
+
+    private async Task SyncRolesAsync(
+        IEnumerable<KeyValuePair<Guid, int>> sizes, CancellationToken ct, (string From, string To)? renamed = null)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<CampSeasonRoles>().SyncAsync(sizes.ToDictionary(), renamed, ct);
+    }
+
     private Task MutateAsync(Func<Task> mutation) =>
         MutateAsync(async () =>
         {
@@ -805,14 +820,6 @@ internal sealed class CachingCampService(
         return await work(inner);
     }
 
-    // Drops the projection after a role write that changed something.
-    private Task<T> MutateRolesAsync<T>(Func<ICampRoleService, Task<T>> write, Func<T, bool> changed) =>
-        MutateAsync(async () =>
-        {
-            var result = await WithInnerRolesAsync(write);
-            if (changed(result)) RefreshAll();
-            return result;
-        });
     // Leaf carves: pass-throughs, since a decorator may not reach the repository itself.
 
     /// <inheritdoc />

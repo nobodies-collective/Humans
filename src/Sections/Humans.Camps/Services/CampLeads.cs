@@ -40,11 +40,6 @@ internal sealed class CampLeads(
             .ToHashSet();
     }
 
-    /// <summary>Everyone holding a role in the events' seasons, each camp's leads in every one of its seasons.</summary>
-    public async Task<IReadOnlyList<CampRoleHolder>> GetRoleHoldersAsync(
-        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
-        await repo.GetRoleHoldersAsync(eventSettingsIds, await ListAsync(ct), ct);
-
     /// <summary>How many leads each camp has places for. A camp without a lead role is left out.</summary>
     public async Task<IReadOnlyDictionary<Guid, int>> GetSlotCountsAsync(CancellationToken ct = default) =>
         (await roles.GetRolesAsync(ct))
@@ -80,15 +75,6 @@ internal sealed class CampLeads(
             CampsAuditActions.CampRoleUnassigned, nameof(Camp), campId, "Unassigned camp role.",
             targetId: userId, targetType: AuditSubjectTypes.User);
         return true;
-    }
-
-    /// <summary>For a camp being deleted: takes everyone out of every role it has.</summary>
-    public async Task EndAllAsync(Guid campId, CancellationToken ct = default)
-    {
-        var owner = CampOwner.Of(campId);
-        var holders = (await roles.GetRolesAsync(ct)).Where(r => r.Owner == owner).SelectMany(r => r.Holders);
-        foreach (var userId in holders.Select(h => h.UserId).Distinct())
-            await roleWrite.RemoveAsync(owner, userId, ct);
     }
 
     private static RoleInfo Require(RoleResult result) =>

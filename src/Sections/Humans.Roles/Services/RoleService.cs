@@ -483,7 +483,7 @@ internal sealed class RoleService(
         if (taken.Contains(slug) || (customSlug is not null && (taken.Contains(customSlug) || string.Equals(customSlug, slug, StringComparison.Ordinal))))
             return localizer["Roles_Refusal_LinkTaken"];
 
-        if (input.SlotCount < 1)
+        if (input.SlotCount < 0)
             return localizer["Roles_Refusal_NoSlots"];
         // Count separators and default priorities before allocating from the submitted slot count.
         var prioritiesLength = (long)input.SlotCount - 1

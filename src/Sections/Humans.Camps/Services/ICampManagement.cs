@@ -48,9 +48,6 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     /// <summary>Every camp with its full history, as <see cref="ICampService.GetCampByIdAsync"/> returns it.</summary>
     Task<IReadOnlyList<CampInfo>> GetAllCampsAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Season, user and status of one membership row; null when the row does not exist.</summary>
-    Task<CampMemberLookup?> GetCampMemberStatusAsync(Guid campMemberId, CancellationToken cancellationToken = default);
-
     /// <summary>The season for <paramref name="eventSettingsId"/> (the active event when null), else the latest.</summary>
     Task<CampEditData?> GetCampEditDataAsync(
         Guid campId,
@@ -121,10 +118,6 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     Task<AddCampMemberOutcome> AddCampMemberToActiveSeasonAsync(
         Guid campId, Guid userId, CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
 
-    /// <summary>Idempotent add as an active member, then the role assignment, in one operation. Caller authorizes.</summary>
-    Task<AssignCampRoleOutcome> AddMemberWithRoleAsync(
-        Guid campId, Guid roleDefinitionId, Guid userId, CancellationToken cancellationToken = default, Guid? eventSettingsId = null);
-
     /// <summary>Returns a CampsResource refusal key if the row is missing, belongs to another user, or is not Pending.</summary>
     Task<CampMembershipMutationResult> WithdrawCampMembershipRequestAsync(
         Guid campMemberId, CancellationToken cancellationToken = default);
@@ -158,8 +151,6 @@ internal interface ICampManagement : ICampService, IEarlyEntryProvider
     Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct);
     Task EraseForUserAsync(Guid userId, CancellationToken ct);
 }
-
-internal sealed record CampMemberLookup(Guid CampSeasonId, Guid UserId, CampMemberStatus Status);
 
 internal sealed record CampMemberRequestResult(
     string MessageKey,

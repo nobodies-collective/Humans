@@ -17,6 +17,9 @@ public interface IRoleWrite : IApplicationService
 
     Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
 
+    /// <summary>Refused when a holder sits in a slot the new <see cref="RoleInput.SlotCount"/> no longer has.</summary>
+    Task<RoleResult> UpdateAsync(Guid roleId, RoleInput input, CancellationToken ct = default);
+
     /// <summary>Puts the person in the lowest open slot, after the owner's section has made them a member.</summary>
     Task<RoleResult> AssignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 }

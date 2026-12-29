@@ -979,11 +979,9 @@ public class CampControllerTests
     }
 
     [HumansTheory]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    public async Task MemberShortcuts_MalformedEvent_DoesNotWrite(bool assignRole, bool canManage)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AddMember_MalformedEvent_DoesNotWrite(bool canManage)
     {
         var actorId = Guid.NewGuid();
         var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Full, year: 2029);
@@ -996,24 +994,19 @@ public class CampControllerTests
         controller.ModelState.AddModelError("eventSettingsId", "Not an event id");
         var userId = Guid.NewGuid();
 
-        var result = assignRole
-            ? await controller.AssignRoleByUser(camp.Slug, Guid.NewGuid(), userId, eventSettingsId: null)
-            : await controller.AddMember(camp.Slug, userId, eventSettingsId: null);
+        var result = await controller.AddMember(camp.Slug, userId, eventSettingsId: null);
 
         if (canManage)
             result.Should().BeOfType<BadRequestObjectResult>();
         else
             result.Should().BeOfType<ForbidResult>();
         await _camps.DidNotReceiveWithAnyArgs().AddCampMemberToActiveSeasonAsync(default, default);
-        await _camps.DidNotReceiveWithAnyArgs().AddMemberWithRoleAsync(default, default, default);
     }
 
     [HumansTheory]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    public async Task MemberShortcuts_PreserveTheDisplayedEvent(bool assignRole, bool eventShown)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AddMember_Event_StaysOnTheDisplayedEvent(bool eventShown)
     {
         Guid? eventSettingsId = eventShown ? Event2029.EventSettingsId : null;
         var actorId = Guid.NewGuid();
@@ -1024,52 +1017,12 @@ public class CampControllerTests
             .Returns(AuthorizationResult.Success());
         _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
         var userId = Guid.NewGuid();
-        var roleId = Guid.NewGuid();
         var controller = BuildController(actorId);
 
-        var result = assignRole
-            ? await controller.AssignRoleByUser(camp.Slug, roleId, userId, eventSettingsId)
-            : await controller.AddMember(camp.Slug, userId, eventSettingsId);
+        var result = await controller.AddMember(camp.Slug, userId, eventSettingsId);
 
         result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["eventSettingsId"].Should().Be(eventSettingsId);
-        if (assignRole)
-            await _camps.Received(1).AddMemberWithRoleAsync(camp.Id, roleId, userId, eventSettingsId: eventSettingsId);
-        else
-            await _camps.Received(1).AddCampMemberToActiveSeasonAsync(camp.Id, userId, eventSettingsId: eventSettingsId);
-    }
-
-    [HumansTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AssignRole_UsesTheMembersOwnSeasonWithinTheCamp(bool foreignMember)
-    {
-        var actorId = Guid.NewGuid();
-        var member = MakeSeasonMember(Guid.NewGuid());
-        var camp = MakeCamp("alpha", "Alpha Camp", CampSeasonStatus.Active);
-        var first = camp.Seasons.Single();
-        var target = first with
-        {
-            Id = Guid.NewGuid(),
-            EventSettingsId = Event2027.EventSettingsId,
-            Members = foreignMember ? [] : [member],
-        };
-        camp = camp with { Seasons = [first, target] };
-        _camps.GetCampBySlugAsync(camp.Slug, Arg.Any<CancellationToken>()).Returns(camp);
-        _users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>()).Returns(MakeUserInfo(actorId));
-        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
-            .Returns(AuthorizationResult.Success());
-        _campsLocalizer[Arg.Any<string>()].Returns(call => new LocalizedString(call.Arg<string>(), call.Arg<string>()));
-        var roleId = Guid.NewGuid();
-
-        var result = await BuildController(actorId).AssignRole(camp.Slug, roleId, member.Id);
-
-        if (foreignMember)
-            await _roles.DidNotReceiveWithAnyArgs().AssignAsync(default, default, default);
-        else
-        {
-            await _roles.Received(1).AssignAsync(target.Id, roleId, member.Id);
-            result.Should().BeOfType<RedirectToActionResult>().Which.RouteValues!["eventSettingsId"].Should().Be(Event2027.EventSettingsId);
-        }
+        await _camps.Received(1).AddCampMemberToActiveSeasonAsync(camp.Id, userId, eventSettingsId: eventSettingsId);
     }
 
     [HumansFact]
@@ -1334,17 +1287,7 @@ public class CampControllerTests
                 Arg.Any<object?>(),
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
-        _roles.BuildPanelAsync(season.Id, Arg.Any<CancellationToken>())
-            .Returns(new CampRolesPanelData([
-                new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Zebra", SortOrder = 1 }, [
-                    new CampRolesPanelSlot(Guid.NewGuid(), zeroShiftMemberId)
-                    { AssignedAt = earliest.Plus(Duration.FromDays(1)) },
-                    new CampRolesPanelSlot(Guid.NewGuid(), oneShiftMemberId)
-                    { AssignedAt = earliest },
-                ], 0, false, 2),
-                new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Alpha", SortOrder = 1 }, [], 1, false, 0),
-                new(new CampRoleDefinition { Id = Guid.NewGuid(), Name = "Priority", SortOrder = -1 }, [], 1, false, 0),
-            ]));
+        _roles.BuildPanelAsync(season.Id, Arg.Any<CancellationToken>()).Returns(new CampRolesPanelData([]));
         _shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(
                 new Dictionary<Guid, ShiftUserSummary>
@@ -1366,10 +1309,7 @@ public class CampControllerTests
 
         var vm = result.Should().BeOfType<ViewResult>().Subject
             .Model.Should().BeOfType<CampEditViewModel>().Subject;
-        vm.RolesPanel!.Rows.Select(row => row.Definition.Name).Should().Equal("Priority", "Alpha", "Zebra");
         vm.ActiveMembers.Select(m => m.UserId).Should().Equal(oneShiftMemberId, fivePlusShiftMemberId, zeroShiftMemberId);
-        vm.RolesPanel.Rows.Single(row => string.Equals(row.Definition.Name, "Zebra", StringComparison.Ordinal)).FilledSlots.Select(s => s.UserId)
-            .Should().Equal(oneShiftMemberId, zeroShiftMemberId);
         vm.ActiveMembers.Single(m => m.UserId == zeroShiftMemberId).EventShiftSignupCount.Should().Be(0);
         vm.ActiveMembers.Single(m => m.UserId == oneShiftMemberId).EventShiftSignupCount.Should().Be(1);
         vm.ActiveMembers.Single(m => m.UserId == fivePlusShiftMemberId).EventShiftSignupCount.Should().Be(5);

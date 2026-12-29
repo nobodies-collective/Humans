@@ -122,7 +122,7 @@ public class CampAdminViewTests
             }),
             ("CampAdmin", "RoleDrillDown", new CampRoleDrillDownViewModel
             {
-                RouteKey = "lead", RoleName = "Lead", Event = selected, EventOptions = [selected],
+                RouteKey = "lead", RoleName = "Lead", Slots = "1", Event = selected, EventOptions = [selected],
                 Camps = [new("Camp", "camp", [])],
             }),
         };

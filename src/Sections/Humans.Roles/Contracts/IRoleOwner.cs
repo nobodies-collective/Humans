@@ -3,7 +3,7 @@ using Humans.Base.Interfaces;
 namespace Humans.Roles.Contracts;
 
 /// <summary>
-/// Implemented by the section that owns an owner kind (Teams for <c>Team</c>, Camps for <c>Camp</c>). Roles asks it before every assign.
+/// Implemented by the section that owns an owner kind (Teams for <c>Team</c>, Camps for <c>Camp</c> and <c>CampSeason</c>). Roles asks it before every assign.
 /// Implement it on the section's caching singleton; never inject a Roles service into it.
 /// </summary>
 public interface IRoleOwner : IFanout

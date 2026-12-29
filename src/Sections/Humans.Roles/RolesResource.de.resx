@@ -85,7 +85,7 @@
   <data name="Roles_Refusal_InactiveOwner" xml:space="preserve"><value>Dieser Besitzer ist inaktiv, deshalb können seine Rollen nicht hinzugefügt oder geändert werden.</value></data>
   <data name="Roles_Refusal_SystemOwner" xml:space="preserve"><value>Dieser Besitzer ist ein Systembesitzer und hat keine Rollen.</value></data>
   <data name="Roles_Refusal_NoRole" xml:space="preserve"><value>Diese Rolle gibt es nicht.</value></data>
-  <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Eine Rolle braucht mindestens einen Platz.</value></data>
+  <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Eine Rolle kann nicht weniger als null Plätze haben.</value></data>
   <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Du darfst hier keine Rollen verwalten.</value></data>
   <data name="Roles_Refusal_NotHolder" xml:space="preserve"><value>Diese Person hat die Rolle nicht.</value></data>
   <data name="Roles_Refusal_Period" xml:space="preserve"><value>Wähle einen Zeitraum.</value></data>

@@ -11,34 +11,6 @@ namespace Humans.Camps.Tests.Data;
 
 public sealed class CampRepositoryTests : IDisposable
 {
-    [HumansTheory]
-    [Xunit.InlineData("23505", "IX_camp_role_assignments_unique", true)]
-    [Xunit.InlineData("23505", "PK_camp_role_assignments", false)]
-    [Xunit.InlineData("23503", "IX_camp_role_assignments_unique", false)]
-    public async Task Insert_OnlyTreatsExpectedConstraintAsDuplicate(string sqlState, string constraint, bool duplicate)
-    {
-        var failure = new DbUpdateException("Save failed", new Npgsql.PostgresException(
-            "Constraint violation", "ERROR", "ERROR", sqlState, constraintName: constraint));
-        var options = new DbContextOptionsBuilder<CampsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .AddInterceptors(new FailedInsert(failure)).Options;
-        var repo = new CampRepository(new TestDbContextFactory<CampsDbContext>(options));
-        var row = new CampRoleAssignment { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), CampMemberId = Guid.NewGuid(), CampRoleDefinitionId = Guid.NewGuid() };
-        var insert = () => repo.AddAssignmentAsync(row);
-
-        if (duplicate)
-            (await insert()).Assigned.Should().BeFalse();
-        else
-            (await insert.Should().ThrowAsync<DbUpdateException>()).Which.Should().BeSameAs(failure);
-    }
-
-    private sealed class FailedInsert(DbUpdateException failure) : SaveChangesInterceptor
-    {
-        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
-    }
-
     private sealed class MergeTransactionProbe(bool failMemberRemoval) : SaveChangesInterceptor
     {
         public List<string?> TransactionIds { get; } = [];

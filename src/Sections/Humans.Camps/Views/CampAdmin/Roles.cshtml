@@ -51,7 +51,7 @@
         var activeTable = TableModel.For(Model.Active)
             .Column("Sort", r => r.SortOrder)
             .Template("Name", activeNameCell)
-            .Column("Slots", r => r.SlotCount, c => c.End())
+            .Column("Slots", r => r.Slots, c => c.End())
             .Column("Min required", r => r.MinimumRequired, c => c.End())
             .Template("Actions", activeActionsCell, c => c.NoSort().End())
             .Build();
@@ -82,7 +82,7 @@
         .RowCss(_ => "text-muted")
         .Column("Sort", r => r.SortOrder)
         .Template("Name", deactivatedNameCell)
-        .Column("Slots", r => r.SlotCount, c => c.End())
+        .Column("Slots", r => r.Slots, c => c.End())
         .Column("Min required", r => r.MinimumRequired, c => c.End())
         .Template("Actions", reactivateCell, c => c.NoSort().End())
         .Build();

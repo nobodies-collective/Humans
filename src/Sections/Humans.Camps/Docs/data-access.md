@@ -10,20 +10,23 @@ Folder: `src/Sections/Humans.Camps/Services/`, repository under `Data/`.
 
 Lead authority is the camp's coordinator role in Roles, read through `CampLeads` (`IRoleService`) and managed on
 the Roles pages, for which `CachingCampService` implements `IRoleOwner`. `CampLeads` writes only a new camp's first
-lead, and ends leads with a membership or a camp (`IRoleWrite`). `SeedSystemRolesAsync` seeds role definitions for
+lead, and ends leads with a membership or a camp (`IRoleWrite`). The other camp roles belong to the season:
+`CampSeasonRoles` reads them (`IRoleService`), gives each season the catalogue's roles with the places its size needs,
+and ends them with a membership or a camp (`IRoleWrite`); `CampSeasonRoleOwner` implements `IRoleOwner` for them.
+`SeedSystemRolesAsync` seeds role definitions for
 fresh environments.
 
-Camp-role persistence lives in `ICampRepository`;
+The role catalogue lives in `ICampRepository`;
 `CampRoleService` injects `ICampRepository` directly.
 The Camps section is a single repository owning all of its tables.
 `IEarlyEntryProvider` is implemented by `CampService`; the registered
 `CachingCampService` delegates to that inner projection. Active-event settings
 and grant assembly belong to the inner service, not the cache shell. `CampRoleService` does not inject the full
 `ICampManagement`; it takes the narrow intra-section `ICampRoleCampAccess`
-(implemented only by `CachingCampService`) for settings, camp-member status and the compliance season list.
+(implemented only by `CachingCampService`) for settings and the compliance season list.
 `ICampRoleService` itself resolves to `CachingCampService`, which passes each
-call to the inner `CampRoleService` and drops the cached `CampInfo` after a
-role write that changed a row.
+call to the inner `CampRoleService` and updates the seasons' roles after a
+catalogue write that changed a row.
 
 Public camp search is cache-only: `CachingCampService.SearchAsync` filters the
 cached `CampInfo` snapshot (relevance-ranked, public-status gated); the
@@ -57,16 +60,16 @@ The viewer-specific `GetVisibleCampingAsync` result stays uncached. Community li
 Cross-section calls via `IUserService`, `ITicketService` (ticket eligibility and event entry),
 `IAuditLogService`, `ISystemTeamSync`, `IFileStorage`, `INotificationEmitter`,
 `ISettingsService` (active event settings), plus
-`Lazy<ICampRoleService>` and `Lazy<IEnumerable<ICampDeletionListener>>` (camp deletion
+`Lazy<IEnumerable<ICampDeletionListener>>` (camp deletion
 lets other sections drop rows keyed on its seasons) to break DI cycles. Implements `ICampLeadDirectory`, `IEarlyEntryProvider` (via `ICampManagement`),
-`IUserMerge`, and the GDPR export/erasure bodies (memberships, role assignments and camping declarations for all events) on `ICampManagement`. The registered `IUserDataContributor` is the decorator, which calls them. All caching lives in the decorator
+`IUserMerge`, and the GDPR export/erasure bodies (memberships, role assignments not moved yet and camping declarations for all events) on `ICampManagement`. The registered `IUserDataContributor` is the decorator, which calls them. All caching lives in the decorator
 — the inner service never touches `IMemoryCache`.
 
 ### CachingCampService (Singleton, `Humans.Camps.Services`)
 
 | Cache | Type | Read | Write | Invalidate |
 |-------|------|------|-------|------------|
-| `TrackedCache<Guid, CampInfo>` (`Camp.CampInfo`, warmed on startup) | Per-Entity | yes | yes | yes (its own write verbs, merge, GDPR erasure and role writes; every eviction is a `RefreshAll`) |
+| `TrackedCache<Guid, CampInfo>` (`Camp.CampInfo`, warmed on startup) | Per-Entity | yes | yes | yes (its own write verbs, merge and GDPR erasure; every eviction is a `RefreshAll`) |
 | `CampSettingsInfo` single slot (no `IMemoryCache`) | Static | yes | yes | yes (its own settings write verbs) |
 
 Implements `ICampManagement` (hence `ICampService`), `ICampLeadDirectory`,
@@ -84,15 +87,12 @@ Repository: `ICampRepository`.
 | Table | R/W |
 |-------|-----|
 | CampRoleDefinitions | R/W |
-| CampRoleAssignments | R/W |
-| CampMembers | R (camp-member status via `ICampRoleCampAccess`) |
+| CampRoleAssignments | R, delete |
 | Camps | R (via repo helper) |
 
 Cross-section calls via `ICampRoleCampAccess` (implemented by
-`CachingCampService` — camp-member status without the full camp surface),
-`IUserService`, `IAuditLogService`,
-`INotificationEmitter`. The decorator evicts the cached `CampInfo` after its
-role writes. Implements
+`CachingCampService`), `IAuditLogService`, and Roles through `CampLeads` and
+`CampSeasonRoles`. Implements
 `IGoogleGroupMembershipSource` (camp-role Google group membership). No
 direct `IMemoryCache`.
 

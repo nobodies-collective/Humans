@@ -126,6 +126,7 @@ internal static class BarrioScenes
         {
             await browser.SubmitAsync("/Barrios/Admin/Roles/Create", "form[action$='/Roles/Create']",
                 ("Name", job.Name), ("Slug", job.Slug), ("Description", job.About), ("SlotCount", Number(job.Seats)),
+                ("SizeSteps[0].FromPeople", job.Big is { } big ? Number(big.FromHumans) : ""), ("SizeSteps[0].Places", job.Big is { } more ? Number(more.Seats) : ""),
                 ("MinimumRequired", Number(job.Needed)), ("SortOrder", Number((i + 1) * 10)));
         }
     }
@@ -231,26 +232,31 @@ internal static class BarrioScenes
     /// <summary>Most jobs find somebody. The holes are what the compliance page is for.</summary>
     private static async Task FillJobsAsync(World world, string atEvent, IReadOnlyList<BarrioPlan> barrios)
     {
-        var evt = world.Cast.Id(atEvent);
-        var jobs = new List<(Guid Id, int Seats)>();
-        foreach (var job in BarrioPlans.Jobs)
-            jobs.Add((await JobAsync(world, job.Slug), job.Seats));
-        var workshops = await JobAsync(world, CampSystemRoles.WorkshopLeadSlug);
-
         foreach (var (barrio, n) in barrios.Select((barrio, n) => (barrio, n)))
         {
-            var people = (await SeasonAsync(world, barrio, atEvent)).ActiveMembers;
-            await AsLeadAsync(world, barrio, async (camps, _) =>
+            var season = await SeasonAsync(world, barrio, atEvent);
+            var people = season.ActiveMembers;
+            await world.AsAsync(LeadOf(world, barrio), async services =>
             {
-                for (var i = 0; i < jobs.Count; i++)
+                var roles = services.GetRequiredService<IRoleManagementService>();
+                var jobs = (await roles.GetRolesAsync()).Where(r => r.Owner == CampSeasonOwner.Of(season.Id)).ToDictionary(r => r.Name, StringComparer.Ordinal);
+                for (var i = 0; i < BarrioPlans.Jobs.Count; i++)
                 {
-                    var hands = (n * 3 + i) % 5 == 0 ? 0 : (n + i) % 3 == 0 ? jobs[i].Seats : 1;
+                    if (!jobs.TryGetValue(BarrioPlans.Jobs[i].Name, out var job))
+                        continue;
+                    var hands = (n * 3 + i) % 5 == 0 ? 0 : (n + i) % 3 == 0 ? job.SlotCount : 1;
                     foreach (var person in people.Skip(i % Math.Max(people.Count, 1)).Take(hands))
-                        Assigned(await camps.AddMemberWithRoleAsync(world.Cast.Id(barrio.Key), jobs[i].Id, person.UserId, eventSettingsId: evt), barrio, BarrioPlans.Jobs[i].Name);
+                        await GiveAsync(job.Id, person.UserId);
                 }
 
                 if (n % 2 == 0 && people.Count > 1)
-                    Assigned(await camps.AddMemberWithRoleAsync(world.Cast.Id(barrio.Key), workshops, people[^1].UserId, eventSettingsId: evt), barrio, "Workshop Lead");
+                    await GiveAsync(jobs[CampSystemRoles.WorkshopLeadName].Id, people[^1].UserId);
+
+                async Task GiveAsync(Guid roleId, Guid userId)
+                {
+                    var given = await roles.AssignAsync(roleId, userId);
+                    World.Require(given.Succeeded, $"{barrio.Name} could not give out a job: {given.Refusal}");
+                }
             });
         }
     }
@@ -341,7 +347,4 @@ internal static class BarrioScenes
 
     private static void Accepted(CampUpdateResult result, BarrioPlan barrio, string what) =>
         World.Require(result.Succeeded, $"{barrio.Name} could not {what}: {result.ErrorKey}");
-
-    private static void Assigned(AssignCampRoleOutcome outcome, BarrioPlan barrio, string what) =>
-        World.Require(outcome is AssignCampRoleOutcome.Assigned, $"{barrio.Name} could not give {what} a job: {outcome}");
 }
