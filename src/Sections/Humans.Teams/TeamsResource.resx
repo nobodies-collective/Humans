@@ -128,7 +128,7 @@
   <data name="Teams_AdminTeams_DescriptionOptional" xml:space="preserve"><value>Description (optional)</value></data>
   <data name="Teams_AdminTeams_RequireApproval" xml:space="preserve"><value>Require approval to join</value></data>
   <data name="Teams_AdminTeams_RequireApprovalHelp" xml:space="preserve"><value>When enabled, new members must be approved by a team lead or board member.</value></data>
-  <data name="Teams_AdminEditTeam_TeamIsActive" xml:space="preserve"><value>Team is active</value></data>
+  <data name="Teams_AdminEditTeam_ReactivateTeam" xml:space="preserve"><value>Reactivate team</value></data>
   <data name="Teams_TeamAdmin_ManageMembers" xml:space="preserve"><value>Manage members</value></data>
   <data name="Teams_TeamAdmin_ManageResources" xml:space="preserve"><value>Manage resources</value></data>
   <data name="Teams_TeamAdmin_SystemTeam" xml:space="preserve"><value>System team</value></data>

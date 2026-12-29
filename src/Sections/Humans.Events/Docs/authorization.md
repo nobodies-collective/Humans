@@ -3,7 +3,7 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `EventsController` | Class | `[Authorize]` (authenticated) + `[ServiceFilter(typeof(EventsFeatureFilter))]` | — |
-| `EventsController` barrio-event runtime guards | In-method | `authorizationService.AuthorizeAsync(User, camp, CampOperationRequirement.SubmitEvent)` via `HumansCampControllerBase.ResolveCampEventManagementAsync` | Resource-based (handler owned by `Humans.Camps`) |
+| `EventsController` barrio-event runtime guards | In-method | `CampOperationRequirement.SubmitEvent` with the camp and the guide or submission’s event ID | Resource-based (handler owned by `Humans.Camps`) |
 | `EventsAdminController` | Class | `EventsAdmin, Board, Admin` | `EventsPolicies.Read`; settings saves, category and venue create/edit/delete/reorder carry `EventsPolicies.Manage` (`EventsAdmin, Admin`) |
 | `EventsDashboardController` | Class | `EventsAdmin, Board, Admin` | `EventsPolicies.Read` (read-only; no write actions) |
 | `EventsExportController` | Class | `EventsAdmin, Board, Admin` | `EventsPolicies.Read`; the CSV download (`DownloadCsv`) carries `EventsPolicies.Manage` (`EventsAdmin, Admin`) |
@@ -12,4 +12,4 @@
 | `EventsApiController.GetEvents/GetEvent/GetBarrios/GetBarrio/GetCategories` | Action | (anonymous reads) | — |
 | `EventsApiController.GetPreferences/UpdatePreferences/GetFavourites/AddFavourite/RemoveFavourite` | Action | `[Authorize]` (authenticated) | — |
 
-Owner-or-`EventsRoles.IsEventsAdmin` applies only to the individual `Submit/{eventId}/Edit` GET/POST; barrio-event actions gate solely through `ResolveCampEventManagementAsync` (Camps' `HumansCampControllerBase`).
+Owner-or-`EventsRoles.IsEventsAdmin` applies only to the individual `Submit/{eventId}/Edit` GET/POST; barrio-event actions gate solely through `ResolveCampEventAsync` and Camps’ authorization handler.

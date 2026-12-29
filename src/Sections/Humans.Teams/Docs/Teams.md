@@ -49,7 +49,7 @@ A team's named roles are managed in [Roles](../../Humans.Roles/Docs/Roles.md), i
 - **System team**: a team whose members are computed: Volunteers, Coordinators, Barrio Leads. The old Board, Asociados and Colaboradors teams are inactive; Governance keeps those bodies.
 - **Coordinator**: holds the coordinator role on a department. **Sub-team Manager**: holds it on a sub-team, and is not in the Coordinators team.
 - **Hidden team**: left out everywhere for ordinary members. **Sensitive team**: asks for confirmation before it gains a member. **Promoted sub-team**: also listed in the directory.
-- **Deactivated team**: made inactive by an Admin, with its memberships ended. Its row and address stay.
+- **Deactivated team**: made inactive through the Admin deactivation action, with its memberships ended. Its row and address stay. General edits preserve its status unless the editor explicitly reactivates it.
 - **Calls to action**: up to three buttons on a team page, one of them primary.
 - **Early-entry grant**: a person may enter on a date, for a project of the team.
 

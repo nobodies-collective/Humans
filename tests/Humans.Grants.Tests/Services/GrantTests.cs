@@ -332,6 +332,36 @@ public sealed class GrantTests : GrantsTestHarness
     }
 
     [HumansFact]
+    public async Task Resend_RevokedDuringRecipientLookup_PreservesRevocation()
+    {
+        var program = await SeedProgramAsync();
+        var grant = await SeedGrantAsync(program);
+        var actor = SeedUser("Admin");
+        ActAs(actor);
+        var service = NewService();
+        var person = await Users.GetUserInfoAsync(grant.UserId);
+        var lookup = new TaskCompletionSource<UserInfo?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Users.GetUserInfoAsync(grant.UserId, Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<UserInfo?>(lookup.Task), _ => new ValueTask<UserInfo?>(person));
+
+        var resend = service.ResendNoticeAsync(program.Id, grant.Id);
+        try
+        {
+            (await service.RevokeGrantAsync(program.Id, grant.Id, "Expired need")).Refusal.Should().BeNull();
+        }
+        finally
+        {
+            lookup.SetResult(person);
+        }
+
+        (await resend).Refusal.Should().Be("A revoked grant has no notice to resend.");
+        using var db = OpenContext();
+        var stored = await db.Grants.FindAsync(grant.Id);
+        stored!.RevokedByUserId.Should().Be(actor);
+        stored.RevokeReason.Should().Be("Expired need");
+        stored.NotifiedAt.Should().Be(grant.NotifiedAt);
+    }
+
+    [HumansFact]
     public async Task Resend_UnavailableRecipient_PreservesNotificationStamp()
     {
         var person = SeedUser();

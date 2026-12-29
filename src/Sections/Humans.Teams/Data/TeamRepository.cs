@@ -102,10 +102,11 @@ internal sealed class TeamRepository(IDbContextFactory<TeamsDbContext> factory) 
         return rows.Select(r => (r.Id, r.ParentTeamId!.Value)).ToList();
     }
 
-    public async Task<TeamUpdateConflict> UpdateTeamAsync(Team team, CancellationToken ct = default)
+    public async Task<TeamUpdateConflict> UpdateTeamAsync(Team team, CancellationToken ct = default, bool reactivate = false)
     {
         await using var db = await CreateDbContextAsync(ct);
-        db.Teams.Update(team);
+        var entry = db.Teams.Update(team);
+        entry.Property(t => t.IsActive).IsModified = reactivate;
         try
         {
             await db.SaveChangesAsync(ct);

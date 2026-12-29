@@ -564,7 +564,7 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.SlugExistsAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(false);
 
         await _service.UpdateTeamAsync(
-            team.Id, team.Name, team.Description, team.RequiresApproval, isActive: true,
+            team.Id, team.Name, team.Description, team.RequiresApproval, reactivate: true,
             earlyEntryEnabled: true);
 
         team.EarlyEntryEnabled.Should().BeTrue();

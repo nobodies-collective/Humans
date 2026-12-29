@@ -35,7 +35,7 @@ internal interface ITeamRepository : IRepository
         IReadOnlyCollection<Guid> parentTeamIds, CancellationToken ct = default);
 
     /// <summary>Returns only known unique-constraint conflicts; other failures propagate.</summary>
-    Task<TeamUpdateConflict> UpdateTeamAsync(Team team, CancellationToken ct = default);
+    Task<TeamUpdateConflict> UpdateTeamAsync(Team team, CancellationToken ct = default, bool reactivate = false);
 
     /// <summary>
     /// One save: the configured true sentinel preserves an explicit false on insert. Reports only named unique

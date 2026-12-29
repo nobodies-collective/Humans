@@ -38,7 +38,9 @@ internal interface IGrantRepository : IRepository
     /// <summary>One save: all or nothing.</summary>
     Task AddGrantsAsync(IReadOnlyList<Grant> grants, CancellationToken ct = default);
 
-    Task UpdateGrantAsync(Grant grant, CancellationToken ct = default);
+    Task RevokeGrantAsync(Grant grant, CancellationToken ct = default);
+
+    Task<bool> MarkNoticeSentAsync(Guid grantId, Instant notifiedAt, CancellationToken ct = default);
 
     Task<bool> ManagesAnyProgramAsync(Guid userId, CancellationToken ct = default);
 

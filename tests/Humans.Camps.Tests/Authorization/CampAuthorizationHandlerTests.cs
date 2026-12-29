@@ -11,7 +11,6 @@ namespace Humans.Camps.Tests.Authorization;
 
 public sealed class CampAuthorizationHandlerTests
 {
-    private readonly ICampService _campService = Substitute.For<ICampService>();
     private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly CampAuthorizationHandler _handler;
 
@@ -25,15 +24,7 @@ public sealed class CampAuthorizationHandlerTests
 
     public CampAuthorizationHandlerTests()
     {
-        _handler = new CampAuthorizationHandler(_campService, _permissions);
-        _campService.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo { ActiveEventSettingsId = ActiveEventId });
-        _campService.GetCampsForEventAsync(ActiveEventId, Arg.Any<CancellationToken>())
-            .Returns(new List<CampInfo>
-            {
-                CreateCampInfo("lead"),
-                CreateCampInfo("other"),
-            });
+        _handler = new CampAuthorizationHandler(_permissions);
     }
 
     [HumansTheory]
@@ -87,17 +78,20 @@ public sealed class CampAuthorizationHandlerTests
     {
         var regularUserId = Guid.NewGuid();
         var user = CreateUser(userKind, regularUserId);
-        var camp = CreateCamp(campKind);
-        var campInfo = CreateCampInfo(campKind);
-        var campId = camp.Id;
+        var camp = CreateCampInfo(campKind);
 
-        var result = await EvaluateAsync(user, camp, CampOperationRequirement.SubmitEvent);
-        var infoResult = await EvaluateAsync(user, campInfo, CampOperationRequirement.SubmitEvent);
-        var idResult = await EvaluateAsync(user, campId, CampOperationRequirement.SubmitEvent);
+        (await EvaluateAsync(user, (camp, (Guid?)ActiveEventId), CampOperationRequirement.SubmitEvent))
+            .Should().Be(expected);
+    }
 
-        result.Should().Be(expected);
-        infoResult.Should().Be(expected);
-        idResult.Should().Be(expected);
+    [HumansFact]
+    public async Task SubmitEvent_WorkshopLeadFromAnotherEvent_IsDenied()
+    {
+        var user = CreateUserWithId(WorkshopUserId);
+        var camp = CreateCampInfo("lead");
+
+        (await EvaluateAsync(user, (camp, (Guid?)Guid.NewGuid()), CampOperationRequirement.SubmitEvent))
+            .Should().BeFalse();
     }
 
     private async Task<bool> EvaluateAsync(ClaimsPrincipal user, object resource, CampOperationRequirement requirement)
