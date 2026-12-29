@@ -187,13 +187,37 @@ public class FinanceTodoTests
     }
 
     [HumansFact]
-    public void DoubledBills_OtherYears_AreListed() =>
-        FinanceTodo.DoubledBills(
-            [
-                Doc("1", 121m, 0m) with { ContactId = "w", Date = new LocalDate(2023, 9, 1) },
-                Doc("2", 121m, 0m) with { ContactId = "w", Date = new LocalDate(2023, 9, 4) },
-            ])
-            .Should().ContainSingle().Which.Amount.Should().Be(-121m);
+    public void DoubledBills_OtherYears_AreListed()
+    {
+        var docs = new[]
+        {
+            Doc("1", 121m, 0m) with { ContactId = "w", Date = new LocalDate(2023, 9, 1) },
+            Doc("2", 121m, 0m) with { ContactId = "w", Date = new LocalDate(2023, 9, 4) },
+        };
+
+        FinanceTodo.DoubledBills(SupplierRecon.Duplicates(docs, null)).Should().ContainSingle()
+            .Which.Amount.Should().Be(-121m);
+    }
+
+    [HumansFact]
+    public void DoubledBills_QuoteOnTwoBills_CountsOnce()
+    {
+        var docs = new[]
+        {
+            Doc("a", 500m, 0m) with { ContactId = "t", DocNumber = "F-1" },
+            Doc("b", 500m, 0m) with { ContactId = "t", DocNumber = "F-2" },
+            Doc("q", 500m, 0m) with { ContactId = "t", IsProforma = true },
+        };
+
+        var rows = FinanceTodo.DoubledBills(SupplierRecon.Duplicates(docs, null)).ToList();
+
+        rows.Should().HaveCount(2);
+        rows.Sum(r => r.Amount).Should().Be(-500m);
+    }
+
+    [HumansFact]
+    public void ExpensesCheck_UnreadReport_IsUnread() =>
+        FinanceTodo.ExpensesCheck(NoRecon("never synced")).IsUnread.Should().BeTrue();
 
     [HumansFact]
     public void Build_Checks_HoldExactlyTheFixRows()

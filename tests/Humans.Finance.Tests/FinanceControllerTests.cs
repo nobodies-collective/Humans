@@ -1290,6 +1290,19 @@ public class FinanceControllerTests
         html.Should().Contain("F-1").And.Contain("F-2");
     }
 
+    [HumansFact]
+    public async Task ExpenseRecon_Header_HoldsTheYearShown()
+    {
+        var report = ExpenseRecon.Unavailable(2025, "never synced");
+        _finance.GetExpenseReconAsync(2025, Arg.Any<CancellationToken>()).Returns(report);
+        var controller = MakeControllerWithHttpContext(Ana);
+
+        await controller.ExpenseRecon(2025);
+
+        controller.ViewData["BreakChecks"].Should().BeOfType<List<FinanceCheck>>().Which.Should().ContainSingle()
+            .Which.Unread.Should().Be("never synced");
+    }
+
     private static SepaPayoutTransferRow Transfer(
         Guid fileId, string fileName, Instant generatedAt, Guid generatedBy, Guid userId, int account) =>
         new(Guid.NewGuid(), fileId, fileName, generatedAt, generatedBy,

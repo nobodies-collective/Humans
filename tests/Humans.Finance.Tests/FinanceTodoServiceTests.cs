@@ -76,8 +76,23 @@ public class FinanceTodoServiceTests
     }
 
     [HumansFact]
+    public async Task GetAsync_UnsyncedLedger_ComparesNoAccount()
+    {
+        _holded.GetChartAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldedChartAccountInfo(62900001, "Open", null, false, 5m)]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal>());
+
+        var vm = await Make().GetAsync();
+
+        vm.Checks!.Single(c => string.Equals(c.Name, "Our copy of Holded against Holded", StringComparison.Ordinal))
+            .IsUnread.Should().BeTrue();
+    }
+
+    [HumansFact]
     public async Task GetAsync_ArchivedAccountDiffers_IsNotListed()
     {
+        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Now);
+        _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
         _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([
             new HoldedChartAccountInfo(62900001, "Open", null, false, 5m),
             new HoldedChartAccountInfo(62900002, "Archived", null, true, 5m),

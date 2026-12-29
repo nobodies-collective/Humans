@@ -4,6 +4,7 @@ using Humans.Expenses.Contracts;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
 using Humans.Store.Contracts;
+using NodaTime;
 
 namespace Humans.Finance.Services;
 
@@ -18,6 +19,7 @@ internal static class FinanceTodo
     private const string CreditorsUrl = "/Finance/Creditors";
     private const string SupplierReconUrl = "/Finance/SupplierRecon";
     private const string SepaUrl = "/Finance/Sepa";
+    private const string DocsUnread = "Holded's purchase documents have not been mirrored yet";
 
     internal static (List<FinanceTodoRow> Rows, List<string> NotShown, List<FinanceCheck> Checks) Build(
         FinanceTodoSources s)
@@ -39,12 +41,12 @@ internal static class FinanceTodo
         foreach (var row in s.Cash?.Rows ?? [])
             if (row.Unknown is { } why) NotShown(row.Name, why);
         if (s.Suppliers.DocsSyncedAt is null)
-            NotShown("Supplier bills", "Holded's purchase documents have not been mirrored yet");
+            NotShown("Supplier bills", DocsUnread);
         if (s.CreditorsUnavailable is { } creditors) NotShown("Creditor accounts", creditors);
         if (!s.Expenses.IsAvailable) NotShown("Expense check", s.Expenses.UnavailableReason!);
 
         var noLedger = s.Cash is null ? "The Holded ledger mirror has never synced" : null;
-        var noDocs = s.Suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet" : null;
+        var noDocs = s.Suppliers.DocsSyncedAt is null ? DocsUnread : null;
         var noPleo = noLedger ?? (s.Pleo.Wallet is null ? "Pleo has not been swept yet" : null);
 
         if (noLedger is not null) Check("Cash accounts against Holded", "Each account's keeper and the ledger", "/Finance", noLedger, []);
@@ -56,8 +58,9 @@ internal static class FinanceTodo
                 _ => "Holded's ledger and Stripe's balance",
             }, account.ResearchUrl, account.Unknown, AccountRows(new FinanceCashTable([account])), account);
 
-        Check("Expense reports against Holded", "Approved expense lines and Holded's purchases", "/Finance/ExpenseRecon",
-            s.Expenses.IsAvailable ? null : s.Expenses.UnavailableReason, ExpenseMismatches(s.Expenses));
+        var expenses = ExpensesCheck(s.Expenses);
+        checks.Add(expenses);
+        rows.AddRange(expenses.Rows);
 
         var creditorRows = s.CreditorsUnavailable is null ? CreditorRows(s.Creditors).ToList() : [];
         Check("Expense documents booked twice", "Expense lines and Holded's documents", "/Finance/HoldedDuplicates",
@@ -67,8 +70,9 @@ internal static class FinanceTodo
             creditorRows.Where(r => r.Kind is FinanceTodoKind.SuppliersInDebit or FinanceTodoKind.MembersOweUs));
         rows.AddRange(creditorRows.Where(r => r.Kind == FinanceTodoKind.MembersWeOwe));
 
-        Check("Supplier bills booked twice", "Holded's purchase documents against each other", SupplierReconUrl, noDocs,
-            DoubledBills(s.Suppliers.Docs));
+        var bills = BillsCheck(SupplierRecon.Duplicates(s.Suppliers.Docs, null), s.Suppliers.DocsSyncedAt);
+        checks.Add(bills);
+        rows.AddRange(bills.Rows);
         var campRows = CampRows(s.Camps).ToList();
         Check("Camp invoice bookings", "Store's invoices and Holded", StoreUrl, null,
             campRows.Where(r => r.Kind == FinanceTodoKind.BookingNeedsReview));
@@ -188,17 +192,31 @@ internal static class FinanceTodo
                 FinanceTodoKind.DoubledExpenses, "Remove documents booked twice", "/Finance/HoldedDuplicates",
                 m.ContactName, m.DeletableTotal == 0m ? null : -m.DeletableTotal, m.UserId))]);
 
-    /// <summary>One row per possible double, of any year: what may be paid twice is every copy but one.</summary>
-    internal static IEnumerable<FinanceTodoRow> DoubledBills(IReadOnlyList<SupplierDocVm> docs) =>
-        SupplierRecon.Duplicates(docs, null)
-            .OrderByDescending(g => g.Amount)
-            .Select(g =>
-            {
-                var url = $"{SupplierReconUrl}?year={g.Docs.Max(d => d.Date.Year).ToString(CultureInfo.InvariantCulture)}";
-                return new FinanceTodoRow(FinanceTodoKind.DoubledBills, $"Check {g.Docs[0].ContactName}'s bills", url,
-                    $"{Count(g.Docs.Count, "bill", "bills")} for the same amount since {g.Docs.Min(d => d.Date).ToDate()}, one may be a double",
-                    -g.Amount * (g.Docs.Count - 1));
-            });
+    /// <summary>The Expense recon page's own check, from the report it lists.</summary>
+    internal static FinanceCheck ExpensesCheck(ExpenseReconReport report) =>
+        new("Expense reports against Holded", "Approved expense lines and Holded's purchases", "/Finance/ExpenseRecon",
+            report.IsAvailable ? null : report.UnavailableReason, [.. ExpenseMismatches(report)]);
+
+    /// <summary>The supplier bills check over <paramref name="groups"/>: every year's on To do and Breaks, the page's
+    /// own on Supplier recon.</summary>
+    internal static FinanceCheck BillsCheck(IReadOnlyList<SupplierDuplicateGroup> groups, Instant? docsSyncedAt) =>
+        new("Supplier bills booked twice", "Holded's purchase documents against each other", SupplierReconUrl,
+            docsSyncedAt is null ? DocsUnread : null, [.. DoubledBills(groups)]);
+
+    /// <summary>One row per possible double: what may be paid twice is every copy but one. A document hanging on two
+    /// bills is one payment at risk, so it counts in the first group only.</summary>
+    internal static IEnumerable<FinanceTodoRow> DoubledBills(IReadOnlyList<SupplierDuplicateGroup> groups)
+    {
+        var counted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var g in groups.OrderByDescending(g => g.Amount))
+        {
+            var copies = g.Docs.Skip(1).Count(d => counted.Add(d.Id));
+            var url = $"{SupplierReconUrl}?year={g.Docs.Max(d => d.Date.Year).ToString(CultureInfo.InvariantCulture)}";
+            yield return new FinanceTodoRow(FinanceTodoKind.DoubledBills, $"Check {g.Docs[0].ContactName}'s bills", url,
+                $"{Count(g.Docs.Count, "bill", "bills")} for the same amount since {g.Docs.Min(d => d.Date).ToDate()}, one may be a double",
+                copies == 0 ? null : -g.Amount * copies);
+        }
+    }
 
     /// <summary>The cash table's still-to-book items by queue, so the rows add up to Overview's figure.</summary>
     internal static IEnumerable<FinanceTodoRow> BookRows(

@@ -102,14 +102,6 @@ internal sealed class FinanceController(
         return View(await todo.GetAsync());
     }
 
-    /// <summary>A research page's header: the checks Breaks sends to it.</summary>
-    private async Task<FinanceTodoVm> SetBreakChecksAsync(string url)
-    {
-        var read = await todo.GetAsync();
-        ViewData["BreakChecks"] = (read.Checks ?? []).Where(c => string.Equals(c.Url, url, StringComparison.Ordinal)).ToList();
-        return read;
-    }
-
     [HttpGet("TaxForms")]
     public async Task<IActionResult> TaxForms(int? year, int? quarter, CancellationToken ct)
     {
@@ -297,8 +289,10 @@ internal sealed class FinanceController(
     [HttpGet("ExpenseRecon")]
     public async Task<IActionResult> ExpenseRecon(int? year)
     {
-        await SetBreakChecksAsync("/Finance/ExpenseRecon");
-        return View(await finance.GetExpenseReconAsync(year));
+        var report = await finance.GetExpenseReconAsync(year);
+        // From the report itself, so the header holds the year the rows do.
+        ViewData["BreakChecks"] = new List<FinanceCheck> { FinanceTodo.ExpensesCheck(report) };
+        return View(report);
     }
 
     /// <summary>Mirrors only; it names candidates and never picks or writes. Fixes are made in Holded.</summary>
@@ -306,8 +300,11 @@ internal sealed class FinanceController(
     public async Task<IActionResult> SupplierRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        var read = await SetBreakChecksAsync("/Finance/SupplierRecon");
+        var read = await todo.GetAsync();
         var recon = await overview.GetSupplierReconAsync(year);
+        // The bank's balance has no year; the bills are the ones the page lists.
+        ViewData["BreakChecks"] = (read.Checks ?? []).Where(c => c.Cash?.Kind == FinanceCashKind.Bank)
+            .Append(FinanceTodo.BillsCheck(recon.Duplicates, recon.DocsSyncedAt)).ToList();
         return View(read.CampRefundLines is { } refunds ? recon with { CampRefunds = refunds } : recon);
     }
 
@@ -316,7 +313,9 @@ internal sealed class FinanceController(
     public async Task<IActionResult> StripeRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        await SetBreakChecksAsync("/Finance/StripeRecon");
+        // Account balances only, which no year picks.
+        ViewData["BreakChecks"] = ((await todo.GetAsync()).Checks ?? [])
+            .Where(c => c.Cash?.Kind == FinanceCashKind.Stripe).ToList();
         return View(await overview.GetStripeReconAsync(year));
     }
 
