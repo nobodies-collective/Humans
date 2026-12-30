@@ -213,5 +213,5 @@ public sealed class FormViewModelTests
     private static UserInfo User(ProfileInfo? profile) => new(
         Guid.NewGuid(), "Ada", "en", Now,
         null, null, null, null, null, null,
-        null, null, null, [], [], profile);
+        null, null, [], [], profile);
 }

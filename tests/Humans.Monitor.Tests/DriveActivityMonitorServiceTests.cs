@@ -665,7 +665,6 @@ public class DriveActivityMonitorServiceTests
             ExternalSourceId: null,
             MergedToUserId: null,
             MergedAt: null,
-            IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: externalLogins,
             Profile: null).WithEmail(email);
@@ -684,7 +683,6 @@ public class DriveActivityMonitorServiceTests
             ExternalSourceId: null,
             MergedToUserId: null,
             MergedAt: null,
-            IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: externalLogins,
             Profile: null)

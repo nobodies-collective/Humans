@@ -159,7 +159,6 @@ internal sealed class UserInfoSaveChangesInterceptor(
             MergedToUserId = user.MergedToUserId,
             MergedAt = user.MergedAt,
             MarkedFakeAt = user.MarkedFakeAt,
-            Email = user.IdentityEmailColumn,
         };
     }
 

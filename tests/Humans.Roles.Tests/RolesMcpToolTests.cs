@@ -52,13 +52,12 @@ public sealed class RolesMcpToolTests
         _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actor));
         _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(call.Arg<IEnumerable<Guid>>()
-                .Distinct().ToDictionary(id => id, id => UserFixtures.MakeUserInfo(id) with
+                .Distinct().ToDictionary(id => id, id => (UserFixtures.MakeUserInfo(id) with
                 {
                     BurnerName = "Spark",
                     FirstName = "PrivateLegalName",
                     LastName = "PrivateSurname",
-                    IdentityEmailColumn = "private@example.org",
-                })));
+                }).WithEmail("private@example.org"))));
         var tree = Substitute.For<IOwnerKind>();
         tree.Kind.Returns("Team");
         tree.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([

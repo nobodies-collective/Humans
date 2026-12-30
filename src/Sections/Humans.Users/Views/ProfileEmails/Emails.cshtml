@@ -53,23 +53,6 @@
             </p>
         }
 
-        @if (Model.LegacyIdentityEmailColumn is not null)
-        {
-            <div class="alert alert-secondary d-flex align-items-start mb-3 small" role="status">
-                <i class="fa-solid fa-database me-2 mt-1"></i>
-                <div>
-                    <strong>Legacy <code>User.Email</code> column:</strong>
-                    <code>@Model.LegacyIdentityEmailColumn</code>
-                    <div class="text-muted">
-                        Raw AspNetIdentity column value (Admin-only diagnostic). The
-                        runtime <code>User.Email</code> override returns the verified
-                        primary <code>UserEmail</code> row and never reads this column.
-                    </div>
-                </div>
-            </div>
-        }
-
-
         @if (!Model.IsAdminContext && Model.Emails.Any(e => e.IsPendingVerification))
         {
             <div class="alert alert-warning d-flex align-items-center mb-3" role="status">
