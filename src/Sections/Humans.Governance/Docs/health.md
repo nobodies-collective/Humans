@@ -129,8 +129,9 @@ None.
 
 ## 6. Deliberately not done
 
-- **No cache over votes.** A cached tally is a leaked tally. Tiers and the count of unvoted
-  applications are cached because pages read them on every load.
+- **No cache over one vote's page, its results or the live tally.** The lists and agendas around
+  them are cached, as are tiers and the count of unvoted applications, because pages read them on
+  every load.
 - **No recount.** A result that could be recomputed could change after it was published.
 - **No concurrency tokens.** A write names the state it read, under the row's lock.
 - **No code or localized-text type shared with Surveys,** and none promoted to Base.

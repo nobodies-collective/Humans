@@ -10,6 +10,7 @@ using Humans.Governance.Services.Dtos;
 using Humans.Notifications.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Users.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NodaTime;
 using NodaTime.Testing;
@@ -44,6 +45,9 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
     public readonly AssemblyVoteRepository Repository;
     public readonly AssemblyVoteService Service;
 
+    /// <summary>The service as the app registers it: <see cref="Service"/> behind its cache.</summary>
+    public readonly CachingAssemblyVoteService Cached;
+
     public AssemblyVoteServiceFixture()
     {
         Db = _factory.CreateDbContext();
@@ -60,6 +64,12 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
                 new Dictionary<Guid, UserInfo>()));
 
         Caller = new TestGovernanceCaller(Users, SystemRoles);
+        var services = new ServiceCollection();
+        services.AddKeyedScoped<IAssemblyVoteService>(CachingAssemblyVoteService.InnerServiceKey, (_, _) => Service!);
+        services.AddScoped(_ => Caller.Caller);
+        Cached = new CachingAssemblyVoteService(
+            services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<CachingAssemblyVoteService>.Instance);
         Service = new AssemblyVoteService(
             Repository,
             Applications,
@@ -75,6 +85,7 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
             Translation,
             Clock,
             FixedOrgTimeZone.Madrid,
+            Cached,
             NullLogger<AssemblyVoteService>.Instance);
     }
 

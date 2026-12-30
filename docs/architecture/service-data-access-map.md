@@ -247,6 +247,7 @@ Every table is owned by exactly one repository; there are no HUM0025
    - `CachingSystemRoleService` → `HeldRoles` per user id.
    - `CachingRoleService` → `RoleInfo` per role.
    - `CachingGovernanceService` / `CachingGovernanceManagement` → tier per member, unvoted count per Board member.
+   - `CachingAssemblyVoteService` → assembly lists, agendas and results per viewer kind and language; vote list and outstanding ballots per member.
    - `CachingSettingsService` → one settings snapshot (events, timezone, key/value pairs).
    - `CachingSyncSettingsService` → `SyncServiceSettingsInfo` per sync service.
    - `CachingRideshareService`, `CachingWorkgroupService`, `CachingTicketVendorService` → see the table above.
@@ -402,6 +403,8 @@ separately below the key table.
 | `TrackedCache<string, Dictionary<string, int>>` | Finance | `Finance.SepaStuckBankLines` | Single entry | Finance `Service` sweep | Finance `Service` (cleared when no line is stuck) |
 | `TrackedCache<Guid, MembershipTier>` | Governance | `Governance.MembershipTiers` | Per-User | CachingGovernanceService lazy load | full `Clear()` by `MembershipTierService` (expiry, merge) and `ApplicationDecisionService` (tier grant) |
 | `TrackedCache<Guid, int>` | Governance | `Governance.UnvotedApplicationCounts` | Per-User | CachingGovernanceManagement lazy load | `ApplicationDecisionService`: full `Clear()` on submit, withdraw, decision and merge; per-voter evict on a Board vote |
+| `TrackedCache<Viewer, Lists>`, `TrackedCache<(Guid, Viewer), GeneralAssemblyAgenda>`, `TrackedCache<(Guid, Viewer), AssemblyResults>` | Governance | `Governance.AssemblyLists`, `Governance.AssemblyAgendas`, `Governance.AssemblyResults` | Per viewer kind (Board or Admin, or not) and language | CachingAssemblyVoteService lazy load | full `Clear()` after every delegated write, the hourly sweep included, and by `AssemblyVoteService` on erasure and merge |
+| `TrackedCache<(Guid, string), IReadOnlyList<AssemblyVoteListItem>>`, `TrackedCache<Guid, IReadOnlyList<Guid>>` | Governance | `Governance.MemberVotes`, `Governance.OutstandingVotes` | Per-User | CachingAssemblyVoteService lazy load | same as the row above |
 | `TrackedCache<int, SettingsSnapshot>` | Settings | `Settings.Events` | Single entry | CachingSettingsService warmup | `ReloadAsync` by the inner `Service` after each write |
 | `TrackedCache<SyncServiceType, SyncServiceSettingsInfo>` | Google | `Google.SyncServiceSettings` | Per-Entity | CachingSyncSettingsService warmup | full `Clear()` after each mode update |
 

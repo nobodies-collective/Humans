@@ -13,7 +13,7 @@ Governance is where the association decides things about itself on the record: w
 
 **What good looks like.** Every decision has a recorded owner, date and reason. A member can see their own standing and history without asking anyone. A binding vote cannot be read early without leaving a trace, cannot change after it closes, and can be checked by hand from the published result.
 
-**Deliberate choices.** Individual Board positions are destroyed at decision time; only the collective note survives. Electorates are frozen at open. Votes are never recounted. No caching where a cache could leak a tally.
+**Deliberate choices.** Individual Board positions are destroyed at decision time; only the collective note survives. Electorates are frozen at open. Votes are never recounted.
 
 **Out of scope.** Volunteer admission (Onboarding), consent records (Consent), team membership (Teams), proxy votes, quorum, PDF minutes.
 
@@ -74,7 +74,7 @@ The hourly job may close a vote whose time has passed and send the reminder. It 
 
 **Owning services:** `ApplicationDecisionService` (applications and Board votes), `MembershipTierService` (tiers and terms), `AssemblyVoteService` (assemblies, votes, results), `GovernanceBodyLinksService` and `GovernanceBoardSeats` (bodies, seats, offices)
 **Owned tables:** `governance_applications`, `governance_board_votes`, `governance_membership_tiers`, `governance_general_assemblies`, `governance_assembly_votes`, `governance_assembly_vote_options`, `governance_assembly_vote_roster_entries`, `governance_assembly_ballots`, `governance_assembly_ballot_history`, `governance_assembly_vote_peeks`, `governance_body_links`, `governance_body_files`, `governance_board_positions`
-**Caching:** a member's tier, a Board member's count of unvoted applications, and the GitHub pull requests that agenda items link. Assembly votes are never cached, because a cache could leak a tally.
+**Caching:** a member's tier, a Board member's count of unvoted applications, and the GitHub pull requests that agenda items link. `CachingAssemblyVoteService` holds the assembly lists, agendas, an assembly's results, and each member's vote list and outstanding ballots; every write clears them, the hourly sweep included, so a deadline that passes between two sweeps can show up to an hour late on those pages. One vote's own page, its results and the live tally are read fresh.
 
 | Public interface | For |
 |---|---|

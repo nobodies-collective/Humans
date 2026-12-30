@@ -38,6 +38,7 @@ internal sealed class AssemblyVoteService(
     IGoogleTranslationService translation,
     IClock clock,
     IOrgTimeZone orgTimeZone,
+    CachingAssemblyVoteService cache,
     ILogger<AssemblyVoteService> logger)
     : IAssemblyVoteService, IUserDataContributor, IUserMerge
 {
@@ -261,6 +262,8 @@ internal sealed class AssemblyVoteService(
             logger.LogInformation(
                 "Unlinked {Count} assembly-vote candidacy(ies) from the erased user.", unlinked);
         }
+
+        cache.Clear();
     }
 
     /// <summary>
@@ -287,6 +290,8 @@ internal sealed class AssemblyVoteService(
                 + "away. The merge chain resolves the surviving account to the merged-away "
                 + "one.", mergedFromUserId, AuditSubjectTypes.User);
         }
+
+        cache.Clear();
     }
 
     private const int MaxCancelReasonLength = 4000; // governance_assembly_votes.CancelReason

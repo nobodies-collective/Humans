@@ -1571,7 +1571,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
         { if (shutdownRequested) await shutdown.CancelAsync(); throw later; });
         var service = new AssemblyVoteService(repo, _fx.Applications, _fx.SystemRoles, _fx.Teams, _fx.Users,
             _fx.Caller.Caller, _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
-            NullLogger<AssemblyVoteService>.Instance);
+            _fx.Cached, NullLogger<AssemblyVoteService>.Instance);
 
         var action = () => service.RunSweepAsync(shutdown.Token);
         (await action.Should().ThrowAsync<AggregateException>()).Which.InnerExceptions.Should().Equal(earlier, later);
@@ -1625,7 +1625,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
                 .Returns(ValueTask.FromException<IReadOnlyDictionary<Guid, UserInfo>>(new IOException("Identity lookup unavailable")));
         var effects = new AssemblyVoteService(_fx.Repository, _fx.Applications, _fx.SystemRoles, _fx.Teams, _fx.Users,
             _fx.Caller.Caller, _fx.Email, _fx.Messages, _fx.Notifications, _fx.NotificationResolve, _fx.Audit, _fx.Translation, _fx.Clock, FixedOrgTimeZone.Madrid,
-            NullLogger<AssemblyVoteService>.Instance);
+            _fx.Cached, NullLogger<AssemblyVoteService>.Instance);
 
         await effects.AfterTransitionAsync("opening notices", vote.Id,
             token => effects.EmitOpenedAlertAsync(vote, [sourceRow, survivorRow], token));
