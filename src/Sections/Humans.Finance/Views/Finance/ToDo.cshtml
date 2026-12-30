@@ -49,20 +49,7 @@
         }
     </text>;
     Func<TodoLine, IHtmlContent> whatCell = @<text>
-        @if (item.Row is { Details: { } details } withDetails)
-        {
-            <details>
-                <summary>@withDetails.What</summary>
-                @foreach (var detail in details)
-                {
-                    <div class="small">
-                        <a href="@detail.Url" target="_blank" rel="noopener noreferrer">@detail.Name</a>
-                        · @detail.Amount.ToEuro()
-                    </div>
-                }
-            </details>
-        }
-        else if (item.Row is { WhatUrl: { } whatUrl } linked)
+        @if (item.Row is { WhatUrl: { } whatUrl } linked)
         {
             <a href="@whatUrl">@linked.What</a>
         }

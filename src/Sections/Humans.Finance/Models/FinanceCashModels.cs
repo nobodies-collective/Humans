@@ -5,9 +5,11 @@ namespace Humans.Finance.Models;
 internal enum FinanceCashKind { Bank, Pleo, Stripe, Uncompared }
 
 /// <summary>One thing that moved money and Holded does not hold yet, on one cash account. <paramref name="Ref"/>
-/// names the thing: a transfer, a purchase document or a camp order.</summary>
+/// names the thing: a transfer, a purchase document or a camp order. <paramref name="Date"/> is set on a paid supplier
+/// bill: its bank line's.</summary>
 internal sealed record FinanceStillToBook(
-    FinanceTodoKind Kind, int AccountNum, decimal Amount, string? Ref = null, bool Ready = false);
+    FinanceTodoKind Kind, int AccountNum, decimal Amount, string? Ref = null, bool Ready = false,
+    NodaTime.LocalDate? Date = null);
 
 /// <summary>A bank line nobody can name.</summary>
 internal sealed record FinanceUnexplainedLine(string MovementId, LocalDate Date);

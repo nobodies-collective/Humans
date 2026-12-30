@@ -1,0 +1,177 @@
+@model Humans.Finance.Models.FinancePayVm
+@functions {
+    private sealed record PayLine(string Name, string Url, FinancePayStep Step, FinanceTodoKind Kind, string Nothing)
+    {
+        public FinanceTodoRow? Row => Step.Rows.FirstOrDefault(r => r.Kind == Kind);
+        public IEnumerable<FinanceTodoRow> Others => Step.Rows.Where(r => r.Kind != Kind);
+    }
+}
+
+@{
+    ViewData["Title"] = "Pay";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    // The three steps of paying members, each a name that opens the page doing it.
+    var steps = new[]
+    {
+        new PayLine("1 · Approve expense reports", "/Expenses/Review", Model.Approve, FinanceTodoKind.ExpenseReports, "Nothing to approve"),
+        new PayLine("2 · Make the bank file", "/Finance/Creditors", Model.BankFile, FinanceTodoKind.MembersWeOwe, "Nobody to pay"),
+        new PayLine("3 · Book paid payouts", "/Finance/Sepa", Model.Book, FinanceTodoKind.PayoutsPaid, "Nothing the bank has paid"),
+    };
+    Func<PayLine, IHtmlContent> stepCell = @<text><a href="@item.Url">@item.Name</a></text>;
+    Func<PayLine, IHtmlContent> waitingCell = @<text>
+        @(item.Row?.What ?? (item.Step.Unread is null ? item.Nothing : "Could not be read"))
+        @foreach (var other in item.Others)
+        {
+            <div class="small text-muted">@other.Name: @other.What, @other.Amount.ToEuro()</div>
+        }
+    </text>;
+    var stepsTable = TableModel.For(steps)
+        .Template("", stepCell, c => c.Css("text-nowrap"))
+        .Template("", waitingCell)
+        .Column("Amount", l => l.Row?.Amount?.ToEuro() ?? (l.Step.Unread is null ? 0m.ToEuro() : "—"), c => c.End().Css("text-nowrap").NoSort())
+        .NoHeader()
+        .Empty("No step is set up.")
+        .Build();
+
+    Func<FinancePayBill, IHtmlContent> supplierCell = @<text>
+        @if (item.Doc.SupplierAccountNum is { } account && Model.LedgerAccounts.Contains(account))
+        {
+            <a href="/Holded/Accounts/@account.ToString(invariant)">@item.Doc.ContactName</a>
+        }
+        else
+        {
+            @item.Doc.ContactName
+        }
+    </text>;
+    Func<FinancePayBill, IHtmlContent> numberCell = @<text>
+        <a href="@item.Doc.HoldedUrl" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(item.Doc.DocNumber) ? "no number" : item.Doc.DocNumber)<span class="visually-hidden"> from @item.Doc.ContactName</span></a>
+        @if (item.Doc.IsProforma)
+        {
+            <span class="badge bg-secondary ms-1">Pro forma</span>
+        }
+    </text>;
+    // Only the exceptions carry a badge.
+    Func<FinancePayBill, IHtmlContent> stateCell = @<text>
+        @if (item.State == FinancePayBillState.NotPaid)
+        {
+            <span class="text-muted">@(item.Doc.Payment == SupplierDocPayment.PartlyPaid ? "Part paid" : "Not paid")</span>
+        }
+        else if (item.State == FinancePayBillState.PaidAtBank)
+        {
+            <status-badge value="@item.State" text="Paid at the bank" />
+            <span class="ms-2">@(item.Lines.Count > 0 ? item.Lines[0].ToMonthDay() : "")</span>
+        }
+        else if (item.State == FinancePayBillState.Unchecked)
+        {
+            <status-badge value="@item.State" text="Bank not checked" />
+        }
+        else
+        {
+            <status-badge value="@item.State" text="May be paid" />
+            <a class="ms-2" asp-action="SupplierRecon">@(item.Lines.Count switch
+            {
+                0 => "Supplier recon",
+                1 => $"bank line of {item.Lines[0].ToMonthDay()} fits",
+                _ => $"{item.Lines.Count.ToString(invariant)} bank lines fit: {string.Join(", ", item.Lines.Select(d => d.ToMonthDay()))}",
+            })</a>
+        }
+    </text>;
+
+    // The first two groups add up to the header's figure; a bill the bank has paid is no longer to pay.
+    int GroupOf(FinancePayBill b) => b.State == FinancePayBillState.PaidAtBank ? 2 : b.Doc.IsProforma ? 1 : 0;
+    Func<FinancePayBill, IHtmlContent> groupCell = @<text>
+        @{
+            var group = GroupOf(item);
+            var subtotal = Model.Bills.Where(b => GroupOf(b) == group).Sum(b => -b.Doc.PaymentsPending!.Value);
+        }
+        <span class="me-3">@(group switch { 0 => "To pay", 1 => "Pro formas", _ => "Paid at the bank, not in Holded yet" })</span>
+        <span class="fw-normal text-muted">@subtotal.ToEuro()</span>
+    </text>;
+    var billsTable = TableModel.For([.. Model.Bills.OrderBy(GroupOf).ThenBy(b => b.Doc.Date)])
+        .Template("Supplier", supplierCell)
+        .Template("Bill", numberCell)
+        .Column("Date", b => b.Doc.Date, c => c.Date())
+        .Template("State", stateCell)
+        .Column("Amount", b => (-b.Doc.PaymentsPending!.Value).ToEuro(), c => c.End().Css("text-nowrap").NoSort())
+        .GroupBy(b => GroupOf(b).ToString(invariant), groupCell)
+        .Empty("No bill is waiting to be paid.")
+        .Build();
+
+    Func<FinanceTodoRow, IHtmlContent> cardNameCell = @<text><a href="@item.Url">@item.Name</a></text>;
+    var cardsTable = TableModel.For(Model.Cards.Rows)
+        .Template("", cardNameCell, c => c.Css("text-nowrap"))
+        .Column("", r => r.What)
+        .Column("Amount", r => r.Amount?.ToEuro() ?? "–", c => c.End().Css("text-nowrap").NoSort())
+        .NoHeader()
+        .Empty("Nothing waits on the cards.")
+        .Build();
+}
+
+<page-header title="Pay" />
+
+<div class="card mb-4" id="members">
+    <div class="card-header">Members</div>
+    @{
+        var unreadSteps = steps.Select(l => l.Step.Unread).OfType<string>().Select(u => u.TrimEnd('.')).Distinct().ToList();
+    }
+    @if (unreadSteps.Count > 0)
+    {
+        <div class="card-body">
+            <div class="alert alert-warning mb-0" role="status">
+                Could not be read.
+                @foreach (var reason in unreadSteps)
+                {
+                    <div class="small">@(reason).</div>
+                }
+            </div>
+        </div>
+    }
+    <partial name="_Table" model="stepsTable" />
+</div>
+
+<div class="card mb-4" id="suppliers">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+        <span>
+            Supplier bills
+            @if (Model.SuppliersRow is { } owed)
+            {
+                <span class="text-muted small ms-2">@owed.What</span>
+            }
+        </span>
+        @if (Model.SuppliersRow is { Amount: { } total })
+        {
+            <span class="fw-bold">@total.ToEuro()</span>
+        }
+    </div>
+    @if (Model.BillsUnread is { } unread)
+    {
+        <div class="card-body">
+            <div class="alert alert-warning mb-0" role="status">Could not be read. @unread.TrimEnd('.').</div>
+        </div>
+    }
+    else
+    {
+        if (Model.BankUnread is { } bank && Model.Bills.Count > 0)
+        {
+            <div class="card-body">
+                <div class="alert alert-warning mb-0" role="status">Payments at the bank could not be checked: @bank.TrimEnd('.').</div>
+            </div>
+        }
+        <partial name="_Table" model="billsTable" />
+    }
+</div>
+
+<div class="card mb-4" id="cards">
+    <div class="card-header">Card spend</div>
+    @if (Model.Cards.Unread is { } why)
+    {
+        <div class="card-body">
+            <div class="alert alert-warning mb-0" role="status">Could not be read. @why.TrimEnd('.').</div>
+        </div>
+    }
+    else
+    {
+        <partial name="_Table" model="cardsTable" />
+    }
+</div>

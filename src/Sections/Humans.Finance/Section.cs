@@ -63,6 +63,10 @@ public sealed class Section :
             [SepaFileState.Done] = "bg-success",
             [CreditorPayoutState.InFlight] = "bg-warning text-dark",
             [CreditorIbanZone.OutsideEea] = "bg-warning text-dark",
+            [FinancePayBillState.NotPaid] = "bg-secondary",
+            [FinancePayBillState.PaidAtBank] = "bg-success",
+            [FinancePayBillState.MayBePaid] = "bg-warning text-dark",
+            [FinancePayBillState.Unchecked] = "bg-warning text-dark",
         });
 
         services.AddSingleton<IAuditActionContributor, FinanceAuditActions>();
@@ -125,6 +129,7 @@ public sealed class Section :
         AdminGroup([
             AdminLink<FinanceController>("Overview", nameof(FinanceController.Index), "fa-solid fa-landmark", FinancePolicies.Read),
             AdminLink<FinanceController>("To do", nameof(FinanceController.ToDo), "fa-solid fa-list-check", FinancePolicies.Read),
+            AdminLink<FinanceController>("Pay", nameof(FinanceController.Pay), "fa-solid fa-money-check-dollar", FinancePolicies.Read),
             AdminLink<FinanceController>("Spending", nameof(FinanceController.Spending), "fa-solid fa-sitemap", FinancePolicies.Read),
             AdminLink<FinanceController>("Breaks", nameof(FinanceController.Breaks), "fa-solid fa-not-equal", FinancePolicies.Read),
             AdminLink<FinanceController>("Statements", nameof(FinanceController.Statements), "fa-solid fa-scale-balanced", FinancePolicies.Read),

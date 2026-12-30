@@ -45,6 +45,20 @@ internal sealed class FinanceTodoService(
 
     public async Task<FinanceTodoVm> GetAsync(CancellationToken ct = default)
     {
+        var (sources, payments) = await ReadAsync(ct);
+        var (rows, notShown, checks) = FinanceTodo.Build(sources);
+        return new FinanceTodoVm(Today, orgTimeZone.Zone, sources.Cash, sources.Ledger,
+            await holded.GetLedgerSyncedAtAsync(ct), rows, notShown, await GetManualItemsAsync(ct),
+            ReceivedNotBooked(sources.Camps), checks, CampRefundLines(payments));
+    }
+
+    public async Task<FinancePayVm> GetPayAsync(CancellationToken ct = default) =>
+        FinancePay.Build((await ReadAsync(ct)).Sources);
+
+    /// <summary>The one read behind To do and Pay.</summary>
+    private async Task<(FinanceTodoSources Sources, IReadOnlyList<AccountingPaymentDto> Payments)> ReadAsync(
+        CancellationToken ct)
+    {
         var today = Today;
         var ledger = await overview.GetCashAccountsAsync(ct);
         var pleoRecon = await pleo.GetReconcileAsync(ct);
@@ -71,9 +85,7 @@ internal sealed class FinanceTodoService(
             ledger is null ? [] : [.. FinanceOverviewService.LedgerDifferences(
                     await holded.GetAccountBalancesAsync(ct), (await holded.GetChartAsync(ct)).Where(a => !a.Archived))
                 .Select(d => d.Account)]);
-        var (rows, notShown, checks) = FinanceTodo.Build(sources);
-        return new FinanceTodoVm(today, orgTimeZone.Zone, cash, ledger, await holded.GetLedgerSyncedAtAsync(ct),
-            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps), checks, CampRefundLines(payments));
+        return (sources, payments);
     }
 
     /// <summary>Bank lines Store records as money sent back to a camp, by line id.</summary>

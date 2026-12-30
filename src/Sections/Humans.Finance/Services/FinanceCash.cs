@@ -160,7 +160,8 @@ internal static class FinanceCash
                 Unexplained(line);
             else if (booked == 0m && line.Kind == SupplierBankLineKind.Outgoing
                      && line.Candidates is [var bill] && !bill.IsProforma && claims[bill.Id] == 1)
-                items.Add(new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id));
+                items.Add(new FinanceStillToBook(
+                    FinanceTodoKind.SupplierBillsPaid, a.AccountNum, left, bill.Id, Date: line.Date));
             else
             {
                 Unexplained(line);

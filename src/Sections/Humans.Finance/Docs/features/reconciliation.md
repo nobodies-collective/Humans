@@ -32,6 +32,13 @@ Both pages show the association's view: plus is money in, minus is money out.
 - A bill an unexplained bank line may have paid says so under Pay.
 - Finance admins can add their own items.
 
+## Pay
+
+- The three steps (approve, bank file, book) and card spend are To do's own rows, from the same read.
+- Every approved supplier document with something still to pay is listed; pro formas apart.
+- A bill is **paid at the bank** when the cash table claims a line for it, **may be paid** when an unexplained line fits it, and **unchecked** when the bank could not be read.
+- Read only: every step is done on the page it links to.
+
 ## Breaks
 
 - One line per check, the ones that are off first. A check is off while To do's Fix lists something for it; both come from one read.

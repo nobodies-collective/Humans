@@ -283,27 +283,26 @@ internal static class FinanceTodo
     private static bool BankRead(FinanceCashTable? cash) =>
         cash?.Rows.Any(r => r.Kind == FinanceCashKind.Bank && r.Unknown is null) == true;
 
-    /// <summary>Unpaid and part-paid bills of any year that no bank line pays, at what is still owed. One an
-    /// unexplained line may have paid says so.</summary>
+    /// <summary>Approved supplier documents with something still to pay, of any year, oldest first. A pro forma is
+    /// one.</summary>
+    internal static IEnumerable<SupplierDocVm> OwingBills(IReadOnlyList<SupplierDocVm> docs) =>
+        docs.Where(d => d.Payment is SupplierDocPayment.Unpaid or SupplierDocPayment.PartlyPaid).OrderBy(d => d.Date);
+
+    /// <summary>The owing bills no bank line pays, at what is still owed. One an unexplained line may have paid says
+    /// so.</summary>
     internal static IEnumerable<FinanceTodoRow> BillRows(IReadOnlyList<SupplierDocVm> docs, FinanceCashTable? cash)
     {
         var atBank = (cash?.Items ?? []).Where(i => i.Kind == FinanceTodoKind.SupplierBillsPaid)
             .Select(i => i.Ref).ToHashSet(StringComparer.Ordinal);
-        var unpaid = docs.Where(d => d.Payment is SupplierDocPayment.Unpaid or SupplierDocPayment.PartlyPaid
-                                     && !atBank.Contains(d.Id))
-            .OrderBy(d => d.Date).ToList();
+        var unpaid = OwingBills(docs).Where(d => !atBank.Contains(d.Id)).ToList();
         if (unpaid.Count == 0) yield break;
         var doubtful = (cash?.Rows ?? []).SelectMany(r => r.MaybePaid ?? []).ToHashSet(StringComparer.Ordinal);
         var maybe = unpaid.Count(d => doubtful.Contains(d.Id));
         var what = Count(unpaid.Count, "bill", "bills")
             + (maybe == 0 ? "" : $", {maybe.ToString(CultureInfo.InvariantCulture)} may already be paid")
             + (BankRead(cash) ? "" : "; payments at the bank could not be checked");
-        yield return new FinanceTodoRow(FinanceTodoKind.UnpaidBills, "Pay suppliers", SupplierReconUrl,
-            what, -unpaid.Sum(d => d.PaymentsPending!.Value),
-            Details: [.. unpaid.Select(d => new FinanceTodoDetail(
-                $"{d.ContactName} {d.DocNumber}, {d.Date.ToDate()}"
-                + (doubtful.Contains(d.Id) ? ": may already be paid, a bank line matches it" : ""),
-                d.HoldedUrl, -d.PaymentsPending!.Value))]);
+        yield return new FinanceTodoRow(FinanceTodoKind.UnpaidBills, "Pay suppliers", "/Finance/Pay#suppliers",
+            what, -unpaid.Sum(d => d.PaymentsPending!.Value));
     }
 
     private static bool IsReadyToInvoice(AccountingCampInvoicingDto o) =>
