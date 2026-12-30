@@ -172,28 +172,6 @@ internal sealed class CampRoleService(
         return true;
     }
 
-    public async Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default)
-    {
-        var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
-        if (assignment is null) return false;
-        await caller.RequireSeasonManagerAsync(assignment.CampSeasonId, ct);
-        if (assignment.Definition.SpecialRole == CampSpecialRole.Lead)
-            return await leads.EndOnSeasonsAsync(assignment.CampSeason.CampId, assignment.CampMember.UserId, ct);
-
-        var deleted = await repo.DeleteAssignmentAsync(assignmentId, ct);
-        if (!deleted) return false;
-
-        await auditLog.LogAsync(
-            CampsAuditActions.CampRoleUnassigned,
-            nameof(CampRoleAssignment),
-            assignmentId,
-            "Unassigned camp role.",
-            targetId: assignment.CampMemberId,
-            targetType: nameof(CampMember));
-
-        return true;
-    }
-
     public async Task<int> SeedSystemRolesAsync(CancellationToken ct = default)
     {
         await caller.RequireCampsAdminAsync(ct);
@@ -318,21 +296,6 @@ internal sealed class CampRoleService(
         {
             SizeSteps = definition.SizeSteps ?? [],
         };
-
-    public async Task<CampRolesPanelData> BuildPanelAsync(Guid campSeasonId, CancellationToken ct = default)
-    {
-        if (await repo.GetSeasonByIdAsync(campSeasonId, ct) is not { } season) return new([]);
-        var held = (await seasonRoles.GetHoldersAsync([season.EventSettingsId], ct))
-            .Where(h => h.CampSeasonId == campSeasonId && h.AssignmentId is not null);
-        return new([.. held.GroupBy(h => h.Definition.Id).Select(role => new CampRolesPanelRow(
-            role.First().Definition, [.. role.Select(h => new CampRolesPanelSlot(h.AssignmentId!.Value, h.UserId))]))]);
-    }
-
-    public async Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default)
-    {
-        var assignment = await repo.GetAssignmentByIdAsync(assignmentId, ct);
-        return assignment is null ? null : new CampRoleAssignmentInfo(assignment.CampSeason.CampId);
-    }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
         GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default)

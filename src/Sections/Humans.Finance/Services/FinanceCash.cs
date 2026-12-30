@@ -126,12 +126,18 @@ internal static class FinanceCash
                 && string.Equals(t.HoldedBankMovementId, line.MovementId, StringComparison.Ordinal)).ToList();
             var booked = settled.Sum(t => -t.Amount);
             var left = line.Amount - booked;
-            // Somebody settled part of it in Holded and the mirror does not keep how much.
+            // Somebody settled part of it in Holded: that part is in the ledger. A line mirrored before the
+            // reconciled part was kept cannot say how much.
             if (settled.Count == 0 && string.Equals(line.Status, "partial", StringComparison.Ordinal))
             {
-                halfSettled ??= $"the bank line of {line.Date.ToDate()} for {line.Amount.ToEuro()} is partly reconciled in Holded, and how much of it is left is not known";
-                Maybe(line);
-                continue;
+                if (line.Reconciled is not null)
+                    left = line.Left;
+                else
+                {
+                    halfSettled ??= $"the bank line of {line.Date.ToDate()} for {line.Amount.ToEuro()} is partly reconciled in Holded, and how much of it is left is not known";
+                    Maybe(line);
+                    continue;
+                }
             }
             var open = payout[line.MovementId];
 

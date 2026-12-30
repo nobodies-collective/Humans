@@ -77,7 +77,11 @@
     var review = Model.BankLines.Where(l => Model.ToReview.Contains(l) || unexplained.Contains(l.MovementId))
         .OrderBy(l => !unexplained.Contains(l.MovementId)).ThenBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
     Func<SupplierBankLine, IHtmlContent> amountCell =
-        @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span></text>;
+        @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span>
+        @if (item.Left != item.Amount)
+        {
+            <div class="small text-muted">@item.Left.ToEuro() left</div>
+        }</text>;
     Func<SupplierBankLine, IHtmlContent> candidatesCell = @<text>
         @if (Model.CampRefunds.TryGetValue(item.MovementId, out var refund))
         {

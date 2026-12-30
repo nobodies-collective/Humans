@@ -7,7 +7,7 @@ namespace Humans.Camps.Services;
 
 /// <summary>Who the caller is to Camps: Camps Admin (or Admin), a camp's lead, or anyone signed in.</summary>
 internal sealed class CampCaller(
-    ICurrentUserContext caller, ISystemRoleService systemRoles, ICampService camps,
+    ICurrentUserContext caller, ISystemRoleService systemRoles,
     IPermissionService permissions)
 {
     public Guid RequireUserId() => caller.RequireUserId();
@@ -50,14 +50,6 @@ internal sealed class CampCaller(
         if (!await permissions.HasAsync(CampsPermissions.Manage, CampOwner.Of(campId), cancellationToken))
             throw new AccessDeniedException("Only the camp's leads do this.");
         return userId;
-    }
-
-    /// <summary>As <see cref="RequireCampManagerAsync"/>, for the camp that owns the season.</summary>
-    public async Task<Guid> RequireSeasonManagerAsync(Guid campSeasonId, CancellationToken cancellationToken)
-    {
-        var season = await camps.GetCampSeasonByIdAsync(campSeasonId, cancellationToken)
-            ?? throw new AccessDeniedException("Only the camp's leads do this.");
-        return await RequireCampManagerAsync(season.CampId, cancellationToken);
     }
 
     public async Task<bool> IsCampsAdminAsync(Guid userId, CancellationToken cancellationToken) =>

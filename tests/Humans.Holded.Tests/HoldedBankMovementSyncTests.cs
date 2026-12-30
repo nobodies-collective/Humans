@@ -156,6 +156,21 @@ public sealed class HoldedBankMovementSyncTests
     }
 
     [HumansFact]
+    public async Task Sync_ReconciledAmount_FollowsHolded()
+    {
+        var from = new LocalDate(2026, 8, 1);
+        var to = new LocalDate(2026, 8, 9);
+        Feed(Line("a", 3, "partial") with { ReconciledAmount = -4m });
+        await _service.SyncBankMovementsAsync("t1", from, to);
+        Feed(Line("a", 3, "partial") with { ReconciledAmount = -6m });
+
+        await _service.SyncBankMovementsAsync("t1", from, to);
+
+        (await _service.GetBankMovementsAsync("t1", from, to)).Movements
+            .Should().ContainSingle().Which.ReconciledAmount.Should().Be(-6m);
+    }
+
+    [HumansFact]
     public async Task SyncNow_OldSettledLine_StartsAtOldestOpenLine()
     {
         StubOtherSyncs();

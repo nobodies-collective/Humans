@@ -159,6 +159,19 @@ public class FinanceCashTests
     }
 
     [HumansFact]
+    public void BankRow_PartlyReconciledInHolded_CountsTheRest()
+    {
+        var feed = new[]
+        {
+            new HoldedBankMovementDto { Id = "l", Date = Day, Amount = -100m, ReconciledAmount = -30m, Status = "partial" },
+        };
+
+        var row = BankRow(Feed(SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [], [])));
+
+        (row.Really, row.Unexplained).Should().Be((930m, -70m));
+    }
+
+    [HumansFact]
     public void BankRow_PartlyBookedByTransfer_CountsTheRest()
     {
         var booked = Transfer(60m, booked: Instant.FromUtc(2026, 11, 15, 0, 0), bookedOn: "l");

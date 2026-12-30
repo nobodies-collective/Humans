@@ -38,6 +38,7 @@ internal sealed class AssemblyVoteService(
     IGoogleTranslationService translation,
     IClock clock,
     IOrgTimeZone orgTimeZone,
+    CachingAssemblyVoteService cache,
     ILogger<AssemblyVoteService> logger)
     : IAssemblyVoteService, IUserDataContributor, IUserMerge
 {
@@ -261,6 +262,8 @@ internal sealed class AssemblyVoteService(
             logger.LogInformation(
                 "Unlinked {Count} assembly-vote candidacy(ies) from the erased user.", unlinked);
         }
+
+        cache.Clear();
     }
 
     /// <summary>
@@ -287,6 +290,8 @@ internal sealed class AssemblyVoteService(
                 + "away. The merge chain resolves the surviving account to the merged-away "
                 + "one.", mergedFromUserId, AuditSubjectTypes.User);
         }
+
+        cache.Clear();
     }
 
     private const int MaxCancelReasonLength = 4000; // governance_assembly_votes.CancelReason
@@ -1163,6 +1168,9 @@ internal sealed class AssemblyVoteService(
         return false;
     }
 
+    public async Task<(Guid? UserId, bool IsBoardOrAdmin)> GetViewerAsync(CancellationToken ct = default) =>
+        (caller.UserId, await caller.IsBoardOrAdminAsync(ct));
+
     public async Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct)
     {
         var votes = await repository.GetAllAsync(ct);
@@ -1703,6 +1711,8 @@ internal sealed class AssemblyVoteService(
         // Refused means another actor closed first and owns the whole tail.
         if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, ct: ct)) return false;
 
+        // A read closes a lapsed vote too, and no write passes the cache then.
+        cache.Clear();
         await FinishCloseAsync(vote, ct);
         return true;
     }
@@ -1748,6 +1758,7 @@ internal sealed class AssemblyVoteService(
         // Closed is the state this write expects and the one it leaves: the tally lands on the
         // row the close already stamped, and a vote cancelled out from under it gets nothing.
         await repository.UpdateAsync(vote, AssemblyVoteStatus.Closed, ct: ct);
+        cache.Clear();
     }
 
     // General Assemblies: an agenda item is a vote pointing at its assembly, so there is no second

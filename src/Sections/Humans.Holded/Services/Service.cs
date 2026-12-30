@@ -119,6 +119,7 @@ internal sealed class Service(
                 Date = m.Date,
                 BookedAt = m.BookedAt,
                 Amount = m.Amount,
+                ReconciledAmount = m.ReconciledAmount,
                 Description = m.Description,
                 Status = m.Status,
             })]);
@@ -670,6 +671,7 @@ internal sealed class Service(
                         Date = m.Date,
                         BookedAt = m.BookedAt,
                         Amount = m.Amount,
+                        ReconciledAmount = m.ReconciledAmount,
                         Description = m.Description,
                         Status = m.Status,
                     })

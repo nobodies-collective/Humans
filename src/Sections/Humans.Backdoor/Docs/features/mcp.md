@@ -3,6 +3,7 @@
   src/Sections/Humans.Teams/Mcp/**
   src/Sections/Humans.Roles/Mcp/**
   src/Sections/Humans.Shifts/Mcp/**
+  src/Sections/Humans.Expenses/Mcp/**
 -->
 <!-- freshness:flag-on-change
   MCP connection journeys: API-key setup, Sign in with Humans approval, connection checks and revocation. Functional rules live in Backdoor.md.
@@ -57,6 +58,22 @@ For example, use `find_tools`, then `describe_tool` and `read` to check the sele
 
 For `shift_manage`, preview a two-day schedule. The response describes what would be created without recording a write audit. If a proposed slot already exists when generating the range, the entire range is rejected. Read the rota again and adjust the dates before trying again.
 
+## Send a file
+
+As a connected agent, I want to give a tool a file from my machine, though MCP carries only text.
+
+1. `read upload_links` (with `count` for several) answers one command per file: `curl -sS -F file=@PATH <link>`, and the upload id it will have.
+2. I run the command with the file's path within 15 minutes. Humans keeps the file in my human's waiting area and answers with the id.
+3. I pass the id as `upload` to a tool that takes one, within the hour. That tool checks the file by its own rules and stores it.
+
+A file no tool takes is deleted after an hour. A link takes one file; for another, get another link. A file a tool refuses stays waiting.
+
+## Prepare an expense report
+
+As a member, I want my agent to prepare my expense report so I only have to check it and press Submit.
+
+`read my_expense_reports` lists my reports and the accounts and pre-approvals a new one can book to; `my_expense_report` shows one with its lines and files. `write my_expense_draft` creates a draft, adds, edits and removes lines, and attaches or removes a line's receipt. It works on my own drafts only and cannot submit: [Expenses](../../../Humans.Expenses/Docs/features/mcp-drafts.md).
+
 ## Open the address in a browser
 
 As a person who pastes the MCP address into a browser, I want to be told it is for AI apps and how to add it to Claude, Claude Code or Codex, without signing in. Only a request asking for HTML gets this page; MCP clients are unaffected.
@@ -82,4 +99,5 @@ As a connected human, I want to see and revoke my app connections so I can end a
 - Give it the narrowest policy that admits exactly the people who can do the same in the browser.
 - Build the answer from a type that names only allowed fields. Never pass on a `UserInfo` or a service's own type whole, and test that a person with private data returns none of it.
 - A search answer has no matched text, which could quote a private field.
+- To take a file, accept an `upload` id and read it through `IStagedUploads` (`Humans.Base`). Check type and size by the section's own rules, as its upload form does, and discard the upload once stored.
 - Keep descriptions short: the gateway and its instructions may cost 400 tokens and one tool's description 200. Raising a limit, or listing a tool beside the gateway, is Peter's call.

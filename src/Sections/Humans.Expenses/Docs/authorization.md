@@ -10,6 +10,13 @@
 | `ExpensesController` runtime guards | In-method | `authService.AuthorizeAsync(User, report, new ExpenseReportOperationRequirement(ExpenseReportOperation.X))` — `View` (Detail + Attachment), `Edit` (`Edit` GET/POST, `NewLine`, `AddLine`, `UpdateLine`, `RemoveLine`, `AttachFile`, `RemoveAttachment`, and the render flag on `LineEdit`/`LineProofs`), `ViewLines` (`LineEdit`/`LineProofs`), `SetIban` (`Iban` GET/POST), `Submit`, `Withdraw`, `Endorse`, `CoordinatorReject`, `DeclineLine` (`DeclineLine`/`UndoDeclineLine` POSTs), `AddNoReceiptLine` (`NewLine?type=NoReceipt`, `AddNoReceiptLine`, and the no-receipt card on the type choice), `Approve`, `FinanceReject`, `RequeueHoldedPush`. `View` on Detail and Attachment is also enforced by the reads themselves (see "Reads" below) | Resource-based (see handler below) |
 | `ExpensesController.New` | In-method | The **On behalf of** picker renders, and a non-self `SubmitterUserId` is accepted, only for `FinancePolicies.Manage`; anything else posting one gets `Forbid()` | Policy check (`IsFinanceAdminAsync`) |
 
+## MCP tools
+
+| Tool | Scope | Who | Source |
+|---|---|---|---|
+| `my_expense_reports`, `my_expense_report` (read) | Class | Any connected member (`[Authorize]`), their own reports only; another member's report is missing, also for a finance admin | `MyExpensesTool`: reads `GetForSubmitterAsync` for the caller |
+| `my_expense_draft` (write) | Class, then per call | Any connected member, on a report that is their own and in Draft. Narrower than `Edit` on purpose: a finance admin's reach over other members' and submitted reports is not offered. No action submits, withdraws or decides | `MyExpensesTool` checks own-and-Draft, then calls the same `IExpenseReportManagement` commands as the pages, which check `Edit` again |
+
 ## Resource-Based Authorization Handlers
 
 | Handler | Requirement | Resource | Path |

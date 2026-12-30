@@ -56,11 +56,9 @@ public class CampSeasonRolesHandoverTests(HumansTestDatabase database) : EventId
                 RETURNING "Id")
             INSERT INTO role_assignments ("Id", "RoleId", "UserId", "Slot", "AssignedAt") SELECT gen_random_uuid(), "Id", '{Joined}', 0, now() FROM role;
             """);
-        Factory.Services.GetRequiredService<Humans.Roles.Services.CachingRoleService>().Clear();
-        (await HoldersAsync(moving, ct)).Should().BeEquivalentTo([Early, Late, Erased]);
-        (await HoldersAsync(started, ct)).Should().BeEquivalentTo([Joined, Late]);
 
         await ApplyAsync(CampSeasonRolesHandover.Key);
+        Factory.Services.GetRequiredService<Humans.Roles.Services.CachingRoleService>().Clear();
 
         (await HoldersAsync(moving, ct)).Should().BeEquivalentTo([Early, Late]);
         (await HoldersAsync(started, ct)).Should().BeEquivalentTo([Joined, Late]);

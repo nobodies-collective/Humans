@@ -42,11 +42,17 @@ internal sealed record SupplierDuplicateGroup(decimal Amount, IReadOnlyList<Supp
 internal enum SupplierBankLineKind { SepaPayout, PleoTopUp, Outgoing, Incoming }
 
 /// <summary>An unreconciled line of the treasury feed. <paramref name="Candidates"/> are open supplier documents
-/// still owing exactly the line's amount; never chosen between. <paramref name="TopUpId"/> is the Pleo load a
-/// <see cref="SupplierBankLineKind.PleoTopUp"/> line was paired with.</summary>
+/// still owing exactly what is left of the line; never chosen between. <paramref name="TopUpId"/> is the Pleo load a
+/// <see cref="SupplierBankLineKind.PleoTopUp"/> line was paired with. <paramref name="Reconciled"/> is the part
+/// Holded has reconciled, null when the mirror does not hold it.</summary>
 internal sealed record SupplierBankLine(
     string MovementId, LocalDate Date, decimal Amount, string? Description, string Status,
-    SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates, string? TopUpId = null);
+    SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates, string? TopUpId = null,
+    decimal? Reconciled = null)
+{
+    /// <summary>What Holded has not reconciled; the whole line when the reconciled part is not known.</summary>
+    public decimal Left => Amount - (Reconciled ?? 0m);
+}
 
 /// <summary>The supplier close-out for <paramref name="Year"/>. <paramref name="FeedUnavailable"/> says why the bank
 /// lines are missing. <paramref name="Docs"/> is every supplier document, of any year.</summary>

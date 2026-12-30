@@ -36,7 +36,7 @@ Most types use `Humans.Base` namespaces. The Audit, GDPR, Issues, Permissions an
 
 - `Interfaces/` and `Attributes/` define architecture roles, section registration and contribution points. The Shell owns discovery and composition. See the [Shell contribution contracts](../../Humans.Web/Docs/Shell.md#seam-catalog).
 - `Permissions/` lets sections declare permissions, provide owner kinds and holdings, and check the current caller through `IPermissionService`. `PermissionRequirement` connects checks to ASP.NET authorization. The Permissions section evaluates grants. See [Permissions](../../Sections/Humans.Permissions/Docs/Permissions.md).
-- `IAuditLogService` is the audit append contract. Audit owns reads. `IUserDataContributor` lets sections contribute their own data for export and erasure. `IIssueQueueOwner` lets sections declare ownership of an issue queue.
+- `IAuditLogService` is the audit append contract. Audit owns reads. `IUserDataContributor` lets sections contribute their own data for export and erasure. `IIssueQueueOwner` lets sections declare ownership of an issue queue. `IStagedUploads` hands a section's MCP tool a file its caller sent ahead; [Backdoor](../../Sections/Humans.Backdoor/Docs/features/mcp.md#send-a-file) stages them.
 
 ## Current caller and Users snapshots
 

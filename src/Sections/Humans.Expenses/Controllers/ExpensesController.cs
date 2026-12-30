@@ -1,7 +1,6 @@
 using Humans.Permissions.Contracts;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
-using Humans.Base.Extensions;
 using Humans.Budget.Contracts;
 using Humans.Expenses.Authorization;
 using Humans.Expenses.Contracts;
@@ -846,15 +845,7 @@ internal sealed class ExpensesController(
             .ThenBy(a => a.AccountNum)];
     }
 
-    private string? GetErrorMessage(ExpenseError? error)
-    {
-        if (error is null) return null;
-        if (error.OperatorMessage is not null) return error.OperatorMessage;
-        var arguments = error.Arguments.Select(argument => argument is ExpenseReportStatus status
-            ? localizer.EnumDisplay(status)
-            : argument).ToArray();
-        return localizer[error.ResourceKey!, arguments].Value;
-    }
+    private string? GetErrorMessage(ExpenseError? error) => error?.Text(localizer);
 
     private void SetMutationResult(
         ExpenseMutationResult result, string successMessage, string fallbackErrorMessage)

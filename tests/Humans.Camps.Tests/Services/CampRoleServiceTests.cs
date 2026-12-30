@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NSubstitute;
-using Humans.Audit.Contracts;
 
 namespace Humans.Camps.Tests.Services;
 
@@ -260,98 +259,6 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task Unassign_Found_DeletesWithAudit()
-    {
-        var (_, season) = await SeedCampWithSeasonAsync();
-        var def = await SeedDefinitionAsync();
-        var member = await SeedActiveMemberAsync(season.Id);
-        var assignment = new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = def.Id,
-            CampMemberId = member.Id,
-        };
-        CampsDb.CampRoleAssignments.Add(assignment);
-        await SaveAllAsync();
-
-        var ok = await _service.As(Caller, _actorUserId).UnassignAsync(assignment.Id);
-
-        ok.Should().BeTrue();
-        (await CampsDb.CampRoleAssignments.CountAsync()).Should().Be(0);
-
-        await AuditLog.Received(1).LogAsync(
-            CampsAuditActions.CampRoleUnassigned, nameof(CampRoleAssignment),
-            assignment.Id, Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
-    }
-
-    [HumansFact]
-    public async Task UnassignAsync_UnmovedSeasonLead_EndsTheLead()
-    {
-        var (camp, season) = await SeedCampWithSeasonAsync();
-        var def = await SeedLeadDefinitionAsync(slotCount: 2);
-        var member = await SeedActiveMemberAsync(season.Id);
-        CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = def.Id,
-            CampMemberId = member.Id,
-        });
-        await SaveAllAsync();
-        var slot = (await _service.BuildPanelAsync(season.Id)).Rows.Single().Holders.Should().ContainSingle().Subject;
-        (await _service.GetAssignmentByIdAsync(slot.AssignmentId))!.CampId.Should().Be(camp.Id);
-
-        (await _service.As(Caller, _actorUserId).UnassignAsync(slot.AssignmentId)).Should().BeTrue();
-
-        (await _service.BuildPanelAsync(season.Id)).Rows.Should().BeEmpty();
-        await AuditLog.Received(1).LogAsync(CampsAuditActions.CampRoleUnassigned, nameof(Camp),
-            camp.Id, Arg.Any<string>(), member.UserId, AuditSubjectTypes.User);
-    }
-
-    private async Task<CampRoleDefinition> SeedLeadDefinitionAsync(int slotCount)
-    {
-        var def = await SeedDefinitionAsync(slotCount: slotCount);
-        def.SpecialRole = CampSpecialRole.Lead;
-        await SaveAllAsync();
-        return def;
-    }
-
-    [HumansFact]
-    public async Task Unassign_NotFound_ReturnsFalse()
-    {
-        var ok = await _service.As(Caller, _actorUserId).UnassignAsync(Guid.NewGuid());
-        ok.Should().BeFalse();
-    }
-
-    [HumansFact]
-    public async Task BuildPanel_PeopleNotMovedYet_AreAllItLists()
-    {
-        var (_, season) = await SeedCampWithSeasonAsync();
-        var def1 = await SeedDefinitionAsync(slotCount: 2);
-        await SeedDefinitionAsync("LNT", slotCount: 1);
-        var member1 = await SeedActiveMemberAsync(season.Id);
-
-        CampsDb.CampRoleAssignments.Add(
-            new CampRoleAssignment
-            {
-                Id = Guid.NewGuid(),
-                CampSeasonId = season.Id,
-                CampRoleDefinitionId = def1.Id,
-                CampMemberId = member1.Id,
-                AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId,
-            });
-        await SaveAllAsync();
-
-        var panel = await _service.BuildPanelAsync(season.Id);
-
-        var row = panel.Rows.Should().ContainSingle().Which;
-        row.Definition.Id.Should().Be(def1.Id);
-        row.Holders.Should().ContainSingle().Which.UserId.Should().Be(member1.UserId);
-    }
-
-    [HumansFact]
     public async Task DirectoryRoleSummaries_ActiveDefinitions_AllIncluded()
     {
         var (camp, season) = await SeedCampWithSeasonAsync();
@@ -361,8 +268,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         await SeedDefinitionAsync("Power", slotCount: 3, minimumRequired: 0);
         var member = await SeedActiveMemberAsync(season.Id);
 
-        CampsDb.CampRoleAssignments.Add(
-            new CampRoleAssignment { Id = Guid.NewGuid(), CampSeasonId = season.Id, CampRoleDefinitionId = consent.Id, CampMemberId = member.Id, AssignedAt = Clock.GetCurrentInstant(), AssignedByUserId = _actorUserId });
+        await HoldSeasonRoleAsync(season.Id, consent.Name, member.UserId);
         await SaveAllAsync();
 
         _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
@@ -421,15 +327,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         await SaveAllAsync();
         var member = await SeedActiveMemberAsync(season.Id);
 
-        CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = consent.Id,
-            CampMemberId = member.Id,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = _actorUserId,
-        });
+        await HoldSeasonRoleAsync(season.Id, consent.Name, member.UserId);
         await SaveAllAsync();
 
         _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
@@ -525,56 +423,13 @@ public sealed class CampRoleServiceTests : CampsTestHarness
     }
 
     [HumansFact]
-    public async Task BuildComplianceMatrix_InactiveMembers_AreExcluded()
-    {
-        var (camp, season) = await SeedCampWithSeasonAsync();
-        var def = await SeedDefinitionAsync();
-
-        var removedMember = new CampMember
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            UserId = Guid.NewGuid(),
-            Status = CampMemberStatus.Removed,
-            RequestedAt = Clock.GetCurrentInstant(),
-            RemovedAt = Clock.GetCurrentInstant(),
-        };
-        CampsDb.CampMembers.Add(removedMember);
-        CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = def.Id,
-            CampMemberId = removedMember.Id,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = _actorUserId,
-        });
-        await SaveAllAsync();
-
-        _campAccess.GetCampSeasonsForComplianceAsync(Event2026.EventSettingsId, Arg.Any<CancellationToken>())
-            .Returns([(camp.Id, season.Name, camp.Slug, season.Id, season.Status, 10, null)]);
-
-        var matrix = await _service.BuildComplianceMatrixAsync(Event2026.EventSettingsId);
-
-        matrix!.Rows.Single().Cells.Single().AssigneeUserIds.Should().BeEmpty();
-    }
-
-    [HumansFact]
     public async Task GetExpected_ActiveRoles_GetOneKeyPerYear()
     {
         var (_, season) = await SeedCampWithSeasonAsync();
         var def = await SeedDefinitionAsync(slug: "consent-lead");
         var member = await SeedActiveMemberAsync(season.Id);
 
-        CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = def.Id,
-            CampMemberId = member.Id,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = _actorUserId,
-        });
+        await HoldSeasonRoleAsync(season.Id, def.Name, member.UserId);
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
@@ -599,15 +454,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
             var (_, season) = await SeedCampWithSeasonAsync(campEvent.EventSettingsId);
             var member = await SeedActiveMemberAsync(season.Id);
             holders.Add(member.UserId);
-            CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-            {
-                Id = Guid.NewGuid(),
-                CampSeasonId = season.Id,
-                CampRoleDefinitionId = def.Id,
-                CampMemberId = member.Id,
-                AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId,
-            });
+            await HoldSeasonRoleAsync(season.Id, def.Name, member.UserId);
         }
         await SaveAllAsync();
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
@@ -625,15 +472,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var def = await SeedDefinitionAsync("Old", slug: "old", deactivated: true);
         var member = await SeedActiveMemberAsync(season.Id);
 
-        CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = def.Id,
-            CampMemberId = member.Id,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = _actorUserId,
-        });
+        await HoldSeasonRoleAsync(season.Id, def.Name, member.UserId);
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
@@ -655,15 +494,7 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         var def = await SeedDefinitionAsync("No Slug Yet", slug: "");
         var member = await SeedActiveMemberAsync(season.Id);
 
-        CampsDb.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = def.Id,
-            CampMemberId = member.Id,
-            AssignedAt = Clock.GetCurrentInstant(),
-            AssignedByUserId = _actorUserId,
-        });
+        await HoldSeasonRoleAsync(season.Id, def.Name, member.UserId);
         await SaveAllAsync();
 
         _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
@@ -674,62 +505,6 @@ public sealed class CampRoleServiceTests : CampsTestHarness
         // No key for the slug-less role.
         result.Should().BeEmpty(
             because: "definitions with an empty Slug do not get a Google Group and must not appear in expected claims");
-    }
-
-    [HumansFact]
-    public async Task GetExpected_InactiveMember_IsExcluded()
-    {
-        var (_, season) = await SeedCampWithSeasonAsync();
-        var def = await SeedDefinitionAsync(slug: "consent-lead");
-
-        // Seed a member that is NOT Active (Removed).
-        var inactiveMember = new CampMember
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            UserId = Guid.NewGuid(),
-            Status = CampMemberStatus.Removed,
-            RequestedAt = Clock.GetCurrentInstant(),
-            RemovedAt = Clock.GetCurrentInstant(),
-        };
-        CampsDb.CampMembers.Add(inactiveMember);
-
-        var activeMember = await SeedActiveMemberAsync(season.Id);
-
-        await CampsDb.CampRoleAssignments.AddRangeAsync(
-            new CampRoleAssignment
-            {
-                Id = Guid.NewGuid(),
-                CampSeasonId = season.Id,
-                CampRoleDefinitionId = def.Id,
-                CampMemberId = inactiveMember.Id,
-                AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId,
-            },
-            new CampRoleAssignment
-            {
-                Id = Guid.NewGuid(),
-                CampSeasonId = season.Id,
-                CampRoleDefinitionId = def.Id,
-                CampMemberId = activeMember.Id,
-                AssignedAt = Clock.GetCurrentInstant(),
-                AssignedByUserId = _actorUserId,
-            });
-        await SaveAllAsync();
-
-        _campAccess.GetSettingsAsync(Arg.Any<CancellationToken>())
-            .Returns(new CampSettingsInfo { Events = [Event2026] });
-
-        var result = await _service.GetExpectedAsync();
-
-        // Service-layer filtering: stale assignments whose CampMember is no longer Active
-        // must not appear as expected group members. The orchestrator's user-state filter
-        // catches suspended/rejected users; per-section sources are responsible for keeping
-        // their own data clean of dangling member references.
-        var key = "barrios-2026-consent-lead@nobodies.team";
-        result.Should().ContainKey(key);
-        result[key].Should().NotContain(inactiveMember.UserId);
-        result[key].Should().Contain(activeMember.UserId);
     }
 
     private async Task<CampRoleDefinition> SeedDefinitionAsync(

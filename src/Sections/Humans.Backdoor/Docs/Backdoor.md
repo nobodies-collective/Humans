@@ -42,12 +42,13 @@ Backdoor lets a program act as one named person. A member of the Board can have 
 - **Backdoor-21.** A profile read through a key or MCP shows only what all active members can see, also for an Admin.
 - **Backdoor-6.** A key is shown once, when it is made; Humans can never show it again.
 - **Backdoor-23.** A full IBAN never leaves through a key or an app.
+- **Backdoor-46.** An upload link only puts a file in its own person's waiting area; the file does nothing until that person's tool call uses it.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any active member | Connects apps; sees and revokes their own connections at `/Backdoor` |
+| Any active member | Connects apps; sees and revokes their own connections at `/Backdoor`; has their app send files for a tool to use |
 | Someone who manages tasks on a team | The same, and makes, rotates and revokes their own keys; loads tasks with them |
 | Board | The same with keys that do not expire, and reads the key API; sees everyone's keys and connections, never a key itself |
 | Admin | Everything the Board can, and makes, rotates or revokes anyone's keys and connections |
@@ -69,6 +70,7 @@ What a Board or Admin key may read or change:
 - The **MCP endpoint** is `/mcp`, where an AI app finds and runs tools with a key or a connection.
 - A **connection** is one person's Allow for one app.
 - A **scope** says who a route or tool is for: Admin and Board, Tasks, or Member. Member never gives a key.
+- An **upload link** is an address an app sends one file to, good for 15 minutes. The file is a **staged upload** until a tool takes it.
 
 More words are in the [glossary](CONTEXT.md).
 
@@ -78,11 +80,11 @@ None.
 
 ## Architecture
 
-**Owning services:** `BackdoorApiKeyService`, `BackdoorConnectionService`
+**Owning services:** `BackdoorApiKeyService`, `BackdoorConnectionService`, `StagedUploadService`
 **Owned tables:** `backdoor_api_keys`, `backdoor_oauth_connections`, `backdoor_oauth_tokens`
 **Caching:** keys, connections and roles are never cached, so a revoke works at once. An app's metadata is kept for an hour.
 
-No section uses Backdoor, and it has no public interface: its surface is HTTP. The [routes](routing.md) are a contract with people's tooling.
+No section uses Backdoor, and its surface is HTTP: the [routes](routing.md) are a contract with people's tooling. Its one seam is `IStagedUploads` in Base, through which a section's tool takes a file its caller sent.
 
 What the code does on purpose, and a change could easily break:
 
@@ -98,6 +100,9 @@ What the code does on purpose, and a change could easily break:
 - A tool filter may only admit or refuse: `find_tools` runs the filters without running the tool.
 - `BackdoorApiKeyIssued` stays declared as an audit action although nothing writes it: old entries still use it.
 - **A sign-in is made out to this server's MCP address.** A request for any other address is refused.
+- **Staged uploads are checked for size only.** Which file types a tool takes is the rule of the section that stores it.
+- **Staged uploads sit under `uploads/staged`, which the Shell never serves.** A new staging folder needs the same gate.
+- **An unused staged upload is deleted after an hour**, by a job; one past the hour is already invisible to tools.
 
 ## Reference
 

@@ -48,7 +48,7 @@ None.
 
 **Owning services:** `Service` (the mirrors, their syncs and the pages), `HoldedWrite` (changes other sections ask for), `HoldedNightlySync` (the nightly run)
 **Owned tables:** `holded_ledger_lines`, `holded_accounts`, `holded_purchase_docs`, `holded_bank_movements`, `holded_contacts`, `holded_sync_states`, `holded_api_calls`
-**Caching:** the mirror tables are the cache. Only the list of treasury accounts is held in memory instead, for an hour (`HoldedTreasuryAccounts`).
+**Caching:** `CachingHoldedService` holds the mirror in memory: ledger lines per account, and one snapshot of balances, chart, purchase documents and contacts. Every sync clears it. Bank movements and the admin pages read the tables. The list of treasury accounts is held for an hour (`HoldedTreasuryAccounts`).
 
 | Public interface | For |
 |---|---|

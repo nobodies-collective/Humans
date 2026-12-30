@@ -124,6 +124,9 @@ namespace Humans.Holded.Data.Migrations
                     b.Property<Instant>("LastSyncedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal?>("ReconciledAmount")
+                        .HasColumnType("decimal(14,2)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)

@@ -122,7 +122,16 @@ Adds and ends Board seats through `ISystemRoleWrite.AssignRoleAsync` / `RevokeRo
 seat with `ISystemRoleService.GetByUserIdAsync`; Auth stores and audits them. Owns the Board offices in
 `governance_board_positions` through `IGovernanceBodyRepository` (R/W), and is that table's GDPR contributor and merge step.
 
-### AssemblyVoteService (Scoped)
+### CachingAssemblyVoteService (Singleton, decorator of `IAssemblyVoteService`)
+
+No repository. Five `TrackedCache`s, none warmed on startup, all on `/Debug/CacheStats`:
+`Governance.AssemblyLists` (upcoming agendas and past assemblies), `Governance.AssemblyAgendas` and
+`Governance.AssemblyResults` (per assembly), each keyed by whether the viewer is Board or Admin and by
+language; `Governance.MemberVotes` (per member and language) and `Governance.OutstandingVotes` (per
+member). Every write it passes on clears all five, the hourly sweep included; `AssemblyVoteService`
+clears them when a vote closes and after an erasure or a merge. Every other read passes through.
+
+### AssemblyVoteService (Scoped, keyed `"assembly-votes-inner"` — inner of `CachingAssemblyVoteService`)
 
 Repositories: `IAssemblyVoteRepository`, plus the section's `IApplicationRepository`
 (read-only — active approved Asociado/Colaborador tier user ids for the electorate).
@@ -137,8 +146,6 @@ Repositories: `IAssemblyVoteRepository`, plus the section's `IApplicationReposit
 | AssemblyBallotHistories | R/W (never updated; deleted when the vote closes and by a shred) |
 | AssemblyVotePeeks | R/W (insert only) |
 | GeneralAssemblies | R/W (`GetAssembliesAsync`, `AddAssemblyAsync`, `UpdateAssemblyAsync` — which also moves its Draft votes' `AssemblyDate` in the same save — and `DeleteAssemblyAsync`, refused while any vote points at it) |
-
-No cache, no caching decorator — one vote at a time and ~120 voters.
 
 Cross-section calls via `IUserService`,
 `ISystemRoleService`, `ITeamService`, `IEmailService`,

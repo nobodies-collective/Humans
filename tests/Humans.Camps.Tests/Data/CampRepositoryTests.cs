@@ -101,30 +101,6 @@ public sealed class CampRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetSeasonLeadsAsync_OtherRoles_AreLeftOut()
-    {
-        var userA = Guid.NewGuid();
-        var userB = Guid.NewGuid();
-        var camp1 = await SeedCampAsync("camp-1");
-        var camp2 = await SeedCampAsync("camp-2");
-
-        var leadDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Lead);
-        var workshopDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Workshop);
-        var regularDef = await SeedRegularRoleDefinitionAsync();
-        await SeedLeadAssignmentAsync(camp1.Id, leadDef.Id, userA);
-        await SeedLeadAssignmentAsync(camp2.Id, leadDef.Id, userA); // same user, different camp
-        await SeedLeadAssignmentAsync(camp2.Id, leadDef.Id, userB);
-        // Workshop and regular role holders are not leads.
-        await SeedLeadAssignmentAsync(camp1.Id, workshopDef.Id, Guid.NewGuid());
-        await SeedLeadAssignmentAsync(camp1.Id, regularDef.Id, Guid.NewGuid());
-
-        var result = await _repo.GetSeasonLeadsAsync();
-
-        result.Select(l => (l.CampId, l.UserId)).Should()
-            .BeEquivalentTo([(camp1.Id, userA), (camp2.Id, userA), (camp2.Id, userB)]);
-    }
-
-    [HumansFact]
     public async Task SeasonExistsAsync_MatchesTheSeasonsEvent()
     {
         var camp = await SeedCampAsync("season-camp");
@@ -478,40 +454,16 @@ public sealed class CampRepositoryTests : IDisposable
         moved.Status.Should().Be(CampMemberStatus.Active);
     }
 
-    [HumansFact]
-    public async Task ReassignMembershipsToUserAsync_CarriesRoleAssignments_WhenMembershipMoves()
-    {
-        var season = await SeedCampWithSeasonAsync("role-camp");
-        var leadDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Lead);
-        var source = Guid.NewGuid();
-        var target = Guid.NewGuid();
-        var member = await SeedMemberAsync(season.Id, source, CampMemberStatus.Active);
-        await SeedAssignmentAsync(season.Id, leadDef.Id, member.Id);
-
-        await _repo.ReassignMembershipsToUserAsync(source, target);
-
-        var assignment = await _dbContext.CampRoleAssignments.AsNoTracking()
-            .Include(a => a.CampMember)
-            .SingleAsync(a => a.CampSeasonId == season.Id);
-        assignment.CampMember.UserId.Should().Be(target);
-    }
-
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
     public async Task ReassignMembershipsToUserAsync_Folding_CommitsTogether(bool failMemberRemoval)
     {
         var season = await SeedCampWithSeasonAsync("collide-camp");
-        var leadDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Lead);
-        var workshopDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Workshop);
         var source = Guid.NewGuid();
         var target = Guid.NewGuid();
-        var sourceMember = await SeedMemberAsync(season.Id, source, CampMemberStatus.Active);
-        var targetMember = await SeedMemberAsync(season.Id, target, CampMemberStatus.Active);
-        // Shared role (lead) must dedup to one; source-only role (workshop) must move across.
-        await SeedAssignmentAsync(season.Id, leadDef.Id, sourceMember.Id);
-        await SeedAssignmentAsync(season.Id, leadDef.Id, targetMember.Id);
-        await SeedAssignmentAsync(season.Id, workshopDef.Id, sourceMember.Id);
+        await SeedMemberAsync(season.Id, source, CampMemberStatus.Active);
+        await SeedMemberAsync(season.Id, target, CampMemberStatus.Active);
 
         var probe = new MergeTransactionProbe(failMemberRemoval);
         var options = new DbContextOptionsBuilder<CampsDbContext>(
@@ -538,14 +490,6 @@ public sealed class CampRepositoryTests : IDisposable
         (await _dbContext.CampMembers.AsNoTracking().CountAsync(m => m.UserId == source)).Should().Be(0);
         (await _dbContext.CampMembers.AsNoTracking()
             .CountAsync(m => m.UserId == target && m.CampSeasonId == season.Id)).Should().Be(1);
-        // Survivor's member now holds both roles, lead deduped.
-        var targetAssignments = await _dbContext.CampRoleAssignments.AsNoTracking()
-            .Where(a => a.CampMemberId == targetMember.Id).ToListAsync();
-        targetAssignments.Select(a => a.CampRoleDefinitionId)
-            .Should().BeEquivalentTo([leadDef.Id, workshopDef.Id]);
-        // Nothing left dangling on the deleted source member.
-        (await _dbContext.CampRoleAssignments.AsNoTracking()
-            .CountAsync(a => a.CampMemberId == sourceMember.Id)).Should().Be(0);
     }
 
     [HumansFact]
@@ -654,20 +598,6 @@ public sealed class CampRepositoryTests : IDisposable
         return member;
     }
 
-    private async Task SeedAssignmentAsync(Guid seasonId, Guid roleDefinitionId, Guid campMemberId)
-    {
-        _dbContext.CampRoleAssignments.Add(new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = seasonId,
-            CampRoleDefinitionId = roleDefinitionId,
-            CampMemberId = campMemberId,
-            AssignedAt = _clock.GetCurrentInstant(),
-            AssignedByUserId = Guid.NewGuid(),
-        });
-        await _dbContext.SaveChangesAsync();
-    }
-
     private async Task<Camp> SeedCampAsync(string slug)
     {
         var camp = BuildCamp(slug);
@@ -713,78 +643,4 @@ public sealed class CampRepositoryTests : IDisposable
         CreatedAt = _clock.GetCurrentInstant(),
         UpdatedAt = _clock.GetCurrentInstant(),
     };
-
-    private async Task<CampRoleDefinition> SeedSpecialRoleDefinitionAsync(CampSpecialRole specialRole)
-    {
-        var slug = specialRole.ToString().ToLowerInvariant() + "-test";
-        var def = new CampRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            Name = $"{specialRole} Test Definition",
-            Slug = slug,
-            SlotCount = 5,
-            MinimumRequired = 0,
-            SortOrder = 0,
-            SpecialRole = specialRole,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant(),
-        };
-        _dbContext.CampRoleDefinitions.Add(def);
-        await _dbContext.SaveChangesAsync();
-        return def;
-    }
-
-    private async Task<CampRoleDefinition> SeedRegularRoleDefinitionAsync()
-    {
-        var def = new CampRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            Name = $"Regular Role {Guid.NewGuid():N}"[..30],
-            Slug = $"regular-{Guid.NewGuid():N}"[..20],
-            SlotCount = 1,
-            MinimumRequired = 0,
-            SortOrder = 100,
-            SpecialRole = CampSpecialRole.None,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant(),
-        };
-        _dbContext.CampRoleDefinitions.Add(def);
-        await _dbContext.SaveChangesAsync();
-        return def;
-    }
-
-    private async Task SeedLeadAssignmentAsync(Guid campId, Guid roleDefinitionId, Guid userId)
-    {
-        // Lands the assignment via the camp's current season and an Active CampMember.
-        var season = await _dbContext.CampSeasons.FirstOrDefaultAsync(s => s.CampId == campId);
-        if (season is null)
-        {
-            season = BuildSeason(campId, CampSeasonStatus.Active, year: 2026);
-            _dbContext.CampSeasons.Add(season);
-            await _dbContext.SaveChangesAsync();
-        }
-
-        var member = new CampMember
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            UserId = userId,
-            Status = CampMemberStatus.Active,
-            RequestedAt = _clock.GetCurrentInstant(),
-            ConfirmedAt = _clock.GetCurrentInstant(),
-        };
-        _dbContext.CampMembers.Add(member);
-
-        var assignment = new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = roleDefinitionId,
-            CampMemberId = member.Id,
-            AssignedAt = _clock.GetCurrentInstant(),
-            AssignedByUserId = userId,
-        };
-        _dbContext.CampRoleAssignments.Add(assignment);
-        await _dbContext.SaveChangesAsync();
-    }
 }

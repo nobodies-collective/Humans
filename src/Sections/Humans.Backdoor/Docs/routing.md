@@ -47,6 +47,7 @@ Loading the same tasks twice creates them twice.
 | Route | Does |
 |-------|------|
 | `/mcp` | The MCP endpoint. A browser gets a page on how to connect an app instead |
+| `POST /api/backdoor/uploads/{link}` | Takes one file, as form field `file`, for the person the `upload_links` tool made the link for. No key or sign-in: the link is both. Answers in plain text: 200 with the upload id, 404 for a link that does not work, 409 for one already used, 400 without a file, 413 over 25 MB, 422 when 20 uploads already wait |
 | `/api/backdoor/oauth/token` | Gives an app its tokens; PKCE required |
 | `/.well-known/oauth-protected-resource`, `/oauth-authorization-server`, `/openid-configuration`, `/jwks` | Tell an app where to sign in |
 

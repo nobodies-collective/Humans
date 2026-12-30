@@ -277,6 +277,8 @@ public class EndpointAuthorizationTests
             "BackdoorStoreController",
             "BackdoorSurveysController",
             "BackdoorTasksController",
+            // Signed in by the upload link in the address; stages one file for the person it names.
+            "BackdoorUploadController",
         };
 
         var anonymous = AllControllerTypes(includeApiControllers: true)

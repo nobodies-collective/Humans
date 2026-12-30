@@ -188,6 +188,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
                 booking_date = l.IsUndated ? "" : Second.Format(l.At ?? l.Date.AtMidnight().InUtc().ToInstant()),
                 value_date = l.IsUndated ? "" : Second.Format(l.Date.AtMidnight().InUtc().ToInstant()),
                 amount = Money(l.Amount),
+                reconciled_amount = Money(string.Equals(l.Status, "reconciled", StringComparison.Ordinal) ? l.Amount : 0m),
                 description = l.Text,
                 status = l.Status,
             }));

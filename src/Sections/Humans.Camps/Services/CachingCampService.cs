@@ -23,7 +23,7 @@ internal sealed class CachingCampService(
     ILogger<CachingCampService> logger,
     IStringLocalizer<CampsResource> localizer) : TrackedCache<Guid, CampInfo>("Camp.CampInfo", warmOnStartup: true, logger),
     ICampManagement, ICampLeadDirectory, ICampSeeding, ICampRoleCampAccess, IUserMerge, ICampRoleService, IUserDataContributor,
-    IEventSettingsChangeListener, IOwnerKind, IRoleOwner, IPermissionSource, IEntityNameContributor
+    IEventSettingsChangeListener, IOwnerKind, IRoleOwner, IEntityNameContributor
 {
     /// <summary>DI key for the undecorated inner <see cref="ICampManagement"/>.</summary>
     public const string InnerServiceKey = "camp-inner";
@@ -67,15 +67,6 @@ internal sealed class CachingCampService(
     public async Task<IReadOnlyList<RoleOwnerInfo>> ListAsync(CancellationToken ct = default) =>
         [.. (await GetCachedCampsAsync(ct)).Select(camp => new RoleOwnerInfo(
             camp.Id, camp.Slug, camp.Active?.Name ?? camp.Slug, IsHidden: !camp.Seasons.Any(s => s.IsPublic), $"/Barrios/{camp.Slug}"))];
-
-    /// <summary>
-    /// Camp leads hold <c>Camp.Manage</c> through the camp's role in Roles. This covers those still held on a season, and
-    /// goes when the <c>camps.move-leads</c> handover is retired.
-    /// </summary>
-    public async Task<IReadOnlyList<Holding>> GetHoldingsAsync(CancellationToken ct = default) =>
-        [.. (await WithLeadsAsync(leads => leads.ListOnSeasonsAsync(ct)))
-            .Select(l => new Holding(l.UserId, CampOwner.Of(l.CampId), IsCoordinator: false, [CampsPermissions.Manage], "Camp lead"))
-            .Distinct()];
 
     public async Task<IReadOnlyDictionary<Guid, EntityName>> ResolveNamesAsync(
         IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
@@ -640,15 +631,6 @@ internal sealed class CachingCampService(
         return result;
     }
 
-    Task<CampRolesPanelData> ICampRoleService.BuildPanelAsync(Guid campSeasonId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.BuildPanelAsync(campSeasonId, ct));
-
-    Task<CampRoleAssignmentInfo?> ICampRoleService.GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.GetAssignmentByIdAsync(assignmentId, ct));
-
-    Task<bool> ICampRoleService.UnassignAsync(Guid assignmentId, CancellationToken ct) =>
-        WithInnerRolesAsync(inner => inner.UnassignAsync(assignmentId, ct));
-
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
         ICampRoleService.GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct) =>
         WithInnerRolesAsync(inner => inner.GetDirectoryRoleSummariesAsync(eventSettingsId, ct));
@@ -790,12 +772,6 @@ internal sealed class CachingCampService(
             await mutation();
             return true;
         });
-
-    private async Task<T> WithLeadsAsync<T>(Func<CampLeads, Task<T>> work)
-    {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        return await work(scope.ServiceProvider.GetRequiredService<CampLeads>());
-    }
 
     private async Task AddLeadAsync(Guid userId, Func<CampLeads, Task> add, CancellationToken ct)
     {
