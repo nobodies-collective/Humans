@@ -413,11 +413,9 @@ public sealed class UserServiceProfileOnboardingMutationTests : ServiceTestHarne
 
         await _service.ApplyExpiredDeletionAnonymizationAsync(user.Id, TestContext.Current.CancellationToken);
 
-        // The verified Gmail row plus the legacy users.Email the seed sets.
         var erased = await Db.ErasedAddresses.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
         erased.Select(e => Convert.ToHexString(e.Fingerprint)).Should().BeEquivalentTo(
-            Convert.ToHexString(ErasedAddressFingerprint.Compute("eraseme@gmail.com")),
-            Convert.ToHexString(ErasedAddressFingerprint.Compute($"test-{user.Id}@test.com")));
+            Convert.ToHexString(ErasedAddressFingerprint.Compute("eraseme@gmail.com")));
         erased.Should().OnlyContain(e => e.ErasedOn == Clock.GetCurrentInstant().InUtc().Date);
     }
 

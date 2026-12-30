@@ -4,6 +4,7 @@ import { ESRI_TILES, MAP_BOUNDS } from '../shared/map-constants.js';
 const el = document.getElementById('map');
 
 export const CONFIG = {
+    EVENT_ID: el.dataset.eventId,
     USER_CAMP_SEASON_ID: el.dataset.userCampSeasonId,
     // Open: a lead may place and edit their barrio. Changeable: only adjust an existing polygon.
     IS_PLACEMENT_OPEN:   el.dataset.isPlacementOpen === 'true',

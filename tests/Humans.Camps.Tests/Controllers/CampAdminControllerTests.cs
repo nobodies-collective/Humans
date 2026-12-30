@@ -618,5 +618,5 @@ public class CampAdminControllerTests
 
     private static UserInfo MakeUser(Guid id) => new(
         id, "actor", "en", SystemClock.Instance.GetCurrentInstant(), null,
-        null, null, null, null, null, null, null, null, [], [], null);
+        null, null, null, null, null, null, null, [], [], null);
 }

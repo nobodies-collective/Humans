@@ -1,4 +1,4 @@
-using Humans.Tickets.Contracts;
+using Humans.Settings.Contracts;
 using Humans.Gate.Models;
 using Humans.Gate.Services;
 using Humans.Base.Controllers;
@@ -21,14 +21,14 @@ internal sealed class GateController(
     IGateService gate,
     IUserService users,
     IClock clock,
+    ISettingsService settings,
     ILogger<GateController> logger) : HumansControllerBase(users)
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index()
+    public IActionResult Index()
     {
-        var settings = await gate.GetSettingsAsync();
         var asOf = InstantPattern.ExtendedIso.Format(clock.GetCurrentInstant());
-        return View(new GateIndexViewModel(asOf, settings.CutoffConfigured));
+        return View(new GateIndexViewModel(asOf, settings.GetActiveEventSettings()?.GeneralEntryOpensAt is not null));
     }
 
     [HttpGet("Evaluate")]
@@ -81,27 +81,4 @@ internal sealed class GateController(
         return PartialView("_VerdictCard", GateScanCardViewModel.FromUndo(result, barcode));
     }
 
-    // The save target of the /Settings#gate tab.
-    [HttpPost("Admin")]
-    [ValidateAntiForgeryToken]
-    [Authorize(Policy = TicketsPolicies.Manage)]
-    public async Task<IActionResult> Admin(GateSettingsViewModel model)
-    {
-        if (!ModelState.IsValid)
-        {
-            SetError("Invalid gate settings.");
-            return Redirect("/Settings#gate");
-        }
-
-        var parsed = InstantPattern.ExtendedIso.Parse(model.GeneralEntryOpensAtUtc);
-        if (!parsed.Success)
-        {
-            SetError("Invalid date/time — use an ISO instant, e.g. 2026-07-06T10:00:00Z.");
-            return Redirect("/Settings#gate");
-        }
-
-        await gate.SaveSettingsAsync(new GateSettingsDto(parsed.Value));
-        SetSuccess("Gate settings saved.");
-        return Redirect("/Settings#gate");
-    }
 }

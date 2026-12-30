@@ -81,7 +81,8 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 - Bank transfers and refunds have no upper limit against the order, because a camp may have overpaid. Amounts are entered positive; a refund is stored negative.
 - The value date becomes the payment date; without one it is the moment of entry. References hold 200 characters and notes 1000.
 - Deposit returns recorded before returns named a product count as returning every deposit on their order.
-- Billing details that are too long are refused, not cut: name 200, tax id 50, address 500, country code 2, email 320 characters.
+- Billing details that are too long are refused, not cut: name 200, tax id 50, address 500, email 320 characters.
+- The billing country is picked from a list of ISO countries, or left empty. An order still holding a code that is not one can't be invoiced until someone picks its country.
 
 ### Invoice contents
 

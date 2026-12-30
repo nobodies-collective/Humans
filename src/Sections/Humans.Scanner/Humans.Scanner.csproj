@@ -21,7 +21,6 @@
   <ItemGroup>
     <!-- No Humans.Infrastructure reference: Scanner owns no tables, so no DbContext and no repository. -->
     <ProjectReference Include="..\..\Humans.Base\Humans.Base.csproj" />
-    <ProjectReference Include="..\Humans.Events\Humans.Events.csproj" />
     <ProjectReference Include="..\Humans.Consent\Humans.Consent.csproj" />
     <ProjectReference Include="..\Humans.Settings\Humans.Settings.csproj" />
     <!--
@@ -33,11 +32,6 @@
     <ProjectReference Include="..\Humans.Tickets\Humans.Tickets.csproj" />
     <ProjectReference Include="..\Humans.Tickets.Contracts\Humans.Tickets.Contracts.csproj" />
     <ProjectReference Include="..\Humans.EarlyEntry\Humans.EarlyEntry.csproj" />
-    <!--
-      Calendar: IICalFeedService for the member's shift commitments. Calendar's Contracts/
-      is a folder, not a leaf, so the reference is to the section project (acyclic).
-    -->
-    <ProjectReference Include="..\Humans.Calendar\Humans.Calendar.csproj" />
   </ItemGroup>
 
   <ItemGroup>

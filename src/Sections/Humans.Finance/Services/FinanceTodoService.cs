@@ -65,11 +65,24 @@ internal sealed class FinanceTodoService(
         var sources = new FinanceTodoSources(
             cash, ledger, creditors, creditorsUnavailable,
             await finance.GetExpenseReconAsync(null, ct), suppliers, transfers,
-            await expenseReports.GetReviewQueueAsync(ct), await finance.GetUnmatchedAsync(ct), camps);
-        var (rows, notShown) = FinanceTodo.Build(sources);
+            await expenseReports.GetReviewQueueAsync(ct), await finance.GetUnmatchedAsync(ct), camps, pleoRecon,
+            // Holded's own mismatch list leaves archived accounts out and no sweep re-reads them: a row would never clear.
+            // Never synced, every balance would read as zero.
+            ledger is null ? [] : [.. FinanceOverviewService.LedgerDifferences(
+                    await holded.GetAccountBalancesAsync(ct), (await holded.GetChartAsync(ct)).Where(a => !a.Archived))
+                .Select(d => d.Account)]);
+        var (rows, notShown, checks) = FinanceTodo.Build(sources);
         return new FinanceTodoVm(today, orgTimeZone.Zone, cash, ledger, await holded.GetLedgerSyncedAtAsync(ct),
-            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps));
+            rows, notShown, await GetManualItemsAsync(ct), ReceivedNotBooked(camps), checks, CampRefundLines(payments));
     }
+
+    /// <summary>Bank lines Store records as money sent back to a camp, by line id.</summary>
+    private static Dictionary<string, FinanceCampRefund> CampRefundLines(IEnumerable<AccountingPaymentDto> payments) =>
+        payments.Where(p => p.AmountEur < 0m && p.ExternalRef is not null)
+            .GroupBy(p => p.ExternalRef!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key,
+                g => new FinanceCampRefund(g.First().OrderId, IbanFormatter.MaskAllIn(g.First().CounterpartyLabel)),
+                StringComparer.Ordinal);
 
     /// <summary>Camp money already received on an invoiced order that Holded does not hold: it is in the cash and
     /// still in the camp's 430 account. Never more than the invoice, and nothing for an Open order, which has no

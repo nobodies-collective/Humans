@@ -108,7 +108,7 @@ internal sealed class GoogleWorkspaceSyncService(
                         userId: userId, ct: grantCt);
                     await HandleDriveAddFailureAsync(resource, userEmail, userId, identityEmail, result.Error, grantCt);
                     return new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, userId, identityEmail,
-                        Retryable: !DrivePermissionErrorPolicy.IsPermanentFailure(result.Error?.StatusCode),
+                        Retryable: !DrivePermissionErrorPolicy.IsPermanentFailure(result.Error),
                         ErrorMessage: string.Create(CultureInfo.InvariantCulture, $"{resource.Name}: HTTP {result.Error?.StatusCode} — {result.Error?.RawMessage}"));
             }
             throw new InvalidOperationException($"Unknown Drive permission outcome {result.Outcome}");
@@ -795,7 +795,7 @@ internal sealed class GoogleWorkspaceSyncService(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             "GoogleSyncOutboxEvent",
             id,
-            $"Admin manually requeued Google sync outbox event {id}");
+            "Admin manually requeued a Google sync outbox event");
 
     internal static Task AuditRequeueAllAsync(IAuditLogService auditLog, int count) =>
         auditLog.LogAsync(
@@ -809,7 +809,7 @@ internal sealed class GoogleWorkspaceSyncService(
             GoogleAuditActions.GoogleSyncRetryScheduled,
             AuditSubjectTypes.User,
             userId,
-            $"Admin enqueued Google sync re-run for user {userId} ({count} team event(s))");
+            $"Admin enqueued Google sync re-run ({count} team event(s))");
 
     private async Task<int> EnqueueUserSyncEventsAsync(Guid userId, CancellationToken cancellationToken)
     {

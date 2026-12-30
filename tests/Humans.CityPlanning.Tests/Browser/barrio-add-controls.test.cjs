@@ -25,13 +25,15 @@ function controls({ placed = [], active = null, own = null } = {}) {
         campMap: { campPolygons: placed.map(campSeasonId => ({ campSeasonId })), campSeasonsWithoutPolygon: [] },
         map: { getSource: () => ({ setData() {} }) } };
     const connection = { on: (name, handler) => { events[name] = handler; }, onreconnected() {}, start: () => new Promise(() => {}) };
+    const snapshot = [...state.campMap.campPolygons];
     const context = {
-        appState: state, CONFIG: { USER_CAMP_SEASON_ID: own, IS_PLACEMENT_OPEN: false },
+        fetch: async () => ({ ok: true, json: async () => ({ campPolygons: [...snapshot], campSeasonsWithoutPolygon: [] }) }),
+        appState: state, CONFIG: { EVENT_ID: 'current', USER_CAMP_SEASON_ID: own, IS_PLACEMENT_OPEN: false },
         document: { getElementById: id => elements[id] ?? null },
         signalR: { HubConnectionBuilder: function () {
             this.withUrl = this.withAutomaticReconnect = () => this; this.build = () => connection;
         } },
-        buildCampPolygonFeatures: rows => rows, invalidateParsedFeature() {}, console,
+        buildCampPolygonFeatures: rows => rows, console,
     };
     vm.createContext(context);
     for (const file of ['edit.js', 'signalr.js']) {
@@ -44,7 +46,7 @@ function controls({ placed = [], active = null, own = null } = {}) {
     const refresh = () => (context.updateAddControls ?? context.updateAddMyBarrioVisibility)();
     return { state, context, refresh, toolbar, container, ownButton,
         options: () => select.options.map(option => option.value),
-        update: id => events.CampPolygonUpdated(id, '{}', 10, 0, id),
+        update: id => { snapshot.push({ campSeasonId: id }); return events.CampPlacementsChanged('current'); },
         stopEditing: () => { state.activeCampSeasonId = null; context.setEditingControlsVisible(false); },
     };
 }
@@ -54,36 +56,36 @@ test('initial state removes camps already mapped since the page was rendered', (
     assert.deepEqual(ui.options(), ['', 'B']);
 });
 
-test('first placement broadcast removes that camp from the add dropdown', () => {
-    const ui = controls(); ui.update('A');
+test('first placement broadcast removes that camp from the add dropdown', async () => {
+    const ui = controls(); await ui.update('A');
     assert.deepEqual(ui.options(), ['', 'B']);
     assert.equal(ui.container.classList.contains('d-none'), false);
     assert.equal(ui.toolbar.classList.contains('d-none'), false);
 });
 
-test('placing the last unmapped camp hides empty add controls and their idle toolbar', () => {
-    const ui = controls(); ui.update('A'); ui.update('B');
+test('placing the last unmapped camp hides empty add controls and their idle toolbar', async () => {
+    const ui = controls(); await ui.update('A'); await ui.update('B');
     assert.deepEqual(ui.options(), ['']);
     assert.equal(ui.container.classList.contains('d-none'), true);
     assert.equal(ui.toolbar.classList.contains('d-none'), true);
 });
 
-test('an active edit keeps its toolbar when the last add option disappears', () => {
-    const ui = controls({ placed: ['A'], active: 'B' }); ui.refresh(); ui.update('B');
+test('an active edit keeps its toolbar when the last add option disappears', async () => {
+    const ui = controls({ placed: ['A'], active: 'B' }); ui.refresh(); await ui.update('B');
     assert.equal(ui.container.classList.contains('d-none'), true);
     assert.equal(ui.toolbar.classList.contains('d-none'), false);
 });
 
-test('exiting the edit hides a toolbar whose add dropdown is empty', () => {
-    const ui = controls({ placed: ['A'], active: 'B' }); ui.refresh(); ui.update('B'); ui.stopEditing();
+test('exiting the edit hides a toolbar whose add dropdown is empty', async () => {
+    const ui = controls({ placed: ['A'], active: 'B' }); ui.refresh(); await ui.update('B'); ui.stopEditing();
     assert.equal(ui.toolbar.classList.contains('d-none'), true);
 });
 
-test('the existing member add button retains its placement-phase gate', () => {
+test('the existing member add button retains its placement-phase gate', async () => {
     const ui = controls({ own: 'A' }); ui.refresh();
     assert.equal(ui.ownButton.classList.contains('d-none'), true);
     ui.context.CONFIG.IS_PLACEMENT_OPEN = true; ui.refresh();
     assert.equal(ui.ownButton.classList.contains('d-none'), false);
-    ui.update('A');
+    await ui.update('A');
     assert.equal(ui.ownButton.classList.contains('d-none'), true);
 });

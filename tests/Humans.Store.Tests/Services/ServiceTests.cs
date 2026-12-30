@@ -56,6 +56,7 @@ public class ServiceTests
     private readonly IHoldedService _holded = Substitute.For<IHoldedService>();
     private readonly IHoldedWrite _holdedWrite = Substitute.For<IHoldedWrite>();
     private readonly CatalogService _catalog;
+    private readonly CapturingLogger<Service> _logger = new();
     private readonly Service _service;
 
     public ServiceTests()
@@ -70,7 +71,7 @@ public class ServiceTests
         _callerRoles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
         _service = new Service(
             _repo, _audit, Substitute.For<IAuditViewerService>(), _campService, _teams, Substitute.For<Humans.Permissions.Contracts.IPermissionService>(), _clock, _shifts, _stripeService,
-            _catalog, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller, _callerRoles), NullLogger<Service>.Instance);
+            _catalog, new StoreEvents(_shifts, _clock), TestStoreCaller.Create(Caller, _callerRoles), _logger);
     }
 
     [HumansFact]
@@ -926,8 +927,6 @@ public class ServiceTests
     [InlineData("VatId", 50, true)]
     [InlineData("Address", 500, false)]
     [InlineData("Address", 500, true)]
-    [InlineData("CountryCode", 2, false)]
-    [InlineData("CountryCode", 2, true)]
     [InlineData("Email", 320, false)]
     [InlineData("Email", 320, true)]
     public async Task UpdateCounterpartyAsync_OverlongFields_AreRejected(
@@ -955,7 +954,6 @@ public class ServiceTests
             "Name" => input with { Name = value },
             "VatId" => input with { VatId = value },
             "Address" => input with { Address = value },
-            "CountryCode" => input with { CountryCode = value },
             _ => input with { Email = value },
         };
 
@@ -978,6 +976,42 @@ public class ServiceTests
             actual.Should().Be(input);
             await _repo.Received(1).UpdateOrderAsync(order, Arg.Any<CancellationToken>());
         }
+    }
+
+    [HumansTheory]
+    [InlineData("SP")]
+    [InlineData("UK")]
+    [InlineData("XK")]
+    [InlineData("150")]
+    [InlineData("Spain")]
+    public async Task UpdateCounterpartyAsync_UnknownCountry_IsRefused(string code)
+    {
+        var order = new Order { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, State = OrderState.Open, CounterpartyCountryCode = "DE" };
+        _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(
+            order.Id, new OrderCounterpartyInput("Acme", null, null, code, null));
+
+        result.ErrorKey.Should().Be("Store_CountryInvalid");
+        order.CounterpartyCountryCode.Should().Be("DE");
+        await _repo.DidNotReceive().UpdateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData("ES", "ES")]
+    [InlineData("gb", "GB")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public async Task UpdateCounterpartyAsync_RealOrEmptyCountry_IsSaved(string? code, string? saved)
+    {
+        var order = new Order { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, State = OrderState.Open, CounterpartyCountryCode = "SP" };
+        _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(
+            order.Id, new OrderCounterpartyInput("Acme", null, null, code, null));
+
+        result.Succeeded.Should().BeTrue();
+        order.CounterpartyCountryCode.Should().Be(saved);
     }
 
     [HumansFact]
@@ -1375,7 +1409,7 @@ public class ServiceTests
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(new UserInfo(
             actor, "Tester", "en", _clock.GetCurrentInstant(), null, null, null, null,
-            null, null, null, null, null, [], [], null));
+            null, null, null, null, [], [], null));
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),
@@ -1550,6 +1584,7 @@ public class ServiceTests
         var order = MakeOrderDto(balanceEur: 50m, counterpartyName: "Camp Alpha", email: "camp@example.test");
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order { Id = order.Id, EventSettingsId = StoreTestEvents.Active.Id });
+        StubCheckoutOrder(order);
         _stripeService.CreateCheckoutSessionAsync(
                 order.Id,
                 42.50m,
@@ -1596,10 +1631,10 @@ public class ServiceTests
         var refundPage = await _service.GetOrderPageDataAsync(refundOnly, canEdit: false, canPayAuthorized: true);
         refundPage.CanPay.Should().BeTrue();
 
-        var result = await _service.CreateStripeCheckoutSessionAsync(order, 20m, "https://humans.test/order");
+        StubCheckoutOrder(order);
+        var result = await _service.CreateStripeCheckoutSessionAsync(order with { Payments = [] }, 20m, "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_PaymentPending");
-        result.SessionUrl.Should().BeNull();
+        AssertCheckoutRefused(result, order.Id, "Store_PaymentPending");
         await _stripeService.DidNotReceive().CreateCheckoutSessionAsync(
             Arg.Any<Guid>(),
             Arg.Any<decimal>(),
@@ -1613,16 +1648,48 @@ public class ServiceTests
     }
 
     [HumansFact]
+    public async Task Checkout_OrderRemovedBeforeLock_LogsRefusal()
+    {
+        var order = MakeOrderDto(balanceEur: 20m);
+        _stripeService.IsStoreCheckoutConfigured.Returns(true);
+
+        var result = await _service.CreateStripeCheckoutSessionAsync(order, 20m, "https://humans.test/order");
+
+        AssertCheckoutRefused(result, order.Id, "Store_OrderMissing");
+        await _stripeService.DidNotReceiveWithAnyArgs().CreateCheckoutSessionAsync(default, default,
+            default!, default!, default, default!);
+    }
+
+    [HumansFact]
+    public async Task Checkout_BalancePaidWhileWaiting_DoesNotOpenSession()
+    {
+        var order = MakeOrderDto(balanceEur: 20m);
+        var row = StubCheckoutOrder(order);
+        _stripeService.IsStoreCheckoutConfigured.Returns(true);
+
+        Task<CheckoutSessionResult> checkout;
+        using (await Service.StripePaymentLock.AcquireAsync(NullLogger<Service>.Instance, TestContext.Current.CancellationToken))
+        {
+            checkout = _service.CreateStripeCheckoutSessionAsync(order, 20m, "https://humans.test/order");
+            row.Payments.Add(new Payment { AmountEur = 20m, Status = PaymentStatus.Paid, MethodName = PaymentMethod.Stripe });
+        }
+
+        (await checkout).ErrorKey.Should().Be("Store_PaymentAboveBalance");
+        await _stripeService.DidNotReceiveWithAnyArgs().CreateCheckoutSessionAsync(default, default,
+            default!, default!, default, default!);
+    }
+
+    [HumansFact]
     public async Task CreateStripeCheckoutSessionAsync_AmountAboveBalance_IsRejected()
     {
         var order = MakeOrderDto(balanceEur: 10m);
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
 
+        StubCheckoutOrder(order);
         var result = await _service.CreateStripeCheckoutSessionAsync(order, 10.01m, "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_PaymentAboveBalance");
+        AssertCheckoutRefused(result, order.Id, "Store_PaymentAboveBalance");
         result.MaximumAmount.Should().Be(10m);
-        result.SessionUrl.Should().BeNull();
         await _stripeService.DidNotReceive().CreateCheckoutSessionAsync(
             Arg.Any<Guid>(),
             Arg.Any<decimal>(),
@@ -1643,8 +1710,7 @@ public class ServiceTests
 
         var result = await _service.CreateStripeCheckoutSessionAsync(order, 5m, "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_CheckoutUnconfigured");
-        result.SessionUrl.Should().BeNull();
+        AssertCheckoutRefused(result, order.Id, "Store_CheckoutUnconfigured");
     }
 
     [HumansTheory]
@@ -1700,6 +1766,7 @@ public class ServiceTests
         var order = MakeOrderDto(balanceEur: Math.Max(10m, amount));
         _stripeService.IsStoreCheckoutConfigured.Returns(true);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order { Id = order.Id, EventSettingsId = StoreTestEvents.Active.Id });
+        StubCheckoutOrder(order);
         _stripeService.CreateCheckoutSessionAsync(order.Id, amount, Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(), Arg.Any<Guid?>(), Arg.Any<string?>())
             .Returns(OpenSession("cs_cents", "https://stripe.test/session"));
@@ -1719,7 +1786,7 @@ public class ServiceTests
     {
         var order = MakeOrderDto(balanceEur: 50m);
         var attemptId = Guid.NewGuid();
-        _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order
+        StubCheckoutOrder(order, new Order
         {
             Id = order.Id,
             EventSettingsId = StoreTestEvents.Active.Id,
@@ -1748,8 +1815,8 @@ public class ServiceTests
         var order = MakeOrderDto(balanceEur: 50m);
         var oldAttempt = Guid.NewGuid();
         // The second read is the row as a concurrent edit left it during the Stripe round trip.
+        StubCheckoutOrder(order, new Order { Id = order.Id, EventSettingsId = StoreTestEvents.Active.Id, CheckoutAttemptId = oldAttempt, CheckoutSessionId = "cs_old", CheckoutAmountEur = 20m });
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(
-            new Order { Id = order.Id, EventSettingsId = StoreTestEvents.Active.Id, CheckoutAttemptId = oldAttempt, CheckoutSessionId = "cs_old", CheckoutAmountEur = 20m },
             new Order
             {
                 Id = order.Id,
@@ -1779,7 +1846,7 @@ public class ServiceTests
     public async Task Checkout_CompletedAttemptReplay_OpensNoSession()
     {
         var order = MakeOrderDto(balanceEur: 50m);
-        _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(new Order
+        StubCheckoutOrder(order, new Order
         {
             Id = order.Id,
             EventSettingsId = StoreTestEvents.Active.Id,
@@ -1796,7 +1863,7 @@ public class ServiceTests
         var result = await _service.CreateStripeCheckoutSessionAsync(order, 20m,
             "https://humans.test/order");
 
-        result.ErrorKey.Should().Be("Store_PaymentPending");
+        AssertCheckoutRefused(result, order.Id, "Store_PaymentPending");
         await _stripeService.Received(1).CreateCheckoutSessionAsync(Arg.Any<Guid>(), Arg.Any<decimal>(),
             Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>(),
             Arg.Any<Guid?>(), Arg.Any<string?>());
@@ -1930,6 +1997,7 @@ public class ServiceTests
             CheckoutSessionId = "cs_paid",
             CheckoutAmountEur = 20m,
         };
+        StubCheckoutOrder(order, row);
         _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(row);
         _repo.GetRecordedStripePaymentsAsync(Arg.Any<CancellationToken>()).Returns(new List<RecordedStripePayment>());
         _stripeService.ListStoreCheckoutSessionsAsync(Arg.Any<CancellationToken>()).Returns(new List<StoreCheckoutSessionData>
@@ -2889,6 +2957,39 @@ public class ServiceTests
             CampSeasonStatus.Active, YesNoMaybe.Yes, YesNoMaybe.No, AdultPlayspacePolicy.No,
             0, null, null, null, 0, null, null)
         { EventSettingsId = StoreTestEvents.Active.Id };
+
+    private void AssertCheckoutRefused(CheckoutSessionResult result, Guid orderId, string errorKey)
+    {
+        result.ErrorKey.Should().Be(errorKey);
+        result.SessionUrl.Should().BeNull();
+        _logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning
+            && entry.Message.Contains(orderId.ToString(), StringComparison.Ordinal)
+            && entry.Message.Contains(errorKey, StringComparison.Ordinal));
+    }
+
+    private Order StubCheckoutOrder(OrderDto quote, Order? row = null)
+    {
+        row ??= new Order { Id = quote.Id, EventSettingsId = quote.EventSettingsId };
+        row.Lines.Add(new OrderLine
+        {
+            Id = Guid.NewGuid(),
+            OrderId = quote.Id,
+            ProductId = Guid.NewGuid(),
+            Qty = 1,
+            UnitPriceSnapshot = quote.LinesSubtotalEur,
+        });
+        foreach (var payment in quote.Payments)
+            row.Payments.Add(new Payment
+            {
+                Id = payment.Id,
+                OrderId = quote.Id,
+                AmountEur = payment.AmountEur,
+                MethodName = payment.Method,
+                Status = payment.Status,
+            });
+        _repo.GetOrderWithLinesAsync(quote.Id, Arg.Any<CancellationToken>()).Returns(row);
+        return row;
+    }
 
     private static StoreCheckoutSessionData OpenSession(string sessionId, string url) =>
         new(sessionId, null, null, null, Status: "open", Url: url);

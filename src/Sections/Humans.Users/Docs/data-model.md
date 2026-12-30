@@ -26,7 +26,7 @@ One account. Extends ASP.NET's `IdentityUser<Guid>`.
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Email | string? | Computed from the loaded `UserEmails`: a confirmed one, primary first. The stored column is an old Identity value, read through `IdentityEmailColumn` |
+| Email | string? | Computed from the loaded `UserEmails`: a confirmed one, primary first. The stored column is an old Identity value nothing reads |
 | BurnerName | string? (256) | The name shown |
 | FirstName, LastName | string? (256) | Legal name; private |
 | DisplayName | string (256) | Obsolete Identity column; only scrubbed and exported |
@@ -150,7 +150,7 @@ One address of an erased account, with nothing that ties it back to the account.
 | Fingerprint | byte[32] | PK; SHA-256 of a fixed prefix and the normalized address |
 | ErasedOn | LocalDate | |
 
-Confirmed addresses and the old `users.Email` value are recorded. Unconfirmed addresses, `@nobodies.team` mailboxes, `.local` addresses and those of fake accounts are not.
+Confirmed addresses are recorded. Unconfirmed addresses, `@nobodies.team` mailboxes, `.local` addresses and those of fake accounts are not.
 
 ## LegalNameRequest
 

@@ -23,8 +23,7 @@ public sealed class DuplicateAccountServiceTests
     private static UserEmail Email(Guid userId, string address, bool verified, bool primary = false) =>
         new() { Id = Guid.NewGuid(), UserId = userId, Email = address, IsVerified = verified, IsPrimary = primary };
 
-    private static UserInfo MakeInfo(
-        Guid userId, string? identityEmailColumn = null, params UserEmail[] emails)
+    private static UserInfo MakeInfo(Guid userId, params UserEmail[] emails)
     {
         var user = new User
         {
@@ -32,7 +31,6 @@ public sealed class DuplicateAccountServiceTests
             DisplayName = "Test",
             PreferredLanguage = "en",
             CreatedAt = Now,
-            Email = identityEmailColumn,
         };
         var profile = new Profile
         {
@@ -49,9 +47,10 @@ public sealed class DuplicateAccountServiceTests
     [Xunit.InlineData(UserState.Bare, "Pending")]
     public async Task DuplicateStatus_UsesAccountStateWithoutConsentReviewApproval(UserState state, string expected)
     {
-        var first = MakeInfo(Guid.NewGuid(), identityEmailColumn: "same@example.org") with { State = state };
-        var second = MakeInfo(Guid.NewGuid(), identityEmailColumn: "same@example.org") with { State = UserState.Active };
-        SetUsers(first, second);
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var first = MakeInfo(a, Email(a, "same@example.org", verified: true)) with { State = state };
+        SetUsers(first, MakeInfo(b, Email(b, "same@example.org", verified: true)));
 
         var group = (await Sut.DetectDuplicatesAsync()).Should().ContainSingle().Subject;
         var account = group.Accounts.Single(a => a.UserId == first.Id);
@@ -68,9 +67,8 @@ public sealed class DuplicateAccountServiceTests
         var groups = await Sut.DetectDuplicatesAsync();
 
         groups.Should().BeEmpty(
-            "a tombstone still carries its pre-merge User.Email column and would re-collide "
-            + "with its own survivor forever; GetAllUserInfosAsync is one entry per living "
-            + "human so the scan never sees one (pinned in CachingUserServiceTests)");
+            "GetAllUserInfosAsync is one entry per living human, so the scan never sees a tombstone "
+            + "(pinned in CachingUserServiceTests)");
         await _userService.Received(1).GetAllUserInfosAsync(Arg.Any<CancellationToken>());
         await _userService.DidNotReceive().GetAllRawUserInfosAsync(Arg.Any<CancellationToken>());
     }
@@ -91,22 +89,6 @@ public sealed class DuplicateAccountServiceTests
         // Anyone can type anyone's address: an unconfirmed one makes no pair.
         groups.Should().ContainSingle("two live accounts sharing a verified email is a real duplicate")
             .Which.Accounts.Select(x => x.UserId).Should().BeEquivalentTo([a, b]);
-    }
-
-    [HumansFact]
-    public async Task DetectDuplicatesAsync_HiddenLegacyColumn_IsFlagged()
-    {
-        var legacy = Guid.NewGuid();
-        var bare = Guid.NewGuid();
-        SetUsers(
-            MakeInfo(legacy, identityEmailColumn: "old@gmail.com",
-                emails: [Email(legacy, "new@hotmail.fr", verified: true, primary: true)]),
-            MakeInfo(bare, emails: [Email(bare, "old@gmail.com", verified: true, primary: true)]));
-
-        var groups = await Sut.DetectDuplicatesAsync();
-
-        groups.Should().ContainSingle().Which.Accounts.Select(a => a.UserId)
-            .Should().BeEquivalentTo([legacy, bare]);
     }
 
     [HumansFact]

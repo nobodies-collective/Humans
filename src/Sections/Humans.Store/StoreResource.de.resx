@@ -79,6 +79,8 @@
   <data name="Store_RemoveLineFailed" xml:space="preserve"><value>Position konnte nicht entfernt werden.</value></data>
   <data name="Store_LineRemoved" xml:space="preserve"><value>Position entfernt.</value></data>
   <data name="Store_UpdateCounterpartyFailed" xml:space="preserve"><value>Gegenpartei konnte nicht aktualisiert werden.</value></data>
+  <data name="Store_ChooseCountry" xml:space="preserve"><value>Land auswählen…</value></data>
+  <data name="Store_CountryInvalid" xml:space="preserve"><value>Dieses Land ist ungültig. Wähle eines aus der Liste.</value></data>
   <data name="Store_CounterpartyTooLong" xml:space="preserve"><value>Die Rechnungsangaben sind zu lang. Kürze sie und versuche es erneut.</value></data>
   <data name="Store_CounterpartyUpdated" xml:space="preserve"><value>Gegenpartei aktualisiert.</value></data>
   <data name="Store_PaymentRecorded" xml:space="preserve"><value>Erfasst.</value></data>

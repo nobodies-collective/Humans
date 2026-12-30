@@ -48,7 +48,7 @@ public class SectionHelpTests
         var entry = Entry("CityPlanningBarrioMap");
 
         entry.Guide.Should().StartWith("## Barrio Placement Map");
-        entry.Guide.Should().EndWith("- Every save broadcasts a real-time update to all connected humans via SignalR", "the file's trailing newline is framing, not content");
+        entry.Guide.Should().EndWith("- Every save refreshes placements for connected humans viewing that event", "the file's trailing newline is framing, not content");
         entry.Glossary.Should().StartWith("## Barrio Placement Glossary");
         entry.Glossary.Should().Contain("| **Human** | A member of Nobodies Collective. We say \"humans\", not \"members\" or \"volunteers\". |");
     }

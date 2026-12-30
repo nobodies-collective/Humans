@@ -56,7 +56,8 @@ internal sealed record GoogleClientError(int StatusCode, string? RawMessage)
     /// <summary>Drive's quota errors (<c>userRateLimitExceeded</c>, <c>rateLimitExceeded</c>) are 403s whose message
     /// says so; other 403s are permission failures.</summary>
     private bool IsRateLimited => StatusCode == 403 && RawMessage is { } message
-        && message.Contains("rate limit exceeded", StringComparison.OrdinalIgnoreCase);
+        && (message.Contains("rate limit exceeded", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("quota exceeded", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Drive's 400 "Sorry, an internal error has occurred": usually a hiccup, but also how Drive refuses
     /// some plus addresses on custom domains.</summary>

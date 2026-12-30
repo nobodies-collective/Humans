@@ -9,9 +9,12 @@ internal enum FinanceCashKind { Bank, Pleo, Stripe, Uncompared }
 internal sealed record FinanceStillToBook(
     FinanceTodoKind Kind, int AccountNum, decimal Amount, string? Ref = null, bool Ready = false);
 
+/// <summary>A bank line nobody can name.</summary>
+internal sealed record FinanceUnexplainedLine(string MovementId, LocalDate Date);
+
 /// <summary>A cash account: <c>Holded + StillToBook + Unexplained = Really</c>, from the association's side. A null
-/// figure could not be read and <paramref name="Unknown"/> says why. <paramref name="UnexplainedLines"/> and
-/// <paramref name="UnexplainedSince"/> describe the bank account's lines nobody can name;
+/// figure could not be read and <paramref name="Unknown"/> says why. <paramref name="Lines"/> are the bank account's
+/// lines nobody can name;
 /// <paramref name="InReview"/> the camp orders whose half-booked invoice leaves money in the unexplained figure;
 /// <paramref name="MaybePaid"/> the supplier documents an unexplained line may already have paid.</summary>
 internal sealed record FinanceCashRow(
@@ -24,11 +27,14 @@ internal sealed record FinanceCashRow(
     decimal? Really,
     IReadOnlyList<FinanceStillToBook> Items,
     string? Unknown = null,
-    int UnexplainedLines = 0,
-    LocalDate? UnexplainedSince = null,
+    IReadOnlyList<FinanceUnexplainedLine>? Lines = null,
     IReadOnlyList<Guid>? InReview = null,
     IReadOnlyList<string>? MaybePaid = null)
 {
+    public int UnexplainedLines => Lines?.Count ?? 0;
+
+    public LocalDate? UnexplainedSince => Lines is { Count: > 0 } ? Lines.Min(l => l.Date) : null;
+
     public IReadOnlyList<Guid> OrdersInReview => InReview ?? [];
 
     public string ResearchUrl => Kind switch

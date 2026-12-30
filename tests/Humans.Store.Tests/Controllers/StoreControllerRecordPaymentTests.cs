@@ -124,7 +124,7 @@ public sealed class StoreControllerRecordPaymentTests
 
     private static UserInfo MakeUserInfo(Guid id) => new(
         id, "Tester", "en", Instant.FromUtc(2026, 1, 1, 0, 0), null, null, null, null,
-        null, null, null, null, null, [], [], null);
+        null, null, null, null, [], [], null);
 
     [HumansTheory]
     [InlineData(true, "en", "12.34", true)]
@@ -375,7 +375,7 @@ public sealed class StoreControllerRecordPaymentTests
         await _audit.Received(1).LogAsync(
             StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
             Arg.Is<string>(d => d.Contains("bank transfer") && d.Contains("7216.71")
-                && d.Contains("6a3b8e7cbd5b6f5ec40cbb87") && d.Contains("2026-06-24")), _order.Id, StoreAuditSubjectTypes.Order);
+                && !d.Contains("6a3b8e7cbd5b6f5ec40cbb87") && d.Contains("2026-06-24")), _order.Id, StoreAuditSubjectTypes.Order);
         (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 
@@ -464,7 +464,7 @@ public sealed class StoreControllerRecordPaymentTests
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, mistaken.Id,
             Arg.Is<string>(d => d.Contains("Refund") && d.Contains("-3.00") && d.Contains("Paid")
                 && !d.Contains(_order.Id.ToString()) && d.Contains("ref-1") && d.Contains("2026-08-01")
-                && d.Contains(recorder.ToString()) && d.Contains("wrong order")), _order.Id, StoreAuditSubjectTypes.Order);
+                && !d.Contains(recorder.ToString()) && d.Contains("wrong order")), _order.Id, StoreAuditSubjectTypes.Order);
         (await _service.GetOrderAsync(_order.Id))!.BalanceEur.Should().Be(0m);
     }
 

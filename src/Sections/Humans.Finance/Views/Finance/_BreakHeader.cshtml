@@ -1,0 +1,52 @@
+@using Humans.Finance.Models
+@{
+    // The sum behind this research page, from the same checks Breaks and To do show.
+    var checks = ViewData["BreakChecks"] as IReadOnlyList<FinanceCheck> ?? [];
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+    var hasSum = checks.Any(c => c.Cash is not null);
+    const string unread = "could not be read";
+    string Money(decimal? amount) => amount?.ToEuro() ?? unread;
+
+    Func<FinanceCheck, IHtmlContent> unexplainedCell = @<text>
+        @if (item.IsUnread || (item.Cash is not null && item.Cash.Unexplained is null))
+        {
+            <span class="text-muted">@unread</span>
+        }
+        else if (item.IsOff)
+        {
+            <span class="text-danger fw-bold">@(item.Amount?.ToEuro() ?? item.Rows.Count.ToString(invariant) + (item.Rows.Count == 1 ? " item" : " items"))</span>
+        }
+        else
+        {
+            <span class="text-muted">–</span>
+        }
+    </text>;
+    var builder = TableModel.For(checks).Column("Check", c => c.Name);
+    if (hasSum)
+    {
+        builder
+            .Column("Really there", c => c.Cash is { } a ? Money(a.Really) : "", o => o.End().Css("text-nowrap"))
+            .Column("− Holded says", c => c.Cash?.Holded.ToEuro() ?? "", o => o.End().Css("text-nowrap"))
+            .Column("− Still to book", c => c.Cash is { } a ? Money(a.StillToBook) : "", o => o.End().Css("text-nowrap"));
+    }
+    else
+    {
+        builder.Column("Found", c => c.IsOff ? c.Rows.Count.ToString(invariant) + " to fix" : c.IsUnread ? unread : "Nothing found");
+    }
+    var sum = builder
+        .Template(hasSum ? "= Unexplained" : "Unexplained", unexplainedCell, o => o.End().Css("text-nowrap"))
+        .Css("table-sm mb-0")
+        .Empty("This page has no check to run yet.")
+        .Build();
+}
+@foreach (var check in checks.Where(c => c.Unread is not null))
+{
+    <div class="alert alert-warning" role="status"><i class="fa-solid fa-triangle-exclamation me-1"></i>@check.Name could not be read: @check.Unread</div>
+}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-baseline">
+        <span>Unexplained</span>
+        <a href="/Finance/Breaks" class="text-body small">All breaks</a>
+    </div>
+    <partial name="_Table" model="sum" />
+</div>

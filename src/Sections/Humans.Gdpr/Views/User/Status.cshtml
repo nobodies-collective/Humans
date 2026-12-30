@@ -33,6 +33,6 @@
         <vc:user-parts slot="@Humans.Base.Interfaces.UserPartSlots.AccountStatus" user-id="@Model.UserId" view-mode="@ProfileCardViewMode.Self" />
     }
     <p class="text-muted small mt-4 mb-0">
-        @Localizer["Gdpr_AccountStatus_ReferenceId"] <code>@Model.UserId</code>
+        @Localizer["Gdpr_AccountStatus_ReferenceId"] <code>@Model.UserId</code> @* screen-rules: id shown (the reference a locked-out person quotes to support) *@
     </p>
 </page-hero>

@@ -64,17 +64,24 @@ internal sealed class BackdoorConnectionService(
             targetId: userId,
             targetType: AuditSubjectTypes.User);
 
-        await notifications.SendAsync(
-            BackdoorNotificationSources.ConnectionApproved,
-            NotificationClass.Informational,
-            NotificationPriority.Normal,
-            localizer["Backdoor_Connection_Notification_Title", client.ClientName],
-            [userId],
-            body: localizer["Backdoor_Connection_Notification_Body"],
-            actionUrl: "/Backdoor",
-            actionLabel: localizer["Backdoor_Connection_Notification_Action"],
-            sourceKey: connectionId.ToString(),
-            cancellationToken: ct);
+        try
+        {
+            await notifications.SendAsync(
+                BackdoorNotificationSources.ConnectionApproved,
+                NotificationClass.Informational,
+                NotificationPriority.Normal,
+                localizer["Backdoor_Connection_Notification_Title", client.ClientName],
+                [userId],
+                body: localizer["Backdoor_Connection_Notification_Body"],
+                actionUrl: "/Backdoor",
+                actionLabel: localizer["Backdoor_Connection_Notification_Action"],
+                sourceKey: connectionId.ToString(),
+                cancellationToken: CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not send approval notice for Backdoor connection {ConnectionId}", connectionId);
+        }
 
         return identity;
     }

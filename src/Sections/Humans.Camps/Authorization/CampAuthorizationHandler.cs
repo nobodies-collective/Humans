@@ -5,15 +5,15 @@ using Microsoft.AspNetCore.Authorization;
 namespace Humans.Camps.Authorization;
 
 internal sealed class CampAuthorizationHandler(
-    ICampService campService, IPermissionService permissions)
+    IPermissionService permissions)
     : AuthorizationHandler<CampOperationRequirement>
 {
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, CampOperationRequirement requirement)
     {
-        var resourceCamp = context.Resource as CampInfo;
         var campId = context.Resource switch
         {
             CampInfo campInfo => campInfo.Id,
+            ValueTuple<CampInfo, Guid?> submission => submission.Item1.Id,
             Camp campEntity => campEntity.Id,
             Guid id => id,
             _ => (Guid?)null,
@@ -43,16 +43,8 @@ internal sealed class CampAuthorizationHandler(
         if (!string.Equals(requirement.OperationName, nameof(CampOperationRequirement.SubmitEvent), StringComparison.Ordinal))
             return;
 
-        var camp = resourceCamp ?? await GetActiveEventCampAsync(campId.Value);
-        if (camp?.IsEventManager(userId) == true)
+        if (context.Resource is ValueTuple<CampInfo, Guid?> scope
+            && scope.Item1.IsEventManager(userId, scope.Item2))
             context.Succeed(requirement);
-    }
-
-    private async Task<CampInfo?> GetActiveEventCampAsync(Guid campId)
-    {
-        var activeEventId = (await campService.GetSettingsAsync()).ActiveEventSettingsId;
-        return activeEventId is { } eventId
-            ? (await campService.GetCampsForEventAsync(eventId)).FirstOrDefault(c => c.Id == campId)
-            : null;
     }
 }

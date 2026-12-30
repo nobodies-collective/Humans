@@ -317,8 +317,8 @@
   <data name="Teams_AdminTeams_RequireApprovalHelp" xml:space="preserve">
     <value>Quan està activat, els nous membres han de ser aprovats per un lead de l'equip o un membre de la junta.</value>
   </data>
-  <data name="Teams_AdminEditTeam_TeamIsActive" xml:space="preserve">
-    <value>L'equip està actiu</value>
+  <data name="Teams_AdminEditTeam_ReactivateTeam" xml:space="preserve">
+    <value>Reactiva l’equip</value>
   </data>
   <data name="Teams_TeamAdmin_ManageMembers" xml:space="preserve">
     <value>Gestiona membres</value>

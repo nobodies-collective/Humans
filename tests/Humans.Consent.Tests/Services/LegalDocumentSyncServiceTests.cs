@@ -786,7 +786,7 @@ public sealed class LegalDocumentSyncServiceTests : ConsentTestHarness
         updated.Should().Be(VersionSummaryUpdateResult.Updated);
         version.Should().NotBeNull();
         version.ChangesSummary.Should().Be(string.IsNullOrWhiteSpace(summary) ? null : summary.Trim());
-        var expectedAudit = $"Updated summary of version {versionId} to '{summary?.Trim()}'.";
+        var expectedAudit = $"Updated summary of version {version.VersionNumber} to '{summary?.Trim()}'.";
         await _audit.Received(1).LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", document.Id,
             Arg.Is<string>(text => string.Equals(text, expectedAudit, StringComparison.Ordinal)), versionId, "DocumentVersion");
         _cache.BulkInvalidations.Should().Be(1);

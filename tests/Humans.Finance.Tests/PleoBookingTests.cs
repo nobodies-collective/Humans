@@ -164,6 +164,26 @@ public class PleoBookingTests
     }
 
     [HumansFact]
+    public async Task Book_DuplicatePurchases_AreHeldForManualReview()
+    {
+        GivenPurchase("duplicate", 30m, pending: 30m);
+        _docs.Add(_docs[0] with { Id = "doc-paid", PaymentsPending = 0m, HoldedUrl = "https://app.holded.com/doc-paid" });
+        var duplicate = Entry("duplicate", -30m);
+        var other = Entry("other", -10m);
+        GivenEntries(duplicate, other);
+
+        var view = PleoBooking.Classify(Snapshot(duplicate, other), Madrid);
+        view.Spend.Single(r => string.Equals(r.Entry.Id, duplicate.Id, StringComparison.Ordinal)).State.Should().Be(PleoSpendState.CheckInHolded);
+        view.Duplicates.Should().ContainSingle().Which.HoldedUrls.Should().Equal(_docs.Select(d => d.HoldedUrl));
+
+        await Booking().RunAsync(PleoRunKind.Book, null, CancellationToken.None);
+
+        _created.Should().ContainSingle();
+        await _write.DidNotReceive().PayPurchaseDocumentAsync("doc-duplicate", Arg.Any<decimal>(),
+            Arg.Any<string?>(), Arg.Any<LocalDate>(), Arg.Any<string?>());
+    }
+
+    [HumansFact]
     public void Classify_UnnumberedEntries_TopUpNeedsOwnBankLeg()
     {
         // Two entries Holded has not numbered yet; only the first has a leg on Sabadell.

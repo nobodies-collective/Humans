@@ -129,7 +129,7 @@ internal sealed class TeamService(
             {
                 // Clear the prefix so the team never points at a missing group; the admin can retry from team edit.
                 result = await UpdateTeamAsync(
-                    team.Id, team.Name, team.Description, team.RequiresApproval, team.IsActive,
+                    team.Id, team.Name, team.Description, team.RequiresApproval, false,
                     team.ParentTeamId, googleGroupPrefix: null, cancellationToken: cancellationToken);
                 result.RequireSuccess();
                 groupWarning = $"Team created but Google Group setup failed: {groupWarning}. The group prefix has been cleared.";
@@ -145,7 +145,7 @@ internal sealed class TeamService(
         string name,
         string? description,
         bool requiresApproval,
-        bool isActive,
+        bool reactivate,
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         string? customSlug = null,
@@ -161,7 +161,7 @@ internal sealed class TeamService(
         var before = await repo.GetByIdAsync(teamId, cancellationToken);
         var inUseWarning = await GroupInUseWarningAsync(before?.GoogleGroupPrefix, googleGroupPrefix, cancellationToken);
         var result = await UpdateTeamAsync(
-            teamId, name, description, requiresApproval, isActive, parentTeamId,
+            teamId, name, description, requiresApproval, reactivate, parentTeamId,
             googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive,
             isPromotedToDirectory, earlyEntryEnabled, cancellationToken);
 
@@ -468,8 +468,8 @@ internal sealed class TeamService(
             return new(Refusal: membershipRefusal);
         userId = targetUserId.Value;
 
-        if (await GetEventRefusalAsync(eventSettingsId, ct) is { } eventRefusal)
-            return new(Refusal: eventRefusal);
+        if (await FindAvailableEventAsync(eventSettingsId, ct) is not { } eventSettings)
+            return new(Refusal: EventRefusal);
 
         var grant = new TeamEarlyEntryGrant
         {
@@ -483,7 +483,8 @@ internal sealed class TeamService(
         };
         await repo.AddEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), grant.Id,
-            string.Create(CultureInfo.InvariantCulture, $"EE granted to {userId} on {entryDate} for \"{grant.ProjectName}\" (team {teamId}, event {eventSettingsId})"));
+            $"Early entry to {eventSettings.EventName} granted from {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
+            targetId: userId, targetType: AuditSubjectTypes.User);
         return new();
     }
 
@@ -492,18 +493,19 @@ internal sealed class TeamService(
         await RequireAsync(TeamsPermissions.EarlyEntry, teamId, ct);
         var grant = await repo.FindEarlyEntryGrantForMutationAsync(grantId, ct);
         if (grant is null || grant.TeamId != teamId)
-            return new(Refusal: $"EE grant {grantId} not found.");
+            return new(Refusal: "Early-entry grant not found.");
         if (await GetTeamRefusalAsync(teamId, ct) is { } teamRefusal)
             return new(Refusal: teamRefusal);
-        if (await GetEventRefusalAsync(eventSettingsId, ct) is { } eventRefusal)
-            return new(Refusal: eventRefusal);
+        if (await FindAvailableEventAsync(eventSettingsId, ct) is not { } eventSettings)
+            return new(Refusal: EventRefusal);
         grant.EventSettingsId = eventSettingsId;
         grant.EntryDate = entryDate;
         grant.ProjectName = projectName.Trim();
         grant.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateEarlyEntryGrantAsync(grant, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            string.Create(CultureInfo.InvariantCulture, $"EE updated for {grant.UserId}: {entryDate}, \"{grant.ProjectName}\", event {eventSettingsId}"));
+            $"Early entry to {eventSettings.EventName} changed to {entryDate.ToInvariantDate()} for \"{grant.ProjectName}\" ({await TeamNameAsync(teamId)})",
+            targetId: grant.UserId, targetType: AuditSubjectTypes.User);
         return new();
     }
 
@@ -516,9 +518,13 @@ internal sealed class TeamService(
             return new(Refusal: teamRefusal);
         await repo.RemoveEarlyEntryGrantAsync(grantId, ct);
         await auditLogService.LogAsync(TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grantId,
-            $"EE revoked for {grant.UserId} (team {grant.TeamId})");
+            $"Early entry from {grant.EntryDate.ToInvariantDate()} for \"{grant.ProjectName}\" revoked ({await TeamNameAsync(teamId)})",
+            targetId: grant.UserId, targetType: AuditSubjectTypes.User);
         return new();
     }
+
+    private async Task<string> TeamNameAsync(Guid teamId) =>
+        (await GetTeamAsync(teamId, CancellationToken.None))?.Name ?? "unknown team";
 
     private async Task DeleteEarlyEntryGrantsForUserAsync(Guid userId, CancellationToken ct)
     {
@@ -531,17 +537,17 @@ internal sealed class TeamService(
     {
         var team = await repo.GetByIdAsync(teamId, ct);
         if (team is null)
-            return $"Team {teamId} not found.";
-        return team.EarlyEntryEnabled ? null : $"Early entry is not enabled for team {teamId}.";
+            return "Team not found.";
+        return team.EarlyEntryEnabled ? null : "Early entry is not enabled for this team.";
     }
 
-    private async Task<string?> GetEventRefusalAsync(Guid eventSettingsId, CancellationToken ct)
-    {
-        if (eventSettingsId == Guid.Empty
-            || await Settings.GetEventSettingsByIdAsync(eventSettingsId, ct) is not { Status: not EventSettingsStatus.Deleted })
-            return "Select an available event for this early-entry grant.";
-        return null;
-    }
+    private const string EventRefusal = "Select an available event for this early-entry grant.";
+
+    private async Task<EventSettingsInfo?> FindAvailableEventAsync(Guid eventSettingsId, CancellationToken ct) =>
+        eventSettingsId != Guid.Empty
+        && await Settings.GetEventSettingsByIdAsync(eventSettingsId, ct) is { Status: not EventSettingsStatus.Deleted } eventSettings
+            ? eventSettings
+            : null;
 
     /// <summary>The caller must load each grant's <see cref="TeamEarlyEntryGrant.Team"/>.</summary>
     internal static IReadOnlyList<EarlyEntryGrant> Project(IReadOnlyList<TeamEarlyEntryGrant> grants) =>
@@ -1002,7 +1008,7 @@ internal sealed class TeamService(
         string name,
         string? description,
         bool requiresApproval,
-        bool isActive,
+        bool reactivate,
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         string? customSlug = null,
@@ -1058,7 +1064,8 @@ internal sealed class TeamService(
         }
 
         var wasActiveDepartment = team.IsActive && !team.ParentTeamId.HasValue;
-        var willBeActiveDepartment = isActive && !parentTeamId.HasValue;
+        reactivate &= !team.IsActive;
+        var willBeActiveDepartment = (team.IsActive || reactivate) && !parentTeamId.HasValue;
         var coordinatorUserIds = wasActiveDepartment != willBeActiveDepartment
             ? await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken)
             : [];
@@ -1076,9 +1083,11 @@ internal sealed class TeamService(
         team.Description = description;
         team.RequiresApproval = requiresApproval;
         var flagChanges = new List<string>();
-        if (team.IsActive != isActive)
-            flagChanges.Add($"IsActive={isActive}");
-        team.IsActive = isActive;
+        if (reactivate)
+        {
+            team.IsActive = true;
+            flagChanges.Add("IsActive=True");
+        }
         team.ParentTeamId = parentTeamId;
         team.GoogleGroupPrefix = googleGroupPrefix;
         team.CustomSlug = customSlug;
@@ -1108,14 +1117,13 @@ internal sealed class TeamService(
         }
         team.UpdatedAt = clock.GetCurrentInstant();
 
-        var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken);
+        var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken, reactivate);
         if (updateConflict != TeamUpdateConflict.None) return new(Conflict: updateConflict);
         if (sensitivityActor is not null)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId,
                 $"IsSensitive={team.IsSensitive}");
         foreach (var flagChange in flagChanges)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange);
-        if (!isActive) await ResolveTeamPromptsAsync(teamId, caller.UserId);
 
         foreach (var userId in coordinatorUserIds)
             await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
@@ -1146,6 +1154,8 @@ internal sealed class TeamService(
             : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
         var pendingRequests = await GetPendingRequestsForTeamAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
+        if (team.IsActive)
+            await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, "IsActive=False");
         foreach (var request in pendingRequests) await ResolveRequestPromptAsync(request.Id, actorUserId);
         foreach (var userId in closedUsers)
         {
@@ -1272,7 +1282,7 @@ internal sealed class TeamService(
         {
             await auditLogService.LogAsync(
                 TeamsAuditActions.TeamMemberRoleChanged, nameof(Team), teamId,
-                $"Folded coordinator status from merged account {userId}", mergeTarget.UserId, AuditSubjectTypes.User);
+                "Kept the coordinator status of the merged account", mergeTarget.UserId, AuditSubjectTypes.User);
         }
 
         await SendMemberRemovedNotificationAsync(team, userId, teamId, cancellationToken);
@@ -1931,8 +1941,7 @@ internal sealed class TeamService(
         var user = await UserService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
             return (null, $"Cannot add account {userId} to a team: it does not exist.");
-        var merged = user.State == UserState.Merged || user.MergedToUserId is not null
-            || user.IdentityEmailColumn?.EndsWith("@merged.local", StringComparison.OrdinalIgnoreCase) == true;
+        var merged = user.State == UserState.Merged || user.MergedToUserId is not null;
         return (null, merged
             ? "Cannot add an account that was merged into another to a team."
             : "Cannot add a deleted account to a team.");

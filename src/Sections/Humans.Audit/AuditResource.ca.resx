@@ -115,8 +115,8 @@
   <data name="Enum_AuditAction_CalendarEventCreated" xml:space="preserve"><value>S'ha creat l'esdeveniment del calendari</value></data>
   <data name="Enum_AuditAction_CalendarEventUpdated" xml:space="preserve"><value>S'ha actualitzat l'esdeveniment del calendari</value></data>
   <data name="Enum_AuditAction_CalendarEventDeleted" xml:space="preserve"><value>S'ha suprimit l'esdeveniment del calendari</value></data>
-  <data name="Enum_AuditAction_CalendarOccurrenceCancelled" xml:space="preserve"><value>Ocurrència del calendari cancel·lada</value></data>
-  <data name="Enum_AuditAction_CalendarOccurrenceOverridden" xml:space="preserve"><value>Ocurrència del calendari modificada</value></data>
+  <data name="Enum_AuditAction_CalendarOccurrenceCancelled" xml:space="preserve"><value>Data d'un esdeveniment del calendari cancel·lada</value></data>
+  <data name="Enum_AuditAction_CalendarOccurrenceOverridden" xml:space="preserve"><value>Data d'un esdeveniment del calendari modificada</value></data>
   <data name="Enum_AuditAction_CampMemberRequested" xml:space="preserve"><value>Membre del campament sol·licitat</value></data>
   <data name="Enum_AuditAction_CampMemberApproved" xml:space="preserve"><value>Membre del campament aprovat</value></data>
   <data name="Enum_AuditAction_CampMemberRejected" xml:space="preserve"><value>Membre del campament rebutjat</value></data>
@@ -383,8 +383,8 @@
   <data name="Enum_AuditAction_GoogleResourceLinked" xml:space="preserve"><value>Recurs de Google vinculat</value></data>
   <data name="Enum_AuditAction_GoogleResourceUnlinked" xml:space="preserve"><value>Recurs de Google desvinculat</value></data>
   <data name="Enum_AuditAction_GoogleResourceUpdated" xml:space="preserve"><value>Configuració del recurs de Google actualitzada</value></data>
-  <data name="Enum_AuditAction_CalendarFeedTokenCreated" xml:space="preserve"><value>Token del calendari creat</value></data>
-  <data name="Enum_AuditAction_CalendarFeedTokenRotated" xml:space="preserve"><value>Token del calendari renovat</value></data>
+  <data name="Enum_AuditAction_CalendarFeedTokenCreated" xml:space="preserve"><value>Enllaç del feed iCal creat</value></data>
+  <data name="Enum_AuditAction_CalendarFeedTokenRotated" xml:space="preserve"><value>Enllaç del feed iCal substituït</value></data>
   <data name="Enum_AuditAction_SyncModeChanged" xml:space="preserve"><value>Mode de sincronització canviat</value></data>
   <data name="Enum_AuditAction_AgentSettingsUpdated" xml:space="preserve"><value>Configuració de l’assistent actualitzada</value></data>
   <data name="Enum_AuditAction_LegalDocumentCreated" xml:space="preserve"><value>Document legal creat</value></data>

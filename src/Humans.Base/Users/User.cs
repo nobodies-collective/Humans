@@ -46,10 +46,6 @@ public class User : IdentityUser<Guid>
         set => base.Email = value;
     }
 
-    /// <summary>Raw legacy Identity column, diagnostic only. Read <see cref="Email"/>.</summary>
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public string? IdentityEmailColumn => base.Email;
-
     /// <inheritdoc />
 #pragma warning disable CS0809 // Obsolete override of non-obsolete base: intentional.
     [Obsolete("NormalizedEmail is shadow-populated by Identity. Use User.Email or IUserEmailService for canonical email lookup.", DiagnosticId = "HUM_USER_NORMALIZEDEMAIL", UrlFormat = "https://github.com/nobodies-collective/Humans/issues/635")]

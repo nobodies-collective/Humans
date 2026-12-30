@@ -71,3 +71,4 @@ HUM0079 | Humans.Architecture   | Error    | A repository sorts (OrderBy/ThenBy/
 HUM0080 | Humans.ScreenRules     | Warning  | Screen rule R54: a euro sign in a view or in neutral resx text; every amount is in euros and written bare
 HUM0081 | Humans.Architecture   | Error    | An entity (a type in a section DbContext's DbSet) is public; framework types and the two entities in Humans.Base excepted
 HUM0082 | Humans.Architecture   | Error    | A repository takes or keeps a DbContext instead of opening one per call through IDbContextFactory
+HUM0083 | Humans.ScreenRules     | Warning  | Screen rule R68: a Guid turned into text in an audit description, a _Table column or a view's text; Razor-generated code is mapped to its .cshtml line

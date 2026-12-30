@@ -157,10 +157,11 @@ internal sealed partial class TicketCheckoutService(
         else if (ticketing.EffectiveSwitches.Resale != ResaleScheme.QueueAndDirected)
             await EndInvitationsAsync(ticketing.Id, actorUserId, ct);
 
+        var programs = (await grants.GetProgramSummariesAsync(ct)).ToDictionary(p => p.ProgramId, p => p.Name);
         await auditLog.LogAsync(TicketsAuditActions.TicketSalesEventSaved, TicketingSettingsAuditSubjectType, ticketing.Id,
             $"Ticketing settings saved: platform {ticketing.PlatformKey}, mode {ticketing.Mode}, capacity {ticketing.Capacity}; " +
             $"waves {string.Join(", ", ticketing.Waves.Select(w => $"{w.Name} {FormatMinor(w.PriceMinor)} to {w.EndsOn.ToInvariantDate()}"))}; " +
-            $"rules {string.Join(", ", ticketing.PriceRules.Select(r => $"{r.Kind} {FormatMinor(r.AmountMinor)} for {r.GrantProgramId}"))}; " +
+            $"rules {string.Join(", ", ticketing.PriceRules.Select(r => $"{r.Kind} {FormatMinor(r.AmountMinor)} for {programs.GetValueOrDefault(r.GrantProgramId, "an unknown program")}"))}; " +
             $"VIP totals {string.Join(", ", ticketing.VipTotalsMinor.Select(FormatMinor))}; " +
             $"child tickets {(ticketing.ChildTypes.Count == 0 ? "none" : string.Join(", ", ticketing.ChildTypes.Select(c => $"{c.Name} under {c.UnderAge} {FormatMinor(c.PriceMinor)}")))}; " +
             $"donation purposes {(ticketing.DonationPurposes is not [_, ..] ? "general only" : string.Join(", ", ticketing.DonationPurposes))}; " +
@@ -2350,14 +2351,13 @@ internal sealed partial class TicketCheckoutService(
         // Names stay out of the timeline (erasure leaves it); the audit rows link the people by id.
         await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.Renamed,
             $"Ticket {ticket.Barcode} {what} by the ticketing team: {why}", actorUserId, ct);
-        var description = (overridden ? "Override: " : string.Empty) + $"Ticket {ticket.Barcode} {what}" +
-            (samePerson ? string.Empty : $" (from user {fromUserId?.ToString() ?? "none"} to user {holderUserId})") + $": {why}";
+        string Describe(string change) => $"{(overridden ? "Override: " : string.Empty)}Ticket {ticket.Barcode} {change}: {why}";
         var action = overridden ? TicketsAuditActions.TicketOverride : TicketsAuditActions.TicketCheckoutTicketRenamed;
         await auditLog.LogAsync(action, AuditSubjectType, ticket.OrderId,
-            description, holderUserId, AuditSubjectTypes.User);
+            Describe(samePerson ? what : "moved to this person"), holderUserId, AuditSubjectTypes.User);
         if (!samePerson && fromUserId is { } previous)
             await auditLog.LogAsync(action, AuditSubjectType, ticket.OrderId,
-                description, previous, AuditSubjectTypes.User);
+                Describe("moved away from this person"), previous, AuditSubjectTypes.User);
         gate.Dispose();
         await TellDeliveryAsync(d => d.TicketRenamedAsync(ticket.Id, ct), ticket.Id);
         return CheckoutMutationResult.Ok;
@@ -2776,7 +2776,7 @@ internal sealed partial class TicketCheckoutService(
         }
 
         var why = reason.Trim();
-        var barcode = ticket?.Barcode ?? offer.TicketId.ToString();
+        var barcode = ticket?.Barcode ?? "(unknown)";
         if (ticket is not null)
             await TimelineAsync(ticket.OrderId, TicketCheckoutOrderEventKind.ResaleWithdrawn,
                 $"Ticket {barcode} taken out of the resale queue by the ticketing team: {why}", actorUserId, ct);

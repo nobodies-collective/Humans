@@ -39,7 +39,7 @@ internal sealed class MedicalConditionsService(
 
         await auditLogService.LogAsync(
             UsersAuditActions.MedicalConditionsRevealed, AuditSubjectTypes.User, subject.Id,
-            $"Medical conditions revealed for user {subject.Id}");
+            "Medical conditions revealed");
         return text;
     }
 }

@@ -12,8 +12,6 @@
 </page-header>
 
 <dl class="row mb-4">
-    <dt class="col-sm-3">@Localizer["Agent_DetailId"]</dt>
-    <dd class="col-sm-9"><code>@conv.Id</code></dd>
     @if (Model.IsAdminView)
     {
         <dt class="col-sm-3">Human</dt>
@@ -54,7 +52,7 @@
                 }
                 @if (Model.IsAdminView && msg.HandedOffToFeedbackId.HasValue)
                 {
-                    <div class="alert alert-info mt-2 mb-0 py-1" role="status">Handed off to feedback: <code>@msg.HandedOffToFeedbackId</code></div>
+                    <div class="alert alert-info mt-2 mb-0 py-1" role="status">Handed off to feedback.</div>
                 }
                 @if (Model.IsAdminView && msg.FetchedDocs is { Length: > 0 })
                 {

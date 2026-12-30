@@ -44,6 +44,9 @@ namespace Humans.Gate.Data.Migrations
                     b.Property<Instant?>("ClientScanAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("EventSettingsId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("GuestUserId")
                         .HasColumnType("uuid");
 

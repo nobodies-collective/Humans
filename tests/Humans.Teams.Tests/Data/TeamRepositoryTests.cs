@@ -425,6 +425,21 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task UpdateTeam_StaleActiveSnapshot_PreservesDeactivation()
+    {
+        var team = await SeedTeamAsync("Test");
+        var stale = (await _repo.FindForMutationAsync(team.Id))!;
+        await _repo.DeactivateTeamAsync(team.Id, _clock.GetCurrentInstant());
+
+        stale.Description = "Edited after deactivation";
+        (await _repo.UpdateTeamAsync(stale)).Should().Be(TeamUpdateConflict.None);
+
+        var stored = (await _repo.GetByIdAsync(team.Id))!;
+        stored.IsActive.Should().BeFalse();
+        stored.Description.Should().Be("Edited after deactivation");
+    }
+
+    [HumansFact]
     public async Task DeactivateTeamAsync_SoftDeletesAndClosesActiveMemberships()
     {
         var team = await SeedTeamAsync("Test");

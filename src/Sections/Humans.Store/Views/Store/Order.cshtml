@@ -7,6 +7,8 @@
     var isTeamOrder = order.CounterpartyType == OrderCounterpartyType.Team;
     var checkoutMaximum = Math.Min(order.BalanceEur, Service.MaximumCheckoutAmountEur);
     var canRefundInStripe = Model.StripeRefundUrls.Count > 0;
+    var country = Country.Find(order.CounterpartyCountryCode);
+    var countryNeedsPick = country is null && !string.IsNullOrWhiteSpace(order.CounterpartyCountryCode);
 }
 
 @functions {
@@ -470,7 +472,21 @@ else
                 <dt class="col-sm-2">@Localizer["Store_ColName"]</dt><dd class="col-sm-4">@OrDash(order.CounterpartyName)</dd>
                 <dt class="col-sm-2">@Localizer["Store_ColVatId"]</dt><dd class="col-sm-4">@OrDash(order.CounterpartyVatId)</dd>
                 <dt class="col-sm-2">@Localizer["Store_ColAddress"]</dt><dd class="col-sm-4">@OrDash(order.CounterpartyAddress)</dd>
-                <dt class="col-sm-2">@Localizer["Store_ColCountry"]</dt><dd class="col-sm-4">@OrDash(order.CounterpartyCountryCode)</dd>
+                <dt class="col-sm-2">@Localizer["Store_ColCountry"]</dt>
+                <dd class="col-sm-4">
+                    @if (country is not null)
+                    {
+                        <span data-country="@country.Code">@country.EnglishName</span>
+                    }
+                    else
+                    {
+                        @OrDash(order.CounterpartyCountryCode)
+                        @if (countryNeedsPick && Model.CanEdit)
+                        {
+                            <span class="d-block text-danger small">@Localizer["Store_CountryInvalid"]</span>
+                        }
+                    }
+                </dd>
                 <dt class="col-sm-2">@Localizer["Store_ColEmail"]</dt><dd class="col-sm-4 mb-0">@OrDash(order.CounterpartyEmail)</dd>
             </dl>
             @if (Model.CanEdit)
@@ -490,11 +506,22 @@ else
                             <label class="form-label small mb-1" for="cpAddress">@Localizer["Store_ColAddress"]</label>
                             <input id="cpAddress" type="text" name="Address" class="form-control form-control-sm" maxlength="500" value="@order.CounterpartyAddress" />
                         </div>
-                        <div class="col-3 col-md-2">
+                        <div class="col-md-3">
                             <label class="form-label small mb-1" for="cpCountry">@Localizer["Store_ColCountry"]</label>
-                            <input id="cpCountry" type="text" name="CountryCode" class="form-control form-control-sm" maxlength="2" value="@order.CounterpartyCountryCode" />
+                            <select id="cpCountry" name="CountryCode" required="@countryNeedsPick"
+                                    class="form-select form-select-sm js-account-picker @(countryNeedsPick ? "is-invalid" : null)">
+                                <option value="">@(countryNeedsPick ? order.CounterpartyCountryCode : Localizer["Store_ChooseCountry"].Value)</option>
+                                @foreach (var option in Country.All)
+                                {
+                                    <option value="@option.Code" data-country="@option.Code" selected="@(option == country)">@option.EnglishName</option>
+                                }
+                            </select>
+                            @if (countryNeedsPick)
+                            {
+                                <div class="invalid-feedback">@Localizer["Store_CountryInvalid"]</div>
+                            }
                         </div>
-                        <div class="col-9 col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label small mb-1" for="cpEmail">@Localizer["Store_ColEmail"]</label>
                             <input id="cpEmail" type="email" name="Email" class="form-control form-control-sm" maxlength="320" value="@order.CounterpartyEmail" />
                         </div>
@@ -516,4 +543,21 @@ else
 
 @section Scripts {
     <partial name="_SubmitOnceScript" />
+    @* .NET names a country only in English or its own language; the browser knows it in the reader's. *@
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            const lang = document.documentElement.lang;
+            const names = new Intl.DisplayNames([lang], { type: 'region' });
+            document.querySelectorAll('[data-country]').forEach(el => { el.textContent = names.of(el.dataset.country); });
+            const select = document.getElementById('cpCountry');
+            if (select) {
+                select.append(...[...select.querySelectorAll('option[data-country]')]
+                    .sort((a, b) => a.text.localeCompare(b.text, lang)));
+            }
+        })();
+    </script>
+    @if (Model.CanEdit && !isTeamOrder)
+    {
+        <partial name="~/Views/StoreAdmin/_AccountPickerScripts.cshtml" />
+    }
 }

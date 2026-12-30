@@ -139,7 +139,7 @@ internal sealed class AssemblyVoteService(
 
         await audit.LogAsync(
             GovernanceAuditActions.AssemblyVotePeeked, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-            $"Peeked at the live tally of open assembly vote {vote.Id}.");
+            $"Peeked at the live tally of open assembly vote '{TitleOf(vote)}'.");
 
         var live = await ComputeResultAsync(vote, ct);
         return (live, Elections(vote, live, await AgendaOfAsync(vote, live, ct)), true);
@@ -280,12 +280,12 @@ internal sealed class AssemblyVoteService(
         {
             await audit.LogAsync(
                 GovernanceAuditActions.AssemblyVoteRosterMerged, GovernanceAuditSubjectTypes.AssemblyVote, voteId,
-                $"Account merge: the merged-away account {mergedFromUserId} was on this "
+                "Account merge: the merged-away account was on this "
                 + "vote's roster, and its roster row and any ballot were left as cast. The "
                 + "roster and the ballot record what happened at the vote, so if both "
                 + "accounts voted, that double vote stays visible rather than being tidied "
                 + "away. The merge chain resolves the surviving account to the merged-away "
-                + "id.", voteId, GovernanceAuditSubjectTypes.AssemblyVote);
+                + "one.", mergedFromUserId, AuditSubjectTypes.User);
         }
     }
 
@@ -339,7 +339,7 @@ internal sealed class AssemblyVoteService(
             "auditing the vote opening", vote.Id,
             _ => audit.LogAsync(
                 GovernanceAuditActions.AssemblyVoteOpened, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                $"Opened assembly vote {vote.Id}: {officialCount} official and "
+                $"Opened assembly vote '{TitleOf(vote)}': {officialCount} official and "
                 + $"{roster.Count - officialCount} indicative roster members."));
 
         await AfterTransitionAsync(
@@ -402,7 +402,7 @@ internal sealed class AssemblyVoteService(
             "auditing the vote cancellation", vote.Id,
             _ => audit.LogAsync(
                 GovernanceAuditActions.AssemblyVoteCancelled, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                $"Cancelled assembly vote {vote.Id}: {reason}"));
+                $"Cancelled assembly vote '{TitleOf(vote)}': {reason}"));
 
         await AfterTransitionAsync(
             "notifying the roster that the vote was cancelled", vote.Id,
@@ -580,7 +580,7 @@ internal sealed class AssemblyVoteService(
 
         await audit.LogAsync(
             GovernanceAuditActions.AssemblyVoteDrafted, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-            $"Drafted assembly vote {vote.Id}: {vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}");
+            $"Drafted assembly vote '{TitleOf(vote)}'");
         return (vote.Id, AssemblyVoteActionResult.Ok);
     }
 
@@ -608,7 +608,7 @@ internal sealed class AssemblyVoteService(
 
         await audit.LogAsync(
             GovernanceAuditActions.AssemblyVoteDraftEdited, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-            $"Edited draft assembly vote {vote.Id}: {vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}");
+            $"Edited draft assembly vote '{TitleOf(vote)}'");
         return AssemblyVoteActionResult.Ok;
     }
 
@@ -696,7 +696,7 @@ internal sealed class AssemblyVoteService(
 
         await audit.LogAsync(
             GovernanceAuditActions.AssemblyVoteDraftDeleted, GovernanceAuditSubjectTypes.AssemblyVote, voteId,
-            $"Deleted draft assembly vote {voteId}: {vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}");
+            $"Deleted draft assembly vote '{TitleOf(vote)}'");
         return AssemblyVoteActionResult.Ok;
     }
 
@@ -1320,8 +1320,8 @@ internal sealed class AssemblyVoteService(
             GovernanceAuditSubjectTypes.AssemblyVote,
             voteId,
             ballot.Revision == 1
-                ? $"Cast a ballot on assembly vote {voteId} (revision {ballot.Revision})."
-                : $"Changed their ballot on assembly vote {voteId} (revision {ballot.Revision}).");
+                ? $"Cast a ballot on assembly vote '{TitleOf(vote)}' (revision {ballot.Revision})."
+                : $"Changed their ballot on assembly vote '{TitleOf(vote)}' (revision {ballot.Revision}).");
 
         await AfterTransitionAsync(
             "resolving the voter's open-vote notification", voteId,
@@ -1719,7 +1719,7 @@ internal sealed class AssemblyVoteService(
 
         if (closedByUserId is { } stoppedBy)
         {
-            var description = $"Stopped assembly vote {vote.Id} before its deadline.";
+            var description = $"Stopped assembly vote '{TitleOf(vote)}' before its deadline.";
             // A replay runs in someone else's request or the job: it names the person who stopped the vote as the target.
             await (caller.UserId == stoppedBy
                 ? audit.LogAsync(GovernanceAuditActions.AssemblyVoteStopped, GovernanceAuditSubjectTypes.AssemblyVote,
@@ -1731,7 +1731,7 @@ internal sealed class AssemblyVoteService(
         {
             await audit.LogAsync(
                 GovernanceAuditActions.AssemblyVoteClosed, GovernanceAuditSubjectTypes.AssemblyVote, vote.Id,
-                $"Assembly vote {vote.Id} closed automatically at its deadline.", LapseJobName);
+                $"Assembly vote '{TitleOf(vote)}' closed automatically at its deadline.", LapseJobName);
         }
 
         // Earlier revisions are never counted; members asked that their votes not be kept.
@@ -2229,11 +2229,14 @@ internal sealed class AssemblyVoteService(
             shredded += emptied;
             await audit.LogAsync(
                 GovernanceAuditActions.AssemblyBallotsShredded, GovernanceAuditSubjectTypes.AssemblyVote, item.Id,
-                $"Shredded the choices of {emptied} ballot(s) on assembly vote {item.Id}; who voted is kept.");
+                $"Shredded the choices of {emptied} ballot(s) on assembly vote '{TitleOf(item)}'; who voted is kept.");
         }
 
         return (AssemblyVoteActionResult.Ok, shredded);
     }
+
+    private static string TitleOf(AssemblyVote vote) =>
+        vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture);
 
     private static Instant? ShredUnlocksAt(IReadOnlyList<AssemblyVote> items)
     {

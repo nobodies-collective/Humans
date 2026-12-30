@@ -58,14 +58,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Calendar_Agenda" xml:space="preserve"><value>Agenda</value></data>
+  <data name="Calendar_Agenda" xml:space="preserve"><value>Demnächst</value></data>
   <data name="Calendar_AllDay" xml:space="preserve"><value>ganztägig</value></data>
   <data name="Calendar_AllDayEvent" xml:space="preserve"><value>Ganztägige Veranstaltung</value></data>
   <data name="Calendar_AllDayLabel" xml:space="preserve"><value>Ganztägig</value></data>
   <data name="Calendar_AllTeamsMonthView" xml:space="preserve"><value>Alle Teams (Monatsansicht)</value></data>
   <data name="Calendar_BackToCalendar" xml:space="preserve"><value>Zurück zum Kalender</value></data>
-  <data name="Calendar_CancelOccurrenceConfirm" xml:space="preserve"><value>Nur diesen Termin absagen?</value></data>
-  <data name="Calendar_CancelThisOccurrence" xml:space="preserve"><value>Diesen absagen</value></data>
+  <data name="Calendar_CancelOccurrenceConfirm" xml:space="preserve"><value>Diesen Termin absagen?</value></data>
+  <data name="Calendar_CancelThisOccurrence" xml:space="preserve"><value>Diesen Termin absagen</value></data>
   <data name="Calendar_ChangeHistory" xml:space="preserve"><value>Änderungsverlauf</value></data>
   <data name="Calendar_Continues" xml:space="preserve"><value>Fortsetzung</value></data>
   <data name="Calendar_Created" xml:space="preserve"><value>Erstellt {0}</value></data>
@@ -73,9 +73,9 @@
   <data name="Calendar_DeleteConfirm" xml:space="preserve"><value>Diese Veranstaltung und alle ihre Termine löschen?</value></data>
   <data name="Calendar_Description" xml:space="preserve"><value>Beschreibung</value></data>
   <data name="Calendar_EditEvent" xml:space="preserve"><value>Veranstaltung bearbeiten</value></data>
-  <data name="Calendar_EditSingleOccurrence" xml:space="preserve"><value>Einzelnen Termin bearbeiten</value></data>
-  <data name="Calendar_EditSingleOccurrenceHeading" xml:space="preserve"><value>Einen einzelnen Termin bearbeiten</value></data>
-  <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Diesen Termin bearbeiten</value></data>
+  <data name="Calendar_EditSingleOccurrence" xml:space="preserve"><value>Nur diesen Termin ändern</value></data>
+  <data name="Calendar_EditSingleOccurrenceHeading" xml:space="preserve"><value>Nur diesen Termin ändern</value></data>
+  <data name="Calendar_EditThisOccurrence" xml:space="preserve"><value>Nur diesen Termin ändern</value></data>
   <data name="Calendar_End" xml:space="preserve"><value>Ende</value></data>
   <data name="Calendar_EndDate" xml:space="preserve"><value>Enddatum</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>Ein Startdatum ist erforderlich.</value></data>
@@ -87,24 +87,24 @@
   <data name="Calendar_InvalidTimedRecurrence" xml:space="preserve"><value>Verwende eine gültige Wiederholungsregel.</value></data>
   <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Gib einen Titel und einen gültigen Zeitraum ein. Gib die Wiederholungsregel und die Zeitzone gemeinsam an.</value></data>
   <data name="Calendar_EventTitle" xml:space="preserve"><value>Veranstaltung</value></data>
-  <data name="Calendar_FirstStart" xml:space="preserve"><value>Erster Beginn</value></data>
+  <data name="Calendar_FirstStart" xml:space="preserve"><value>Beginn</value></data>
   <data name="Calendar_FormTitle" xml:space="preserve"><value>Titel</value></data>
   <data name="Calendar_LastUpdated" xml:space="preserve"><value>· Zuletzt aktualisiert {0}</value></data>
-  <data name="Calendar_LocationUrl" xml:space="preserve"><value>Orts-URL</value></data>
+  <data name="Calendar_LocationUrl" xml:space="preserve"><value>Meeting-URL</value></data>
   <data name="Calendar_MoreCount" xml:space="preserve"><value>+{0} weitere</value></data>
   <data name="Calendar_NewEvent" xml:space="preserve"><value>Neue Veranstaltung</value></data>
   <data name="Calendar_Next" xml:space="preserve"><value>Weiter</value></data>
-  <data name="Calendar_NoEventsInRange" xml:space="preserve"><value>Keine Veranstaltungen im ausgewählten Zeitraum.</value></data>
-  <data name="Calendar_OverrideDescription" xml:space="preserve"><value>Beschreibung überschreiben</value></data>
-  <data name="Calendar_OverrideEnd" xml:space="preserve"><value>Ende überschreiben</value></data>
-  <data name="Calendar_OverrideInstructions" xml:space="preserve"><value>Überschreibe nur diesen Termin der wiederkehrenden Veranstaltung. Lass ein Feld leer, um den Wert von der übergeordneten Veranstaltung zu übernehmen.</value></data>
-  <data name="Calendar_OverrideLocation" xml:space="preserve"><value>Ort überschreiben</value></data>
-  <data name="Calendar_OverrideLocationUrl" xml:space="preserve"><value>Orts-URL überschreiben</value></data>
-  <data name="Calendar_OverrideStart" xml:space="preserve"><value>Beginn überschreiben</value></data>
-  <data name="Calendar_OverrideTitle" xml:space="preserve"><value>Titel überschreiben</value></data>
-  <data name="Calendar_OwningTeam" xml:space="preserve"><value>Verantwortliches Team</value></data>
+  <data name="Calendar_NoEventsInRange" xml:space="preserve"><value>Nichts im Kalender.</value></data>
+  <data name="Calendar_OverrideDescription" xml:space="preserve"><value>Beschreibung</value></data>
+  <data name="Calendar_OverrideEnd" xml:space="preserve"><value>Ende</value></data>
+  <data name="Calendar_OverrideInstructions" xml:space="preserve"><value>Ein leeres Feld behält den Wert der Veranstaltung.</value></data>
+  <data name="Calendar_OverrideLocation" xml:space="preserve"><value>Ort</value></data>
+  <data name="Calendar_OverrideLocationUrl" xml:space="preserve"><value>Meeting-URL</value></data>
+  <data name="Calendar_OverrideStart" xml:space="preserve"><value>Beginn</value></data>
+  <data name="Calendar_OverrideTitle" xml:space="preserve"><value>Titel</value></data>
+  <data name="Calendar_OwningTeam" xml:space="preserve"><value>Team</value></data>
   <data name="Calendar_Prev" xml:space="preserve"><value>Zurück</value></data>
-  <data name="Calendar_Recurrence" xml:space="preserve"><value>Wiederholung</value></data>
+  <data name="Calendar_Recurrence" xml:space="preserve"><value>Wiederholt sich</value></data>
   <data name="Calendar_TimeZoneLabel" xml:space="preserve"><value>Zeitzone</value></data>
   <data name="Calendar_RecurrenceTimezoneNote" xml:space="preserve"><value>Zeitzone: {0}</value></data>
   <data name="Calendar_RRule" xml:space="preserve"><value>RRULE</value></data>
@@ -133,8 +133,8 @@
   <data name="Calendar_RepeatEndsNever" xml:space="preserve"><value>Nie</value></data>
   <data name="Calendar_RepeatEndsOn" xml:space="preserve"><value>Am</value></data>
   <data name="Calendar_RepeatEndsAfter" xml:space="preserve"><value>Nach</value></data>
-  <data name="Calendar_RepeatOccurrences" xml:space="preserve"><value>Wiederholungen</value></data>
-  <data name="Calendar_SaveOverride" xml:space="preserve"><value>Überschreibung speichern</value></data>
+  <data name="Calendar_RepeatOccurrences" xml:space="preserve"><value>Mal</value></data>
+  <data name="Calendar_SaveOverride" xml:space="preserve"><value>Speichern</value></data>
   <data name="Calendar_Start" xml:space="preserve"><value>Beginn</value></data>
   <data name="Calendar_StartDate" xml:space="preserve"><value>Startdatum</value></data>
   <data name="Calendar_TeamFallback" xml:space="preserve"><value>Team</value></data>
@@ -142,11 +142,11 @@
   <data name="Calendar_Today" xml:space="preserve"><value>Heute</value></data>
   <data name="Calendar_UpcomingOccurrences" xml:space="preserve"><value>Kommende Termine</value></data>
   <data name="Calendar_ViewAriaLabel" xml:space="preserve"><value>Kalenderansicht</value></data>
-  <data name="Calendar_ViewGrid" xml:space="preserve"><value>Raster</value></data>
+  <data name="Calendar_ViewGrid" xml:space="preserve"><value>Monat</value></data>
   <data name="Calendar_ViewList" xml:space="preserve"><value>Liste</value></data>
   <data name="Calendar_Yes" xml:space="preserve"><value>Ja</value></data>
   <data name="Calendar_InvalidOccurrenceOverride" xml:space="preserve">
-    <value>Gib einen gültigen Datums- oder Zeitbereich für diesen Termin ein.</value>
+    <value>Gib einen gültigen Datums- oder Zeitbereich ein.</value>
   </data>
   <data name="Calendar_InvalidAllDayEvent" xml:space="preserve">
     <value>Gib einen Titel und einen gültigen Datumsbereich ohne Uhrzeiten ein.</value>
@@ -155,17 +155,17 @@
     <value>Verwende eine gültige Wiederholungsregel ohne Uhrzeiten mit UNTIL im Format YYYYMMDD.</value>
   </data>
   <data name="Calendar_CannotChangeEventType" xml:space="preserve">
-    <value>Diese Serie enthält geänderte Termine. Behalte den ganztägigen oder zeitgebundenen Typ bei oder erstelle eine neue Serie.</value>
+    <value>Einzelne Termine dieser wiederkehrenden Veranstaltung wurden geändert. Behalte den ganztägigen oder zeitgebundenen Typ bei oder erstelle eine neue Veranstaltung.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>iCal-Feed</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonniere deine Schichten, gespeicherten Events und Treffen in deiner Kalender-App:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonniere deine Schichten, Favoriten und Treffen in deiner Kalender-App:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Kopieren</value></data>
-  <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Dadurch wird die aktuelle URL ungültig. Fortfahren?</value></data>
-  <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>URL neu erzeugen</value></data>
-  <data name="Calendar_IcalRegenerated" xml:space="preserve"><value>iCal-URL neu erzeugt.</value></data>
+  <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Der aktuelle Link funktioniert dann nicht mehr. Fortfahren?</value></data>
+  <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Feed-Link ersetzen</value></data>
+  <data name="Calendar_IcalRegenerated" xml:space="preserve"><value>Feed-Link ersetzt.</value></data>
   <data name="Calendar_NoAuditHistory" xml:space="preserve"><value>Kein Prüfverlauf vorhanden.</value></data>
-  <data name="Calendar_IcalCreate" xml:space="preserve"><value>Meine Feed-URL erstellen</value></data>
-  <data name="Calendar_OwningTeamUnavailable" xml:space="preserve"><value>Wähle ein aktives Team, das für diese Veranstaltung verantwortlich ist.</value></data>
+  <data name="Calendar_IcalCreate" xml:space="preserve"><value>Meinen Feed-Link erstellen</value></data>
+  <data name="Calendar_OwningTeamUnavailable" xml:space="preserve"><value>Wähle ein aktives Team.</value></data>
   <data name="Calendar_Source_Workgroups" xml:space="preserve"><value>Arbeitsgruppen</value></data>
   <data name="Calendar_Source_Governance" xml:space="preserve"><value>Governance</value></data>
   <data name="Calendar_StartTime" xml:space="preserve"><value>Startzeit</value></data>
@@ -179,9 +179,9 @@
   <data name="Calendar_Gallery_Workshop" xml:space="preserve"><value>Werkstatt</value></data>
   <data name="Calendar_Feed_OneItem" xml:space="preserve"><value>{0} Eintrag</value></data>
   <data name="Calendar_Feed_Items" xml:space="preserve"><value>{0} Einträge</value></data>
-  <data name="Calendar_Feed_Provisioned" xml:space="preserve"><value>Feed eingerichtet</value></data>
-  <data name="Calendar_Feed_NotProvisioned" xml:space="preserve"><value>Feed nicht eingerichtet</value></data>
-  <data name="Calendar_Feed_LoadFailed" xml:space="preserve"><value>Die Kalenderfeed-Einträge konnten nicht geladen werden.</value></data>
+  <data name="Calendar_Feed_Provisioned" xml:space="preserve"><value>hat einen Feed-Link</value></data>
+  <data name="Calendar_Feed_NotProvisioned" xml:space="preserve"><value>kein Feed-Link</value></data>
+  <data name="Calendar_Feed_LoadFailed" xml:space="preserve"><value>Die Einträge des iCal-Feeds konnten nicht geladen werden.</value></data>
   <data name="Calendar_Feed_Empty" xml:space="preserve"><value>Keine Kalendereinträge.</value></data>
   <data name="Calendar_Feed_Source" xml:space="preserve"><value>Quelle</value></data>
   <data name="Calendar_Feed_Summary" xml:space="preserve"><value>Zusammenfassung</value></data>

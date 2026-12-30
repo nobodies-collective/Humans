@@ -35,7 +35,7 @@
         @if (item.Offer is { State: TicketResaleOfferState.Reserved, ReservedByOrderId: { } holdingId })
         {
             var holding = Model.Orders.GetValueOrDefault(holdingId);
-            <a class="small d-block" asp-controller="TicketsSalesAdmin" asp-action="Order" asp-route-id="@holdingId">order @(holding?.Reference ?? holdingId.ToString())</a>
+            <a class="small d-block" asp-controller="TicketsSalesAdmin" asp-action="Order" asp-route-id="@holdingId">order @holding?.Reference</a>
             @if (Model.IsStuck(item.Offer))
             {
                 <status-badge value="@ResaleHoldState.Stuck" text="Stuck" title="The order holding it is closed or past its hold; the reconcile job should release or complete it within five minutes. Open the order to check it." />

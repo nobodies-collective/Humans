@@ -126,6 +126,7 @@ public sealed class Section :
             AdminLink<FinanceController>("Overview", nameof(FinanceController.Index), "fa-solid fa-landmark", FinancePolicies.Read),
             AdminLink<FinanceController>("To do", nameof(FinanceController.ToDo), "fa-solid fa-list-check", FinancePolicies.Read),
             AdminLink<FinanceController>("Spending", nameof(FinanceController.Spending), "fa-solid fa-sitemap", FinancePolicies.Read),
+            AdminLink<FinanceController>("Breaks", nameof(FinanceController.Breaks), "fa-solid fa-not-equal", FinancePolicies.Read),
             AdminLink<FinanceController>("Statements", nameof(FinanceController.Statements), "fa-solid fa-scale-balanced", FinancePolicies.Read),
             AdminLink<FinanceController>("Cash forecast", nameof(FinanceController.CashFlow), "fa-solid fa-chart-line", FinancePolicies.Read),
             AdminLink<FinanceController>("Creditors", nameof(FinanceController.Creditors), "fa-solid fa-users", FinancePolicies.Read),

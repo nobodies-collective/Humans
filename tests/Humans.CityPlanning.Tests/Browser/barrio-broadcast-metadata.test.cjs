@@ -16,8 +16,10 @@ function client({ known = true, placed = false } = {}) {
         map: { getSource: name => ({ setData: data => { sources[name] = data; } }) },
     };
     const connection = { on: (name, handler) => { handlers[name] = handler; }, onreconnected() {}, start: () => new Promise(() => {}) };
+    let snapshot;
     const context = {
-        appState: state, CONFIG: { USER_CAMP_SEASON_ID: 'A' }, SOUND_ZONE_NAMES: {},
+        fetch: async () => ({ ok: true, json: async () => snapshot }),
+        appState: state, CONFIG: { EVENT_ID: 'current', USER_CAMP_SEASON_ID: 'A' }, SOUND_ZONE_NAMES: {},
         signalR: { HubConnectionBuilder: function () {
             this.withUrl = this.withAutomaticReconnect = () => this;
             this.build = () => connection;
@@ -35,48 +37,49 @@ function client({ known = true, placed = false } = {}) {
     context.initSignalR();
     return {
         state,
-        update: area => handlers.CampPolygonUpdated('A', polygon, area, 0, 'Camp A'),
+        update: (area, eventId = 'current') => {
+            snapshot = { campPolygons: [{ ...season, geoJson: polygon, areaSqm: area }],
+                campSeasonsWithoutPolygon: [] };
+            return handlers.CampPlacementsChanged(eventId);
+        },
         properties: () => sources['camp-polygons'].features[0].properties,
         editingRequirement: () => context.getSpaceRequirementSqm('A'),
     };
 }
 
-test('first placement retains the loaded camp link', () => {
-    const ui = client(); ui.update(200);
+test('first placement retains the loaded camp link', async () => {
+    const ui = client(); await ui.update(200);
     assert.equal(ui.properties().campSlug, 'camp-a');
 });
 
-test('first placement retains space requirements for rendered size warnings', () => {
-    const ui = client(); ui.update(1000);
+test('first placement retains space requirements for rendered size warnings', async () => {
+    const ui = client(); await ui.update(1000);
     assert.equal(ui.properties().spaceRequirementSqm, 200);
     assert.equal(ui.properties().spaceOutOfRange, true);
 });
 
-test('first placement retains space requirements for subsequent edits', () => {
-    const ui = client(); ui.update(200);
+test('first placement retains space requirements for subsequent edits', async () => {
+    const ui = client(); await ui.update(200);
     assert.equal(ui.editingRequirement(), 200);
 });
 
-test('later broadcasts retain metadata while replacing geometry measurements', () => {
-    const ui = client(); ui.update(200); ui.update(1000);
+test('later broadcasts retain metadata while replacing geometry measurements', async () => {
+    const ui = client(); await ui.update(200); await ui.update(1000);
     assert.equal(ui.state.campMap.campPolygons.length, 1);
     assert.equal(ui.properties().campSlug, 'camp-a');
     assert.equal(ui.properties().spaceOutOfRange, true);
     assert.equal(ui.properties().areaSqm, 1000);
 });
 
-test('existing placements retain their loaded metadata', () => {
-    const ui = client({ placed: true }); ui.update(1000);
+test('existing placements retain their loaded metadata', async () => {
+    const ui = client({ placed: true }); await ui.update(1000);
     assert.equal(ui.properties().campSlug, 'camp-a');
     assert.equal(ui.properties().spaceRequirementSqm, 200);
     assert.equal(ui.properties().spaceOutOfRange, true);
 });
 
-test('a season absent from the snapshot still renders its broadcast placement', () => {
-    const ui = client({ known: false }); ui.update(200);
-    assert.equal(ui.properties().campSeasonId, 'A');
-    assert.equal(ui.properties().campName, 'Camp A');
-    assert.equal(ui.properties().campSlug, '');
-    assert.equal(ui.properties().spaceRequirementSqm, null);
-    assert.equal(ui.properties().soundZone, 0);
+test('a season absent from the current snapshot cannot be added by another event', async () => {
+    const ui = client({ known: false });
+    await ui.update(200, 'previous');
+    assert.equal(ui.state.campMap.campPolygons.length, 0);
 });
