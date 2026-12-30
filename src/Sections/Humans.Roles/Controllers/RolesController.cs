@@ -4,6 +4,7 @@ using Humans.Base.Controllers;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Roles.Contracts;
+using Humans.Roles.Domain;
 using Humans.Roles.Models;
 using Humans.Roles.Services;
 using Humans.Users.Contracts;
@@ -18,7 +19,8 @@ namespace Humans.Roles.Controllers;
 [Route("Roles")]
 internal sealed class RolesController(
     IRoleManagementService roles,
-    IRoleStepDownService stepDownService,
+    IRoleStepDownService stepDowns,
+    IRoleTextService texts,
     IUserService userService,
     IStringLocalizer<RolesResource> localizer,
     IClock clock,
@@ -176,108 +178,119 @@ internal sealed class RolesController(
     [HttpGet("{kind}/{key}/{slug}/StepDown")]
     public async Task<IActionResult> StepDown(string kind, string key, string slug)
     {
-        if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
+        if (await FindOwnerAsync(kind, key) is not { HasRunBooks: true } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
-        if (!owner.AllowsStepDown) return NotFound();
         if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
 
-        return View(StepDownPage(owner, role, Today.PlusWeeks(2), null));
+        return View(StepDownPage(owner, role, Today.PlusWeeks(2), null, await RunBookToEditAsync(role)));
     }
 
     [HttpPost("{kind}/{key}/{slug}/StepDown")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> StepDown(string kind, string key, string slug, LocalDate? stopsOn, Guid? suggestedUserId)
+    public async Task<IActionResult> StepDown(string kind, string key, string slug, LocalDate? lastDay, Guid? suggestedUserId, string? runBook)
+    {
+        if (await FindOwnerAsync(kind, key) is not { HasRunBooks: true } owner) return NotFound();
+        if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
+        // The page names the role, which may be private.
+        if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
+
+        var chosen = lastDay ?? default;
+        if (await stepDowns.StepDownAsync(role.Id, chosen, suggestedUserId, runBook) is { } refusal)
+        {
+            SetError(refusal);
+            return View(StepDownPage(owner, role, lastDay ?? Today.PlusWeeks(2), suggestedUserId, runBook));
+        }
+
+        SetSuccess(localizer["Roles_StepDown_Done", role.Name, chosen.ToDate()].Value);
+        // Someone who gave up a private role today can no longer open it.
+        var seesRole = (await roles.GetVisibleRolesAsync(CurrentUserId)).Any(r => r.Id == role.Id);
+        return Redirect(seesRole ? RoleUrl(owner, role) : owner.Url);
+    }
+
+    [HttpPost("{kind}/{key}/{slug}/KeepRole")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> KeepRole(string kind, string key, string slug)
     {
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
-        // The page names the role, which may be private.
-        if (!owner.AllowsStepDown) return NotFound();
         if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
 
-        var lastDay = stopsOn ?? default;
-        var result = await stepDownService.StepDownAsync(role.Id, lastDay, suggestedUserId);
-        if (!result.Succeeded)
-        {
-            SetError(result.Refusal!);
-            return View(StepDownPage(owner, role, stopsOn ?? Today.PlusWeeks(2), suggestedUserId));
-        }
-
-        SetSuccess(localizer["Roles_StepDown_Done", role.Name, lastDay.ToDate()].Value);
-        return RedirectToAction(nameof(LeavingNote), new { id = result.StepDownId });
-    }
-
-    [HttpGet("LeavingNote/{id:guid}")]
-    public async Task<IActionResult> LeavingNote(Guid id) =>
-        await FindStepDownAsync(id) is { } stepDown ? await LeavingNotePageAsync(stepDown, stepDown.Note) : NotFound();
-
-    [HttpPost("LeavingNote/{id:guid}/Note")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveNote(Guid id, LeavingNote note, bool finish)
-    {
-        if (await FindStepDownAsync(id) is not { } stepDown) return NotFound();
-
-        var result = await stepDownService.SaveNoteAsync(id, note, finish);
-        if (!result.Succeeded)
-        {
-            SetError(result.Refusal!);
-            return await LeavingNotePageAsync(stepDown, note);
-        }
-
-        SetSuccess(localizer[finish ? "Roles_LeavingNote_Finished" : "Roles_LeavingNote_Saved"].Value);
-        return RedirectToAction(nameof(LeavingNote), new { id });
-    }
-
-    [HttpPost("LeavingNote/{id:guid}/Complete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CompleteStepDown(Guid id) =>
-        Answer(await stepDownService.CompleteStepDownAsync(id), "Roles_LeavingNote_Completed", id);
-
-    [HttpPost("LeavingNote/{id:guid}/CantTalk")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeclineTalk(Guid id) =>
-        Answer(await stepDownService.DeclineTalkAsync(id), "Roles_LeavingNote_Declined", id);
-
-    [HttpPost("LeavingNote/{id:guid}/KeepRole")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> KeepRole(Guid id)
-    {
-        if (await FindStepDownAsync(id) is not { } stepDown) return NotFound();
-
-        var result = await stepDownService.KeepRoleAsync(id);
-        if (!result.Succeeded)
-        {
-            SetError(result.Refusal!);
-            return RedirectToAction(nameof(LeavingNote), new { id });
-        }
-
-        SetSuccess(localizer["Roles_KeepRole_Done"].Value);
-        return Redirect(RoleUrl((await roles.GetOwnersAsync()).First(o => o.Owner == stepDown.Role.Owner), stepDown.Role));
-    }
-
-    private RedirectToActionResult Answer(StepDownResult result, string successKey, Guid id)
-    {
-        if (result.Succeeded)
-            SetSuccess(localizer[successKey].Value);
+        if (await stepDowns.KeepRoleAsync(role.Id) is { } refusal)
+            SetError(refusal);
         else
-            SetError(result.Refusal!);
-        return RedirectToAction(nameof(LeavingNote), new { id });
+            SetSuccess(localizer["Roles_KeepRole_Done"].Value);
+        return Redirect(RoleUrl(owner, role));
     }
+
+    [HttpGet("{kind}/{key}/{slug}/Edit/" + TextSegment)]
+    public async Task<IActionResult> EditText(string kind, string key, string slug, RoleText text)
+    {
+        if (await FindTextsAsync(kind, key, slug) is not var (owner, role, may)) return NotFound();
+        if (!may.CanEdit(text)) return Forbid();
+
+        return View(new RoleTextFormViewModel(owner, role, text, text == RoleText.RunBook ? await RunBookToEditAsync(role) : role.Description));
+    }
+
+    [HttpPost("{kind}/{key}/{slug}/Edit/" + TextSegment)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditText(string kind, string key, string slug, RoleText text, string? content)
+    {
+        if (await FindTextsAsync(kind, key, slug) is not var (owner, role, may)) return NotFound();
+        if (!may.CanEdit(text)) return Forbid();
+
+        if (await texts.SaveAsync(role.Id, text, content) is { } refusal)
+        {
+            SetError(refusal);
+            return View(new RoleTextFormViewModel(owner, role, text, content));
+        }
+
+        SetSuccess(localizer["Roles_Saved", role.Name].Value);
+        return Redirect(RoleUrl(owner, role));
+    }
+
+    [HttpGet("{kind}/{key}/{slug}/History/" + TextSegment)]
+    public async Task<IActionResult> TextHistory(string kind, string key, string slug, RoleText text)
+    {
+        if (await FindTextsAsync(kind, key, slug) is not var (owner, role, may)) return NotFound();
+        if (await texts.GetHistoryAsync(role.Id, text) is not { } versions) return Forbid();
+
+        return View(new RoleTextHistoryViewModel(owner, role, text, versions, may.CanEdit(text)));
+    }
+
+    [HttpPost("{kind}/{key}/{slug}/History/" + TextSegment)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestoreText(string kind, string key, string slug, RoleText text, Guid versionId)
+    {
+        if (await FindTextsAsync(kind, key, slug) is not var (owner, role, may)) return NotFound();
+        if (!may.CanEdit(text)) return Forbid();
+
+        if (await texts.RestoreAsync(role.Id, versionId) is { } refusal)
+        {
+            SetError(refusal);
+            return RedirectToAction(nameof(TextHistory), new { kind, key, slug, text });
+        }
+
+        SetSuccess(localizer["Roles_Text_Restored"].Value);
+        return Redirect(RoleUrl(owner, role));
+    }
+
+    private const string TextSegment = "{text:regex(^(RunBook|Description)$)}";
+
+    /// <summary>Only a role the viewer may see, so a private one is not given away.</summary>
+    private async Task<(OwnerView Owner, RoleInfo Role, RoleTextsView May)?> FindTextsAsync(string kind, string key, string slug)
+    {
+        if (await FindOwnerAsync(kind, key) is not { HasRunBooks: true } owner) return null;
+        var role = (await roles.GetVisibleRolesAsync(CurrentUserId)).FirstOrDefault(r => r.Owner == owner.Owner && Matches(r, slug));
+        return role is null ? null : (owner, role, await texts.GetAsync(role.Id));
+    }
+
+    private async Task<string> RunBookToEditAsync(RoleInfo role) =>
+        (await texts.GetAsync(role.Id)).RunBook ?? RoleTexts.RunBookOutline(localizer);
 
     private LocalDate Today => clock.TodayIn(orgTimeZone.Zone);
 
-    private StepDownViewModel StepDownPage(OwnerView owner, RoleInfo role, LocalDate stopsOn, Guid? suggestedUserId) =>
-        new(owner, role, stopsOn, Today, Today.PlusMonths(2), suggestedUserId);
-
-    private async Task<StepDownView?> FindStepDownAsync(Guid id) =>
-        (await stepDownService.GetStepDownsAsync()).FirstOrDefault(h => h.Id == id);
-
-    private async Task<IActionResult> LeavingNotePageAsync(StepDownView stepDown, LeavingNote note)
-    {
-        var owner = (await roles.GetOwnersAsync()).First(o => o.Owner == stepDown.Role.Owner);
-        // Someone who left a private role can still write their leaving note, but no longer open the role.
-        var seesRole = (await roles.GetVisibleRolesAsync(CurrentUserId)).Any(r => r.Id == stepDown.Role.Id);
-        return View(nameof(LeavingNote), new LeavingNotePageViewModel(owner, stepDown, note, seesRole ? RoleUrl(owner, stepDown.Role) : null));
-    }
+    private StepDownViewModel StepDownPage(OwnerView owner, RoleInfo role, LocalDate lastDay, Guid? suggestedUserId, string? runBook) =>
+        new(owner, role, lastDay, Today, Today.PlusMonths(RoleStepDownService.LongestNoticeMonths), suggestedUserId, runBook);
 
     private async Task<IActionResult> ChangeAsync(
         string kind, string key, string slug,
@@ -312,7 +325,6 @@ internal sealed class RolesController(
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
         var canTouchCoordinator = await roles.CanTouchAsync(owner.Owner, true);
         var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
-        var stepDowns = (await stepDownService.GetStepDownsAsync()).Where(h => h.Role.Id == role.Id).ToList();
         var granted = (role.IsCoordinator
                 ? choices
                 : choices.Where(p => role.PermissionKeys.Contains(p.Key, StringComparer.Ordinal)))
@@ -329,8 +341,8 @@ internal sealed class RolesController(
             canTouchCoordinator,
             CanSetGroup,
             editForm,
-            StepsDownAs: !owner.AllowsStepDown || stepDowns.Any(h => h.IsMine && !h.HasLeft) ? null : userId,
-            stepDowns);
+            userId,
+            await texts.GetAsync(role.Id));
     }
 
     private bool CanSetGroup => User.IsInRole(RoleNames.Admin) || User.IsInRole(RolesSystemRoles.RolesAdmin);

@@ -19,9 +19,7 @@ internal sealed class RolesAuditActions : AuditActionContributor
 
     public static readonly AuditActionDefinition StepDownCancelled = new("RoleStepDownCancelled", AuditKept.Forever);
 
-    public static readonly AuditActionDefinition LeavingNoteFinished = new("RoleLeavingNoteFinished", AuditKept.Forever);
+    public static readonly AuditActionDefinition RunBookChanged = new("RoleRunBookChanged", AuditKept.Forever);
 
-    public static readonly AuditActionDefinition LeavingTalkDeclined = new("RoleLeavingTalkDeclined", AuditKept.Forever);
-
-    public static readonly AuditActionDefinition StepDownCompleted = new("RoleStepDownCompleted", AuditKept.Forever);
+    public static readonly AuditActionDefinition DescriptionChanged = new("RoleDescriptionChanged", AuditKept.Forever);
 }

@@ -13,7 +13,7 @@ using NodaTime;
 
 namespace Humans.Roles.Services;
 
-/// <summary>Stepping down and handing over. Emptying a place goes through Roles, so its cache and email group follow.</summary>
+/// <summary>Emptying a place goes through Roles, so its cache and email group follow.</summary>
 internal sealed class RoleStepDownService(
     IRoleRepository repository,
     IRoleManagementService roles,
@@ -28,43 +28,62 @@ internal sealed class RoleStepDownService(
     ICurrentUserContext caller,
     ILogger<RoleStepDownService> logger) : IRoleStepDownService
 {
-    private const int LongestNoticeMonths = 2;
-    private static readonly Duration[] NoteReminders = [Duration.FromDays(7), Duration.FromDays(14)];
+    /// <summary>How far ahead a last day may be.</summary>
+    internal const int LongestNoticeMonths = 2;
 
-    public async Task<StepDownResult> StepDownAsync(Guid roleId, LocalDate stopsOn, Guid? suggestedUserId, CancellationToken ct = default)
+    public async Task<string?> StepDownAsync(
+        Guid roleId, LocalDate lastDay, Guid? suggestedUserId, string? runBook, CancellationToken ct = default)
     {
         var userId = caller.RequireUserId();
-        var role = (await roles.GetRolesAsync(ct)).FirstOrDefault(r => r.Id == roleId);
+        var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
         if (role is null)
-            return Refuse("Roles_Refusal_NoRole");
-        if (role.Holders.All(h => h.UserId != userId))
-            return Refuse("Roles_Refusal_NotYours");
-        var owner = await FindOwnerAsync(role, ct);
-        if (!owner.AllowsStepDown)
-            return Refuse("Roles_Refusal_TeamRolesOnly");
-        if ((await repository.GetStepDownsAsync(ct)).Any(h => h.RoleId == roleId && h.UserId == userId && h.FreedAt is null))
-            return Refuse("Roles_Refusal_AlreadySteppingDown");
+            return Refusal("Roles_Refusal_NoRole");
+        if (role.Assignments.FirstOrDefault(a => a.UserId == userId) is not { } place)
+            return Refusal("Roles_Refusal_NotYours");
+        if (!RoleTexts.AreKeptFor(role.OwnerKind))
+            return Refusal("Roles_Refusal_TeamRolesOnly");
+        if (place.LastDay is not null)
+            return Refusal("Roles_Refusal_AlreadySteppingDown");
         var today = clock.TodayIn(orgTimeZone.Zone);
-        if (stopsOn < today || stopsOn > today.PlusMonths(LongestNoticeMonths))
-            return Refuse("Roles_Refusal_StopDate");
-        if (suggestedUserId is { } suggested)
-        {
-            suggestedUserId = (await users.GetUserInfoAsync(suggested, ct))?.Id;
-            if (suggestedUserId is null || suggestedUserId == userId)
-                return Refuse("Roles_Refusal_NoPerson");
-        }
+        if (lastDay < today || lastDay > today.PlusMonths(LongestNoticeMonths))
+            return Refusal("Roles_Refusal_StopDate");
+        var suggested = suggestedUserId is { } id ? await users.GetUserInfoAsync(id, ct) : null;
+        if (suggestedUserId is not null && (suggested is null || suggested.Id == userId))
+            return Refusal("Roles_Refusal_NoPerson");
+        var text = RoleTexts.Clean(RoleText.RunBook, runBook, localizer);
+        if (text?.Length > Role.RunBookMaxLength)
+            return localizer["Roles_Refusal_TextTooLong", Role.RunBookMaxLength].Value;
 
-        var stepDown = NewStepDown(roleId, userId, stopsOn);
-        stepDown.SuggestedUserId = suggestedUserId;
-        await repository.AddStepDownAsync(stepDown, ct);
+        var versions = await RoleTexts.ChangeAsync(repository, role, RoleText.RunBook, text, userId, clock.GetCurrentInstant(), ct);
+        if (!await repository.SetLastDayAsync(roleId, userId, lastDay, versions, ct))
+            return Refusal("Roles_Refusal_NotYours");
         ct = CancellationToken.None; // stored: its audit, emails and sync request must follow
 
-        await LogAsync(RolesAuditActions.StepDown, role, owner, userId, $"Stepping down on {stopsOn.ToInvariantDate()} from role");
-        if (stopsOn == today)
-            await roles.VacateAsync(userId, [role.Id], [], "Stepped down from", ct);
-        await AnnounceStepDownAsync(role, owner, stepDown, ct);
+        var info = RoleService.ToInfo(role);
+        var owner = await FindOwnerAsync(info, ct);
+        if (versions.Count > 0)
+            await LogAsync(RolesAuditActions.RunBookChanged, info, owner, userId, "Changed the run book on stepping down from role");
+        await LogAsync(RolesAuditActions.StepDown, info, owner, userId, $"Stepping down after {lastDay.ToInvariantDate()} from role");
+        if (lastDay == today)
+            await roles.VacateAsync(userId, [roleId], "Stepped down from", ct);
+        await AnnounceStepDownAsync(info, owner, userId, lastDay, suggested?.BurnerName, ct);
+        return null;
+    }
 
-        return new(stepDown.Id);
+    public async Task<string?> KeepRoleAsync(Guid roleId, CancellationToken ct = default)
+    {
+        var userId = caller.RequireUserId();
+        var role = (await repository.GetAllAsync(ct)).FirstOrDefault(r => r.Id == roleId);
+        if (role?.Assignments.FirstOrDefault(a => a.UserId == userId) is not { } place)
+            return Refusal("Roles_Refusal_NotYours");
+        if (place.LastDay is null)
+            return null;
+        if (!await repository.SetLastDayAsync(roleId, userId, lastDay: null, [], ct))
+            return Refusal("Roles_Refusal_NotYours");
+
+        var info = RoleService.ToInfo(role);
+        await LogAsync(RolesAuditActions.StepDownCancelled, info, await FindOwnerAsync(info, CancellationToken.None), userId, "Keeps role");
+        return null;
     }
 
     public async Task LeaveAsync(Owner owner, CancellationToken ct = default)
@@ -76,225 +95,61 @@ internal sealed class RoleStepDownService(
         if (held.Count == 0)
             return;
 
-        var steppingDown = (await repository.GetStepDownsAsync(ct))
-            .Where(h => h.UserId == userId && h.FreedAt is null)
-            .Select(h => h.RoleId)
-            .ToHashSet();
-        var opened = held
-            .Where(r => !steppingDown.Contains(r.Id))
-            .Select(r => (Role: r, StepDown: NewStepDown(r.Id, userId, clock.TodayIn(orgTimeZone.Zone), freedAt: clock.GetCurrentInstant())))
-            .ToList();
-        await roles.VacateAsync(userId, [.. held.Select(r => r.Id)], [.. opened.Select(o => o.StepDown)], "Left the team, and with it", ct);
+        await roles.VacateAsync(userId, [.. held.Select(r => r.Id)], "Left the team, and with it", ct);
 
-        foreach (var (role, stepDown) in opened)
-            await AnnounceStepDownAsync(role, await FindOwnerAsync(role, CancellationToken.None), stepDown, CancellationToken.None);
-    }
-
-    public async Task<StepDownResult> KeepRoleAsync(Guid stepDownId, CancellationToken ct = default)
-    {
-        var userId = caller.RequireUserId();
-        if (await FindStepDownAsync(stepDownId, ct) is not { } found || found.StepDown.UserId != userId)
-            return Refuse("Roles_Refusal_NoLeavingNote");
-        if (found.StepDown.FreedAt is not null)
-            return Refuse("Roles_Refusal_AlreadyLeft");
-
-        await repository.DeleteStepDownAsync(stepDownId, ct);
-        await LogAsync(RolesAuditActions.StepDownCancelled, found.Role, userId, "Keeps role");
-        return new(stepDownId);
-    }
-
-    public async Task<IReadOnlyList<StepDownView>> GetStepDownsAsync(CancellationToken ct = default)
-    {
-        var userId = caller.RequireUserId();
-        var stepDowns = await repository.GetStepDownsAsync(ct);
-        if (stepDowns.Count == 0)
-            return [];
-
-        var byId = (await roles.GetRolesAsync(ct)).ToDictionary(r => r.Id);
-        var manages = new Dictionary<Owner, (bool Any, bool Coordinators)>();
-        var views = new List<StepDownView>();
-        foreach (var stepDown in stepDowns.OrderBy(h => h.CompletedAt is not null).ThenByDescending(h => h.StartedAt))
+        foreach (var role in held)
         {
-            var role = byId[stepDown.RoleId];
-            if (!manages.TryGetValue(role.Owner, out var may))
-            {
-                manages[role.Owner] = may = (
-                    await roles.CanTouchAsync(role.Owner, coordinatorRole: false, ct),
-                    await roles.CanTouchAsync(role.Owner, coordinatorRole: true, ct));
-            }
-            var isMine = stepDown.UserId == userId;
-            var next = NextPeople(role, stepDown);
-            var isNext = next.Contains(userId);
-            if (!isMine && !isNext && !may.Any)
-                continue;
-
-            var canClose = role.IsCoordinator ? may.Coordinators : may.Any;
-            views.Add(new StepDownView(
-                stepDown.Id,
-                role,
-                stepDown.UserId,
-                stepDown.StopsOn,
-                stepDown.FreedAt is not null,
-                StateOf(stepDown, next),
-                new(stepDown.InProgress, stepDown.WhereThingsAre, stepDown.WhoToTalkTo, stepDown.WishIdKnown),
-                next,
-                stepDown.TalkDeclinedAt is not null,
-                isMine || canClose ? stepDown.SuggestedUserId : null,
-                isMine,
-                isNext,
-                canClose && !isMine));
+            await AnnounceStepDownAsync(role, await FindOwnerAsync(role, CancellationToken.None), userId,
+                clock.TodayIn(orgTimeZone.Zone), suggested: null, CancellationToken.None);
         }
-
-        return views;
-    }
-
-    public async Task<StepDownResult> SaveNoteAsync(Guid stepDownId, LeavingNote note, bool finish, CancellationToken ct = default)
-    {
-        var userId = caller.RequireUserId();
-        if (await FindStepDownAsync(stepDownId, ct) is not { } found || found.StepDown.UserId != userId)
-            return Refuse("Roles_Refusal_NoLeavingNote");
-        var (role, stepDown) = found;
-        if (stepDown.CompletedAt is not null)
-            return Refuse("Roles_Refusal_StepDownDone");
-        if (note.Answers.Any(a => a?.Trim().Length > RoleStepDown.AnswerMaxLength))
-            return Refuse("Roles_Refusal_NoteTooLong");
-        var empty = note.Answers.All(string.IsNullOrWhiteSpace);
-        if (empty && (finish || stepDown.NoteFinishedAt is not null))
-            return Refuse("Roles_Refusal_EmptyNote");
-
-        stepDown.InProgress = Answer(note.InProgress);
-        stepDown.WhereThingsAre = Answer(note.WhereThingsAre);
-        stepDown.WhoToTalkTo = Answer(note.WhoToTalkTo);
-        stepDown.WishIdKnown = Answer(note.WishIdKnown);
-        var finishedNow = finish && stepDown.NoteFinishedAt is null;
-        if (finishedNow)
-            stepDown.NoteFinishedAt = clock.GetCurrentInstant();
-        await repository.UpdateStepDownAsync(stepDown, ct);
-
-        if (finishedNow)
-        {
-            await LogAsync(RolesAuditActions.LeavingNoteFinished, role, userId, "Finished the stepDown note for role");
-            var next = NextPeople(role, stepDown);
-            if (next.Count > 0)
-                await InviteToTalkAsync(role, stepDown, next);
-        }
-
-        return new(stepDownId);
-    }
-
-    public async Task<StepDownResult> CompleteStepDownAsync(Guid stepDownId, CancellationToken ct = default)
-    {
-        var userId = caller.RequireUserId();
-        if (await FindStepDownAsync(stepDownId, ct) is not { } found)
-            return Refuse("Roles_Refusal_NoLeavingNote");
-        var (role, stepDown) = found;
-        var next = NextPeople(role, stepDown);
-        var isTheirs = stepDown.UserId == userId || (next.Contains(userId) && StateOf(stepDown, next) == StepDownState.Talk);
-        if (!isTheirs && !await roles.CanTouchAsync(role.Owner, role.IsCoordinator, ct))
-            return Refuse("Roles_Refusal_NoLeavingNote");
-        if (stepDown.CompletedAt is not null)
-            return Refuse("Roles_Refusal_StepDownDone");
-
-        await CompleteAsync(role, stepDown, ct);
-        return new(stepDownId);
-    }
-
-    public async Task<StepDownResult> DeclineTalkAsync(Guid stepDownId, CancellationToken ct = default)
-    {
-        var userId = caller.RequireUserId();
-        if (await FindStepDownAsync(stepDownId, ct) is not { } found || found.StepDown.UserId != userId)
-            return Refuse("Roles_Refusal_NoLeavingNote");
-        var (role, stepDown) = found;
-        if (stepDown.CompletedAt is not null)
-            return Refuse("Roles_Refusal_StepDownDone");
-        if (stepDown.NoteFinishedAt is null)
-            return Refuse("Roles_Refusal_EmptyNote");
-
-        stepDown.TalkDeclinedAt = clock.GetCurrentInstant();
-        await repository.UpdateStepDownAsync(stepDown, ct);
-        await LogAsync(RolesAuditActions.LeavingTalkDeclined, role, userId, "Can't have the stepDown chat for role");
-        return new(stepDownId);
     }
 
     public async Task RunDailyAsync(CancellationToken ct = default)
     {
         var today = clock.TodayIn(orgTimeZone.Zone);
-        var now = clock.GetCurrentInstant();
-        var byId = (await roles.GetRolesAsync(ct)).ToDictionary(r => r.Id);
-        foreach (var stepDown in await repository.GetStepDownsAsync(ct))
+        foreach (var place in (await repository.GetAllAsync(ct)).SelectMany(r => r.Assignments).Where(a => a.LastDay < today))
         {
             ct.ThrowIfCancellationRequested();
-            // One step-down's failure isn't the pass's.
+            // One place's failure isn't the pass's.
             try
             {
-                var role = byId[stepDown.RoleId];
-                if (stepDown.FreedAt is null && stepDown.StopsOn <= today)
-                {
-                    await roles.VacateAsync(stepDown.UserId, [role.Id], [], "Stepped down from", ct);
-                    stepDown.FreedAt = now;
-                }
-
-                var due = NoteReminders.Count(after => stepDown.StartedAt + after <= now);
-                if (stepDown is { NoteFinishedAt: null, CompletedAt: null } && stepDown.RemindersSent < due)
-                {
-                    stepDown.RemindersSent = due;
-                    await repository.UpdateStepDownAsync(stepDown, ct);
-                    var owner = await FindOwnerAsync(role, ct);
-                    await SendAsync(stepDown.UserId, to => emails.NoteReminder(to, role.Name, owner.Name, stepDown.Id));
-                }
+                await roles.VacateAsync(place.UserId, [place.RoleId], "Stepped down from", ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                logger.LogError(ex, "The daily roles pass failed for stepDown {StepDownId}", stepDown.Id);
+                logger.LogError(ex, "The daily roles pass failed to free role {RoleId} from {UserId}", place.RoleId, place.UserId);
             }
         }
     }
 
     public async Task OnAssignedAsync(RoleInfo role, Guid userId, CancellationToken ct = default)
     {
-        foreach (var stepDown in (await repository.GetStepDownsAsync(ct)).Where(h => h.RoleId == role.Id && h.CompletedAt is null))
-        {
-            if (stepDown.UserId == userId)
-                await CompleteAsync(role, stepDown, ct);
-            else if (stepDown.NoteFinishedAt is not null && NextPeople(role, stepDown) is [var first] && first == userId)
-                await InviteToTalkAsync(role, stepDown, [userId]);
-        }
-    }
-
-    private async Task CompleteAsync(RoleInfo role, RoleStepDown stepDown, CancellationToken ct)
-    {
-        stepDown.CompletedAt = clock.GetCurrentInstant();
-        await repository.UpdateStepDownAsync(stepDown, ct);
-        await LogAsync(RolesAuditActions.StepDownCompleted, role, stepDown.UserId, "StepDown done for role");
+        if (!RoleTexts.AreKeptFor(role.Owner.Kind))
+            return;
+        var owner = await FindOwnerAsync(role, ct);
+        await SendAsync(userId, to => emails.NewRole(to, role.Name, owner.Name, owner.PathTo(role.CustomSlug ?? role.Slug)));
     }
 
     /// <summary>Whoever can fill the role, so they can look for someone: never the one leaving.</summary>
-    private async Task AnnounceStepDownAsync(RoleInfo role, OwnerView owner, RoleStepDown stepDown, CancellationToken ct)
+    private async Task AnnounceStepDownAsync(
+        RoleInfo role, OwnerView owner, Guid leavingUserId, LocalDate lastDay, string? suggested, CancellationToken ct)
     {
         var rolesAdmins = await systemRoles.GetActiveUserIdsInRoleAsync(RolesSystemRoles.RolesAdmin, ct);
         var readers = role.IsCoordinator
-            ? [.. rolesAdmins, .. NextPeople(role, stepDown)]
-            : await roles.GetContactsAsync(role.Owner, except: stepDown.UserId, ct);
+            ? [.. rolesAdmins, .. role.Holders.Select(h => h.UserId)]
+            : await roles.GetContactsAsync(role.Owner, except: leavingUserId, ct);
         if (readers.Count == 0)
             readers = rolesAdmins;
 
-        var leaving = (await users.GetUserInfoAsync(stepDown.UserId, ct))!.BurnerName;
-        var path = $"/Roles/{role.Owner.Kind}/{owner.Key}/{role.CustomSlug ?? role.Slug}";
-        foreach (var reader in readers.Distinct().Where(id => id != stepDown.UserId))
-            await SendAsync(reader, to => emails.SteppingDown(to, leaving, role.Name, owner.Name, stepDown.StopsOn, path));
+        var leaving = (await users.GetUserInfoAsync(leavingUserId, ct))!.BurnerName;
+        foreach (var reader in readers.Distinct().Where(id => id != leavingUserId))
+        {
+            await SendAsync(reader, to => emails.SteppingDown(
+                to, leaving, role.Name, owner.Name, lastDay, owner.PathTo(role.CustomSlug ?? role.Slug), suggested));
+        }
     }
 
-    private async Task InviteToTalkAsync(RoleInfo role, RoleStepDown stepDown, IReadOnlyList<Guid> next)
-    {
-        var owner = await FindOwnerAsync(role, CancellationToken.None);
-        var previous = (await users.GetUserInfoAsync(stepDown.UserId))!.BurnerName;
-        if (stepDown.TalkDeclinedAt is null)
-            await SendAsync(stepDown.UserId, to => emails.TalkToNext(to, role.Name, owner.Name, stepDown.Id));
-        foreach (var person in next)
-            await SendAsync(person, to => emails.TalkToPrevious(to, previous, role.Name, owner.Name, stepDown.Id));
-    }
-
-    /// <summary>Best effort: the change is stored, and the dashboard shows it too.</summary>
+    /// <summary>Best effort: the change is stored, and the role's page shows it.</summary>
     private async Task SendAsync(Guid userId, Func<EmailTo, EmailMessage> build)
     {
         try
@@ -308,9 +163,6 @@ internal sealed class RoleStepDownService(
         }
     }
 
-    private async Task LogAsync(AuditActionDefinition action, RoleInfo role, Guid userId, string what) =>
-        await LogAsync(action, role, await FindOwnerAsync(role, CancellationToken.None), userId, what);
-
     private Task LogAsync(AuditActionDefinition action, RoleInfo role, OwnerView owner, Guid userId, string what) =>
         audit.LogAsync(action, RoleService.AuditSubjectType, role.Id, $"{what} '{role.Name}' on {owner.Name}",
             targetId: userId, targetType: AuditSubjectTypes.User);
@@ -318,31 +170,5 @@ internal sealed class RoleStepDownService(
     private async Task<OwnerView> FindOwnerAsync(RoleInfo role, CancellationToken ct) =>
         (await roles.GetOwnersAsync(ct)).First(o => o.Owner == role.Owner);
 
-    private async Task<(RoleInfo Role, RoleStepDown StepDown)?> FindStepDownAsync(Guid stepDownId, CancellationToken ct) =>
-        (await repository.GetStepDownsAsync(ct)).FirstOrDefault(h => h.Id == stepDownId) is { } stepDown
-            ? ((await roles.GetRolesAsync(ct)).First(r => r.Id == stepDown.RoleId), stepDown)
-            : null;
-
-    private RoleStepDown NewStepDown(Guid roleId, Guid userId, LocalDate stopsOn, Instant? freedAt = null) => new()
-    {
-        Id = Guid.NewGuid(),
-        RoleId = roleId,
-        UserId = userId,
-        StartedAt = clock.GetCurrentInstant(),
-        StopsOn = stopsOn,
-        FreedAt = freedAt,
-    };
-
-    private static List<Guid> NextPeople(RoleInfo role, RoleStepDown stepDown) =>
-        [.. role.Holders.Select(h => h.UserId).Where(id => id != stepDown.UserId)];
-
-    private static StepDownState StateOf(RoleStepDown stepDown, List<Guid> next) =>
-        stepDown.CompletedAt is not null ? StepDownState.Done
-        : stepDown.NoteFinishedAt is null ? StepDownState.NoteMissing
-        : next.Count == 0 ? StepDownState.Waiting
-        : StepDownState.Talk;
-
-    private static string? Answer(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-
-    private StepDownResult Refuse(string key) => new(Refusal: localizer[key].Value);
+    private string Refusal(string key) => localizer[key].Value;
 }

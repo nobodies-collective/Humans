@@ -15,14 +15,14 @@
 <page-header title="@Localizer["Roles_StepDown_Title", role.Name].Value" />
 
 <div class="row">
-    <div class="col-lg-6">
+    <div class="col-lg-8">
         <p>@Localizer["Roles_StepDown_Intro"]</p>
         <form action="@Url.Action("StepDown", route)" method="post">
             @Html.AntiForgeryToken()
             <div class="mb-3">
-                <label class="form-label" for="stopsOn">@Localizer["Roles_StepDown_Date"]</label>
-                <input type="date" id="stopsOn" name="stopsOn" class="form-control w-auto" required
-                       value="@Model.StopsOn.ToInvariantDate()" min="@Model.Earliest.ToInvariantDate()" max="@Model.Latest.ToInvariantDate()" />
+                <label class="form-label" for="lastDay">@Localizer["Roles_StepDown_Date"]</label>
+                <input type="date" id="lastDay" name="lastDay" class="form-control w-auto" required
+                       value="@Model.LastDay.ToInvariantDate()" min="@Model.Earliest.ToInvariantDate()" max="@Model.Latest.ToInvariantDate()" />
             </div>
             <div class="mb-4">
                 <vc:human-search field-name="suggestedUserId" scope="Name" selected-user-id="Model.SuggestedUserId"
@@ -30,10 +30,14 @@
                                  label="@Localizer["Roles_StepDown_Suggest"].Value" placeholder="@Localizer["Roles_Role_FindPerson"].Value" />
                 <div class="form-text">@Localizer["Roles_StepDown_SuggestHelp"]</div>
             </div>
-            <p class="text-muted">@Localizer["Roles_StepDown_Next"]</p>
+            <div class="mb-4">
+                <label class="form-label" for="runBook">@Localizer["Roles_RunBook"]</label>
+                <p class="form-text mt-0">@Localizer["Roles_StepDown_RunBookHelp"] @Localizer["Roles_RunBook_Help"]</p>
+                <markdown-editor name="runBook" id="runBook" value="@Model.RunBook" rows="12" maxlength="@Role.RunBookMaxLength" />
+            </div>
             <div class="d-flex align-items-center gap-3">
                 <button type="submit" class="btn btn-primary btn-lg">@Localizer["Roles_StepDown"]</button>
-                <a href="@Url.Action("Role", route)">@Localizer["Roles_StepDown_Cancel"]</a>
+                <a href="@Url.Action("Role", route)">@SharedLocalizer["Common_Cancel"]</a>
             </div>
         </form>
     </div>

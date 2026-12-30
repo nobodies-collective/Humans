@@ -41,7 +41,7 @@ internal sealed class RoleService(
     ILogger<RoleService> logger) : IRoleManagementService
 {
     internal const string ExportSection = "Roles";
-    internal const string StepDownExportSection = "RoleStepDowns";
+    internal const string TextExportSection = "RoleTexts";
     internal const string AuditSubjectType = "Role";
     private static readonly HashSet<Guid> EmptyIds = [];
 
@@ -104,7 +104,7 @@ internal sealed class RoleService(
 
         return [.. roles
             .Where(r => owners.TryGetValue(OwnerOf(r), out var o) && o.IsActive
-                        && ((r.IsPublic && !o.IsHidden) || seesAll || managed[o.Owner.Kind].Contains(o.Owner.Id)
+                        && ((r.IsPublic && !o.IsHidden) || seesAll || r.Assignments.Any(a => a.UserId == userId) || managed[o.Owner.Kind].Contains(o.Owner.Id)
                             || Coordinates(o.Owner, trees[o.Owner.Kind], coordinated[o.Owner.Kind])))
             .Select(ToInfo)];
     }
@@ -239,9 +239,13 @@ internal sealed class RoleService(
 
         var permissionsBefore = PermissionText(role);
         var groupBefore = role.GoogleGroupPrefix;
-        Apply(role, input, clock.GetCurrentInstant());
+        var now = clock.GetCurrentInstant();
+        var versions = RoleTexts.AreKeptFor(owner.Kind)
+            ? await RoleTexts.ChangeAsync(repository, role, RoleText.Description, input.Description, actorUserId, now, ct)
+            : [];
+        Apply(role, input, now);
         role.GoogleGroupPrefix = group.Prefix;
-        await repository.UpdateAsync(role, ct);
+        await repository.UpdateAsync(role, versions, ct);
         ct = CancellationToken.None; // stored: its audit and sync request must follow
 
         var permissionsAfter = PermissionText(role);
@@ -337,7 +341,7 @@ internal sealed class RoleService(
         var owner = OwnerOf(role);
         if (!await CanTouchAsync(owner, role.IsCoordinator, actorUserId, ct))
             return Refuse(localizer["Roles_Refusal_NotAllowed"]);
-        if ((await repository.RemoveAssignmentsAsync(userId, [roleId], clock.GetCurrentInstant(), [], ct)).Count == 0)
+        if ((await repository.RemoveAssignmentsAsync(userId, [roleId], ct)).Count == 0)
             return Refuse(localizer["Roles_Refusal_NotHolder"]);
 
         if (role.Assignments.FirstOrDefault(a => a.UserId == userId) is { } removed)
@@ -351,16 +355,18 @@ internal sealed class RoleService(
     }
 
     public async Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
-        await VacateAsync(userId, [.. (await repository.GetAllAsync(ct)).Where(r => OwnedBy(r, owner)).Select(r => r.Id)], [],
+        await VacateAsync(userId, [.. (await repository.GetAllAsync(ct)).Where(r => OwnedBy(r, owner)).Select(r => r.Id)],
             "Unassigned on leaving from", ct);
 
     public Task LeaveAsync(Owner owner, CancellationToken ct = default) => stepDowns.LeaveAsync(owner, ct);
 
-    public async Task VacateAsync(
-        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleStepDown> opened, string what, CancellationToken ct = default)
+    public Task ChangeDescriptionAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) =>
+        repository.SaveTextAsync(versions, ct);
+
+    public async Task VacateAsync(Guid userId, IReadOnlyCollection<Guid> roleIds, string what, CancellationToken ct = default)
     {
         var roles = (await repository.GetAllAsync(ct)).ToDictionary(r => r.Id);
-        foreach (var roleId in await repository.RemoveAssignmentsAsync(userId, roleIds, clock.GetCurrentInstant(), opened, ct))
+        foreach (var roleId in await repository.RemoveAssignmentsAsync(userId, roleIds, ct))
         {
             // Stored: the audit and sync request must follow.
             var role = roles[roleId];
@@ -414,17 +420,14 @@ internal sealed class RoleService(
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
     {
-        var held = (await repository.GetAllAsync(ct))
+        var roles = (await repository.GetAllAsync(ct)).ToDictionary(r => r.Id);
+        var held = roles.Values
             .SelectMany(r => r.Assignments.Where(a => a.UserId == userId).Select(a => (Role: r, Assignment: a)))
             .OrderBy(x => x.Assignment.AssignedAt)
             .ToList();
-        var roles = (await repository.GetAllAsync(ct)).ToDictionary(r => r.Id);
-        var theirs = (await repository.GetStepDownsAsync(ct))
-            .Where(h => h.UserId == userId || h.SuggestedUserId == userId)
-            .OrderBy(h => h.StartedAt)
-            .ToList();
+        var saved = await repository.GetTextVersionsByAsync(userId, ct);
         var ownerNames = await ResolveNamesAsync(
-            [.. held.Select(x => x.Role.OwnerId).Concat(theirs.Select(h => roles[h.RoleId].OwnerId)).Distinct()], ct);
+            [.. held.Select(x => x.Role.OwnerId).Concat(saved.Select(v => roles[v.RoleId].OwnerId)).Distinct()], ct);
         string OwnerName(Role role) => ownerNames.GetValueOrDefault(role.OwnerId) ?? role.OwnerKind;
 
         return
@@ -434,29 +437,16 @@ internal sealed class RoleService(
                 Owner = OwnerName(x.Role),
                 Role = x.Role.Name,
                 AssignedAt = x.Assignment.AssignedAt.ToIso8601(),
+                LastDay = x.Assignment.LastDay?.ToInvariantDate(),
             }).ToList()),
-            new UserDataSlice(StepDownExportSection, new
+            new UserDataSlice(TextExportSection, saved.OrderBy(v => v.SavedAt).Select(v => new
             {
-                SteppedDown = theirs.Where(h => h.UserId == userId).Select(h => new
-                {
-                    Owner = OwnerName(roles[h.RoleId]),
-                    Role = roles[h.RoleId].Name,
-                    StartedAt = h.StartedAt.ToIso8601(),
-                    StopsOn = h.StopsOn.ToInvariantDate(),
-                    h.InProgress,
-                    h.WhereThingsAre,
-                    h.WhoToTalkTo,
-                    h.WishIdKnown,
-                    SuggestedSomeone = h.SuggestedUserId is not null,
-                    NoteFinishedAt = h.NoteFinishedAt?.ToIso8601(),
-                    CompletedAt = h.CompletedAt?.ToIso8601(),
-                }).ToList(),
-                SuggestedFor = theirs.Where(h => h.SuggestedUserId == userId).Select(h => new
-                {
-                    Owner = OwnerName(roles[h.RoleId]),
-                    Role = roles[h.RoleId].Name,
-                }).ToList(),
-            }),
+                Owner = OwnerName(roles[v.RoleId]),
+                Role = roles[v.RoleId].Name,
+                Kind = v.Kind.ToString(),
+                SavedAt = v.SavedAt.ToIso8601(),
+                v.Text,
+            }).ToList()),
         ];
     }
 
@@ -514,7 +504,7 @@ internal sealed class RoleService(
             return localizer["Roles_Refusal_LinkNoLetters"];
         if (customSlug is { Length: > 100 })
             return localizer["Roles_Refusal_LinkTooLong"];
-        if (!string.IsNullOrWhiteSpace(input.Description) && input.Description.EnumerateRunes().Count() > 2000)
+        if (!string.IsNullOrWhiteSpace(input.Description) && input.Description.EnumerateRunes().Count() > Role.DescriptionMaxLength)
             return localizer["Roles_Refusal_DescriptionTooLong"];
         var taken = others.SelectMany(r => new[] { r.Slug, r.CustomSlug }).OfType<string>().ToHashSet(StringComparer.Ordinal);
         if (taken.Contains(slug) || (customSlug is not null && (taken.Contains(customSlug) || string.Equals(customSlug, slug, StringComparison.Ordinal))))

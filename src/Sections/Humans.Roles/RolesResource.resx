@@ -112,84 +112,46 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>A role description can't be longer than 2000 characters.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>There are too many slots with these priorities. Reduce the number of slots.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Pick a person from the list.</value></data>
-  <data name="Enum_StepDownState_NoteMissing" xml:space="preserve"><value>Note missing</value></data>
-  <data name="Enum_StepDownState_Waiting" xml:space="preserve"><value>Waiting</value></data>
-  <data name="Enum_StepDownState_Talk" xml:space="preserve"><value>Note ready</value></data>
-  <data name="Enum_StepDownState_Done" xml:space="preserve"><value>Done</value></data>
   <data name="Roles_Role_Until" xml:space="preserve"><value>until {0}</value></data>
   <data name="Roles_StepDown" xml:space="preserve"><value>Step down</value></data>
   <data name="Roles_StepDown_Title" xml:space="preserve"><value>Step down from {0}</value></data>
   <data name="Roles_StepDown_Intro" xml:space="preserve"><value>You stay on the team. You keep the role until your last day, and can change your mind until then.</value></data>
   <data name="Roles_StepDown_Date" xml:space="preserve"><value>Last day</value></data>
   <data name="Roles_StepDown_Suggest" xml:space="preserve"><value>Someone you'd suggest (optional)</value></data>
-  <data name="Roles_StepDown_SuggestHelp" xml:space="preserve"><value>This person isn't asked or told. Only whoever fills the role sees the name.</value></data>
-  <data name="Roles_StepDown_Next" xml:space="preserve"><value>Next you write a short leaving note for whoever comes after you.</value></data>
-  <data name="Roles_StepDown_Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Roles_StepDown_Done" xml:space="preserve"><value>Your last day as {0} is {1}. Now write your leaving note.</value></data>
+  <data name="Roles_StepDown_SuggestHelp" xml:space="preserve"><value>This person isn't asked or told. The name goes in the email to whoever looks for someone new.</value></data>
+  <data name="Roles_StepDown_Done" xml:space="preserve"><value>Your last day as {0} is {1}.</value></data>
   <data name="Roles_KeepRole" xml:space="preserve"><value>Keep the role</value></data>
-  <data name="Roles_KeepRole_Confirm" xml:space="preserve"><value>Keep {0}? What you wrote in your leaving note is deleted.</value></data>
   <data name="Roles_KeepRole_Done" xml:space="preserve"><value>You keep the role.</value></data>
-  <data name="Roles_LeavingNote" xml:space="preserve"><value>Leaving note</value></data>
-  <data name="Roles_LeavingNotes" xml:space="preserve"><value>Leaving notes</value></data>
-  <data name="Roles_LeavingNote_Open" xml:space="preserve"><value>Open note</value></data>
-  <data name="Roles_LeavingNote_Title" xml:space="preserve"><value>Leaving note: {0}</value></data>
-  <data name="Roles_LeavingNote_From" xml:space="preserve"><value>From</value></data>
-  <data name="Roles_LeavingNote_LastDay" xml:space="preserve"><value>Last day: {0}</value></data>
-  <data name="Roles_LeavingNote_Next" xml:space="preserve"><value>Has the role now</value></data>
-  <data name="Roles_LeavingNote_Suggested" xml:space="preserve"><value>Suggested for the role</value></data>
-  <data name="Roles_LeavingNote_InProgress" xml:space="preserve"><value>What is in progress?</value></data>
-  <data name="Roles_LeavingNote_WhereThingsAre" xml:space="preserve"><value>Where are things kept?</value></data>
-  <data name="Roles_LeavingNote_WhoToTalkTo" xml:space="preserve"><value>Who should the next person talk to?</value></data>
-  <data name="Roles_LeavingNote_WishIdKnown" xml:space="preserve"><value>What do you wish you had known at the start?</value></data>
-  <data name="Roles_LeavingNote_NoteHelp" xml:space="preserve"><value>A few lines each is enough. No passwords and no confidential cases: tell those in person. Work that still has to be done belongs in the team's tasks.</value></data>
-  <data name="Roles_LeavingNote_Finish" xml:space="preserve"><value>Finish note</value></data>
-  <data name="Roles_LeavingNote_SaveForLater" xml:space="preserve"><value>Save for later</value></data>
-  <data name="Roles_LeavingNote_SaveChanges" xml:space="preserve"><value>Save changes</value></data>
-  <data name="Roles_LeavingNote_ChangeNote" xml:space="preserve"><value>Change the note</value></data>
-  <data name="Roles_LeavingNote_Nothing" xml:space="preserve"><value>Nothing to pass on</value></data>
-  <data name="Roles_LeavingNote_NothingConfirm" xml:space="preserve"><value>Leave {0} without a note? The next person starts from nothing.</value></data>
-  <data name="Roles_LeavingNote_Saved" xml:space="preserve"><value>Note saved.</value></data>
-  <data name="Roles_LeavingNote_Finished" xml:space="preserve"><value>Note finished.</value></data>
-  <data name="Roles_LeavingNote_MissingOther" xml:space="preserve"><value>The note is not written yet.</value></data>
-  <data name="Roles_LeavingNote_WaitingMine" xml:space="preserve"><value>Your note is done. When someone takes the role, you both get an email to have a chat.</value></data>
-  <data name="Roles_LeavingNote_WaitingOther" xml:space="preserve"><value>Nobody has the role yet. The note waits for whoever takes it.</value></data>
-  <data name="Roles_LeavingNote_TalkMine" xml:space="preserve"><value>Someone else has the role now. Have a chat, so they can ask what the note doesn't say.</value></data>
-  <data name="Roles_LeavingNote_TalkOther" xml:space="preserve"><value>Read the note, then have a chat about it.</value></data>
-  <data name="Roles_LeavingNote_DeclinedMine" xml:space="preserve"><value>You can't have a chat, so the note has to do.</value></data>
-  <data name="Roles_LeavingNote_DeclinedOther" xml:space="preserve"><value>A chat isn't possible, so the note has to do.</value></data>
-  <data name="Roles_LeavingNote_Talked" xml:space="preserve"><value>We've talked</value></data>
-  <data name="Roles_LeavingNote_NoteEnough" xml:space="preserve"><value>The note is enough</value></data>
-  <data name="Roles_LeavingNote_CantTalk" xml:space="preserve"><value>I can't have a chat</value></data>
-  <data name="Roles_LeavingNote_Declined" xml:space="preserve"><value>Noted. The note stays available.</value></data>
-  <data name="Roles_LeavingNote_Completed" xml:space="preserve"><value>That's done.</value></data>
-  <data name="Roles_LeavingNote_Close" xml:space="preserve"><value>Close note</value></data>
-  <data name="Roles_LeavingNote_CloseConfirm" xml:space="preserve"><value>Close the leaving note for {0}? Nobody is reminded of it any more.</value></data>
-  <data name="Roles_LeavingNote_NoNote" xml:space="preserve"><value>There is no note.</value></data>
-  <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Write your leaving note</value></data>
-  <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Leave a note for whoever takes on {0} ({1}) next.</value></data>
-  <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Write note</value></data>
-  <data name="Roles_Todo_TalkToNext_Title" xml:space="preserve"><value>Have a chat with the next person</value></data>
-  <data name="Roles_Todo_TalkToNext_Description" xml:space="preserve"><value>Someone else has the role {0} ({1}) now.</value></data>
-  <data name="Roles_Todo_TalkToPrevious_Title" xml:space="preserve"><value>Read the leaving note</value></data>
-  <data name="Roles_Todo_TalkToPrevious_Description" xml:space="preserve"><value>There is a note for you about {0} ({1}).</value></data>
+  <data name="Roles_RunBook_InProgress" xml:space="preserve"><value>What is in progress?</value></data>
+  <data name="Roles_RunBook_WhereThingsAre" xml:space="preserve"><value>Where are things kept?</value></data>
+  <data name="Roles_RunBook_WhoToTalkTo" xml:space="preserve"><value>Who should the next person talk to?</value></data>
+  <data name="Roles_RunBook_WishIdKnown" xml:space="preserve"><value>What do you wish you had known at the start?</value></data>
   <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>You don't have this role.</value></data>
   <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>You are already stepping down from this role.</value></data>
   <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Pick a day between today and two months from now.</value></data>
-  <data name="Roles_Refusal_NoLeavingNote" xml:space="preserve"><value>This leaving note doesn't exist, or isn't yours to change.</value></data>
-  <data name="Roles_Refusal_AlreadyLeft" xml:space="preserve"><value>You have already left this role.</value></data>
-  <data name="Roles_Refusal_StepDownDone" xml:space="preserve"><value>This leaving note is already closed.</value></data>
-  <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Keep each answer under 2000 characters.</value></data>
-  <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Answer at least one question first.</value></data>
   <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Hi {0},&lt;/p&gt;</value></data>
   <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} is stepping down as {1} ({2})</value></data>
   <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; is stepping down from the role &lt;strong&gt;{1}&lt;/strong&gt; ({2}). Their last day is {3}.&lt;/p&gt;&lt;p&gt;If nobody else has the role, it will need someone new.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Open the role&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_NoteReminder_Subject" xml:space="preserve"><value>Your leaving note for {0} ({1})</value></data>
-  <data name="Roles_Email_NoteReminder_Body" xml:space="preserve"><value>&lt;p&gt;You haven't finished your leaving note for &lt;strong&gt;{0}&lt;/strong&gt; ({1}). A few lines save the next person a lot of searching.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Write the note&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToNext_Subject" xml:space="preserve"><value>Have a chat about {0} ({1})</value></data>
-  <data name="Roles_Email_TalkToNext_Body" xml:space="preserve"><value>&lt;p&gt;Someone else has the role &lt;strong&gt;{0}&lt;/strong&gt; ({1}) now. They can read your note. Have a chat too, so they can ask what it doesn't say.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;See who has the role&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Email_TalkToPrevious_Subject" xml:space="preserve"><value>A leaving note for you: {0} ({1})</value></data>
-  <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; left a note about the role &lt;strong&gt;{1}&lt;/strong&gt; ({2}), which you have now. Read it, then have a chat.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Read the note&lt;/a&gt;&lt;/p&gt;</value></data>
-  <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Open note</value></data>
-  <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Open note</value></data>
   <data name="Roles_Refusal_TeamRolesOnly" xml:space="preserve"><value>You can only step down from team roles here.</value></data>
+  <data name="Roles_RunBook" xml:space="preserve"><value>How this role works</value></data>
+  <data name="Roles_RunBook_Help" xml:space="preserve"><value>Only people in this role, whoever manages it and the Board can read this. No passwords or confidential cases: tell those in person.</value></data>
+  <data name="Roles_RunBook_Empty" xml:space="preserve"><value>Nobody has written down how this role works yet.</value></data>
+  <data name="Roles_RunBook_Write" xml:space="preserve"><value>Write it down</value></data>
+  <data name="Roles_Text_EditDescription" xml:space="preserve"><value>Edit description</value></data>
+  <data name="Roles_Text_DescriptionHelp" xml:space="preserve"><value>Everyone who sees the role can read this. If you have the role but don't manage it, its coordinators are told about your change.</value></data>
+  <data name="Roles_Text_Updated" xml:space="preserve"><value>Updated {0}</value></data>
+  <data name="Roles_Text_History" xml:space="preserve"><value>History</value></data>
+  <data name="Roles_Text_NoHistory" xml:space="preserve"><value>No changes yet.</value></data>
+  <data name="Roles_Text_Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Roles_Text_Cleared" xml:space="preserve"><value>The text was removed.</value></data>
+  <data name="Roles_Text_Restore" xml:space="preserve"><value>Restore this version</value></data>
+  <data name="Roles_Text_Restored" xml:space="preserve"><value>The earlier version is back.</value></data>
+  <data name="Roles_StepDown_RunBookHelp" xml:space="preserve"><value>Check that this is still right, so the next person can start from it.</value></data>
+  <data name="Roles_Refusal_NoVersion" xml:space="preserve"><value>This version no longer exists.</value></data>
+  <data name="Roles_Refusal_TextTooLong" xml:space="preserve"><value>Keep the text under {0} characters.</value></data>
+  <data name="Roles_Email_SteppingDown_Suggested" xml:space="preserve"><value>&lt;p&gt;They suggest &lt;strong&gt;{0}&lt;/strong&gt; for the role. That person hasn't been asked.&lt;/p&gt;</value></data>
+  <data name="Roles_Email_NewRole_Subject" xml:space="preserve"><value>You have a new role: {0} ({1})</value></data>
+  <data name="Roles_Email_NewRole_Body" xml:space="preserve"><value>&lt;p&gt;You now have the role &lt;strong&gt;{0}&lt;/strong&gt; ({1}).&lt;/p&gt;&lt;p&gt;Its page is where people in the role write down how it works. Read it, and keep it up to date.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Open the role&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Notification_DescriptionChanged" xml:space="preserve"><value>The description of {0} ({1}) was changed</value></data>
+  <data name="Roles_Notification_SeeChanges" xml:space="preserve"><value>See the changes</value></data>
 </root>

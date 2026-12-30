@@ -34,7 +34,7 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
 
     /// <summary>
     /// The roles this person may see: public roles on active, visible owners, plus private roles and hidden owners'
-    /// roles where they manage the roles, or are Board. Never an inactive owner's roles.
+    /// roles where they hold the role, manage the roles, or are Board. Never an inactive owner's roles.
     /// </summary>
     Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default);
 
@@ -52,11 +52,13 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     Task<RoleResult> UnassignAsync(Guid roleId, Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// For stepping down: takes the person out of the roles without a permission check, inserts <paramref name="opened"/>
-    /// in the same save, and audits each as <paramref name="what"/> role.
+    /// For stepping down: takes the person out of the roles without a permission check, and audits each as
+    /// <paramref name="what"/> role.
     /// </summary>
-    Task VacateAsync(
-        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleStepDown> opened, string what, CancellationToken ct = default);
+    Task VacateAsync(Guid userId, IReadOnlyCollection<Guid> roleIds, string what, CancellationToken ct = default);
+
+    /// <summary>For <see cref="IRoleTextService"/>, which checked and audits it: stores one role's new description.</summary>
+    Task ChangeDescriptionAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>
@@ -66,8 +68,14 @@ internal sealed record OwnerView(
     /// <summary>Whether <c>/Roles</c> and its admin list show it: teams only.</summary>
     public bool IsListed => string.Equals(Owner.Kind, "Team", StringComparison.Ordinal);
 
-    /// <summary>Whether people can step down from its roles. Camps not yet: theirs may not lose their last lead.</summary>
-    public bool AllowsStepDown => string.Equals(Owner.Kind, "Team", StringComparison.Ordinal);
+    /// <summary>
+    /// Whether its roles have a run book and people can step down from them. Camps not yet: theirs may not lose their
+    /// last lead.
+    /// </summary>
+    public bool HasRunBooks => RoleTexts.AreKeptFor(Owner.Kind);
+
+    /// <summary>The page of its role with this link key.</summary>
+    public string PathTo(string roleSlug) => $"/Roles/{Owner.Kind}/{Key}/{roleSlug}";
 
     /// <summary>The MCP tools name an owner by its kind plus its link key or id.</summary>
     public bool Matches(string kind, string keyOrId) =>

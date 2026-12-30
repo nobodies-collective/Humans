@@ -1,5 +1,4 @@
 using Humans.Audit.Contracts;
-using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
@@ -8,6 +7,7 @@ using Humans.Base.Models.Tables;
 using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
+using Humans.Notifications.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Authorization;
 using Humans.Roles.Mcp;
@@ -19,13 +19,12 @@ using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Humans.Roles.Controllers;
 
 namespace Humans.Roles;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies,
-    ISectionHandovers, ISectionThingsToDo, ISectionJobs
+    ISectionHandovers, ISectionJobs
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -46,27 +45,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services) =>
     [
         new(RolesDailyJob.JobId, typeof(RolesDailyJob), "15 5 * * *",
-            "Takes people out of the roles they stepped down from once their last day has come, and reminds them of a stepDown note they haven't written."),
+            "Takes people out of the roles they stepped down from once their last day has passed."),
     ];
-
-    async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(IServiceProvider services, CancellationToken ct)
-    {
-        if (services.GetRequiredService<ICurrentUserContext>().UserId is null)
-            return [];
-
-        var due = (await services.GetRequiredService<IRoleStepDownService>().GetStepDownsAsync(ct)).Where(h => h.Task is not null).ToList();
-        if (due.Count == 0)
-            return [];
-
-        var owners = (await services.GetRequiredService<IRoleManagementService>().GetOwnersAsync(ct)).ToDictionary(o => o.Owner, o => o.Name);
-        var localizer = services.GetRequiredService<IStringLocalizer<RolesResource>>();
-        return due.Select(h => new ThingsToDoEntry($"role-leaving-note-{h.Id}", localizer[$"Roles_Todo_{h.Task}_Title"].Value,
-            "fa-solid fa-people-arrows", RawHref: $"/Roles/LeavingNote/{h.Id}", Weight: 20)
-        {
-            Description = localizer[$"Roles_Todo_{h.Task}_Description", h.Role.Name, owners[h.Role.Owner]].Value,
-            ActionText = localizer[$"Roles_Todo_{h.Task}_Action"].Value,
-        });
-    }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
@@ -88,11 +68,6 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             [RolePeriod.Build] = "bg-info",
             [RolePeriod.Event] = "bg-success",
             [RolePeriod.Strike] = "bg-secondary",
-
-            [StepDownState.NoteMissing] = "bg-warning text-dark",
-            [StepDownState.Waiting] = "bg-secondary",
-            [StepDownState.Talk] = "bg-warning text-dark",
-            [StepDownState.Done] = "bg-success",
         });
 
         services.AddScoped<IAuthorizationHandler, RolesManagerHandler>();
@@ -116,6 +91,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingRoleService>());
 
         services.AddScoped<IRoleStepDownService, RoleStepDownService>();
+        services.AddScoped<IRoleTextService, RoleTextService>();
+        services.AddSingleton<INotificationSourceContributor, RolesNotificationSources>();
         services.AddScoped<RolesEmails>();
         services.AddScoped<IEmailPreviewContributor, RolesEmailPreviews>();
         services.AddScoped<RolesDailyJob>();

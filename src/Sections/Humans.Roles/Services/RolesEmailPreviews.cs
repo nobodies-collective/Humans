@@ -9,6 +9,7 @@ internal sealed class RolesEmailPreviews(RolesEmails emails) : IEmailPreviewCont
     private const string SampleRole = "Contact point";
     private const string SampleTeam = "Power";
     private const string SampleLeaving = "Sparkle";
+    private const string SampleSuggested = "Dusty";
 
     public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
     {
@@ -16,11 +17,8 @@ internal sealed class RolesEmailPreviews(RolesEmails emails) : IEmailPreviewCont
         return
         [
             new("role-stepping-down", "Role: someone steps down",
-                emails.SteppingDown(to, SampleLeaving, SampleRole, SampleTeam, new LocalDate(2027, 1, 15), "/Roles")),
-            new("role-leaving-note-reminder", "Role: stepDown note reminder", emails.NoteReminder(to, SampleRole, SampleTeam, Guid.Empty)),
-            new("role-leaving-talk-to-next", "Role: talk to the next person", emails.TalkToNext(to, SampleRole, SampleTeam, Guid.Empty)),
-            new("role-leaving-talk-to-previous", "Role: talk to the previous person",
-                emails.TalkToPrevious(to, SampleLeaving, SampleRole, SampleTeam, Guid.Empty)),
+                emails.SteppingDown(to, SampleLeaving, SampleRole, SampleTeam, new LocalDate(2027, 1, 15), "/Roles", SampleSuggested)),
+            new("role-new", "Role: you have a new role", emails.NewRole(to, SampleRole, SampleTeam, "/Roles")),
         ];
     }
 }

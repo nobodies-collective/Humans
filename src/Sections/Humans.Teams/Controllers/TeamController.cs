@@ -119,6 +119,7 @@ internal sealed class TeamController(
             IsCurrentUserCoordinator = teamPage.IsCurrentUserCoordinator,
             CanCurrentUserJoin = teamPage.CanCurrentUserJoin,
             CanCurrentUserLeave = teamPage.CanCurrentUserLeave,
+            HoldsRoles = teamPage.CanCurrentUserLeave && await HoldsRolesOnAsync(teamPage.Team.Id),
             CanCurrentUserManage = teamPage.CanCurrentUserManage,
             CanCurrentUserEditTeam = teamPage.CanCurrentUserEditTeam,
             CurrentUserPendingRequestId = teamPage.CurrentUserPendingRequestId,
@@ -142,6 +143,7 @@ internal sealed class TeamController(
     {
         var teamsById = await teamService.GetTeamsAsync();
         var canSeeHiddenTeams = TeamsRoles.IsTeamsAdminBoardOrAdmin(User);
+        var myRoles = await teamPageService.GetMyRolesAsync();
         var membershipVMs = (await teamPageService.GetMyTeamMembershipsAsync())
             .Select(m => new MyTeamMembershipViewModel
             {
@@ -151,6 +153,7 @@ internal sealed class TeamController(
                 IsCoordinator = m.Role == TeamMemberRole.Coordinator,
                 JoinedAt = m.JoinedAt,
                 CanLeave = m.CanLeave,
+                HoldsRoles = myRoles.Any(r => r.Owner == TeamOwner.Of(m.TeamId)),
                 PendingRequestCount = m.PendingRequestCount,
             }).ToList();
 
@@ -257,6 +260,21 @@ internal sealed class TeamController(
 
         return RedirectToAction(nameof(Details), new { slug });
     }
+
+    /// <summary>Only for someone with roles here: the others leave straight from the button.</summary>
+    [HttpGet("{slug}/Leave")]
+    public async Task<IActionResult> Leave(string slug, CancellationToken cancellationToken)
+    {
+        if (await teamService.GetTeamBySlugAsync(slug, cancellationToken) is not { } team)
+            return NotFound();
+        var roles = (await teamPageService.GetMyRolesAsync(cancellationToken)).Where(r => r.Owner == TeamOwner.Of(team.Id)).ToList();
+        return roles.Count == 0
+            ? RedirectToAction(nameof(Details), new { slug })
+            : View(new LeaveTeamViewModel(team.Name, team.Slug, roles));
+    }
+
+    private async Task<bool> HoldsRolesOnAsync(Guid teamId) =>
+        (await teamPageService.GetMyRolesAsync()).Any(r => r.Owner == TeamOwner.Of(teamId));
 
     [HttpPost("{slug}/Leave")]
     [ValidateAntiForgeryToken]

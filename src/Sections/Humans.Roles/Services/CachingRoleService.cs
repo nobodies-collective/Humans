@@ -77,16 +77,24 @@ internal sealed class CachingRoleService(
     public Task LeaveAsync(Owner owner, CancellationToken ct = default) =>
         MutateAsync(inner => inner.LeaveAsync(owner, ct));
 
-    public Task VacateAsync(
-        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleStepDown> opened, string what, CancellationToken ct = default) =>
-        MutateAsync(inner => inner.VacateAsync(userId, roleIds, opened, what, ct));
+    public Task VacateAsync(Guid userId, IReadOnlyCollection<Guid> roleIds, string what, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.VacateAsync(userId, roleIds, what, ct));
+
+    public Task ChangeDescriptionAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ChangeDescriptionAsync(versions, ct));
 
     public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
 
     // Static: the erasure-coverage architecture test reads it from an uninitialized instance.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
-        new Dictionary<string, string?>(StringComparer.Ordinal) { [RoleService.ExportSection] = null, [RoleService.StepDownExportSection] = null };
+        new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [RoleService.ExportSection] = null,
+            [RoleService.TextExportSection] =
+                "Partially retained: run books and descriptions they saved remain as the role's content, with their name " +
+                "removed (SavedByUserId nulled), per GDPR Art. 17(3)(b).",
+        };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 

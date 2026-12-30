@@ -1,5 +1,6 @@
 using Humans.Google.Contracts;
 using Humans.Base.Interfaces;
+using Humans.Roles.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Base.Enums;
 using NodaTime;
@@ -32,6 +33,7 @@ internal sealed record TeamDirectoryResult(
     IReadOnlyList<TeamDirectorySummary> HiddenTeams);
 
 internal sealed record MyTeamMembershipSummary(
+    Guid TeamId,
     string TeamName,
     string TeamSlug,
     bool IsSystemTeam,
@@ -108,6 +110,9 @@ internal interface ITeamPageService : IApplicationService
 
     /// <summary>The caller's teams, with the pending requests they may act on.</summary>
     Task<IReadOnlyList<MyTeamMembershipSummary>> GetMyTeamMembershipsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The roles the caller holds, on teams and elsewhere.</summary>
+    Task<IReadOnlyList<RoleInfo>> GetMyRolesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>As the caller sees it, as <see cref="GetTeamDirectoryAsync"/> does.</summary>
     Task<TeamPageDetailResult?> GetTeamPageDetailAsync(string slug, CancellationToken cancellationToken = default);

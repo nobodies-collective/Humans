@@ -1,0 +1,60 @@
+@model RoleTextHistoryViewModel
+@{
+    var role = Model.Role;
+    var owner = Model.Owner;
+    var slug = role.CustomSlug ?? role.Slug;
+    var route = new { kind = owner.Owner.Kind, key = owner.Key, slug };
+    var textRoute = new { kind = owner.Owner.Kind, key = owner.Key, slug, text = Model.Kind };
+    var title = Localizer[Model.Kind == RoleText.RunBook ? "Roles_RunBook" : "Roles_Form_Description"].Value;
+    var history = Localizer["Roles_Text_History"].Value;
+    ViewData["Title"] = $"{title}: {role.Name}";
+}
+
+@section Crumbs {
+    <a href="@owner.Url">@owner.Name</a>
+    <a href="@Url.Action("Role", route)">@role.Name</a>
+    <span>@history</span>
+}
+
+<page-header title="@history">
+    <page-header-subtitle>@title, <a href="@Url.Action("Role", route)">@role.Name</a></page-header-subtitle>
+</page-header>
+
+@if (Model.Versions.Count == 0)
+{
+    <empty-state>@Localizer["Roles_Text_NoHistory"]</empty-state>
+}
+@foreach (var (i, version) in Model.Versions.Index())
+{
+    <details class="card mb-3" open="@(i == 0)">
+        <summary class="card-header">
+            @version.SavedAt.ToDateTime()
+            @if (i == 0)
+            {
+                <span class="text-muted ms-2">@Localizer["Roles_Text_Current"]</span>
+            }
+        </summary>
+        <div class="card-body">
+            @if (version.SavedByUserId is { } savedBy)
+            {
+                <p class="small"><vc:human user-id="@savedBy" /></p>
+            }
+            @if (version.Text is { } text)
+            {
+                @Html.SanitizedMarkdown(text)
+            }
+            else
+            {
+                <p class="text-muted fst-italic mb-0">@Localizer["Roles_Text_Cleared"]</p>
+            }
+            @if (i > 0 && Model.CanRestore)
+            {
+                <form action="@Url.Action("RestoreText", textRoute)" method="post" class="mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="versionId" value="@version.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["Roles_Text_Restore"]</button>
+                </form>
+            }
+        </div>
+    </details>
+}

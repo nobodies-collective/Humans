@@ -16,8 +16,8 @@ public interface IRoleWrite : IApplicationService
     Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// The signed-in person leaves the owner: takes them out of every role there and opens a step-down for each, which
-    /// <see cref="RemoveAsync"/> does not. Does nothing when they hold none.
+    /// The signed-in person leaves the owner: takes them out of every role there and emails whoever can fill each,
+    /// which <see cref="RemoveAsync"/> does not. Does nothing when they hold none.
     /// </summary>
     Task LeaveAsync(Owner owner, CancellationToken ct = default);
 
