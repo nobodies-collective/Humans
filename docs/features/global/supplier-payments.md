@@ -88,6 +88,8 @@ Finance reviewer, date and feedback ____________________
 
 **First release** · Finance owns one supplier request, one budget category, one full EUR transfer and one eventual invoice. Reuse file handling and review patterns from Expenses. Extend Finance’s existing payment run and supplier reconciliation. No supplier portal, automatic inbox, mandatory document extraction, historical import, installment schedule or request for an advance invoice.
 
+**Changing for 2027.** [Account first, invoice last](account-first.md) books the debit to the supplier's account when it is confirmed, where this spec leaves it open in Holded until the invoice. Until that is built, the text below stands.
+
 **The bank supplies the payment evidence.** Sabadell sends the outgoing movement to Holded. Humans reads it from Holded. Until the invoice arrives, the debit stays unreconciled in Holded and the approved cost stays visible against its budget in Humans.
 
 ```mermaid

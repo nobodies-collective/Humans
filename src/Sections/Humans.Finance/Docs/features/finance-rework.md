@@ -42,7 +42,11 @@ Added 29 December:
 15. **Holded is re-read once, at the end of a batch.** "Don't do it after every booking. Do it at the end of a batch. So if we push a whole bunch of expenses, do a SEPA, whatever, then, once that whole thing is done, then you update it once." This is the re-read after booking. The fresh read a write or a retry makes before it posts stays.
 16. **No manual step in another system keeps Humans right.** "You can't give me manual things to do that breaks all of our tenets here."
 17. **The bank's own balance is copied** ([contract 3](#contracts-for-approval)).
-18. **A payment ahead of its invoice gets nothing new in Holded.** The bank line stays open there until the bill arrives and is tied to it, as [supplier payments](../../../../../docs/features/global/supplier-payments.md) says and as the ledger already shows for payments dated before their bill.
+18. **A payment ahead of its invoice gets nothing new in Holded.** The bank line stays open there until the bill arrives and is tied to it, as [supplier payments](../../../../../docs/features/global/supplier-payments.md) says and as the ledger already shows for payments dated before their bill. *Reversed for 2027 by decision 19; it holds until that is built.*
+
+Added 30 December:
+
+19. **Account first, invoice last.** "Money came in, it goes into their account. Money leaves, it comes out of their account. As long as their account ends up to zero at the end of the day, we're done." For camps and suppliers alike, from the 2027 season: [the plan](../../../../../docs/features/global/account-first.md).
 
 ## Jobs
 
