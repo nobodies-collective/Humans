@@ -162,11 +162,9 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         // Scrub the legacy Identity email/username: the address already moved to the survivor,
         // so it would be redundant PII kept forever. A unique sentinel keeps Identity uniqueness.
         var tombstoneAddress = $"merged-{sourceUserId:N}@merged.local";
-        user.Email = tombstoneAddress;
+        ClearLegacyEmailColumns(ctx, user);
         user.UserName = tombstoneAddress;
         user.NormalizedUserName = tombstoneAddress.ToUpperInvariant();
-        // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
-        ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
         await RemoveLegalNameRequestAsync(ctx, sourceUserId, ct);
 
@@ -180,6 +178,13 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
 
         await ctx.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>Only the start-up handovers still read users.Email, but old accounts hold an address in these columns until they are dropped.</summary>
+    private static void ClearLegacyEmailColumns(UsersDbContext ctx, User user)
+    {
+        user.Email = null;
+        ctx.Entry(user).Property("NormalizedEmail").CurrentValue = null;
     }
 
     public async Task<IReadOnlyList<Guid>> GetUserIdsWithExternalLoginsAsync(CancellationToken ct = default) =>
@@ -290,11 +295,9 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
 
         // Scrub the legacy Identity email/username too; the UserEmail rows are already gone.
         var tombstoneAddress = $"deleted-{userId:N}@deleted.local";
-        user.Email = tombstoneAddress;
+        ClearLegacyEmailColumns(ctx, user);
         user.UserName = tombstoneAddress;
         user.NormalizedUserName = tombstoneAddress.ToUpperInvariant();
-        // NormalizedEmail is a being-removed shadow column (HUM0010 forbids the C# property).
-        ctx.Entry(user).Property("NormalizedEmail").CurrentValue = tombstoneAddress.ToUpperInvariant();
 
         user.HighContrast = null;
         user.PhoneNumber = null;

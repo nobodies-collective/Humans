@@ -68,6 +68,7 @@ public sealed class IssuesServiceTests
 
     /// <summary>Stands in for a users context; <c>SaveChangesAsync</c> is a no-op because the registry is the store the stubs read.</summary>
     private readonly PeopleRegistry _db = new();
+    private readonly Dictionary<Guid, string> _emails = [];
 
     private readonly IEmailService _emailService;
     private readonly IssuesEmails _emailMessages;
@@ -162,17 +163,16 @@ public sealed class IssuesServiceTests
                 user: user,
                 userEmails: [],
                 externalLogins: [],
-                profile: UserFixtures.Profile()).WithEmail(user.IdentityEmailColumn);
+                profile: UserFixtures.Profile()).WithEmail(_emails[id]);
     }
 
-    private User SeedUser(Guid? id = null, string displayName = "Test User")
+    private User SeedUser(Guid? id = null, string displayName = "Test User", string? email = null)
     {
         var userId = id ?? Guid.NewGuid();
         var user = new User
         {
             Id = userId,
             UserName = $"test-{userId}@test.com",
-            Email = $"test-{userId}@test.com",
             DisplayName = displayName,
             // UserInfo.BurnerName reads User.BurnerName (dual-written from Profile by CopyNamesToUser), so set it here.
             BurnerName = displayName,
@@ -183,6 +183,7 @@ public sealed class IssuesServiceTests
             CreatedAt = _clock.GetCurrentInstant(),
         };
         _db.Users.Add(user);
+        _emails[userId] = email ?? $"test-{userId}@test.com";
         _roleService.GetActiveForUserAsync(userId, Arg.Any<CancellationToken>())
             .Returns([new SystemRoleSnapshot(RoleNames.Admin, null)]);
         return user;
@@ -287,7 +288,7 @@ public sealed class IssuesServiceTests
     public async Task CreateIssueAsync_Filer_IsAudited()
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "r@r.com";
+        SeedUser(reporterId, "Reporter", "r@r.com");
         await _db.SaveChangesAsync();
         var filerId = Guid.NewGuid();
 
@@ -299,7 +300,7 @@ public sealed class IssuesServiceTests
             IssuesAuditActions.IssueCreated,
             nameof(Issue),
             issueId,
-            Arg.Is<string>(d => d.Contains(reporterId.ToString(), StringComparison.Ordinal)));
+            "Issue filed on behalf of somebody else", reporterId, AuditSubjectTypes.User);
 
         ActAs(Admin);
         await _service.GetThreadAsync(issueId);
@@ -315,7 +316,7 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var commenterId = Guid.NewGuid();
-        SeedUser(commenterId, "Commenter").Email = "commenter@test.com";
+        SeedUser(commenterId, "Commenter", "commenter@test.com");
         await _db.SaveChangesAsync();
 
         var auditAt = _clock.GetCurrentInstant() + Duration.FromMinutes(1);
@@ -345,7 +346,7 @@ public sealed class IssuesServiceTests
     public async Task SubmitIssueAsync_NewIssue_LandsInTriage()
     {
         var userId = Guid.NewGuid();
-        SeedUser(userId, "U").Email = "u@u.com";
+        SeedUser(userId, "U", "u@u.com");
         await _db.SaveChangesAsync();
         var bystanderId = Guid.NewGuid();
         var viewer = new IssueViewer(userId, []);
@@ -648,7 +649,7 @@ public sealed class IssuesServiceTests
         using var culture = new Base.Extensions.CultureScope("fr");
         var reporterId = Guid.NewGuid();
         var reporter = SeedUser(reporterId, "Reporter");
-        reporter.Email = "reporter@test.com";
+        _emails[reporter.Id] = "reporter@test.com";
         reporter.PreferredLanguage = language!;
         await _db.SaveChangesAsync();
 
@@ -691,7 +692,7 @@ public sealed class IssuesServiceTests
     public async Task HandlerReply_RequestedResolutionIsDurableBeforeEmailStarts()
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "reporter@test.com";
+        SeedUser(reporterId, "Reporter", "reporter@test.com");
         var issueId = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Needs a reply");
         IssueStatus? observedStatus = null;
         _emailService.SendAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
@@ -720,7 +721,7 @@ public sealed class IssuesServiceTests
     {
         var reporterId = Guid.NewGuid();
         var reporter = SeedUser(reporterId, "Reporter");
-        reporter.Email = "reporter@test.com";
+        _emails[reporter.Id] = "reporter@test.com";
         var issueId = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Needs a reply");
         Exception error = failure == DeliveryFailure.Cancellation
             ? new OperationCanceledException("email dependency timed out")
@@ -904,7 +905,7 @@ public sealed class IssuesServiceTests
         // Stamp an assignee on the issue so the dispatch helper has somebody
         // to notify alongside the reporter.
         var assigneeId = Guid.NewGuid();
-        SeedUser(assigneeId, "Assignee").Email = "ass@x.com";
+        SeedUser(assigneeId, "Assignee", "ass@x.com");
         await _db.SaveChangesAsync();
         ActAs(Admin, Guid.NewGuid());
         await _service.UpdateAssigneeAsync(issueId, assigneeId);
@@ -1243,9 +1244,9 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var oldAssignee = SeedUser(Guid.NewGuid(), "Old Person");
-        oldAssignee.Email = "old@x.com";
+        _emails[oldAssignee.Id] = "old@x.com";
         var newAssignee = SeedUser(Guid.NewGuid(), "New Person");
-        newAssignee.Email = "new@x.com";
+        _emails[newAssignee.Id] = "new@x.com";
         await _db.SaveChangesAsync();
 
         var actorId = Guid.NewGuid();
@@ -1268,7 +1269,7 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var newAssigneeId = Guid.NewGuid();
         var assignee = SeedUser(newAssigneeId, "Assignee");
-        assignee.Email = "a@a.com";
+        _emails[assignee.Id] = "a@a.com";
         assignee.PreferredLanguage = "es";
         await _db.SaveChangesAsync();
 
@@ -1294,7 +1295,7 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var actorId = Guid.NewGuid();
-        SeedUser(actorId, "Self").Email = "self@x.com";
+        SeedUser(actorId, "Self", "self@x.com");
         await _db.SaveChangesAsync();
 
         ActAs(Admin, actorId);
@@ -1319,7 +1320,7 @@ public sealed class IssuesServiceTests
     {
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var assigneeId = Guid.NewGuid();
-        SeedUser(assigneeId, "Assignee").Email = "assignee@x.com";
+        SeedUser(assigneeId, "Assignee", "assignee@x.com");
         await _db.SaveChangesAsync();
 
         ActAs(Admin, Guid.NewGuid());
@@ -1396,7 +1397,7 @@ public sealed class IssuesServiceTests
     public async Task SubmitIssueAsync_UnknownSection_GoesToAdminQueue()
     {
         var userId = Guid.NewGuid();
-        SeedUser(userId, "U").Email = "u@u.com";
+        SeedUser(userId, "U", "u@u.com");
         await _db.SaveChangesAsync();
 
         var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
@@ -1413,7 +1414,7 @@ public sealed class IssuesServiceTests
     public async Task SubmitIssueAsync_KnownSectionAnyCasing_IsCanonicalized()
     {
         var userId = Guid.NewGuid();
-        SeedUser(userId, "U").Email = "u@u.com";
+        SeedUser(userId, "U", "u@u.com");
         await _db.SaveChangesAsync();
 
         var issue = (await _service.As(_caller, userId).SubmitIssueAsync(
@@ -1429,7 +1430,7 @@ public sealed class IssuesServiceTests
     public async Task SubmitIssueAsync_TooLongSection_IsRejected()
     {
         var userId = Guid.NewGuid();
-        SeedUser(userId, "U").Email = "u@u.com";
+        SeedUser(userId, "U", "u@u.com");
         await _db.SaveChangesAsync();
 
         var act = async () => await _service.As(_caller, userId).SubmitIssueAsync(
@@ -1551,7 +1552,7 @@ public sealed class IssuesServiceTests
     public async Task GetIssueListAsync_Limit_TakesNewestUpdated()
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "reporter@example.org";
+        SeedUser(reporterId, "Reporter", "reporter@example.org");
 
         var older = new Issue
         {
@@ -1603,8 +1604,8 @@ public sealed class IssuesServiceTests
     {
         var viewer = Guid.NewGuid();
         var other = Guid.NewGuid();
-        SeedUser(viewer, "Viewer").Email = "viewer@example.org";
-        SeedUser(other, "Other").Email = "other@example.org";
+        SeedUser(viewer, "Viewer", "viewer@example.org");
+        SeedUser(other, "Other", "other@example.org");
         await _db.SaveChangesAsync();
         await SeedIssueRowAsync(other, IssueStatus.InProgress, "Under investigation", "Tickets");
         await SeedIssueRowAsync(viewer, IssueStatus.Triage, "My report", "Camps");
@@ -1634,8 +1635,8 @@ public sealed class IssuesServiceTests
     {
         var viewerId = Guid.NewGuid();
         var strangerId = Guid.NewGuid();
-        SeedUser(viewerId, "Viewer").Email = "viewer@example.org";
-        SeedUser(strangerId, "Stranger").Email = "stranger@example.org";
+        SeedUser(viewerId, "Viewer", "viewer@example.org");
+        SeedUser(strangerId, "Stranger", "stranger@example.org");
         await _db.SaveChangesAsync();
 
         var inSection = await SeedIssueRowAsync(
@@ -1655,7 +1656,7 @@ public sealed class IssuesServiceTests
     public async Task GetIssueListAsync_Admin_SeesEverySection()
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "reporter@example.org";
+        SeedUser(reporterId, "Reporter", "reporter@example.org");
         await _db.SaveChangesAsync();
 
         var tickets = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Tickets", "Tickets");
@@ -1673,8 +1674,8 @@ public sealed class IssuesServiceTests
     {
         var viewerId = Guid.NewGuid();
         var strangerId = Guid.NewGuid();
-        SeedUser(viewerId, "Viewer").Email = "viewer@example.org";
-        SeedUser(strangerId, "Stranger").Email = "stranger@example.org";
+        SeedUser(viewerId, "Viewer", "viewer@example.org");
+        SeedUser(strangerId, "Stranger", "stranger@example.org");
         await _db.SaveChangesAsync();
 
         var ownReport = await SeedIssueRowAsync(viewerId, IssueStatus.Open, "Mine", "Tickets");
@@ -1691,8 +1692,8 @@ public sealed class IssuesServiceTests
     {
         var viewerId = Guid.NewGuid();
         var strangerId = Guid.NewGuid();
-        SeedUser(viewerId, "Viewer").Email = "viewer@example.org";
-        SeedUser(strangerId, "Stranger").Email = "stranger@example.org";
+        SeedUser(viewerId, "Viewer", "viewer@example.org");
+        SeedUser(strangerId, "Stranger", "stranger@example.org");
         await _db.SaveChangesAsync();
 
         await SeedIssueRowAsync(strangerId, IssueStatus.Open, "In my section", "Tickets");
@@ -1716,8 +1717,8 @@ public sealed class IssuesServiceTests
     {
         var aliceId = Guid.NewGuid();
         var bobId = Guid.NewGuid();
-        SeedUser(aliceId, "Alice").Email = "a@a.com";
-        SeedUser(bobId, "Bob").Email = "b@b.com";
+        SeedUser(aliceId, "Alice", "a@a.com");
+        SeedUser(bobId, "Bob", "b@b.com");
         await _db.SaveChangesAsync();
 
         var firstId = await SeedIssueRowAsync(aliceId, IssueStatus.Open, "Alice's first");
@@ -1751,8 +1752,8 @@ public sealed class IssuesServiceTests
     {
         var aliceId = Guid.NewGuid();
         var bobId = Guid.NewGuid();
-        SeedUser(aliceId, "Alice").Email = "a@a.com";
-        SeedUser(bobId, "Bob").Email = "b@b.com";
+        SeedUser(aliceId, "Alice", "a@a.com");
+        SeedUser(bobId, "Bob", "b@b.com");
         await _db.SaveChangesAsync();
 
         var aliceIssue = await SeedIssueRowAsync(aliceId, IssueStatus.Open, "Alice's", "Camps");
@@ -2068,8 +2069,8 @@ public sealed class IssuesServiceTests
     {
         var aliceId = Guid.NewGuid();
         var bobId = Guid.NewGuid();
-        SeedUser(aliceId, "Alice").Email = "a@a.com";
-        SeedUser(bobId, "Bob").Email = "b@b.com";
+        SeedUser(aliceId, "Alice", "a@a.com");
+        SeedUser(bobId, "Bob", "b@b.com");
         await _db.SaveChangesAsync();
         var aliceIssue = await SeedIssueRowAsync(aliceId, IssueStatus.Open, "Alice's");
         var bobIssue = await SeedIssueRowAsync(bobId, IssueStatus.Open, "Bob's");
@@ -2104,7 +2105,7 @@ public sealed class IssuesServiceTests
     public async Task GetScreenshotAsync_ReporterOrHandler_IsServed()
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "r@r.com";
+        SeedUser(reporterId, "Reporter", "r@r.com");
         await _db.SaveChangesAsync();
         byte[] bytes = [1, 2, 3];
         var issueId = await SeedIssueWithScreenshotAsync(reporterId, "Tickets", "image/png", bytes);
@@ -2124,7 +2125,7 @@ public sealed class IssuesServiceTests
     public async Task GetScreenshotAsync_Stranger_GetsNothing()
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "r@r.com";
+        SeedUser(reporterId, "Reporter", "r@r.com");
         await _db.SaveChangesAsync();
         var issueId = await SeedIssueWithScreenshotAsync(reporterId, "Tickets", "image/png", [1]);
         var noScreenshot = await SeedIssueRowAsync(reporterId, IssueStatus.Open, "Plain", "Tickets");
@@ -2434,7 +2435,7 @@ public sealed class IssuesServiceTests
     {
         var (reporterId, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var survivorId = Guid.NewGuid();
-        SeedUser(survivorId, "Survivor").Email = "s@x.com";
+        SeedUser(survivorId, "Survivor", "s@x.com");
         _db.Users.Single(u => u.Id == reporterId).MergedToUserId = survivorId;
         StubResolution(reporterId, survivorId);
 
@@ -2482,8 +2483,8 @@ public sealed class IssuesServiceTests
         var (_, issueId) = await SeedIssueAsync(IssueStatus.Open);
         var archivedId = Guid.NewGuid();
         var survivorId = Guid.NewGuid();
-        SeedUser(archivedId, "Archived").Email = "a@x.com";
-        SeedUser(survivorId, "Survivor").Email = "s@x.com";
+        SeedUser(archivedId, "Archived", "a@x.com");
+        SeedUser(survivorId, "Survivor", "s@x.com");
         StubResolution(archivedId, survivorId);
 
         ActAs(Admin, Guid.NewGuid());
@@ -2717,7 +2718,7 @@ public sealed class IssuesServiceTests
     public async Task Read_OutOfReach_IsRefused(Who who, string read)
     {
         var reporterId = Guid.NewGuid();
-        SeedUser(reporterId, "Reporter").Email = "r@r.com";
+        SeedUser(reporterId, "Reporter", "r@r.com");
         await _db.SaveChangesAsync();
         var issueId = await SeedIssueWithScreenshotAsync(reporterId, "Tickets", "image/png", [1]);
         Become(who);

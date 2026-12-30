@@ -31,10 +31,6 @@ internal interface IGateService : IApplicationService
     /// <summary>Arrivals at the active event, per event-local day; null with no active event. Rows are unordered.</summary>
     Task<GateArrivalsReport?> GetArrivalsReportAsync(CancellationToken ct = default);
 
-    Task<GateSettingsDto> GetSettingsAsync(CancellationToken ct = default);
-
-    /// <summary>Authorized at the controller.</summary>
-    Task SaveSettingsAsync(GateSettingsDto settings, CancellationToken ct = default);
 }
 
 /// <summary>Write-free result of evaluating a scan, before the agent's ID decision.</summary>
@@ -133,9 +129,3 @@ internal sealed record GateArrival(
     Guid? GuestUserId,
     Instant? UndoneAt,
     string? UndoReason);
-
-/// <summary>
-/// <paramref name="CutoffConfigured"/> is a read-only projection, ignored on save.
-/// </summary>
-internal sealed record GateSettingsDto(
-    Instant GeneralEntryOpensAt, bool CutoffConfigured = false);

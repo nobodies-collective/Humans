@@ -46,10 +46,9 @@ internal sealed class PaymentDetailsService(
         var iban = await ReadIbanAsync(userId, ct);
         if (iban is null) return null;
 
-        // Entity type and wording are persisted: unchanged, so every IbanReveal row reads back together.
         await audit.LogAsync(
             FinanceAuditActions.IbanReveal, AuditSubjectTypes.User, userId,
-            $"Admin revealed IBAN for user {userId}");
+            "Admin revealed IBAN");
         return iban;
     }
 

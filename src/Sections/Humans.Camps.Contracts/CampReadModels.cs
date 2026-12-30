@@ -81,9 +81,10 @@ public sealed record CampInfo(
 
     public bool IsLead(Guid userId) => LeadUserIds.Contains(userId);
 
-    /// <summary>A lead, or a workshop lead of one of <see cref="Seasons"/>.</summary>
-    public bool IsEventManager(Guid userId) =>
-        IsLead(userId) || Seasons.Any(season => season.WorkshopLeadUserIds.Contains(userId));
+    /// <summary>A lead, or a workshop lead for the specified event.</summary>
+    public bool IsEventManager(Guid userId, Guid? eventSettingsId) =>
+        IsLead(userId) || Seasons.Any(season =>
+            season.EventSettingsId == eventSettingsId && season.WorkshopLeadUserIds.Contains(userId));
 }
 
 public sealed record CampSeasonInfo(

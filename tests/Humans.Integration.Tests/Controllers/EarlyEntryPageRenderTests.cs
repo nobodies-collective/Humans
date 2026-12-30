@@ -113,7 +113,7 @@ public class EarlyEntryPageRenderTests(HumansTestDatabase database) : Integratio
         // Only a team with EarlyEntryEnabled contributes grants, and AddEarlyEntryGrantAsync
         // rejects a disabled one.
         await write.UpdateTeamAsync(
-            team.Id, team.Name, team.Description, team.RequiresApproval, isActive: true,
+            team.Id, team.Name, team.Description, team.RequiresApproval, reactivate: false,
             earlyEntryEnabled: true, cancellationToken: CancellationToken.None);
 
         var result = await write.AddEarlyEntryGrantAsync(team.Id, userId, entryDate, projectName, eventId, CancellationToken.None);

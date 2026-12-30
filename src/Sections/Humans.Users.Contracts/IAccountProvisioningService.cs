@@ -7,7 +7,7 @@ namespace Humans.Users.Contracts;
 public interface IAccountProvisioningService : IApplicationService
 {
     /// <summary>
-    /// Matches on <c>User.Email</c> and every <c>UserEmail</c> row. A blank <paramref name="displayName"/> falls
+    /// Matches on every <c>UserEmail</c> row. A blank <paramref name="displayName"/> falls
     /// back to the email prefix. An unmatched address of an erased account creates nothing (null user id).
     /// </summary>
     Task<AccountProvisioningResult> FindOrCreateUserByEmailAsync(

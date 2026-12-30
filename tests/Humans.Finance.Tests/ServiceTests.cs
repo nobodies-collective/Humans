@@ -35,6 +35,7 @@ public class HoldedFinanceServiceTests
     private readonly IFinanceRepository _repo = Substitute.For<IFinanceRepository>();
     private readonly IHoldedFeed _feed = Substitute.For<IHoldedFeed>();
     private readonly IBudgetService _budget = Substitute.For<IBudgetService>();
+    private readonly IPaymentDetailsManagement _paymentDetails = Substitute.For<IPaymentDetailsManagement>();
     private readonly IHoldedService _holded = TestContacts.Holded();
     private readonly IHoldedWrite _write = Substitute.For<IHoldedWrite>();
     private readonly FakeClock _clock = new(FixedNow);
@@ -108,7 +109,7 @@ public class HoldedFinanceServiceTests
         _emailService,
         emailTemplates ?? TestFinanceEmails.Create(),
         Options.Create(_sepa), _bookingState,
-        Substitute.For<IPaymentDetailsManagement>(), TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
+        _paymentDetails, TestFinanceCaller.Create(Caller), NullLogger<Service>.Instance);
 
     /// <summary>Ledger-line stub for the mirror reads (positional: entry, line, account, date, type, description, debit, credit).</summary>
     private static HoldedLedgerLineInfo Line(int entry, int line, int account, Instant date,
@@ -1290,6 +1291,7 @@ public class HoldedFinanceServiceTests
     private Guid SeedPayableCreditor(decimal owed = 30m, string? iban = AnaIban)
     {
         var userId = Guid.NewGuid();
+        _paymentDetails.GetIbanAsync(userId, Arg.Any<CancellationToken>()).Returns(iban);
         // The mirror keeps Holded's sign: negative = the organisation owes the member.
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [40000004] = -owed });
@@ -1511,6 +1513,7 @@ public class HoldedFinanceServiceTests
         ConfigureSepa();
         var firstUserId = SeedPayableCreditor();
         var secondUserId = Guid.NewGuid();
+        _paymentDetails.GetIbanAsync(secondUserId, Arg.Any<CancellationToken>()).Returns("NL91ABNA0417164300");
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [40000004] = -30m, [40000005] = -30m });
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedCreditorContact>
@@ -1553,6 +1556,7 @@ public class HoldedFinanceServiceTests
         ConfigureSepa();
         var unavailableId = SeedPayableCreditor();
         var liveId = Guid.NewGuid();
+        _paymentDetails.GetIbanAsync(liveId, Arg.Any<CancellationToken>()).Returns("NL91ABNA0417164300");
         var actor = Guid.NewGuid();
         _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
             .Returns(new Dictionary<int, decimal> { [40000004] = -30m, [40000005] = -30m });

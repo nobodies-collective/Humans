@@ -113,9 +113,8 @@ Stated so a violation is recognisable:
    404 and writes throw (`Services/CityPlanningService.cs:32`). Reads never create the settings
    row — a missing row reads as closed defaults (`Services/CityPlanningService.cs:499`) — and the
    first admin write creates it.
-9. Every polygon save and restore broadcasts `CampPolygonUpdated` to every connected client; a
-   broadcast failure is logged and never fails the save
-   (`Controllers/CityPlanningApiController.cs:153`).
+9. Polygon saves and restores signal the placement’s event. Open maps for that event reload authoritative
+   placements. A broadcast failure is logged and the saved placement stays committed.
 10. A barrio outline must be a `Polygon` or `MultiPolygon` (bare or in a `Feature`) with closed
     rings of at least four positions inside longitude/latitude range
     (`Services/CityPlanningService.cs:69`). An uploaded overlay must be structurally valid

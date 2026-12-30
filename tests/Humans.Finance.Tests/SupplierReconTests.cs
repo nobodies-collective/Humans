@@ -134,6 +134,19 @@ public class SupplierReconTests
     }
 
     [HumansTheory]
+    [InlineData("FP824", "FP825", false)]
+    [InlineData("FP824", "FP824", true)]
+    [InlineData("FP824", "", true)]
+    public void Duplicates_TwoProFormas_NumbersDecide(string first, string second, bool duplicate)
+    {
+        var docs = Docs(
+            Doc("a", "Talleres Fandos", 4_024.30m, June, "f", number: first, description: "Proforma furgoneta"),
+            Doc("b", "Talleres Fandos", 4_024.30m, June, "f", number: second, description: "Proforma furgoneta"));
+
+        SupplierRecon.Duplicates(docs, 2026).Should().HaveCount(duplicate ? 1 : 0);
+    }
+
+    [HumansTheory]
     [InlineData("OF-1", true)]
     [InlineData("", false)]
     public void Duplicates_ChainThroughOneDocument_KeepsBillsApart(string number, bool proforma)

@@ -60,6 +60,7 @@ internal sealed class CityPlanningController(
 
         return View(new CityPlanningBarrioMapViewModel
         {
+            EventId = settings.EventSettingsId,
             PlacementState = settings.PlacementState,
             IsMapAdmin = isMapAdmin,
             UserCampSeasonId = userSeasonId?.ToString() ?? string.Empty,

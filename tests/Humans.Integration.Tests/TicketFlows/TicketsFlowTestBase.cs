@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using AwesomeAssertions;
+using Humans.Base.Extensions;
 using Humans.BoxOffice.Services;
 using Humans.Email.Data;
 using Humans.Email.Domain;
@@ -148,11 +149,15 @@ public abstract class TicketsFlowTestBase(HumansTestDatabase database) : Integra
     }
 
     /// <summary>General entry is open. Returns the gate team member who scans.</summary>
-    private protected async Task<TestMember> OpenGateAsync()
+    private protected async Task<TestMember> OpenGateAsync(Guid settingsId)
     {
-        await Money.AsSystemAsync(sp => sp.GetRequiredService<IGateRepository>().SaveSettingsAsync(
-            new GateSettings { Id = 1, GeneralEntryOpensAt = Money.Clock.GetCurrentInstant() - Duration.FromHours(1) }));
-        return await Money.CreateMemberAsync("Gata", TicketsRoles.TicketsAdmin);
+        var settings = await FromTicketsAsync(r => r.GetTicketingSettingsAsync(settingsId));
+        var gate = await Money.CreateMemberAsync("Gata", TicketsRoles.TicketsAdmin);
+        var opensAt = Money.Clock.GetCurrentInstant() - Duration.FromHours(1);
+        var response = await gate.PostAsync("/Gate/Admin",
+            ("eventId", settings!.EventSettingsId.ToString()), ("generalEntryOpensAtUtc", opensAt.ToIso8601()));
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        return gate;
     }
 
     /// <summary>The gate scans the ticket and has seen the holder's ID.</summary>

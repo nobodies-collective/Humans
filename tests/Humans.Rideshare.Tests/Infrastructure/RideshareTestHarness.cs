@@ -256,7 +256,7 @@ public abstract class RideshareTestHarness : IDisposable
     private static UserInfo UserInfoFor(Guid id, string burnerName) => new(
         id, burnerName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
-        null, null, null, [], [], null);
+        null, null, [], [], null);
 
     public void Dispose()
     {

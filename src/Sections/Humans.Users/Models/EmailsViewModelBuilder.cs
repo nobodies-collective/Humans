@@ -83,10 +83,6 @@ internal sealed class EmailsViewModelBuilder(
             TargetUserId = user.Id,
             IsAdminContext = isAdminContext,
             WorkspaceLockedEmailId = workspaceLockedEmail?.Id,
-            LegacyIdentityEmailColumn = isAdminContext
-                && viewerIsAdmin
-                ? user.IdentityEmailColumn
-                : null,
             TargetUserInfo = isAdminContext
                 && viewerIsAdmin
                     ? info

@@ -57,8 +57,8 @@ internal sealed class UserService(
     }
 
     /// <summary>
-    /// Verified addresses and the legacy <c>users.Email</c>, which provisioning still matches on. Unverified rows
-    /// stay out (anyone can type someone else's address), and so do fake accounts, whose test addresses come back.
+    /// Verified addresses only (anyone can type someone else's). Fake accounts have none: their test addresses
+    /// come back.
     /// </summary>
     private async Task<IReadOnlyCollection<byte[]>> ErasedFingerprintsAsync(User user, CancellationToken ct)
     {
@@ -67,11 +67,10 @@ internal sealed class UserService(
 
         var addresses = (await repo.GetUserEmailsByUserIdAsync(user.Id, ct))
             .Where(e => e.IsVerified)
-            .Select(e => e.Email)
-            .Append(user.IdentityEmailColumn);
+            .Select(e => e.Email);
         return [.. addresses
             .Where(ErasedAddressFingerprint.IsRecordable)
-            .Select(a => ErasedAddressFingerprint.Normalize(a!))
+            .Select(ErasedAddressFingerprint.Normalize)
             .Distinct(StringComparer.Ordinal)
             .Select(ErasedAddressFingerprint.Compute)];
     }
@@ -355,7 +354,7 @@ internal sealed class UserService(
         var userEmails = await repo.GetUserEmailsByUserIdAsync(userId, ct);
         var effectiveEmail = userEmails
             .Where(e => e.IsVerified)
-            .MaxBy(e => e.IsPrimary)?.Email ?? user.IdentityEmailColumn;
+            .MaxBy(e => e.IsPrimary)?.Email;
 
         var shaped = new
         {

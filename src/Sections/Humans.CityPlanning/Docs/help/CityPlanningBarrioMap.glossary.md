@@ -14,4 +14,4 @@
 | **Official Zones** | A GeoJSON layer of pre-defined zones (e.g., quiet zones, sound stages) displayed as an overlay. |
 | **GeoJSON** | The open standard file format used for map polygons. Used for imports (limit zone, official zones) and exports. |
 | **Polygon History** | The append-only log of every save to a camp's polygon. Map Admins can view and restore previous versions. |
-| **SignalR** | The real-time channel used to push polygon updates to all connected users simultaneously. |
+| **SignalR** | The channel that tells connected maps when to refresh placements for their event. |

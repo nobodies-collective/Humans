@@ -124,6 +124,21 @@ public class CalendarLabelsViewTests
         }
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(1, false)]
+    [Xunit.InlineData(4, true)]
+    public async Task Agenda_DayCount_SetsUpcomingHeading(int days, bool isUpcoming)
+    {
+        using var culture = new CultureScope("en");
+        var start = Instant.FromUtc(2026, 7, 5, 22, 0);
+
+        var html = await RenderAsync("Agenda",
+            new CalendarAgendaViewModel(start, start + Duration.FromDays(days), [], "Europe/Madrid"));
+
+        System.Text.RegularExpressions.Regex.IsMatch(html, @"<h1[^>]*>\s*Upcoming", System.Text.RegularExpressions.RegexOptions.None,
+            TimeSpan.FromSeconds(1)).Should().Be(isUpcoming);
+    }
+
     private static async Task<string> RenderAsync(string page, object model)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

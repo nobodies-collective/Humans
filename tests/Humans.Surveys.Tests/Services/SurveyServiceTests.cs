@@ -1784,7 +1784,6 @@ public class SurveyServiceTests
             ExternalSourceId: null,
             MergedToUserId: null,
             MergedAt: null,
-            IdentityEmailColumn: null,
             UserEmails: [],
             ExternalLogins: [],
             Profile: profile)
@@ -2947,7 +2946,7 @@ public class SurveyServiceTests
 
     private static UserInfo UserInfoWithName(Guid id, string burnerName, string culture = "en") => new(
         id, burnerName, culture, Instant.MinValue, null, null, null, null,
-        null, null, null, null, null,
+        null, null, null, null,
         [], [], null);
 
     private static SurveyInvitation InvitationFor(Guid surveyId, Guid userId) => new()

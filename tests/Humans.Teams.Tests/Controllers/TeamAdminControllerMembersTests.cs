@@ -302,11 +302,10 @@ public class TeamAdminControllerMembersTests
     }
 
     [HumansTheory]
-    [InlineData(false, "IsActive", null)]
     [InlineData(false, "EarlyEntryEnabled", null)]
     [InlineData(true, "IsPublicPage", null)]
     [InlineData(true, "ShowCoordinatorsOnPublicPage", null)]
-    [InlineData(false, "IsActive", "bad")]
+    [InlineData(false, "Reactivate", "bad")]
     [InlineData(false, "EarlyEntryEnabled", "bad")]
     [InlineData(true, "IsPublicPage", "bad")]
     [InlineData(true, "ShowCoordinatorsOnPublicPage", "bad")]

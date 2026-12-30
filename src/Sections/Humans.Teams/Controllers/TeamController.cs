@@ -464,7 +464,7 @@ internal sealed class TeamController(
         var isAdmin = (await authorizationService.AuthorizeAsync(User, PolicyNames.AdminOnly)).Succeeded;
         bool? isSensitive = isAdmin ? model.IsSensitive : null;
         var result = await teamService.UpdateTeamWithGoogleGroupAsync(
-            id, model.Name, model.Description, model.RequiresApproval, model.IsActive, model.ParentTeamId,
+            id, model.Name, model.Description, model.RequiresApproval, model.Reactivate, model.ParentTeamId,
             model.GoogleGroupPrefix, model.CustomSlug, model.HasBudget, model.IsHidden, isSensitive,
             model.IsPromotedToDirectory, earlyEntryEnabled: model.EarlyEntryEnabled,
             confirmGroupReactivation: model.ConfirmGroupReactivation,
@@ -578,5 +578,10 @@ internal sealed class TeamController(
     private async Task PopulateEligibleParentsAsync(TeamFormViewModelBase model, Guid? excludeTeamId)
     {
         model.EligibleParents = await GetEligibleParentTeamsAsync(excludeTeamId);
+        if (model is EditTeamViewModel edit && await teamService.GetTeamAsync(edit.Id) is { } current)
+        {
+            edit.IsActive = current.IsActive;
+            edit.IsSystemTeam = current.IsSystemTeam;
+        }
     }
 }

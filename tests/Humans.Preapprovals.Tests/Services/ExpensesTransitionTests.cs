@@ -133,7 +133,7 @@ public sealed class ExpensesTransitionTests : PreapprovalsTestHarness
         await NotificationResolve.Received(1).ResolveBySourceKeyAsync(
             PreapprovalsNotificationSources.PreapprovalFileBy, PreapprovalNotices.FileBySourceKey(grant.Id), person, Arg.Any<CancellationToken>());
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantClaimed, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
-            Arg.Is<string>(d => d.Contains(Report.ToString())), Report, PreapprovalsAuditSubjectTypes.ExpenseReport);
+            Arg.Is<string>(d => d.StartsWith("Claimed by an expense report")), Report, PreapprovalsAuditSubjectTypes.ExpenseReport);
     }
 
     [HumansFact]

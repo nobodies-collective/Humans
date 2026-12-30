@@ -74,7 +74,7 @@ internal sealed class Service(
 
         await auditLog.LogAsync(
             ContainersAuditActions.ContainerCreated, ContainersAuditSubjectTypes.Container, created.Id,
-            $"Created container '{created.Name}' ({InventoryLabel(created)})",
+            $"Created container '{created.Name}' ({await InventoryLabelAsync(created)})",
             targetId: created.CampId ?? created.DepartmentId, targetType: OwnerType(created));
         return new((await ToDtosAsync([created], CancellationToken.None)).Single());
     }
@@ -92,7 +92,7 @@ internal sealed class Service(
         var container = await repo.GetByIdAsync(id, ct)
             ?? throw new InvalidOperationException("Container not found.");
         await caller.RequireAsync(data.Inventory is null ? container.CampId : null, null, ContainerOperation.Manage, ct);
-        var before = InventoryLabel(container);
+        var before = await InventoryLabelAsync(container);
         if (data.Inventory is not null && await SetInventoryAsync(container, data, ct) is { } refusal)
             return refusal.ToResult<ContainerDto>();
 
@@ -125,7 +125,7 @@ internal sealed class Service(
         try
         {
             var updated = await repo.UpdateAsync(container, images, [.. removed.Select(i => i.Id)], ct);
-            var after = InventoryLabel(updated);
+            var after = await InventoryLabelAsync(updated);
             var change = string.Equals(before, after, StringComparison.Ordinal) ? "" : $" ({before} → {after})";
             await auditLog.LogAsync(
                 ContainersAuditActions.ContainerUpdated, ContainersAuditSubjectTypes.Container, updated.Id,
@@ -376,8 +376,8 @@ internal sealed class Service(
     private static string OwnerType(Container container) => container.CampId is null
         ? ContainersAuditSubjectTypes.Team : ContainersAuditSubjectTypes.Camp;
 
-    private static string InventoryLabel(Container c) =>
-        $"{c.RegistrationNumber ?? "unnumbered"}, {OwnerType(c)} {c.CampId ?? c.DepartmentId}";
+    private async Task<string> InventoryLabelAsync(Container c) =>
+        $"{c.RegistrationNumber ?? "unnumbered"}, {OwnerNameOf(c, await LoadOwnerNamesAsync([c], CancellationToken.None)) ?? "no owner"}";
 
     private async Task<ValidationError?> SetInventoryAsync(Container container, ContainerData data, CancellationToken ct)
     {
@@ -594,6 +594,19 @@ internal sealed class Service(
         IReadOnlyList<Container> containers, CancellationToken ct)
     {
         var imagesByContainerId = await LoadImagesAsync(containers, ct);
+        var names = await LoadOwnerNamesAsync(containers, ct);
+        return [.. containers.Select(c => ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])) with
+        {
+            OwnerName = OwnerNameOf(c, names),
+        })];
+    }
+
+    private static string? OwnerNameOf(Container c, IReadOnlyDictionary<Guid, string?> names) =>
+        (c.CampId ?? c.DepartmentId) is { } id ? names.GetValueOrDefault(id) : null;
+
+    private async Task<IReadOnlyDictionary<Guid, string?>> LoadOwnerNamesAsync(
+        IReadOnlyList<Container> containers, CancellationToken ct)
+    {
         var names = new Dictionary<Guid, string?>();
         foreach (var campId in containers.Select(c => c.CampId).OfType<Guid>().Distinct())
         {
@@ -605,10 +618,7 @@ internal sealed class Service(
             foreach (var team in (await teams.GetTeamsWithParentsAsync(departments, ct)).Values)
                 names[team.Id] = team.Name;
 
-        return [.. containers.Select(c => ToDto(c, imagesByContainerId.GetValueOrDefault(c.Id, [])) with
-        {
-            OwnerName = (c.CampId ?? c.DepartmentId) is { } id ? names.GetValueOrDefault(id) : null,
-        })];
+        return names;
     }
 
     private async Task<Dictionary<Guid, List<ContainerImage>>> LoadImagesAsync(

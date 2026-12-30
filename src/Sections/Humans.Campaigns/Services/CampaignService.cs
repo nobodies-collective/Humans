@@ -484,6 +484,7 @@ internal sealed class CampaignService(
 
         var now = clock.GetCurrentInstant();
         var failedCount = 0;
+        var teamName = (await teamService.GetTeamAsync(teamId, ct))?.Name ?? "an unknown team";
 
         // Per-grant commit: an enqueue throw is logged for just that grant, so later grants still process and an
         // admin can resend it.
@@ -501,7 +502,7 @@ internal sealed class CampaignService(
             };
             await repository.AddGrantAsync(grant, ct);
             await audit.LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaignId,
-                $"Assigned grant {grant.Id} in wave to team {teamId}.",
+                $"Assigned a code from '{campaign.Title}' in a wave to {teamName}.",
                 targetId: userId, targetType: AuditSubjectTypes.User);
 
             try
@@ -567,7 +568,7 @@ internal sealed class CampaignService(
             return false;
 
         await audit.LogAsync(CampaignsAuditActions.CampaignGrantResent, "CampaignGrant", grantId,
-            $"Started resend for campaign {grant.CampaignId}.",
+            $"Started resend for campaign '{grant.CampaignTitle}'.",
             targetId: grant.UserId, targetType: AuditSubjectTypes.User);
 
         try

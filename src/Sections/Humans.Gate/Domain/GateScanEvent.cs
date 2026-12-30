@@ -14,6 +14,8 @@ internal sealed class GateScanEvent
 
     public Guid Id { get; init; }
 
+    public Guid? EventSettingsId { get; init; }
+
     /// <summary>Server clock: authoritative.</summary>
     public Instant OccurredAt { get; init; }
 

@@ -26,12 +26,6 @@ internal sealed class EmailsViewModel
 
     public bool IsAdminContext { get; set; }
 
-    /// <summary>
-    /// The raw Identity <c>Email</c> column, which the <c>User.Email</c> override never reads.
-    /// Full Admin on another user only; null otherwise.
-    /// </summary>
-    public string? LegacyIdentityEmailColumn { get; set; }
-
     /// <summary>Admin-only diagnostic: the target's cached <c>UserInfo</c>. Null otherwise.</summary>
     public UserInfo? TargetUserInfo { get; init; }
 

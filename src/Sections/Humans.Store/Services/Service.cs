@@ -239,14 +239,16 @@ internal sealed class Service(
         await storeCaller.RequireAsync(OrderAccess.Of(order), OrderOperationRequirement.EditCounterparty, ct);
 
         if (input.Name is { Length: > 200 } || input.VatId is { Length: > 50 }
-            || input.Address is { Length: > 500 } || input.CountryCode is { Length: > 2 }
-            || input.Email is { Length: > 320 })
+            || input.Address is { Length: > 500 } || input.Email is { Length: > 320 })
             return RefuseMutation("Store_CounterpartyTooLong", orderId, actorUserId);
+        var country = Country.Find(input.CountryCode);
+        if (country is null && !string.IsNullOrWhiteSpace(input.CountryCode))
+            return RefuseMutation("Store_CountryInvalid", orderId, actorUserId);
 
         order.CounterpartyName = input.Name;
         order.CounterpartyVatId = input.VatId;
         order.CounterpartyAddress = input.Address;
-        order.CounterpartyCountryCode = input.CountryCode;
+        order.CounterpartyCountryCode = country?.Code;
         order.CounterpartyEmail = input.Email;
         order.UpdatedAt = clock.GetCurrentInstant();
 
@@ -277,28 +279,29 @@ internal sealed class Service(
         // this the delete blows up in EF.
         if (order.State != OrderState.Open)
             return RefuseAdminMutation(orderId, actorUserId,
-                $"Order {orderId} has been invoiced; an invoiced order cannot be deleted.");
+                "This order has been invoiced; an invoiced order cannot be deleted.");
 
         // Payments cascade on delete, and any payment row, whatever its status, is a money record that must outlive
         // the order.
         if (order.Payments.Count > 0)
             return RefuseAdminMutation(orderId, actorUserId,
-                $"Order {orderId} has payments recorded; an order with payments cannot be deleted.");
+                "This order has payments recorded; an order with payments cannot be deleted.");
 
         if (order.HasCheckoutAttempt)
             return RefuseAdminMutation(orderId, actorUserId,
-                $"Order {orderId} has an unresolved Stripe checkout; wait for its completion or expiry before deleting it.");
+                "This order has an unresolved Stripe checkout; wait for its completion or expiry before deleting it.");
 
         var currentPrices = await LoadCurrentPricesAsync(order, ct);
         var balance = BalanceCalculator.Compute(order, currentPrices).BalanceEur;
         if (balance != 0m)
             return RefuseAdminMutation(orderId, actorUserId,
-                string.Create(CultureInfo.InvariantCulture, $"Order {orderId} has a non-zero balance ({balance:0.00}); only zero-balance orders may be deleted."));
+                string.Create(CultureInfo.InvariantCulture, $"This order has a non-zero balance ({balance:0.00}); only zero-balance orders may be deleted."));
 
+        var counterparty = await ResolveCounterpartyDisplayNameAsync(order, ct);
         await repo.DeleteOrderAsync(orderId, ct);
         await audit.LogAsync(
             StoreAuditActions.StoreOrderDeleted, StoreAuditSubjectTypes.Order, orderId,
-            $"Deleted store order {orderId}");
+            $"Deleted the store order of {counterparty}");
         return AdminMutationResult.Success;
     }
 
@@ -411,7 +414,6 @@ internal sealed class Service(
             (method == PaymentMethod.WriteOff
                 ? string.Create(CultureInfo.InvariantCulture, $"Wrote off a shortfall of {signed:0.00}: {notes}")
                 : string.Create(CultureInfo.InvariantCulture, $"Recorded {MethodDescription(method)} of {signed:0.00}"))
-                + (payment.ExternalRef is null ? string.Empty : $" (ref {payment.ExternalRef})")
                 + (valueDate is { } d ? $", value date {LocalDatePattern.Iso.Format(d)}" : string.Empty), orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
@@ -477,7 +479,7 @@ internal sealed class Service(
             StoreAuditActions.StorePaymentDeleted, StoreAuditSubjectTypes.Payment, payment.Id,
             string.Create(CultureInfo.InvariantCulture, $"Deleted {payment.MethodName} payment of {payment.AmountEur:0.00} ({payment.Status}), ")
                 + string.Create(CultureInfo.InvariantCulture, $"received {payment.ReceivedAt}, ref {payment.ExternalRef ?? "none"}, PI {payment.StripePaymentIntentId ?? "none"}, ")
-                + $"recorded by {payment.RecordedByUserId?.ToString() ?? "none"}, notes {payment.Notes ?? "none"}", orderId, StoreAuditSubjectTypes.Order);
+                + $"notes {payment.Notes ?? "none"}", orderId, StoreAuditSubjectTypes.Order);
         return AdminMutationResult.Success;
     }
 
@@ -1014,42 +1016,39 @@ internal sealed class Service(
         string returnUrl,
         CancellationToken ct = default)
     {
-        string? errorKey = null;
-        decimal? maximumAmount = null;
         if (order.CounterpartyType == OrderCounterpartyType.Team)
-            errorKey = "Store_NonBillableText";
-        else if (!stripeService.IsStoreCheckoutConfigured)
-            errorKey = "Store_CheckoutUnconfigured";
-        else if (amountEur <= 0)
-            errorKey = "Store_PaymentPositive";
-        else if (decimal.Round(amountEur, 2) != amountEur)
-            errorKey = "Store_PaymentPrecision";
-        else if (amountEur > order.BalanceEur)
-        {
-            errorKey = "Store_PaymentAboveBalance";
-            maximumAmount = order.BalanceEur;
-        }
-        else if (amountEur > MaximumCheckoutAmountEur)
-        {
-            errorKey = "Store_PaymentAboveCheckoutLimit";
-            maximumAmount = MaximumCheckoutAmountEur;
-        }
-        else if (order.HasPendingSettlement)
-            errorKey = "Store_PaymentPending";
+            return Refuse("Store_NonBillableText");
+        if (!stripeService.IsStoreCheckoutConfigured)
+            return Refuse("Store_CheckoutUnconfigured");
+        if (amountEur <= 0)
+            return Refuse("Store_PaymentPositive");
+        if (decimal.Round(amountEur, 2) != amountEur)
+            return Refuse("Store_PaymentPrecision");
+        if (amountEur > MaximumCheckoutAmountEur)
+            return Refuse("Store_PaymentAboveCheckoutLimit", MaximumCheckoutAmountEur);
 
-        if (errorKey is not null)
-        {
-            logger.LogWarning("Store checkout rejected for order {OrderId}: {ErrorKey}", order.Id, errorKey);
-            return new CheckoutSessionResult(null, errorKey, maximumAmount);
-        }
+        using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
+        var current = await repo.GetOrderWithLinesAsync(order.Id, ct);
+        if (current is null)
+            return Refuse("Store_OrderMissing");
+
+        var balance = BalanceCalculator.Compute(current, await LoadCurrentPricesAsync(current, ct)).BalanceEur;
+        if (amountEur > balance)
+            return Refuse("Store_PaymentAboveBalance", balance);
+        if (current.Payments.Any(p => p.Status == PaymentStatus.Pending && p.AmountEur > 0))
+            return Refuse("Store_PaymentPending");
 
         var name = order.CounterpartyName ?? Resources.GetString("Store_CheckoutCampOrder", CultureInfo.CurrentUICulture);
         var description = $"Nobodies Collective - {name}";
         var sessionUrl = await OpenCheckoutSessionAsync(
-            order.Id, amountEur, returnUrl, order.CounterpartyEmail, description, ct);
-        if (sessionUrl is null)
-            return new CheckoutSessionResult(null, "Store_PaymentPending");
-        return new CheckoutSessionResult(sessionUrl, null);
+            current, amountEur, returnUrl, order.CounterpartyEmail, description, ct);
+        return sessionUrl is null ? Refuse("Store_PaymentPending") : new CheckoutSessionResult(sessionUrl, null);
+
+        CheckoutSessionResult Refuse(string errorKey, decimal? maximumAmount = null)
+        {
+            logger.LogWarning("Store checkout rejected for order {OrderId}: {ErrorKey}", order.Id, errorKey);
+            return new CheckoutSessionResult(null, errorKey, maximumAmount);
+        }
     }
 
     /// <summary>
@@ -1372,7 +1371,7 @@ internal sealed class Service(
             await repo.AddPaymentAsync(payment, ct);
             await audit.LogAsync(
                 StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
-                string.Create(CultureInfo.InvariantCulture, $"Recorded {(status == PaymentStatus.Pending ? "pending " : "")}Stripe refund {refund.RefundId} of {payment.AmountEur:0.00}"), orderId, StoreAuditSubjectTypes.Order);
+                string.Create(CultureInfo.InvariantCulture, $"Recorded {(status == PaymentStatus.Pending ? "pending " : "")}Stripe refund of {payment.AmountEur:0.00}"), orderId, StoreAuditSubjectTypes.Order);
             recorded++;
             total += refund.AmountEur;
             if (status == PaymentStatus.Pending) pending++;
@@ -1391,7 +1390,7 @@ internal sealed class Service(
             ? (StoreAuditActions.StorePaymentSettled, "completed")
             : (StoreAuditActions.StorePaymentFailed, $"{inStripe} in Stripe, no longer counted");
         await audit.LogAsync(action, StoreAuditSubjectTypes.Payment, refund.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Stripe refund {refund.ExternalRef} of {refund.AmountEur:0.00} {verb}"), orderId, StoreAuditSubjectTypes.Order);
+            string.Create(CultureInfo.InvariantCulture, $"Stripe refund of {refund.AmountEur:0.00} {verb}"), orderId, StoreAuditSubjectTypes.Order);
     }
 
     private static IEnumerable<string> PaidIntentsOf(Order order) => order.Payments
@@ -1482,11 +1481,9 @@ internal sealed class Service(
     /// paid, so no replacement exists.
     /// </summary>
     private async Task<string?> OpenCheckoutSessionAsync(
-        Guid orderId, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
+        Order order, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
     {
-        using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
-        var order = await repo.GetOrderByIdAsync(orderId, ct)
-            ?? throw new InvalidOperationException($"Store order {orderId} not found.");
+        var orderId = order.Id;
 
         var session = order is { CheckoutAttemptId: { } openAttempt } && order.CheckoutAmountEur == amountEur
             ? await TryReplayAsync(openAttempt)
@@ -1576,7 +1573,7 @@ internal sealed class Service(
         };
         await audit.LogAsync(
             StoreAuditActions.StorePaymentRecorded, StoreAuditSubjectTypes.Payment, payment.Id,
-            string.Create(CultureInfo.InvariantCulture, $"{settlement} of {amountEur:0.00} (PI {paymentIntentId})"),
+            string.Create(CultureInfo.InvariantCulture, $"{settlement} of {amountEur:0.00}"),
             "StripeWebhook",
             orderId, StoreAuditSubjectTypes.Order);
     }
@@ -1748,7 +1745,7 @@ internal sealed class Service(
         var verb = target == PaymentStatus.Paid ? "settled" : "failed";
         await audit.LogAsync(
             action, StoreAuditSubjectTypes.Payment, existing.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Stripe payment of {existing.AmountEur:0.00} {verb} (PI {paymentIntentId})"),
+            string.Create(CultureInfo.InvariantCulture, $"Stripe payment of {existing.AmountEur:0.00} {verb}"),
             "StripeWebhook",
             existing.OrderId, StoreAuditSubjectTypes.Order);
     }
@@ -1772,7 +1769,7 @@ internal sealed class Service(
         await repo.DeletePaymentAsync(existing.Id, ct);
         await audit.LogAsync(
             StoreAuditActions.StorePaymentExpired, StoreAuditSubjectTypes.Payment, existing.Id,
-            string.Create(CultureInfo.InvariantCulture, $"Removed orphan pending Stripe payment of {existing.AmountEur:0.00} after session expiry (PI {paymentIntentId})"),
+            string.Create(CultureInfo.InvariantCulture, $"Removed orphan pending Stripe payment of {existing.AmountEur:0.00} after session expiry"),
             "StripeWebhook",
             existing.OrderId, StoreAuditSubjectTypes.Order);
     }

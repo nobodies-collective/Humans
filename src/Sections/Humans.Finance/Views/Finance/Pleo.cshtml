@@ -13,7 +13,8 @@
     var toBook = ready.Count + unfinished.Count;
     var readyNoReceipt = ready.Count(r => !r.Entry.HasReceipt && !r.IsRefund);
     var notReady = spend.Where(r => r.State is PleoSpendState.NoCategory or PleoSpendState.NotMapped or PleoSpendState.NoAmount).ToList();
-    var checkInHolded = spend.Where(r => r.State == PleoSpendState.CheckInHolded).ToList();
+    var duplicateIds = Model.View.Duplicates.Select(d => d.PleoId).ToHashSet(StringComparer.Ordinal);
+    var checkInHolded = spend.Where(r => r.State == PleoSpendState.CheckInHolded && !duplicateIds.Contains(r.Entry.Id)).ToList();
     var groups = new[]
     {
         (PleoSpendState.NoCategory, "No category"),
@@ -160,6 +161,7 @@
 
 @functions {
     private static string Signed(decimal amount) => amount > 0m ? "+" + amount.ToEuro() : amount.ToEuro();
+    private static string ChargeLabel(PleoSpendRow row) => $"{row.Date.ToDate()} {row.Entry.MerchantName} {Signed(row.Amount)}";
     private static string AccountUrl(int number) => string.Create(CultureInfo.InvariantCulture, $"/Holded/Accounts/{number}");
     private string Day(Instant at) => at.InZone(OrgTimeZone.Zone).Date.ToDate();
 }
@@ -244,11 +246,13 @@ else if (Model.NotConfigured is { } why)
                 <ul class="mb-0">
                     @foreach (var dup in Model.View.Duplicates)
                     {
+                        var charge = spend.FirstOrDefault(r => r.Entry.Id == dup.PleoId);
+                        var label = charge is null ? $"Unknown Pleo charge {dup.PleoId}" : ChargeLabel(charge);
                         <li>
-                            <a href="/Pleo/Entries/@dup.PleoId">Pleo @dup.PleoId</a>:
-                            @foreach (var url in dup.HoldedUrls)
+                            <a class="text-body" href="/Pleo/Entries/@dup.PleoId">@label</a>:
+                            @for (var i = 0; i < dup.HoldedUrls.Count; i++)
                             {
-                                <a href="@url" target="_blank" rel="noopener" class="me-1">purchase</a>
+                                <a href="@dup.HoldedUrls[i]" target="_blank" rel="noopener" class="me-1 text-body">Purchase @(i + 1)<span class="visually-hidden"> for @label</span></a>
                             }
                         </li>
                     }
@@ -262,7 +266,7 @@ else if (Model.NotConfigured is { } why)
                 <ul class="mb-0">
                     @foreach (var r in checkInHolded)
                     {
-                        <li><a href="/Pleo/Entries/@r.Entry.Id">@r.Date.ToDate() @r.Entry.MerchantName @Signed(r.Amount)</a> · purchase @PleoBooking.Number(r.Entry.Id)</li>
+                        <li><a href="/Pleo/Entries/@r.Entry.Id">@ChargeLabel(r)</a> · purchase @PleoBooking.Number(r.Entry.Id)</li>
                     }
                 </ul>
             </div>

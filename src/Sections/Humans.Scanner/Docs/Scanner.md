@@ -10,7 +10,7 @@
   tests/Humans.Web.Tests/Authorization/EndpointAuthorizationTests.cs
 -->
 <!-- freshness:flag-on-change
-  Client-only barcode decode, read-only ticket lookup via ITicketService, door context (EE/check-in/consents/provide), and the never-a-check-in-tool negative rules — review when ScannerController, the scanner views, or the scanner JS change.
+  Client-only barcode decode, read-only ticket lookup via ITicketService, door context (EE/check-in/consents), and the never-a-check-in-tool negative rules — review when ScannerController, the scanner views, or the scanner JS change.
 -->
 
 # Scanner
@@ -43,7 +43,6 @@ What staff do here is in the [feature spec](features/scanner-barcode.md).
 - **Barcode tool** (`/Scanner/Barcode`): shows the text in a code. Web addresses become links; the list disappears on refresh.
 - **Ticket lookup** (`/Scanner/Tickets`): finds a ticket by its code, scanned or typed.
 - **Ticket card**: the result of a lookup.
-- **Provides**: the shifts the person committed to and the events they offer.
 
 ## Triggers
 
@@ -59,7 +58,6 @@ Scanner has no public interface.
 
 What the code does on purpose, and a change could easily break:
 
-- **Favourited events are left out of the ticket card.** They are what the person wants to visit, not what they provide.
 - **The lookup refuses redirects**, or a sign-in page could be shown as a ticket card.
 - **The barcode reader uses the browser's own decoder**, and our own copy of ZXing where the browser has none.
 - **Scanner refers to the whole Tickets project, and its views import Tickets' tag helpers.** Without them the ticket stub shows as plain text, and nothing fails.

@@ -51,7 +51,7 @@ internal interface IEventManagement : IEventService
     Task<EventSubmissionsSummary> GetUserSubmissionsSummaryAsync(Guid userId, CancellationToken ct = default);
     Task<EventInfo?> GetUserEventAsync(Guid eventId, Guid userId, CancellationToken ct = default);
     Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default);
-    Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, CancellationToken ct = default);
+    Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, Guid eventSettingsId, CancellationToken ct = default);
     /// <summary>Refuses a closed submission window or unavailable category/individual venue without writing or emailing.
     /// A null <paramref name="lifecycleActionUrl"/> skips the submitter's confirmation email.</summary>
     Task<EventSaveResult> SubmitEventAsync(Event guideEvent, string? lifecycleActionUrl = null, CancellationToken ct = default);
@@ -79,13 +79,13 @@ internal interface IEventManagement : IEventService
     Task<BulkImportResult> BulkImportAsync(
         Guid campId, Guid submitterUserId, IReadOnlyList<BulkCsvRow> rows,
         LocalDate gateOpeningDate, int eventEndOffset, DateTimeZone timeZone,
-        CancellationToken ct = default);
+        CancellationToken ct = default, Guid? expectedEventId = null);
 
     /// <summary>
     /// Existing non-withdrawn submissions, or one example row when there are none, plus the instructional banner.
     /// Events cannot see camp identity, so the caller resolves <paramref name="campName"/>.
     /// </summary>
-    Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, CancellationToken ct = default);
+    Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, Guid eventSettingsId, CancellationToken ct = default);
 
     Task<IReadOnlyList<EventFavouriteInfo>> GetFavouritesWithEventsAsync(Guid userId, CancellationToken ct = default);
     // Null dayOffset means the whole event.

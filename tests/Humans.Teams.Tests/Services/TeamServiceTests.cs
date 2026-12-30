@@ -844,7 +844,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     public async Task UpdateTeamAsync_TeamNotFound_Refuses()
     {
         var act = () => _service.UpdateTeamAsync(
-            Guid.NewGuid(), "name", null, requiresApproval: false, isActive: true);
+            Guid.NewGuid(), "name", null, requiresApproval: false, reactivate: true);
 
         (await act()).ErrorMessage.Should().Match("*not found*");
     }
@@ -864,7 +864,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             name: "Renamed",
             description: "new",
             requiresApproval: true,
-            isActive: false,
+            reactivate: false,
             googleGroupPrefix: "vol-prefix");
 
         ClearAllTrackers();
@@ -1085,7 +1085,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             "Alpha Renamed",
             "new description",
             requiresApproval: true,
-            isActive: false,
+            reactivate: false,
             googleGroupPrefix: "alpha-prefix",
             hasBudget: true,
             isHidden: true,
@@ -1096,7 +1096,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var stored = await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id);
         stored.Description.Should().Be("new description");
         stored.RequiresApproval.Should().BeTrue();
-        stored.IsActive.Should().BeFalse();
+        stored.IsActive.Should().BeTrue();
         stored.GoogleGroupPrefix.Should().Be("alpha-prefix");
         stored.HasBudget.Should().BeTrue();
         stored.IsHidden.Should().BeTrue();
@@ -1155,7 +1155,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
             parentTeamId: becomesChild ? parent.Id : null);
 
         result.Succeeded.Should().BeTrue();
-        var eligibilityChanged = (wasActive && !wasChild) != (becomesActive && !becomesChild);
+        var eligibilityChanged = (wasActive && !wasChild) != ((wasActive || becomesActive) && !becomesChild);
         await _systemTeamSync.Received(eligibilityChanged ? 1 : 0).SyncMembershipForUserAsync(
             coordinator.Id, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
         await _systemTeamSync.DidNotReceive().SyncMembershipForUserAsync(
@@ -1193,7 +1193,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
 
         var act = () => _service.As(_caller, Guid.NewGuid()).UpdateTeamAsync(
-            team.Id, "Alpha", null, requiresApproval: false, isActive: true,
+            team.Id, "Alpha", null, requiresApproval: false, reactivate: true,
             isSensitive: true);
 
         await act.Should().ThrowAsync<AccessDeniedException>();
@@ -1210,7 +1210,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         var adminId = SeedAdminId();
         await _service.As(_caller, adminId).UpdateTeamAsync(
-            team.Id, "Alpha", null, requiresApproval: false, isActive: true,
+            team.Id, "Alpha", null, requiresApproval: false, reactivate: true,
             isSensitive: true);
 
         ClearAllTrackers();
@@ -1220,7 +1220,8 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansTheory]
-    [InlineData(true, false, "IsActive=False")]
+    [InlineData(true, false, null)]
+    [InlineData(false, false, null)]
     [InlineData(false, true, "IsActive=True")]
     [InlineData(true, true, null)]
     public async Task UpdateTeamAsync_IsActiveChanged_IsAudited(bool wasActive, bool isActive, string? expected)
@@ -1231,8 +1232,9 @@ public sealed class TeamServiceTests : TeamsTestHarness
         var adminId = SeedAdminId();
 
         await _service.As(_caller, adminId).UpdateTeamAsync(
-            team.Id, "Alpha", null, requiresApproval: false, isActive: isActive);
+            team.Id, "Alpha", null, requiresApproval: false, reactivate: isActive);
 
+        (await TeamsDb.Teams.AsNoTracking().SingleAsync(t => t.Id == team.Id)).IsActive.Should().Be(wasActive || isActive);
         await AuditLog.Received(expected is null ? 0 : 1).LogAsync(
             TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, expected ?? Arg.Any<string>());
     }
@@ -1260,7 +1262,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
         await SaveAllAsync();
 
         var act = () => _service.As(_caller, Guid.NewGuid()).UpdateTeamAsync(
-            team.Id, "Alpha", null, requiresApproval: false, isActive: true,
+            team.Id, "Alpha", null, requiresApproval: false, reactivate: true,
             isSensitive: false);
 
         await act.Should().NotThrowAsync();
@@ -3223,10 +3225,10 @@ public sealed class TeamServiceTests : TeamsTestHarness
                 $"Membership ended when {team.Name} was deactivated",
                 targetId: userId, targetType: nameof(User));
         }
-        AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal))
-            .Should().Be(2, "already-left memberships must not receive another removal audit");
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsActive=False");
+        AuditLog.ReceivedCalls().Should().HaveCount(3, "the team and its two active memberships changed");
         await _service.As(_caller, actor).DeleteTeamAsync(team.Id);
-        AuditLog.ReceivedCalls().Count(c => string.Equals(c.GetMethodInfo().Name, nameof(IAuditLogService.LogAsync), StringComparison.Ordinal)).Should().Be(2);
+        AuditLog.ReceivedCalls().Should().HaveCount(3, "a repeated retirement changes nothing");
 
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
             alice.Id, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
@@ -3255,6 +3257,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
 
         var reloaded = await TeamsDb.Teams.AsNoTracking().FirstOrDefaultAsync(t => t.Id == team.Id);
         reloaded!.IsActive.Should().BeFalse();
+        await AuditLog.Received(1).LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, "IsActive=False");
 
         await _teamResourceService.DidNotReceive().DeactivateResourcesForTeamAsync(
             Arg.Any<Guid>(), Arg.Any<GoogleResourceType?>(), Arg.Any<CancellationToken>());

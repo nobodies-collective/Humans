@@ -207,7 +207,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         await _service.CreateRotaAsync(rota);
 
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Created rota", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Created rota", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -219,7 +219,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         (await _service.UpdateRotaAsync(EditOf(rota, "Renamed", null))).Should().BeTrue();
 
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Updated rota", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Updated rota", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -233,7 +233,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeTrue();
         var saved = await ShiftsDb.Shifts.AsNoTracking().SingleAsync();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), saved.Id,
-            Arg.Is<string>(text => text.Contains("Created shift", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Created shift", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -246,7 +246,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         (await _service.UpdateShiftAsync(NewUpdateInput(shift, rota.TeamId, 1))).Succeeded.Should().BeTrue();
 
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            Arg.Is<string>(text => text.Contains("Updated shift", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Updated shift", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -261,7 +261,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeTrue();
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(2);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Generated 2 shifts", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Generated 2 shifts", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -275,7 +275,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
         result.Succeeded.Should().BeTrue();
         (await ShiftsDb.Shifts.CountAsync()).Should().Be(2);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Created 2 all-day shifts", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Created 2 all-day shifts", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -289,7 +289,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         ShiftsDb.Rotas.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Deleted rota", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansFact]
@@ -304,7 +304,7 @@ public sealed class ShiftManagementWriteGuardTests : ShiftsTestHarness
 
         ShiftsDb.Shifts.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)));
+            Arg.Is<string>(text => text.Contains("Deleted shift", StringComparison.Ordinal)), rota.TeamId, "Team");
     }
 
     [HumansTheory]

@@ -43,7 +43,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 
 - **Gate-4.** Humans decides at the moment of entry; what the tablet showed never admits anyone.
 - **Gate-5.** The gate admits only a valid ticket issued by Humans.
-- **Gate-6.** Nobody is admitted until a general entry time is set.
+- **Gate-6.** Nobody is admitted until a general entry time is set for the ticket’s event in Settings.
 - **Gate-7.** Before general entry, a guest comes in only if their early entry has started or a supervisor overrides.
 - **Gate-9.** Photo ID is required for entry.
 - **Gate-10.** A ticket is admitted once; a guest who goes out comes back in on the wristband.
@@ -53,7 +53,7 @@ Behind those, scans are purged after the retention window, and Gate takes part i
 ### Records
 
 - **Gate-33.** Who made or undid a scan stays on record after their account is erased: scans are the venue's access record.
-- **Gate-17.** An entry made by mistake can be undone, and the original record stays.
+- **Gate-17.** An entry made by mistake can be undone, and the original record stays. Undo reverses attendance for the recorded event only if the guest has no other standing admit there. Legacy scans without an event can be undone without changing attendance.
 
 ## Actors & Roles
 
@@ -79,8 +79,8 @@ None.
 
 ## Architecture
 
-**Owning services:** `GateService` (scan, decide, undo, report, setting), `GateAdmissionReads` (which tickets came in, for Tickets)
-**Owned tables:** `gate_scan_events`, `gate_settings`
+**Owning services:** `GateService` (scan, decide, undo, report), `GateAdmissionReads` (which tickets came in, for Tickets)
+**Owned tables:** `gate_scan_events`, `gate_settings` (historical cutoff data)
 **Caching:** none, on purpose: a stale answer admits or blocks the wrong person.
 
 | Public interface | For |

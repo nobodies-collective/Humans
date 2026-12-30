@@ -65,6 +65,25 @@ public class StorePricesViewTests
     }
 
     [HumansTheory]
+    [Xunit.InlineData("ES", false)]
+    [Xunit.InlineData("SP", true)]
+    [Xunit.InlineData(null, false)]
+    public async Task OrderCountry_UnknownCode_ShownAsNeedingAPick(string? code, bool needsPick)
+    {
+        using var culture = new CultureScope(CultureCatalog.DefaultCultureCode);
+        var order = new OrderDto(Guid.NewGuid(), Guid.NewGuid(), null, OrderCounterpartyType.Camp, "Camp", StoreTestEvents.Active.Id,
+            OrderState.Open, null, null, null, code, null, null, [], [], 0, 0, 0, 0, 0, Instant.FromUtc(2026, 7, 1, 0, 0));
+
+        var html = await RenderAsync("Order", new OrderViewModel { Order = order, CanEdit = true });
+
+        using var assertions = new AwesomeAssertions.Execution.AssertionScope();
+        html.Contains("This is not a valid country", StringComparison.Ordinal).Should().Be(needsPick);
+        html.Contains("<option value=\"\">SP</option>", StringComparison.Ordinal).Should().Be(needsPick);
+        html.Contains("selected=\"selected\">Spain</option>", StringComparison.Ordinal)
+            .Should().Be(string.Equals(code, "ES", StringComparison.Ordinal));
+    }
+
+    [HumansTheory]
     [Xunit.InlineData(OrderState.Open, "Open")]
     [Xunit.InlineData(OrderState.InvoiceIssued, "Invoice issued")]
     public async Task MemberOrderList_UsesExistingStateLabels(OrderState state, string label)
