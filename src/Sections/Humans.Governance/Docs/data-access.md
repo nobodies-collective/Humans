@@ -129,7 +129,7 @@ No repository. Five `TrackedCache`s, none warmed on startup, all on `/Debug/Cach
 `Governance.AssemblyResults` (per assembly), each keyed by whether the viewer is Board or Admin and by
 language; `Governance.MemberVotes` (per member and language) and `Governance.OutstandingVotes` (per
 member). Every write it passes on clears all five, the hourly sweep included; `AssemblyVoteService`
-clears them after an erasure or a merge. Every other read passes through.
+clears them when a vote closes and after an erasure or a merge. Every other read passes through.
 
 ### AssemblyVoteService (Scoped, keyed `"assembly-votes-inner"` — inner of `CachingAssemblyVoteService`)
 

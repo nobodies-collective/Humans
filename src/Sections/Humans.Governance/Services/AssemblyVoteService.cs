@@ -1708,6 +1708,8 @@ internal sealed class AssemblyVoteService(
         // Refused means another actor closed first and owns the whole tail.
         if (!await repository.UpdateAsync(vote, AssemblyVoteStatus.Open, ct: ct)) return false;
 
+        // A read closes a lapsed vote too, and no write passes the cache then.
+        cache.Clear();
         await FinishCloseAsync(vote, ct);
         return true;
     }
@@ -1753,6 +1755,7 @@ internal sealed class AssemblyVoteService(
         // Closed is the state this write expects and the one it leaves: the tally lands on the
         // row the close already stamped, and a vote cancelled out from under it gets nothing.
         await repository.UpdateAsync(vote, AssemblyVoteStatus.Closed, ct: ct);
+        cache.Clear();
     }
 
     // General Assemblies: an agenda item is a vote pointing at its assembly, so there is no second

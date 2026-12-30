@@ -40,6 +40,19 @@ public sealed class CachingAssemblyVoteServiceTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetVotesForMember_VoteClosedByRead_ShowsClosed()
+    {
+        var vote = await _fx.AddVoteAsync();
+        _fx.Caller.AsMember();
+        (await _fx.Cached.GetVotesForMemberAsync()).Single().Status.Should().Be(AssemblyVoteStatus.Open);
+        _fx.Clock.Advance(Duration.FromDays(2));
+
+        await _fx.Cached.GetVoteForMemberAsync(vote.Id);
+
+        (await _fx.Cached.GetVotesForMemberAsync()).Single().Status.Should().Be(AssemblyVoteStatus.Closed);
+    }
+
+    [HumansFact]
     public async Task GetUpcomingAgendas_BoardReadFirst_MemberSeesAnnouncedOnly()
     {
         _fx.Caller.AsBoard();

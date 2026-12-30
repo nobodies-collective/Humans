@@ -12,9 +12,10 @@ namespace Humans.Governance.Services;
 /// Holds what the home page, the bell and the Governance pages ask on every load: the assembly lists, each agenda,
 /// each assembly's results, and each member's vote list and outstanding ballots. An agenda depends on who looks
 /// (Board and Admin see an unannounced one) and on their language, so both are in its key.
-/// Every write clears all of it, the hourly sweep included. A deadline that passes between two sweeps therefore
-/// shows up to an hour late on these reads; a ballot cast after it is refused at once either way.
-/// One vote's own page, its results, the live tally and the admin pages are never held.
+/// Every write clears all of it, the hourly sweep included, and so does a vote closing, whoever's read closed it.
+/// A read from here closes nothing, so a deadline that passes between two sweeps shows up to an hour late on these
+/// reads unless something else closes the vote first; a ballot cast after it is refused at once either way.
+/// One vote's own page, its results, the live tally and the admin lists are never held; the admin pages' agenda is.
 /// </summary>
 internal sealed class CachingAssemblyVoteService : IAssemblyVoteService
 {
