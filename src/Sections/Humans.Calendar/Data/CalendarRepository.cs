@@ -116,6 +116,7 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
 
     public async Task<IReadOnlyList<CalendarEvent>> GetFavouriteEventsAsync(Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.CalendarEventFavourites
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(f => f.UserId == userId)
             .Select(f => f.Event)
@@ -143,7 +144,7 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
         return true;
     }
 
-    // Erasure and merge ignore the soft-delete filter: a deleted event's favourite is still the person's data.
+    // Export, erasure and merge ignore the soft-delete filter: a deleted event's favourite is still the person's data.
     public async Task DeleteFavouritesAsync(Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);

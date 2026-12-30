@@ -327,6 +327,18 @@ public sealed class CalendarRepositoryTests : IDisposable
     }
 
     [HumansFact]
+    public async Task GetFavouriteEventsAsync_DeletedEvent_IsStillListed()
+    {
+        var member = Guid.NewGuid();
+        var ev = BuildEvent();
+        await _repo.AddAsync(ev);
+        await _repo.AddFavouriteAsync(member, ev.Id);
+        await _repo.SoftDeleteAsync(ev.Id, Instant.FromUtc(2026, 4, 10, 0, 0));
+
+        (await _repo.GetFavouriteEventsAsync(member)).Should().ContainSingle();
+    }
+
+    [HumansFact]
     public async Task DeleteFavouritesAsync_ErasedPerson_LeavesOthers()
     {
         var (erased, other) = (Guid.NewGuid(), Guid.NewGuid());

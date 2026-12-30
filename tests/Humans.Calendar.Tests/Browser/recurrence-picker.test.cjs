@@ -21,13 +21,14 @@ function picker(rule = '') {
     fields.StartDate.value = '2126-06-01';
     fields.RecurrenceRule.value = rule;
     const allDay = { checked: false };
+    const weekdays = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].map(value => ({ value, checked: false, addEventListener() {} }));
     const recurring = { value: 'false' };
     const hidden = { classList: { toggle() {} } };
     const warning = { shown: false, classList: { toggle(_, off) { warning.shown = !off; } } };
     const form = { querySelector: sel => sel === '[data-calendar-allday]' ? allDay : recurring,
         addEventListener(event, handler) { this[event] = handler; } };
     const root = { closest: () => form, contains: () => true,
-        querySelectorAll: () => [], querySelector: sel => sel === '[data-rec=long]' ? warning : hidden,
+        querySelectorAll: sel => sel === '[data-weekday]' ? weekdays : [], querySelector: sel => sel === '[data-rec=long]' ? warning : hidden,
         dataset: { dayNames: 'Sun|Mon|Tue|Wed|Thu|Fri|Sat', monthDay: '{0}',
             nth1: '{0}', nth2: '{0}', nth3: '{0}', nth4: '{0}', nthLast: '{0}' } };
     vm.runInNewContext(script, { document: {
@@ -100,12 +101,23 @@ test('the warning starts a week past three months', () => {
     assert.equal(ui.warning.shown, true);
 });
 
-test('an old yearly event keeps its repeats until the member chooses', () => {
-    const ui = picker('FREQ=YEARLY');
-    assert.equal(ui.fields['rec-freq'].value, '');
-    assert.equal(ui.fields['rec-freq'].required, true);
-    assert.equal(ui.fields.RecurrenceRule.value, 'FREQ=YEARLY');
-    ui.fields['rec-freq'].value = 'NONE';
-    ui.change();
-    assert.equal(ui.fields.RecurrenceRule.value, '');
+test('an old repeat the form cannot show stays as it is until the member chooses', () => {
+    for (const rule of ['FREQ=YEARLY', 'FREQ=DAILY;BYDAY=MO,WE,FR;COUNT=12', 'FREQ=MONTHLY;BYDAY=1SA,3SA']) {
+        const ui = picker(rule);
+        assert.equal(ui.fields['rec-freq'].value, '');
+        assert.equal(ui.fields['rec-freq'].required, true);
+        assert.equal(ui.fields.RecurrenceRule.value, rule);
+        ui.fields['rec-freq'].value = 'NONE';
+        ui.change();
+        assert.equal(ui.fields.RecurrenceRule.value, '');
+    }
+});
+
+test('a repeat the form can show opens filled in', () => {
+    for (const rule of ['FREQ=MONTHLY;BYDAY=1SA;COUNT=3', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=3']) {
+        const ui = picker(rule);
+        assert.notEqual(ui.fields['rec-freq'].value, '');
+        assert.equal(ui.fields.RecurrenceRule.value, rule);
+    }
+    assert.equal(picker('FREQ=WEEKLY').fields['rec-freq'].value, 'WEEKLY');
 });
