@@ -21,6 +21,10 @@ internal sealed class HoldedBankMovement
     /// <summary>Signed euros: negative is money leaving the account.</summary>
     public decimal Amount { get; set; }
 
+    /// <summary>The part of <see cref="Amount"/> Holded has reconciled, signed the same way. Null on rows synced
+    /// before it was kept.</summary>
+    public decimal? ReconciledAmount { get; set; }
+
     public string? Description { get; set; }
 
     /// <summary>`pending` | `partial` | `reconciled`.</summary>

@@ -211,6 +211,21 @@ public class SupplierReconTests
     }
 
     [HumansFact]
+    public void BankLines_PartlyReconciledLine_ListsDocsOwingTheRest()
+    {
+        var docs = Docs(
+            Doc("whole", "Butano SL", 1_029.80m, June, pending: 1_029.80m),
+            Doc("rest", "Butano SL", 726m, June, pending: 726m));
+        var feed = new[] { Line("gas", June, -1_029.80m, "partial") with { ReconciledAmount = -303.80m } };
+
+        var line = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [], docs)
+            .Should().ContainSingle().Subject;
+
+        line.Candidates.Select(d => d.Id).Should().Equal("rest");
+        line.Left.Should().Be(-726m);
+    }
+
+    [HumansFact]
     public void BankLines_Outgoing_ListsOpenDocsOwingExactAmount()
     {
         var docs = Docs(

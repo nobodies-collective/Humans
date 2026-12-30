@@ -869,6 +869,7 @@ internal sealed class HoldedClient(
                     Date = date,
                     BookedAt = ParseBookedAt(n),
                     Amount = ReadRequiredDecimalV2(Prop(n, "amount"), "amount"),
+                    ReconciledAmount = Prop(n, "reconciled_amount") is { } done ? ReadDecimalV2(done) : null,
                     Description = Prop(n, "description")?.GetValue<string>(),
                     // Never defaulted: "pending" is the one status SEPA booking reads as bookable, so inventing it
                     // could turn a settled line bookable. Any other present value already fails closed.

@@ -175,8 +175,9 @@ internal static partial class SupplierRecon
                 kind = m.Amount < 0m ? SupplierBankLineKind.Outgoing : SupplierBankLineKind.Incoming;
 
             if (Service.IsReconciled(m)) continue;
+            var left = m.Amount - (m.ReconciledAmount ?? 0m);
             lines.Add(new SupplierBankLine(m.Id, m.Date, m.Amount, m.Description, m.Status, kind,
-                kind == SupplierBankLineKind.Outgoing ? openByPending[-m.Amount].ToList() : [], topUp));
+                kind == SupplierBankLineKind.Outgoing ? openByPending[-left].ToList() : [], topUp, m.ReconciledAmount));
         }
         return lines;
     }

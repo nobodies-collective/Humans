@@ -14,6 +14,7 @@ internal sealed class HoldedBankMovementConfiguration : IEntityTypeConfiguration
         b.Property(x => x.Id).HasMaxLength(64).ValueGeneratedNever();
         b.Property(x => x.Status).HasMaxLength(32);
         b.Property(x => x.Amount).HasColumnType("decimal(14,2)");
+        b.Property(x => x.ReconciledAmount).HasColumnType("decimal(14,2)");
         b.HasIndex(x => new { x.TreasuryAccountId, x.Date });
     }
 }

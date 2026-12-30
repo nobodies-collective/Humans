@@ -15,6 +15,9 @@ public sealed record HoldedBankMovementDto
     public Instant? BookedAt { get; init; }
     /// <summary>Signed euros: negative is money leaving the account.</summary>
     public required decimal Amount { get; init; }
+    /// <summary>The part of <see cref="Amount"/> Holded has reconciled, signed the same way. Null when Holded gave
+    /// none, and on lines mirrored before it was kept.</summary>
+    public decimal? ReconciledAmount { get; init; }
     /// <summary>The bank's own text; a SEPA payout's remittance <c>&lt;account&gt; - NCA - &lt;name&gt;</c> reaches it.</summary>
     public string? Description { get; init; }
     /// <summary>`pending` | `partial` | `reconciled` | `forced_reconciled`, verbatim and lowercased.</summary>
