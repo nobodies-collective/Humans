@@ -180,7 +180,7 @@ internal sealed class UserRepository(IDbContextFactory<UsersDbContext> factory, 
         return true;
     }
 
-    /// <summary>Nothing reads these columns, but old accounts still hold an address in them until they are dropped.</summary>
+    /// <summary>Only the start-up handovers still read users.Email, but old accounts hold an address in these columns until they are dropped.</summary>
     private static void ClearLegacyEmailColumns(UsersDbContext ctx, User user)
     {
         user.Email = null;
