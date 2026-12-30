@@ -53,16 +53,16 @@ internal sealed record RolePageViewModel(
     bool CanSetGroup,
     RoleForm EditForm,
     Guid? StepsDownAs,
-    IReadOnlyList<HandoverView> Handovers);
+    IReadOnlyList<StepDownView> StepDowns);
 
 /// <summary>The step-down form, filled again after a refusal.</summary>
 internal sealed record StepDownViewModel(OwnerView Owner, RoleInfo Role, LocalDate StopsOn, LocalDate Earliest, LocalDate Latest, Guid? SuggestedUserId);
 
 /// <summary><paramref name="Note"/> is what the form shows: the stored note, or what a refused post sent.</summary>
-internal sealed record HandoverPageViewModel(OwnerView Owner, HandoverView Handover, HandoverNote Note, string? RoleUrl);
+internal sealed record LeavingNotePageViewModel(OwnerView Owner, StepDownView StepDown, LeavingNote Note, string? RoleUrl);
 
 /// <summary>One question of the note, to answer.</summary>
-internal sealed record HandoverQuestion(string Name, string? Answer);
+internal sealed record LeavingNoteQuestion(string Name, string? Answer);
 
 internal sealed record RolesCardViewModel(IReadOnlyList<RoleRow> Roles, bool CanManage, string ManageUrl, OwnerView Owner);
 

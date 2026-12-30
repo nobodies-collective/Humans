@@ -78,7 +78,7 @@ public sealed class RolesMcpToolTests
         var factory = Substitute.For<IStringLocalizerFactory>();
         factory.Create(Arg.Any<Type>()).Returns(localizer);
         _service = new RoleService(_repository, [tree], [owner], [catalog], [], _systemRoles, _users, _audit,
-            Substitute.For<IGoogleGroupSync>(), Substitute.For<IRoleHandoverService>(), new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
+            Substitute.For<IGoogleGroupSync>(), Substitute.For<IRoleStepDownService>(), new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
             new FakeCurrentUserContext().AsUser(_actor), NullLogger<RoleService>.Instance);
     }
 

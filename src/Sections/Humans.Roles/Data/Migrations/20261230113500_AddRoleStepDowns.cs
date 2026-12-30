@@ -7,13 +7,13 @@ using NodaTime;
 namespace Humans.Roles.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddRoleHandovers : Migration
+    public partial class AddRoleStepDowns : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "role_handovers",
+                name: "role_step_downs",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
@@ -34,9 +34,9 @@ namespace Humans.Roles.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_role_handovers", x => x.Id);
+                    table.PrimaryKey("PK_role_step_downs", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_role_handovers_role_definitions_RoleId",
+                        name: "FK_role_step_downs_role_definitions_RoleId",
                         column: x => x.RoleId,
                         principalTable: "role_definitions",
                         principalColumn: "Id",
@@ -44,13 +44,13 @@ namespace Humans.Roles.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_role_handovers_RoleId",
-                table: "role_handovers",
+                name: "IX_role_step_downs_RoleId",
+                table: "role_step_downs",
                 column: "RoleId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_role_handovers_UserId",
-                table: "role_handovers",
+                name: "IX_role_step_downs_UserId",
+                table: "role_step_downs",
                 column: "UserId");
         }
 
@@ -58,7 +58,7 @@ namespace Humans.Roles.Data.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "role_handovers");
+                name: "role_step_downs");
         }
     }
 }

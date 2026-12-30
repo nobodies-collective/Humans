@@ -112,10 +112,10 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>La descrizione di un ruolo non può superare i 2000 caratteri.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Ci sono troppi posti con queste priorità. Riduci il numero di posti.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Scegli una persona dall'elenco.</value></data>
-  <data name="Enum_HandoverState_NoteMissing" xml:space="preserve"><value>Manca la nota</value></data>
-  <data name="Enum_HandoverState_Waiting" xml:space="preserve"><value>In attesa</value></data>
-  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Nota pronta</value></data>
-  <data name="Enum_HandoverState_Done" xml:space="preserve"><value>Fatto</value></data>
+  <data name="Enum_StepDownState_NoteMissing" xml:space="preserve"><value>Manca la nota</value></data>
+  <data name="Enum_StepDownState_Waiting" xml:space="preserve"><value>In attesa</value></data>
+  <data name="Enum_StepDownState_Talk" xml:space="preserve"><value>Nota pronta</value></data>
+  <data name="Enum_StepDownState_Done" xml:space="preserve"><value>Fatto</value></data>
   <data name="Roles_Role_Until" xml:space="preserve"><value>fino al {0}</value></data>
   <data name="Roles_StepDown" xml:space="preserve"><value>Lascia il ruolo</value></data>
   <data name="Roles_StepDown_Title" xml:space="preserve"><value>Lascia il ruolo {0}</value></data>
@@ -129,42 +129,42 @@
   <data name="Roles_KeepRole" xml:space="preserve"><value>Tieni il ruolo</value></data>
   <data name="Roles_KeepRole_Confirm" xml:space="preserve"><value>Tenere {0}? Quello che hai scritto nel passaggio di consegne viene eliminato.</value></data>
   <data name="Roles_KeepRole_Done" xml:space="preserve"><value>Tieni il ruolo.</value></data>
-  <data name="Roles_Handover" xml:space="preserve"><value>Passaggio di consegne</value></data>
-  <data name="Roles_Handovers" xml:space="preserve"><value>Passaggi di consegne</value></data>
-  <data name="Roles_Handover_Open" xml:space="preserve"><value>Apri passaggio di consegne</value></data>
-  <data name="Roles_Handover_Title" xml:space="preserve"><value>Passaggio di consegne: {0}</value></data>
-  <data name="Roles_Handover_From" xml:space="preserve"><value>Da</value></data>
-  <data name="Roles_Handover_LastDay" xml:space="preserve"><value>Ultimo giorno: {0}</value></data>
-  <data name="Roles_Handover_Next" xml:space="preserve"><value>Ha il ruolo ora</value></data>
-  <data name="Roles_Handover_Suggested" xml:space="preserve"><value>Proposta per il ruolo</value></data>
-  <data name="Roles_Handover_InProgress" xml:space="preserve"><value>Che cosa è in corso?</value></data>
-  <data name="Roles_Handover_WhereThingsAre" xml:space="preserve"><value>Dove si trovano le cose?</value></data>
-  <data name="Roles_Handover_WhoToTalkTo" xml:space="preserve"><value>Con chi dovrebbe parlare la prossima persona?</value></data>
-  <data name="Roles_Handover_WishIdKnown" xml:space="preserve"><value>Che cosa avresti voluto sapere all'inizio?</value></data>
-  <data name="Roles_Handover_NoteHelp" xml:space="preserve"><value>Bastano poche righe per ognuna. Niente password né casi riservati: quelli si raccontano di persona. Il lavoro ancora da fare va nelle attività del team.</value></data>
-  <data name="Roles_Handover_Finish" xml:space="preserve"><value>Completa la nota</value></data>
-  <data name="Roles_Handover_SaveForLater" xml:space="preserve"><value>Salva per dopo</value></data>
-  <data name="Roles_Handover_SaveChanges" xml:space="preserve"><value>Salva modifiche</value></data>
-  <data name="Roles_Handover_ChangeNote" xml:space="preserve"><value>Modifica la nota</value></data>
-  <data name="Roles_Handover_Nothing" xml:space="preserve"><value>Niente da consegnare</value></data>
-  <data name="Roles_Handover_NothingConfirm" xml:space="preserve"><value>Chiudere il passaggio di consegne di {0} senza una nota? La prossima persona parte da zero.</value></data>
-  <data name="Roles_Handover_Saved" xml:space="preserve"><value>Nota salvata.</value></data>
-  <data name="Roles_Handover_Finished" xml:space="preserve"><value>Nota completata.</value></data>
-  <data name="Roles_Handover_MissingOther" xml:space="preserve"><value>La nota non è ancora stata scritta.</value></data>
-  <data name="Roles_Handover_WaitingMine" xml:space="preserve"><value>La tua nota è pronta. Quando qualcuno prende il ruolo, ricevete entrambi un'email per parlarvi.</value></data>
-  <data name="Roles_Handover_WaitingOther" xml:space="preserve"><value>Nessuno ha ancora il ruolo. La nota aspetta chi lo prenderà.</value></data>
-  <data name="Roles_Handover_TalkMine" xml:space="preserve"><value>Ora il ruolo è di qualcun altro. Parlatevi, così può chiedere quello che la nota non dice.</value></data>
-  <data name="Roles_Handover_TalkOther" xml:space="preserve"><value>Leggi la nota, poi parlatene.</value></data>
-  <data name="Roles_Handover_DeclinedMine" xml:space="preserve"><value>Non puoi parlare, quindi deve bastare la nota.</value></data>
-  <data name="Roles_Handover_DeclinedOther" xml:space="preserve"><value>Non è possibile parlarsi, quindi deve bastare la nota.</value></data>
-  <data name="Roles_Handover_Talked" xml:space="preserve"><value>Ci siamo parlati</value></data>
-  <data name="Roles_Handover_NoteEnough" xml:space="preserve"><value>La nota basta</value></data>
-  <data name="Roles_Handover_CantTalk" xml:space="preserve"><value>Non posso parlare</value></data>
-  <data name="Roles_Handover_Declined" xml:space="preserve"><value>Preso nota. La nota resta disponibile.</value></data>
-  <data name="Roles_Handover_Completed" xml:space="preserve"><value>Passaggio di consegne completato.</value></data>
-  <data name="Roles_Handover_Close" xml:space="preserve"><value>Chiudi passaggio di consegne</value></data>
-  <data name="Roles_Handover_CloseConfirm" xml:space="preserve"><value>Chiudere il passaggio di consegne di {0}? Nessuno riceverà più promemoria.</value></data>
-  <data name="Roles_Handover_NoNote" xml:space="preserve"><value>Non c'è nessuna nota.</value></data>
+  <data name="Roles_LeavingNote" xml:space="preserve"><value>Passaggio di consegne</value></data>
+  <data name="Roles_LeavingNotes" xml:space="preserve"><value>Passaggi di consegne</value></data>
+  <data name="Roles_LeavingNote_Open" xml:space="preserve"><value>Apri passaggio di consegne</value></data>
+  <data name="Roles_LeavingNote_Title" xml:space="preserve"><value>Passaggio di consegne: {0}</value></data>
+  <data name="Roles_LeavingNote_From" xml:space="preserve"><value>Da</value></data>
+  <data name="Roles_LeavingNote_LastDay" xml:space="preserve"><value>Ultimo giorno: {0}</value></data>
+  <data name="Roles_LeavingNote_Next" xml:space="preserve"><value>Ha il ruolo ora</value></data>
+  <data name="Roles_LeavingNote_Suggested" xml:space="preserve"><value>Proposta per il ruolo</value></data>
+  <data name="Roles_LeavingNote_InProgress" xml:space="preserve"><value>Che cosa è in corso?</value></data>
+  <data name="Roles_LeavingNote_WhereThingsAre" xml:space="preserve"><value>Dove si trovano le cose?</value></data>
+  <data name="Roles_LeavingNote_WhoToTalkTo" xml:space="preserve"><value>Con chi dovrebbe parlare la prossima persona?</value></data>
+  <data name="Roles_LeavingNote_WishIdKnown" xml:space="preserve"><value>Che cosa avresti voluto sapere all'inizio?</value></data>
+  <data name="Roles_LeavingNote_NoteHelp" xml:space="preserve"><value>Bastano poche righe per ognuna. Niente password né casi riservati: quelli si raccontano di persona. Il lavoro ancora da fare va nelle attività del team.</value></data>
+  <data name="Roles_LeavingNote_Finish" xml:space="preserve"><value>Completa la nota</value></data>
+  <data name="Roles_LeavingNote_SaveForLater" xml:space="preserve"><value>Salva per dopo</value></data>
+  <data name="Roles_LeavingNote_SaveChanges" xml:space="preserve"><value>Salva modifiche</value></data>
+  <data name="Roles_LeavingNote_ChangeNote" xml:space="preserve"><value>Modifica la nota</value></data>
+  <data name="Roles_LeavingNote_Nothing" xml:space="preserve"><value>Niente da consegnare</value></data>
+  <data name="Roles_LeavingNote_NothingConfirm" xml:space="preserve"><value>Chiudere il passaggio di consegne di {0} senza una nota? La prossima persona parte da zero.</value></data>
+  <data name="Roles_LeavingNote_Saved" xml:space="preserve"><value>Nota salvata.</value></data>
+  <data name="Roles_LeavingNote_Finished" xml:space="preserve"><value>Nota completata.</value></data>
+  <data name="Roles_LeavingNote_MissingOther" xml:space="preserve"><value>La nota non è ancora stata scritta.</value></data>
+  <data name="Roles_LeavingNote_WaitingMine" xml:space="preserve"><value>La tua nota è pronta. Quando qualcuno prende il ruolo, ricevete entrambi un'email per parlarvi.</value></data>
+  <data name="Roles_LeavingNote_WaitingOther" xml:space="preserve"><value>Nessuno ha ancora il ruolo. La nota aspetta chi lo prenderà.</value></data>
+  <data name="Roles_LeavingNote_TalkMine" xml:space="preserve"><value>Ora il ruolo è di qualcun altro. Parlatevi, così può chiedere quello che la nota non dice.</value></data>
+  <data name="Roles_LeavingNote_TalkOther" xml:space="preserve"><value>Leggi la nota, poi parlatene.</value></data>
+  <data name="Roles_LeavingNote_DeclinedMine" xml:space="preserve"><value>Non puoi parlare, quindi deve bastare la nota.</value></data>
+  <data name="Roles_LeavingNote_DeclinedOther" xml:space="preserve"><value>Non è possibile parlarsi, quindi deve bastare la nota.</value></data>
+  <data name="Roles_LeavingNote_Talked" xml:space="preserve"><value>Ci siamo parlati</value></data>
+  <data name="Roles_LeavingNote_NoteEnough" xml:space="preserve"><value>La nota basta</value></data>
+  <data name="Roles_LeavingNote_CantTalk" xml:space="preserve"><value>Non posso parlare</value></data>
+  <data name="Roles_LeavingNote_Declined" xml:space="preserve"><value>Preso nota. La nota resta disponibile.</value></data>
+  <data name="Roles_LeavingNote_Completed" xml:space="preserve"><value>Passaggio di consegne completato.</value></data>
+  <data name="Roles_LeavingNote_Close" xml:space="preserve"><value>Chiudi passaggio di consegne</value></data>
+  <data name="Roles_LeavingNote_CloseConfirm" xml:space="preserve"><value>Chiudere il passaggio di consegne di {0}? Nessuno riceverà più promemoria.</value></data>
+  <data name="Roles_LeavingNote_NoNote" xml:space="preserve"><value>Non c'è nessuna nota.</value></data>
   <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Scrivi il passaggio di consegne</value></data>
   <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Lascia una nota per chi prenderà il ruolo {0} ({1}).</value></data>
   <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Scrivi la nota</value></data>
@@ -175,9 +175,9 @@
   <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>Non hai questo ruolo.</value></data>
   <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Stai già lasciando questo ruolo.</value></data>
   <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Scegli un giorno tra oggi e due mesi da oggi.</value></data>
-  <data name="Roles_Refusal_NoHandover" xml:space="preserve"><value>Questo passaggio di consegne non esiste o non puoi modificarlo.</value></data>
+  <data name="Roles_Refusal_NoLeavingNote" xml:space="preserve"><value>Questo passaggio di consegne non esiste o non puoi modificarlo.</value></data>
   <data name="Roles_Refusal_AlreadyLeft" xml:space="preserve"><value>Hai già lasciato questo ruolo.</value></data>
-  <data name="Roles_Refusal_HandoverDone" xml:space="preserve"><value>Questo passaggio di consegne è già completato.</value></data>
+  <data name="Roles_Refusal_StepDownDone" xml:space="preserve"><value>Questo passaggio di consegne è già completato.</value></data>
   <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Ogni risposta può avere al massimo 2000 caratteri.</value></data>
   <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Rispondi prima ad almeno una domanda.</value></data>
   <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Ciao {0},&lt;/p&gt;</value></data>
@@ -191,4 +191,5 @@
   <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; ha lasciato una nota di consegna sul ruolo &lt;strong&gt;{1}&lt;/strong&gt; ({2}), che ora è tuo. Leggila, poi parlatevi.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Leggi la nota&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Apri passaggio di consegne</value></data>
   <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Apri passaggio di consegne</value></data>
+  <data name="Roles_Refusal_TeamRolesOnly" xml:space="preserve"><value>Qui puoi lasciare solo i ruoli di un team.</value></data>
 </root>

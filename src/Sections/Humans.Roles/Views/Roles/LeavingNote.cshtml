@@ -1,0 +1,154 @@
+@model LeavingNotePageViewModel
+@{
+    var stepDown = Model.StepDown;
+    var role = stepDown.Role;
+    var owner = Model.Owner;
+    ViewData["Title"] = Localizer["Roles_LeavingNote_Title", role.Name].Value;
+    var route = new { id = stepDown.Id };
+    var talks = stepDown.Task is StepDownTask.TalkToNext or StepDownTask.TalkToPrevious;
+    var explanation = (stepDown.State, stepDown.IsMine) switch
+    {
+        (StepDownState.NoteMissing, false) => "Roles_LeavingNote_MissingOther",
+        (StepDownState.Waiting, true) => "Roles_LeavingNote_WaitingMine",
+        (StepDownState.Waiting, false) => "Roles_LeavingNote_WaitingOther",
+        (StepDownState.Talk, true) => stepDown.TalkDeclined ? "Roles_LeavingNote_DeclinedMine" : "Roles_LeavingNote_TalkMine",
+        (StepDownState.Talk, false) => stepDown.TalkDeclined ? "Roles_LeavingNote_DeclinedOther" : "Roles_LeavingNote_TalkOther",
+        _ => null,
+    };
+    (string Question, string? Answer)[] answers =
+    [
+        (nameof(LeavingNote.InProgress), stepDown.Note.InProgress),
+        (nameof(LeavingNote.WhereThingsAre), stepDown.Note.WhereThingsAre),
+        (nameof(LeavingNote.WhoToTalkTo), stepDown.Note.WhoToTalkTo),
+        (nameof(LeavingNote.WishIdKnown), stepDown.Note.WishIdKnown),
+    ];
+    var written = answers.Where(a => a.Answer is not null).ToList();
+}
+
+@section Crumbs {
+    <a href="@owner.Url">@owner.Name</a>
+    @if (Model.RoleUrl is { } roleUrl)
+    {
+        <a href="@roleUrl">@role.Name</a>
+    }
+    <span>@Localizer["Roles_LeavingNote"]</span>
+}
+
+<page-header title="@Localizer["Roles_LeavingNote_Title", role.Name].Value">
+    <page-header-subtitle><a href="@owner.Url">@owner.Name</a></page-header-subtitle>
+    <page-header-badge><status-badge value="@stepDown.State" localizer="@Localizer" /></page-header-badge>
+</page-header>
+
+<div class="row g-4">
+    <div class="col-lg-8 order-last order-lg-first">
+        @if (explanation is not null)
+        {
+            <p class="lead">@Localizer[explanation]</p>
+        }
+        @if (stepDown.Task is StepDownTask.WriteNote)
+        {
+            <partial name="_LeavingNoteForm" model="Model" />
+            <form action="@Url.Action("CompleteStepDown", route)" method="post" class="mt-3">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-link px-0" data-confirm="@Localizer["Roles_LeavingNote_NothingConfirm", role.Name].Value">@Localizer["Roles_LeavingNote_Nothing"]</button>
+            </form>
+        }
+        else if (stepDown.State != StepDownState.NoteMissing)
+        {
+            if (written.Count > 0)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        @foreach (var (question, answer) in written)
+                        {
+                            <h2 class="h5">@Localizer[$"Roles_LeavingNote_{question}"]</h2>
+                            <p class="pre-wrap">@answer</p>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <empty-state>@Localizer["Roles_LeavingNote_NoNote"]</empty-state>
+            }
+            if (talks)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <form action="@Url.Action("CompleteStepDown", route)" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary">@Localizer[stepDown.TalkDeclined ? "Roles_LeavingNote_NoteEnough" : "Roles_LeavingNote_Talked"]</button>
+                    </form>
+                    @if (stepDown.IsMine)
+                    {
+                        <form action="@Url.Action("DeclineTalk", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_LeavingNote_CantTalk"]</button>
+                        </form>
+                    }
+                    else if (!stepDown.TalkDeclined)
+                    {
+                        <form action="@Url.Action("CompleteStepDown", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-secondary">@Localizer["Roles_LeavingNote_NoteEnough"]</button>
+                        </form>
+                    }
+                </div>
+            }
+            if (stepDown.IsMine && stepDown.State != StepDownState.Done)
+            {
+                @* A refused save keeps what was typed in sight. *@
+                <details open="@(Model.Note != stepDown.Note)">
+                    <summary>@Localizer["Roles_LeavingNote_ChangeNote"]</summary>
+                    <div class="mt-3"><partial name="_LeavingNoteForm" model="Model" /></div>
+                </details>
+            }
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item">
+                    <div class="small text-muted">@Localizer["Roles_LeavingNote_From"]</div>
+                    <vc:human user-id="@stepDown.UserId" />
+                    <div class="small">@Localizer["Roles_LeavingNote_LastDay", stepDown.StopsOn.ToDate()]</div>
+                </li>
+                @if (stepDown.NextPeople.Count > 0)
+                {
+                    <li class="list-group-item">
+                        <div class="small text-muted">@Localizer["Roles_LeavingNote_Next"]</div>
+                        @foreach (var person in stepDown.NextPeople)
+                        {
+                            <div><vc:human user-id="@person" /></div>
+                        }
+                    </li>
+                }
+                @if (stepDown.SuggestedUserId is { } suggested)
+                {
+                    <li class="list-group-item">
+                        <div class="small text-muted">@Localizer["Roles_LeavingNote_Suggested"]</div>
+                        <vc:human user-id="@suggested" />
+                    </li>
+                }
+                @if (stepDown.IsMine && !stepDown.HasLeft)
+                {
+                    <li class="list-group-item">
+                        <form action="@Url.Action("KeepRole", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-confirm="@Localizer["Roles_KeepRole_Confirm", role.Name].Value">@Localizer["Roles_KeepRole"]</button>
+                        </form>
+                    </li>
+                }
+                @if (stepDown.CanClose && !talks && stepDown.State != StepDownState.Done)
+                {
+                    <li class="list-group-item">
+                        <form action="@Url.Action("CompleteStepDown", route)" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-confirm="@Localizer["Roles_LeavingNote_CloseConfirm", role.Name].Value">@Localizer["Roles_LeavingNote_Close"]</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

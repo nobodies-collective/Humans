@@ -72,7 +72,7 @@ public sealed class RoleServiceTests
             _users,
             _audit,
             _groupSync,
-            Substitute.For<IRoleHandoverService>(),
+            Substitute.For<IRoleStepDownService>(),
             new FakeClock(Instant.FromUtc(2026, 11, 21, 12, 0)),
             new KeyLocalizer(),
             new KeyLocalizerFactory(),
@@ -820,7 +820,7 @@ public sealed class RoleServiceTests
         }
 
         public Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-            Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleHandover> opened, CancellationToken ct = default)
+            Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleStepDown> opened, CancellationToken ct = default)
         {
             var removed = new List<Guid>();
             foreach (var role in Roles.Where(r => roleIds.Contains(r.Id)))
@@ -837,13 +837,13 @@ public sealed class RoleServiceTests
 
         public Task EraseUserAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task<IReadOnlyList<RoleHandover>> GetHandoversAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<RoleHandover>>([]);
+        public Task<IReadOnlyList<RoleStepDown>> GetStepDownsAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<RoleStepDown>>([]);
 
-        public Task AddHandoverAsync(RoleHandover handover, CancellationToken ct = default) => Task.CompletedTask;
+        public Task AddStepDownAsync(RoleStepDown stepDown, CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task UpdateHandoverAsync(RoleHandover handover, CancellationToken ct = default) => Task.CompletedTask;
+        public Task UpdateStepDownAsync(RoleStepDown stepDown, CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task DeleteHandoverAsync(Guid handoverId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task DeleteStepDownAsync(Guid stepDownId, CancellationToken ct = default) => Task.CompletedTask;
     }
 }

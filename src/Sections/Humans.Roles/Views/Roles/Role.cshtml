@@ -48,7 +48,7 @@
                         @if (holder is not null)
                         {
                             <vc:human user-id="@holder.UserId" />
-                            @if (Model.Handovers.FirstOrDefault(h => h.UserId == holder.UserId && !h.HasLeft) is { } leaving)
+                            @if (Model.StepDowns.FirstOrDefault(h => h.UserId == holder.UserId && !h.HasLeft) is { } leaving)
                             {
                                 <span class="text-muted small">@Localizer["Roles_Role_Until", leaving.StopsOn.ToDate()]</span>
                             }
@@ -86,17 +86,17 @@
             }
         </div>
 
-        @if (Model.Handovers.Count > 0)
+        @if (Model.StepDowns.Count > 0)
         {
             <div class="card mb-4">
-                <div class="card-header"><h2 class="h5 mb-0">@Localizer["Roles_Handovers"]</h2></div>
+                <div class="card-header"><h2 class="h5 mb-0">@Localizer["Roles_LeavingNotes"]</h2></div>
                 <ul class="list-group list-group-flush">
-                    @foreach (var handover in Model.Handovers)
+                    @foreach (var stepDown in Model.StepDowns)
                     {
                         <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
-                            <vc:human user-id="@handover.UserId" />
-                            <status-badge value="@handover.State" localizer="@Localizer" />
-                            <a href="@Url.Action("Handover", new { id = handover.Id })" class="ms-auto">@Localizer["Roles_Handover_Open"]</a>
+                            <vc:human user-id="@stepDown.UserId" />
+                            <status-badge value="@stepDown.State" localizer="@Localizer" />
+                            <a href="@Url.Action("LeavingNote", new { id = stepDown.Id })" class="ms-auto">@Localizer["Roles_LeavingNote_Open"]</a>
                         </li>
                     }
                 </ul>

@@ -28,14 +28,14 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role, 
 - **Roles-4.** Only an Admin or a Roles Admin decides who gets a team's coordinator role. For a camp's, its leads and Camps Admin can too.
 - **Roles-14.** `/Roles` lists only team roles with an empty place, never a camp's.
 - **Roles-16.** The permissions of a role come and go with holding it.
-- **Roles-17.** Anyone may step down from a role they hold, the coordinator role included, and from nobody else's.
-- **Roles-18.** The last day ends the role, whether or not the handover is done. The handover stays on their dashboard until it is.
+- **Roles-17.** Anyone may step down from a team role they hold, the coordinator role included, and from nobody else's.
+- **Roles-18.** The last day ends the role, whether or not the leaving note is written. The note stays on their dashboard until it is.
 
 ## Actors & Roles
 
 | Actor | May |
 |-------|-----|
-| Member | See the public roles, their holders and whom to talk to; step down from their own roles |
+| Member | See the public roles, their holders and whom to talk to; step down from their own team roles |
 | Coordinator | Make, change, fill, empty and delete the other roles of their department and its sub-teams |
 | Camp lead, Camps Admin | The same for their camp, or every camp, its Camp Lead role included |
 | Sub-team Manager | The same, for their sub-team |
@@ -48,19 +48,19 @@ Camps have roles the same way teams do: Camp Lead is a camp's coordinator role, 
 - **Role**: a standing responsibility with a description, a period, an estimate of hours and a number of places (slots).
 - **Coordinator role**: the one role per owner that holds every permission there. On a sub-team its holder is the Sub-team Manager; on a camp, the Camp Lead.
 - **Priority**: how badly each place needs filling: Critical, Important, Nice to have, or none.
-- **Handover**: what someone stepping down leaves for the next person: a note, then a chat once somebody else has the role.
+- **Leaving note**: what someone stepping down writes for the next person. Once somebody else has the role, the two are asked to have a chat about it.
 - **Who to talk to**: the holders of the nearest coordinator role, looking upwards from the owner.
 
 ## Triggers
 
 - **Someone steps down, or leaves the team**: whoever can fill the role gets an email.
-- **Somebody takes a role whose handover note was waiting**: both people get an email.
+- **Somebody takes a role whose leaving note was waiting**: both people get an email.
 - **Every day** (`roles-daily`): frees the roles whose last day has come, and reminds people of an unwritten note after 7 and 14 days.
 
 ## Architecture
 
-**Owning services:** `RoleService` behind `CachingRoleService`, `RoleHandoverService` (stepping down and handovers), `RoleGoogleGroupSource` (role email addresses)
-**Owned tables:** `role_definitions`, `role_assignments`, `role_handovers`
+**Owning services:** `RoleService` behind `CachingRoleService`, `RoleStepDownService` (stepping down and leaving notes), `RoleGoogleGroupSource` (role email addresses)
+**Owned tables:** `role_definitions`, `role_assignments`, `role_step_downs`
 **Caching:** every role with its holders in memory, cleared on every write.
 
 | Public interface | For |
@@ -77,6 +77,7 @@ What the code does on purpose, and a change could easily break:
 - **The coordinator role lists no permissions.** It holds all of them, including ones added later. A key ticked on it would mean nothing.
 - **Whether a role is the coordinator role changes only while it is empty.** Otherwise an edit would hand out every right on the team.
 - **The email address field is for Admin and Roles Admin only, because saving it changes who gets the mail.** A camp's leads set their coordinators without getting it.
+- **Camp roles have no Step down.** A camp may not lose its last lead, and nothing checks that here yet.
 - **An unassigned place is deleted.** The audit log is the only history of who held a role.
 - **`IRoleWrite.RemoveAsync` checks nothing and takes the actor from the caller.** Every other write reads the signed-in person itself.
 - **A stored permission key nobody declares any more disappears at the role's next edit.**
@@ -87,7 +88,7 @@ What the code does on purpose, and a change could easily break:
 - [Data model](data-model.md): tables and fields
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which service uses which table and which other sections
-- [Stepping down](features/stepping-down.md): giving up a role and handing it over
+- [Stepping down](features/stepping-down.md): giving up a role and leaving a note
 - [Planning through MCP](features/mcp-planning.md): the agent tools and their checks
 
 Pages:
@@ -98,5 +99,5 @@ Pages:
 | `/Roles/{kind}/{key}` | An owner's roles, to manage them, such as `/Roles/Team/cantina` |
 | `/Roles/{kind}/{key}/{slug}` | One role |
 | `/Roles/{kind}/{key}/{slug}/StepDown` | The form to step down from it |
-| `/Roles/Handover/{id}` | One handover: the note, and what is left to do |
+| `/Roles/LeavingNote/{id}` | One leaving note, and what is left to do |
 | `/Roles/Admin` | Every active team with its coordinators and open places |

@@ -112,10 +112,10 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>La descripció d’un rol no pot superar els 2000 caràcters.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Hi ha massa places amb aquestes prioritats. Redueix el nombre de places.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Tria una persona de la llista.</value></data>
-  <data name="Enum_HandoverState_NoteMissing" xml:space="preserve"><value>Falta la nota</value></data>
-  <data name="Enum_HandoverState_Waiting" xml:space="preserve"><value>En espera</value></data>
-  <data name="Enum_HandoverState_Talk" xml:space="preserve"><value>Nota a punt</value></data>
-  <data name="Enum_HandoverState_Done" xml:space="preserve"><value>Fet</value></data>
+  <data name="Enum_StepDownState_NoteMissing" xml:space="preserve"><value>Falta la nota</value></data>
+  <data name="Enum_StepDownState_Waiting" xml:space="preserve"><value>En espera</value></data>
+  <data name="Enum_StepDownState_Talk" xml:space="preserve"><value>Nota a punt</value></data>
+  <data name="Enum_StepDownState_Done" xml:space="preserve"><value>Fet</value></data>
   <data name="Roles_Role_Until" xml:space="preserve"><value>fins al {0}</value></data>
   <data name="Roles_StepDown" xml:space="preserve"><value>Deixa el rol</value></data>
   <data name="Roles_StepDown_Title" xml:space="preserve"><value>Deixa el rol {0}</value></data>
@@ -129,42 +129,42 @@
   <data name="Roles_KeepRole" xml:space="preserve"><value>Mantén el rol</value></data>
   <data name="Roles_KeepRole_Confirm" xml:space="preserve"><value>Vols mantenir {0}? S'esborra el que has escrit al traspàs.</value></data>
   <data name="Roles_KeepRole_Done" xml:space="preserve"><value>Mantens el rol.</value></data>
-  <data name="Roles_Handover" xml:space="preserve"><value>Traspàs</value></data>
-  <data name="Roles_Handovers" xml:space="preserve"><value>Traspassos</value></data>
-  <data name="Roles_Handover_Open" xml:space="preserve"><value>Obre el traspàs</value></data>
-  <data name="Roles_Handover_Title" xml:space="preserve"><value>Traspàs: {0}</value></data>
-  <data name="Roles_Handover_From" xml:space="preserve"><value>De</value></data>
-  <data name="Roles_Handover_LastDay" xml:space="preserve"><value>Últim dia: {0}</value></data>
-  <data name="Roles_Handover_Next" xml:space="preserve"><value>Té el rol ara</value></data>
-  <data name="Roles_Handover_Suggested" xml:space="preserve"><value>Proposta per al rol</value></data>
-  <data name="Roles_Handover_InProgress" xml:space="preserve"><value>Què hi ha en marxa?</value></data>
-  <data name="Roles_Handover_WhereThingsAre" xml:space="preserve"><value>On és cada cosa?</value></data>
-  <data name="Roles_Handover_WhoToTalkTo" xml:space="preserve"><value>Amb qui hauria de parlar la propera persona?</value></data>
-  <data name="Roles_Handover_WishIdKnown" xml:space="preserve"><value>Què t'hauria agradat saber al principi?</value></data>
-  <data name="Roles_Handover_NoteHelp" xml:space="preserve"><value>N'hi ha prou amb unes línies a cadascuna. Sense contrasenyes ni casos confidencials: això s'explica en persona. La feina pendent va a les tasques de l'equip.</value></data>
-  <data name="Roles_Handover_Finish" xml:space="preserve"><value>Acaba la nota</value></data>
-  <data name="Roles_Handover_SaveForLater" xml:space="preserve"><value>Desa per a més tard</value></data>
-  <data name="Roles_Handover_SaveChanges" xml:space="preserve"><value>Desa els canvis</value></data>
-  <data name="Roles_Handover_ChangeNote" xml:space="preserve"><value>Canvia la nota</value></data>
-  <data name="Roles_Handover_Nothing" xml:space="preserve"><value>No hi ha res a traspassar</value></data>
-  <data name="Roles_Handover_NothingConfirm" xml:space="preserve"><value>Vols acabar el traspàs de {0} sense nota? La propera persona comença de zero.</value></data>
-  <data name="Roles_Handover_Saved" xml:space="preserve"><value>Nota desada.</value></data>
-  <data name="Roles_Handover_Finished" xml:space="preserve"><value>Nota acabada.</value></data>
-  <data name="Roles_Handover_MissingOther" xml:space="preserve"><value>La nota encara no està escrita.</value></data>
-  <data name="Roles_Handover_WaitingMine" xml:space="preserve"><value>La teva nota està a punt. Quan algú agafi el rol, rebreu un correu per parlar.</value></data>
-  <data name="Roles_Handover_WaitingOther" xml:space="preserve"><value>Encara ningú té el rol. La nota espera qui l'agafi.</value></data>
-  <data name="Roles_Handover_TalkMine" xml:space="preserve"><value>Ara el rol el té una altra persona. Parleu, perquè pugui preguntar el que la nota no diu.</value></data>
-  <data name="Roles_Handover_TalkOther" xml:space="preserve"><value>Llegeix la nota i després parleu-ne.</value></data>
-  <data name="Roles_Handover_DeclinedMine" xml:space="preserve"><value>No pots parlar, així que la nota haurà de bastar.</value></data>
-  <data name="Roles_Handover_DeclinedOther" xml:space="preserve"><value>No és possible parlar, així que la nota haurà de bastar.</value></data>
-  <data name="Roles_Handover_Talked" xml:space="preserve"><value>Ja hem parlat</value></data>
-  <data name="Roles_Handover_NoteEnough" xml:space="preserve"><value>N'hi ha prou amb la nota</value></data>
-  <data name="Roles_Handover_CantTalk" xml:space="preserve"><value>No puc parlar</value></data>
-  <data name="Roles_Handover_Declined" xml:space="preserve"><value>Anotat. La nota continua disponible.</value></data>
-  <data name="Roles_Handover_Completed" xml:space="preserve"><value>Traspàs acabat.</value></data>
-  <data name="Roles_Handover_Close" xml:space="preserve"><value>Tanca el traspàs</value></data>
-  <data name="Roles_Handover_CloseConfirm" xml:space="preserve"><value>Vols tancar el traspàs de {0}? Ja no es recordarà a ningú.</value></data>
-  <data name="Roles_Handover_NoNote" xml:space="preserve"><value>No hi ha cap nota.</value></data>
+  <data name="Roles_LeavingNote" xml:space="preserve"><value>Traspàs</value></data>
+  <data name="Roles_LeavingNotes" xml:space="preserve"><value>Traspassos</value></data>
+  <data name="Roles_LeavingNote_Open" xml:space="preserve"><value>Obre el traspàs</value></data>
+  <data name="Roles_LeavingNote_Title" xml:space="preserve"><value>Traspàs: {0}</value></data>
+  <data name="Roles_LeavingNote_From" xml:space="preserve"><value>De</value></data>
+  <data name="Roles_LeavingNote_LastDay" xml:space="preserve"><value>Últim dia: {0}</value></data>
+  <data name="Roles_LeavingNote_Next" xml:space="preserve"><value>Té el rol ara</value></data>
+  <data name="Roles_LeavingNote_Suggested" xml:space="preserve"><value>Proposta per al rol</value></data>
+  <data name="Roles_LeavingNote_InProgress" xml:space="preserve"><value>Què hi ha en marxa?</value></data>
+  <data name="Roles_LeavingNote_WhereThingsAre" xml:space="preserve"><value>On és cada cosa?</value></data>
+  <data name="Roles_LeavingNote_WhoToTalkTo" xml:space="preserve"><value>Amb qui hauria de parlar la propera persona?</value></data>
+  <data name="Roles_LeavingNote_WishIdKnown" xml:space="preserve"><value>Què t'hauria agradat saber al principi?</value></data>
+  <data name="Roles_LeavingNote_NoteHelp" xml:space="preserve"><value>N'hi ha prou amb unes línies a cadascuna. Sense contrasenyes ni casos confidencials: això s'explica en persona. La feina pendent va a les tasques de l'equip.</value></data>
+  <data name="Roles_LeavingNote_Finish" xml:space="preserve"><value>Acaba la nota</value></data>
+  <data name="Roles_LeavingNote_SaveForLater" xml:space="preserve"><value>Desa per a més tard</value></data>
+  <data name="Roles_LeavingNote_SaveChanges" xml:space="preserve"><value>Desa els canvis</value></data>
+  <data name="Roles_LeavingNote_ChangeNote" xml:space="preserve"><value>Canvia la nota</value></data>
+  <data name="Roles_LeavingNote_Nothing" xml:space="preserve"><value>No hi ha res a traspassar</value></data>
+  <data name="Roles_LeavingNote_NothingConfirm" xml:space="preserve"><value>Vols acabar el traspàs de {0} sense nota? La propera persona comença de zero.</value></data>
+  <data name="Roles_LeavingNote_Saved" xml:space="preserve"><value>Nota desada.</value></data>
+  <data name="Roles_LeavingNote_Finished" xml:space="preserve"><value>Nota acabada.</value></data>
+  <data name="Roles_LeavingNote_MissingOther" xml:space="preserve"><value>La nota encara no està escrita.</value></data>
+  <data name="Roles_LeavingNote_WaitingMine" xml:space="preserve"><value>La teva nota està a punt. Quan algú agafi el rol, rebreu un correu per parlar.</value></data>
+  <data name="Roles_LeavingNote_WaitingOther" xml:space="preserve"><value>Encara ningú té el rol. La nota espera qui l'agafi.</value></data>
+  <data name="Roles_LeavingNote_TalkMine" xml:space="preserve"><value>Ara el rol el té una altra persona. Parleu, perquè pugui preguntar el que la nota no diu.</value></data>
+  <data name="Roles_LeavingNote_TalkOther" xml:space="preserve"><value>Llegeix la nota i després parleu-ne.</value></data>
+  <data name="Roles_LeavingNote_DeclinedMine" xml:space="preserve"><value>No pots parlar, així que la nota haurà de bastar.</value></data>
+  <data name="Roles_LeavingNote_DeclinedOther" xml:space="preserve"><value>No és possible parlar, així que la nota haurà de bastar.</value></data>
+  <data name="Roles_LeavingNote_Talked" xml:space="preserve"><value>Ja hem parlat</value></data>
+  <data name="Roles_LeavingNote_NoteEnough" xml:space="preserve"><value>N'hi ha prou amb la nota</value></data>
+  <data name="Roles_LeavingNote_CantTalk" xml:space="preserve"><value>No puc parlar</value></data>
+  <data name="Roles_LeavingNote_Declined" xml:space="preserve"><value>Anotat. La nota continua disponible.</value></data>
+  <data name="Roles_LeavingNote_Completed" xml:space="preserve"><value>Traspàs acabat.</value></data>
+  <data name="Roles_LeavingNote_Close" xml:space="preserve"><value>Tanca el traspàs</value></data>
+  <data name="Roles_LeavingNote_CloseConfirm" xml:space="preserve"><value>Vols tancar el traspàs de {0}? Ja no es recordarà a ningú.</value></data>
+  <data name="Roles_LeavingNote_NoNote" xml:space="preserve"><value>No hi ha cap nota.</value></data>
   <data name="Roles_Todo_WriteNote_Title" xml:space="preserve"><value>Escriu el teu traspàs</value></data>
   <data name="Roles_Todo_WriteNote_Description" xml:space="preserve"><value>Deixa una nota per a qui agafi després el rol {0} ({1}).</value></data>
   <data name="Roles_Todo_WriteNote_Action" xml:space="preserve"><value>Escriu la nota</value></data>
@@ -175,9 +175,9 @@
   <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>No tens aquest rol.</value></data>
   <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Ja estàs deixant aquest rol.</value></data>
   <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Tria un dia entre avui i d'aquí a dos mesos.</value></data>
-  <data name="Roles_Refusal_NoHandover" xml:space="preserve"><value>Aquest traspàs no existeix o no el pots canviar.</value></data>
+  <data name="Roles_Refusal_NoLeavingNote" xml:space="preserve"><value>Aquest traspàs no existeix o no el pots canviar.</value></data>
   <data name="Roles_Refusal_AlreadyLeft" xml:space="preserve"><value>Ja has deixat aquest rol.</value></data>
-  <data name="Roles_Refusal_HandoverDone" xml:space="preserve"><value>Aquest traspàs ja està acabat.</value></data>
+  <data name="Roles_Refusal_StepDownDone" xml:space="preserve"><value>Aquest traspàs ja està acabat.</value></data>
   <data name="Roles_Refusal_NoteTooLong" xml:space="preserve"><value>Cada resposta pot tenir 2000 caràcters com a màxim.</value></data>
   <data name="Roles_Refusal_EmptyNote" xml:space="preserve"><value>Respon primer almenys una pregunta.</value></data>
   <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Hola, {0}:&lt;/p&gt;</value></data>
@@ -191,4 +191,5 @@
   <data name="Roles_Email_TalkToPrevious_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; ha deixat una nota de traspàs sobre el rol &lt;strong&gt;{1}&lt;/strong&gt; ({2}), que ara tens tu. Llegeix-la i després parleu.&lt;/p&gt;&lt;p&gt;&lt;a href="{3}"&gt;Llegeix la nota&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Roles_Todo_TalkToNext_Action" xml:space="preserve"><value>Obre el traspàs</value></data>
   <data name="Roles_Todo_TalkToPrevious_Action" xml:space="preserve"><value>Obre el traspàs</value></data>
+  <data name="Roles_Refusal_TeamRolesOnly" xml:space="preserve"><value>Aquí només pots deixar rols d'equip.</value></data>
 </root>

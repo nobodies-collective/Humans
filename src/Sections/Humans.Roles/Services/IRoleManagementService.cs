@@ -56,7 +56,7 @@ internal interface IRoleManagementService : IRoleService, IRoleWrite, IRoleSeedi
     /// in the same save, and audits each as <paramref name="what"/> role.
     /// </summary>
     Task VacateAsync(
-        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleHandover> opened, string what, CancellationToken ct = default);
+        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleStepDown> opened, string what, CancellationToken ct = default);
 }
 
 /// <summary>An owner with its link key and place in the tree.</summary>
@@ -65,6 +65,9 @@ internal sealed record OwnerView(
 {
     /// <summary>Whether <c>/Roles</c> and its admin list show it: teams only.</summary>
     public bool IsListed => string.Equals(Owner.Kind, "Team", StringComparison.Ordinal);
+
+    /// <summary>Whether people can step down from its roles. Camps not yet: theirs may not lose their last lead.</summary>
+    public bool AllowsStepDown => string.Equals(Owner.Kind, "Team", StringComparison.Ordinal);
 
     /// <summary>The MCP tools name an owner by its kind plus its link key or id.</summary>
     public bool Matches(string kind, string keyOrId) =>

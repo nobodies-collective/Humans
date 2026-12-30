@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Humans.Roles.Data.Migrations
 {
     [DbContext(typeof(RolesDbContext))]
-    [Migration("20261228210219_AddRoleHandovers")]
-    partial class AddRoleHandovers
+    [Migration("20261230113500_AddRoleStepDowns")]
+    partial class AddRoleStepDowns
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -134,7 +134,7 @@ namespace Humans.Roles.Data.Migrations
                     b.ToTable("role_assignments", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Roles.Domain.RoleHandover", b =>
+            modelBuilder.Entity("Humans.Roles.Domain.RoleStepDown", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -192,7 +192,7 @@ namespace Humans.Roles.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("role_handovers", (string)null);
+                    b.ToTable("role_step_downs", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Roles.Domain.RoleAssignment", b =>
@@ -206,7 +206,7 @@ namespace Humans.Roles.Data.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("Humans.Roles.Domain.RoleHandover", b =>
+            modelBuilder.Entity("Humans.Roles.Domain.RoleStepDown", b =>
                 {
                     b.HasOne("Humans.Roles.Domain.Role", null)
                         .WithMany()

@@ -26,28 +26,28 @@ internal interface IRoleRepository : IRepository
     Task<bool> AddAssignmentAsync(RoleAssignment assignment, CancellationToken ct = default);
 
     /// <summary>
-    /// One save: takes the person out of <paramref name="roleIds"/>, marks their handovers there freed at
+    /// One save: takes the person out of <paramref name="roleIds"/>, marks their step-downs there freed at
     /// <paramref name="now"/> and inserts <paramref name="opened"/>. Returns the roles they left.
     /// </summary>
     Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-        Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleHandover> opened, CancellationToken ct = default);
+        Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleStepDown> opened, CancellationToken ct = default);
 
-    /// <summary>Deletes the person's assignments and handovers, and clears them where they were suggested.</summary>
+    /// <summary>Deletes the person's assignments and step-downs, and clears them where they were suggested.</summary>
     Task EraseUserAsync(Guid userId, CancellationToken ct = default);
 
     /// <summary>
-    /// Moves every assignment, handover and suggestion to the survivor. Where the survivor already holds the role, the
+    /// Moves every assignment, step-down and suggestion to the survivor. Where the survivor already holds the role, the
     /// assignment is dropped, and so is a step-down still to come: it would end the survivor's own. Returns how many
     /// assignments moved.
     /// </summary>
     Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default);
 
-    /// <summary>Every handover, untracked.</summary>
-    Task<IReadOnlyList<RoleHandover>> GetHandoversAsync(CancellationToken ct = default);
+    /// <summary>Every step-down, untracked.</summary>
+    Task<IReadOnlyList<RoleStepDown>> GetStepDownsAsync(CancellationToken ct = default);
 
-    Task AddHandoverAsync(RoleHandover handover, CancellationToken ct = default);
+    Task AddStepDownAsync(RoleStepDown stepDown, CancellationToken ct = default);
 
-    Task UpdateHandoverAsync(RoleHandover handover, CancellationToken ct = default);
+    Task UpdateStepDownAsync(RoleStepDown stepDown, CancellationToken ct = default);
 
-    Task DeleteHandoverAsync(Guid handoverId, CancellationToken ct = default);
+    Task DeleteStepDownAsync(Guid stepDownId, CancellationToken ct = default);
 }

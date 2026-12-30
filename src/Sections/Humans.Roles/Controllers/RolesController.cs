@@ -18,7 +18,7 @@ namespace Humans.Roles.Controllers;
 [Route("Roles")]
 internal sealed class RolesController(
     IRoleManagementService roles,
-    IRoleHandoverService handoverService,
+    IRoleStepDownService stepDownService,
     IUserService userService,
     IStringLocalizer<RolesResource> localizer,
     IClock clock,
@@ -178,6 +178,7 @@ internal sealed class RolesController(
     {
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
+        if (!owner.AllowsStepDown) return NotFound();
         if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
 
         return View(StepDownPage(owner, role, Today.PlusWeeks(2), null));
@@ -190,10 +191,11 @@ internal sealed class RolesController(
         if (await FindOwnerAsync(kind, key) is not { } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
         // The page names the role, which may be private.
+        if (!owner.AllowsStepDown) return NotFound();
         if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
 
         var lastDay = stopsOn ?? default;
-        var result = await handoverService.StepDownAsync(role.Id, lastDay, suggestedUserId);
+        var result = await stepDownService.StepDownAsync(role.Id, lastDay, suggestedUserId);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
@@ -201,64 +203,64 @@ internal sealed class RolesController(
         }
 
         SetSuccess(localizer["Roles_StepDown_Done", role.Name, lastDay.ToDate()].Value);
-        return RedirectToAction(nameof(Handover), new { id = result.HandoverId });
+        return RedirectToAction(nameof(LeavingNote), new { id = result.StepDownId });
     }
 
-    [HttpGet("Handover/{id:guid}")]
-    public async Task<IActionResult> Handover(Guid id) =>
-        await FindHandoverAsync(id) is { } handover ? await HandoverPageAsync(handover, handover.Note) : NotFound();
+    [HttpGet("LeavingNote/{id:guid}")]
+    public async Task<IActionResult> LeavingNote(Guid id) =>
+        await FindStepDownAsync(id) is { } stepDown ? await LeavingNotePageAsync(stepDown, stepDown.Note) : NotFound();
 
-    [HttpPost("Handover/{id:guid}/Note")]
+    [HttpPost("LeavingNote/{id:guid}/Note")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveNote(Guid id, HandoverNote note, bool finish)
+    public async Task<IActionResult> SaveNote(Guid id, LeavingNote note, bool finish)
     {
-        if (await FindHandoverAsync(id) is not { } handover) return NotFound();
+        if (await FindStepDownAsync(id) is not { } stepDown) return NotFound();
 
-        var result = await handoverService.SaveNoteAsync(id, note, finish);
+        var result = await stepDownService.SaveNoteAsync(id, note, finish);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
-            return await HandoverPageAsync(handover, note);
+            return await LeavingNotePageAsync(stepDown, note);
         }
 
-        SetSuccess(localizer[finish ? "Roles_Handover_Finished" : "Roles_Handover_Saved"].Value);
-        return RedirectToAction(nameof(Handover), new { id });
+        SetSuccess(localizer[finish ? "Roles_LeavingNote_Finished" : "Roles_LeavingNote_Saved"].Value);
+        return RedirectToAction(nameof(LeavingNote), new { id });
     }
 
-    [HttpPost("Handover/{id:guid}/Complete")]
+    [HttpPost("LeavingNote/{id:guid}/Complete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CompleteHandover(Guid id) =>
-        Answer(await handoverService.CompleteHandoverAsync(id), "Roles_Handover_Completed", id);
+    public async Task<IActionResult> CompleteStepDown(Guid id) =>
+        Answer(await stepDownService.CompleteStepDownAsync(id), "Roles_LeavingNote_Completed", id);
 
-    [HttpPost("Handover/{id:guid}/CantTalk")]
+    [HttpPost("LeavingNote/{id:guid}/CantTalk")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeclineTalk(Guid id) =>
-        Answer(await handoverService.DeclineTalkAsync(id), "Roles_Handover_Declined", id);
+        Answer(await stepDownService.DeclineTalkAsync(id), "Roles_LeavingNote_Declined", id);
 
-    [HttpPost("Handover/{id:guid}/KeepRole")]
+    [HttpPost("LeavingNote/{id:guid}/KeepRole")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> KeepRole(Guid id)
     {
-        if (await FindHandoverAsync(id) is not { } handover) return NotFound();
+        if (await FindStepDownAsync(id) is not { } stepDown) return NotFound();
 
-        var result = await handoverService.KeepRoleAsync(id);
+        var result = await stepDownService.KeepRoleAsync(id);
         if (!result.Succeeded)
         {
             SetError(result.Refusal!);
-            return RedirectToAction(nameof(Handover), new { id });
+            return RedirectToAction(nameof(LeavingNote), new { id });
         }
 
         SetSuccess(localizer["Roles_KeepRole_Done"].Value);
-        return Redirect(RoleUrl((await roles.GetOwnersAsync()).First(o => o.Owner == handover.Role.Owner), handover.Role));
+        return Redirect(RoleUrl((await roles.GetOwnersAsync()).First(o => o.Owner == stepDown.Role.Owner), stepDown.Role));
     }
 
-    private RedirectToActionResult Answer(HandoverResult result, string successKey, Guid id)
+    private RedirectToActionResult Answer(StepDownResult result, string successKey, Guid id)
     {
         if (result.Succeeded)
             SetSuccess(localizer[successKey].Value);
         else
             SetError(result.Refusal!);
-        return RedirectToAction(nameof(Handover), new { id });
+        return RedirectToAction(nameof(LeavingNote), new { id });
     }
 
     private LocalDate Today => clock.TodayIn(orgTimeZone.Zone);
@@ -266,15 +268,15 @@ internal sealed class RolesController(
     private StepDownViewModel StepDownPage(OwnerView owner, RoleInfo role, LocalDate stopsOn, Guid? suggestedUserId) =>
         new(owner, role, stopsOn, Today, Today.PlusMonths(2), suggestedUserId);
 
-    private async Task<HandoverView?> FindHandoverAsync(Guid id) =>
-        (await handoverService.GetHandoversAsync()).FirstOrDefault(h => h.Id == id);
+    private async Task<StepDownView?> FindStepDownAsync(Guid id) =>
+        (await stepDownService.GetStepDownsAsync()).FirstOrDefault(h => h.Id == id);
 
-    private async Task<IActionResult> HandoverPageAsync(HandoverView handover, HandoverNote note)
+    private async Task<IActionResult> LeavingNotePageAsync(StepDownView stepDown, LeavingNote note)
     {
-        var owner = (await roles.GetOwnersAsync()).First(o => o.Owner == handover.Role.Owner);
-        // Someone who left a private role can still write its handover, but no longer open the role.
-        var seesRole = (await roles.GetVisibleRolesAsync(CurrentUserId)).Any(r => r.Id == handover.Role.Id);
-        return View(nameof(Handover), new HandoverPageViewModel(owner, handover, note, seesRole ? RoleUrl(owner, handover.Role) : null));
+        var owner = (await roles.GetOwnersAsync()).First(o => o.Owner == stepDown.Role.Owner);
+        // Someone who left a private role can still write their leaving note, but no longer open the role.
+        var seesRole = (await roles.GetVisibleRolesAsync(CurrentUserId)).Any(r => r.Id == stepDown.Role.Id);
+        return View(nameof(LeavingNote), new LeavingNotePageViewModel(owner, stepDown, note, seesRole ? RoleUrl(owner, stepDown.Role) : null));
     }
 
     private async Task<IActionResult> ChangeAsync(
@@ -310,7 +312,7 @@ internal sealed class RolesController(
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
         var canTouchCoordinator = await roles.CanTouchAsync(owner.Owner, true);
         var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
-        var handovers = (await handoverService.GetHandoversAsync()).Where(h => h.Role.Id == role.Id).ToList();
+        var stepDowns = (await stepDownService.GetStepDownsAsync()).Where(h => h.Role.Id == role.Id).ToList();
         var granted = (role.IsCoordinator
                 ? choices
                 : choices.Where(p => role.PermissionKeys.Contains(p.Key, StringComparer.Ordinal)))
@@ -327,8 +329,8 @@ internal sealed class RolesController(
             canTouchCoordinator,
             CanSetGroup,
             editForm,
-            StepsDownAs: handovers.Any(h => h.IsMine && !h.HasLeft) ? null : userId,
-            handovers);
+            StepsDownAs: !owner.AllowsStepDown || stepDowns.Any(h => h.IsMine && !h.HasLeft) ? null : userId,
+            stepDowns);
     }
 
     private bool CanSetGroup => User.IsInRole(RoleNames.Admin) || User.IsInRole(RolesSystemRoles.RolesAdmin);

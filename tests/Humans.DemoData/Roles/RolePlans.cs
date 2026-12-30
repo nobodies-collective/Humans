@@ -29,8 +29,8 @@ internal sealed record RolePlan(int Day, string Team, string Name, string? About
     public StepDownPlan? StepsDown { get; init; }
 }
 
-/// <summary>Without a <paramref name="Note"/> the handover is still to be written.</summary>
-internal sealed record StepDownPlan(int Day, HandoverNote? Note);
+/// <summary>Without a <paramref name="Note"/> the step-down is still to be written.</summary>
+internal sealed record StepDownPlan(int Day, LeavingNote? Note);
 
 internal static class RolePlans
 {

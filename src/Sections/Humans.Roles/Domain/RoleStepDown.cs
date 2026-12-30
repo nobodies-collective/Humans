@@ -3,7 +3,7 @@ using NodaTime;
 namespace Humans.Roles.Domain;
 
 /// <summary>One person stepping down from one role, and what they leave for whoever comes next.</summary>
-internal sealed class RoleHandover
+internal sealed class RoleStepDown
 {
     public const int AnswerMaxLength = 2000;
 

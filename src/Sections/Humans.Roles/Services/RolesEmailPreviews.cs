@@ -17,9 +17,9 @@ internal sealed class RolesEmailPreviews(RolesEmails emails) : IEmailPreviewCont
         [
             new("role-stepping-down", "Role: someone steps down",
                 emails.SteppingDown(to, SampleLeaving, SampleRole, SampleTeam, new LocalDate(2027, 1, 15), "/Roles")),
-            new("role-handover-note-reminder", "Role: handover note reminder", emails.NoteReminder(to, SampleRole, SampleTeam, Guid.Empty)),
-            new("role-handover-talk-to-next", "Role: talk to the next person", emails.TalkToNext(to, SampleRole, SampleTeam, Guid.Empty)),
-            new("role-handover-talk-to-previous", "Role: talk to the previous person",
+            new("role-leaving-note-reminder", "Role: stepDown note reminder", emails.NoteReminder(to, SampleRole, SampleTeam, Guid.Empty)),
+            new("role-leaving-talk-to-next", "Role: talk to the next person", emails.TalkToNext(to, SampleRole, SampleTeam, Guid.Empty)),
+            new("role-leaving-talk-to-previous", "Role: talk to the previous person",
                 emails.TalkToPrevious(to, SampleLeaving, SampleRole, SampleTeam, Guid.Empty)),
         ];
     }

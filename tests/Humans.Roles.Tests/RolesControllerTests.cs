@@ -26,12 +26,12 @@ namespace Humans.Roles.Tests;
 
 public sealed class RolesControllerTests
 {
-    private readonly IRoleHandoverService _handovers = Substitute.For<IRoleHandoverService>();
+    private readonly IRoleStepDownService _stepDowns = Substitute.For<IRoleStepDownService>();
     private readonly IOrgTimeZone _zone = Substitute.For<IOrgTimeZone>();
 
     public RolesControllerTests()
     {
-        _handovers.GetHandoversAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _stepDowns.GetStepDownsAsync(Arg.Any<CancellationToken>()).Returns([]);
         _zone.Zone.Returns(DateTimeZone.Utc);
     }
 
@@ -62,7 +62,7 @@ public sealed class RolesControllerTests
         roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner, camp]);
         roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>())
             .Returns([filled, open, open with { Id = Guid.NewGuid(), Owner = camp.Owner }]);
-        var controller = new RolesController(roles, _handovers, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -93,7 +93,7 @@ public sealed class RolesControllerTests
         roles.GetManagedOwnersAsync(userId, Arg.Any<CancellationToken>()).Returns([managed]);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/Roles/Team/a");
-        var controller = new RolesController(roles, _handovers, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -161,7 +161,7 @@ public sealed class RolesControllerTests
         roles.UpdateAsync(role.Id, Arg.Any<RoleInput>(), Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
         var localizer = Substitute.For<IStringLocalizer<RolesResource>>();
         localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
-        var controller = new RolesController(roles, _handovers, users, localizer, SystemClock.Instance, _zone, NullLogger<RolesController>.Instance);
+        var controller = new RolesController(roles, _stepDowns, users, localizer, SystemClock.Instance, _zone, NullLogger<RolesController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -250,7 +250,7 @@ public sealed class RolesControllerTests
             new Humans.Permissions.Contracts.Permission("Shifts.Manage", "Manage shifts", "Create rotas", ["Team"], false, [], typeof(RolesControllerTests)),
             new Humans.Permissions.Contracts.Permission("Budget.Manage", "Edit budget", "Edit budget", ["Team"], true, [], typeof(RolesControllerTests)),
         ]);
-        var controller = new RolesController(roles, _handovers, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -285,17 +285,17 @@ public sealed class RolesControllerTests
     }
 
     [HumansFact]
-    public async Task Handover_NotInTheirList_IsNotFound()
+    public async Task LeavingNote_NotInTheirList_IsNotFound()
     {
         var controller = As(Guid.NewGuid(), Substitute.For<IRoleManagementService>());
 
-        (await controller.Handover(Guid.NewGuid())).Should().BeOfType<NotFoundResult>();
+        (await controller.LeavingNote(Guid.NewGuid())).Should().BeOfType<NotFoundResult>();
         (await controller.SaveNote(Guid.NewGuid(), new(null, null, null, null), finish: true)).Should().BeOfType<NotFoundResult>();
-        await _handovers.DidNotReceiveWithAnyArgs().SaveNoteAsync(default, default!, default);
+        await _stepDowns.DidNotReceiveWithAnyArgs().SaveNoteAsync(default, default!, default);
     }
 
     private RolesController As(Guid userId, IRoleManagementService roles) =>
-        new(roles, _handovers, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        new(roles, _stepDowns, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -327,7 +327,7 @@ public sealed class RolesControllerTests
         roles.GetContactsAsync(owner.Owner, null, Arg.Any<CancellationToken>()).Returns([]);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         if (claimedAdmin) claims.Add(new Claim(ClaimTypes.Role, "Admin"));
-        var controller = new RolesController(roles, _handovers, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

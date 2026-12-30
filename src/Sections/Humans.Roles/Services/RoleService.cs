@@ -33,7 +33,7 @@ internal sealed class RoleService(
     IUserService users,
     IAuditLogService audit,
     IGoogleGroupSync groupSync,
-    IRoleHandoverService handovers,
+    IRoleStepDownService stepDowns,
     IClock clock,
     IStringLocalizer<RolesResource> localizer,
     IStringLocalizerFactory localizers,
@@ -41,7 +41,7 @@ internal sealed class RoleService(
     ILogger<RoleService> logger) : IRoleManagementService
 {
     internal const string ExportSection = "Roles";
-    internal const string HandoverExportSection = "RoleHandovers";
+    internal const string StepDownExportSection = "RoleStepDowns";
     internal const string AuditSubjectType = "Role";
     private static readonly HashSet<Guid> EmptyIds = [];
 
@@ -323,7 +323,7 @@ internal sealed class RoleService(
 
         role.Assignments.Add(assignment);
         var info = ToInfo(role);
-        await handovers.OnAssignedAsync(info, userId, CancellationToken.None);
+        await stepDowns.OnAssignedAsync(info, userId, CancellationToken.None);
         return new(info);
     }
 
@@ -354,10 +354,10 @@ internal sealed class RoleService(
         await VacateAsync(userId, [.. (await repository.GetAllAsync(ct)).Where(r => OwnedBy(r, owner)).Select(r => r.Id)], [],
             "Unassigned on leaving from", ct);
 
-    public Task LeaveAsync(Owner owner, CancellationToken ct = default) => handovers.LeaveAsync(owner, ct);
+    public Task LeaveAsync(Owner owner, CancellationToken ct = default) => stepDowns.LeaveAsync(owner, ct);
 
     public async Task VacateAsync(
-        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleHandover> opened, string what, CancellationToken ct = default)
+        Guid userId, IReadOnlyCollection<Guid> roleIds, IReadOnlyList<RoleStepDown> opened, string what, CancellationToken ct = default)
     {
         var roles = (await repository.GetAllAsync(ct)).ToDictionary(r => r.Id);
         foreach (var roleId in await repository.RemoveAssignmentsAsync(userId, roleIds, clock.GetCurrentInstant(), opened, ct))
@@ -419,7 +419,7 @@ internal sealed class RoleService(
             .OrderBy(x => x.Assignment.AssignedAt)
             .ToList();
         var roles = (await repository.GetAllAsync(ct)).ToDictionary(r => r.Id);
-        var theirs = (await repository.GetHandoversAsync(ct))
+        var theirs = (await repository.GetStepDownsAsync(ct))
             .Where(h => h.UserId == userId || h.SuggestedUserId == userId)
             .OrderBy(h => h.StartedAt)
             .ToList();
@@ -435,7 +435,7 @@ internal sealed class RoleService(
                 Role = x.Role.Name,
                 AssignedAt = x.Assignment.AssignedAt.ToIso8601(),
             }).ToList()),
-            new UserDataSlice(HandoverExportSection, new
+            new UserDataSlice(StepDownExportSection, new
             {
                 SteppedDown = theirs.Where(h => h.UserId == userId).Select(h => new
                 {

@@ -46,7 +46,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services) =>
     [
         new(RolesDailyJob.JobId, typeof(RolesDailyJob), "15 5 * * *",
-            "Takes people out of the roles they stepped down from once their last day has come, and reminds them of a handover note they haven't written."),
+            "Takes people out of the roles they stepped down from once their last day has come, and reminds them of a stepDown note they haven't written."),
     ];
 
     async ValueTask<IEnumerable<ThingsToDoEntry>> ISectionThingsToDo.EntriesAsync(IServiceProvider services, CancellationToken ct)
@@ -54,14 +54,14 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         if (services.GetRequiredService<ICurrentUserContext>().UserId is null)
             return [];
 
-        var due = (await services.GetRequiredService<IRoleHandoverService>().GetHandoversAsync(ct)).Where(h => h.Task is not null).ToList();
+        var due = (await services.GetRequiredService<IRoleStepDownService>().GetStepDownsAsync(ct)).Where(h => h.Task is not null).ToList();
         if (due.Count == 0)
             return [];
 
         var owners = (await services.GetRequiredService<IRoleManagementService>().GetOwnersAsync(ct)).ToDictionary(o => o.Owner, o => o.Name);
         var localizer = services.GetRequiredService<IStringLocalizer<RolesResource>>();
-        return due.Select(h => new ThingsToDoEntry($"role-handover-{h.Id}", localizer[$"Roles_Todo_{h.Task}_Title"].Value,
-            "fa-solid fa-people-arrows", RawHref: $"/Roles/Handover/{h.Id}", Weight: 20)
+        return due.Select(h => new ThingsToDoEntry($"role-leaving-note-{h.Id}", localizer[$"Roles_Todo_{h.Task}_Title"].Value,
+            "fa-solid fa-people-arrows", RawHref: $"/Roles/LeavingNote/{h.Id}", Weight: 20)
         {
             Description = localizer[$"Roles_Todo_{h.Task}_Description", h.Role.Name, owners[h.Role.Owner]].Value,
             ActionText = localizer[$"Roles_Todo_{h.Task}_Action"].Value,
@@ -89,10 +89,10 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
             [RolePeriod.Event] = "bg-success",
             [RolePeriod.Strike] = "bg-secondary",
 
-            [HandoverState.NoteMissing] = "bg-warning text-dark",
-            [HandoverState.Waiting] = "bg-secondary",
-            [HandoverState.Talk] = "bg-warning text-dark",
-            [HandoverState.Done] = "bg-success",
+            [StepDownState.NoteMissing] = "bg-warning text-dark",
+            [StepDownState.Waiting] = "bg-secondary",
+            [StepDownState.Talk] = "bg-warning text-dark",
+            [StepDownState.Done] = "bg-success",
         });
 
         services.AddScoped<IAuthorizationHandler, RolesManagerHandler>();
@@ -115,7 +115,7 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingRoleService>());
 
-        services.AddScoped<IRoleHandoverService, RoleHandoverService>();
+        services.AddScoped<IRoleStepDownService, RoleStepDownService>();
         services.AddScoped<RolesEmails>();
         services.AddScoped<IEmailPreviewContributor, RolesEmailPreviews>();
         services.AddScoped<RolesDailyJob>();

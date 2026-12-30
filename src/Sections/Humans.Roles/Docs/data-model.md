@@ -48,11 +48,11 @@ One person in one place. The row is deleted when they leave it.
 
 **Indexes:** unique (RoleId, Slot); unique (RoleId, UserId); UserId
 
-## RoleHandover
+## RoleStepDown
 
 One person stepping down from one role. Deleted when they change their mind, with the role, or with their account.
 
-**Table:** `role_handovers`
+**Table:** `role_step_downs`
 
 | Property | Type | Notes |
 |----------|------|-------|

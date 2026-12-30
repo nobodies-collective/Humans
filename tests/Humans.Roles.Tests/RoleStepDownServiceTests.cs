@@ -26,13 +26,14 @@ using Xunit;
 namespace Humans.Roles.Tests;
 
 /// <summary>The real services, cache and repository together: the rules span them.</summary>
-public sealed class RoleHandoverServiceTests : IDisposable
+public sealed class RoleStepDownServiceTests : IDisposable
 {
     private static readonly LocalDate Today = new(2027, 1, 4);
-    private static readonly HandoverNote Written = new("The generator order", null, null, null);
+    private static readonly LeavingNote Written = new("The generator order", null, null, null);
 
     private readonly Guid _power = Guid.NewGuid();
     private readonly Guid _lights = Guid.NewGuid();
+    private readonly Guid _camp = Guid.NewGuid();
     private readonly Guid _ana = Guid.NewGuid();
     private readonly Guid _bo = Guid.NewGuid();
     private readonly Guid _lead = Guid.NewGuid();
@@ -45,7 +46,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
     private readonly DbContextOptions<RolesDbContext> _options = TestDbOptions.InMemory<RolesDbContext>();
     private readonly ServiceProvider _provider;
 
-    public RoleHandoverServiceTests()
+    public RoleStepDownServiceTests()
     {
         var kind = Substitute.For<IOwnerKind>();
         kind.Kind.Returns("Team");
@@ -56,6 +57,12 @@ public sealed class RoleHandoverServiceTests : IDisposable
         owner.ListAsync(Arg.Any<CancellationToken>()).Returns(
             [new RoleOwnerInfo(_power, "power", "Power", false, "/Teams/power"), new RoleOwnerInfo(_lights, "lights", "Lights", false, "/Teams/lights")]);
         owner.EnsureMemberAsync(default, default, default).ReturnsForAnyArgs((string?)null);
+        var campKind = Substitute.For<IOwnerKind>();
+        campKind.Kind.Returns("Camp");
+        campKind.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([new OwnerNode(_camp, null, IsActive: true, IsSystem: false)]);
+        var campOwner = Substitute.For<IRoleOwner>();
+        campOwner.Kind.Returns("Camp");
+        campOwner.ListAsync(Arg.Any<CancellationToken>()).Returns([new RoleOwnerInfo(_camp, "stars", "Stars", false, "/Barrios/stars")]);
         var systemRoles = Substitute.For<ISystemRoleService>();
         systemRoles.GetActiveForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
             call.Arg<Guid>() == _rolesAdmin ? [new SystemRoleSnapshot(RolesSystemRoles.RolesAdmin, null)] : []);
@@ -75,6 +82,8 @@ public sealed class RoleHandoverServiceTests : IDisposable
         services.AddSingleton<IRoleRepository>(new RoleRepository(new TestDbContextFactory<RolesDbContext>(_options), NullLogger<RoleRepository>.Instance));
         services.AddSingleton(kind);
         services.AddSingleton(owner);
+        services.AddSingleton(campKind);
+        services.AddSingleton(campOwner);
         services.AddSingleton(systemRoles);
         services.AddSingleton(users);
         services.AddSingleton(email);
@@ -87,7 +96,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
         services.AddSingleton<ICurrentUserContext>(_caller);
         services.AddSingleton(Options.Create(new EmailSettings()));
         services.AddSingleton<RolesEmails>();
-        services.AddScoped<IRoleHandoverService, RoleHandoverService>();
+        services.AddScoped<IRoleStepDownService, RoleStepDownService>();
         services.AddKeyedScoped<IRoleManagementService, RoleService>(CachingRoleService.InnerServiceKey);
         services.AddSingleton<CachingRoleService>();
         services.AddSingleton<IRoleManagementService>(sp => sp.GetRequiredService<CachingRoleService>());
@@ -96,7 +105,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
 
     public void Dispose() => _provider.Dispose();
 
-    private IRoleHandoverService Handovers => _provider.GetRequiredService<IRoleHandoverService>();
+    private IRoleStepDownService StepDowns => _provider.GetRequiredService<IRoleStepDownService>();
 
     private CachingRoleService Roles => _provider.GetRequiredService<CachingRoleService>();
 
@@ -122,6 +131,17 @@ public sealed class RoleHandoverServiceTests : IDisposable
         var result = await As(_lead).StepDownAsync(role, Today, null);
 
         result.Refusal.Should().Be("Roles_Refusal_NotYours");
+        (await HoldersAsync(role)).Should().Equal(_ana);
+    }
+
+    [HumansFact]
+    public async Task StepDownAsync_CampRole_IsRefused()
+    {
+        var role = await SeedAsync("Camp Lead", true, 1, [_ana], _camp, "Camp");
+
+        var result = await As(_ana).StepDownAsync(role, Today, null);
+
+        result.Refusal.Should().Be("Roles_Refusal_TeamRolesOnly");
         (await HoldersAsync(role)).Should().Equal(_ana);
     }
 
@@ -157,21 +177,21 @@ public sealed class RoleHandoverServiceTests : IDisposable
         await RunJobAsync();
 
         (await HoldersAsync(role)).Should().BeEmpty();
-        (await MineAsync(_ana)).Task.Should().Be(HandoverTask.WriteNote);
+        (await MineAsync(_ana)).Task.Should().Be(StepDownTask.WriteNote);
     }
 
     [HumansFact]
     public async Task KeepRoleAsync_BeforeLastDay_JobLeavesTheRole()
     {
         var role = await SeedAsync("Contact point", false, 1, _ana);
-        var id = (await As(_ana).StepDownAsync(role, Today.PlusDays(3), null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today.PlusDays(3), null)).StepDownId!.Value;
 
         (await As(_ana).KeepRoleAsync(id)).Succeeded.Should().BeTrue();
         _clock.AdvanceDays(5);
         await RunJobAsync();
 
         (await HoldersAsync(role)).Should().Equal(_ana);
-        (await As(_ana).GetHandoversAsync()).Should().BeEmpty();
+        (await As(_ana).GetStepDownsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
@@ -187,7 +207,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
             await RunJobAsync();
         }
 
-        _sent.Should().HaveCount(2).And.OnlyContain(m => m.UserId == _ana && m.TemplateName == "role_handover_note_reminder");
+        _sent.Should().HaveCount(2).And.OnlyContain(m => m.UserId == _ana && m.TemplateName == "role_leaving_note_reminder");
     }
 
     [HumansFact]
@@ -195,7 +215,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
     {
         var role = await SeedAsync("Contact point", false, 2, _ana);
         await SeedAsync("Coordinator", true, 1, _lead);
-        var id = (await As(_ana).StepDownAsync(role, Today, null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today, null)).StepDownId!.Value;
         await As(_ana).SaveNoteAsync(id, Written, finish: true);
         (await MineAsync(_ana)).Task.Should().BeNull("nobody has the role yet");
         _sent.Clear();
@@ -205,76 +225,76 @@ public sealed class RoleHandoverServiceTests : IDisposable
         await Roles.AssignAsync(role, _stranger);
 
         _sent.Select(m => m.UserId).Should().BeEquivalentTo([_ana, _bo]);
-        (await MineAsync(_ana)).Task.Should().Be(HandoverTask.TalkToNext);
-        (await MineAsync(_bo)).Task.Should().Be(HandoverTask.TalkToPrevious);
+        (await MineAsync(_ana)).Task.Should().Be(StepDownTask.TalkToNext);
+        (await MineAsync(_bo)).Task.Should().Be(StepDownTask.TalkToPrevious);
     }
 
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task CompleteHandoverAsync_EitherSide_ClearsBothDashboards(bool byAuthor)
+    public async Task CompleteStepDownAsync_EitherSide_ClearsBothDashboards(bool byAuthor)
     {
         var role = await SeedAsync("Contact point", false, 2, _ana, _bo);
-        var id = (await As(_ana).StepDownAsync(role, Today, null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today, null)).StepDownId!.Value;
         await As(_ana).SaveNoteAsync(id, Written, finish: true);
 
-        (await As(byAuthor ? _ana : _bo).CompleteHandoverAsync(id)).Succeeded.Should().BeTrue();
+        (await As(byAuthor ? _ana : _bo).CompleteStepDownAsync(id)).Succeeded.Should().BeTrue();
 
         (await MineAsync(_ana)).Task.Should().BeNull();
         (await MineAsync(_bo)).Task.Should().BeNull();
     }
 
     [HumansFact]
-    public async Task CompleteHandoverAsync_NoteNotWritten_NextPersonIsRefused()
+    public async Task CompleteStepDownAsync_NoteNotWritten_NextPersonIsRefused()
     {
         var role = await SeedAsync("Contact point", false, 2, _ana, _bo);
-        var id = (await As(_ana).StepDownAsync(role, Today, null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today, null)).StepDownId!.Value;
 
-        (await As(_bo).CompleteHandoverAsync(id)).Refusal.Should().Be("Roles_Refusal_NoHandover");
+        (await As(_bo).CompleteStepDownAsync(id)).Refusal.Should().Be("Roles_Refusal_NoLeavingNote");
     }
 
     [HumansFact]
     public async Task DeclineTalkAsync_ByAuthor_NextPersonKeepsTheNote()
     {
         var role = await SeedAsync("Contact point", false, 2, _ana, _bo);
-        var id = (await As(_ana).StepDownAsync(role, Today, null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today, null)).StepDownId!.Value;
         await As(_ana).SaveNoteAsync(id, Written, finish: true);
 
         await As(_ana).DeclineTalkAsync(id);
 
         (await MineAsync(_ana)).Task.Should().BeNull();
-        (await MineAsync(_bo)).Task.Should().Be(HandoverTask.TalkToPrevious);
+        (await MineAsync(_bo)).Task.Should().Be(StepDownTask.TalkToPrevious);
     }
 
     [HumansFact]
     public async Task SaveNoteAsync_FinishWithoutAnswers_IsRefused()
     {
         var role = await SeedAsync("Contact point", false, 1, _ana);
-        var id = (await As(_ana).StepDownAsync(role, Today, null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today, null)).StepDownId!.Value;
 
         (await As(_ana).SaveNoteAsync(id, new(" ", null, null, null), finish: true)).Refusal.Should().Be("Roles_Refusal_EmptyNote");
-        (await MineAsync(_ana)).Task.Should().Be(HandoverTask.WriteNote);
+        (await MineAsync(_ana)).Task.Should().Be(StepDownTask.WriteNote);
     }
 
     [HumansFact]
-    public async Task HandoverWrites_AnotherPerson_AreRefused()
+    public async Task Writes_AnotherPerson_AreRefused()
     {
         var role = await SeedAsync("Contact point", false, 1, _ana);
-        var id = (await As(_ana).StepDownAsync(role, Today.PlusDays(3), null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today.PlusDays(3), null)).StepDownId!.Value;
 
         var refusals = new[]
         {
             await As(_stranger).SaveNoteAsync(id, Written, finish: true),
             await As(_stranger).KeepRoleAsync(id),
             await As(_stranger).DeclineTalkAsync(id),
-            await As(_stranger).CompleteHandoverAsync(id),
+            await As(_stranger).CompleteStepDownAsync(id),
         };
 
-        refusals.Should().OnlyContain(r => r.Refusal == "Roles_Refusal_NoHandover");
+        refusals.Should().OnlyContain(r => r.Refusal == "Roles_Refusal_NoLeavingNote");
     }
 
     [HumansFact]
-    public async Task GetHandoversAsync_Reader_SeesOnlyWhatTheyMay()
+    public async Task GetStepDownsAsync_Reader_SeesOnlyWhatTheyMay()
     {
         await SeedAsync("Coordinator", true, 1, _lead);
         var role = await SeedAsync("Contact point", false, 2, _ana, _bo);
@@ -283,18 +303,18 @@ public sealed class RoleHandoverServiceTests : IDisposable
         (await MineAsync(_ana)).SuggestedUserId.Should().Be(_stranger);
         (await MineAsync(_lead)).SuggestedUserId.Should().Be(_stranger);
         (await MineAsync(_bo)).SuggestedUserId.Should().BeNull();
-        (await As(_stranger).GetHandoversAsync()).Should().BeEmpty();
+        (await As(_stranger).GetStepDownsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task GetHandoversAsync_CoordinatorRole_CoCoordinatorMayNotCloseIt()
+    public async Task GetStepDownsAsync_CoCoordinator_MayNotCloseIt()
     {
         var role = await SeedAsync("Coordinator", true, 2, _ana, _lead);
-        var id = (await As(_ana).StepDownAsync(role, Today, null)).HandoverId!.Value;
+        var id = (await As(_ana).StepDownAsync(role, Today, null)).StepDownId!.Value;
 
         (await MineAsync(_lead)).CanClose.Should().BeFalse();
-        (await As(_lead).CompleteHandoverAsync(id)).Succeeded.Should().BeFalse();
-        (await As(_rolesAdmin).CompleteHandoverAsync(id)).Succeeded.Should().BeTrue();
+        (await As(_lead).CompleteStepDownAsync(id)).Succeeded.Should().BeFalse();
+        (await As(_rolesAdmin).CompleteStepDownAsync(id)).Succeeded.Should().BeTrue();
     }
 
     [HumansFact]
@@ -330,7 +350,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task LeaveAsync_SeveralRoles_OpensOneHandoverEach()
+    public async Task LeaveAsync_SeveralRoles_OpensOneNoteEach()
     {
         var pending = await SeedAsync("Coordinator", true, 1, _ana);
         var role = await SeedAsync("Contact point", false, 1, _ana);
@@ -341,13 +361,13 @@ public sealed class RoleHandoverServiceTests : IDisposable
 
         (await HoldersAsync(pending)).Should().BeEmpty();
         (await HoldersAsync(role)).Should().BeEmpty();
-        var handovers = await As(_ana).GetHandoversAsync();
-        handovers.Select(h => h.Role.Id).Should().BeEquivalentTo([pending, role]);
-        handovers.Should().OnlyContain(h => h.HasLeft);
+        var stepDowns = await As(_ana).GetStepDownsAsync();
+        stepDowns.Select(h => h.Role.Id).Should().BeEquivalentTo([pending, role]);
+        stepDowns.Should().OnlyContain(h => h.HasLeft);
     }
 
     [HumansFact]
-    public async Task RemoveAsync_ByOthers_OpensNoHandover()
+    public async Task RemoveAsync_ByOthers_OpensNoNote()
     {
         var role = await SeedAsync("Contact point", false, 1, _ana);
 
@@ -355,11 +375,11 @@ public sealed class RoleHandoverServiceTests : IDisposable
         await Roles.RemoveAsync(new Owner("Team", _power), _ana);
 
         (await HoldersAsync(role)).Should().BeEmpty();
-        (await As(_ana).GetHandoversAsync()).Should().BeEmpty();
+        (await As(_ana).GetStepDownsAsync()).Should().BeEmpty();
     }
 
     [HumansFact]
-    public async Task AssignAsync_RoleTakenBack_EndsOwnHandover()
+    public async Task AssignAsync_RoleTakenBack_EndsOwnStepDown()
     {
         var role = await SeedAsync("Contact point", false, 1, _ana);
         await As(_ana).StepDownAsync(role, Today, null);
@@ -367,12 +387,12 @@ public sealed class RoleHandoverServiceTests : IDisposable
         _caller.AsUser(_rolesAdmin);
         await Roles.AssignAsync(role, _ana);
 
-        (await MineAsync(_ana)).State.Should().Be(HandoverState.Done);
+        (await MineAsync(_ana)).State.Should().Be(StepDownState.Done);
         (await As(_ana).StepDownAsync(role, Today, null)).Succeeded.Should().BeTrue();
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_HandoverMentions_AreGone()
+    public async Task EraseForUserAsync_Mentions_AreGone()
     {
         var role = await SeedAsync("Contact point", false, 2, _ana, _bo);
         await As(_ana).StepDownAsync(role, Today, null);
@@ -380,7 +400,7 @@ public sealed class RoleHandoverServiceTests : IDisposable
 
         await Roles.EraseForUserAsync(_ana, CancellationToken.None);
 
-        var left = (await _provider.GetRequiredService<IRoleRepository>().GetHandoversAsync()).Should().ContainSingle().Which;
+        var left = (await _provider.GetRequiredService<IRoleRepository>().GetStepDownsAsync()).Should().ContainSingle().Which;
         left.UserId.Should().Be(_bo);
         left.SuggestedUserId.Should().BeNull();
     }
@@ -398,20 +418,20 @@ public sealed class RoleHandoverServiceTests : IDisposable
         (await HoldersAsync(role)).Should().Equal(_bo);
     }
 
-    private IRoleHandoverService As(Guid userId)
+    private IRoleStepDownService As(Guid userId)
     {
         _caller.AsUser(userId);
-        return Handovers;
+        return StepDowns;
     }
 
     private Task RunJobAsync()
     {
         _caller.AsSystem("roles-daily");
-        return Handovers.RunDailyAsync();
+        return StepDowns.RunDailyAsync();
     }
 
-    private async Task<HandoverView> MineAsync(Guid userId) =>
-        (await As(userId).GetHandoversAsync()).Should().ContainSingle().Which;
+    private async Task<StepDownView> MineAsync(Guid userId) =>
+        (await As(userId).GetStepDownsAsync()).Should().ContainSingle().Which;
 
     private async Task<IReadOnlyList<Guid>> HoldersAsync(Guid roleId) =>
         [.. (await Roles.GetRolesAsync()).Single(r => r.Id == roleId).Holders.Select(h => h.UserId)];
@@ -419,11 +439,11 @@ public sealed class RoleHandoverServiceTests : IDisposable
     private Task<Guid> SeedAsync(string name, bool coordinator, int slots, params Guid[] holders) =>
         SeedAsync(name, coordinator, slots, holders, _power);
 
-    private async Task<Guid> SeedAsync(string name, bool coordinator, int slots, Guid[] holders, Guid owner)
+    private async Task<Guid> SeedAsync(string name, bool coordinator, int slots, Guid[] holders, Guid owner, string kind = "Team")
     {
         var role = new Role
         {
-            Id = Guid.NewGuid(), OwnerKind = "Team", OwnerId = owner, Name = name, Slug = name.ToLowerInvariant().Replace(' ', '-'),
+            Id = Guid.NewGuid(), OwnerKind = kind, OwnerId = owner, Name = name, Slug = name.ToLowerInvariant().Replace(' ', '-'),
             SlotCount = slots, Priorities = [.. Enumerable.Repeat(SlotPriority.None, slots)], IsCoordinator = coordinator,
         };
         for (var slot = 0; slot < holders.Length; slot++)
