@@ -193,11 +193,11 @@ Each slice is its own PR off main and leaves Finance better alone.
 |---|---|---|
 | a | **Overview and To do.** Landed, with the table's drop | |
 | b | **Spending.** Landed | |
-| c | **Breaks.** The list of checks and one shared header on the research pages: the sum, then what is unexplained. The pages keep every row they list today. Alike bills by invoice number (decision 4) | Nothing new; contract 4 widens it |
+| c | **Breaks.** Landed. The list of checks and one shared header on the research pages: the sum, then what is unexplained. The pages keep every row they list today. Alike bills by invoice number (decision 4) | Nothing new; contract 4 widens it |
 | d | **Pay.** The pipeline page with the full list of unpaid bills, then the Link button | Decision 6 |
-| e | **The bank row's two gaps.** A payout booking stopped half-way is counted once; a line Store names is never taken for a top-up | Nothing new |
+| e | **The bank row's two gaps.** Landed. A payout booking stopped half-way is counted once; a line Store names is never taken for a top-up | Nothing new |
 | f | **The freeze** on a changed name or IBAN | Decision 14 |
-| g | **One re-read per batch** | Decision 15 |
+| g | **One re-read per batch.** Landed | Decision 15 |
 | h | **Tabs.** Six tabs, pages under their tabs, the three links, Card spend's name | Nothing new |
 | i | **Year end.** The checklist | c |
 | j | **The bank's own balance** | Contract 3 |

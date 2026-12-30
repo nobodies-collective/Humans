@@ -64,7 +64,7 @@ public class FinanceTodoServiceTests
         var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, _finance,
             _financeAdmin, budget,
             new CashFlowService(budget, Substitute.For<ITicketService>()), _pleo,
-            stripe ?? Substitute.For<IStripeMirrorService>(),
+            stripe ?? Substitute.For<IStripeMirrorService>(), _store,
             Microsoft.Extensions.Options.Options.Create(sepa ?? new SepaOptions()), _repo, _audit,
             TestFinanceCaller.Create(_caller), clock);
         var pleo = new PleoBooking(FixedOrgTimeZone.Madrid, _pleo, _holded, Substitute.For<IHoldedWrite>(), _repo, _audit,
@@ -158,6 +158,69 @@ public class FinanceTodoServiceTests
 
         vm.Cash!.Rows.Select(r => (r.AccountNum, r.StillToBook, r.Unexplained, r.Really)).Should().Equal(
             (57200001, 30m, 0m, 1030m), (44100003, 50m, 0m, 50m));
+    }
+
+    private static readonly LocalDate LineDate = new(2026, 12, 1);
+    private static readonly SepaOptions Treasury =
+        new() { TreasuryAccountId = "treasury", TreasuryLedgerAccount = 57200001 };
+
+    private void SyncedBank(decimal balance, HoldedBankMovementDto line)
+    {
+        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Now);
+        _holded.GetChartAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldedChartAccountInfo(57200001, "Bank", null, false, 0m)]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, decimal> { [57200001] = balance });
+        _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>())
+            .Returns(new HoldedPurchaseDocMirror(Now, "Idle", null, 0, null, []));
+        _holded.GetBankMovementsAsync("treasury", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
+            .Returns(new HoldedBankMovementMirror(Now, [line]));
+    }
+
+    [HumansFact]
+    public async Task GetAsync_HalfBookedPayout_CountsPostedOnce()
+    {
+        // Holded took 60 of the 100 on a document and refused the rest: the row is unbooked, the ledger holds the 60.
+        SyncedBank(940m, new HoldedBankMovementDto { Id = "line", Date = LineDate, Amount = -100m, Status = "pending" });
+        var paidAt = LineDate.AtMidnight().InZoneStrictly(FixedOrgTimeZone.Madrid.Zone).ToInstant();
+        _holded.GetLedgerLinesAsync(40000002, Arg.Any<CancellationToken>())
+            .Returns([new HoldedLedgerLineInfo(7, 1, 40000002, paidAt, "payment", null, 60m, 0m, "e1")]);
+        _holded.GetLedgerLinesAsync(57200001, Arg.Any<CancellationToken>())
+            .Returns([new HoldedLedgerLineInfo(7, 2, 57200001, paidAt, "payment", null, 0m, 60m, "e1")]);
+        _financeAdmin.GetSepaPayoutsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((
+            [new SepaPayoutTransferRow(Guid.NewGuid(), Guid.NewGuid(), "f.xml", Now, Guid.NewGuid(), Guid.NewGuid(),
+                40000002, null, "Ana", "ES**1234", 100m, null, null, null, null, "pay-1", null, "line")],
+            null, [], null, null));
+
+        var vm = await Make(Treasury).GetAsync();
+
+        var bank = vm.Cash!.Rows.Single();
+        (bank.StillToBook, bank.Unexplained, bank.Really).Should().Be((-40m, 0m, 900m));
+        vm.Rows.Single(r => r.Kind == FinanceTodoKind.PayoutsPaid).Amount.Should().Be(-40m);
+    }
+
+    [HumansFact]
+    public async Task GetAsync_StoreLine_IsNoTopUp()
+    {
+        SyncedBank(1000m, new HoldedBankMovementDto { Id = "line", Date = LineDate, Amount = -300m, Status = "pending" });
+        _store.GetPaymentsAsync(2026, Arg.Any<CancellationToken>()).Returns([
+            new AccountingPaymentDto(2026, Guid.NewGuid(), OrderCounterpartyType.Camp, "Camp", Guid.NewGuid(), -300m,
+                "Refund", null, "line", Now),
+        ]);
+        _pleo.GetSettledEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>())
+            .Returns([
+                new PleoEntryInfo("load", "WALLET", "COMPLETED",
+                    LineDate.AtMidnight().InZoneStrictly(FixedOrgTimeZone.Madrid.Zone).ToInstant(), 300m,
+                    null, null, null, false),
+            ]);
+
+        var vm = await Make(Treasury).GetAsync();
+
+        var bank = vm.Cash!.Rows.Single();
+        (bank.StillToBook, bank.Unexplained, bank.Really).Should().Be((0m, -300m, 700m));
+        vm.Rows.Should().NotContain(r => r.Kind == FinanceTodoKind.CardTopUps
+            && r.Amount == -300m);
     }
 
     [HumansFact]

@@ -67,12 +67,9 @@ internal sealed class FinanceTodoService(
         var (creditors, _, creditorsUnavailable) = await finance.ListCreditorAccountsAsync(ct);
         // To do is "now": last year's orders can still be open.
         var camps = new List<AccountingCampInvoicingDto>();
-        var payments = new List<AccountingPaymentDto>();
         foreach (var year in new[] { today.Year - 1, today.Year })
-        {
             camps.AddRange(await store.GetCampInvoicingAsync(year, ct));
-            payments.AddRange(await store.GetPaymentsAsync(year, ct));
-        }
+        var payments = await overview.GetStorePaymentsAsync(ct);
 
         var cash = ledger is null ? null
             : await BuildCashAsync(ledger, pleoRecon, suppliers, transfers, pairingUnavailable ?? feedError, camps, payments, ct);
@@ -123,10 +120,19 @@ internal sealed class FinanceTodoService(
         var splitUnread = suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet"
             : pairingUnavailable is not null && transfers.Any(t => !t.IsBooked && !t.IsWithdrawn) ? pairingUnavailable
             : null;
+        // An open transfer's booking may have stopped half-way: what it posted is already on these accounts.
+        var payoutLines = new List<HoldedLedgerLineInfo>();
+        var openAccounts = transfers.Where(t => !t.IsBooked && !t.IsWithdrawn)
+            .Select(t => t.SupplierAccountNum).ToHashSet();
+        if (bankAccount is { } number && openAccounts.Count > 0)
+            foreach (var account in openAccounts.Append(number))
+                payoutLines.AddRange(await holded.GetLedgerLinesAsync(account, ct));
+
         var bank = new FinanceBankSources(
             suppliers.BankLines, transfers, pleoRecon.View.TopUps, campLines, suppliers.FeedUnavailable, splitUnread,
             LinesOf([.. camps.Where(c => c.UnbookedBankEur is null).Select(c => c.OrderId)]),
-            payments.Select(p => p.ExternalRef).OfType<string>().ToHashSet(StringComparer.Ordinal));
+            payments.Select(p => p.ExternalRef).OfType<string>().ToHashSet(StringComparer.Ordinal),
+            new FinancePayoutLedger(payoutLines, orgTimeZone.Zone));
 
         var links = await repo.GetStripeLedgerLinksAsync(ct);
         var reserves = (await stripe.GetAccountActivityAsync(ct))
