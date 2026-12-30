@@ -53,6 +53,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
         }
 
         var completingEvent = false;
+        var pushedAccounts = new HashSet<int>();
         try
         {
             // No API key (PR previews, local dev): don't drain, or every 401 would write off a queued event. The
@@ -99,7 +100,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
                     {
                         case HoldedExpenseOutboxEventType.CreateIncomingDoc:
                             await PublishAsync(
-                                outboxEvent.Id, report, now, ct);
+                                outboxEvent.Id, report, now, pushedAccounts, ct);
                             break;
 
                         case HoldedExpenseOutboxEventType.UpdateIncomingDocTag:
@@ -177,7 +178,30 @@ internal sealed class ExpenseReportBackgroundProcessor(
         }
         finally
         {
+            await ReReadLedgersAsync(pushedAccounts);
             DrainGate.Release();
+        }
+    }
+
+    // So the member's owed balance and the report's ledger match show the new documents now, not after the nightly
+    // sync. Best-effort: the push is done, and the nightly sync catches up whatever this misses.
+    private async Task ReReadLedgersAsync(IReadOnlyCollection<int> accounts)
+    {
+        foreach (var account in accounts)
+        {
+            try
+            {
+                if (!await holded.SyncAccountLedgerAsync(account, CancellationToken.None))
+                    logger.LogWarning(
+                        "Expense reports are pushed, but a ledger sync was running: creditor account {Account} shows its old balance until the next sync.",
+                        account);
+            }
+            catch (Exception ex) // anything: the money step is done and audited
+            {
+                logger.LogWarning(ex,
+                    "Expense reports are pushed, but creditor account {Account} could not be re-synced: it shows its old balance until the next sync.",
+                    account);
+            }
         }
     }
 
@@ -204,6 +228,7 @@ internal sealed class ExpenseReportBackgroundProcessor(
         Guid outboxEventId,
         ExpenseReportDto report,
         Instant now,
+        HashSet<int> pushedAccounts,
         CancellationToken ct)
     {
         // 1. The member's Holded contact, which Finance finds or creates once.
@@ -255,24 +280,8 @@ internal sealed class ExpenseReportBackgroundProcessor(
 
             await repo.MarkOutboxProcessedAsync(outboxEventId, now, publishCt);
 
-            // So the member's owed balance and the report's ledger match show the new documents now, not after the nightly
-            // sync. Best-effort: the push is done, and the nightly sync catches up whatever this misses.
             if (supplierAccountNum is { } accountNum)
-            {
-                try
-                {
-                    if (!await holded.SyncAccountLedgerAsync(accountNum, CancellationToken.None))
-                        logger.LogWarning(
-                            "Expense report {ReportId} is pushed, but a ledger sync was running: creditor account {Account} shows its old balance until the next sync.",
-                            report.Id, accountNum);
-                }
-                catch (Exception ex) // anything: the money step is done, and what follows audits it
-                {
-                    logger.LogWarning(ex,
-                        "Expense report {ReportId} is pushed, but creditor account {Account} could not be re-synced: it shows its old balance until the next sync.",
-                        report.Id, accountNum);
-                }
-            }
+                pushedAccounts.Add(accountNum);
 
             await auditLogService.LogAsync(
                 ExpensesAuditActions.ExpenseHoldedPushed,
