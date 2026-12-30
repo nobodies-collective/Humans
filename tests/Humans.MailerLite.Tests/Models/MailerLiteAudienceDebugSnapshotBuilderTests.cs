@@ -80,16 +80,15 @@ public class MailerLiteAudienceDebugSnapshotBuilderTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, null)]
-    [Xunit.InlineData(true, "legacy@example.com")]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
     public async Task Build_ExpectedWithoutVerifiedPrimary_UsesTheCanonicalVerifiedAddress(
-        bool unverifiedPrimary, string? legacyEmail)
+        bool unverifiedPrimary)
     {
         var uid = Guid.NewGuid();
         var original = MakeUserInfo(uid, "Alice", "unverified@example.com", ["verified@example.com"]);
         var user = original with
         {
-            IdentityEmailColumn = legacyEmail,
             UserEmails = [.. original.UserEmails.Select(email => email with
             {
                 IsPrimary = unverifiedPrimary && email.IsPrimary,

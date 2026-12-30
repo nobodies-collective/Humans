@@ -1931,8 +1931,7 @@ internal sealed class TeamService(
         var user = await UserService.GetRawUserInfoAsync(userId, ct);
         if (user is null)
             return (null, $"Cannot add account {userId} to a team: it does not exist.");
-        var merged = user.State == UserState.Merged || user.MergedToUserId is not null
-            || user.IdentityEmailColumn?.EndsWith("@merged.local", StringComparison.OrdinalIgnoreCase) == true;
+        var merged = user.State == UserState.Merged || user.MergedToUserId is not null;
         return (null, merged
             ? "Cannot add an account that was merged into another to a team."
             : "Cannot add a deleted account to a team.");

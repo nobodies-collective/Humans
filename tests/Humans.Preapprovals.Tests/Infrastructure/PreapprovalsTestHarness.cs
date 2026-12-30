@@ -124,7 +124,7 @@ public abstract class PreapprovalsTestHarness : IDisposable
         _users[userId] = new UserInfo(
             userId, burnerName, language, Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
-            null, null, null, [], [],
+            null, null, [], [],
             UserFixtures.Profile())
         { MergedUserIds = mergedIds ?? [] }.WithEmail($"{userId}@example.org");
         return userId;

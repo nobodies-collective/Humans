@@ -1375,7 +1375,7 @@ public class ServiceTests
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(actor, Arg.Any<CancellationToken>()).Returns(new UserInfo(
             actor, "Tester", "en", _clock.GetCurrentInstant(), null, null, null, null,
-            null, null, null, null, null, [], [], null));
+            null, null, null, null, [], [], null));
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, actor.ToString())], "test")),

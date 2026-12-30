@@ -310,7 +310,7 @@ public abstract class WorkgroupsTestHarness : IDisposable
         Guid id, string burnerName, ProfileInfo? profile, string language) => new UserInfo(
         id, burnerName, language, Instant.FromUtc(2026, 1, 1, 0, 0),
         null, null, null, null, null, null,
-        null, null, null, [], [],
+        null, null, [], [],
         profile ?? UserFixtures.Profile()).WithEmail($"{id}@example.org");
 
     public void Dispose()

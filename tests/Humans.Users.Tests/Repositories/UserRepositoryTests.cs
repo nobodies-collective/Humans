@@ -137,16 +137,13 @@ public sealed class UserRepositoryTests : IDisposable
     public async Task ApplyExpiredDeletionAnonymizationAsync_ScrubsLegacyIdentityEmailPii()
     {
         var user = await SeedUserAsync();
-        var originalEmail = user.IdentityEmailColumn;
-        originalEmail.Should().NotBeNullOrEmpty();
+        StoredEmail(user).Should().NotBeNullOrEmpty();
 
         var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
 
         result.Should().BeTrue();
         var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
-        reloaded.IdentityEmailColumn.Should().Be($"deleted-{user.Id:N}@deleted.local",
-            "the legacy Identity email column is scrubbed to a no-PII sentinel on deletion");
-        reloaded.IdentityEmailColumn.Should().NotBe(originalEmail);
+        StoredEmail(reloaded).Should().BeNull();
         reloaded.UserName.Should().Be($"deleted-{user.Id:N}@deleted.local");
     }
 
@@ -229,17 +226,14 @@ public sealed class UserRepositoryTests : IDisposable
     {
         var source = await SeedUserAsync();
         var target = await SeedUserAsync();
-        var originalEmail = source.IdentityEmailColumn;
-        originalEmail.Should().NotBeNullOrEmpty();
+        StoredEmail(source).Should().NotBeNullOrEmpty();
         var now = _clock.GetCurrentInstant();
 
         var result = await _repo.AnonymizeForMergeAsync(source.Id, target.Id, now);
 
         result.Should().BeTrue();
         var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id);
-        reloaded.IdentityEmailColumn.Should().Be($"merged-{source.Id:N}@merged.local",
-            "the legacy Identity email column is scrubbed to a no-PII sentinel on the merge tombstone");
-        reloaded.IdentityEmailColumn.Should().NotBe(originalEmail);
+        StoredEmail(reloaded).Should().BeNull();
         reloaded.UserName.Should().Be($"merged-{source.Id:N}@merged.local");
         reloaded.MergedToUserId.Should().Be(target.Id);
         reloaded.MergedAt.Should().Be(now);
@@ -257,6 +251,9 @@ public sealed class UserRepositoryTests : IDisposable
         reloaded.LockoutEnabled.Should().BeTrue("a merge tombstone cannot sign in");
         reloaded.LockoutEnd.Should().Be(DateTimeOffset.MaxValue);
     }
+
+    /// <summary>The old users.Email column, which <see cref="User.Email"/> doesn't read.</summary>
+    private string? StoredEmail(User user) => _dbContext.Entry(user).Property(u => u.Email).CurrentValue;
 
     private void AddLogin(Guid userId, string loginProvider, string providerKey)
     {

@@ -1297,7 +1297,6 @@ public class FinanceControllerTests
         ExternalSourceId: null,
         MergedToUserId: null,
         MergedAt: null,
-        IdentityEmailColumn: null,
         UserEmails: [],
         ExternalLogins: [],
         Profile: null);

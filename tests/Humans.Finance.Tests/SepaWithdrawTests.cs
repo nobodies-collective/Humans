@@ -60,7 +60,7 @@ public class SepaWithdrawTests
                     DeletionRequestedAt: null, DeletionScheduledFor: null,
                     DeletionEligibleAfter: null,
                     ContactSource: null,
-                    ExternalSourceId: null, MergedToUserId: null, MergedAt: null, IdentityEmailColumn: null,
+                    ExternalSourceId: null, MergedToUserId: null, MergedAt: null,
                     UserEmails: [], ExternalLogins: [], Profile: null).WithEmail("paul@example.org"),
             });
     }

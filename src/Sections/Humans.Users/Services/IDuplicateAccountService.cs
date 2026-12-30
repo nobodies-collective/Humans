@@ -6,7 +6,7 @@ namespace Humans.Users.Services;
 /// <summary>Detection only: resolution is <see cref="IAccountMergeService.MergeAsync"/>.</summary>
 internal interface IDuplicateAccountService : IApplicationService
 {
-    /// <summary>Overlaps across <c>User.Email</c> and every <c>UserEmail</c> row, case-insensitive, gmail/googlemail equivalent.</summary>
+    /// <summary>Accounts whose verified addresses overlap, case-insensitive, gmail/googlemail equivalent.</summary>
     Task<IReadOnlyList<DuplicateAccountGroup>> DetectDuplicatesAsync(CancellationToken ct = default);
 }
 

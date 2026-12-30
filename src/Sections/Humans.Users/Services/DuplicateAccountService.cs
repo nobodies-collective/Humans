@@ -20,29 +20,12 @@ internal sealed class DuplicateAccountService(
     {
         // In memory: avoids complex SQL for gmail/googlemail equivalence.
         var allInfos = await userService.GetAllUserInfosAsync(ct);
-        // Tombstones must stay absent: a merged account keeps its legacy User.Email column, so it
-        // would re-collide with its own survivor and the pair would reappear forever.
-        var users = allInfos
-            .Where(u => !string.IsNullOrEmpty(u.IdentityEmailColumn) || u.UserEmails.Count > 0)
-            .ToList();
+        var users = allInfos.Where(u => u.UserEmails.Count > 0).ToList();
 
-        var emailToUsers = new Dictionary<string, List<(Guid UserId, string Source)>>(StringComparer.Ordinal);
+        var emailToUsers = new Dictionary<string, List<(Guid UserId, string Address)>>(StringComparer.Ordinal);
 
         foreach (var u in users)
         {
-            // The raw column, not the resolved Email: once a user has another verified row, the resolved
-            // value hides a legacy address that has since been verified on a second account.
-            if (!string.IsNullOrEmpty(u.IdentityEmailColumn))
-            {
-                var normalized = EmailNormalization.NormalizeForComparison(u.IdentityEmailColumn);
-                if (!emailToUsers.TryGetValue(normalized, out var list))
-                {
-                    list = [];
-                    emailToUsers[normalized] = list;
-                }
-                list.Add((u.Id, $"User.Email ({u.IdentityEmailColumn})"));
-            }
-
             // Confirmed rows only: an address somebody typed and never confirmed proves nothing, and
             // anyone can type anyone's address.
             foreach (var ue in u.UserEmails.Where(e => e.IsVerified))
@@ -53,7 +36,7 @@ internal sealed class DuplicateAccountService(
                     ueList = [];
                     emailToUsers[ueNormalized] = ueList;
                 }
-                ueList.Add((u.Id, $"UserEmail ({ue.Email}, verified)"));
+                ueList.Add((u.Id, ue.Email));
             }
         }
 
@@ -74,7 +57,7 @@ internal sealed class DuplicateAccountService(
         var infoMap = users.Where(u => involvedUserSet.Contains(u.Id))
             .ToDictionary(u => u.Id);
 
-        foreach (var (normalizedEmail, entries) in conflicts)
+        foreach (var (_, entries) in conflicts)
         {
             var distinctUserIds = entries.Select(x => x.UserId).Distinct().ToList();
 
@@ -91,16 +74,9 @@ internal sealed class DuplicateAccountService(
                     if (pairGroups.ContainsKey(pairKey))
                         continue;
 
-                    var firstSource = entries.First().Source;
-                    var emailStart = firstSource.IndexOf('(', StringComparison.Ordinal);
-                    var emailEnd = firstSource.IndexOfAny([',', ')'], emailStart + 1);
-                    var rawEmail = emailStart >= 0 && emailEnd > emailStart
-                        ? firstSource[(emailStart + 1)..emailEnd]
-                        : normalizedEmail;
-
                     pairGroups[pairKey] = new DuplicateAccountGroup
                     {
-                        SharedEmail = rawEmail,
+                        SharedEmail = entries[0].Address,
                         Accounts =
                         [
                             BuildAccountInfo(infoMap[id1]),

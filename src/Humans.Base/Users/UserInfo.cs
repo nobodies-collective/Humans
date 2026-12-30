@@ -78,7 +78,6 @@ public sealed record UserInfo(
     string? ExternalSourceId,
     Guid? MergedToUserId,
     Instant? MergedAt,
-    string? IdentityEmailColumn,
     IReadOnlyList<UserEmailInfo> UserEmails,
     IReadOnlyList<UserExternalLoginInfo> ExternalLogins,
     ProfileInfo? Profile)
@@ -234,7 +233,6 @@ public sealed record UserInfo(
             ExternalSourceId: user.ExternalSourceId,
             MergedToUserId: user.MergedToUserId,
             MergedAt: user.MergedAt,
-            IdentityEmailColumn: user.IdentityEmailColumn,
             UserEmails: userEmailInfos,
             ExternalLogins: loginInfos,
             Profile: profile)
