@@ -371,26 +371,9 @@ internal sealed class CampController(
         }
 
         // Full is informational only: it must not disable camp management.
-        viewModel.RolesPanel = editSeason is { IsPublic: true }
-            ? await BuildRolesPanelAsync(editSeason, canManage: true)
-            : null;
+        viewModel.CanAddMembers = editSeason is { IsPublic: true };
 
         return View(viewModel);
-    }
-
-    private async Task<CampRolesPanelViewModel> BuildRolesPanelAsync(
-        CampSeasonInfo season, bool canManage)
-    {
-        var panelData = await campRoleService.BuildPanelAsync(season.Id);
-        var rows = panelData.Rows
-            .OrderBy(r => r.Definition.SortOrder).ThenBy(r => r.Definition.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        return new CampRolesPanelViewModel
-        {
-            CanManage = canManage,
-            Rows = rows,
-        };
     }
 
     private static void PopulateEditMembers(CampEditViewModel viewModel, CampSeasonInfo? season)
@@ -882,37 +865,6 @@ internal sealed class CampController(
         return RedirectToAction(nameof(Members), new { slug, eventSettingsId });
     }
 
-    [Authorize]
-    [HttpPost("{slug}/Roles/{assignmentId:guid}/Unassign")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnassignRole(string slug, Guid assignmentId, Guid? eventSettingsId = null)
-    {
-        var (errorResult, userId, camp) = await ResolveCampManagementAsync(slug);
-        if (errorResult is not null) return errorResult;
-
-        // Verify the assignment belongs to THIS camp before delegating to the service.
-        var assignment = await campRoleService.GetAssignmentByIdAsync(assignmentId);
-        if (assignment?.CampId != camp.Id)
-        {
-            logger.LogWarning(
-                "Cross-camp UnassignRole blocked: actor {ActorId} attempted assignment {AssignmentId} from camp {CampSlug}.",
-                userId, assignmentId, slug);
-            return Forbid();
-        }
-
-        var ok = await campRoleService.UnassignAsync(assignmentId);
-        if (ok)
-        {
-            SetSuccess(campsLocalizer["Camps_Flash_RoleUnassigned"].Value);
-        }
-        else
-        {
-            SetError(campsLocalizer["Camps_Flash_AssignmentNotFound"].Value);
-        }
-
-        return RedirectToAction(nameof(Members), new { slug, eventSettingsId });
-    }
-
     private static CampSeasonData MapToSeasonData(CampRegisterViewModel model)
     {
         return new CampSeasonData(
@@ -1056,16 +1008,6 @@ internal sealed class CampController(
         vm.Roster = [.. activeMembers.Where(m => CanSee(m.UserId))
             .OrderBy(m => m.RequestedAt)
             .Select(MapCampMemberRow)];
-
-        var panel = await BuildRolesPanelAsync(season, canManage: false);
-        vm.RolesPanel = new CampRolesPanelViewModel
-        {
-            CanManage = false,
-            Rows = [.. panel.Rows.Select(row => row with
-            {
-                Holders = [.. row.Holders.Where(holder => CanSee(holder.UserId))],
-            })],
-        };
     }
 
     private void ValidatePhoneE164(string? phone, string fieldName)

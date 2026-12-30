@@ -116,7 +116,7 @@ Slug has no unique index because it may be empty; the service checks it.
 
 ## CampRoleAssignment
 
-A member holding a role for one season, not moved to Roles yet by `camps.move-leads` or `camps.move-season-roles`. Nothing adds a row any more.
+Rows that `camps.move-leads` and `camps.move-season-roles` left behind, of people who had left the season. They give no role; only the GDPR export and erasure read them.
 
 **Table:** `camp_role_assignments`
 

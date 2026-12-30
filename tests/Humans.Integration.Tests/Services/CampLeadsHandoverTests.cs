@@ -56,10 +56,9 @@ public class CampLeadsHandoverTests(HumansTestDatabase database) : EventIdsHando
             await scope.ServiceProvider.GetRequiredService<IRoleSeeding>()
                 .SeedCoordinatorsAsync(new Owner("Camp", started), [Joined], ct);
         }
-        (await LeadsAsync(camp, ct)).Should().BeEquivalentTo([Returning, Newer, Erased]);
-        (await LeadsAsync(started, ct)).Should().BeEquivalentTo([Joined, Newer]);
 
         await ApplyAsync(CampLeadsHandover.Key);
+        Factory.Services.GetRequiredService<Humans.Roles.Services.CachingRoleService>().Clear();
 
         (await LeadsAsync(camp, ct)).Should().BeEquivalentTo([Returning, Newer]);
         (await LeadsAsync(started, ct)).Should().BeEquivalentTo([Joined, Newer]);

@@ -124,7 +124,6 @@ public sealed class Section :
         services.AddSingleton<CampSeasonRoleOwner>();
         services.AddSingleton<IOwnerKind>(sp => sp.GetRequiredService<CampSeasonRoleOwner>());
         services.AddSingleton<IRoleOwner>(sp => sp.GetRequiredService<CampSeasonRoleOwner>());
-        services.AddSingleton<IPermissionSource>(sp => sp.GetRequiredService<CachingCampService>());
         services.AddSingleton<IEntityNameContributor>(sp => sp.GetRequiredService<CachingCampService>());
 
         services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingCampService>());

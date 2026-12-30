@@ -1,31 +1,19 @@
-using Humans.Audit.Contracts;
 using Humans.Camps.Authorization;
 using Humans.Roles.Contracts;
 
 namespace Humans.Camps.Services;
 
 /// <summary>
-/// Who leads each camp: the holders of the camp's coordinator role in Roles. Until the <c>camps.move-leads</c> handover
-/// has run, leads still held on a season count too; its retirement PR deletes that half.
+/// Who leads each camp: the holders of the camp's coordinator role in Roles.
 /// </summary>
 internal sealed class CampLeads(
-    ICampRepository repo, IRoleService roles, IRoleWrite roleWrite, IRoleSeeding roleSeeding,
-    IAuditLogService auditLog) : IApplicationService
+    ICampRepository repo, IRoleService roles, IRoleWrite roleWrite, IRoleSeeding roleSeeding) : IApplicationService
 {
     /// <summary>One entry per camp and human.</summary>
-    public async Task<IReadOnlyList<CampLead>> ListAsync(CancellationToken ct = default)
-    {
-        // Seasons first: a handover landing in between then shows a lead twice, never not at all.
-        var onSeasons = await ListOnSeasonsAsync(ct);
-        var onCamps = (await roles.GetRolesAsync(ct))
+    public async Task<IReadOnlyList<CampLead>> ListAsync(CancellationToken ct = default) =>
+        [.. (await roles.GetRolesAsync(ct))
             .Where(r => r.IsCoordinator && string.Equals(r.Owner.Kind, CampOwner.Kind, StringComparison.Ordinal))
-            .SelectMany(r => r.Holders.Select(h => new CampLead(r.Owner.Id, h.UserId)));
-        return [.. onSeasons.Concat(onCamps).DistinctBy(l => (l.CampId, l.UserId))];
-    }
-
-    /// <summary>Those the handover still has to move, one entry per season.</summary>
-    public Task<IReadOnlyList<CampLead>> ListOnSeasonsAsync(CancellationToken ct = default) =>
-        repo.GetSeasonLeadsAsync(ct);
+            .SelectMany(r => r.Holders.Select(h => new CampLead(r.Owner.Id, h.UserId)))];
 
     /// <summary>
     /// The camps whose lead role this person may fill: those they lead, and one they registered that is waiting for
@@ -61,21 +49,8 @@ internal sealed class CampLeads(
         roleSeeding.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId], ct);
 
     /// <summary>For someone leaving the camp: takes them out of every role it has.</summary>
-    public async Task EndAsync(Guid campId, Guid userId, CancellationToken ct = default)
-    {
-        await EndOnSeasonsAsync(campId, userId, ct);
-        await roleWrite.RemoveAsync(CampOwner.Of(campId), userId, ct);
-    }
-
-    /// <summary>False when no season of the camp holds them as a lead.</summary>
-    public async Task<bool> EndOnSeasonsAsync(Guid campId, Guid userId, CancellationToken ct = default)
-    {
-        if (!await repo.DeleteSeasonLeadAsync(campId, userId, ct)) return false;
-        await auditLog.LogAsync(
-            CampsAuditActions.CampRoleUnassigned, nameof(Camp), campId, "Unassigned camp role.",
-            targetId: userId, targetType: AuditSubjectTypes.User);
-        return true;
-    }
+    public Task EndAsync(Guid campId, Guid userId, CancellationToken ct = default) =>
+        roleWrite.RemoveAsync(CampOwner.Of(campId), userId, ct);
 
     private static RoleInfo Require(RoleResult result) =>
         result.Role ?? throw new InvalidOperationException($"Roles refused: {result.Refusal}");

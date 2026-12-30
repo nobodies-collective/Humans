@@ -96,6 +96,22 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
         await InsertAsync("grant_programs", $"""
             "Id" = '{YearRow}', "Year" = 2026, "Name" = 'Old grant', "Status" = 'Closed'
             """);
+        await InsertCampHolderAsync("Head of camp", "Lead", Ana);
+        await InsertCampHolderAsync("Leave No Trace", "None", Bo);
+    }
+
+    private async Task InsertCampHolderAsync(string role, string specialRole, Guid user)
+    {
+        var id = Guid.NewGuid();
+        await InsertAsync("camp_role_definitions", $"""
+            "Id" = '{id}', "Name" = '{role}', "Slug" = '{specialRole.ToLowerInvariant()}', "SlotCount" = 1, "SpecialRole" = '{specialRole}'
+            """);
+        await InsertAsync("camp_members", $"""
+            "Id" = '{id}', "CampSeasonId" = '{YearRow}', "UserId" = '{user}', "Status" = 'Active'
+            """);
+        await InsertAsync("camp_role_assignments", $"""
+            "CampSeasonId" = '{YearRow}', "CampRoleDefinitionId" = '{id}', "CampMemberId" = '{id}'
+            """);
     }
 
     private async Task AssertYearRowsAsync()
@@ -110,6 +126,11 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
             (await ScalarAsync($"""SELECT "EventSettingsId"::text FROM {table} WHERE "{key}" = '{YearRow}'"""))
                 .Should().Be(Burn.ToString(), $"{table} is filed under its year's event");
         }
+
+        (await ScalarAsync($"""
+            SELECT string_agg(r."OwnerKind" || '|' || r."Name" || '|' || a."UserId", ',' ORDER BY r."OwnerKind")
+            FROM role_definitions r JOIN role_assignments a ON a."RoleId" = r."Id" WHERE r."OwnerId" = '{YearRow}'
+            """)).Should().Be($"Camp|Camp Lead|{Ana},CampSeason|Leave No Trace|{Bo}");
     }
 
     private async Task AssertEmailsAsync()

@@ -537,14 +537,7 @@ internal sealed class CampService(
         member.RemovedAt = now;
         member.RemovedByUserId = actorUserId;
         member.HasEarlyEntry = retainConsumedEeGrant;
-        var removedAssignments = await _repo.SaveMemberAsync(member, cancellationToken);
-
-        if (removedAssignments > 0)
-        {
-            await _auditLog.LogAsync(
-                CampsAuditActions.CampRoleUnassigned, nameof(CampMember), member.Id,
-                $"Cascade-removed {removedAssignments} role assignment(s) for camp member.");
-        }
+        await _repo.SaveMemberAsync(member, cancellationToken);
 
         await _auditLog.LogAsync(
             auditAction, nameof(CampMember), member.Id,

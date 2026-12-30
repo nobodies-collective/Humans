@@ -31,7 +31,6 @@ Every address below also works with `/Barrios` for `/Camps` and `/api/barrios` f
 | `/Camps/{slug}/Edit` | Season details, images and past names |
 | `/Camps/{slug}/Edit/Members` | Members, roles and Early Entry |
 | `/Camps/{slug}/Members/{campMemberId}/EarlyEntry` | Give or take back Early Entry |
-| `/Camps/{slug}/Roles/*` | Take somebody out of a role that has not moved to Roles yet |
 | `/Camps/{slug}/Images/*`, `/Camps/{slug}/HistoricalNames/*` | Images and past names |
 | `/Camps/{slug}/OptIn/{eventSettingsId}` | Come back for an open event |
 | `/Camps/{slug}/Withdraw/{seasonId}`, `/Camps/{slug}/MarkFull/{seasonId}` | Withdraw a season, or mark it Full |

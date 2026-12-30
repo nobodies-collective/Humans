@@ -1096,7 +1096,7 @@ public class CampControllerTests
         }
     }
 
-    internal sealed record SeasonWriteTarget(string Slug, Guid SeasonId, Guid MemberId, Guid AssignmentId, Guid EventSettingsId, CampEditViewModel Edit);
+    internal sealed record SeasonWriteTarget(string Slug, Guid SeasonId, Guid MemberId, CampEditViewModel Edit);
 
     public sealed class SeasonWriteCase
     {
@@ -1144,10 +1144,6 @@ public class CampControllerTests
             (c, t) => c.SetMemberEarlyEntry(t.Slug, t.MemberId, true)),
         SeasonWriteRow(nameof(CampController.SetMemberEarlyEntry), false, nameof(CampController.Members),
             (c, t) => c.SetMemberEarlyEntry(t.Slug, t.MemberId, true)),
-        SeasonWriteRow(nameof(CampController.UnassignRole), true, nameof(CampController.Members),
-            (c, t) => c.UnassignRole(t.Slug, t.AssignmentId, t.EventSettingsId)),
-        SeasonWriteRow(nameof(CampController.UnassignRole), false, nameof(CampController.Members),
-            (c, t) => c.UnassignRole(t.Slug, t.AssignmentId, t.EventSettingsId)),
     ];
 
     [HumansTheory]
@@ -1183,10 +1179,6 @@ public class CampControllerTests
         _camps.RemoveCampMemberAsync(camp.Id, member.Id).Returns(membershipResult);
         _camps.SetEarlyEntryAsync(camp.Id, member.Id, true)
             .Returns(succeeded ? SetEarlyEntryOutcome.Success : SetEarlyEntryOutcome.SlotCapExceeded);
-        var assignmentId = Guid.NewGuid();
-        _roles.GetAssignmentByIdAsync(assignmentId)
-            .Returns(new CampRoleAssignmentInfo(camp.Id));
-        _roles.UnassignAsync(assignmentId).Returns(succeeded);
         var controller = BuildController(actorId);
 
         var edit = new CampEditViewModel
@@ -1197,7 +1189,7 @@ public class CampControllerTests
             ContactEmail = camp.ContactEmail,
         };
 
-        var result = await write.Invoke(controller, new SeasonWriteTarget(camp.Slug, selected.Id, member.Id, assignmentId, selected.EventSettingsId, edit));
+        var result = await write.Invoke(controller, new SeasonWriteTarget(camp.Slug, selected.Id, member.Id, edit));
 
         var redirect = result.Should().BeOfType<RedirectToActionResult>().Subject;
         redirect.ActionName.Should().Be(write.RedirectTo);
@@ -1210,7 +1202,7 @@ public class CampControllerTests
     [InlineData(CampSeasonStatus.Full)]
     [InlineData(CampSeasonStatus.Pending)]
     [InlineData(CampSeasonStatus.Rejected)]
-    public async Task Members_RolePanel_UsesTheSelectedSeason(CampSeasonStatus status)
+    public async Task Members_SelectedSeason_DecidesWhatShows(CampSeasonStatus status)
     {
         var leadId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
@@ -1235,24 +1227,13 @@ public class CampControllerTests
             .Returns(new Dictionary<Guid, ShiftUserSummary> { [memberId] = MakeShiftUserSummary() });
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(),
             Arg.Any<IEnumerable<IAuthorizationRequirement>>()).Returns(AuthorizationResult.Success());
-        _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(_ => new CampRolesPanelData([]));
 
         var result = await BuildController(leadId).Members(camp.Slug, selected.EventSettingsId);
 
         var model = result.Should().BeOfType<ViewResult>().Subject.Model.Should().BeOfType<CampEditViewModel>().Subject;
         model.ActiveMembers.Should().ContainSingle().Which.UserId.Should().Be(memberId);
         model.HasEarlyEntryCapacity.Should().Be(selected.IsPublic);
-        if (selected.IsPublic)
-        {
-            model.RolesPanel.Should().NotBeNull();
-            await _roles.Received(1).BuildPanelAsync(selected.Id);
-        }
-        else
-        {
-            model.RolesPanel.Should().BeNull();
-            _roles.ReceivedCalls().Should().BeEmpty();
-        }
+        model.CanAddMembers.Should().Be(selected.IsPublic);
     }
 
     [HumansFact]
@@ -1287,7 +1268,6 @@ public class CampControllerTests
                 Arg.Any<object?>(),
                 Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(AuthorizationResult.Success());
-        _roles.BuildPanelAsync(season.Id, Arg.Any<CancellationToken>()).Returns(new CampRolesPanelData([]));
         _shiftView.GetUsersAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new ValueTask<IReadOnlyDictionary<Guid, ShiftUserSummary>>(
                 new Dictionary<Guid, ShiftUserSummary>
@@ -1364,8 +1344,6 @@ public class CampControllerTests
             .Returns(Task.FromResult<CampInfo?>(pending));
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(leadUserId)));
-        _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         _authorization.AuthorizeAsync(
                 Arg.Any<ClaimsPrincipal>(),
                 Arg.Any<object?>(),
@@ -1388,8 +1366,6 @@ public class CampControllerTests
             .Returns(Task.FromResult<CampInfo?>(pending));
         _users.GetUserInfoAsync(holderId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(holderId)));
-        _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         _authorization.AuthorizeAsync(
                 Arg.Any<ClaimsPrincipal>(),
                 Arg.Any<object?>(),
@@ -1418,8 +1394,6 @@ public class CampControllerTests
             .Returns(Task.FromResult<CampInfo?>(future));
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(leadUserId)));
-        _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         // Succeed only for the loaded CampInfo resource — mirrors the real handler, which
         // sees the lead assignment on the camp itself but not through the id lookup.
         _authorization.AuthorizeAsync(
@@ -1458,8 +1432,6 @@ public class CampControllerTests
             .Returns(Task.FromResult<CampInfo?>(fullCamp));
         _users.GetUserInfoAsync(leadUserId, Arg.Any<CancellationToken>())
             .Returns(new ValueTask<UserInfo?>(MakeUserInfo(leadUserId)));
-        _roles.BuildPanelAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(new CampRolesPanelData([])));
         _authorization.AuthorizeAsync(
                 Arg.Any<ClaimsPrincipal>(),
                 Arg.Any<object?>(),
