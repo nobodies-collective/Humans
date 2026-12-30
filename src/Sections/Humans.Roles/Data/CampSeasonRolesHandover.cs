@@ -2,13 +2,12 @@ using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Roles.Contracts;
 using Humans.Roles.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Roles.Data;
 
 /// <summary>
 /// Gives each camp season the roles of Camps' catalogue as roles of its own, and moves the people Camps holds in them
-/// here, deleting the old rows. Until it has run, Camps reads both.
+/// here, deleting the old rows.
 /// </summary>
 /// <remarks>
 /// A season that already has a role of the same name got it since this version was installed, and the others join it.
@@ -107,7 +106,7 @@ internal static class CampSeasonRolesHandover
 
     internal static readonly Handover Handover = new(Key, "Roles",
         "Move camp season roles from Camps to roles of the season",
-        "CampSeasonRoles' reading of holders not moved yet, Camps' panel of them, and its unassigning",
+        "Camps' old role table, in its drop PR",
         $"""
         SELECT a."CampSeasonId" AS "Season id", c."Slug" AS "Camp", s."Name" AS "Season", d."Name" AS "Role", m."UserId" AS "Holder"
         {FromAssignments}
@@ -127,10 +126,6 @@ internal static class CampSeasonRolesHandover
     {
         // Until it has run, a deleted account can still look like a live one here.
         AfterHandover = "users.tombstone-state",
-        Reload = (services, _) =>
-        {
-            services.GetRequiredService<CachingRoleService>().Clear();
-            return Task.CompletedTask;
-        },
+        Retired = true,
     };
 }

@@ -108,14 +108,8 @@ internal interface ICampRepository : IRepository
 
     Task<CampSeason?> GetSeasonByIdAsync(Guid campSeasonId, CancellationToken ct = default);
 
-    /// <summary>Camp leads still held on a season, one per season; the <c>camps.move-leads</c> handover empties this.</summary>
-    Task<IReadOnlyList<CampLead>> GetSeasonLeadsAsync(CancellationToken ct = default);
-
     /// <summary>Camps this human registered whose every season still waits for approval.</summary>
     Task<IReadOnlyList<Guid>> GetPendingRegistrationsAsync(Guid userId, CancellationToken ct = default);
-
-    /// <summary>Takes the human's lead off every season of the camp. False when no season held it.</summary>
-    Task<bool> DeleteSeasonLeadAsync(Guid campId, Guid userId, CancellationToken ct = default);
 
     /// <summary>Every camp with all its seasons, in the shape of <see cref="GetByIdAsync"/>. Read-only.</summary>
     Task<IReadOnlyList<Camp>> GetAllAsync(CancellationToken ct = default);
@@ -219,8 +213,8 @@ internal interface ICampRepository : IRepository
     /// <summary>All of a user's memberships, across events and statuses, with camp/season loaded for GDPR export.</summary>
     Task<IReadOnlyList<CampMember>> GetAllMembershipsForUserAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Atomically saves the membership, erases its season's roles and linked plan on removal. Returns the roles removed.</summary>
-    Task<int> SaveMemberAsync(CampMember member, CancellationToken ct = default);
+    /// <summary>Atomically saves the membership, and erases its linked plan on removal.</summary>
+    Task SaveMemberAsync(CampMember member, CancellationToken ct = default);
 
     /// <summary>
     /// Returns user ids of humans with a pending request for the given season.
@@ -261,11 +255,7 @@ internal interface ICampRepository : IRepository
 
     Task<bool> UpdateDefinitionAsync(Guid id, Action<CampRoleDefinition> mutate, CancellationToken ct = default);
 
-    Task<CampRoleAssignment?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default);
-
-    Task<bool> DeleteAssignmentAsync(Guid assignmentId, CancellationToken ct = default);
-
-    /// <summary>Every assignment ever made for the user, for the GDPR export.</summary>
+    /// <summary>What is left of the user's roles in Camps' own table, for the GDPR export until the table is dropped.</summary>
     Task<IReadOnlyList<CampRoleAssignment>> GetAllAssignmentsForUserAsync(
         Guid userId, CancellationToken ct = default);
 
@@ -276,19 +266,12 @@ internal interface ICampRepository : IRepository
     /// </summary>
     Task<int> DeleteCampFootprintForUserAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>
-    /// Holders the <c>camps.move-season-roles</c> handover still has to move; it empties this.
-    /// Deactivated roles too, leads not.
-    /// </summary>
-    Task<IReadOnlyList<CampRoleHolder>> GetUnmovedHoldersAsync(
-        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
-
     Task<IReadOnlyList<(Guid Id, Guid CampId, Guid EventSettingsId)>> ListSeasonsAsync(
         IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default);
 
     /// <summary>
     /// A source member is re-pointed unless the target already holds a live membership that season (it would violate
-    /// <c>IX_camp_members_active_unique</c>); then its assignments fold onto the target's member, dropped on collision,
+    /// <c>IX_camp_members_active_unique</c>); then the target's member takes over its state
     /// and the source member is deleted. Both save stages share one transaction. Removed source members never
     /// collide and always re-point. Idempotent.
     /// </summary>

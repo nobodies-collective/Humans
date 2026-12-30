@@ -78,7 +78,6 @@ What the code does on purpose, and a change could easily break:
 
 - **A camp's leads are the holders of its coordinator role in [Roles](../../Humans.Roles/Docs/Roles.md)**, run on the camp's role pages there, as a team's are. They are never cached here. The other roles are the same, owned by the season. The Camp Lead row in Camps' own catalogue gives a new camp's number of places and the Google Group.
 - **A season's roles follow the catalogue and the camp's size.** Saving either updates the seasons' roles in Roles, for the active event and those open for registration when it is the catalogue. A place somebody holds is never taken away.
-- **Holders are read from two places** until the `camps.move-leads` and `camps.move-season-roles` handovers are retired: Roles, and assignments not moved yet.
 - **Membership is not where someone camps.** Showing a human's camp to others must go through `GetVisibleCampingAsync`, or it leaks a private plan.
 - **Reads go by event, not by year.** A year can hold several events. Only the public `/api/camps/{year}` and the `camps` tool take a year, and turn it into that year's events.
 - **An image file is deleted only after a fresh check** that no row points to it. A failed save must not lose a picture that was stored.

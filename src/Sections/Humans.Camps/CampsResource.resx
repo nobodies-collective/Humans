@@ -102,8 +102,6 @@
   <data name="Camps_MyCamps_Title" xml:space="preserve"><value>My Barrios</value></data>
   <data name="Camps_MyCamps_Active" xml:space="preserve"><value>Active</value></data>
   <data name="Camps_MyCamps_Pending" xml:space="preserve"><value>Pending</value></data>
-  <data name="Camps_RolesCard_Roles" xml:space="preserve"><value>Roles</value></data>
-  <data name="Camps_RolesCard_Leads" xml:space="preserve"><value>Leads</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Search</value></data>
   <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Type a {0} name…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Show lead positions</value></data>
@@ -155,9 +153,6 @@
   <data name="Camps_Members_AddMemberSearchHelp" xml:space="preserve"><value>Search by name. The human is added to the camp's open season as Active.</value></data>
   <data name="Camps_Members_NoPendingRequests" xml:space="preserve"><value>No pending requests.</value></data>
   <data name="Camps_Members_Members" xml:space="preserve"><value>Members</value></data>
-  <data name="Camps_Members_Roles" xml:space="preserve"><value>Roles</value></data>
-  <data name="Camps_Members_RemoveAssignment" xml:space="preserve"><value>Remove this assignment</value></data>
-  <data name="Camps_Members_RemoveAssignmentConfirm" xml:space="preserve"><value>Remove this assignment?</value></data>
   <data name="Camps_Members_AddActiveMember" xml:space="preserve"><value>Add active member</value></data>
   <data name="Camps_Members_SeasonHumans" xml:space="preserve"><value>Humans this season</value></data>
   <data name="Camps_Members_PendingRequests" xml:space="preserve"><value>Pending requests</value></data>
@@ -213,8 +208,6 @@
   <data name="Camps_Flash_HumanAddFailed" xml:space="preserve"><value>Failed to add human to camp.</value></data>
   <data name="Camps_Flash_RoleMemberNotFound" xml:space="preserve"><value>Camp member not found.</value></data>
   <data name="Camps_Flash_RoleSeasonNotFound" xml:space="preserve"><value>Season not found.</value></data>
-  <data name="Camps_Flash_RoleUnassigned" xml:space="preserve"><value>Role unassigned.</value></data>
-  <data name="Camps_Flash_AssignmentNotFound" xml:space="preserve"><value>Assignment not found.</value></data>
   <data name="Camps_Details_Slide" xml:space="preserve"><value>Slide {0}</value></data>
   <data name="Camps_Details_Previous" xml:space="preserve"><value>Previous</value></data>
   <data name="Camps_Details_Next" xml:space="preserve"><value>Next</value></data>

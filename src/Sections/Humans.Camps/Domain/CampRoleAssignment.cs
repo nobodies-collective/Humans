@@ -3,8 +3,9 @@ using NodaTime;
 namespace Humans.Camps.Domain;
 
 /// <summary>
-/// One human in one role of one camp-season, not moved to Roles yet. Nothing adds a row any more; the
-/// <c>camps.move-leads</c> and <c>camps.move-season-roles</c> handovers empty the table.
+/// What is left of the roles Camps held itself until the <c>camps.move-leads</c> and <c>camps.move-season-roles</c>
+/// handovers: rows of people who had left the season. They give no role, and only the GDPR export and erasure read them
+/// until the table is dropped.
 /// </summary>
 internal sealed class CampRoleAssignment
 {

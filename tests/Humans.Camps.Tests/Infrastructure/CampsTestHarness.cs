@@ -1,6 +1,7 @@
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
 using Humans.Notifications.Contracts;
+using Humans.Roles.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,9 +49,9 @@ public abstract class CampsTestHarness : IDisposable
     private protected Humans.Permissions.Contracts.IPermissionService Permissions { get; } =
         Substitute.For<Humans.Permissions.Contracts.IPermissionService>();
     /// <summary>Callers are Camps admins unless a test says otherwise. Free Camping is separately granted.</summary>
-    private protected CampCaller CampCaller => new(Caller, SystemRoles, CampReads, Permissions);
+    private protected CampCaller CampCaller => new(Caller, SystemRoles, Permissions);
 
-    private protected CampLeads LeadsOver(ICampRepository repo) => new(repo, Roles, Roles, Roles, AuditLog);
+    private protected CampLeads LeadsOver(ICampRepository repo) => new(repo, Roles, Roles, Roles);
 
     private protected CampSeasonRoles SeasonRolesOver(ICampRepository repo) =>
         new(repo, LeadsOver(repo), Roles, Roles, NullLogger<CampSeasonRoles>.Instance);
@@ -85,6 +86,16 @@ public abstract class CampsTestHarness : IDisposable
     private protected Task LeadAsync(Guid campId, Guid userId) =>
         Roles.SeedCoordinatorsAsync(CampOwner.Of(campId), [userId]);
 
+    /// <summary>Puts the person in the season's role of that name.</summary>
+    private protected async Task HoldSeasonRoleAsync(Guid seasonId, string name, Guid userId)
+    {
+        var owner = CampSeasonOwner.Of(seasonId);
+        var role = (await Roles.GetRolesAsync()).FirstOrDefault(r => r.Owner == owner && string.Equals(r.Name, name, StringComparison.Ordinal))
+            ?? (await Roles.CreateAsync(owner, new RoleInput(
+                name, null, null, 2, [], 0, RolePeriod.YearRound, null, IsPublic: true, IsCoordinator: false, []))).Role!;
+        await Roles.AssignAsync(role.Id, userId);
+    }
+
     private protected async Task<IReadOnlyList<Guid>> LeadIdsAsync(Guid campId) =>
         [.. (await LeadsOver(new CampRepository(CampsDbFactory)).ListAsync()).Where(l => l.CampId == campId).Select(l => l.UserId)];
 
@@ -103,11 +114,6 @@ public abstract class CampsTestHarness : IDisposable
                 && (await SystemRoles.IsUserAdminAsync(id)
                     || await SystemRoles.HasActiveRoleAsync(id, CampsRoles.CampsAdmin)
                     || (await CampReads.GetCampByIdAsync(call.Arg<Humans.Base.Authorization.Owner>().Id))?.IsLead(id) == true));
-        // Season-scoped writes find the season's camp before asking for Camp.Manage on it.
-        CampReads.GetCampSeasonByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(async call => await new CampRepository(CampsDbFactory).GetSeasonByIdAsync(call.Arg<Guid>()) is { } season
-                ? CampService.CreateCampSeasonInfo(season, BurnFixtures.Burn(id: season.EventSettingsId))
-                : null);
     }
 
     /// <summary>

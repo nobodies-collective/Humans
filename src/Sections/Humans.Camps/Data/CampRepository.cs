@@ -238,31 +238,11 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Include(s => s.Camp)
             .FirstOrDefaultAsync(s => s.Id == campSeasonId, ct), ct);
 
-    public Task<IReadOnlyList<CampLead>> GetSeasonLeadsAsync(CancellationToken ct = default) =>
-        RunAsync<IReadOnlyList<CampLead>>(async ctx => await SeasonLeads(ctx).AsNoTracking()
-            .Where(a => a.CampMember.Status == CampMemberStatus.Active)
-            .Select(a => new CampLead(a.CampSeason.CampId, a.CampMember.UserId) { SeasonAssignmentId = a.Id })
-            .ToListAsync(ct), ct);
-
     public Task<IReadOnlyList<Guid>> GetPendingRegistrationsAsync(Guid userId, CancellationToken ct = default) =>
         RunAsync<IReadOnlyList<Guid>>(async ctx => await ctx.Camps.AsNoTracking()
             .Where(c => c.CreatedByUserId == userId && c.Seasons.All(s => s.Status == CampSeasonStatus.Pending))
             .Select(c => c.Id)
             .ToListAsync(ct), ct);
-
-    private static IQueryable<CampRoleAssignment> SeasonLeads(CampsDbContext ctx) =>
-        ctx.CampRoleAssignments.Where(a => a.Definition.SpecialRole == CampSpecialRole.Lead);
-
-    public async Task<bool> DeleteSeasonLeadAsync(Guid campId, Guid userId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var held = await SeasonLeads(ctx)
-            .Where(a => a.CampSeason.CampId == campId && a.CampMember.UserId == userId).ToListAsync(ct);
-        if (held.Count == 0) return false;
-        ctx.CampRoleAssignments.RemoveRange(held);
-        await ctx.SaveChangesAsync(ct);
-        return true;
-    }
 
     public async Task<IReadOnlyList<Camp>> GetAllAsync(CancellationToken ct = default)
     {
@@ -600,7 +580,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             .Where(m => m.UserId == userId)
             .ToListAsync(ct), ct);
 
-    public async Task<int> SaveMemberAsync(CampMember member, CancellationToken ct = default)
+    public async Task SaveMemberAsync(CampMember member, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         ctx.CampMembers.Attach(member);
@@ -609,20 +589,13 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         ctx.Entry(member).Property(m => m.CampSeasonId).IsModified = false;
         ctx.Entry(member).Property(m => m.UserId).IsModified = false;
         ctx.Entry(member).Property(m => m.RequestedAt).IsModified = false;
-        var removed = 0;
         if (member.Status == CampMemberStatus.Removed)
         {
-            var assignments = await ctx.CampRoleAssignments
-                .Where(a => a.CampMemberId == member.Id && a.Definition.SpecialRole != CampSpecialRole.Lead)
-                .ToListAsync(ct);
-            ctx.CampRoleAssignments.RemoveRange(assignments);
-            removed = assignments.Count;
             var plans = await ctx.CampingPlans.Where(p => p.CampMemberId == member.Id).ToListAsync(ct);
             ctx.CampingPlans.RemoveRange(plans);
         }
 
         await ctx.SaveChangesAsync(ct);
-        return removed;
     }
 
     public async Task<IReadOnlyList<Guid>> GetPendingRequesterIdsAsync(
@@ -730,23 +703,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         return true;
     }
 
-    public Task<CampRoleAssignment?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default) =>
-        RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
-            .Include(a => a.Definition)
-            .Include(a => a.CampMember)
-            .Include(a => a.CampSeason)
-            .FirstOrDefaultAsync(a => a.Id == assignmentId, ct), ct);
-
-    public async Task<bool> DeleteAssignmentAsync(Guid assignmentId, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var assignment = await ctx.CampRoleAssignments.FirstOrDefaultAsync(a => a.Id == assignmentId, ct);
-        if (assignment is null) return false;
-        ctx.CampRoleAssignments.Remove(assignment);
-        await ctx.SaveChangesAsync(ct);
-        return true;
-    }
-
     public async Task<IReadOnlyList<CampRoleAssignment>> GetAllAssignmentsForUserAsync(
         Guid userId, CancellationToken ct = default) =>
         await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
@@ -777,16 +733,6 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
         await ctx.SaveChangesAsync(ct);
         return assignments.Count + members.Count + plans.Count;
     }
-
-    public async Task<IReadOnlyList<CampRoleHolder>> GetUnmovedHoldersAsync(
-        IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
-        await RunAsync(ctx => ctx.CampRoleAssignments.AsNoTracking()
-            .Where(a => eventSettingsIds.Contains(a.CampSeason.EventSettingsId)
-                     && a.Definition.SpecialRole != CampSpecialRole.Lead
-                     && a.CampMember.Status == CampMemberStatus.Active)
-            .Select(a => new CampRoleHolder(
-                a.Id, a.Definition, a.CampSeasonId, a.CampSeason.EventSettingsId, a.CampMember.UserId))
-            .ToListAsync(ct), ct);
 
     public async Task<IReadOnlyList<(Guid Id, Guid CampId, Guid EventSettingsId)>> ListSeasonsAsync(
         IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default) =>
@@ -847,8 +793,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
             }
             else
             {
-                // Re-point the membership; its CampRoleAssignment rows ride along on the
-                // unchanged CampMemberId. UserId is init-only -> mutate via change-tracker.
+                // Re-point the membership. UserId is init-only -> mutate via change-tracker.
                 ctx.Entry(sm).Property(nameof(CampMember.UserId)).CurrentValue = targetUserId;
             }
         }
@@ -870,45 +815,7 @@ internal sealed class CampRepository(IDbContextFactory<CampsDbContext> factory)
                 plan.CampMemberId = survivor;
         }
 
-        // Fold the colliding source members' role assignments onto the survivor's member,
-        // deduping against IX_camp_role_assignments_unique
-        // (CampSeasonId, CampRoleDefinitionId, CampMemberId), before those members go.
-        if (collidingMemberToTarget.Count > 0)
-        {
-            var collidingMemberIds = collidingMemberToTarget.Keys.ToList();
-            var targetMemberIds = collidingMemberToTarget.Values.Distinct().ToList();
-
-            var existingKeys = new HashSet<(Guid, Guid, Guid)>(
-                (await ctx.CampRoleAssignments.AsNoTracking()
-                    .Where(a => targetMemberIds.Contains(a.CampMemberId))
-                    .Select(a => new { a.CampSeasonId, a.CampRoleDefinitionId, a.CampMemberId })
-                    .ToListAsync(ct))
-                .Select(t => (t.CampSeasonId, t.CampRoleDefinitionId, t.CampMemberId)));
-
-            var sourceAssignments = await ctx.CampRoleAssignments
-                .Where(a => collidingMemberIds.Contains(a.CampMemberId))
-                .ToListAsync(ct);
-
-            foreach (var src in sourceAssignments)
-            {
-                var targetMemberId = collidingMemberToTarget[src.CampMemberId];
-                var key = (src.CampSeasonId, src.CampRoleDefinitionId, targetMemberId);
-                if (existingKeys.Contains(key))
-                {
-                    // Survivor already holds this role for the season — drop source's duplicate.
-                    ctx.CampRoleAssignments.Remove(src);
-                }
-                else
-                {
-                    ctx.Entry(src).Property(nameof(CampRoleAssignment.CampMemberId))
-                        .CurrentValue = targetMemberId;
-                    existingKeys.Add(key);
-                }
-            }
-        }
-
-        // Save role moves/removals BEFORE deleting colliding members, so the cascade cannot delete moved roles.
-        // Both saves share the transaction: failed member removal must roll back the role and membership fold.
+        // Save the re-pointed plans before deleting colliding members, in one transaction with it.
         await ctx.SaveChangesAsync(ct);
 
         if (collidingMemberToTarget.Count > 0)

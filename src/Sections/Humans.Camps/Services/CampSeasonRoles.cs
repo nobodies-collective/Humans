@@ -4,9 +4,7 @@ using Humans.Roles.Contracts;
 namespace Humans.Camps.Services;
 
 /// <summary>
-/// Who does what in a camp's season: the holders of the season's roles in Roles, and the camp's leads. Until the
-/// <c>camps.move-season-roles</c> handover has run, people still assigned in Camps count too; its retirement PR deletes
-/// that half.
+/// Who does what in a camp's season: the holders of the season's roles in Roles, and the camp's leads.
 /// </summary>
 internal sealed class CampSeasonRoles(
     ICampRepository repo, CampLeads leads, IRoleService roles, IRoleWrite roleWrite,
@@ -25,8 +23,6 @@ internal sealed class CampSeasonRoles(
         IReadOnlyCollection<Guid> eventSettingsIds, CancellationToken ct = default)
     {
         if (eventSettingsIds.Count == 0) return [];
-        // Camps' own first: a handover landing in between then shows a holder twice, never not at all.
-        var unmoved = await repo.GetUnmovedHoldersAsync(eventSettingsIds, ct);
         var bySeason = await ListBySeasonAsync(ct);
         var byCamp = (await leads.ListAsync(ct)).ToLookup(l => l.CampId);
         var definitions = await repo.ListDefinitionsAsync(includeDeactivated: true, ct);
@@ -34,22 +30,22 @@ internal sealed class CampSeasonRoles(
         var byName = definitions.Where(d => d.SpecialRole != CampSpecialRole.Lead)
             .ToDictionary(d => d.Name, StringComparer.OrdinalIgnoreCase);
 
-        var held = new List<CampRoleHolder>(unmoved);
+        var held = new List<CampRoleHolder>();
         foreach (var (seasonId, campId, eventSettingsId) in await repo.ListSeasonsAsync(eventSettingsIds, ct))
         {
             foreach (var role in bySeason[seasonId])
             {
                 if (byName.TryGetValue(role.Name, out var definition))
                     held.AddRange(role.Holders.OrderBy(h => h.Slot)
-                        .Select(h => new CampRoleHolder(null, definition, seasonId, eventSettingsId, h.UserId)));
+                        .Select(h => new CampRoleHolder(definition, seasonId, eventSettingsId, h.UserId)));
             }
 
             if (leadRole is not null)
                 held.AddRange(byCamp[campId].Select(l =>
-                    new CampRoleHolder(l.SeasonAssignmentId, leadRole, seasonId, eventSettingsId, l.UserId)));
+                    new CampRoleHolder(leadRole, seasonId, eventSettingsId, l.UserId)));
         }
 
-        return [.. held.DistinctBy(h => (h.CampSeasonId, h.Definition.Id, h.UserId))];
+        return held;
     }
 
     /// <summary>How many places each season has for each of its roles, by role name. A role it doesn't have is left out.</summary>
@@ -60,14 +56,9 @@ internal sealed class CampSeasonRoles(
     /// <summary>Adds the leads, workshop leads and members' roles, which are read fresh from Roles and never cached.</summary>
     public async Task<IReadOnlyList<CampInfo>> FillAsync(IReadOnlyList<CampInfo> camps, CancellationToken ct = default)
     {
-        var eventIds = camps.SelectMany(c => c.Seasons).Select(s => s.EventSettingsId).Distinct().ToList();
-        var unmoved = await repo.GetUnmovedHoldersAsync(eventIds, ct);
         var leadIds = (await leads.ListAsync(ct)).ToLookup(l => l.CampId, l => l.UserId);
-        var held = unmoved.Where(h => h.Definition.IsActive)
-            .Select(h => (h.CampSeasonId, h.UserId, h.Definition.Name, h.Definition.SortOrder))
-            .Concat((await ListBySeasonAsync(ct)).SelectMany(season => season)
-                .SelectMany(r => r.Holders.Select(h => (CampSeasonId: r.Owner.Id, h.UserId, r.Name, r.SortOrder))))
-            .DistinctBy(h => (h.CampSeasonId, h.UserId, h.Name.ToUpperInvariant()))
+        var held = (await ListBySeasonAsync(ct)).SelectMany(season => season)
+            .SelectMany(r => r.Holders.Select(h => (CampSeasonId: r.Owner.Id, h.UserId, r.Name, r.SortOrder)))
             .ToLookup(h => h.CampSeasonId);
 
         return [.. camps.Select(camp => camp with

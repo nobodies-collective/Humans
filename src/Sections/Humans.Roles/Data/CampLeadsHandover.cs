@@ -2,13 +2,11 @@ using Humans.Audit.Contracts;
 using Humans.Base.Interfaces;
 using Humans.Roles.Contracts;
 using Humans.Roles.Services;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Humans.Roles.Data;
 
 /// <summary>
 /// Moves the camp leads Camps holds once per season into each camp's coordinator role here, deleting the old rows.
-/// Until it has run, Camps reads both.
 /// </summary>
 /// <remarks>
 /// A camp that already has the role here got a lead since this version was installed, and the others join it. Deleted
@@ -94,7 +92,7 @@ internal static class CampLeadsHandover
 
     internal static readonly Handover Handover = new(Key, "Roles",
         "Move camp leads from the camp's seasons to a role of the camp",
-        "CampLeads' reading and deleting of leads still on a season, and Camps as a permission source",
+        "Camps' old role table, in its drop PR",
         $"""
         SELECT s."CampId" AS "Camp id", c."Slug" AS "Camp", m."UserId" AS "Lead", count(*) AS "Seasons"
         {FromSeasonLeads}
@@ -113,10 +111,6 @@ internal static class CampLeadsHandover
     {
         // Until it has run, a deleted account can still look like a live one here.
         AfterHandover = "users.tombstone-state",
-        Reload = (services, _) =>
-        {
-            services.GetRequiredService<CachingRoleService>().Clear();
-            return Task.CompletedTask;
-        },
+        Retired = true,
     };
 }

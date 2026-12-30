@@ -68,8 +68,6 @@ internal sealed class CampDetailViewModel
     public int TimesAtNowhere { get; set; }
     public List<string> HistoricalNames { get; set; } = [];
     public List<string> ImageUrls { get; set; } = [];
-    /// <summary>Read-only roles panel for the displayed season (null when anonymous or no season). Sourced from CampRoleAssignment.</summary>
-    public CampRolesPanelViewModel? RolesPanel { get; set; }
     /// <summary>Active members of the displayed season. Populated only when CanSeeFullCamp is true.</summary>
     public List<CampMemberRowViewModel> Roster { get; set; } = [];
     /// <summary>True when the viewer may see all roles + the roster: holds Camp.Manage on it, or an Active member of this camp.</summary>
@@ -201,8 +199,8 @@ internal sealed class CampEditViewModel : CampRegisterViewModel
     public int EeGrantedCount { get; set; }
     public bool HasEarlyEntryCapacity { get; set; }
 
-    /// <summary>Null when the camp has no open season; the view hides the panel.</summary>
-    public CampRolesPanelViewModel? RolesPanel { get; set; }
+    /// <summary>False when the season isn't public; the view hides the form.</summary>
+    public bool CanAddMembers { get; set; }
 }
 
 internal sealed class CampMemberRowViewModel

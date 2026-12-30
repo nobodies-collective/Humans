@@ -23,7 +23,7 @@ people get early entry.
 |---|---|---|
 | Public browse | `/Camps` (+`/Barrios`), `/Camps/{slug}`, `/Camps/{slug}/Season/{eventSettingsId}`, `CampsSearchResultViewComponent`, `/api/camps/{year}` and its placement view | One cached projection, filtered by event and public status |
 | Lead self-service | Register, Edit (season copy, links, images, earlier names), OptIn, Withdraw, MarkFull | Every action enters through `ResolveCampManagementAsync`; form-borne ids are re-scoped in the service |
-| Lead people management | `/Camps/{slug}/Edit/Members`: approve/reject/remove, add directly, Early Entry, assign/unassign roles | Same gate; member ids scoped by `GetMemberForCampMutationAsync` |
+| Lead people management | `/Camps/{slug}/Edit/Members`: approve/reject/remove, add directly, Early Entry | Same gate; member ids scoped by `GetMemberForCampMutationAsync` |
 | Member self-service | Request, withdraw request, leave; My Camps card | Own-row mutations keyed by the signed-in user |
 | Camp admin | `/Camps/Admin`: season review, reactivate, name-lock, EE caps, CSV, delete; open/close events from the `/Settings` barrios tab | Cross-camp by design |
 | Role catalogue | `/Camps/Admin/Roles` CRUD + drill-down, `/Camps/Admin/Compliance` | Definitions global, assignments per season |
@@ -48,8 +48,7 @@ on every read.
 
 - A season outside Active/Full renders to nobody but its leads and camp admins; others get a
   404. `Controllers/CampController.cs:195`, `Controllers/CampController.cs:231`.
-- Lead authority comes only from a role assignment on the Lead definition, held in any of
-  the camp's seasons. `src/Sections/Humans.Camps.Contracts/CampReadModels.cs:100`,
+- Lead authority comes only from the camp's coordinator role in Roles. `src/Sections/Humans.Camps.Contracts/CampReadModels.cs:100`,
   `Authorization/CampAuthorizationHandler.cs:53`.
 - A lead's ids from a form must belong to the slug-resolved camp, else the write is refused.
   `Services/CampService.cs:550`, `Services/CampService.cs:659`, `Services/CampService.cs:758`,
@@ -87,8 +86,6 @@ on every read.
 ## Load-bearing weirdness
 
 - **`/Camps` ↔ `/Barrios` and `/api/camps` ↔ `/api/barrios`** — the only sanctioned URL aliases.
-- **Lead of any season keeps authority** — a renewed season starts with no assignments, so
-  the prior season's leads must be able to manage it.
 - **Two Early Entry counts** — the cap counts every flagged row (consumed grants on Removed
   rows included); the display counts Active members only. They disagree on purpose.
 - **Account-merge fold** — two-phase save; Active beats Pending, Early Entry is OR-ed in.

@@ -21,40 +21,10 @@
         @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(Humans.Camps.Authorization.CampOwner.Of(Model.CampId)))
 
         @await Component.InvokeAsync(Humans.Roles.Contracts.RolesCard.Component, new Humans.Roles.Contracts.RolesCardArgs(Humans.Camps.Authorization.CampSeasonOwner.Of(Model.SeasonId)))
-
-        @if (Model.RolesPanel is { Rows.Count: > 0 })
-        {
-            <div class="card mb-4">
-                <div class="card-header">
-                    <i class="fa-solid fa-list-check me-1"></i> @Localizer["Camps_Members_Roles"] (@Model.EventName)
-                </div>
-                <div class="card-body">
-                    @foreach (var role in Model.RolesPanel.Rows)
-                    {
-                        <h6 class="mb-1">@role.Definition.Name</h6>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
-                            @foreach (var holder in role.Holders)
-                            {
-                                <div class="d-inline-flex align-items-center gap-2 border rounded-pill px-3 py-2">
-                                    <vc:human user-id="@holder.UserId" layout="AvatarName" size="56" />
-                                    <form asp-action="UnassignRole" asp-route-slug="@Model.Slug" asp-route-assignmentId="@holder.AssignmentId" method="post" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="eventSettingsId" value="@Model.EventSettingsId" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 p-0 lh-1" title="@Localizer["Camps_Members_RemoveAssignment"]" data-confirm="@Localizer["Camps_Members_RemoveAssignmentConfirm"]">
-                                            <i class="fa-solid fa-xmark"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            </div>
-        }
     </div>
 
     <div class="col-md-4">
-        @if (Model.RolesPanel is not null && Model.RolesPanel.CanManage)
+        @if (Model.CanAddMembers)
         {
             <div class="card mb-4">
                 <div class="card-header">
