@@ -17,6 +17,9 @@ internal enum FinanceTodoKind
     BookingNeedsReview,
     SuppliersInDebit,
     MembersOweUs,
+    CardEntriesChanged,
+    CardBookedTwice,
+    LedgerCopyDiffers,
     CardSpend,
     CardTopUps,
     CampPayments,
@@ -40,7 +43,7 @@ internal static class FinanceTodoKinds
 {
     public static FinanceTodoSection Section(this FinanceTodoKind kind) => kind switch
     {
-        <= FinanceTodoKind.MembersOweUs => FinanceTodoSection.Fix,
+        <= FinanceTodoKind.LedgerCopyDiffers => FinanceTodoSection.Fix,
         <= FinanceTodoKind.StripeReserve => FinanceTodoSection.Book,
         <= FinanceTodoKind.CampRefunds => FinanceTodoSection.Pay,
         <= FinanceTodoKind.CampsNotReady => FinanceTodoSection.Tidy,
@@ -63,6 +66,24 @@ internal sealed record FinanceTodoRow(
 /// <summary>An item behind a row; <paramref name="Url"/> leads into Holded.</summary>
 internal sealed record FinanceTodoDetail(string Name, string Url, decimal Amount);
 
+/// <summary>One comparison of two records of the same money. <paramref name="Rows"/> are its Fix rows on To do, so the
+/// two pages cannot differ. <paramref name="Unread"/> says why a source did not answer; <paramref name="Cash"/> is set
+/// on a cash account's check and carries the sum.</summary>
+internal sealed record FinanceCheck(
+    string Name, string Records, string Url, string? Unread, IReadOnlyList<FinanceTodoRow> Rows,
+    FinanceCashRow? Cash = null)
+{
+    public bool IsOff => Rows.Count > 0;
+
+    public bool IsUnread => !IsOff && Unread is not null;
+
+    /// <summary>Null when no row is about an amount.</summary>
+    public decimal? Amount => Rows.Any(r => r.Amount is not null) ? Rows.Sum(r => r.Amount ?? 0m) : null;
+}
+
+/// <summary>The camp order a refund's bank line is recorded on.</summary>
+internal sealed record FinanceCampRefund(Guid OrderId, string CampName);
+
 /// <summary>/Finance/ToDo, and the count /Finance links to it with. <paramref name="NotShown"/> names every source
 /// that could not be read.</summary>
 internal sealed record FinanceTodoVm(
@@ -74,7 +95,9 @@ internal sealed record FinanceTodoVm(
     IReadOnlyList<FinanceTodoRow> Rows,
     IReadOnlyList<string> NotShown,
     IReadOnlyList<ManualTodoItemVm> ManualItems,
-    decimal ReceivedNotBooked = 0m)
+    decimal ReceivedNotBooked = 0m,
+    IReadOnlyList<FinanceCheck>? Checks = null,
+    IReadOnlyDictionary<string, FinanceCampRefund>? CampRefundLines = null)
 {
     public int NeedCount => Rows.Count(r => r.Section != FinanceTodoSection.ComingUp) + ManualItems.Count;
 
@@ -97,7 +120,9 @@ internal sealed record FinanceTodoSources(
     IReadOnlyList<SepaPayoutTransferRow> Transfers,
     IReadOnlyList<Humans.Expenses.Contracts.ExpenseReportDto> Queue,
     IReadOnlyList<UnmatchedDocRow> Unmatched,
-    IReadOnlyList<AccountingCampInvoicingDto> Camps);
+    IReadOnlyList<AccountingCampInvoicingDto> Camps,
+    PleoReconcileVm Pleo,
+    IReadOnlyList<int> LedgerCopyDiffers);
 
 /// <summary>An open manual item, as the finance admin typed it.</summary>
 internal sealed record ManualTodoItemVm(Guid Id, string Text, decimal? Amount, Instant CreatedAt);

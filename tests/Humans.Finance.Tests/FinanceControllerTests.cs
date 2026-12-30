@@ -1265,6 +1265,44 @@ public class FinanceControllerTests
         return writer.ToString();
     }
 
+    [HumansFact]
+    public async Task Breaks_UnreadCheck_HasItsOwnSection()
+    {
+        var vm = new FinanceTodoVm(new LocalDate(2026, 12, 20), DateTimeZone.Utc, null, null, null, [], [], [],
+            Checks: [new FinanceCheck("Stripe against Holded", "r", "/x", "no balance for acct_1", [])]);
+
+        var html = await RenderAsync("Breaks", vm);
+
+        html.Should().Contain("Could not be read").And.NotContain("acct_1");
+    }
+
+    [HumansFact]
+    public async Task SupplierRecon_DocumentInTwoGroups_Renders()
+    {
+        static SupplierDocVm Doc(string id) => new(id, id, "Vendor", "v", new LocalDate(2026, 6, 1), 500m, 500m, true,
+            string.Equals(id, "quote", StringComparison.Ordinal), null, "https://h/" + id);
+        var vm = new SupplierReconVm(2026, null, null, null,
+            [new(500m, [Doc("F-1"), Doc("quote")]), new(500m, [Doc("F-2"), Doc("quote")])], [], [], [],
+            new HashSet<int>());
+
+        var html = await RenderAsync("SupplierRecon", vm);
+
+        html.Should().Contain("F-1").And.Contain("F-2");
+    }
+
+    [HumansFact]
+    public async Task ExpenseRecon_Header_HoldsTheYearShown()
+    {
+        var report = ExpenseRecon.Unavailable(2025, "never synced");
+        _finance.GetExpenseReconAsync(2025, Arg.Any<CancellationToken>()).Returns(report);
+        var controller = MakeControllerWithHttpContext(Ana);
+
+        await controller.ExpenseRecon(2025);
+
+        controller.ViewData["BreakChecks"].Should().BeOfType<List<FinanceCheck>>().Which.Should().ContainSingle()
+            .Which.Unread.Should().Be("never synced");
+    }
+
     private static SepaPayoutTransferRow Transfer(
         Guid fileId, string fileName, Instant generatedAt, Guid generatedBy, Guid userId, int account) =>
         new(Guid.NewGuid(), fileId, fileName, generatedAt, generatedBy,

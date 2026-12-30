@@ -58,15 +58,7 @@
     </a>
 </page-header>
 
-<p class="text-muted">
-    Read only, from the Holded ledger and bank-feed mirrors and the Stripe mirror. Each 441 account beside the Stripe
-    account linked to it on the Settings page (Finance tab). Months: Stripe's EUR ledger by the UTC day each line was
-    created, Holded's lines by the Madrid day, both as they move the balance (Holded's debit less credit); a line near
-    midnight on a month's last day can land a month apart. <strong>Running</strong> carries the difference from the
-    first month either side holds, so the month it stops being zero is where the books went off. A payout should have a
-    441 credit of its amount and an incoming treasury line within @Humans.Finance.Services.StripeLedgerRecon.PayoutMatchDays
-    days of its arrival. Nothing here is matched or booked — fix it in Holded.
-</p>
+<partial name="_BreakHeader" />
 
 <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
     <span class="text-muted">Year:</span>

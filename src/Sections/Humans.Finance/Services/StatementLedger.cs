@@ -121,6 +121,14 @@ internal static class StatementLedger
         return new(from, to, rows, issues, products);
     }
 
+    /// <summary>The lines of ordinary entries: opening, closing and result-transfer entries left out. An unlabelled
+    /// opening or close touches balance accounts only, so for result accounts this is <see cref="Build"/>'s activity.</summary>
+    internal static IEnumerable<HoldedLedgerLineInfo> Activity(
+        IReadOnlyList<HoldedLedgerLineInfo> lines, DateTimeZone zone) =>
+        lines.GroupBy(l => (Day: l.Date.InZone(zone).Date, Entry: l.EntryKey()))
+            .Where(g => Identify([.. g], g.Key.Day, g.Sum(l => l.Credit - l.Debit)) == EntryKind.Ordinary)
+            .SelectMany(g => g);
+
     private static EntryKind IdentifyBoundary(
         EntryKind kind, List<HoldedLedgerLineInfo> entry, LocalDate day,
         Dictionary<int, decimal> closing, int? lastYear, List<StatementIssue> issues)
@@ -221,7 +229,7 @@ internal static class StatementLedger
         Match("Tickets", [72100001], null);
         Match("Buses", [75900001], null, 62900130);
         Match("Ice", [75900002], 62990009, 62900134);
-        Match("Water", [75900003], 62990010);
+        Match("Water", [75900003], 62990010, 62900135);
         Match("Containers", [75900004, 75900005], 62990008, 62900133);
         Match("Power", [75900006], 62990001, 62900124, 62900117);
         Match("Cabins", [75900007], 62990007, 62900132);

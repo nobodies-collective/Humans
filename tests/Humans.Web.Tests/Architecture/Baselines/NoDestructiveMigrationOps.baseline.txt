@@ -1066,6 +1066,22 @@ src/Sections/Humans.Users/Data/Migrations/20261219191905_DropUserProfilesId.cs:D
 # 2026-12-19, "Drop it, text is wrong".
 src/Sections/Humans.Budget/Data/Migrations/20261219204022_DropBudgetAuditLogs.cs:DropTable(name=budget_audit_logs)#1
 
+# Teams: the team_role_definitions and team_role_assignments tables (entities TeamRoleDefinition,
+# TeamRoleAssignment), Teams' old per-team role slots (name, description, slot count and priorities,
+# period, management flag) and who filled each slot (member, slot index, assigned at/by).
+# Evidence: Roles owns team roles now. The last writers that created rows, the old role pages' create
+# and assign path, went in nobodies-collective/Humans#1386 (243fd08de, 2026-12-20; pickaxe for
+# 'new TeamRoleAssignment' and 'new TeamRoleDefinition' ends there). nobodies-collective/Humans#1404
+# (71ac82071) retired the teams.move-roles backfill and every read fallback; both shipped in v0.9.0.
+# This PR removes what was left: GDPR export and erasure, account-merge re-pointing and member-leave
+# clean-up. The three handovers that read the tables name this migration as their Before: teams.move-roles
+# moves what is left, teams.remove-governance-body-roles and teams.remove-leftover-roles delete the rows
+# of system and closed teams, each with an audit entry. Down() recreates both tables empty.
+# Approval: production GET /api/backfills, read 2026-12-19: teams.move-roles pending 0, done true;
+# "Standing approval: a backfill reporting done" in memory/architecture/destructive-drops-need-approval.md.
+src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_assignments)#1
+src/Sections/Humans.Teams/Data/Migrations/20261220210655_DropLegacyTeamRoles.cs:DropTable(name=team_role_definitions)#1
+
 # City Planning: the RegistrationInfo column on city_settings, the Markdown text once shown at the top
 # of the barrio Register page, per event.
 # Evidence: no writer since peterdrier/Humans#2472 (63e5f735d, 2026-11-20) moved the text to Camps'
@@ -1197,3 +1213,14 @@ src/Sections/Humans.Development/Data/Migrations/20261227120526_DropDemoLedger.cs
 # "Yeah, you can redo the index. That's fine. I don't really care too much about indexes."
 # Step 4 deviation: ships with the fix that needs it, as the Camps swap did.
 src/Sections/Humans.Holded/Data/Migrations/20261227212728_HoldedLedgerLineEntryIdKey.cs:DropIndex(name=IX_holded_ledger_lines_EntryNumber_Line,table=holded_ledger_lines)#1
+
+# Finance: the table finance_daily_account_differences (Date, Difference, RecordedAt).
+# One row per day: the total difference between Holded and the cash sources, for the chart on /Finance/ToDo.
+# Evidence: pickaxe over full history (git log -G 'DailyAccountDifference|finance_daily_account_differences|
+# DailyDifferenceJob|finance-daily-difference'): DailyDifferenceJob was its only writer and the chart its only
+# reader, both from 3ba53491a (2026-12-21) until nobodies-collective/Humans#1698 (5625d49f4, 2026-12-29).
+# No handover or backfill names it. Its rows are totals derived from mirrored balances, nothing else.
+# Down() recreates it empty.
+# Approval: Peter, decision 1 of src/Sections/Humans.Finance/Docs/features/finance-rework.md (merged in
+# nobodies-collective/Humans#1697): "dropping that table is fine".
+src/Sections/Humans.Finance/Data/Migrations/20261229174914_DropDailyAccountDifferences.cs:DropTable(name=finance_daily_account_differences)#1

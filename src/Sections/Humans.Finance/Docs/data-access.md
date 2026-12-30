@@ -12,8 +12,7 @@ Folder: `src/Sections/Humans.Finance/Services/` (namespace
 `HoldedCategoryMap`, `HoldedCreditorContacts`,
 `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `StripeLedgerLinks` (`finance_stripe_ledger_links`),
 `Settings` (`finance_settings`), `PleoBookingClaims` (`finance_pleo_booking_claims`), `PleoReceiptUploads`
-(`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`), `DailyAccountDifferences`
-(`finance_daily_account_differences`, retired: no reader or writer until its table is dropped). `ManualTodoItems`
+(`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`). `ManualTodoItems`
 backs `/Finance/ToDo` and holds no personal data, so it has no GDPR export contributor.
 `PaymentDetailsRepository` (`Data/PaymentDetailsRepository.cs`, implements
 `IPaymentDetailsRepository`) owns `PaymentDetails` (`finance_payment_details`) on the same context.
@@ -52,13 +51,21 @@ and grouping the complete entries. Counterpart accounts distinguish sales and pu
 
 ### FinanceTodoService (Scoped, section-internal)
 
-No cache. Composes `/Finance/ToDo` and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
+No cache. Composes `/Finance/ToDo`, `/Finance/Breaks`, the research pages' header and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
 `GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
 `IFinanceService` (`ListCreditorAccountsAsync`, `GetExpenseReconAsync`, `GetUnmatchedAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IStripeMirrorService` (accounts and reserve) and Store's
 `IStoreAccountingRead` (`GetCampInvoicingAsync`, `GetPaymentsAsync`, this year and last). The rules are the pure
 `FinanceCash` and `FinanceTodo`. Reads and writes `finance_manual_todo_items` through `IFinanceRepository`, sorting
 what the repository returns unordered. Injected by `FinanceController`.
+
+### SpendingService (Scoped, section-internal)
+
+No tables, no cache, writes nothing. Composes `/Finance/Spending` from `IHoldedService` (every account's ledger lines,
+chart), `Service.AttributedDocsAsync`, `IBudgetService` (`GetActiveYearAsync`,
+and `GetCategoryByIdAsync` / `GetYearByIdAsync` to reach each mapped category's year), `IStoreAccountingRead.GetOrderLinesAsync`,
+`IPleoService.GetWalletBalanceAsync`, `PleoBooking.GetReadyAsync`, and the category map and managed accounts through
+`IFinanceRepository`; the rules are the pure `SpendingTree`. Injected by `FinanceController` only.
 
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 

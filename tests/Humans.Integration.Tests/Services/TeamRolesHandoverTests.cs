@@ -1,12 +1,21 @@
 using AwesomeAssertions;
 using Humans.Integration.Tests.Infrastructure;
+using Humans.Teams.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 
-/// <summary>Old team roles that meet roles already made in Roles, or teams that own none there.</summary>
+/// <summary>
+/// Old team roles that meet roles already made in Roles, or teams that own none there. The old tables are gone at
+/// head, so each test first takes Teams back to before their drop.
+/// </summary>
 public class TeamRolesHandoverTests(HumansTestDatabase database) : EventIdsHandoverTestBase(database)
 {
+    private const string TeamsMigrationBeforeTheDrop = "20261110062805_ScopeTeamEarlyEntryToEvent";
+
     private static readonly Guid Team = Guid.NewGuid();
     private static readonly Guid Coordinator = Guid.NewGuid();
     private static readonly Guid Cook = Guid.NewGuid();
@@ -74,17 +83,26 @@ public class TeamRolesHandoverTests(HumansTestDatabase database) : EventIdsHando
         SELECT string_agg("UserId" || '|' || "Slot", ',' ORDER BY "Slot") FROM role_assignments WHERE "RoleId" = '{role}'
         """);
 
-    private Task SeedTeamAsync(bool isActive) => ExecuteAsync($"""
-        INSERT INTO users ("Id", "DisplayName", "State", "UserName", "CreatedAt", "PreferredLanguage", "EmailConfirmed", "PhoneNumberConfirmed",
-            "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
-        SELECT id, '', 'Active', id::text, now(), 'en', false, false, false, false, 0
-        FROM (VALUES ('{Ana}'::uuid), ('{Bo}'::uuid)) AS people(id);
-        INSERT INTO teams ("Id", "Name", "Slug", "IsActive", "SystemTeamType", "CreatedAt", "UpdatedAt", "IsPublicPage",
-            "HasBudget", "IsHidden", "IsSensitive", "EarlyEntryEnabled", "IsPromotedToDirectory")
-        VALUES ('{Team}', 'Handover crew', 'handover-crew', {isActive}, 'None', now(), now(), false, false, false, false, false, false);
-        INSERT INTO team_members ("Id", "TeamId", "UserId", "Role", "JoinedAt")
-        VALUES ('{Ana}', '{Team}', '{Ana}', 'Member', now()), ('{Bo}', '{Team}', '{Bo}', 'Member', now());
-        """);
+    private async Task SeedTeamAsync(bool isActive)
+    {
+        using (var scope = Factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TeamsDbContext>().GetService<IMigrator>()
+                .MigrateAsync(TeamsMigrationBeforeTheDrop, TestContext.Current.CancellationToken);
+        }
+
+        await ExecuteAsync($"""
+            INSERT INTO users ("Id", "DisplayName", "State", "UserName", "CreatedAt", "PreferredLanguage", "EmailConfirmed", "PhoneNumberConfirmed",
+                "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+            SELECT id, '', 'Active', id::text, now(), 'en', false, false, false, false, 0
+            FROM (VALUES ('{Ana}'::uuid), ('{Bo}'::uuid)) AS people(id);
+            INSERT INTO teams ("Id", "Name", "Slug", "IsActive", "SystemTeamType", "CreatedAt", "UpdatedAt", "IsPublicPage",
+                "HasBudget", "IsHidden", "IsSensitive", "EarlyEntryEnabled", "IsPromotedToDirectory")
+            VALUES ('{Team}', 'Handover crew', 'handover-crew', {isActive}, 'None', now(), now(), false, false, false, false, false, false);
+            INSERT INTO team_members ("Id", "TeamId", "UserId", "Role", "JoinedAt")
+            VALUES ('{Ana}', '{Team}', '{Ana}', 'Member', now()), ('{Bo}', '{Team}', '{Bo}', 'Member', now());
+            """);
+    }
 
     /// <summary>One slot, held by <paramref name="holder"/>, whose membership has their own id.</summary>
     private Task InsertOldRoleAsync(Guid id, string name, bool isManagement, bool isPublic, Guid holder) => ExecuteAsync($"""

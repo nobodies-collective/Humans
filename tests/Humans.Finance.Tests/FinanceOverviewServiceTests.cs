@@ -689,8 +689,9 @@ public class FinanceOverviewServiceTests
         report.Boxes.Should().OnlyContain(b => b.Amount == null);
     }
 
-    private static HoldedPurchaseDocInfo SupplierDoc(string id, string? contactId, decimal total, decimal? pending) =>
-        new(id, id, "Vendor", contactId, null, new LocalDate(2026, 5, 1), total, true, null, [], null, "https://h/" + id,
+    private static HoldedPurchaseDocInfo SupplierDoc(
+        string id, string? contactId, decimal total, decimal? pending, string? number = null) =>
+        new(id, number ?? id, "Vendor", contactId, null, new LocalDate(2026, 5, 1), total, true, null, [], null, "https://h/" + id,
             pending);
 
     [HumansFact]
@@ -699,9 +700,9 @@ public class FinanceOverviewServiceTests
         _holded.GetPurchaseDocumentsAsync().Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 5, null,
             [
-                SupplierDoc("invoice", "a", 80m, 0m), SupplierDoc("quote", "b", 80m, 0m),
-                SupplierDoc("unnumbered", "c", 80m, 80m), SupplierDoc("missing", "gone", 80m, 80m),
-                SupplierDoc("unknown", null, 80m, 80m),
+                SupplierDoc("invoice", "a", 80m, 0m, ""), SupplierDoc("quote", "b", 80m, 0m),
+                SupplierDoc("unnumbered", "c", 80m, 80m, ""), SupplierDoc("missing", "gone", 80m, 80m, ""),
+                SupplierDoc("unknown", null, 80m, 80m, ""),
             ]));
         _holded.GetContactsAsync().Returns(TestContacts.Synced([
             new() { Id = "b", Name = "Vendor", SupplierAccountNum = 41000002 },
@@ -733,7 +734,7 @@ public class FinanceOverviewServiceTests
     {
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 3, null,
-            [SupplierDoc("a", "v", 10m, 0m), SupplierDoc("b", "v", 10m, 10m), SupplierDoc("m", "member", 10m, 10m)]));
+            [SupplierDoc("a", "v", 10m, 0m, ""), SupplierDoc("b", "v", 10m, 10m, ""), SupplierDoc("m", "member", 10m, 10m)]));
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
         _holded.GetChartAsync().Returns([]);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>())
@@ -785,7 +786,6 @@ public class FinanceOverviewServiceTests
         vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should()
             .ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal)).Which.SupplierAccountNum.Should().Be(40000003);
         vm.LedgerAccounts.Should().NotContain(40000003, "the contact synced before its ledger");
-        vm.FeedFrom.Should().Be(new LocalDate(2026, 5, 2));
     }
 
     [HumansFact]

@@ -38,6 +38,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Expense Reimbursement Process](../src/Sections/Humans.Finance/Docs/expense-reimbursement-process.md) | End-to-end business process for an expense: submission, coordinator endorsement, Finance approval, Holded booking and SEPA payout |
 | [Financial statements](../src/Sections/Humans.Finance/Docs/features/financial-statements.md) | Review the four statements, trace balances to the ledger and compare standard and Spanish reporting formats |
 | [Overview and reconciliation](../src/Sections/Humans.Finance/Docs/features/reconciliation.md) | How the Finance overview, year-end to-do list and reconciliation pages compare Holded with the bank, Stripe and Pleo |
+| [Spending](../src/Sections/Humans.Finance/Docs/features/spending.md) | The expense tree at `/Finance/Spending`: budget, actuals, Store, committed and ledger per account |
 | [Spanish tax comparisons](../src/Sections/Humans.Finance/Docs/features/tax-forms.md) | Compare a period with the accountant's figures and check the sources and limits of each worksheet |
 | [SEPA Payout of Creditor Balances](../src/Sections/Humans.Finance/Docs/features/sepa-payout.md) | `/Finance/Creditors` and `/Finance/Sepa`: generate a pain.001.001.09 SEPA Credit Transfer file for member creditor balances and book settled transfers back into Holded |
 | [Administration](features/global/administration.md) | Admin dashboards and management screens for members, applications, teams, and organizational compliance |

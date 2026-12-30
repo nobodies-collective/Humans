@@ -207,6 +207,25 @@ public class StatementLedgerTests
     }
 
     [HumansFact]
+    public void Build_WaterSupplierBill_IsTheWaterCost()
+    {
+        HoldedLedgerLineInfo[] journal =
+        [
+            .. Entry(1, Start, "opening", (Bank, 100m), (Fund, -100m)),
+            .. Entry(2, Start, "water sales", (Bank, 40m), (75900003, -40m)),
+            .. Entry(3, Start, "water supplier", (62900135, 25m), (Bank, -25m)),
+        ];
+        var chart = journal.Select(l => l.AccountNum).Append(62990010).Distinct()
+            .ToDictionary(n => n, n => new HoldedChartAccountInfo(n, "Account", null, false, 0m));
+
+        var water = StatementLedger.Build(journal, chart, Madrid, Start, End, StatementMode.Standard, StatementReport.Income)
+            .Products.Should().ContainSingle().Which;
+
+        water.Cost.Should().Be(25m);
+        water.Margin.Should().Be(15m);
+    }
+
+    [HumansFact]
     public void Build_TicketsWithoutMatchedCost_KeepsContributionUnknown()
     {
         HoldedLedgerLineInfo[] journal =

@@ -84,6 +84,24 @@ internal sealed class FinanceController(
         return RedirectToAction(nameof(ToDo));
     }
 
+    /// <summary><paramref name="open"/> names the rows standing open; <paramref name="category"/> opens the way to one
+    /// budget category's row.</summary>
+    [HttpGet("Spending")]
+    public async Task<IActionResult> Spending(int? year, [FromQuery] string[] open, Guid? category,
+        [FromServices] SpendingService spending, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || year is < MinReconYear or > MaxReconYear) return BadRequest();
+        ViewData["Open"] = open.ToHashSet(StringComparer.Ordinal);
+        ViewData["Category"] = category;
+        return View(await spending.GetAsync(year, ct));
+    }
+
+    [HttpGet("Breaks")]
+    public async Task<IActionResult> Breaks()
+    {
+        return View(await todo.GetAsync());
+    }
+
     [HttpGet("TaxForms")]
     public async Task<IActionResult> TaxForms(int? year, int? quarter, CancellationToken ct)
     {
@@ -270,14 +288,24 @@ internal sealed class FinanceController(
     /// <summary>Local mirrors only; fixes stay on the pages it links to.</summary>
     [HttpGet("ExpenseRecon")]
     public async Task<IActionResult> ExpenseRecon(int? year)
-        => View(await finance.GetExpenseReconAsync(year));
+    {
+        var report = await finance.GetExpenseReconAsync(year);
+        // From the report itself, so the header holds the year the rows do.
+        ViewData["BreakChecks"] = new List<FinanceCheck> { FinanceTodo.ExpensesCheck(report) };
+        return View(report);
+    }
 
     /// <summary>Mirrors only; it names candidates and never picks or writes. Fixes are made in Holded.</summary>
     [HttpGet("SupplierRecon")]
     public async Task<IActionResult> SupplierRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        return View(await overview.GetSupplierReconAsync(year));
+        var read = await todo.GetAsync();
+        var recon = await overview.GetSupplierReconAsync(year);
+        // The bank's balance has no year; the bills are the ones the page lists.
+        ViewData["BreakChecks"] = (read.Checks ?? []).Where(c => c.Cash?.Kind == FinanceCashKind.Bank)
+            .Append(FinanceTodo.BillsCheck(recon.Duplicates, recon.DocsSyncedAt)).ToList();
+        return View(read.CampRefundLines is { } refunds ? recon with { CampRefunds = refunds } : recon);
     }
 
     /// <summary>Mirrors only; nothing is matched in Holded.</summary>
@@ -285,6 +313,9 @@ internal sealed class FinanceController(
     public async Task<IActionResult> StripeRecon(int? year)
     {
         if (year is < MinReconYear or > MaxReconYear) return BadRequest();
+        // Account balances only, which no year picks.
+        ViewData["BreakChecks"] = ((await todo.GetAsync()).Checks ?? [])
+            .Where(c => c.Cash?.Kind == FinanceCashKind.Stripe).ToList();
         return View(await overview.GetStripeReconAsync(year));
     }
 
@@ -457,6 +488,8 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
     public async Task<IActionResult> HoldedDuplicates()
     {
         var plan = await holdedConnector.GetHoldedDuplicatesAsync();
+        // From the plan itself: the mirrors' flag behind Breaks can name fewer members than the plan lists.
+        ViewData["BreakChecks"] = new List<FinanceCheck> { FinanceTodo.DuplicatesCheck(plan) };
         return View(plan);
     }
 

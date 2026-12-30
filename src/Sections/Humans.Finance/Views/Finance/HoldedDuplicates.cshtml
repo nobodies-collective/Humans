@@ -10,17 +10,7 @@
     </a>
 </page-header>
 
-<p class="text-muted">
-    A dry run, read live from Holded. For every expense line that links to a purchase document, every
-    other document on the member's contacts carrying the same description, the same notes and the
-    line's booked amount is a duplicate of it — the outbox race pushed some lines twice. Two lines
-    with identical values each keep their own document and are not flagged. A document that carries a
-    payment is refused and listed for a human; a contact the race created beside the bound one is
-    deleted once its documents are gone. <strong>Apply</strong> deletes exactly what is listed here,
-    recomputed at the moment it runs, writes one audit entry per id, then re-syncs the ledger and
-    shows each creditor balance before and after. The nightly document sync runs the same check and
-    logs a warning while anything is flagged; a flagged member's account cannot be paid out.
-</p>
+<partial name="_BreakHeader" />
 
 @if (Model.Error is { } error)
 {
@@ -50,7 +40,7 @@ else
                       data-confirm="Delete @Model.DocumentCount duplicate purchase documents (@Model.Total.ToEuro()) and @Model.ContactCount empty contacts from Holded? Documents that carry a payment are skipped. This cannot be undone.">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-danger text-nowrap">
-                        <i class="fa-solid fa-trash me-1"></i>Apply
+                        <i class="fa-solid fa-trash me-1"></i>Delete duplicates
                     </button>
                 </form>
             }

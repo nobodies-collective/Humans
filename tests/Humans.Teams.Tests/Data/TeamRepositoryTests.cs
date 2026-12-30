@@ -259,42 +259,14 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansTheory]
-    [InlineData(false, true, true)]
-    [InlineData(true, true, true)]
-    [InlineData(false, false, true)]
-    [InlineData(false, true, false)]
-    public async Task MarkMemberLeftAsync_MergePreservesRolesSlotsAndProvenance(
-        bool duplicate, bool coordinator, bool assigned)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MarkMemberLeftAsync_Merge_CarriesCoordinatorToSurvivor(bool coordinator)
     {
         var team = await SeedTeamAsync("Merge roles");
         var source = await SeedActiveMemberAsync(team, await SeedUserAsync(),
             coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);
-        var target = await SeedActiveMemberAsync(team, await SeedUserAsync(),
-            duplicate && coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);
-        var definition = await SeedRoleDefinitionAsync(team, isManagement: coordinator);
-        definition.SlotCount = duplicate ? 2 : 1;
-        definition.Priorities = [.. Enumerable.Repeat(SlotPriority.Critical, definition.SlotCount)];
-        TeamRoleAssignment? expected = null;
-        if (assigned)
-        {
-            await SeedRoleAssignmentAsync(definition, source);
-            expected = await _dbContext.Set<TeamRoleAssignment>().SingleAsync(
-                a => a.TeamMemberId == source.Id);
-        }
-        if (duplicate)
-        {
-            expected = new TeamRoleAssignment
-            {
-                Id = Guid.NewGuid(),
-                TeamRoleDefinitionId = definition.Id,
-                TeamMemberId = target.Id,
-                SlotIndex = 1,
-                AssignedAt = _clock.GetCurrentInstant() - Duration.FromDays(2),
-                AssignedByUserId = target.UserId,
-            };
-            _dbContext.Set<TeamRoleAssignment>().Add(expected);
-        }
-        await _dbContext.SaveChangesAsync();
+        var target = await SeedActiveMemberAsync(team, await SeedUserAsync());
         _dbContext.ChangeTracker.Clear();
         var now = _clock.GetCurrentInstant();
 
@@ -307,19 +279,6 @@ public sealed class TeamRepositoryTests : IDisposable
         sourceAfter.LeftAt.Should().Be(now);
         targetAfter.LeftAt.Should().BeNull();
         targetAfter.Role.Should().Be(coordinator ? TeamMemberRole.Coordinator : TeamMemberRole.Member);
-        var assignments = await _dbContext.Set<TeamRoleAssignment>().AsNoTracking()
-            .ToListAsync();
-        if (expected is null)
-            assignments.Should().BeEmpty();
-        else
-        {
-            var actual = assignments.Should().ContainSingle().Subject;
-            actual.Id.Should().Be(expected.Id);
-            actual.TeamMemberId.Should().Be(target.Id);
-            actual.SlotIndex.Should().Be(expected.SlotIndex);
-            actual.AssignedAt.Should().Be(expected.AssignedAt);
-            actual.AssignedByUserId.Should().Be(expected.AssignedByUserId);
-        }
     }
 
     [HumansFact]
@@ -328,17 +287,13 @@ public sealed class TeamRepositoryTests : IDisposable
         var team = await SeedTeamAsync("Test");
         var user = await SeedUserAsync();
         var member = await SeedActiveMemberAsync(team, user);
-        var role = await SeedRoleDefinitionAsync(team, isManagement: true);
-        await SeedRoleAssignmentAsync(role, member);
 
         var now = _clock.GetCurrentInstant();
-        var removed = await _repo.MarkMemberLeftAsync(member.Id, now);
+        await _repo.MarkMemberLeftAsync(member.Id, now);
 
-        removed.Should().HaveCount(1);
         _dbContext.ChangeTracker.Clear();
         var reloaded = await _dbContext.TeamMembers.AsNoTracking().FirstAsync(m => m.Id == member.Id);
         reloaded.LeftAt.Should().Be(now);
-        (await _dbContext.Set<TeamRoleAssignment>().CountAsync()).Should().Be(0);
     }
 
     [HumansFact]
@@ -515,10 +470,8 @@ public sealed class TeamRepositoryTests : IDisposable
         var team1 = await SeedTeamAsync("Team A");
         var team2 = await SeedTeamAsync("Team B");
         var user = await SeedUserAsync();
-        var m1 = await SeedActiveMemberAsync(team1, user);
+        await SeedActiveMemberAsync(team1, user);
         await SeedActiveMemberAsync(team2, user);
-        var role = await SeedRoleDefinitionAsync(team1, isManagement: true);
-        await SeedRoleAssignmentAsync(role, m1);
 
         var now = _clock.GetCurrentInstant();
         var count = await _repo.RevokeAllMembershipsAsync(user.Id, now);
@@ -526,7 +479,6 @@ public sealed class TeamRepositoryTests : IDisposable
         count.Should().Be(2);
         _dbContext.ChangeTracker.Clear();
         (await _dbContext.TeamMembers.AsNoTracking().CountAsync(m => m.UserId == user.Id && m.LeftAt == null)).Should().Be(0);
-        (await _dbContext.Set<TeamRoleAssignment>().AsNoTracking().CountAsync()).Should().Be(0);
     }
 
     private async Task<Team> SeedTeamAsync(
@@ -580,27 +532,6 @@ public sealed class TeamRepositoryTests : IDisposable
         return member;
     }
 
-    private async Task<TeamRoleDefinition> SeedRoleDefinitionAsync(Team team, bool isManagement)
-    {
-        var def = new TeamRoleDefinition
-        {
-            Id = Guid.NewGuid(),
-            TeamId = team.Id,
-            Name = "Coord",
-            SlotCount = 1,
-            Priorities = [SlotPriority.Critical],
-            SortOrder = 0,
-            IsManagement = isManagement,
-            IsPublic = true,
-            Period = Humans.Roles.Contracts.RolePeriod.YearRound,
-            CreatedAt = _clock.GetCurrentInstant(),
-            UpdatedAt = _clock.GetCurrentInstant(),
-        };
-        _dbContext.Set<TeamRoleDefinition>().Add(def);
-        await _dbContext.SaveChangesAsync();
-        return def;
-    }
-
     private sealed class SaveCounter : SaveChangesInterceptor
     {
         public int Saves { get; private set; }
@@ -611,20 +542,5 @@ public sealed class TeamRepositoryTests : IDisposable
             Saves++;
             return ValueTask.FromResult(result);
         }
-    }
-
-    private async Task SeedRoleAssignmentAsync(TeamRoleDefinition def, TeamMember member)
-    {
-        var assignment = new TeamRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            TeamRoleDefinitionId = def.Id,
-            TeamMemberId = member.Id,
-            SlotIndex = 0,
-            AssignedAt = _clock.GetCurrentInstant(),
-            AssignedByUserId = member.UserId,
-        };
-        _dbContext.Set<TeamRoleAssignment>().Add(assignment);
-        await _dbContext.SaveChangesAsync();
     }
 }

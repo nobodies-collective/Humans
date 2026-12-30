@@ -108,13 +108,7 @@
     </a>
 </page-header>
 
-<p class="text-muted">
-    Read only, from the Holded ledger mirror: each approved expense line (after the authorised-maximum allocation)
-    expects one purchase line on the account its member's bound contact is on, with the same description
-    (<code>ER: …</code>) and amount, counted one for one. Each member's account is then split into those purchases,
-    booked SEPA payments and other movements. The year filters lines and stray purchases by date; member accounts are
-    always all-time, as the ledger's are. Fixes live on the pages linked above.
-</p>
+<partial name="_BreakHeader" />
 
 @if (!Model.IsAvailable)
 {

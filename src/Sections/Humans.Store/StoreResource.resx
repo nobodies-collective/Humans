@@ -116,7 +116,7 @@
   <data name="Store_CounterpartyForInvoice" xml:space="preserve"><value>Counterparty (for invoice)</value></data>
   <data name="Store_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Store_IssueInvoice" xml:space="preserve"><value>Issue invoice</value></data>
-  <data name="Store_IssueInvoiceConfirm" xml:space="preserve"><value>Issue this order's factura in Holded? Prices freeze at today's catalog and the order can never be re-issued.</value></data>
+  <data name="Store_IssueInvoiceConfirm" xml:space="preserve"><value>Issue the invoice? This can't be undone.</value></data>
   <data name="Store_LinesSubtotal" xml:space="preserve"><value>Lines subtotal</value></data>
   <data name="Store_NoLines" xml:space="preserve"><value>No lines on this order yet.</value></data>
   <data name="Store_NoPayments" xml:space="preserve"><value>No payments recorded yet.</value></data>
@@ -174,7 +174,6 @@
   <data name="Store_PaymentRefunded" xml:space="preserve"><value>Refunded</value></data>
   <data name="Store_OrderTotal" xml:space="preserve"><value>Order total (lines, VAT and deposits)</value></data>
   <data name="Store_TotalClearedPayments" xml:space="preserve"><value>Total cleared payments</value></data>
-  <data name="Store_IssueInvoiceDeposits" xml:space="preserve"><value>Deposits charged {0}, returned {1}, kept {2}: the kept part is invoiced as income at {3}% VAT.</value></data>
   <data name="Store_DownloadInvoice" xml:space="preserve"><value>Download invoice {0}</value></data>
   <data name="Store_RecordPaymentProduct" xml:space="preserve"><value>Deposit of</value></data>
   <data name="Enum_PaymentMethod_WriteOff" xml:space="preserve"><value>Write-off</value></data>
