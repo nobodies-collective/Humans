@@ -114,7 +114,7 @@ public class FinanceTodoTests
 
         var (rows, _, _) = FinanceTodo.Build(Sources(cash, docs: [Doc("1", 100m, 100m)]) with { Transfers = [sent] });
 
-        rows.Single(r => r.Kind == FinanceTodoKind.PayoutsWaiting).What.Should().EndWith("the bank feed could not be read");
+        rows.Single(r => r.Kind == FinanceTodoKind.PayoutsWaiting).What.Should().EndWith("payments at the bank could not be checked");
         rows.Single(r => r.Kind == FinanceTodoKind.UnpaidBills).What
             .Should().EndWith("payments at the bank could not be checked");
     }

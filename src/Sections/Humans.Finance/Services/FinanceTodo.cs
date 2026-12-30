@@ -372,7 +372,7 @@ internal static class FinanceTodo
         if (waiting.Count > 0)
             yield return new FinanceTodoRow(FinanceTodoKind.PayoutsWaiting, "Payouts waiting for the bank", SepaUrl,
                 Count(waiting.Count, "transfer", "transfers") + " sent"
-                + (BankRead(cash) ? ", no bank line to book yet" : "; the bank feed could not be read"),
+                + (BankRead(cash) ? ", no bank line to book yet" : "; payments at the bank could not be checked"),
                 -waiting.Sum(t => t.Amount));
     }
 
