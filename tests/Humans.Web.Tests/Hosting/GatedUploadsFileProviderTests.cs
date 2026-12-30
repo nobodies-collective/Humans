@@ -22,7 +22,7 @@ public sealed class GatedUploadsFileProviderTests : IDisposable
 
     public GatedUploadsFileProviderTests()
     {
-        foreach (var file in new[] { "css/site.css", "uploads/issues/x/y.png", "uploads/profile-pictures/p.jpg", "uploads/expense-attachments/a.pdf", "uploads/expense-attachments/a.jpg", "uploads/camps/c.jpg" })
+        foreach (var file in new[] { "css/site.css", "uploads/issues/x/y.png", "uploads/profile-pictures/p.jpg", "uploads/expense-attachments/a.pdf", "uploads/expense-attachments/a.jpg", "uploads/staged/u/f", "uploads/camps/c.jpg" })
         {
             var full = Path.Combine(_root, file.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
@@ -69,6 +69,8 @@ public sealed class GatedUploadsFileProviderTests : IDisposable
     [InlineData("/uploads/other/../expense-attachments/a.pdf")]
     [InlineData("/UPLOADS/EXPENSE-ATTACHMENTS/a.pdf")]
     [InlineData("/uploads\\expense-attachments\\a.pdf")]
+    [InlineData("/uploads/staged/u/f")]
+    [InlineData("/UPLOADS//Staged/u/f")]
     public async Task GatedUploadPath_AnySpelling_IsNotServed(string path)
     {
         (await GetStatusAsync(path)).Should().Be(StatusCodes.Status404NotFound);

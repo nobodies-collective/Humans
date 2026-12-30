@@ -42,6 +42,7 @@ public sealed class AuditActionNameStabilityTests
         "EmailOutboxRetried", "EmailSendingPaused", "EmailSendingResumed", "ErasedAddressRemoved", "EventGuideExported",
         "EventSettingsUpdated", "ExpenseApprove", "ExpenseAttachmentRemoved", "ExpenseAttachmentUploaded",
         "ExpenseCategoryOverride", "ExpenseCoordinatorReject", "ExpenseCreatedOnBehalf", "ExpenseEditedOnBehalf",
+        "ExpenseEditedThroughMcp",
         "ExpenseEndorse", "ExpenseHoldedFailed", "ExpenseHoldedPushed", "ExpenseHoldedRequeued",
         "ExpenseLineDeclineUndone", "ExpenseLineDeclined", "ExpensePaid", "ExpensePayeeIbanUpdated",
         "ExpenseReject", "ExpenseSepaReopened", "ExpenseSepaSent", "ExpenseSubmit", "ExpenseWithdraw",

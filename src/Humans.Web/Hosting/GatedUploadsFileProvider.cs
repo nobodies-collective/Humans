@@ -6,7 +6,7 @@ namespace Humans.Web.Hosting;
 /// <summary>
 /// Wraps the web-root file provider so upload subfolders that must be served through a gated
 /// controller (profile pictures: GDPR gate; issue screenshots: reach check; expense attachments:
-/// report authorization) are structurally
+/// report authorization), or never served at all (staged uploads), are structurally
 /// unreachable by <c>UseStaticFiles</c>. The subpath is canonicalized before the check
 /// (repeated separators, <c>.</c>/<c>..</c> segments, <c>\</c>), so alternate spellings of a
 /// gated path cannot slip past a raw prefix comparison and still resolve to the same file.
@@ -26,7 +26,8 @@ internal sealed class GatedUploadsFileProvider(IFileProvider inner) : IFileProvi
         var path = NormalizePath(subpath);
         return path.StartsWithSegments("/uploads/profile-pictures", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/uploads/issues", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWithSegments("/uploads/expense-attachments", StringComparison.OrdinalIgnoreCase);
+            || path.StartsWithSegments("/uploads/expense-attachments", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWithSegments("/uploads/staged", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static PathString NormalizePath(string subpath)

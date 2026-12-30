@@ -264,6 +264,7 @@
   <data name="Enum_AuditAction_CityPlanningRegistrationInfoUpdated" xml:space="preserve"><value>Registratiegegevens voor stadsplanning bijgewerkt</value></data>
   <data name="Enum_AuditAction_ExpenseCreatedOnBehalf" xml:space="preserve"><value>Declaratie namens iemand anders aangemaakt</value></data>
   <data name="Enum_AuditAction_ExpenseEditedOnBehalf" xml:space="preserve"><value>Declaratie namens iemand anders bewerkt</value></data>
+  <data name="Enum_AuditAction_ExpenseEditedThroughMcp" xml:space="preserve"><value>Declaratie via MCP bewerkt</value></data>
   <data name="Enum_AuditAction_ExpensePayeeIbanUpdated" xml:space="preserve"><value>IBAN van begunstigde van declaratie bijgewerkt</value></data>
   <data name="Enum_AuditAction_RideshareSettingsUpdated" xml:space="preserve"><value>Carpoolinstellingen bijgewerkt</value></data>
   <data name="Enum_AuditAction_WorkgroupRegistered" xml:space="preserve"><value>Werkgroep geregistreerd</value></data>

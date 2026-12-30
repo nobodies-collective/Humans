@@ -36,6 +36,7 @@ Expenses gets members their money back. A member who paid for something, or who 
 - **Expenses-23.** A single line can be declined, always with a reason, without sending the report back.
 - **Expenses-21.** A coordinator's endorsement is expected but never holds up Finance.
 - **Expenses-18.** An approved report is final.
+- **Expenses-36.** A member's connected app prepares only that member's own draft, and never submits it.
 
 ## Actors & Roles
 
@@ -44,6 +45,7 @@ Expenses gets members their money back. A member who paid for something, or who 
 | Actor | Capabilities |
 |-------|--------------|
 | Any member | File a report, see their own, edit it while Draft, submit it, withdraw it before approval, set their own IBAN |
+| A member's connected app | See the member's own reports; create and fill in their own Draft, receipts included |
 | First reviewer | See the reports they review. While Submitted: endorse, reject, set or lower the cap, decline a line or undo a decline |
 | Finance Admin, Admin | See every report, and do all a first reviewer can on any of them. Until approval: approve or reject, decline a line, change the account when approving, add a no-receipt line. Always: retry a failed booking, and link a member to their Holded creditor account |
 | Finance Admin, Admin, for another member | File, edit and submit the report, and set the member's IBAN |
@@ -88,6 +90,7 @@ What the code does on purpose, and a change could easily break:
 - **One report changes state at a time**, so two reports cannot claim the same pre-approval.
 - **A file is deleted only once the database shows nothing uses it**, also after a failed save.
 - **The edit window is checked in the service, not the repository**, because it differs for the submitter and a finance admin.
+- **The MCP tool checks own-and-Draft itself.** The service would let a finance admin edit other and submitted reports; through an app that reach is closed.
 - **The member's Holded statement is shown as Holded has it.** Mixing in our own reports makes it impossible to reconcile.
 
 ## Reference
@@ -95,3 +98,4 @@ What the code does on purpose, and a change could easily break:
 - [Data model](data-model.md): tables and fields
 - [Authorization](authorization.md): who may call what
 - [Data access](data-access.md): which service uses which table and which other sections
+- [Drafts through MCP](features/mcp-drafts.md): what a connected app can prepare

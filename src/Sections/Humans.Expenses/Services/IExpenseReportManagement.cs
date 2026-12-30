@@ -1,6 +1,8 @@
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
+using Microsoft.Extensions.Localization;
 
 namespace Humans.Expenses.Services;
 
@@ -169,7 +171,12 @@ internal sealed record ExpenseCreateDraftResult(bool Succeeded, ExpenseError? Er
 }
 
 /// <summary>A member resource key with format arguments, or feedback for an operator-only action.</summary>
-internal sealed record ExpenseError(string? ResourceKey, object[] Arguments, string? OperatorMessage = null);
+internal sealed record ExpenseError(string? ResourceKey, object[] Arguments, string? OperatorMessage = null)
+{
+    public string Text(IStringLocalizer<ExpensesResource> localizer) =>
+        OperatorMessage ?? localizer[ResourceKey!, [.. Arguments.Select(argument =>
+            argument is ExpenseReportStatus status ? localizer.EnumDisplay(status) : argument)]].Value;
+}
 
 internal sealed record ExpenseFileUpload(string FileName, string ContentType, Stream Content);
 

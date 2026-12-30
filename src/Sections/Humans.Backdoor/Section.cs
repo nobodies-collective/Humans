@@ -12,6 +12,7 @@ using Humans.Base.Hosting;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
 using Humans.Base.Models.Tables;
+using Humans.Base.Uploads;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Humans.Gdpr.Contracts;
@@ -56,6 +57,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<BackdoorConnectionService>());
         services.AddSingleton<INotificationSourceContributor, BackdoorNotificationSources>();
         services.AddScoped<BackdoorOAuthPruneJob>();
+        services.AddScoped<StagedUploadPruneJob>();
 
         // [ServiceFilter] resolves the filter from the container, so it must be registered.
         services.AddScoped<BackdoorApiKeyAuthFilter>();
@@ -72,6 +74,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     internal static IMcpServerBuilder AddMcp(IServiceCollection services)
     {
         services.AddScoped<BackdoorCaller>();
+        services.AddScoped<StagedUploadService>();
+        services.AddScoped<IStagedUploads>(sp => sp.GetRequiredService<StagedUploadService>());
         services.AddScoped<BackdoorConnectionService>();
         services.AddScoped<IBackdoorConnectionService>(sp => sp.GetRequiredService<BackdoorConnectionService>());
         AddSignInWithHumans(services);
@@ -107,7 +111,8 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
             .WithHttpTransport(options => options.Stateless = true)
             .AddAuthorizationFilters()
             .WithTools<McpGateway>()
-            .WithTools<HelloTool>();
+            .WithTools<HelloTool>()
+            .WithTools<UploadTool>();
     }
 
     /// <summary>
@@ -188,7 +193,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     /// <summary>This server's MCP address: what every token is made out to.</summary>
     internal static string McpResource(HttpRequest request) => BaseUrl(request) + McpPath;
 
-    private static string BaseUrl(HttpRequest request) => $"{request.Scheme}://{request.Host}{request.PathBase}";
+    internal static string BaseUrl(HttpRequest request) => $"{request.Scheme}://{request.Host}{request.PathBase}";
 
     /// <summary>
     /// Only the Backdoor ways in (a key or a sign-in token), never the browser cookie, so a page open in a signed-in
@@ -217,5 +222,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
     {
         yield return new RecurringJobDescriptor("backdoor-oauth-prune", typeof(BackdoorOAuthPruneJob), "40 3 * * *",
             "Deletes sign-in tokens for `/mcp` connections that have expired, been used up or been revoked, and connections that no longer work. Anything less than a day old is kept.");
+        yield return new RecurringJobDescriptor("backdoor-upload-prune", typeof(StagedUploadPruneJob), "*/15 * * * *",
+            "Deletes files sent to an upload link that no MCP tool took within the hour.");
     }
 }

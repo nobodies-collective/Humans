@@ -8,6 +8,7 @@ using Humans.Expenses.Authorization;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
 using Humans.Expenses.Jobs;
+using Humans.Expenses.Mcp;
 using Humans.Expenses.Models;
 using Humans.Expenses.Services;
 using Humans.Gdpr.Contracts;
@@ -75,6 +76,8 @@ public sealed class Section :
         });
 
         services.AddScoped<HoldedExpenseOutboxJob>();
+
+        services.AddMcpServer().WithTools<MyExpensesTool>();
     }
 
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
