@@ -299,7 +299,7 @@ public sealed class IssuesServiceTests
             IssuesAuditActions.IssueCreated,
             nameof(Issue),
             issueId,
-            Arg.Is<string>(d => d.Contains(reporterId.ToString(), StringComparison.Ordinal)));
+            "Issue filed on behalf of somebody else", reporterId, AuditSubjectTypes.User);
 
         ActAs(Admin);
         await _service.GetThreadAsync(issueId);

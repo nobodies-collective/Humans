@@ -85,9 +85,6 @@
   <data name="Agent_ContextCardSummary" xml:space="preserve">
     <value>Cosa sa l'Assistente di te</value>
   </data>
-  <data name="Agent_DetailId" xml:space="preserve">
-    <value>ID</value>
-  </data>
   <data name="Agent_DetailLocale" xml:space="preserve">
     <value>Lingua</value>
   </data>

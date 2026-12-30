@@ -38,7 +38,7 @@ else
         .Column("Event Type", r => r.EventType, o => o.Code())
         .Human("Human", r => r.UserId, HumanLink.Admin)
         .Template("Google Email", googleEmailCell)
-        .Column("Team", r => teamLookup.GetValueOrDefault(r.TeamId, r.TeamId.ToString()))
+        .Column("Team", r => teamLookup.GetValueOrDefault(r.TeamId, "Unknown team"))
         .Template("Resource", resourceCell)
         .Column("Occurred", r => r.OccurredAt, c => c.DateTime())
         .Template("Retries", retriesCell);

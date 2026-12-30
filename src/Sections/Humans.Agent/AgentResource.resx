@@ -67,7 +67,6 @@
   <data name="Agent_ContextCardCaveat" xml:space="preserve"><value>This is what the Assistant knows about you now. If your roles or teams have changed since this conversation, it knew something different at the time.</value></data>
   <data name="Agent_ContextCardEmpty" xml:space="preserve"><value>The Assistant currently knows nothing about you.</value></data>
   <data name="Agent_ContextCardSummary" xml:space="preserve"><value>What the Assistant knows about you</value></data>
-  <data name="Agent_DetailId" xml:space="preserve"><value>ID</value></data>
   <data name="Agent_DetailLocale" xml:space="preserve"><value>Locale</value></data>
   <data name="Agent_DetailOutcome" xml:space="preserve"><value>Outcome: {0}</value></data>
   <data name="Agent_HistoryEmpty" xml:space="preserve"><value>No conversations yet.</value></data>

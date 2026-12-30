@@ -163,7 +163,7 @@ public sealed class ServiceImageTests
         (await _sut.GetByCampAsync(CampId)).Should().BeEmpty();
         (await _sut.GetAllAsync()).Single().OwnerName.Should().Be("Site");
         await _auditLog.Received().LogAsync(ContainersAuditActions.ContainerUpdated, "Container", container.Id,
-            Arg.Is<string>(s => s.Contains("DP04") && s.Contains(CampId.ToString())), department.Id, "Team");
+            Arg.Is<string>(s => s.EndsWith("→ DP04, Site)") && !s.Contains(CampId.ToString())), department.Id, "Team");
     }
 
     [HumansTheory]

@@ -70,7 +70,7 @@ internal sealed class NonCompliantMemberSuspension(
             usersById.TryGetValue(userId, out var user);
             await auditLogService.LogAsync(
                 UsersAuditActions.MemberSuspended, AuditSubjectTypes.User, userId,
-                $"{user?.BurnerName ?? userId.ToString()} suspended for missing required document consent (grace period expired)",
+                $"{user?.BurnerName ?? "Member"} suspended for missing required document consent (grace period expired)",
                 AuditActor);
 
             if (user is null)

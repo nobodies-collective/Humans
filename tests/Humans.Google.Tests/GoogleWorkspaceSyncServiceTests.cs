@@ -1627,7 +1627,7 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         await _auditLogService.Received(requeue == OutboxRequeue.Requeued ? 1 : 0).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled, "GoogleSyncOutboxEvent", id,
-            $"Admin manually requeued Google sync outbox event {id}");
+            "Admin manually requeued a Google sync outbox event");
     }
 
     [HumansFact]
@@ -1657,6 +1657,6 @@ public sealed class GoogleWorkspaceSyncServiceTests
 
         await _auditLogService.Received(1).LogAsync(
             GoogleAuditActions.GoogleSyncRetryScheduled, "User", userId,
-            $"Admin enqueued Google sync re-run for user {userId} (0 team event(s))");
+            "Admin enqueued Google sync re-run (0 team event(s))");
     }
 }

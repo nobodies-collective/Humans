@@ -144,6 +144,9 @@ public class InvoiceBookingTests
         await _write.Received(1).SendSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, DocId,
             Arg.Is<IReadOnlyList<string>?>(e => e != null && e.Single() == "lead@camp.example"), Arg.Any<CancellationToken>());
         _invoice.BookingState.Should().Be(InvoiceBookingState.Booked);
+        await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
+            Arg.Is<string>(d => d.Contains("collection of 10.00;") && !d.Contains("collection-1") && !d.Contains("line-pi_2")),
+            Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
     [HumansFact]
@@ -265,7 +268,7 @@ public class InvoiceBookingTests
         var state = await BookAsync();
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
-        _invoice.BookingNote.Should().Contain("collection 10.00");
+        _invoice.BookingNote.Should().Contain("collection of 10.00");
         await _audit.Received(1).LogAsync(StoreAuditActions.StoreInvoiceBooked, Arg.Any<string>(), Arg.Any<Guid>(),
             Arg.Is<string>(d => d.Contains("Already posted")), Arg.Any<Guid?>(), Arg.Any<string?>());
         _write.ClearReceivedCalls();
@@ -318,7 +321,7 @@ public class InvoiceBookingTests
 
         state.Should().Be(InvoiceBookingState.NeedsReview);
         _write.ReceivedCalls().Should().BeEmpty();
-        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment 100.00", "check again");
+        _invoice.BookingNote.Should().ContainAll("Already posted: invoice payment of 100.00", "check again");
     }
 
     [HumansFact]
@@ -337,7 +340,7 @@ public class InvoiceBookingTests
         await BookAsync();
 
         _invoice.BookingState.Should().Be(InvoiceBookingState.NeedsReview, "Stopped would let Retry post again");
-        _invoice.BookingNote.Should().Contain("Already posted: invoice payment 100.00");
+        _invoice.BookingNote.Should().Contain("Already posted: invoice payment of 100.00");
     }
 
     [HumansFact]
@@ -351,7 +354,7 @@ public class InvoiceBookingTests
 
         // The column holds 2000: an overlong note fails the save, and the order would read as never booked.
         _invoice.BookingNote!.Length.Should().BeLessThan(2000);
-        _invoice.BookingNote.Should().Contain("collection 10.00");
+        _invoice.BookingNote.Should().Contain("collection of 10.00");
     }
 
     [HumansFact]

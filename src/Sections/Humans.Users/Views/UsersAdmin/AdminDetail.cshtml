@@ -58,7 +58,7 @@
                     }
 
                     <dt class="col-sm-3">@Localizer["Users_AdminHuman_UserId"]</dt>
-                    <dd class="col-sm-9"><code>@Model.UserId</code></dd>
+                    <dd class="col-sm-9"><code>@Model.UserId</code></dd> @* screen-rules: id shown (what admins paste into tools and support threads) *@
 
                     <dt class="col-sm-3">@SharedLocalizer["Admin_Joined"]</dt>
                     <dd class="col-sm-9">@Model.CreatedAt.ToDateTime()</dd>

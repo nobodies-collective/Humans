@@ -162,7 +162,8 @@ internal sealed class ShiftManagementService(
         rota.UpdatedAt = clock.GetCurrentInstant();
         await repo.AddRotasAsync([(rota, tagIds ?? [])]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            $"Created rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
+            $"Created rota '{rota.Name}', visible {rota.IsVisibleToVolunteers}.",
+            targetId: rota.TeamId, targetType: "Team");
     }
 
     public async Task<RotaCopyResult> CopyEventRotasAsync(
@@ -308,7 +309,8 @@ internal sealed class ShiftManagementService(
         rota.UpdatedAt = clock.GetCurrentInstant();
         await repo.UpdateRotaAsync(rota, tagIds: input.TagIds);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            $"Updated rota for team {rota.TeamId}, visible {rota.IsVisibleToVolunteers}.");
+            $"Updated rota '{rota.Name}', visible {rota.IsVisibleToVolunteers}.",
+            targetId: rota.TeamId, targetType: "Team");
 
         return true;
     }
@@ -364,7 +366,8 @@ internal sealed class ShiftManagementService(
 
         await repo.DeleteRotaCascadeAsync(rotaId);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-            $"Deleted rota '{rota.Name}' for team {rota.TeamId}.");
+            $"Deleted rota '{rota.Name}'.",
+            targetId: rota.TeamId, targetType: "Team");
         foreach (var shift in rota.Shifts) await ResolveCoverageAsync(shift.Id, actor);
         await AuditDeletedPendingSignupsAsync(removedSignups, $"rota '{rota.Name}' was deleted");
         return new ShiftDeletionResult();
@@ -576,7 +579,8 @@ internal sealed class ShiftManagementService(
         {
             await repo.AddShiftsAsync(toInsert);
             await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-                $"Created {toInsert.Count} all-day shifts for team {rota.TeamId}.");
+                $"Created {toInsert.Count} all-day shifts on rota '{rota.Name}'.",
+                targetId: rota.TeamId, targetType: "Team");
         }
 
         return ShiftGenerationResult.Success($"Created {toInsert.Count} shifts for '{rota.Name}'.");
@@ -646,7 +650,8 @@ internal sealed class ShiftManagementService(
         {
             await repo.AddShiftsAsync(toInsert);
             await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Rota), rota.Id,
-                $"Generated {toInsert.Count} shifts for team {rota.TeamId}, days {input.StartDayOffset} to {input.EndDayOffset}, staffing {input.MinVolunteers}-{input.MaxVolunteers}.");
+                $"Generated {toInsert.Count} shifts on rota '{rota.Name}', days {input.StartDayOffset} to {input.EndDayOffset}, staffing {input.MinVolunteers}-{input.MaxVolunteers}.",
+                targetId: rota.TeamId, targetType: "Team");
         }
 
         return ShiftGenerationResult.Success($"Generated {toInsert.Count} shifts for '{rota.Name}'.");
@@ -702,7 +707,8 @@ internal sealed class ShiftManagementService(
 
         await repo.AddShiftsAsync([shift]);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            $"Created shift on rota {shift.RotaId}, day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.");
+            $"Created shift on rota '{rota.Name}', day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.",
+            targetId: rota.TeamId, targetType: "Team");
         return ShiftMutationResult.Success("Shift created.", shift.Id);
     }
 
@@ -739,7 +745,8 @@ internal sealed class ShiftManagementService(
 
         await repo.UpdateShiftAsync(shift);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            $"Updated shift on rota {shift.RotaId}, day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.");
+            $"Updated shift on rota '{shift.Rota.Name}', day {shift.DayOffset}, staffing {shift.MinVolunteers}-{shift.MaxVolunteers}.",
+            targetId: shift.Rota.TeamId, targetType: "Team");
         var staffing = await repo.GetShiftAsync(shift.Id, ShiftReadShape.ShiftSignups);
         if (shift.GetAbsoluteStart(es) <= clock.GetCurrentInstant() ||
             staffing?.ShiftSignups.Count(signup => signup.Status == SignupStatus.Confirmed) >= shift.MinVolunteers)
@@ -761,7 +768,8 @@ internal sealed class ShiftManagementService(
 
         await repo.DeleteShiftCascadeAsync(shiftId);
         await auditLogService.LogAsync(ShiftsAuditActions.ShiftPlanChanged, nameof(Shift), shift.Id,
-            $"Deleted shift on rota {shift.RotaId}, day {shift.DayOffset}.");
+            $"Deleted shift on rota '{shift.Rota.Name}', day {shift.DayOffset}.",
+            targetId: shift.Rota.TeamId, targetType: "Team");
         await ResolveCoverageAsync(shiftId, actorUserId);
         await AuditDeletedPendingSignupsAsync(removedSignups,
             $"shift in '{shift.Rota.Name}' on day {shift.DayOffset} was deleted");
@@ -1699,7 +1707,7 @@ internal sealed class ShiftManagementService(
         foreach (var signup in signups.Where(s => s.Status == SignupStatus.Pending))
         {
             await auditLogService.LogAsync(ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signup.Id,
-                $"shift {signup.ShiftId}: {reason}",
+                $"Pending signup cancelled: {reason}",
                 targetId: signup.UserId, targetType: AuditSubjectTypes.User);
         }
     }

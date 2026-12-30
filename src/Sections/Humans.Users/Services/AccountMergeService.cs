@@ -31,22 +31,20 @@ internal sealed class AccountMergeService(
         CancellationToken ct = default)
     {
         if (survivorUserId == archivedUserId)
-            return new(Refusal: "Survivor and archived users are the same.");
+            return new(Refusal: "The account to keep and the account to archive are the same.");
 
         var survivor = await userService.GetRawUserInfoAsync(survivorUserId, ct);
-        if (survivor is null) return new(Refusal: $"Survivor user {survivorUserId} not found.");
+        if (survivor is null) return new(Refusal: "The account to keep was not found.");
         var archived = await userService.GetRawUserInfoAsync(archivedUserId, ct);
-        if (archived is null) return new(Refusal: $"Archived user {archivedUserId} not found.");
+        if (archived is null) return new(Refusal: "The account to archive was not found.");
         if (survivor.State == UserState.Deleted)
-            return new(Refusal: $"Survivor user {survivorUserId} is deleted and cannot be merged.");
+            return new(Refusal: "The account to keep is deleted and cannot be merged.");
         if (survivor.IsTombstone)
-            return new(Refusal: $"Survivor user {survivorUserId} is already tombstoned.");
+            return new(Refusal: "The account to keep was itself merged into another account.");
         if (archived.State == UserState.Deleted)
-            return new(Refusal: $"Archived user {archivedUserId} is deleted and cannot be merged.");
+            return new(Refusal: "The account to archive is deleted and cannot be merged.");
         if (archived.IsTombstone)
-            return new(Refusal: archived.MergedToUserId is { } mergedTo
-                ? $"Archived user {archivedUserId} is already tombstoned (merged into {mergedTo})."
-                : $"Archived user {archivedUserId} is already tombstoned.");
+            return new(Refusal: "The account to archive was already merged into another account.");
 
         ct.ThrowIfCancellationRequested();
         // Section writes commit independently: finish the fold even if the browser stops watching.
@@ -77,7 +75,7 @@ internal sealed class AccountMergeService(
             await auditLogService.LogAsync(
                 UsersAuditActions.AccountMergeAccepted,
                 AuditSubjectTypes.User, archivedUserId,
-                $"Folded archived {archivedUserId} into survivor {survivorUserId}. Notes: {notes ?? "(none)"}",
+                $"Merged this account into another. Notes: {notes ?? "(none)"}",
                 targetId: survivorUserId, targetType: AuditSubjectTypes.User);
 
             // 5. Best-effort: the tombstone already makes leftover requests self-reconcilable.
@@ -92,7 +90,7 @@ internal sealed class AccountMergeService(
                 await auditLogService.LogAsync(
                     UsersAuditActions.AccountMergeFailed,
                     AuditSubjectTypes.User, archivedUserId,
-                    $"Merge of archived {archivedUserId} into survivor {survivorUserId} stopped part-way " +
+                    "Merge of this account into another stopped part-way " +
                     $"({failure.GetType().Name}). Merge the same two accounts again to finish it.",
                     targetId: survivorUserId, targetType: AuditSubjectTypes.User);
             }

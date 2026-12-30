@@ -148,7 +148,7 @@ internal sealed partial class LegalDocumentSyncService(
         AdminLegalDocumentUpsertRequest request, CancellationToken cancellationToken = default)
     {
         var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
-        if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is null)
+        if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is not { } team)
         {
             logger.LogWarning("Rejected legal-document creation for missing team {TeamId} by user {ActorUserId}",
                 request.TeamId, actorUserId);
@@ -157,7 +157,7 @@ internal sealed partial class LegalDocumentSyncService(
 
         var document = await CreateLegalDocumentAsync(request, cancellationToken);
         await audit.LogAsync(ConsentAuditActions.LegalDocumentCreated, "LegalDocument", document.Id,
-            $"Created '{document.Name}': team {document.TeamId}, required {document.IsRequired}, " +
+            $"Created '{document.Name}': team {team.Name}, required {document.IsRequired}, " +
             $"active {document.IsActive}, grace period {document.GracePeriodDays} days, folder '{document.GitHubFolderPath}'.");
 
         if (string.IsNullOrWhiteSpace(document.GitHubFolderPath))
@@ -192,7 +192,7 @@ internal sealed partial class LegalDocumentSyncService(
         CancellationToken cancellationToken = default)
     {
         var actorUserId = await consentCaller.RequireBoardOrAdminAsync(cancellationToken);
-        if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is null)
+        if (await teamService.GetTeamAsync(request.TeamId, cancellationToken) is not { } team)
         {
             logger.LogWarning("Rejected legal-document edit {DocumentId} for missing team {TeamId} by user {ActorUserId}",
                 documentId, request.TeamId, actorUserId);
@@ -223,7 +223,7 @@ internal sealed partial class LegalDocumentSyncService(
             return null;
 
         await audit.LogAsync(ConsentAuditActions.LegalDocumentUpdated, "LegalDocument", documentId,
-            $"Updated '{request.Name}': team {request.TeamId}, required {request.IsRequired}, " +
+            $"Updated '{request.Name}': team {team.Name}, required {request.IsRequired}, " +
             $"active {request.IsActive}, grace period {request.GracePeriodDays} days, folder '{request.GitHubFolderPath}'.");
         return await repository.GetByIdAsync(documentId, cancellationToken);
     }
@@ -280,8 +280,9 @@ internal sealed partial class LegalDocumentSyncService(
 
         if (updated == true)
         {
+            var version = (await repository.GetByIdAsync(documentId, cancellationToken))?.Versions.FirstOrDefault(v => v.Id == versionId);
             await audit.LogAsync(ConsentAuditActions.LegalDocumentVersionSummaryUpdated, "LegalDocument", documentId,
-                $"Updated summary of version {versionId} to '{summary}'.",
+                $"Updated summary of version {version?.VersionNumber} to '{summary}'.",
                 targetId: versionId, targetType: "DocumentVersion");
         }
 

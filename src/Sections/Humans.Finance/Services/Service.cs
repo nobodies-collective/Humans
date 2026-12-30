@@ -2950,7 +2950,7 @@ internal sealed class Service(
         // file id's first 8 hex characters keep two batches in one minute apart.
         var fileName = $"{FileSlug(sepa.Value.CreditorName!)}-"
                      + $"{now.InZone(OrgZone).LocalDateTime.ToFileTimestamp()}-"
-                     + $"{fileId.ToString("N")[..8]}.xml";
+                     + $"{fileId.ToString("N")[..8]}.xml"; // screen-rules: id shown (the file's own name)
 
         await repo.AddSepaPayoutAsync(new SepaPayoutFile
         {

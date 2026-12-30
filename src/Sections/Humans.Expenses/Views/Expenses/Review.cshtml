@@ -3,6 +3,11 @@
 @{
     ViewData["Title"] = Localizer["Expenses_ReviewQueueTitle"].Value;
     ViewData["BodyClass"] = "page-wide";
+
+    string Account(ExpenseReportDto r) => Model.BookingLabels.TryGetValue(r.Id, out var booking) ? booking : SharedLocalizer["Common_Unknown"].Value;
+    // The subject is the link: a report without one goes by its account.
+    string Subject(ExpenseReportDto r) => string.IsNullOrWhiteSpace(r.Note) ? Account(r)
+        : r.Note is { Length: > 80 } n ? n[..(char.IsHighSurrogate(n[79]) && char.IsLowSurrogate(n[80]) ? 79 : 80)] + "…" : r.Note;
 }
 
 @section Crumbs {
@@ -44,7 +49,7 @@
                 submitter.WriteTo(submitterWriter, System.Text.Encodings.Web.HtmlEncoder.Default);
                 var submitterHtml = new HtmlString(submitterWriter.ToString().Trim());
                 <li>
-                    <a asp-action="Detail" asp-route-id="@failed.Id" class="alert-link">@failed.Id.ToString()[..8]…</a>
+                    <a asp-action="Detail" asp-route-id="@failed.Id" class="alert-link">@Subject(failed)</a>
                     — @submitterHtml,
                     @failed.Payable.ToEuro()
                 </li>
@@ -62,7 +67,7 @@
 else
 {
     Func<ExpenseReportDto, IHtmlContent> reportCell =
-        @<text><a asp-action="Detail" asp-route-id="@item.Id">@item.Id.ToString()[..8]…</a>@if (item.CoordinatorEndorsedByUserId == item.SubmitterUserId)
+        @<text><a asp-action="Detail" asp-route-id="@item.Id">@Subject(item)</a>@if (item.CoordinatorEndorsedByUserId == item.SubmitterUserId)
         {
             <status-badge value="@ExpenseReviewMark.SelfEndorsed" localizer="@Localizer" class="ms-1" title="@Localizer["Expenses_SelfEndorsedTitle"]" />
         }</text>;
@@ -81,7 +86,7 @@ else
             @* One line per row; the subject is already capped at 80 characters, and a narrow
                screen scrolls the table sideways instead. *@
             .Css("text-nowrap")
-            .Template(Localizer["Expenses_ColReport"].Value, reportCell);
+            .Template(Localizer["Expenses_ColSubject"].Value, reportCell, sortBy: Subject);
         @* Finance-admin only (the set is empty for everyone else), so no localization keys. *@
         if (rows.Any(r => Model.FailedHoldedPushReportIds.Contains(r.Id)))
         {
@@ -110,9 +115,7 @@ else
             : null);
         var table = builder
             .Human(Localizer["Expenses_ColSubmittedBy"].Value, r => r.SubmitterUserId)
-            .Column(Localizer["Expenses_HoldedAccount"].Value, r => Model.BookingLabels.TryGetValue(r.Id, out var booking) ? booking : SharedLocalizer["Common_Unknown"].Value, c => c.SelectFilter())
-            .Column(Localizer["Expenses_ColSubject"].Value, r => r.Note is { Length: > 80 } n
-                ? n[..(char.IsHighSurrogate(n[79]) && char.IsLowSurrogate(n[80]) ? 79 : 80)] + "…" : r.Note)
+            .Column(Localizer["Expenses_HoldedAccount"].Value, Account, c => c.SelectFilter())
             @* Requested is the receipts total; a capped report pays the cap instead, so all three
                stay visible. Currency() rather than a template so they sort numerically — and a
                populated Max amount is already the signal that Payable was cut. *@

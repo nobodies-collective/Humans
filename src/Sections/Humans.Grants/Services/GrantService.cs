@@ -591,6 +591,6 @@ internal sealed class GrantService(
         var revoked = await repository.ReassignToUserAsync(mergedFromUserId, mergedToUserId, actorUserId, now, ct);
         foreach (var grantId in revoked)
             await auditLog.LogAsync(GrantsAuditActions.GrantRevoked, GrantsAuditSubjectTypes.Grant, grantId,
-                $"Duplicate grant revoked on merge of {mergedFromUserId} into {mergedToUserId}.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
+                "Duplicate grant revoked when two accounts were merged.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
     }
 }

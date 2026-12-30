@@ -761,7 +761,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
             Arg.Any<string?>(), Arg.Any<string?>(), status == GrantStatus.Claimed ? PreapprovalNotices.CorrectionSourceKey(grant.Id, reportId!.Value) : null, Arg.Any<CancellationToken>());
         await Email.Received(1).SendAsync(Arg.Is<EmailMessage>(m => m.TemplateName == "preapproval_revoked"), Arg.Any<CancellationToken>());
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantRevoked, PreapprovalsAuditSubjectTypes.Grant, grant.Id, Arg.Is<string>(s => s.Contains("Budget cut")
-            && s.Contains("while held by expense report") == (status == GrantStatus.Claimed)), program.Id, PreapprovalsAuditSubjectTypes.Program);
+            && s.Contains("while held by an expense report") == (status == GrantStatus.Claimed)), program.Id, PreapprovalsAuditSubjectTypes.Program);
     }
 
     [HumansTheory]
@@ -845,7 +845,7 @@ public sealed class GrantTests : PreapprovalsTestHarness
         (await ReadGrantAsync(grant.Id)).MaxAmount.Should().Be(400m);
         await AuditLog.Received(1).LogAsync(PreapprovalsAuditActions.PreapprovalGrantAmountChanged, PreapprovalsAuditSubjectTypes.Grant, grant.Id,
             Arg.Is<string>(s => s.Contains("300.00 → 400.00")
-                && s.Contains("held by expense report") == (status == GrantStatus.Claimed)), program.Id, PreapprovalsAuditSubjectTypes.Program);
+                && s.Contains("held by an expense report") == (status == GrantStatus.Claimed)), program.Id, PreapprovalsAuditSubjectTypes.Program);
         await Notifications.Received(1).SendAsync(PreapprovalsNotificationSources.PreapprovalGrantDecided, NotificationClass.Informational, NotificationPriority.Normal,
             Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(r => r.Single() == person), Arg.Is<string?>(b => b!.Contains("300.00")),
             Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), null, Arg.Any<CancellationToken>());

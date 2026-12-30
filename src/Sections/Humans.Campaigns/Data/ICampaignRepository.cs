@@ -88,6 +88,7 @@ internal interface ICampaignRepository : IRepository
 internal sealed record GrantWithSendContext(
     Guid UserId,
     Guid CampaignId,
+    string CampaignTitle,
     string CodeString,
     string CampaignEmailSubject,
     string CampaignEmailBodyTemplate,

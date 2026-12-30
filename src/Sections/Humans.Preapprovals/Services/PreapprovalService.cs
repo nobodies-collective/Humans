@@ -36,13 +36,13 @@ internal sealed class PreapprovalService(
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
         if (grant is null)
-            return new(Refusal: $"Pre-approval {grantId} does not exist.");
+            return new(Refusal: "The pre-approval does not exist.");
 
         if (grant.Status == GrantStatus.Claimed && grant.ExpenseReportId == expenseReportId)
         {
             // The holding report resubmitting after a rejection: filed in time, so no deadline check, but a fresh stamp.
             Defer(grant.Id, _ => AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantClaimed, grant,
-                $"Re-stamped for expense report {expenseReportId} (resubmit): cap {Euros(grant.MaxAmount)}, account {grant.Program.HoldedAccountNumber}.", expenseReportId), afterCommit);
+                $"Re-stamped for its resubmitted expense report: cap {Euros(grant.MaxAmount)}, account {grant.Program.HoldedAccountNumber}.", expenseReportId), afterCommit);
             return new(Claimed: ToOption(grant, grant.Program, Today));
         }
 
@@ -57,7 +57,7 @@ internal sealed class PreapprovalService(
             _ => $"pre-approval is {grant.Status}",
         };
         if (reason is not null)
-            return new(Refusal: $"Pre-approval {grantId} cannot be claimed: {reason}.");
+            return new(Refusal: $"The pre-approval cannot be claimed: {reason}.");
 
         grant.Status = GrantStatus.Claimed;
         grant.ExpenseReportId = expenseReportId;
@@ -67,7 +67,7 @@ internal sealed class PreapprovalService(
         Defer(grant.Id, async completionToken =>
         {
             await AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantClaimed, grant,
-                $"Claimed by expense report {expenseReportId}: cap {Euros(grant.MaxAmount)}, account {grant.Program.HoldedAccountNumber}.", expenseReportId);
+                $"Claimed by an expense report: cap {Euros(grant.MaxAmount)}, account {grant.Program.HoldedAccountNumber}.", expenseReportId);
             await notices.ResolveFileByAsync(grant.Id, actorUserId, completionToken);
         }, afterCommit);
         return new(Claimed: ToOption(grant, grant.Program, Today));
@@ -91,7 +91,7 @@ internal sealed class PreapprovalService(
         Defer(grant.Id, async completionToken =>
         {
             await AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantReleased, grant,
-                $"Released by withdrawal of expense report {expenseReportId}; open again until {grant.Program.ClaimBy.ToInvariantDate()}.", expenseReportId);
+                $"Released by withdrawal of the expense report; open again until {grant.Program.ClaimBy.ToInvariantDate()}.", expenseReportId);
             await notices.ResolveFileByAsync(grant.Id, actorUserId, completionToken);
             if (Today <= grant.Program.ClaimBy)
                 await notices.NotifyFileByAsync(ToInfo(grant), "Preapprovals_Notice_Released", NotificationPriority.Normal, completionToken);
@@ -109,7 +109,7 @@ internal sealed class PreapprovalService(
         await repository.UpdateGrantAsync(grant, ct);
 
         Defer(grant.Id, _ => AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantConsumed, grant,
-            $"Consumed by approval of expense report {expenseReportId}: {Euros(grant.MaxAmount)}.", expenseReportId), afterCommit);
+            $"Consumed by approval of the expense report: {Euros(grant.MaxAmount)}.", expenseReportId), afterCommit);
         return new();
     }
 
@@ -131,11 +131,11 @@ internal sealed class PreapprovalService(
     private async Task<(PreapprovalGrant? Grant, string? Refusal)> HeldByAsync(Guid grantId, Guid expenseReportId, CancellationToken ct)
     {
         var grant = await repository.GetGrantAsync(grantId, ct);
-        if (grant is null) return (null, $"Pre-approval {grantId} does not exist.");
+        if (grant is null) return (null, "The pre-approval does not exist.");
         if (grant.Status == GrantStatus.Revoked)
-            return (null, $"Pre-approval {grantId} cannot be used: pre-approval revoked.");
+            return (null, "The pre-approval cannot be used: pre-approval revoked.");
         if (grant.Status != GrantStatus.Claimed || grant.ExpenseReportId != expenseReportId)
-            return (null, $"Pre-approval {grantId} is not held by expense report {expenseReportId} (status {grant.Status}).");
+            return (null, $"The pre-approval is not held by this expense report (status {grant.Status}).");
         return (grant, null);
     }
 
@@ -683,7 +683,7 @@ internal sealed class PreapprovalService(
         var why = Trimmed(reason);
         await AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantRevoked, grant,
             $"Revoked {Euros(grant.MaxAmount)} under \"{grant.Program.Name}\"{LabelSuffix(grant)}" +
-            $"{(holdingReportId is { } r ? $" while held by expense report {r}" : "")}{(why is null ? "" : $": {why}")}.");
+            $"{(holdingReportId is null ? "" : " while held by an expense report")}{(why is null ? "" : $": {why}")}.");
         await notices.ResolveFileByAsync(grant.Id, actorUserId, ct);
         var info = ToInfo(grant);
         await notices.NotifyDecidedAsync(info, "Preapprovals_Notice_Revoked", why, ct, holdingReportId: holdingReportId);
@@ -716,7 +716,7 @@ internal sealed class PreapprovalService(
 
         await AuditGrantAsync(PreapprovalsAuditActions.PreapprovalGrantAmountChanged, grant,
             $"Amount under \"{program.Name}\"{LabelSuffix(grant)} changed {Euros(old)} → {Euros(amount)}" +
-            $"{(grant.Status == GrantStatus.Claimed && grant.ExpenseReportId is { } r ? $" (held by expense report {r}; its cap follows at next submit)" : "")}.");
+            $"{(grant.Status == GrantStatus.Claimed ? " (held by an expense report; its cap follows at next submit)" : "")}.");
         var info = ToInfo(grant, program);
         await notices.NotifyDecidedAsync(info, "Preapprovals_Notice_AmountChanged", null, ct, previousAmount: old);
         await notices.EmailAsync(info, PreapprovalNoticeKind.AmountChanged, null, ct, previousAmount: old);
@@ -851,7 +851,7 @@ internal sealed class PreapprovalService(
         {
             await notices.ResolveRequestAsync(grantId, actorUserId, ct);
             await auditLog.LogAsync(PreapprovalsAuditActions.PreapprovalMergeDroppedApplication, PreapprovalsAuditSubjectTypes.Grant, grantId,
-                $"Duplicate pending application dropped on merge of {mergedFromUserId} into {mergedToUserId}.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
+                "Duplicate pending application dropped when two accounts were merged.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
         }
     }
 }

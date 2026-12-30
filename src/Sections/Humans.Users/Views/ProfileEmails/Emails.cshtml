@@ -372,8 +372,8 @@
                     else
                     {
                         var rawTable = TableModel.For(Model.RawUserEmails)
-                            .Column("Id", r => r.Id)
-                            .Column("UserId", r => r.UserId)
+                            .Column("Id", r => r.Id) // screen-rules: id shown (raw row dump for Admins)
+                            .Column("UserId", r => r.UserId) // screen-rules: id shown (raw row dump for Admins)
                             .Column("Email", r => r.Email)
                             .Column("IsVerified", r => r.IsVerified.ToString())
                             .Column("IsPrimary", r => r.IsPrimary.ToString())

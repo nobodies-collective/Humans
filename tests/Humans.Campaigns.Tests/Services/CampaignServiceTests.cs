@@ -1026,9 +1026,9 @@ public sealed class CampaignServiceTests
         var act = () => _service.SendWaveAsync(campaign.Id, team.Id, cancellation.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
-        var grant = await _campaignsDb.CampaignGrants.SingleAsync();
+        (await _campaignsDb.CampaignGrants.SingleAsync()).UserId.Should().Be(user.Id);
         await _audit.Received(1).LogAsync(CampaignsAuditActions.CampaignWaveSent, "Campaign", campaign.Id,
-            Arg.Is<string>(description => description.Contains(grant.Id.ToString(), StringComparison.Ordinal)), user.Id, "User");
+            Arg.Is<string>(description => description == $"Assigned a code from '{campaign.Title}' in a wave to Cancellation."), user.Id, "User");
     }
 
     [HumansFact]
