@@ -7,9 +7,13 @@ import { SOUND_ZONE_NAMES, getOverlaySoundZone } from '../shared/sound-zone-colo
 export const SIZE_RATIO_UPPER = 1.5;
 export const SIZE_RATIO_LOWER = 0.5;
 
+// Shapes that share an edge can leave rounding slivers of a few square nanometres; those are no conflict.
+const MIN_CONFLICT_SQM = 0.01;
+const isConflict = region => !!region && turf.area(region) > MIN_CONFLICT_SQM;
+
 export function isOutsideZone(feature) {
   if (!appState.limitZoneGeom) return false;
-  try { return !!turf.difference(turf.featureCollection([feature, appState.limitZoneGeom])); } catch { return false; }
+  try { return isConflict(turf.difference(turf.featureCollection([feature, appState.limitZoneGeom]))); } catch { return false; }
 }
 
 export function getSoundZoneOutOfRange(feature, campSoundZone) {
@@ -36,7 +40,7 @@ export function getSoundZoneOutOfRange(feature, campSoundZone) {
     return !bestZoneNames.split('_').includes(campZoneName);
 }
 
-function getAreaFeatures(data) {
+export function getAreaFeatures(data) {
     if (data.type === 'FeatureCollection') return data.features.flatMap(getAreaFeatures);
     const feature = data.type === 'Feature' ? data : { type: 'Feature', properties: {}, geometry: data };
     const polygons = [];
@@ -93,7 +97,7 @@ export function buildCampPolygonFeatures(campPolygons) {
     for (let i = 0; i < features.length; i++) {
         for (let j = i + 1; j < features.length; j++) {
             try {
-                if (turf.intersect(turf.featureCollection([features[i], features[j]]))) {
+                if (isConflict(turf.intersect(turf.featureCollection([features[i], features[j]])))) {
                     features[i].properties.overlaps = true;
                     features[j].properties.overlaps = true;
                 }
@@ -103,7 +107,7 @@ export function buildCampPolygonFeatures(campPolygons) {
     return features;
 }
 
-function getCachedFeature(p) {
+export function getCachedFeature(p) {
     // Lazily cache the parsed feature on the polygon entry. SignalR handlers
     // null this out when they overwrite geoJson so the cache stays in sync.
     if (!p._parsedFeature) {
@@ -124,7 +128,7 @@ export function overlapsOtherCamps(feature) {
         .some(p => {
             const other = getCachedFeature(p);
             if (!other) return false;
-            try { return !!turf.intersect(turf.featureCollection([feature, other])); }
+            try { return isConflict(turf.intersect(turf.featureCollection([feature, other]))); }
             catch { return false; }
         });
 }

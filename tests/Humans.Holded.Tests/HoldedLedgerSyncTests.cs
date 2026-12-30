@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Data;
 using Humans.Holded.Domain;
+using Humans.Holded.Models;
 using Humans.Holded.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -158,7 +159,7 @@ public sealed class HoldedLedgerSyncTests
             await repository.DidNotReceiveWithAnyArgs().ReplacePurchaseDocsAsync(default!, default);
             await repository.DidNotReceiveWithAnyArgs().ReplaceContactsAsync(default!, default);
             await repository.DidNotReceiveWithAnyArgs().ReplaceBankMovementsAsync(default!, default, default, default!, default);
-            await repository.DidNotReceiveWithAnyArgs().UpsertAccountsAsync(default!, default);
+            await repository.DidNotReceiveWithAnyArgs().ReplaceAccountsAsync(default!, default);
         }
         else
         {
@@ -184,7 +185,7 @@ public sealed class HoldedLedgerSyncTests
         var repository = Substitute.For<IHoldedMirrorRepository>();
         repository.GetOrCreateSyncStateAsync(HoldedSyncKind.Accounts, "", Arg.Any<CancellationToken>())
             .Returns(new HoldedSyncState { Kind = HoldedSyncKind.Accounts });
-        repository.UpsertAccountsAsync(Arg.Any<IReadOnlyList<HoldedAccount>>(), FixedNow, shutdown.Token)
+        repository.ReplaceAccountsAsync(Arg.Any<IReadOnlyList<HoldedAccount>>(), FixedNow, shutdown.Token)
             .Returns(async _ => await shutdown.CancelAsync());
         repository.ReplaceLedgerWindowAsync(Arg.Any<Instant>(), FixedNow, 123,
                 Arg.Any<IReadOnlyList<HoldedLedgerLine>>(), FixedNow, shutdown.Token)
@@ -333,6 +334,54 @@ public sealed class HoldedLedgerSyncTests
         LedgerCalls().Should().NotContain(c => c.Account == 10000000);
     }
 
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Sweep_ArchivedAtHolded_MirrorsItsBalance(bool full)
+    {
+        await SyncWithChartAsync(full, Account(40000060, -146.33m), Account(40000004, 0m));
+
+        await SyncWithChartAsync(full, Account(40000004, 0m), Account(40000060, 0m, archived: true));
+
+        (await _repo.GetAccountsAsync()).Single(a => a.Number == 40000060)
+            .Should().Match<HoldedAccount>(a => a.Archived && a.Balance == 0m);
+        (await _service.GetSummaryAsync()).MismatchCount.Should().Be(0);
+    }
+
+    [HumansTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Sweep_GoneFromHolded_LeavesTheChart(bool full)
+    {
+        await SyncWithChartAsync(full, Account(40000060, -146.33m), Account(40000004, 0m));
+
+        await SyncWithChartAsync(full, Account(40000004, 0m));
+
+        (await _repo.GetAccountsAsync()).Select(a => a.Number).Should().Equal(40000004);
+        (await _service.GetSummaryAsync()).MismatchCount.Should().Be(0);
+    }
+
+    [HumansFact]
+    public async Task Sweep_GoneAccountWithLines_IsMarkedNotInChart()
+    {
+        _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns([Account(40000004, 23m)]);
+        StubWindowFetch(Dto(1, 1, 40000004, FixedNow, debit: 23m), Dto(1, 2, 40000060, FixedNow, credit: 23m));
+
+        await _service.SyncLedgerAsync(full: true);
+
+        var page = await _service.GetAccountsPageAsync(new HoldedAccountsFilter());
+        var rows = page.Groups.SelectMany(g => g.Accounts);
+        rows.Select(r => (r.Number, r.InChart)).Should().BeEquivalentTo([(40000004, true), (40000060, false)]);
+        (await _service.GetAccountStatementAsync(40000060))!.Account.InChart.Should().BeFalse();
+    }
+
+    private async Task SyncWithChartAsync(bool full, params HoldedAccountDto[] chart)
+    {
+        _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(chart);
+        StubWindowFetch();
+        await _service.SyncLedgerAsync(full);
+    }
+
     [HumansFact]
     public async Task Sweep_SecondConcurrent_Skips()
     {
@@ -417,7 +466,7 @@ public sealed class HoldedLedgerSyncTests
                 throw new OperationCanceledException(cancellation.Token);
             });
 
-        var act = () => service.SyncNowAsync(cancellation.Token);
+        var act = () => service.SyncNowAsync(ct: cancellation.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
 
         logger.Entries.Should().NotContain(e => e.Level >= LogLevel.Error);

@@ -60,7 +60,7 @@ public sealed class HoldedSyncToolTests
     {
         var admin = Substitute.For<IHoldedAdminService>();
         admin.GetSummaryAsync(Arg.Any<CancellationToken>()).Returns(new HoldedSummary(true, null, 2000,
-            [Row("PurchaseDocs"), Row("Ledger"), Row("BankMovements · t1"), Row("Contacts")], 0, 0, 0, 0, 1));
+            [Row("PurchaseDocs"), Row("Ledger"), Row("BankMovements · t1"), Row("Contacts")], 0, 0, 0, 0));
 
         var view = await new HoldedSyncTool(admin).GetAsync(Xunit.TestContext.Current.CancellationToken);
 

@@ -169,7 +169,7 @@ public class TeamAdminControllerMembersTests
 
     [HumansTheory]
     [MemberData(nameof(TeamMutationRows))]
-    public async Task TeamMutation_RefusalFeedbackAndDependencyFailures(TeamMutationCase scenario)
+    public async Task EarlyEntryAction_Failure_OnlyRefusalsBecomeFeedback(TeamMutationCase scenario)
     {
         var dependencyFailure = scenario.DependencyFailure;
         var actorId = Guid.NewGuid();
@@ -398,7 +398,7 @@ public class TeamAdminControllerMembersTests
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ProvisionEmail_PassesTeamScopeAndShowsCommittedAccountWarning(bool memberInControllerSnapshot)
+    public async Task ProvisionEmail_ResultWithWarning_ShowsWarning(bool memberInControllerSnapshot)
     {
         var actorId = Guid.NewGuid();
         var targetId = Guid.NewGuid();
@@ -478,7 +478,7 @@ public class TeamAdminControllerMembersTests
 
     [HumansTheory]
     [MemberData(nameof(MemberRejectionRows))]
-    public async Task ExpectedRejection_PreservesFeedbackAndContextWithoutStack_UnexpectedFailurePropagates(
+    public async Task MemberAction_Failure_OnlyRefusalsBecomeFeedback(
         MemberRejectionCase scenario)
     {
         var unexpected = scenario.Unexpected;
@@ -593,7 +593,7 @@ public class TeamAdminControllerMembersTests
     }
 
     [HumansFact]
-    public async Task Board_reads_the_members_and_roster_pages_without_any_management_controls()
+    public async Task Members_BoardMember_ReadsWithoutManaging()
     {
         var userId = Guid.NewGuid();
         var teams = Substitute.For<ITeamManagementService>();
@@ -636,5 +636,59 @@ public class TeamAdminControllerMembersTests
 
         var add = await controller.AddMember(team.Slug, new AddMemberModel { UserId = Guid.NewGuid() });
         add.Should().BeOfType<ForbidResult>();
+    }
+
+    [HumansFact]
+    public async Task EarlyEntry_SeveralEvents_ActiveEventFirst()
+    {
+        var coordinator = Guid.NewGuid();
+        var (anna, zoe) = (Guid.NewGuid(), Guid.NewGuid());
+        var teams = Substitute.For<ITeamManagementService>();
+        var users = Substitute.For<IUserService>();
+        users.GetUserInfoAsync(coordinator, Arg.Any<CancellationToken>())
+            .Returns(UserInfo.Create(new User { Id = coordinator }, [], [], null));
+        users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo>
+            {
+                [anna] = UserInfo.Create(new User { Id = anna, BurnerName = "Anna" }, [], [], null),
+                [zoe] = UserInfo.Create(new User { Id = zoe, BurnerName = "Zoe" }, [], [], null),
+            }));
+        var team = new TeamInfo(Guid.NewGuid(), "Team", null, "team", true, false, SystemTeamType.None,
+            false, false, false, false, Instant.MinValue, [], EarlyEntryEnabled: true);
+        teams.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo> { [team.Id] = team });
+        var (last, active, next) = (Event(2026), Event(2027), Event(2028));
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetAllEventSettingsAsync(Arg.Any<CancellationToken>()).Returns([last, active, next]);
+        settings.GetActiveEventSettings().Returns(active);
+        TeamEarlyEntryGrantInfo[] expected =
+        [
+            Grant(anna, active.Id), Grant(zoe, active.Id), Grant(anna, next.Id), Grant(anna, last.Id), Grant(anna, null),
+        ];
+        teams.GetEarlyEntryGrantsForTeamAsync(team.Id, Arg.Any<CancellationToken>()).Returns([.. expected.Reverse()]);
+        var authorization = Substitute.For<IAuthorizationService>();
+        authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), TeamOwner.Of(team.Id), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
+            .Returns(AuthorizationResult.Success());
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, coordinator.ToString())], "test")),
+        };
+        var controller = new TeamAdminController(teams, Substitute.For<ITeamResourceService>(), users,
+            Substitute.For<IEmailProvisioningService>(), authorization, NullLogger<TeamAdminController>.Instance,
+            Substitute.For<IStringLocalizer<TeamsResource>>().AddFormatting(), Substitute.For<ITicketService>(), settings)
+        {
+            ControllerContext = new ControllerContext { HttpContext = http },
+            TempData = new TempDataDictionary(http, Substitute.For<ITempDataProvider>()),
+        };
+
+        var result = await controller.EarlyEntry(team.Slug);
+
+        result.Should().BeOfType<ViewResult>().Which.Model.Should().BeOfType<TeamEarlyEntryPageViewModel>()
+            .Which.Grants.Select(g => g.GrantId).Should().Equal(expected.Select(g => g.Id));
+
+        static EventSettingsInfo Event(int year) => new(Guid.NewGuid(), $"Event {year}", year, "Europe/Madrid",
+            new LocalDate(year, 7, 7), -14, 6, 14, new Dictionary<int, int>(), null, null);
+        static TeamEarlyEntryGrantInfo Grant(Guid userId, Guid? eventId) =>
+            new(Guid.NewGuid(), userId, new LocalDate(2027, 7, 1), "Build", eventId);
     }
 }

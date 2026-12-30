@@ -38,22 +38,21 @@ internal sealed class FinanceController(
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        return View(await overview.GetAsync());
+        return View(await overview.GetAsync(await todo.GetAsync()));
     }
 
     /// <summary>Mirrors only; every item is fixed on the page it links to.</summary>
     [HttpGet("ToDo")]
-    public async Task<IActionResult> ToDo(int? year)
+    public async Task<IActionResult> ToDo()
     {
-        if (year is < MinReconYear or > MaxReconYear) return BadRequest();
-        return View(await todo.GetAsync(year));
+        return View(await todo.GetAsync());
     }
 
     /// <summary>The amount is parsed invariantly, not model-bound, so "466,70" is refused rather than read as 46670.</summary>
     [HttpPost("ToDo/Items")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddToDoItem(string? text, string? amount, int? year)
+    public async Task<IActionResult> AddToDoItem(string? text, string? amount)
     {
         decimal? parsed = null;
         if (!string.IsNullOrWhiteSpace(amount))
@@ -62,7 +61,7 @@ internal sealed class FinanceController(
                     CultureInfo.InvariantCulture, out var value))
             {
                 SetError("Write the amount with a dot for decimals and no thousands separator, for example 1234.56.");
-                return RedirectToAction(nameof(ToDo), new { year });
+                return RedirectToAction(nameof(ToDo));
             }
             parsed = value;
         }
@@ -70,19 +69,31 @@ internal sealed class FinanceController(
             SetError(refusal);
         else
             SetSuccess("Item added.");
-        return RedirectToAction(nameof(ToDo), new { year });
+        return RedirectToAction(nameof(ToDo));
     }
 
     [HttpPost("ToDo/Items/{id:guid}/Done")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MarkToDoItemDone(Guid id, int? year)
+    public async Task<IActionResult> MarkToDoItemDone(Guid id)
     {
         if (await todo.MarkManualItemDoneAsync(id))
             SetSuccess("Marked done.");
         else
             SetError("That item is already done.");
-        return RedirectToAction(nameof(ToDo), new { year });
+        return RedirectToAction(nameof(ToDo));
+    }
+
+    /// <summary><paramref name="open"/> names the rows standing open; <paramref name="category"/> opens the way to one
+    /// budget category's row.</summary>
+    [HttpGet("Spending")]
+    public async Task<IActionResult> Spending(int? year, [FromQuery] string[] open, Guid? category,
+        [FromServices] SpendingService spending, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || year is < MinReconYear or > MaxReconYear) return BadRequest();
+        ViewData["Open"] = open.ToHashSet(StringComparer.Ordinal);
+        ViewData["Category"] = category;
+        return View(await spending.GetAsync(year, ct));
     }
 
     [HttpGet("TaxForms")]

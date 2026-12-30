@@ -56,7 +56,7 @@ The detailed payment, invoice, booking and transfer rules are in [`Store-feature
 
 | Actor | Capabilities |
 |-------|--------------|
-| Camp Lead | For the camp seasons they lead: create and see the order, change lines, edit billing details, pay online, download the invoice |
+| Camp Lead | For the camps they lead: create and see the order, change lines, edit billing details, pay online, download the invoice |
 | Holder of the **Store.Manage** permission on a department | For that department: create and see its order, change lines |
 | TeamsAdmin | See any order; create, change and delete department orders |
 | Board | Read the store admin pages, every order, and camp invoicing in Finance and through the assistant |
@@ -89,7 +89,7 @@ None.
 
 | Public interface | For |
 |---|---|
-| `IStoreAccountingRead` | The accounting export (Backdoor) and camp invoicing on the to-do page (Finance) |
+| `IStoreAccountingRead` | The accounting export (Backdoor); camp invoicing and unbooked camp money on Finance's overview and to-do pages |
 
 What the code does on purpose, and a change could easily break:
 

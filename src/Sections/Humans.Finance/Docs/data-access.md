@@ -12,9 +12,8 @@ Folder: `src/Sections/Humans.Finance/Services/` (namespace
 `HoldedCategoryMap`, `HoldedCreditorContacts`,
 `HoldedManagedAccounts`, `SepaPayoutFiles`, `SepaPayoutTransfers`, `StripeLedgerLinks` (`finance_stripe_ledger_links`),
 `Settings` (`finance_settings`), `PleoBookingClaims` (`finance_pleo_booking_claims`), `PleoReceiptUploads`
-(`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`), `DailyAccountDifferences`
-(`finance_daily_account_differences`). The last two back `/Finance/ToDo` and hold no personal data, so they have no
-GDPR export contributor.
+(`finance_pleo_receipt_uploads`), `ManualTodoItems` (`finance_manual_todo_items`). `ManualTodoItems`
+backs `/Finance/ToDo` and holds no personal data, so it has no GDPR export contributor.
 `PaymentDetailsRepository` (`Data/PaymentDetailsRepository.cs`, implements
 `IPaymentDetailsRepository`) owns `PaymentDetails` (`finance_payment_details`) on the same context.
 
@@ -41,9 +40,9 @@ Reads and replaces `finance_stripe_ledger_links` through `IFinanceRepository` (`
 `ReplaceStripeLedgerLinksAsync`) for the Finance settings tab; no cache. Composes `/Finance` from the Holded ledger
 mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAsync`, `GetChartAsync`,
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
-(`ListCreditorAccountsAsync`, `GetExpenseReconAsync` and `GetActualsAsync`),
-`IExpenseReportService.GetReviewQueueAsync`, `IBudgetService`, `CashFlowService` and
-`IPleoService.GetWalletBalanceAsync` (the Pleo card). Injected by `FinanceController`, `FinanceTodoService` and
+(`ListCreditorAccountsAsync` and `GetActualsAsync`), `IBudgetService`, `CashFlowService` and
+`IPleoService.GetWalletBalanceAsync` (the Pleo row). The cash table and the To do count come from
+`FinanceTodoService`, passed in by the controller. Injected by `FinanceController`, `FinanceTodoService` and
 `FinanceSettingsTabViewComponent`.
 
 `/Finance/TaxForms` uses the same Holded contract to read lines for every mirrored account, including
@@ -52,19 +51,29 @@ and grouping the complete entries. Counterpart accounts distinguish sales and pu
 
 ### FinanceTodoService (Scoped, section-internal)
 
-No cache. Composes `/Finance/ToDo` from `FinanceOverviewService` (`GetCashAccountsAsync`,
-`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, this section's own
-`IFinanceService.ListCreditorAccountsAsync` and Store's `IStoreAccountingRead.GetCampInvoicingAsync`; the rules are
-the pure `FinanceTodo`. Reads and writes `finance_manual_todo_items` and `finance_daily_account_differences` through
-`IFinanceRepository`, sorting what the repository returns unordered. Injected by `FinanceController` and
-`DailyDifferenceJob`.
+No cache. Composes `/Finance/ToDo` and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
+`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
+`IFinanceService` (`ListCreditorAccountsAsync`, `GetExpenseReconAsync`, `GetUnmatchedAsync`),
+`IExpenseReportService.GetReviewQueueAsync`, `IStripeMirrorService` (accounts and reserve) and Store's
+`IStoreAccountingRead` (`GetCampInvoicingAsync`, `GetPaymentsAsync`, this year and last). The rules are the pure
+`FinanceCash` and `FinanceTodo`. Reads and writes `finance_manual_todo_items` through `IFinanceRepository`, sorting
+what the repository returns unordered. Injected by `FinanceController`.
+
+### SpendingService (Scoped, section-internal)
+
+No tables, no cache, writes nothing. Composes `/Finance/Spending` from `IHoldedService` (every account's ledger lines,
+chart), `Service.AttributedDocsAsync`, `IBudgetService` (`GetActiveYearAsync`,
+and `GetCategoryByIdAsync` / `GetYearByIdAsync` to reach each mapped category's year), `IStoreAccountingRead.GetOrderLinesAsync`,
+`IPleoService.GetWalletBalanceAsync`, `PleoBooking.GetReadyAsync`, and the category map and managed accounts through
+`IFinanceRepository`; the rules are the pure `SpendingTree`. Injected by `FinanceController` only.
 
 ### PleoBooking (Scoped, section-internal) · PleoBookingState, PleoBookingRunner (Singleton)
 
 Orchestrates Pleo → Holded; no cache. Reads `IPleoService.GetSettledEntriesAsync` / `GetWalletBalanceAsync` /
 `GetReceiptFileAsync`, and from `IHoldedService` the 57200003, 57200001 and 629 ledger lines, balances, chart,
 contact and purchase-document mirrors; refreshes the purchase mirror and 57200003 (`SyncPurchaseDocumentsAsync`,
-`SyncAccountLedgerAsync`, `SyncLedgerAsync` for corrections) before and after a run. Writes through `IHoldedWrite`:
+`SyncAccountLedgerAsync`, `SyncLedgerAsync` for corrections) before and after a run, and after a booking the chart,
+the supplier account and the 629 accounts it posted to or that disagree with the chart. Writes through `IHoldedWrite`:
 `CreatePurchaseDocumentAsync`, `EnsurePurchaseDocumentApprovedAsync`, `PayPurchaseDocumentAsync`,
 `UploadPurchaseAttachmentAsync`, `EnsureExpenseAccountAsync` (only for its Holded id) and `PostJournalEntryAsync`. Reads
 and writes `finance_settings`, `finance_pleo_booking_claims` and `finance_pleo_receipt_uploads` through
@@ -139,9 +148,8 @@ deletes through `IHoldedWrite.DeletePurchaseDocumentByIdAsync` / `DeleteContactA
 (the contact mirror `/Finance/Creditors` also reads — the contact on each member's account), and
 `IUserService.GetUserInfosAsync`. **No write.**
 
-`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: books every unbooked
-transfer whose Sabadell line has appeared, and retries the reconcile for every booked-but-unreconciled
-one. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
+`RunSepaBookingSweepAsync` (also `[ExternalWrite]`) is the bank-line sweep: syncs the bank
+feed, and retries the reconcile for every booked-but-unreconciled transfer. It books none. `SepaBankBookingJob` (`Jobs/`, internal, on `IFinanceAdminService`) is its Cron job, registered in `Section.cs`, cron
 `17 */2 * * *`.
 
 ### PaymentDetailsService (Scoped)

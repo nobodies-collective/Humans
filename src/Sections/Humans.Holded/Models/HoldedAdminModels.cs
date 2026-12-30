@@ -3,8 +3,7 @@ using NodaTime;
 
 namespace Humans.Holded.Models;
 
-/// <summary>/Holded. <paramref name="FullSyncCalls"/> estimates a full resync's cost: one call per 200-line page plus
-/// the chart.</summary>
+/// <summary>The /Holded page.</summary>
 internal sealed record HoldedSummary(
     bool IsConfigured,
     HoldedUsageReading? Usage,
@@ -13,12 +12,11 @@ internal sealed record HoldedSummary(
     int LedgerLineCount,
     int EntryCount,
     int AccountCount,
-    int MismatchCount,
-    int FullSyncCalls);
+    int MismatchCount);
 
 /// <summary>The stored usage reading, never a live call. <paramref name="ReadAt"/> is null until a refresh succeeds;
 /// <paramref name="LastError"/> is set when the latest refresh failed, and the earlier reading stays.</summary>
-internal sealed record HoldedUsageReading(int Calls, string? Period, Instant? ReadAt, string? LastError);
+internal sealed record HoldedUsageReading(int Calls, YearMonth? Period, Instant? ReadAt, string? LastError);
 
 /// <summary>Sync now's outcome: the parts that threw, and whether every part ran (false when a gate skipped one).</summary>
 internal sealed record HoldedSyncNowResult(IReadOnlyList<string> Failed, bool AllRan);
@@ -26,8 +24,15 @@ internal sealed record HoldedSyncNowResult(IReadOnlyList<string> Failed, bool Al
 internal sealed record HoldedMonthlyCalls(
     int Year, int Month, int Total, IReadOnlyDictionary<string, int> ByEndpoint);
 
+/// <summary><paramref name="TreasuryId"/> is set on a bank feed's row. <paramref name="Treasury"/> is null when Holded
+/// can't be read or no longer lists that account; its ledger number is null when the mirror has no such account.</summary>
 internal sealed record HoldedSyncStateRow(
-    string Kind, string Status, Instant? LastSyncAt, string? LastError, int LastCount);
+    string Label, string Status, Instant? LastSyncAt, string? LastError, int LastCount,
+    string? TreasuryId = null, HoldedTreasuryAccountInfo? Treasury = null)
+{
+    /// <summary>The label with the bank account's name, or its id when there is no name.</summary>
+    public string FullName => TreasuryId is null ? Label : $"{Label} · {Treasury?.Name ?? TreasuryId}";
+}
 
 /// <summary>The /Holded/Accounts query string. Archived and empty accounts are hidden unless asked for;
 /// <paramref name="Mismatched"/> narrows to the accounts where the mirror disagrees with Holded.</summary>
@@ -62,12 +67,13 @@ internal sealed record HoldedAccountSubgroup(
 /// <paramref name="Group"/> comes from the number's leading digit, not Holded's Spanish <c>group</c> string.
 /// A null <paramref name="LocalBalance"/> means no cached line, unlike a cached zero. <paramref name="HoldedHasPostings"/>
 /// isn't derivable from <paramref name="HoldedBalance"/>: a clearing account nets to zero after a year of postings.
-/// <paramref name="EnglishName"/> is null when Holded's name is not the standard PGC one.
+/// <paramref name="EnglishName"/> is null when Holded's name is not the standard PGC one. <paramref name="InChart"/> is
+/// false for a number only mirrored lines name: Holded no longer lists the account.
 /// </summary>
 internal sealed record HoldedAccountRow(
     int Number, string Name, string? Group,
     decimal HoldedBalance, decimal? LocalBalance, int LocalLineCount, bool Reconciled,
-    bool HoldedHasPostings, string? EnglishName = null, bool Archived = false)
+    bool HoldedHasPostings, string? EnglishName = null, bool Archived = false, bool InChart = true)
 {
     /// <summary>Hidden by default: no cached line, nothing at Holded, and no disagreement. "No lines" alone would
     /// hide both missing-data alarms: a Holded balance the mirror has no line for, and postings netting to zero.</summary>
@@ -101,6 +107,9 @@ internal sealed record HoldedEntry(int EntryNumber, string? EntryId, IReadOnlyLi
 
 /// <summary>The API connection's badge states.</summary>
 internal enum HoldedConnectionState { NotConfigured, Configured, Unreachable, Connected }
+
+/// <summary>The badge states of an account Holded no longer keeps open.</summary>
+internal enum HoldedAccountState { Archived, NotInHolded }
 
 /// <summary>The mirror's badge state; disagreements show as a count instead.</summary>
 internal enum HoldedMirrorState { Agrees }

@@ -143,7 +143,7 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
             .FirstOrDefaultAsync(t => t.Id == transferId, ct), ct);
 
     public async Task SaveSepaTransferBookingAsync(
-        Guid transferId, Instant bookedAt, Guid? bookedByUserId,
+        Guid transferId, Instant bookedAt, Guid bookedByUserId,
         string bankMovementId, Instant? reconciledAt, string? holdedPaymentRefs,
         CancellationToken ct = default)
     {
@@ -290,30 +290,4 @@ internal sealed class Repository(IDbContextFactory<FinanceDbContext> factory)
         await ctx.SaveChangesAsync(ct);
         return true;
     }
-
-    public async Task<IReadOnlyList<DailyAccountDifference>> GetDailyAccountDifferencesAsync(
-        int year, CancellationToken ct = default)
-    {
-        var from = new LocalDate(year, 1, 1);
-        var to = from.PlusYears(1);
-        return await RunAsync(ctx => ctx.DailyAccountDifferences.AsNoTracking()
-            .Where(d => d.Date >= from && d.Date < to)
-            .ToListAsync(ct), ct);
-    }
-
-    public async Task UpsertDailyAccountDifferenceAsync(DailyAccountDifference row, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        if (await ctx.DailyAccountDifferences.FirstOrDefaultAsync(d => d.Date == row.Date, ct) is { } existing)
-        {
-            existing.Difference = row.Difference;
-            existing.RecordedAt = row.RecordedAt;
-        }
-        else
-        {
-            ctx.DailyAccountDifferences.Add(row);
-        }
-        await ctx.SaveChangesAsync(ct);
-    }
 }
-

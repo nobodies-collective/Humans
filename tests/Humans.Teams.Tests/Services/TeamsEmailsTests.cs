@@ -30,7 +30,7 @@ public sealed class TeamsEmailsTests
     }
 
     [HumansFact]
-    public void AddedToTeam_LinksTheTeamAndOmitsAnEmptyResourceList()
+    public void AddedToTeam_NoResources_OmitsResourceList()
     {
         var msg = Create().AddedToTeam(Guid.NewGuid(), "a@x.com", "Alice", "Alpha", "alpha", [], "en");
 
@@ -39,7 +39,7 @@ public sealed class TeamsEmailsTests
     }
 
     [HumansFact]
-    public void AddedToTeam_RendersResourcesWithAndWithoutLinks()
+    public void AddedToTeam_Resources_LinksThoseWithUrl()
     {
         var msg = Create().AddedToTeam(Guid.NewGuid(), "a@x.com", "Alice", "Alpha", "alpha",
             [("Handbook", null), ("Drive", "https://drive.google.com/drive/folders/example?usp=sharing&resourcekey=0_key")], "en");
@@ -52,7 +52,7 @@ public sealed class TeamsEmailsTests
     }
 
     [HumansFact]
-    public void EveryTemplateHasAPreviewSample()
+    public void Templates_EachHasPreviewSample()
     {
         var emails = Create();
         var templates = TemplateNames(emails);
@@ -67,7 +67,7 @@ public sealed class TeamsEmailsTests
     }
 
     [HumansFact]
-    public void PreviewSampleIdsAreUnique()
+    public void PreviewSampleIds_AreUnique()
     {
         var samples = new TeamsEmailPreviews(Create())
             .Samples(new EmailPreviewPersona("en", "Sally Smith", "sally@example.com"));
@@ -77,7 +77,7 @@ public sealed class TeamsEmailsTests
 
     /// <summary>
     /// Every template the builder can produce, found by reflection rather than listed, so a
-    /// template added without a gallery sample fails <see cref="EveryTemplateHasAPreviewSample"/>.
+    /// template added without a gallery sample fails <see cref="Templates_EachHasPreviewSample"/>.
     /// </summary>
     private static IReadOnlyList<string> TemplateNames(TeamsEmails emails) =>
     [

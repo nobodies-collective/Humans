@@ -28,6 +28,10 @@ internal static class CardSpending
     private const string Creativity = "Dept - Creativity";
     private const string Unsure = "Dept - NoInfo";
 
+    /// <summary>This year's budget accounts, which cards use from the latest purchases on.</summary>
+    public const string PowerThisYear = "Departments / Power";
+    public const string InfrastructureThisYear = "Departments / Infrastructure";
+
     /// <summary>Added in Pleo by somebody who didn't say where it is booked.</summary>
     private const string Unlinked = "Merch";
 
@@ -117,9 +121,9 @@ internal static class CardSpending
         new(-77, Founder, "Camisetas Norte", "5699", 152.00m, Unlinked, "Shirt samples in three colours") { IsOnline = true },
         new(-76, Driver, "Gasolinera La Cruz", Fuel, 70.21m, Category: null, "Fuel", Receipts: 0),
         new(-75, Driver, "Parking Delicias", "7523", 0.00m, Production, "Card check at the barrier", Receipts: 0),
-        new(-75, Sparks, "Cables y Luces", Electric, 131.05m, Power, "Lights for the test camp") { IsOnline = true },
+        new(-75, Sparks, "Cables y Luces", Electric, 131.05m, PowerThisYear, "Lights for the test camp") { IsOnline = true },
         new(-75, Builder, "Droguería Pilar", "5912", 38.15m, "Dept - Leave No Trace", "Bin bags and litter pickers"),
-        new(-74, Builder, "Madera Viva", Wood, 92.30m, Infrastructure, "More wood for the gate"),
+        new(-74, Builder, "Madera Viva", Wood, 92.30m, InfrastructureThisYear, "More wood for the gate"),
         new(-72, Founder, "Imprenta Tipo Móvil", "2741", 47.20m, Creativity, "Invitations for the art meeting"),
     ];
 
@@ -139,9 +143,9 @@ internal static class CardSpending
             books.Sort(category, account, category);
         books.Categories.Add(new Category(VendorIds.Of("pleo-category", 1), Unlinked));
         books.Categories.Add(new Category(CleaningUp, "Dept - Leave No Trace"));
-        books.Codes.Add(new Code(VendorIds.Of("pleo-code", 1), BookkeepingPlans.BankFees, "Servicios bancarios"));
-        books.Codes.Add(new Code(VendorIds.Of("pleo-code", 2), 62900113, "Dept - LNT"));
-        books.Codes.Add(new Code(VendorIds.Of("pleo-code", 3), 62900107, "Dept - City Planning") { IsArchived = true });
+        books.Codes.Add(new BookingCode(VendorIds.Of("pleo-code", 1), BookkeepingPlans.BankFees, "Servicios bancarios"));
+        books.Codes.Add(new BookingCode(VendorIds.Of("pleo-code", 2), 62900113, "Dept - LNT"));
+        books.Codes.Add(new BookingCode(VendorIds.Of("pleo-code", 3), 62900107, "Dept - City Planning") { IsArchived = true });
         foreach (var person in new[] { Founder, Driver, Sparks, Builder, Gone }.Select(PeopleScenes.Of))
             books.GiveCard(person.First, person.Last, code: null);
         return first;

@@ -24,7 +24,6 @@ internal sealed class Service(
     HoldedTreasuryAccounts treasuryAccounts) : IHoldedService, IHoldedAdminService, IRetentionPeriodContributor
 {
     /// <summary>The connector's ledger-entries page size, for the full-resync cost estimate.</summary>
-    private const int LedgerPageSize = 200;
 
     public bool IsConfigured => client.IsConfigured;
 
@@ -131,17 +130,25 @@ internal sealed class Service(
 
         var states = await repo.GetSyncStatesAsync(ct);
         var usage = states.FirstOrDefault(s => s.Kind == HoldedSyncKind.Usage);
+        var rows = await GetAccountRowsAsync(ct);
+        var numbers = rows.Select(r => r.Number).ToHashSet();
+        var treasuries = states.Any(s => s.Kind == HoldedSyncKind.BankMovements && s.Scope.Length > 0)
+            ? (await treasuryAccounts.ListAsync(ct))?
+                // An account newer than the last chart sync has no page here yet.
+                .Select(t => t.LedgerAccountNum is { } number && numbers.Contains(number) ? t : t with { LedgerAccountNum = null })
+                .ToList()
+            : null;
         var syncStates = states
             .Where(s => s.Kind != HoldedSyncKind.Usage)
             // The bank feed's state is per treasury; the unscoped row predates that and describes no feed.
             .Where(s => s.Kind != HoldedSyncKind.BankMovements || s.Scope.Length > 0)
             .Select(s => new HoldedSyncStateRow(
-                s.Scope.Length == 0 ? s.Kind.ToString() : $"{s.Kind} · {s.Scope}",
-                s.SyncStatus.ToString(), s.LastSyncAt, s.LastError, s.LastCount))
+                SyncLabel(s.Kind), s.SyncStatus.ToString(), s.LastSyncAt, s.LastError, s.LastCount,
+                s.Scope.Length == 0 ? null : s.Scope,
+                treasuries?.FirstOrDefault(t => string.Equals(t.Id, s.Scope, StringComparison.Ordinal))))
             .ToList();
 
         var (lineCount, entryCount) = await repo.GetMirrorCountsAsync(ct);
-        var rows = await GetAccountRowsAsync(ct);
 
         return new HoldedSummary(
             IsConfigured: client.IsConfigured,
@@ -151,9 +158,17 @@ internal sealed class Service(
             LedgerLineCount: lineCount,
             EntryCount: entryCount,
             AccountCount: rows.Count(r => !r.Archived),
-            MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled),
-            FullSyncCalls: (lineCount + LedgerPageSize - 1) / LedgerPageSize + 1);
+            MismatchCount: rows.Count(r => !r.Archived && !r.Reconciled));
     }
+
+    private static string SyncLabel(HoldedSyncKind kind) => kind switch
+    {
+        HoldedSyncKind.Accounts => "Chart of accounts",
+        HoldedSyncKind.FullSync => "Full resync",
+        HoldedSyncKind.PurchaseDocs => "Purchase documents",
+        HoldedSyncKind.BankMovements => "Bank movements",
+        _ => kind.ToString(),
+    };
 
     public async Task<IReadOnlyList<HoldedMonthlyCalls>> GetCallsByMonthAsync(CancellationToken ct = default)
     {
@@ -182,19 +197,42 @@ internal sealed class Service(
     {
         var month = s.LastSyncAt?.InZone(OrgZone).Date;
         return new HoldedUsageReading(
-            s.LastCount, month is { } d ? string.Create(CultureInfo.InvariantCulture, $"{d.Year:D4}-{d.Month:D2}") : null, s.LastSyncAt,
+            s.LastCount, month?.ToYearMonth(), s.LastSyncAt,
             s.SyncStatus == HoldedSyncStatus.Error ? s.LastError : null);
     }
 
-    public async Task<HoldedSyncNowResult> SyncNowAsync(CancellationToken ct = default)
+    public async Task<HoldedSyncNowResult> SyncNowAsync(bool full = false, CancellationToken ct = default)
     {
-        var docs = await TrySyncAsync("purchase documents", () => SyncPurchaseDocumentsAsync(ct), ct);
-        var contacts = await TrySyncAsync("contacts", () => SyncContactsAsync(ct), ct);
-        var ledger = await TrySyncAsync("ledger", () => SyncLedgerAsync(full: false, ct), ct);
-        var outcomes = new[] { docs, contacts, ledger };
+        var outcomes = new List<(string Name, bool? Ran)>
+        {
+            await TrySyncAsync("purchase documents", () => SyncPurchaseDocumentsAsync(ct), ct),
+            await TrySyncAsync("contacts", () => SyncContactsAsync(ct), ct),
+            await TrySyncAsync("ledger", () => SyncLedgerAsync(full, ct), ct),
+        };
+        foreach (var feed in (await repo.GetSyncStatesAsync(ct))
+                     .Where(s => s.Kind == HoldedSyncKind.BankMovements && s.Scope.Length > 0))
+            outcomes.Add(await TrySyncAsync("bank movements", () => SyncBankFeedAsync(feed.Scope, full, ct), ct));
         return new HoldedSyncNowResult(
-            [.. outcomes.Where(o => o.Ran is null).Select(o => o.Name)],
+            [.. outcomes.Where(o => o.Ran is null).Select(o => o.Name).Distinct(StringComparer.Ordinal)],
             outcomes.All(o => o.Ran == true));
+    }
+
+    /// <summary>Re-reads the ledger's trailing window, reaching back to the oldest copied line still open, so a line
+    /// settled in Holded stops showing as open here; the whole feed when <paramref name="full"/>.</summary>
+    private async Task<bool> SyncBankFeedAsync(string treasuryAccountId, bool full, CancellationToken ct)
+    {
+        var now = clock.GetCurrentInstant();
+        var today = now.InZone(OrgZone).Date;
+        var from = LedgerInception;
+        if (!full)
+        {
+            from = now.Minus(TrailingWindow).InZone(OrgZone).Date;
+            var oldestOpen = (await repo.GetBankMovementsAsync(treasuryAccountId, LedgerInception, today, ct))
+                .Where(m => m.Status is not ("reconciled" or "forced_reconciled"))
+                .Select(m => (LocalDate?)m.Date).Min();
+            if (oldestOpen < from) from = oldestOpen.Value;
+        }
+        return await SyncBankMovementsAsync(treasuryAccountId, from, today, ct: ct);
     }
 
     /// <summary>Ran is null when the sync threw.</summary>
@@ -271,7 +309,7 @@ internal sealed class Service(
         return new HoldedAccountStatement(
             MakeAccountRow(
                 number, account?.Name ?? "", holdedBalanceRaw, localBalanceRaw, lines.Count,
-                account is { } held && (held.Debit != 0m || held.Credit != 0m), account?.Archived ?? false),
+                account is { } held && (held.Debit != 0m || held.Credit != 0m), account?.Archived ?? false, account is not null),
             [.. lines.Select(l => ToStatementLine(l, number, byEntry, accountsByNumber))]);
     }
 
@@ -312,12 +350,12 @@ internal sealed class Service(
                                 hasLines ? t!.Balance : null,
                                 hasLines ? t!.LineCount : 0,
                                 a.Debit != 0m || a.Credit != 0m,
-                                a.Archived);
+                                a.Archived, inChart: true);
                         })
 ,
             .. totals.Values
                     .Where(t => !chartNumbers.Contains(t.AccountNum))
-                    .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false)),
+                    .Select(t => MakeAccountRow(t.AccountNum, "", 0m, t.Balance, t.LineCount, false, false, inChart: false)),
         ];
     }
 
@@ -356,12 +394,12 @@ internal sealed class Service(
     /// later edit can't flip one without the other: balances flip, the ✓/✗ never does.</summary>
     private static HoldedAccountRow MakeAccountRow(
         int number, string name, decimal holdedBalanceRaw, decimal? localBalanceRaw,
-        int lineCount, bool hasHoldedTotals, bool archived) =>
+        int lineCount, bool hasHoldedTotals, bool archived, bool inChart) =>
         new(number, name, GroupName(number),
             ToAssociationPov(number, holdedBalanceRaw),
             localBalanceRaw is null ? null : ToAssociationPov(number, localBalanceRaw.Value),
             lineCount, holdedBalanceRaw == (localBalanceRaw ?? 0m), hasHoldedTotals,
-            PgcAccountNames.EnglishName(number, name), archived);
+            PgcAccountNames.EnglishName(number, name), archived, inChart);
 
     private static HoldedStatementLine ToStatementLine(
         HoldedLedgerLine line, int accountNum,
@@ -427,13 +465,14 @@ internal sealed class Service(
         await DrainCallLogAsync(CancellationToken.None);
     }
 
-    /// <summary>One list call. The upsert never drops an account, so one Holded stops listing stays mirrored.</summary>
+    /// <summary>The chart becomes exactly what Holded lists, archived accounts included. One Holded no longer lists is
+    /// dropped; any lines still mirrored on it show it as no longer in Holded.</summary>
     private async Task<IReadOnlyList<HoldedAccountDto>> RefreshChartAsync(Instant now, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var accounts = await client.ListAccountingAccountsAsync(ct);
         ct.ThrowIfCancellationRequested();
-        await repo.UpsertAccountsAsync([.. accounts.Select(a => ToAccountEntity(a, now))], now, ct);
+        await repo.ReplaceAccountsAsync([.. accounts.Select(a => ToAccountEntity(a, now))], now, ct);
 
         try
         {
@@ -447,7 +486,7 @@ internal sealed class Service(
         }
         catch (OperationCanceledException ex)
         {
-            throw new InvalidOperationException("Holded chart completion failed after account upsert.", ex);
+            throw new InvalidOperationException("Holded chart completion failed after the accounts were replaced.", ex);
         }
         return accounts;
     }
@@ -894,7 +933,7 @@ internal sealed class Service(
     }
 
     /// <summary>Local midnight of the start date. Rows dated before it are outside the sweep and must survive.</summary>
-    internal Instant ToWindowStart(LocalDate from) =>
+    private Instant ToWindowStart(LocalDate from) =>
         from.AtStartOfDayInZone(OrgZone).ToInstant();
 
     /// <summary>Reads the month's call count into the Usage state row. A Holded failure is recorded on the row and
@@ -943,7 +982,7 @@ internal sealed class Service(
         LastSyncedAt = now,
     };
 
-    internal static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
+    private static HoldedAccount ToAccountEntity(HoldedAccountDto a, Instant now) => new()
     {
         Number = a.Number,
         HoldedId = a.Id,

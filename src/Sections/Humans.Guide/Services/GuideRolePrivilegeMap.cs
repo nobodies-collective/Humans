@@ -10,7 +10,7 @@ namespace Humans.Guide.Services;
 internal sealed class GuideRolePrivilegeMap(RoleCatalog catalog)
 {
     /// <summary>
-    /// A role on a camp season, never a claim. <c>GuideRoleResolver</c> sets it from <c>ICampLeadDirectory</c>.
+    /// A role on a camp, never a claim. <c>GuideRoleResolver</c> sets it from <c>ICampLeadDirectory</c>.
     /// </summary>
     public const string CampLead = "CampLead";
 

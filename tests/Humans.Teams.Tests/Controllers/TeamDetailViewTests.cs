@@ -32,7 +32,7 @@ public class TeamDetailViewTests
     [HumansTheory]
     [Xunit.InlineData(SystemTeamType.Volunteers)]
     [Xunit.InlineData(SystemTeamType.BarrioLeads)]
-    public async Task SystemTeamType_UsesLocalizedLabelInBadgeAndMembershipCriteria(SystemTeamType type)
+    public async Task Details_SystemTeam_ShowsTranslatedType(SystemTeamType type)
     {
         var key = $"Enum_{nameof(SystemTeamType)}_{type}";
         var resources = new ResourceManager(typeof(SharedResource));

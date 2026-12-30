@@ -46,7 +46,7 @@
                 ? Localizer["Shifts_ShiftDash_Countdown_Today"].Value
                 : Localizer["Shifts_ShiftDash_Countdown_InProgress", -daysToBuild].Value);
     }
-    <div class="stats">
+    <div class="stats" style="--stats-cols: 2">
         <partial name="_StatTile" model="countdownTile" />
     </div>
 

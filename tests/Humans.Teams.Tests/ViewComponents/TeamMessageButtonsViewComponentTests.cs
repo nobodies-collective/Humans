@@ -57,7 +57,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     [InlineData(ViewerAccount.Merged)]
     [InlineData(ViewerAccount.Missing)]
     [InlineData(ViewerAccount.Self)]
-    public async Task ViewerResolution_UsesTheSurvivorAndRefusesMissingOrSelf(ViewerAccount account)
+    public async Task Invoke_ViewerAccount_IsResolvedFirst(ViewerAccount account)
     {
         var survivorId = account == ViewerAccount.Self ? _targetId : Guid.NewGuid();
         _users.GetUserInfoAsync(_viewerId, Arg.Any<CancellationToken>()).Returns(call =>
@@ -90,7 +90,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     }
 
     [HumansFact]
-    public async Task OffersTheViewersTeams_SortedByName_OnAnotherMembersProfile()
+    public async Task Invoke_AnotherMembersProfile_OffersViewersTeams()
     {
         var a = new TeamMessageOption(Guid.NewGuid(), "alpha", "a@nobodies.team");
         var b = new TeamMessageOption(Guid.NewGuid(), "Beta", "b@nobodies.team");
@@ -114,7 +114,7 @@ public sealed class TeamMessageButtonsViewComponentTests
     }
 
     [HumansFact]
-    public async Task RendersNothing_WhenTheRecipientOptedOut_WithoutAskingForTeams()
+    public async Task Invoke_RecipientOptedOut_RendersNothing()
     {
         _commPrefs.AcceptsFacilitatedMessagesAsync(_targetId, Arg.Any<CancellationToken>()).Returns(false);
 

@@ -6,14 +6,17 @@ using Humans.Settings.Contracts;
 using Humans.Base.ViewComponents;
 using Humans.Base.Enums;
 using Humans.Camps.ViewComponents;
+using Humans.Roles.Contracts;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -120,7 +123,7 @@ public class CampAdminViewTests
             }),
             ("CampAdmin", "RoleDrillDown", new CampRoleDrillDownViewModel
             {
-                RouteKey = "lead", RoleName = "Lead", Event = selected, EventOptions = [selected],
+                RouteKey = "lead", RoleName = "Lead", Slots = "1", Event = selected, EventOptions = [selected],
                 Camps = [new("Camp", "camp", [])],
             }),
         };
@@ -168,7 +171,7 @@ public class CampAdminViewTests
         camps.GetCampsForEventAsync(future.EventSettingsId).Returns([camp]);
         var component = new MyCampsViewComponent(camps, NullLogger<MyCampsViewComponent>.Instance)
         {
-            ViewComponentContext = new Microsoft.AspNetCore.Mvc.ViewComponents.ViewComponentContext
+            ViewComponentContext = new ViewComponentContext
             {
                 ViewContext = new ViewContext
                 {
@@ -183,7 +186,7 @@ public class CampAdminViewTests
         };
 
         var result = await component.InvokeAsync(userId, ProfileCardViewMode.Self);
-        var view = result.Should().BeOfType<Microsoft.AspNetCore.Mvc.ViewComponents.ViewViewComponentResult>().Subject;
+        var view = result.Should().BeOfType<ViewViewComponentResult>().Subject;
         var html = await RenderAsync("Default", view.ViewData!.Model!, "Shared/Components/MyCamps");
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var link = document.QuerySelector("a")!;
@@ -246,6 +249,8 @@ public class CampAdminViewTests
         var urls = Substitute.For<IUrlHelperFactory>();
         urls.GetUrlHelper(Arg.Any<ActionContext>()).Returns(url);
         builder.Services.AddSingleton(urls);
+        builder.Services.AddTransient<DefaultViewComponentHelper>();
+        builder.Services.AddTransient<IViewComponentHelper, NoRolesCard>();
         await using var app = builder.Build();
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
@@ -267,5 +272,18 @@ public class CampAdminViewTests
             await crumbs();
 
         return writer.ToString();
+    }
+
+    /// <summary>Everything but the roles card, which Roles tests itself.</summary>
+    private sealed class NoRolesCard(DefaultViewComponentHelper inner) : IViewComponentHelper, IViewContextAware
+    {
+        public void Contextualize(ViewContext viewContext) => inner.Contextualize(viewContext);
+
+        public Task<IHtmlContent> InvokeAsync(string name, object? arguments) => inner.InvokeAsync(name, arguments);
+
+        public Task<IHtmlContent> InvokeAsync(Type componentType, object? arguments) =>
+            componentType == RolesCard.Component
+                ? Task.FromResult<IHtmlContent>(HtmlString.Empty)
+                : inner.InvokeAsync(componentType, arguments);
     }
 }

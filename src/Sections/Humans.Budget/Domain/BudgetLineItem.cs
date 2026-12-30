@@ -12,7 +12,10 @@ internal sealed class BudgetLineItem
     public Guid? ResponsibleTeamId { get; set; }
     public string? Notes { get; set; }
 
-    /// <summary>Used for cashflow projections.</summary>
+    /// <summary>
+    /// Places the line in Finance's cash flow. Null leaves it unscheduled there, and its VAT out of the summary.
+    /// On a ticket sales line, the week's Monday.
+    /// </summary>
     public LocalDate? ExpectedDate { get; set; }
 
     /// <summary>Percent, 0–21.</summary>

@@ -13,6 +13,21 @@
         {
             <status-badge value="@SupplierDocFlag.Quote" text="quote" class="ms-1" />
         }</text>;
+    Func<SupplierDocVm, IHtmlContent> accountCell = @<text>
+        @if (item.SupplierAccountNum is not { } account)
+        {
+            <span class="text-muted small">unavailable</span>
+        }
+        else if (Model.LedgerAccounts.Contains(account))
+        {
+            var number = account.ToString(invariant);
+            <a href="/Holded/Accounts/@number" aria-label="Ledger for @item.ContactName, account @number">@number</a>
+        }
+        else
+        {
+            <span class="d-inline-block align-top">@account.ToString(invariant)<small class="d-block text-muted">Ledger unavailable</small></span>
+        }
+    </text>;
     Func<SupplierDocVm, IHtmlContent> totalCell = @<text>@item.Total.ToEuro()</text>;
     Func<SupplierDocVm, IHtmlContent> paymentCell = @<text><status-badge value="@item.Payment" /></text>;
     Func<SupplierDocVm, IHtmlContent> groupHeading = @<text>
@@ -26,6 +41,7 @@
         .Template("Document", docCell)
         .Column("Date", d => d.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Column("Contact", d => d.ContactName)
+        .Template("Account", accountCell, o => o.End())
         .Column("Description", d => d.Description ?? "", o => o.Css("text-muted small"))
         .Template("Total", totalCell, o => o.End().Css("text-nowrap"))
         .Template("Payment", paymentCell)
@@ -38,6 +54,7 @@
         .Template("Document", docCell)
         .Column("Date", d => d.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Column("Contact", d => d.ContactName)
+        .Template("Account", accountCell, o => o.End(), sortBy: d => d.SupplierAccountNum)
         .Column("Description", d => d.Description ?? "", o => o.Css("text-muted small"))
         .Template("Total", totalCell, o => o.End().Css("text-nowrap"), sortBy: d => d.Total)
         .Template("Payment", paymentCell, sortBy: d => d.Payment.ToString())
@@ -66,7 +83,7 @@
             }
             @foreach (var d in item.Candidates.OrderBy(d => d.Date))
             {
-                <div class="small"><a href="@d.HoldedUrl" target="_blank" rel="noopener noreferrer">@d.DocNumber</a> · @d.ContactName · @d.Date.ToInvariantDate()</div>
+                <div class="small">@docCell(d) · @d.ContactName · Account @accountCell(d) · @d.Date.ToInvariantDate()</div>
             }
         }
     </text>;
@@ -153,7 +170,7 @@
 else
 {
     <p class="text-muted">
-        Treasury lines dated @Model.Year that Holded does not read <code>reconciled</code>, mirrored from
+        Treasury lines of any year that Holded does not read <code>reconciled</code>, mirrored from
         @(Model.FeedFrom?.ToInvariantDate() ?? "—"). A payment lists the open supplier documents still owing exactly its
         amount; none is ever chosen for you.
     </p>

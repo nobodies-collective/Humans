@@ -1,4 +1,4 @@
-using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

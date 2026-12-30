@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Humans.Holded.Contracts;
 using Humans.Holded.Data;
+using Humans.Holded.Domain;
 using Humans.Holded.Models;
 using Humans.Holded.Services;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,7 @@ public sealed class HoldedBankMovementSyncTests
     private static readonly Instant FixedNow = Instant.FromUtc(2026, 8, 10, 12, 0);
     private readonly IHoldedClient _client = Substitute.For<IHoldedClient>();
     private readonly Service _service;
+    private readonly Repository _repo;
     private readonly CapturingLogger<Service> _logger = new();
 
     public HoldedBankMovementSyncTests()
@@ -25,7 +27,8 @@ public sealed class HoldedBankMovementSyncTests
         var options = TestDbOptions.InMemory<HoldedDbContext>();
         var callLog = Substitute.For<IHoldedCallLog>();
         callLog.DrainAll().Returns([]);
-        _service = new Service(new Repository(new TestDbContextFactory<HoldedDbContext>(options)), _client, callLog,
+        _repo = new Repository(new TestDbContextFactory<HoldedDbContext>(options));
+        _service = new Service(_repo, _client, callLog,
             new FakeClock(FixedNow), Options.Create(new HoldedSectionOptions()), _logger, FixedOrgTimeZone.Madrid, TestTreasuryAccounts.Of(_client));
     }
 
@@ -115,13 +118,89 @@ public sealed class HoldedBankMovementSyncTests
             .Should().BeOfType<HoldedTransientException>();
 
         var rows = (await _service.GetSummaryAsync()).SyncStates;
-        rows.Should().ContainSingle(r => r.Kind == "BankMovements · t1")
+        rows.Should().ContainSingle(r => r.FullName == "Bank movements · t1")
             .Which.Should().Match<HoldedSyncStateRow>(r =>
                 r.Status == "Idle" && r.LastCount == 2 && r.LastError == null && r.LastSyncAt == FixedNow);
-        rows.Should().ContainSingle(r => r.Kind == "BankMovements · t2")
+        rows.Should().ContainSingle(r => r.FullName == "Bank movements · t2")
             .Which.Should().Match<HoldedSyncStateRow>(r =>
                 r.Status == "Error" && r.LastError == "t2 down" && r.LastSyncAt == null);
         (await _service.GetBankMovementsAsync("t2", from, to)).LastSyncAt.Should().BeNull();
+    }
+
+    private void StubOtherSyncs()
+    {
+        _client.ListPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedPurchaseDocListItemDto>());
+        _client.ListContactsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedContactDto>());
+        _client.ListLedgerEntriesAsync(Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), null, Arg.Any<CancellationToken>())
+            .Returns(new List<HoldedLedgerLineDto>());
+        _client.ListAccountingAccountsAsync(Arg.Any<CancellationToken>()).Returns(new List<HoldedAccountDto>());
+    }
+
+    [HumansTheory]
+    [InlineData(false, 2026, 6, 26)]
+    [InlineData(true, 2020, 1, 1)]
+    public async Task SyncNow_CopiedFeed_IsReadAgain(bool full, int year, int month, int day)
+    {
+        StubOtherSyncs();
+        Feed(Line("a", 1), Line("b", 5));
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9));
+        Feed(Line("a", 1, "reconciled"), Line("b", 5));
+
+        var result = await _service.SyncNowAsync(full);
+
+        result.Should().BeEquivalentTo(new HoldedSyncNowResult([], AllRan: true));
+        await _client.Received(1).ListBankMovementsAsync("t1", new LocalDate(year, month, day), new LocalDate(2026, 8, 10),
+            Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>());
+        (await _service.GetBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9))).Movements
+            .Select(m => (m.Id, m.Status)).Should().BeEquivalentTo([("a", "reconciled"), ("b", "pending")]);
+    }
+
+    [HumansFact]
+    public async Task SyncNow_OldSettledLine_StartsAtOldestOpenLine()
+    {
+        StubOtherSyncs();
+        Feed(new HoldedBankMovementDto { Id = "settled", Date = new LocalDate(2026, 3, 3), Amount = -10m, Status = "reconciled" },
+            new HoldedBankMovementDto { Id = "open", Date = new LocalDate(2026, 5, 20), Amount = -10m, Status = "partial" });
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 3, 1), new LocalDate(2026, 8, 9));
+
+        await _service.SyncNowAsync();
+
+        await _client.Received(1).ListBankMovementsAsync("t1", new LocalDate(2026, 5, 20), new LocalDate(2026, 8, 10),
+            Arg.Any<CancellationToken>(), Arg.Any<IReadOnlySet<string>?>());
+    }
+
+    [HumansFact]
+    public async Task SyncNow_FeedFails_NamesBankMovements()
+    {
+        StubOtherSyncs();
+        Feed();
+        await _service.SyncBankMovementsAsync("t1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 9));
+        _client.ListBankMovementsAsync("t1", Arg.Any<LocalDate>(), Arg.Any<LocalDate>(), Arg.Any<CancellationToken>(),
+                Arg.Any<IReadOnlySet<string>?>())
+            .Returns<IReadOnlyList<HoldedBankMovementDto>>(_ => throw new HoldedTransientException("feed down"));
+
+        (await _service.SyncNowAsync()).Should().BeEquivalentTo(new HoldedSyncNowResult(["bank movements"], AllRan: false));
+    }
+
+    [HumansFact]
+    public async Task Summary_BankFeeds_AreNamedByTheirAccount()
+    {
+        LocalDate from = new(2026, 8, 1), to = new(2026, 8, 9);
+        Feed();
+        await _service.SyncBankMovementsAsync("t1", from, to);
+        await _service.SyncBankMovementsAsync("closed", from, to);
+        await _service.SyncBankMovementsAsync("new", from, to);
+        _client.IsConfigured.Returns(true);
+        _client.ListTreasuryAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([
+                new HoldedTreasuryAccountInfo("t1", "Sabadell", IsGateway: false, 57200001),
+                new HoldedTreasuryAccountInfo("new", "Opened today", IsGateway: false, 57200009),
+            ]);
+        await _repo.ReplaceAccountsAsync([new HoldedAccount { Number = 57200001, HoldedId = "a1", Name = "Bancos" }], FixedNow);
+
+        (await _service.GetSummaryAsync()).SyncStates.Select(r => (r.FullName, r.Treasury?.LedgerAccountNum))
+            .Should().BeEquivalentTo([("Bank movements · Sabadell", (int?)57200001), ("Bank movements · closed", null),
+                ("Bank movements · Opened today", null)]);
     }
 }
 

@@ -40,7 +40,8 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
     IEnumerable<AdminNavGroup> ISectionAdminNav.Groups() =>
         [AdminGroup([AdminLink<RolesController>("Roles", nameof(RolesController.Admin), "fa-solid fa-user-tag", RolesPolicies.Read)])];
 
-    IEnumerable<Handover> ISectionHandovers.Handovers() => [TeamRolesHandover.Handover];
+    IEnumerable<Handover> ISectionHandovers.Handovers() =>
+        [TeamRolesHandover.Handover, CampLeadsHandover.Handover, CampSeasonRolesHandover.Handover];
 
     IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services) =>
     [

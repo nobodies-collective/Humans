@@ -27,7 +27,7 @@ internal static partial class SupplierRecon
     };
 
     /// <summary>Every contact on a member's account.</summary>
-    internal static HashSet<string> MemberContactIds(
+    private static HashSet<string> MemberContactIds(
         IReadOnlyList<HoldedCreditorContact> bindings, IReadOnlyList<HoldedContactDto> contacts)
     {
         var ids = bindings.Select(b => b.HoldedContactId).ToHashSet(StringComparer.Ordinal);
@@ -38,17 +38,26 @@ internal static partial class SupplierRecon
     /// <summary>A member's document (bound contact, or one the expense push wrote) is paid by SEPA, and a
     /// <c>Pleo-</c> one from the Pleo wallet: neither is supplier work on the bank.</summary>
     internal static List<SupplierDocVm> SupplierDocs(
-        IReadOnlyList<HoldedPurchaseDocInfo> docs, IReadOnlySet<string> memberContactIds) =>
-        [.. docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
+        IReadOnlyList<HoldedPurchaseDocInfo> docs, IReadOnlyList<HoldedContactDto> contacts,
+        IReadOnlyList<HoldedCreditorContact> bindings)
+    {
+        var memberContactIds = MemberContactIds(bindings, contacts);
+        var accounts = contacts.ToDictionary(c => c.Id, c => c.SupplierAccountNum, StringComparer.Ordinal);
+        return [.. docs.Where(d => d.ContactId is null || !memberContactIds.Contains(d.ContactId))
             .Where(d => !d.DocNumber.StartsWith(PleoBooking.NumberPrefix, StringComparison.Ordinal))
             .Where(d => d.Description?.StartsWith(ExpenseRecon.DescriptionMarker, StringComparison.Ordinal) != true)
             .Select(d => new SupplierDocVm(
                 d.Id, d.DocNumber, d.ContactName, d.ContactId, d.Date, d.Total, d.PaymentsPending, d.IsApproved,
-                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl))];
+                IsProforma(d.DocNumber, d.Description, d.Notes), d.Description, d.HoldedUrl)
+            {
+                SupplierAccountNum = d.ContactId is { } id ? accounts.GetValueOrDefault(id) : null,
+            })];
+    }
 
     /// <summary>Same total, related supplier, and dated within <see cref="DuplicateWindowDays"/> unless one is a quote.
-    /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>.</summary>
-    internal static List<SupplierDuplicateGroup> Duplicates(IReadOnlyList<SupplierDocVm> docs, int year)
+    /// Pairs chain into groups; a group shows when any of its documents is dated in <paramref name="year"/>, or
+    /// always when that is null.</summary>
+    internal static List<SupplierDuplicateGroup> Duplicates(IReadOnlyList<SupplierDocVm> docs, int? year)
     {
         var groups = new List<SupplierDuplicateGroup>();
         foreach (var sameAmount in docs.Where(d => d.Total != 0m).GroupBy(d => d.Total))
@@ -64,7 +73,7 @@ internal static partial class SupplierRecon
             groups.AddRange(Enumerable.Range(0, list.Count).GroupBy(Root)
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Select(i => list[i]).ToList())
-                .Where(g => g.Exists(d => d.Date.Year == year))
+                .Where(g => year is null || g.Exists(d => d.Date.Year == year))
                 .Select(g => new SupplierDuplicateGroup(sameAmount.Key, g)));
         }
         return groups;
@@ -119,7 +128,7 @@ internal static partial class SupplierRecon
     internal static List<SupplierBankLine> BankLines(
         IReadOnlyList<HoldedBankMovementDto> feed,
         IReadOnlySet<string> sepaMovementIds,
-        IReadOnlyList<(LocalDate Date, decimal Amount)> pleoTopUps,
+        IReadOnlyList<(string Id, LocalDate Date, decimal Amount)> pleoTopUps,
         IReadOnlyList<SupplierDocVm> supplierDocs)
     {
         var topUps = pleoTopUps.ToList();
@@ -129,27 +138,31 @@ internal static partial class SupplierRecon
         foreach (var m in feed.OrderBy(m => m.Date).ThenBy(m => m.Id, StringComparer.Ordinal))
         {
             SupplierBankLineKind kind;
+            string? topUp = null;
             if (sepaMovementIds.Contains(m.Id) || Service.RemittanceAccountNum(m.Description) is not null)
                 kind = SupplierBankLineKind.SepaPayout;
-            else if (m.Amount < 0m && ClaimTopUp(topUps, m))
+            else if (m.Amount < 0m && (topUp = ClaimTopUp(topUps, m)) is not null)
                 kind = SupplierBankLineKind.PleoTopUp;
             else
                 kind = m.Amount < 0m ? SupplierBankLineKind.Outgoing : SupplierBankLineKind.Incoming;
 
             if (Service.IsReconciled(m)) continue;
             lines.Add(new SupplierBankLine(m.Id, m.Date, m.Amount, m.Description, m.Status, kind,
-                kind == SupplierBankLineKind.Outgoing ? openByPending[-m.Amount].ToList() : []));
+                kind == SupplierBankLineKind.Outgoing ? openByPending[-m.Amount].ToList() : [], topUp));
         }
         return lines;
     }
 
-    private static bool ClaimTopUp(List<(LocalDate Date, decimal Amount)> topUps, HoldedBankMovementDto m)
+    /// <summary>Takes the nearest load of the line's amount; null when there is none.</summary>
+    private static string? ClaimTopUp(List<(string Id, LocalDate Date, decimal Amount)> topUps, HoldedBankMovementDto m)
     {
-        int Gap((LocalDate Date, decimal Amount) t) => Math.Abs(Period.Between(t.Date, m.Date, PeriodUnits.Days).Days);
+        int Gap((string Id, LocalDate Date, decimal Amount) t) =>
+            Math.Abs(Period.Between(t.Date, m.Date, PeriodUnits.Days).Days);
         var hits = topUps.Where(t => t.Amount == -m.Amount && Gap(t) <= PleoBooking.MatchDays).ToList();
-        if (hits.Count == 0) return false;
-        topUps.Remove(hits.MinBy(Gap));
-        return true;
+        if (hits.Count == 0) return null;
+        var hit = hits.MinBy(Gap);
+        topUps.Remove(hit);
+        return hit.Id;
     }
 
     [GeneratedRegex(@"[^a-z0-9]+", RegexOptions.NonBacktracking)]

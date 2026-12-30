@@ -43,7 +43,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         return (call.Method, call.Path[2..]) switch
         {
             ("GET", ["usage"]) => Ok(new { period = YearMonthPattern.Iso.Format(month), usage = books.Calls }),
-            ("GET", ["accounting-accounts"]) => Page(call, books.Chart.OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
+            ("GET", ["accounting-accounts"]) => Page(call, books.Chart.Where(a => a.IsArchived == (call["archived"] is "true")).OrderBy(a => a.Number).Select(a => ShowAccount(books, a))),
             ("GET", ["expenses-accounts"]) => Page(call, books.Chart.Where(a => a.Number / 1000000 == 62).Select(a => new { id = a.Id, account_num = a.Number })),
             ("POST", ["expenses-accounts"]) => Ok(new { id = books.Open(Number(call.Body, "account_num"), Text(call.Body, "name")).Id }),
             ("GET", ["ledger-entries"]) => ShowJournal(books, call),
@@ -201,7 +201,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         return Ok(new { id });
     }
 
-    private static Entry Enter(HoldedBooks books, JsonNode body) => books.Enter(Day(body, "date"), "entry",
+    private static JournalEntry Enter(HoldedBooks books, JsonNode body) => books.Enter(Day(body, "date"), "entry",
         [.. body["lines"]!.AsArray().Select(l => new EntryLine(Number(l, "account"), Amount(l, "debit"), Amount(l, "credit"), Text(l, "description")))]);
 
     private static Contact Meet(HoldedBooks books, JsonNode body)
@@ -252,7 +252,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
 
     private static bool IsReceipts(VendorCall call) => call.Path[2] is "sales-receipts";
 
-    private static object ShowAccount(HoldedBooks books, Account account)
+    private static object ShowAccount(HoldedBooks books, LedgerAccount account)
     {
         var (debit, credit) = books.TotalsOf(account.Number);
         return new
@@ -277,7 +277,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         code = contact.TaxCode,
         iban = contact.Iban,
         email = contact.Email,
-        phone = contact.Phone,
+        phone = (string?)null,
         mobile = (string?)null,
         type = contact.IsClient ? "client" : contact.IsMember ? "creditor" : "supplier",
         supplier_record = ShowRecord(books, contact.Account),

@@ -14,6 +14,8 @@ internal sealed record SupplierDocVm(
     string Id, string DocNumber, string ContactName, string? ContactId, LocalDate Date, decimal Total, decimal? PaymentsPending,
     bool IsApproved, bool IsProforma, string? Description, string HoldedUrl)
 {
+    public int? SupplierAccountNum { get; init; }
+
     public SupplierDocPayment Payment =>
         !IsApproved ? SupplierDocPayment.Draft
         : PaymentsPending is not { } pending ? SupplierDocPayment.Unknown
@@ -40,10 +42,11 @@ internal sealed record SupplierDuplicateGroup(decimal Amount, IReadOnlyList<Supp
 internal enum SupplierBankLineKind { SepaPayout, PleoTopUp, Outgoing, Incoming }
 
 /// <summary>An unreconciled line of the treasury feed. <paramref name="Candidates"/> are open supplier documents
-/// still owing exactly the line's amount; never chosen between.</summary>
+/// still owing exactly the line's amount; never chosen between. <paramref name="TopUpId"/> is the Pleo load a
+/// <see cref="SupplierBankLineKind.PleoTopUp"/> line was paired with.</summary>
 internal sealed record SupplierBankLine(
     string MovementId, LocalDate Date, decimal Amount, string? Description, string Status,
-    SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates);
+    SupplierBankLineKind Kind, IReadOnlyList<SupplierDocVm> Candidates, string? TopUpId = null);
 
 /// <summary>The supplier close-out for <paramref name="Year"/>. <paramref name="FeedUnavailable"/> says why the bank
 /// lines are missing; <paramref name="FeedFrom"/> is the oldest mirrored line in the year. <paramref name="Docs"/> is
@@ -57,7 +60,8 @@ internal sealed record SupplierReconVm(
     IReadOnlyList<SupplierDuplicateGroup> Duplicates,
     IReadOnlyList<SupplierDocVm> Proformas,
     IReadOnlyList<SupplierBankLine> BankLines,
-    IReadOnlyList<SupplierDocVm> Docs)
+    IReadOnlyList<SupplierDocVm> Docs,
+    IReadOnlySet<int> LedgerAccounts)
 {
     public IEnumerable<SupplierBankLine> ToReview =>
         BankLines.Where(l => l.Kind is SupplierBankLineKind.Outgoing or SupplierBankLineKind.Incoming);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Humans.Google.Jobs;
 using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -424,12 +425,12 @@ public class GoogleSyncOutboxProcessorTests : IDisposable
         updatedEvent.ProcessedAt.Should().Be(_clock.GetCurrentInstant());
     }
 
-    private async Task<GoogleSyncOutboxEvent> SeedOutboxEventAsync(
+    private async Task<GoogleSyncOutboxEntry> SeedOutboxEventAsync(
         string eventType,
         int retryCount = 0,
         string? deduplicationKey = null)
     {
-        var outboxEvent = new GoogleSyncOutboxEvent
+        var outboxEvent = new GoogleSyncOutboxEntry
         {
             Id = Guid.NewGuid(),
             EventType = eventType,

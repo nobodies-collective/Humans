@@ -29,7 +29,7 @@ public sealed class HoldedWriteTests
     [HumansFact]
     public async Task EnsureExpenseAccount_NumberMissingEverywhere_IsCreated()
     {
-        await _repo.UpsertAccountsAsync([new HoldedAccount { Number = 62900128, HoldedId = "a", Name = "Camp" }], Now);
+        await _repo.ReplaceAccountsAsync([new HoldedAccount { Number = 62900128, HoldedId = "a", Name = "Camp" }], Now);
         // Made in Holded's UI since the last sync: in the live list, not in the mirror.
         _client.ListExpenseAccountsAsync(Arg.Any<CancellationToken>()).Returns(
             [new HoldedExpenseAccountDto { Id = "c", AccountNum = 62900130 }]);
@@ -44,6 +44,16 @@ public sealed class HoldedWriteTests
     }
 
     [HumansFact]
+    public async Task EnsureExpenseAccount_ChartUnreadableAfterCreate_ReturnsTheAccount()
+    {
+        _client.ListExpenseAccountsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _client.CreateExpenseAccountAsync(62900129, "Art", Arg.Any<CancellationToken>()).Returns("b");
+        _holded.SyncChartAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new HoldedTransientException("down")));
+
+        (await _write.EnsureExpenseAccountAsync(62900129, "Art")).Should().Be(new HoldedExpenseAccountOutcome("b", true));
+    }
+
+    [HumansFact]
     public async Task PostJournalEntry_UnreadableSuccess_IsUnconfirmed()
     {
         _client.PostLedgerEntryAsync(Date, 57200001, 41000012, 50m, "x", Arg.Any<CancellationToken>())
@@ -55,7 +65,7 @@ public sealed class HoldedWriteTests
     [HumansFact]
     public async Task IssueSalesDocument_UnknownAccountNumber_IsRefused()
     {
-        await _repo.UpsertAccountsAsync([new HoldedAccount { Number = 70500000, HoldedId = "rev", Name = "Ventas" }], Now);
+        await _repo.ReplaceAccountsAsync([new HoldedAccount { Number = 70500000, HoldedId = "rev", Name = "Ventas" }], Now);
         var doc = new HoldedSalesDocumentDto { Id = "s1", DocNumber = "F1", Subtotal = 1, Tax = 0, Total = 1, Lines = [], RawJson = "{}" };
         _client.CreateSalesDocumentAsync(HoldedSalesDocumentKind.Invoice, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
             .Returns("s1");

@@ -24,7 +24,7 @@ public sealed class FinanceAuditActions : AuditActionContributor
     // Who started a booking run; its own entries name the job.
     public static readonly AuditActionDefinition SepaBookingStarted = new("SepaBookingStarted", AuditKept.Forever);
 
-    // Written once, when the sweep starts booking past a Sabadell line left pending with no readable date for
+    // Written once, when the sweep starts skipping a Sabadell line left pending with no readable date for
     // several runs.
     public static readonly AuditActionDefinition SepaBankLineSkipped = new("SepaBankLineSkipped", AuditKept.Forever);
 

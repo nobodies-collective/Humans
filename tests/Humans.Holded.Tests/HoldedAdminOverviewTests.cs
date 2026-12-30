@@ -124,7 +124,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Chart_ArchivedAccounts_AreDropped()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(62900128, 121_684.00m),
             Account(62900000, 133_416.45m),
@@ -138,7 +138,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Postings_DebitsCancelCredits_AreStillReported()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(55500001, 0m, debit: 5_000m, credit: 5_000m),   // posted to, back to zero
             Account(62900140, 0m),                                  // never posted to
@@ -161,7 +161,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Accounts_PgcGroup_IsEnglish()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(40000004, -53_203.00m),
             Account(57200001, 418_840.54m),
@@ -181,7 +181,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Reconciled_HoldedBalance_IsComparedToLedgerSum()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(40000004, -53_203.00m),      // matches the cached lines
             Account(57200001, 418_840.54m),      // the standing Sabadell mismatch
@@ -226,7 +226,7 @@ public sealed class HoldedAdminOverviewTests
 
         var summary = await _service.GetSummaryAsync();
 
-        summary.Usage.Should().Be(new HoldedUsageReading(36, "2026-08", FixedNow, "holded down"));
+        summary.Usage.Should().Be(new HoldedUsageReading(36, new YearMonth(2026, 8), FixedNow, "holded down"));
         summary.SyncStates.Should().BeEmpty("the usage reading is not a mirror sync");
         await _client.Received(2).GetUsageAsync(Arg.Any<CancellationToken>());
     }
@@ -292,9 +292,8 @@ public sealed class HoldedAdminOverviewTests
         var summary = (await controller.Index()).Should().BeOfType<ViewResult>().Which.Model.Should()
             .BeOfType<HoldedSummary>().Which;
 
-        summary.SyncStates.Select(row => row.Kind).Should().Equal("Accounts", "FullSync", "Ledger");
-        var row = summary.SyncStates.Single(row => string.Equals(row.Kind, "Ledger", StringComparison.Ordinal));
-        row.Kind.Should().Be("Ledger");
+        summary.SyncStates.Select(row => row.FullName).Should().Equal("Chart of accounts", "Full resync", "Ledger");
+        var row = summary.SyncStates.Single(row => string.Equals(row.Label, "Ledger", StringComparison.Ordinal));
         row.Status.Should().Be("Idle");
         row.LastCount.Should().Be(17);
         row.LastError.Should().Contain("57200001");
@@ -305,7 +304,7 @@ public sealed class HoldedAdminOverviewTests
     {
         var account = Account(62900128, 10m);
         account.HoldedId = "769a24bd6f7fc8d252a42bf1";
-        await _repo.UpsertAccountsAsync([account], FixedNow);
+        await _repo.ReplaceAccountsAsync([account], FixedNow);
 
         (await _service.GetAccountsByIdAsync())["769a24bd6f7fc8d252a42bf1"]
             .Should().Be(new HoldedAccountLabel(62900128, account.Name));
@@ -314,7 +313,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task GetAccountStatement_UnknownNumber_ReturnsNull()
     {
-        await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m)], FixedNow);
+        await _repo.ReplaceAccountsAsync([Account(62900128, 121_684.00m)], FixedNow);
 
         (await _service.GetAccountStatementAsync(62900999)).Should().BeNull();
     }
@@ -323,7 +322,7 @@ public sealed class HoldedAdminOverviewTests
     public async Task GetAccountStatement_KnownNumber_ReturnsHeaderWithLines()
     {
         var earlier = Instant.FromUtc(2026, 8, 1, 10, 0);
-        await _repo.UpsertAccountsAsync([Account(62900128, 121_684.00m), Account(40000004, -53_203.00m)], FixedNow);
+        await _repo.ReplaceAccountsAsync([Account(62900128, 121_684.00m), Account(40000004, -53_203.00m)], FixedNow);
         await SeedLinesAsync(
             Line(9, 62900128, debit: 1_684.00m, line: 2),
             Line(9, 62900128, debit: 120_000.00m, line: 1),
@@ -395,7 +394,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task Counterparty_OneOpposingLine_IsThatLine()
     {
-        await _repo.UpsertAccountsAsync([Account(40000010, -50_000m)], FixedNow);
+        await _repo.ReplaceAccountsAsync([Account(40000010, -50_000m)], FixedNow);
         await SeedLinesAsync(
             Line(1, 57200001, debit: 50_000m, line: 1),
             Line(1, 40000010, credit: 50_000m, line: 2));
@@ -413,7 +412,7 @@ public sealed class HoldedAdminOverviewTests
     public async Task Counterparty_SeveralOpposingLegs_NamesLargest()
     {
         // A purchase invoice: one creditor credit against an expense + VAT debit split.
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(40000099, -121m),
             Account(62900300, 100m),
@@ -445,7 +444,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task GetEntry_KnownNumber_ListsEveryLeg()
     {
-        await _repo.UpsertAccountsAsync(
+        await _repo.ReplaceAccountsAsync(
         [
             Account(57200001, 50_000m),
             Account(40000010, -50_000m),
@@ -487,7 +486,7 @@ public sealed class HoldedAdminOverviewTests
     [HumansFact]
     public async Task MirrorReads_Any_NeverCallHolded()
     {
-        await _repo.UpsertAccountsAsync([Account(40000004, -10m), Account(62900000, 10m)], FixedNow);
+        await _repo.ReplaceAccountsAsync([Account(40000004, -10m), Account(62900000, 10m)], FixedNow);
         await SeedLinesAsync(Line(1, 62900000, debit: 10m), Line(1, 40000004, credit: 10m, line: 2));
 
         await _service.GetLedgerLinesAsync(40000004);

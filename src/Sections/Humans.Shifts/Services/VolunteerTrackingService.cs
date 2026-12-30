@@ -44,8 +44,7 @@ internal sealed class VolunteerTrackingService(
         var all = await trackingRepo.GetAvailabilityForEventAsync(eventSettingsId, ct: ct);
         return [.. all
             .Where(g => g.AvailableDayOffsets.Contains(dayOffset))
-            .Select(availability => new GeneralAvailabilitySnapshot(
-                availability.UserId, availability.Id))];
+            .Select(availability => new GeneralAvailabilitySnapshot(availability.UserId))];
     }
 
     public async Task<IReadOnlyList<DayHeadcount>> GetExpectedOnSiteAsync(

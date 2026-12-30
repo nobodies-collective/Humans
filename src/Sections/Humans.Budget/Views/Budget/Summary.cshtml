@@ -26,7 +26,7 @@
 
 <div class="stats" style="--stats-cols: 3">
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalIncome"].Value, Model.TotalIncome.ToEuro()))" />
-    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalExpenses"].Value, Math.Abs(Model.TotalExpenses).ToEuro(), Severity: Humans.Base.Interfaces.TileSeverity.Critical))" />
+    <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_TotalExpenses"].Value, Math.Abs(Model.TotalExpenses).ToEuro()))" />
     <partial name="_StatTile" model="@(new StatTileViewModel(Localizer["Budget_NetBalance"].Value, Model.NetBalance.ToEuro(), Severity: Model.NetBalance < 0 ? Humans.Base.Interfaces.TileSeverity.Critical : Humans.Base.Interfaces.TileSeverity.Normal))" />
 </div>
 

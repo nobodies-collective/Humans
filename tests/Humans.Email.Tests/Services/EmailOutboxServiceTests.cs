@@ -14,6 +14,7 @@ using NodaTime;
 using NodaTime.Testing;
 using NSubstitute;
 using Humans.Email.Contracts;
+using Humans.Permissions.Contracts;
 using Humans.Users.Contracts;
 
 namespace Humans.Email.Tests.Services;
@@ -27,6 +28,7 @@ public sealed class EmailOutboxServiceTests
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly Guid _actorId = Guid.NewGuid();
     private readonly FakeCurrentUserContext _caller = new();
+    private readonly IPermissionService _permissions = Substitute.For<IPermissionService>();
     private readonly EmailOutboxService _service;
 
     public EmailOutboxServiceTests()
@@ -34,7 +36,7 @@ public sealed class EmailOutboxServiceTests
         _caller.AsUser(_actorId);
         _users.GetUserInfoAsync(_actorId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actorId));
         _service = new EmailOutboxService(
-            _repo, _settingsStore, Options.Create(new EmailSettings()), new FakeClock(_now), _audit, _users, _caller);
+            _repo, _settingsStore, Options.Create(new EmailSettings()), new FakeClock(_now), _audit, _users, _caller, _permissions);
     }
 
     [HumansTheory]
@@ -148,6 +150,16 @@ public sealed class EmailOutboxServiceTests
     }
 
     [HumansFact]
+    public async Task GetOutboxStatsAsync_RecentMessages_HaveNoBody()
+    {
+        _repo.GetRecentAsync(1, Arg.Any<CancellationToken>()).Returns([BuildMessage(_now)]);
+
+        var result = await _service.GetOutboxStatsAsync(recentMessageCount: 1);
+
+        result.RecentMessages.Should().ContainSingle().Which.HtmlBody.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task GetMessagesForUserAsync_ReturnsNewestFirst()
     {
         var userId = Guid.NewGuid();
@@ -160,6 +172,57 @@ public sealed class EmailOutboxServiceTests
         var result = await _service.GetMessagesForUserAsync(userId);
 
         result.Select(m => m.Id).Should().Equal(newer.Id, older.Id);
+    }
+
+    [HumansFact]
+    public async Task GetMessagesForUserAsync_SomeoneElsesMail_HidesBody()
+    {
+        var userId = GivenConfirmedMemberWithMessage();
+
+        var history = await _service.GetMessagesForUserAsync(userId);
+
+        var message = history.Should().ContainSingle().Subject;
+        message.Subject.Should().Be("Subject");
+        message.HtmlBody.Should().BeNull();
+    }
+
+    [HumansFact]
+    public async Task GetMessagesForUserAsync_OwnMail_ShowsBody()
+    {
+        var userId = GivenConfirmedMemberWithMessage();
+        _caller.AsUser(userId);
+
+        var history = await _service.GetMessagesForUserAsync(userId);
+
+        history.Should().ContainSingle().Which.HtmlBody.Should().Be("<p>Body</p>");
+    }
+
+    [HumansFact]
+    public async Task GetMessagesForUserAsync_Admin_ShowsBody()
+    {
+        var userId = GivenConfirmedMemberWithMessage();
+        GivenAdminCaller();
+
+        var history = await _service.GetMessagesForUserAsync(userId);
+
+        history.Should().ContainSingle().Which.HtmlBody.Should().Be("<p>Body</p>");
+    }
+
+    private void GivenAdminCaller()
+    {
+        _caller.AsUser(_actorId);
+        _permissions.HasAsync("Email.View", Arg.Any<CancellationToken>()).Returns(true);
+    }
+
+    private Guid GivenConfirmedMemberWithMessage()
+    {
+        var userId = Guid.NewGuid();
+        _repo.GetForUserAsync(userId, Arg.Any<CancellationToken>()).Returns([BuildMessage(_now, userId)]);
+        _users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserInfo.Create(
+            new User { Id = userId },
+            [new UserEmail { Id = Guid.NewGuid(), UserId = userId, Email = "human@example.org", IsVerified = true }],
+            [], profile: null));
+        return userId;
     }
 
     [HumansFact]
@@ -181,11 +244,15 @@ public sealed class EmailOutboxServiceTests
             ],
             [], profile: null));
 
+        _caller.AsUser(userId);
         var history = await _service.GetMessagesForUserAsync(userId);
+        GivenAdminCaller();
+        var adminView = await _service.GetMessagesForUserAsync(userId);
         var export = System.Text.Json.JsonSerializer.Serialize(
             (await _service.ContributeForUserAsync(userId, CancellationToken.None)).Single().Data);
 
         history.Select(m => m.HtmlBody).Should().Equal("<p>Body</p>", null);
+        adminView.Select(m => m.HtmlBody).Should().Equal("<p>Body</p>", null);
         export.Should().Contain("someone-else@example.org").And.NotContain("secret");
     }
 

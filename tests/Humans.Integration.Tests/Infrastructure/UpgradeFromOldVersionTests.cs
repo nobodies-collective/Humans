@@ -137,8 +137,11 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
             SELECT string_agg("RoleId" || '|' || "UserId" || '|' || "Slot", ',' ORDER BY "RoleId" = '{Cook}')
             FROM role_assignments WHERE "RoleId" IN ('{Lead}', '{Cook}', '{CookTwin}')
             """)).Should().Be($"{Lead}|{Ana}|0,{Cook}|{Ana}|1", "a merged holder is the survivor; erased and former ones go");
-        (await ScalarAsync($"""SELECT string_agg("Id"::text, ',') FROM team_role_definitions"""))
-            .Should().Be(ClosedRole.ToString(), "a closed team owns no roles in Roles, so an admin sees its rows first");
+        (await ScalarAsync($"""
+            SELECT string_agg("Action", ',' ORDER BY "Action") FROM audit_log_entries
+            WHERE "JobName" = 'teams.remove-leftover-roles' AND "SubjectId" = '{ClosedRole}'
+            """)).Should().Be("TeamRoleDefinitionDeleted,TeamRoleUnassigned", "a closed team owns no roles in Roles");
+        (await ScalarAsync("SELECT to_regclass('public.team_role_definitions')::text")).Should().BeNull();
         (await ScalarAsync($"""
             SELECT count(*)::text FROM audit_log_entries
             WHERE "JobName" = 'teams.move-roles' AND "Action" IN ('RoleCreated', 'RoleHolderAdded')

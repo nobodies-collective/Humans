@@ -362,7 +362,6 @@ else
             margin-bottom: 1rem;
         }
         .config-stat-btn {
-            text-align: left;
             font: inherit;
             cursor: pointer;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -392,8 +391,7 @@ else
             margin-bottom: 0.75rem;
         }
         .config-search {
-            flex: 1 1 15rem;
-            max-width: 24rem;
+            flex: 0 1 24rem;
         }
         .config-pills {
             display: flex;
@@ -433,12 +431,9 @@ else
             margin-left: auto;
         }
 
-        .config-ledger {
-            table-layout: fixed;
-        }
-        .config-col-key { width: 47%; }
-        .config-col-importance { width: 16%; }
-        .config-col-value { width: 37%; }
+        .config-col-key { width: 32rem; }
+        .config-col-importance { width: 10rem; }
+        .config-col-value { width: 24rem; }
 
         .config-section-row > td {
             background-color: var(--h-vellum);
@@ -552,9 +547,6 @@ else
         }
 
         @@media (max-width: 767.98px) {
-            .config-ledger {
-                table-layout: auto;
-            }
             .config-col-key,
             .config-col-importance,
             .config-col-value {

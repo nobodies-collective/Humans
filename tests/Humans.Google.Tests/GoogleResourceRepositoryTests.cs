@@ -1,5 +1,6 @@
 using Xunit;
 using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using AwesomeAssertions;
 using Humans.Google.Data;
 using Microsoft.EntityFrameworkCore;

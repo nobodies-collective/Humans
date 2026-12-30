@@ -102,8 +102,7 @@ public class FinanceOverviewServiceTests
         _stripe.GetAccountsAsync(Arg.Any<CancellationToken>())
             .Returns([new StripeAccount("acct_store", "Store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
         return new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(),
-            Substitute.For<IFinanceAdminService>(), Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(),
-            Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
+            Substitute.For<IFinanceAdminService>(), Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
             _stripe, Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
             _repo, _audit, TestFinanceCaller.Create(Caller), SystemClock.Instance);
     }
@@ -114,6 +113,35 @@ public class FinanceOverviewServiceTests
         var (ledger, _, _) = await LinkService().GetStripeLinkSettingsAsync();
 
         ledger.Select(a => a.Number).Should().Equal(44100001, 44100002, 44100003);
+    }
+
+    [HumansFact]
+    public async Task StripeLinkSettings_DroppedLinkedAccount_IsListed()
+    {
+        var service = LinkService();
+        _repo.GetStripeLedgerLinksAsync(Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, string> { [44100009] = "acct_old" });
+
+        (await service.GetStripeLinkSettingsAsync()).LedgerAccounts.Select(a => a.Number).Should().Contain(44100009);
+    }
+
+    [HumansFact]
+    public async Task CashAccounts_DroppedAccountWithMoney_IsShown()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 12, 10, 3, 0));
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(57200001, "Bank", null, false, 5m)]);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal>
+        {
+            [57200001] = 5m,
+            [57200009] = 7m,
+            [57200010] = 0m,
+            [44100009] = 3m,
+        });
+
+        var cards = await TaxService().GetCashAccountsAsync();
+
+        cards!.CashAccounts.Select(a => (a.AccountNum, a.Amount))
+            .Should().Equal((57200001, 5m), (57200009, 7m), (44100009, 3m));
     }
 
     [HumansFact]
@@ -169,7 +197,6 @@ public class FinanceOverviewServiceTests
             [new(44100002, "Stripe B", 3m), new(44100001, "Stripe A", 4m)], [], 0m, []);
 
         cards.CashAccounts.Select(a => a.AccountNum).Should().Equal(57000001, 57200003, 44100001, 44100002);
-        cards.CashTotal.Should().Be(10m);
     }
 
     [HumansFact]
@@ -261,34 +288,15 @@ public class FinanceOverviewServiceTests
             [47500001] = -40m,
         };
 
-        var feed = new FinanceBankFeedVm(3, Instant.FromUtc(2026, 1, 1, 0, 0));
         var cards = FinanceOverviewService.BuildLedgerCards(chart, balances, [],
-            new Dictionary<int, FinanceAccountSourceVm> { [57200003] = new(2m, "/Finance/Pleo") }, 57200001, feed);
-
-        cards.Banks.Select(a => a.BankFeed).Should().Equal(feed, null);
+            new Dictionary<int, FinanceAccountSourceVm> { [57200003] = new(2m, "/Finance/Pleo") });
 
         cards.Banks.Select(a => a.AccountNum).Should().Equal(57200001, 57200003);
         cards.Stripe.Select(a => a.AccountNum).Should().Equal(44100001);
-        cards.CashTotal.Should().Be(125m);
         cards.Receivables.Select(r => r.Amount).Should().Equal(3m, 7m, 0m);
         cards.TaxesOwed.Should().Be(40m);
         cards.CashAccounts.Where(a => a.Source is not null).Should().ContainSingle()
-            .Which.Should().Match<FinanceAccountLineVm>(a => a.AccountNum == 57200003 && a.Difference == -3m);
-    }
-
-    [HumansFact]
-    public void BuildSepaInProgress_KeepsUnbookedUnwithdrawn()
-    {
-        static SepaPayoutTransferRow Transfer(decimal amount, long sentAt, Instant? booked = null, Instant? withdrawn = null) =>
-            new(Guid.NewGuid(), Guid.NewGuid(), "f.xml", Instant.FromUnixTimeSeconds(sentAt), Guid.NewGuid(),
-                Guid.NewGuid(), 41000001, null, "N", "ES**", amount, booked, null, null, null, null, null, null,
-                WithdrawnAt: withdrawn);
-        var now = Instant.FromUnixTimeSeconds(9);
-
-        var open = FinanceOverviewService.BuildSepaInProgress(
-            [Transfer(1m, 2), Transfer(2m, 1), Transfer(3m, 0, booked: now), Transfer(4m, 0, withdrawn: now)]);
-
-        open.Select(t => t.Amount).Should().BeEquivalentTo([2m, 1m]);
+            .Which.AccountNum.Should().Be(57200003);
     }
 
     [HumansFact]
@@ -305,38 +313,26 @@ public class FinanceOverviewServiceTests
             Row(40000006, -5m, [], reason: "nothing owed"), // prepayment: not owed
         };
 
-        var owed = FinanceOverviewService.BuildOwed(rows, taxesOwed: 9m);
-        owed.Should().Be(new FinanceOwedVm(4, 110m, 30m, 1, 70m, 9m));
+        var none = new FinanceCashTable([]);
+        var owed = FinanceOverviewService.BuildOwed(rows, taxesOwed: 9m, none);
+        owed.Should().Be(new FinanceOwedVm(110m, 0m, 70m, 0m, 9m, PaidKnown: true));
         owed.Total.Should().Be(189m);
         (owed with { Unavailable = "contacts unreadable" }).Total.Should().BeNull("an unknown creditor total is not zero");
 
-        var recon = new ExpenseReconReport(null, null, null, [], [], [], [], new ExpenseReconTotals(0, 0, 0, 2, 0, 0m, 1, 0));
-        var sent = new SepaPayoutTransferRow(
-            Guid.NewGuid(), Guid.NewGuid(), "f.xml", Instant.FromUtc(2026, 3, 1, 9, 0), Guid.NewGuid(), Guid.NewGuid(),
-            40000002, null, "Ana", "ES**1234", 30m, null, null, null, null, null, null, null);
-        var pending = new ExpenseReconLine(Guid.NewGuid(), null, Guid.NewGuid(), "M", "p", 5m, new LocalDate(2026, 1, 1),
-            "Queued", ExpenseReconLineStatus.Pending, null, null, null, null, [], 0m);
-        var work = FinanceOverviewService.BuildWork([], [.. rows,
-            Row(40000007, 60m, [Bind()], reason: "no IBAN")], recon with { Lines = [pending] },
-            [sent, sent with { CandidateBankMovementId = "m1" },
-                sent with { BatchLine = new SepaBatchLineVm("m2", new LocalDate(2026, 3, 2), -60m, null, false, null) },
-                sent with { BookedAt = sent.GeneratedAt },
-                sent with { WithdrawnAt = sent.GeneratedAt }]);
-        work.ReadyToPay.Should().Be(1);
-        work.ReadyToPayAmount.Should().Be(50m);
-        work.PushingToHolded.Should().Be(1);
-        work.AwaitingBankLine.Should().Be(1);
-        work.TransfersToBook.Should().Be(2);
-        work.Problems.Should().Be(4);
+        // Paid at the bank and not booked: gone from the cash, so no longer owed.
+        var paid = FinanceOverviewService.BuildOwed(rows, 9m, new FinanceCashTable(
+        [
+            new FinanceCashRow(57200001, "Bank", FinanceCashKind.Bank, 0m, -45m, 0m, -45m,
+            [
+                new FinanceStillToBook(FinanceTodoKind.PayoutsPaid, 57200001, -30m),
+                new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, 57200001, -15m),
+            ]),
+        ]));
+        paid.Should().Be(new FinanceOwedVm(80m, 30m, 55m, 15m, 9m, PaidKnown: true));
 
-        // The recon already names 40000004's doubled purchase: the account is not counted again.
-        var line = new ExpenseReconLine(Guid.NewGuid(), null, Guid.NewGuid(), "M", "d", 10m, new LocalDate(2026, 1, 1), "",
-            ExpenseReconLineStatus.Duplicated, null, 40000004, 1, null, [2], 10m);
-        FinanceOverviewService.BuildWork([], rows, recon with { Lines = [line] }, []).Problems.Should().Be(3);
-
-        // An unreadable bank feed leaves the split unknown while a transfer is open, never zero.
-        FinanceOverviewService.BuildWork([], rows, recon, [sent], "feed unreadable").TransfersToBook.Should().BeNull();
-        FinanceOverviewService.BuildWork([], rows, recon, [], "feed unreadable").TransfersToBook.Should().Be(0);
+        // Bank lines that cannot be told apart leave what is owed unknown, never Holded's figure.
+        FinanceOverviewService.BuildOwed(rows, 9m, new FinanceCashTable(
+            [new FinanceCashRow(57200001, "Bank", FinanceCashKind.Bank, 0m, null, null, 0m, [])])).Total.Should().BeNull();
     }
 
     [HumansFact]
@@ -417,7 +413,7 @@ public class FinanceOverviewServiceTests
         new(Guid.NewGuid(), name, allocated, ExpenditureType.OpEx, null, 0, []);
     private FinanceOverviewService ReconService(SepaOptions sepa, IFinanceAdminService admin, IPleoService pleo, Instant? now = null) =>
         new(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(), admin,
-            Substitute.For<Humans.Expenses.Contracts.IExpenseReportService>(), Substitute.For<IBudgetService>(), null!,
+            Substitute.For<IBudgetService>(), null!,
             pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
             new FakeClock(now ?? Instant.FromUtc(2026, 12, 10, 12, 0)));
 
@@ -621,6 +617,21 @@ public class FinanceOverviewServiceTests
         ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>());
 
     [HumansFact]
+    public async Task TaxFilings_VatOnDroppedAccount_IsCounted()
+    {
+        _holded.GetLedgerSyncedAtAsync().Returns(Instant.FromUtc(2026, 10, 4, 12, 0));
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [47700000] = -21m });
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetLedgerLinesAsync(Arg.Any<int>()).Returns([]);
+        _holded.GetLedgerLinesAsync(47700000).Returns([
+            new(1, 1, 47700000, Instant.FromUtc(2026, 11, 15, 12, 0), null, null, 0m, 21m)]);
+
+        var cards = await TaxService().GetCashAccountsAsync();
+
+        cards!.TaxFilings.Single(f => string.Equals(f.Model, "303", StringComparison.Ordinal)).Amount.Should().Be(21m);
+    }
+
+    [HumansFact]
     public async Task TaxForms_Unswept_ShowsNoAmounts()
     {
         var service = TaxService();
@@ -683,12 +694,48 @@ public class FinanceOverviewServiceTests
             pending);
 
     [HumansFact]
+    public async Task SupplierRecon_SameName_ResolvesAccountsByContactId()
+    {
+        _holded.GetPurchaseDocumentsAsync().Returns(new HoldedPurchaseDocMirror(
+            Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 5, null,
+            [
+                SupplierDoc("invoice", "a", 80m, 0m), SupplierDoc("quote", "b", 80m, 0m),
+                SupplierDoc("unnumbered", "c", 80m, 80m), SupplierDoc("missing", "gone", 80m, 80m),
+                SupplierDoc("unknown", null, 80m, 80m),
+            ]));
+        _holded.GetContactsAsync().Returns(TestContacts.Synced([
+            new() { Id = "b", Name = "Vendor", SupplierAccountNum = 41000002 },
+            new() { Id = "a", Name = "Vendor", SupplierAccountNum = 40000001 },
+            new() { Id = "c", Name = "Vendor" },
+        ]));
+        _repo.GetCreditorContactsAsync().Returns([]);
+        _holded.GetChartAsync().Returns([new HoldedChartAccountInfo(40000001, "Vendor", null, true, 0m)]);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal> { [41000002] = 0m });
+
+        var vm = await ReconService(new SepaOptions(), Substitute.For<IFinanceAdminService>(), Substitute.For<IPleoService>())
+            .GetSupplierReconAsync(2026);
+
+        vm.Duplicates.Should().ContainSingle().Which.Docs.ToDictionary(d => d.Id, d => d.SupplierAccountNum, StringComparer.Ordinal)
+            .Should().BeEquivalentTo(new Dictionary<string, int?>(StringComparer.Ordinal)
+            {
+                ["invoice"] = 40000001,
+                ["quote"] = 41000002,
+                ["unnumbered"] = null,
+                ["missing"] = null,
+                ["unknown"] = null,
+            });
+        vm.Proformas.Should().ContainSingle().Which.SupplierAccountNum.Should().Be(41000002);
+        vm.LedgerAccounts.Should().Contain([40000001, 41000002], "the ledger opens archived accounts and accounts with lines only");
+    }
+
+    [HumansFact]
     public async Task SupplierRecon_NoTreasuryAccount_SaysWhy()
     {
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 3, null,
             [SupplierDoc("a", "v", 10m, 0m), SupplierDoc("b", "v", 10m, 10m), SupplierDoc("m", "member", 10m, 10m)]));
         _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
+        _holded.GetChartAsync().Returns([]);
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>())
             .Returns([new HoldedCreditorContact { HoldedContactId = "member" }]);
 
@@ -707,9 +754,11 @@ public class FinanceOverviewServiceTests
     {
         _holded.GetPurchaseDocumentsAsync(Arg.Any<CancellationToken>()).Returns(new HoldedPurchaseDocMirror(
             Instant.FromUtc(2026, 12, 1, 3, 0), "Idle", null, 1, null, [SupplierDoc("open", "v", 80m, 80m)]));
-        _holded.GetContactsAsync(Arg.Any<CancellationToken>()).Returns(TestContacts.Synced([]));
+        _holded.GetContactsAsync().Returns(TestContacts.Synced([new() { Id = "v", SupplierAccountNum = 40000003 }]));
+        _holded.GetChartAsync().Returns([]);
+        _holded.GetAccountBalancesAsync().Returns(new Dictionary<int, decimal>());
         _repo.GetCreditorContactsAsync(Arg.Any<CancellationToken>()).Returns([]);
-        _holded.GetBankMovementsAsync("sabadell", new LocalDate(2026, 1, 1), new LocalDate(2026, 12, 10),
+        _holded.GetBankMovementsAsync("sabadell", new LocalDate(2000, 1, 1), new LocalDate(2026, 12, 10),
                 Arg.Any<CancellationToken>())
             .Returns(new HoldedBankMovementMirror(Instant.FromUtc(2026, 12, 10, 0, 0),
             [
@@ -733,7 +782,9 @@ public class FinanceOverviewServiceTests
                 ["m1"] = SupplierBankLineKind.SepaPayout,
                 ["m2"] = SupplierBankLineKind.Outgoing,
             });
-        vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should().ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal));
+        vm.BankLines.Single(l => string.Equals(l.MovementId, "m2", StringComparison.Ordinal)).Candidates.Should()
+            .ContainSingle(d => string.Equals(d.Id, "open", StringComparison.Ordinal)).Which.SupplierAccountNum.Should().Be(40000003);
+        vm.LedgerAccounts.Should().NotContain(40000003, "the contact synced before its ledger");
         vm.FeedFrom.Should().Be(new LocalDate(2026, 5, 2));
     }
 

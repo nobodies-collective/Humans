@@ -525,8 +525,8 @@ internal sealed class Service(
         var counterparties = new List<CounterpartyOrders>();
 
         var campSeasons = (await GetCampsForEventAsync(key, ct))
+            .Where(camp => allCounterparties || camp.IsLead(userId))
             .SelectMany(camp => camp.Seasons)
-            .Where(season => allCounterparties || season.IsLead(userId))
             .ToList();
 
         HashSet<Guid> orderingFor = allCounterparties
@@ -916,6 +916,18 @@ internal sealed class Service(
                 .Where(x => x.Status == PaymentStatus.Paid || (x.Status == PaymentStatus.Pending && x.AmountEur < 0m))
                 .ToList();
             decimal Sum(PaymentMethod method) => counted.Where(x => x.MethodName == method).Sum(x => x.AmountEur);
+            var invoice = invoices.GetValueOrDefault(order.Id);
+            // Split as InvoiceService books them: a card's refunds and disputes go back through the gateway.
+            var unbooked = invoice?.BookingState == InvoiceBookingState.Booked ? [] : counted
+                .Where(x => x.MethodName is PaymentMethod.Stripe or PaymentMethod.BankTransfer or PaymentMethod.Refund)
+                .ToList();
+            bool IsCard(Payment x) => x.MethodName == PaymentMethod.Stripe || x.IsStripeRefund || x.IsStripeDispute;
+            // NeedsReview means something was posted and something was not.
+            decimal? Unbooked(bool card) =>
+                unbooked.Where(x => IsCard(x) == card).ToList() is var mine
+                && invoice?.BookingState == InvoiceBookingState.NeedsReview && mine.Count > 0
+                    ? null
+                    : mine.Sum(x => x.AmountEur);
             return new CampInvoicing(
                 order.Id, camp, order.State, totals.TotalDueEur,
                 Sum(PaymentMethod.Stripe), Sum(PaymentMethod.BankTransfer),
@@ -923,7 +935,8 @@ internal sealed class Service(
                 Sum(PaymentMethod.Refund), Sum(PaymentMethod.DepositReturn), Sum(PaymentMethod.WriteOff),
                 plan.KeptDepositsEur, totals.BalanceEur,
                 order.State == OrderState.Open ? InvoiceService.GetIssueRefusal(order, plan, products, threshold) : null,
-                invoices.GetValueOrDefault(order.Id), order.CreatedAt);
+                invoice, order.CreatedAt,
+                Unbooked(card: true), Unbooked(card: false));
         })];
     }
 
@@ -932,13 +945,15 @@ internal sealed class Service(
     internal sealed record CampInvoicing(
         Guid OrderId, string Camp, OrderState State, decimal Total,
         decimal Card, decimal Bank, decimal Other, decimal Refunded, decimal Returned, decimal WrittenOff,
-        decimal KeptDeposits, decimal Balance, string? Refusal, Invoice? Invoice, Instant CreatedAt);
+        decimal KeptDeposits, decimal Balance, string? Refusal, Invoice? Invoice, Instant CreatedAt,
+        decimal? UnbookedCard, decimal? UnbookedBank);
 
     async Task<IReadOnlyList<AccountingCampInvoicingDto>> IStoreAccountingRead.GetCampInvoicingAsync(
         int year, CancellationToken ct) =>
         [.. (await GetCampInvoicingAsync(year, ct)).Select(c => new AccountingCampInvoicingDto(
             c.OrderId, IbanFormatter.MaskAllIn(c.Camp), c.State, c.Total, c.Balance,
-            c.Refusal is null ? null : IbanFormatter.MaskAllIn(c.Refusal), c.CreatedAt))];
+            c.Refusal is null ? null : IbanFormatter.MaskAllIn(c.Refusal), c.CreatedAt,
+            c.UnbookedCard, c.UnbookedBank))];
 
     /// <summary>Far above any real order's trail; a cap only so a runaway writer can't make the export unbounded.</summary>
     private const int HistoryLimit = 5000;

@@ -36,9 +36,9 @@
   <data name="Roles_Assigned" xml:space="preserve"><value>Personne ajoutée à {0}.</value></data>
   <data name="Roles_Board_Critical" xml:space="preserve"><value>Critiques</value></data>
   <data name="Roles_Board_OpenSlots" xml:space="preserve"><value>Places ouvertes</value></data>
-  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Tous les rôles et qui les occupe, les plus urgents d'abord.</value></data>
+  <data name="Roles_Board_Subtitle" xml:space="preserve"><value>Rôles à pourvoir, les plus urgents d'abord.</value></data>
   <data name="Roles_Board_Title" xml:space="preserve"><value>Rôles</value></data>
-  <data name="Roles_Card_Board" xml:space="preserve"><value>Tous les rôles</value></data>
+  <data name="Roles_Card_Board" xml:space="preserve"><value>Rôles à pourvoir</value></data>
   <data name="Roles_Card_Manage" xml:space="preserve"><value>Gérer les rôles</value></data>
   <data name="Roles_Card_Title" xml:space="preserve"><value>Rôles</value></data>
   <data name="Roles_Col_Filled" xml:space="preserve"><value>Pourvues</value></data>
@@ -51,7 +51,7 @@
   <data name="Roles_Deleted" xml:space="preserve"><value>{0} supprimé.</value></data>
   <data name="Roles_Form_Add" xml:space="preserve"><value>Ajouter le rôle</value></data>
   <data name="Roles_Form_Coordinator" xml:space="preserve"><value>Rôle de coordination</value></data>
-  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Ses titulaires peuvent tout faire dans cette équipe et celles en dessous.</value></data>
+  <data name="Roles_Form_CoordinatorHelp" xml:space="preserve"><value>Ses titulaires peuvent tout faire ici et dans les équipes en dessous.</value></data>
   <data name="Roles_Form_CustomSlug" xml:space="preserve"><value>Lien personnalisé (facultatif)</value></data>
   <data name="Roles_Form_Description" xml:space="preserve"><value>Description</value></data>
   <data name="Roles_Form_Hours" xml:space="preserve"><value>Heures par an</value></data>
@@ -85,7 +85,7 @@
   <data name="Roles_Refusal_InactiveOwner" xml:space="preserve"><value>Ce propriétaire est inactif, ses rôles ne peuvent donc pas être ajoutés ni modifiés.</value></data>
   <data name="Roles_Refusal_SystemOwner" xml:space="preserve"><value>Ce propriétaire est un propriétaire système, qui n'a pas de rôles.</value></data>
   <data name="Roles_Refusal_NoRole" xml:space="preserve"><value>Ce rôle n'existe pas.</value></data>
-  <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Un rôle doit avoir au moins une place.</value></data>
+  <data name="Roles_Refusal_NoSlots" xml:space="preserve"><value>Un rôle ne peut pas avoir moins de zéro place.</value></data>
   <data name="Roles_Refusal_NotAllowed" xml:space="preserve"><value>Tu ne peux pas gérer les rôles ici.</value></data>
   <data name="Roles_Refusal_NotHolder" xml:space="preserve"><value>Cette personne n'a pas ce rôle.</value></data>
   <data name="Roles_Refusal_Period" xml:space="preserve"><value>Choisis une période.</value></data>

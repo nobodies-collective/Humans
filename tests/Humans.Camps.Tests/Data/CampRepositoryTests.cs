@@ -11,34 +11,6 @@ namespace Humans.Camps.Tests.Data;
 
 public sealed class CampRepositoryTests : IDisposable
 {
-    [HumansTheory]
-    [Xunit.InlineData("23505", "IX_camp_role_assignments_unique", true)]
-    [Xunit.InlineData("23505", "PK_camp_role_assignments", false)]
-    [Xunit.InlineData("23503", "IX_camp_role_assignments_unique", false)]
-    public async Task Insert_OnlyTreatsExpectedConstraintAsDuplicate(string sqlState, string constraint, bool duplicate)
-    {
-        var failure = new DbUpdateException("Save failed", new Npgsql.PostgresException(
-            "Constraint violation", "ERROR", "ERROR", sqlState, constraintName: constraint));
-        var options = new DbContextOptionsBuilder<CampsDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .AddInterceptors(new FailedInsert(failure)).Options;
-        var repo = new CampRepository(new TestDbContextFactory<CampsDbContext>(options));
-        var row = new CampRoleAssignment { Id = Guid.NewGuid(), CampSeasonId = Guid.NewGuid(), CampMemberId = Guid.NewGuid(), CampRoleDefinitionId = Guid.NewGuid() };
-        var insert = () => repo.AddAssignmentAsync(row);
-
-        if (duplicate)
-            (await insert()).Assigned.Should().BeFalse();
-        else
-            (await insert.Should().ThrowAsync<DbUpdateException>()).Which.Should().BeSameAs(failure);
-    }
-
-    private sealed class FailedInsert(DbUpdateException failure) : SaveChangesInterceptor
-    {
-        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result,
-            CancellationToken cancellationToken = default) => throw failure;
-    }
-
     private sealed class MergeTransactionProbe(bool failMemberRemoval) : SaveChangesInterceptor
     {
         public List<string?> TransactionIds { get; } = [];
@@ -98,7 +70,6 @@ public sealed class CampRepositoryTests : IDisposable
     {
         var camp = BuildCamp("new-camp");
         var season = BuildSeason(camp.Id, CampSeasonStatus.Pending, 2026);
-        var leadDef = await SeedSpecialRoleDefinitionAsync(CampSpecialRole.Lead);
         var member = new CampMember
         {
             Id = Guid.NewGuid(),
@@ -107,15 +78,6 @@ public sealed class CampRepositoryTests : IDisposable
             Status = CampMemberStatus.Active,
             RequestedAt = _clock.GetCurrentInstant(),
             ConfirmedAt = _clock.GetCurrentInstant(),
-        };
-        var assignment = new CampRoleAssignment
-        {
-            Id = Guid.NewGuid(),
-            CampSeasonId = season.Id,
-            CampRoleDefinitionId = leadDef.Id,
-            CampMemberId = member.Id,
-            AssignedAt = _clock.GetCurrentInstant(),
-            AssignedByUserId = member.UserId,
         };
         var history = new List<CampHistoricalName>
         {
@@ -129,20 +91,18 @@ public sealed class CampRepositoryTests : IDisposable
             },
         };
 
-        await _repo.CreateCampAsync(camp, season, member, assignment, history);
+        await _repo.CreateCampAsync(camp, season, member, history);
 
         var persistedCamp = await _dbContext.Camps.AsNoTracking().FirstAsync(c => c.Id == camp.Id);
         persistedCamp.Slug.Should().Be("new-camp");
         (await _dbContext.CampSeasons.AsNoTracking().CountAsync(s => s.CampId == camp.Id)).Should().Be(1);
         (await _dbContext.CampMembers.AsNoTracking().CountAsync(m => m.CampSeasonId == season.Id)).Should().Be(1);
-        (await _dbContext.CampRoleAssignments.AsNoTracking().CountAsync(a => a.CampSeasonId == season.Id)).Should().Be(1);
         (await _dbContext.CampHistoricalNames.AsNoTracking().CountAsync(h => h.CampId == camp.Id)).Should().Be(1);
     }
 
     [HumansFact]
-    public async Task GetActiveLeadUserIdsAsync_ReturnsDistinctActiveLeadUsers()
+    public async Task GetSeasonLeadsAsync_OtherRoles_AreLeftOut()
     {
-        // GetActiveLeadUserIdsAsync reads CampRoleAssignment where SpecialRole == Lead.
         var userA = Guid.NewGuid();
         var userB = Guid.NewGuid();
         var camp1 = await SeedCampAsync("camp-1");
@@ -154,13 +114,14 @@ public sealed class CampRepositoryTests : IDisposable
         await SeedLeadAssignmentAsync(camp1.Id, leadDef.Id, userA);
         await SeedLeadAssignmentAsync(camp2.Id, leadDef.Id, userA); // same user, different camp
         await SeedLeadAssignmentAsync(camp2.Id, leadDef.Id, userB);
-        // Negative — Workshop and regular role holders are NOT returned.
+        // Workshop and regular role holders are not leads.
         await SeedLeadAssignmentAsync(camp1.Id, workshopDef.Id, Guid.NewGuid());
         await SeedLeadAssignmentAsync(camp1.Id, regularDef.Id, Guid.NewGuid());
 
-        var result = await _repo.GetActiveLeadUserIdsAsync();
+        var result = await _repo.GetSeasonLeadsAsync();
 
-        result.Should().BeEquivalentTo([userA, userB]);
+        result.Select(l => (l.CampId, l.UserId)).Should()
+            .BeEquivalentTo([(camp1.Id, userA), (camp2.Id, userA), (camp2.Id, userB)]);
     }
 
     [HumansFact]

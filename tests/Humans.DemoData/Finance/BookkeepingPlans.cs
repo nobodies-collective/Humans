@@ -37,7 +37,7 @@ internal static class BookkeepingPlans
     public const int BarrioSales = 75900005;
     public const int PowerSales = 75900006;
     public const int ToiletSales = 75900007;
-    public const int WaterCosts = 62900129;
+    public const int WaterCosts = 62900135;
     public const int BusCosts = 62900130;
     public const int IceCosts = 62900134;
     public const int PowerCosts = 62900131;
@@ -131,6 +131,9 @@ internal static class BookkeepingPlans
     /// <summary>From before the association had a site of its own.</summary>
     public static readonly (int Number, string Name) Retired = (62100001, "Alquiler del almacén viejo");
 
+    /// <summary>Has lines but is no longer in the chart.</summary>
+    public static readonly (int Number, string Name) Deleted = (62100002, "Alquiler del almacén nuevo");
+
     private const string Fences = "Vallas Moncayo S.L.";
     private const string FencesAgain = "Vallas Moncayo";
     private const string Toilets = "Aseos Portátiles Ribera";
@@ -144,6 +147,7 @@ internal static class BookkeepingPlans
     private const string Storage = "Trastero Río Gállego";
     private const string Wristbands = "Pulseras Dédalo";
     private const string Tents = "Carpas Valdeón";
+    private const string Awnings = "Toldos del Cinca";
     public const string Cranes = "Grúas Pardina";
     private const string Coaches = "Autocares Hermanos Lafuente";
     private const string IceFactory = "Hielos del Jalón";
@@ -161,6 +165,7 @@ internal static class BookkeepingPlans
         new(Hardware, "Zaragoza"), new(Adviser, "Zaragoza"), new(Storage, "Zaragoza"), new(Wristbands, "Reus"),
         new(Tents, "Soria"), new(Cranes, "Caspe"), new(Coaches, "Barcelona"), new(IceFactory, "Calatayud"), new(Printer, "Huesca"),
         new(Bicycles, "Zaragoza"), new(Rice, "Sueca"), new(Council, "Valdearenas del Monte"), new(Engineers, "Pamplona"), new(Wells, "Alcañiz"),
+        new(Awnings, "Monzón"),
     ];
 
     /// <summary>One contact for every shop that was paid by card.</summary>
@@ -217,6 +222,7 @@ internal static class BookkeepingPlans
         new(Signs, -77, "Letras de madera", 245m, 21, For: null) { PaidAfter = null, Tag = "art-lights" },
         new(Council, -76, "Tasa por ocupación de monte público", 1900m, 0, Permits) { PaidAfter = null },
         new(Tents, -74, "Toldos para la cola de la puerta", 1180m, 21, Gate) { PaidAfter = null, IsDraft = true },
+        new(Awnings, -74, "Presupuesto de toldos para la entrada", 1290m, 21, Gate) { PaidAfter = null, IsDraft = true },
     ];
 
     /// <summary>What the shop that sold tickets before the app did sent over, tax included.</summary>

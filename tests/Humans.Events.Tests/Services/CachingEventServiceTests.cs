@@ -82,7 +82,7 @@ public sealed class CachingEventServiceTests
     [HumansFact]
     public async Task IsOpen_WarmupFailed_IsClosedUntilLoaded()
     {
-        _inner.GetAllVenuesAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<EventVenueView>>(
+        _inner.GetAllVenuesAsync(Arg.Any<CancellationToken>()).Returns(
             _ => throw new InvalidOperationException("database down"), _ => []);
         await ((Microsoft.Extensions.Hosting.IHostedService)_service).StartAsync(CancellationToken.None);
         MenusShowEvents.Should().BeFalse();

@@ -1,8 +1,7 @@
 namespace Humans.Base.Interfaces;
 
 /// <summary>
-/// Marker for application service interfaces. New read methods on these interfaces
-/// must not expose EF/domain aggregate entities; existing violations are ratcheted
-/// in <c>tests/Humans.Web.Tests/Architecture/Baselines/ApplicationServiceEntityReadReturns.baseline.txt</c>.
+/// Marker for application service interfaces. Inside its section a service may return the section's entities; they
+/// are internal (HUM0081), so a public interface returns DTOs.
 /// </summary>
 public interface IApplicationService;

@@ -260,6 +260,9 @@
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve">
     <value>Arrossega un punt de cantonada per moure'l</value>
   </data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve">
+    <value>Les cantonades s'ajusten a les zones i a altres barris; mantén Alt per evitar-ho</value>
+  </data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve">
     <value>Arrossega tota la forma per reposicionar-la</value>
   </data>

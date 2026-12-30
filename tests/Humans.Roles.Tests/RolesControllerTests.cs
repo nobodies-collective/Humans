@@ -47,19 +47,21 @@ public sealed class RolesControllerTests
     }
 
     [HumansFact]
-    public async Task Index_FilledRole_ListedAfterOpenRoles()
+    public async Task Index_FilledOrCampRole_NotShown()
     {
         var userId = Guid.NewGuid();
         var users = Substitute.For<IUserService>();
         users.GetUserInfoAsync(userId, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(userId));
         var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "team", "Team", "/", false, true, null);
+        var camp = new OwnerView(new Owner("Camp", Guid.NewGuid()), "camp", "Camp", "/", false, true, null);
         var filled = new RoleInfo(Guid.NewGuid(), owner.Owner, "Anchor", "anchor", null, null, 1, [SlotPriority.Critical], 0,
             RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 0)]);
         var open = new RoleInfo(Guid.NewGuid(), owner.Owner, "Zebra", "zebra", null, null, 2, [SlotPriority.Critical, SlotPriority.None], 0,
             RolePeriod.Event, null, true, false, [], [new RoleHolder(Guid.NewGuid(), 1)]);
         var roles = Substitute.For<IRoleManagementService>();
-        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
-        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns([filled, open]);
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner, camp]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>())
+            .Returns([filled, open, open with { Id = Guid.NewGuid(), Owner = camp.Owner }]);
         var controller = new RolesController(roles, _handovers, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
@@ -74,7 +76,7 @@ public sealed class RolesControllerTests
 
         var model = (BoardViewModel)((ViewResult)await controller.Index()).Model!;
 
-        model.Rows.Select(r => r.Row.Role.Name).Should().Equal("Zebra", "Anchor");
+        model.Rows.Select(r => r.Row.Role.Name).Should().Equal("Zebra");
         model.OpenCount.Should().Be(1);
         model.CriticalCount.Should().Be(1);
     }
@@ -85,8 +87,9 @@ public sealed class RolesControllerTests
         var userId = Guid.NewGuid();
         var managed = new OwnerView(new Owner("Team", Guid.NewGuid()), "a", "A", "/teams/a", false, true, null);
         var readOnly = new OwnerView(new Owner("Team", Guid.NewGuid()), "b", "B", "/teams/b", false, true, null);
+        var unlisted = new OwnerView(new Owner("Camp", Guid.NewGuid()), "c", "C", "/barrios/c", false, true, null);
         var roles = Substitute.For<IRoleManagementService>();
-        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([managed, readOnly]);
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([managed, readOnly, unlisted]);
         roles.GetManagedOwnersAsync(userId, Arg.Any<CancellationToken>()).Returns([managed]);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/Roles/Team/a");
@@ -339,6 +342,9 @@ public sealed class RolesControllerTests
         ownerPage.CanSetCoordinator.Should().Be(allowed);
         rolePage.CanSetCoordinator.Should().Be(allowed);
         rolePage.CanChangeHolders.Should().Be(allowed);
+        // The email address stays with Admin and RolesAdmin, whoever may set coordinators.
+        ownerPage.CanSetGroup.Should().Be(claimedAdmin);
+        rolePage.CanSetGroup.Should().Be(claimedAdmin);
     }
 
 }

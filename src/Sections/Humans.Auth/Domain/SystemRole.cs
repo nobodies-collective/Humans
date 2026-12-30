@@ -15,8 +15,6 @@ internal sealed class SystemRole
     /// <summary>Null means open-ended: the assignment has not been ended.</summary>
     public Instant? ValidTo { get; set; }
 
-    public string? Notes { get; set; }
-
     public Instant CreatedAt { get; init; }
 
     public Guid CreatedByUserId { get; init; }

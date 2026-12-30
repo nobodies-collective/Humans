@@ -76,7 +76,7 @@ public class FinanceControllerTests
 
     private FinanceController MakeController()
     {
-        var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _expenses, _budget,
+        var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _budget,
             new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
             Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
             Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
@@ -84,7 +84,9 @@ public class FinanceControllerTests
         return new(FixedOrgTimeZone.Madrid, _users, _finance, _connector, _holdedLedger, _expenses,
             new CashFlowService(_budget, Substitute.For<ITicketService>()), overview,
             new FinanceTodoService(FixedOrgTimeZone.Madrid, SystemClock.Instance, overview, TestPleo.Booking(), _finance,
-                Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), Substitute.For<Data.IFinanceRepository>(),
+                Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(), _connector, _expenses,
+                Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(), _holdedLedger,
+                Microsoft.Extensions.Options.Options.Create(new SepaOptions()), Substitute.For<Data.IFinanceRepository>(),
                 Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new())),
             TestPleo.Booking(), TestPleo.Runner(), SepaRunner,
             NullLogger<FinanceController>.Instance)
@@ -1151,6 +1153,24 @@ public class FinanceControllerTests
 
         plain.Should().Contain(">Generated<").And.NotContain("Partially booked");
         partial.Should().Contain("Partially booked").And.Contain("pay-1,pay-2").And.NotContain(">Generated<");
+    }
+
+    [HumansFact]
+    public async Task Sepa_LineNamesTheAccount_OffersBook()
+    {
+        var generatedBy = Guid.NewGuid();
+        var fileId = Guid.NewGuid();
+        var matched = Transfer(fileId, "f.xml", Stamp(1), generatedBy, Ana, 40000002) with
+        {
+            CandidateBankMovementId = "mov-1",
+            CandidateMatchedByText = true,
+        };
+
+        var html = await RenderAsync("Sepa", new SepaPayoutsPageVm(
+            [new(fileId, "f.xml", Stamp(1), generatedBy, [new(matched, "Ana")], null)], null, [], null, null, 3));
+
+        html.Should().Contain("Matched: the line names this account").And.Contain("Book against this line")
+            .And.NotContain("waiting for the Sabadell line");
     }
 
     [HumansFact]

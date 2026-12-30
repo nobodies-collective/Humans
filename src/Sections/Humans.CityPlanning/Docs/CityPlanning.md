@@ -20,7 +20,7 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 **Deliberate choices.** Overlap and out-of-bounds checks are advisory. History rows are never edited and are kept for the retention period. Container placement stays a manual open/close flag.
 
-**Out of scope.** Snapping to boundaries, container placement history, and a generic map-feature model.
+**Out of scope.** Container placement history, and a generic map-feature model.
 
 ## Invariants
 

@@ -7,11 +7,14 @@ namespace Humans.Email.Services;
 internal interface IEmailOutboxManagement : IApplicationService
 {
     /// <summary>
-    /// Newest first. <see cref="EmailOutboxMessageDto.HtmlBody"/> is null for mail that went to an address
-    /// the account has not confirmed.
+    /// Newest first. <see cref="EmailOutboxMessageDto.HtmlBody"/> is null for a caller who may not read the content
+    /// (<see cref="CanReadContentAsync"/>), and for mail that went to an address the account has not confirmed.
     /// </summary>
     Task<IReadOnlyList<EmailOutboxMessageDto>> GetMessagesForUserAsync(
         Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>The caller is the member, or holds <c>Email.View</c>.</summary>
+    Task<bool> CanReadContentAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<int> GetMessageCountForUserAsync(
         Guid userId, CancellationToken cancellationToken = default);

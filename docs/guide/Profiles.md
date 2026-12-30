@@ -103,7 +103,7 @@ Go to `/Users/Admin/{id}` (or the admin list at `/Users/Admin`). The Board can v
 
 ### See a human's outbox
 
-From the admin detail page, open `/Email/Admin/{id}/Outbox` to see what emails the system has sent them — useful when debugging notifications or confirming a consent reminder went out.
+From the admin detail page, open `/Email/Admin/{id}/Outbox` to see what emails the system has sent them — useful when debugging notifications or confirming a consent reminder went out. You see the subject, status and date; only an Admin can open the content.
 
 ### Suspend or unsuspend a human
 

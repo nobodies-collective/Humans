@@ -1,4 +1,5 @@
 using Humans.Base.Authorization;
+using Humans.Base.Constants;
 using Humans.Base.Controllers;
 using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
@@ -30,7 +31,7 @@ internal sealed class RolesController(
         var owners = await roles.GetOwnersAsync();
         var byOwner = owners.ToDictionary(o => o.Owner);
         var rows = (await roles.GetVisibleRolesAsync(CurrentUserId))
-            .Where(r => byOwner.ContainsKey(r.Owner))
+            .Where(r => r.OpenCount > 0 && byOwner.GetValueOrDefault(r.Owner) is { IsListed: true })
             .Select(r =>
             {
                 var owner = byOwner[r.Owner];
@@ -53,7 +54,7 @@ internal sealed class RolesController(
         // Board reads but doesn't manage, so its links go to the team's own page instead of the manage page.
         var manageable = (await roles.GetManagedOwnersAsync(CurrentUserId)).Select(o => o.Owner).ToHashSet();
         var rows = owners
-            .Where(o => o.IsActive)
+            .Where(o => o.IsActive && o.IsListed)
             .Select(o =>
             {
                 var here = all.Where(r => r.Owner == o.Owner).ToList();
@@ -301,13 +302,13 @@ internal sealed class RolesController(
             .OrderBy(r => r.SortOrder).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r => new RoleRow(r, RoleUrl(owner, r)))
             .ToList();
-        return new OwnerPageViewModel(owner, rows, await roles.GetPermissionChoicesAsync(owner.Owner), await roles.CanTouchAsync(owner.Owner, true), addForm);
+        return new OwnerPageViewModel(owner, rows, await roles.GetPermissionChoicesAsync(owner.Owner), await roles.CanTouchAsync(owner.Owner, true), CanSetGroup, addForm);
     }
 
     private async Task<RolePageViewModel> RolePageAsync(OwnerView owner, RoleInfo role, Guid userId, RoleForm editForm)
     {
         var canManage = await roles.CanManageAsync(owner.Owner, userId);
-        var isRolesAdmin = await roles.CanTouchAsync(owner.Owner, true);
+        var canTouchCoordinator = await roles.CanTouchAsync(owner.Owner, true);
         var choices = await roles.GetPermissionChoicesAsync(owner.Owner);
         var handovers = (await handoverService.GetHandoversAsync()).Where(h => h.Role.Id == role.Id).ToList();
         var granted = (role.IsCoordinator
@@ -319,15 +320,18 @@ internal sealed class RolesController(
             owner,
             role,
             canManage,
-            CanChangeHolders: role.IsCoordinator ? isRolesAdmin : canManage,
+            CanChangeHolders: role.IsCoordinator ? canTouchCoordinator : canManage,
             await roles.GetContactsAsync(owner.Owner),
             granted,
             canManage ? choices : [],
-            isRolesAdmin,
+            canTouchCoordinator,
+            CanSetGroup,
             editForm,
             StepsDownAs: handovers.Any(h => h.IsMine && !h.HasLeft) ? null : userId,
             handovers);
     }
+
+    private bool CanSetGroup => User.IsInRole(RoleNames.Admin) || User.IsInRole(RolesSystemRoles.RolesAdmin);
 
     private async Task<OwnerView?> FindOwnerAsync(string kind, string key) =>
         (await roles.GetOwnersAsync()).FirstOrDefault(o =>

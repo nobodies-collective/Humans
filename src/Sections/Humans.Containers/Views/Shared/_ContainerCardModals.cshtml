@@ -94,7 +94,7 @@
                   method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <div class="modal-body">
-                    <partial name="_ContainerFormFields" model="@c" />
+                    <partial name="_ContainerFormFields" model="@(new ContainerFormFields(c.Id, c, Model.Refused))" />
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@SharedLocalizer["Common_Cancel"]</button>

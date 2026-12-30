@@ -155,8 +155,6 @@
   <data name="Camps_MyCamps_Pending" xml:space="preserve"><value>In afwachting</value></data>
   <data name="Camps_RolesCard_Roles" xml:space="preserve"><value>Rollen</value></data>
   <data name="Camps_RolesCard_Leads" xml:space="preserve"><value>Leads</value></data>
-  <data name="Camps_RolesCard_OpenSlot" xml:space="preserve"><value>open plek</value></data>
-  <data name="Camps_RolesCard_OpenSlots" xml:space="preserve"><value>open plekken</value></data>
   <data name="Camps_Index_SearchLabel" xml:space="preserve"><value>Zoeken</value></data>
   <data name="Camps_Index_SearchPlaceholder" xml:space="preserve"><value>Typ de naam van een {0}…</value></data>
   <data name="Camps_Index_ShowLeadPositions" xml:space="preserve"><value>Leadposities tonen</value></data>
@@ -205,22 +203,12 @@
   <data name="Camps_Details_SwissCampBadge" xml:space="preserve"><value>Swiss Camp</value></data>
   <data name="Camps_Details_RosterEmpty" xml:space="preserve"><value>Nog geen humans geregistreerd voor dit seizoen.</value></data>
   <data name="Camps_Details_Roster" xml:space="preserve"><value>Ledenlijst {0}</value></data>
-  <data name="Camps_Members_NoRolesDefined" xml:space="preserve"><value>Nog geen kamprollen gedefinieerd.</value></data>
-  <data name="Camps_Members_NoRolesAdminHint" xml:space="preserve"><value>CampAdmin kan ze toevoegen via</value></data>
-  <data name="Camps_Members_NoRolesAdminHintLink" xml:space="preserve"><value>Kamprollen</value></data>
-  <data name="Camps_Members_RoleRequiredBadge" xml:space="preserve"><value>verplicht</value></data>
-  <data name="Camps_Members_RoleSlotsFilled" xml:space="preserve"><value>{0} / {1} bezet</value></data>
-  <data name="Camps_Members_RoleOverCapacityBadge" xml:space="preserve"><value>Overbezet</value></data>
-  <data name="Camps_Members_RoleOverCapacityTitle" xml:space="preserve"><value>Meer toewijzingen dan het ingestelde aantal plekken.</value></data>
   <data name="Camps_Members_AddMemberSearchHelp" xml:space="preserve"><value>Zoek op naam. De human wordt als Actief toegevoegd aan het open seizoen van het kamp.</value></data>
   <data name="Camps_Members_NoPendingRequests" xml:space="preserve"><value>Geen verzoeken in afwachting.</value></data>
   <data name="Camps_Members_Members" xml:space="preserve"><value>Leden</value></data>
   <data name="Camps_Members_Roles" xml:space="preserve"><value>Rollen</value></data>
-  <data name="Camps_Members_ShowDescription" xml:space="preserve"><value>Beschrijving tonen</value></data>
-  <data name="Camps_Members_AddToRole" xml:space="preserve"><value>Aan rol toevoegen</value></data>
   <data name="Camps_Members_RemoveAssignment" xml:space="preserve"><value>Deze toewijzing verwijderen</value></data>
   <data name="Camps_Members_RemoveAssignmentConfirm" xml:space="preserve"><value>Deze toewijzing verwijderen?</value></data>
-  <data name="Camps_Members_AssignHelp" xml:space="preserve"><value>Toewijzen — voegt toe aan het kamp als deze persoon nog geen lid is</value></data>
   <data name="Camps_Members_AddActiveMember" xml:space="preserve"><value>Actief lid toevoegen</value></data>
   <data name="Camps_Members_SeasonHumans" xml:space="preserve"><value>Humans dit seizoen</value></data>
   <data name="Camps_Members_PendingRequests" xml:space="preserve"><value>Verzoeken in afwachting</value></data>
@@ -274,17 +262,8 @@
   <data name="Camps_Flash_NoActiveSeason" xml:space="preserve"><value>Geen actief seizoen voor dit kamp.</value></data>
   <data name="Camps_Flash_HumanAdded" xml:space="preserve"><value>Human toegevoegd aan kamp.</value></data>
   <data name="Camps_Flash_HumanAddFailed" xml:space="preserve"><value>Human toevoegen aan kamp mislukt.</value></data>
-  <data name="Camps_Flash_RoleAssignFailed" xml:space="preserve"><value>Rol toewijzen mislukt.</value></data>
-  <data name="Camps_Flash_RoleAssigned" xml:space="preserve"><value>Rol toegewezen.</value></data>
-  <data name="Camps_Flash_RoleNotFound" xml:space="preserve"><value>Roldefinitie niet gevonden.</value></data>
-  <data name="Camps_Flash_RoleDeactivated" xml:space="preserve"><value>Die rol is gedeactiveerd.</value></data>
   <data name="Camps_Flash_RoleMemberNotFound" xml:space="preserve"><value>Kamplid niet gevonden.</value></data>
-  <data name="Camps_Flash_RoleActiveMembersOnly" xml:space="preserve"><value>Alleen actieve kampleden kunnen rollen hebben.</value></data>
-  <data name="Camps_Flash_RoleMemberSeasonMismatch" xml:space="preserve"><value>Lid zit niet in dit seizoen.</value></data>
-  <data name="Camps_Flash_RoleSlotsFilled" xml:space="preserve"><value>Alle plekken voor deze rol zijn bezet.</value></data>
-  <data name="Camps_Flash_RoleAlreadyHeld" xml:space="preserve"><value>Die human heeft deze rol al.</value></data>
   <data name="Camps_Flash_RoleSeasonNotFound" xml:space="preserve"><value>Seizoen niet gevonden.</value></data>
-  <data name="Camps_Flash_UnknownError" xml:space="preserve"><value>Onbekende fout.</value></data>
   <data name="Camps_Flash_RoleUnassigned" xml:space="preserve"><value>Roltoewijzing opgeheven.</value></data>
   <data name="Camps_Flash_AssignmentNotFound" xml:space="preserve"><value>Toewijzing niet gevonden.</value></data>
   <data name="Camps_Details_Slide" xml:space="preserve"><value>Dia {0}</value></data>
@@ -319,7 +298,6 @@
   <data name="Camps_Notification_GenericCamp" xml:space="preserve"><value>een kamp</value></data>
   <data name="Camps_Notification_SeasonClosed" xml:space="preserve"><value>Seizoen {0} voor {1} is niet meer open</value></data>
   <data name="Camps_Notification_SeasonClosedBody" xml:space="preserve"><value>Je verzoek in afwachting om lid te worden van dit kamp wordt niet beoordeeld, omdat het seizoen is ingetrokken of afgewezen.</value></data>
-  <data name="Camps_Notification_RoleAssigned" xml:space="preserve"><value>Je hebt de rol {0} toegewezen gekregen.</value></data>
   <data name="Camps_Validation_ImageCount" xml:space="preserve"><value>Elke barrio mag maximaal 5 afbeeldingen hebben.</value></data>
   <data name="Camps_Validation_ImageType" xml:space="preserve"><value>Alleen JPEG-, PNG- en WebP-afbeeldingen zijn toegestaan.</value></data>
   <data name="Camps_Validation_ImageSize" xml:space="preserve"><value>Afbeelding moet kleiner zijn dan 10 MB.</value></data>

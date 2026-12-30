@@ -39,4 +39,3 @@ Anyone holding the barrio's Camp Lead role is a **Barrio Lead**; registering a b
 
 - Humans are notified when their request to join a barrio is approved or rejected
 - Pending join requesters are notified when the barrio's season is rejected or withdrawn
-- Humans are notified when they are assigned a role in a barrio

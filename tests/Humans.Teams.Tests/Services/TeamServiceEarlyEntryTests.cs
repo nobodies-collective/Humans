@@ -521,7 +521,7 @@ public sealed class TeamServiceEarlyEntryTests
             .Returns(call =>
             {
                 source.LeftAt = call.Arg<Instant>();
-                return [];
+                return Task.CompletedTask;
             });
         _systemTeamSync.SyncMembershipForUserAsync(sourceId, SystemTeamType.Coordinators, Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("sync unavailable")), Task.CompletedTask);
@@ -537,6 +537,10 @@ public sealed class TeamServiceEarlyEntryTests
             sourceId, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
         await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
             targetId, SystemTeamType.Coordinators, Arg.Any<CancellationToken>());
+        await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
+            sourceId, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>());
+        await _systemTeamSync.Received(1).SyncMembershipForUserAsync(
+            targetId, SystemTeamType.BarrioLeads, Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

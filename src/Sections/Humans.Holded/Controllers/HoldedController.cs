@@ -20,7 +20,7 @@ internal sealed class HoldedController(
     public async Task<IActionResult> Index()
     {
         var summary = await admin.GetSummaryAsync();
-        return View(summary with { SyncStates = [.. summary.SyncStates.OrderBy(s => s.Kind, StringComparer.Ordinal)] });
+        return View(summary with { SyncStates = [.. summary.SyncStates.OrderBy(s => s.FullName, StringComparer.Ordinal)] });
     }
 
     [HttpGet("Accounts")]
@@ -74,13 +74,16 @@ internal sealed class HoldedController(
     [HttpPost("SyncNow")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SyncNow()
+    public Task<IActionResult> SyncNow() =>
+        SyncAsync(full: false, "Synced the purchase documents, contacts, recent ledger and bank movements.");
+
+    private async Task<IActionResult> SyncAsync(bool full, string done)
     {
-        var result = await admin.SyncNowAsync();
+        var result = await admin.SyncNowAsync(full);
         if (result.Failed.Count > 0)
             SetError($"Sync failed: {string.Join(" and ", result.Failed)}.");
         else if (result.AllRan)
-            SetSuccess("Synced the purchase documents and contacts, and swept the trailing ledger window.");
+            SetSuccess(done);
         else
             SetInfo("A sync was already running, so part of this one was skipped.");
         return RedirectToAction(nameof(Index));
@@ -101,12 +104,6 @@ internal sealed class HoldedController(
     [HttpPost("FullSync")]
     [Authorize(Policy = FinancePolicies.Manage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> FullSync()
-    {
-        if (await holded.SyncLedgerAsync(full: true))
-            SetSuccess("Full ledger resync complete — the mirror was rebuilt from inception.");
-        else
-            SetInfo("A ledger sweep was already running, so the full resync was skipped.");
-        return RedirectToAction(nameof(Index));
-    }
+    public Task<IActionResult> FullSync() =>
+        SyncAsync(full: true, "Full resync complete: purchase documents, contacts, the whole ledger and every bank movement.");
 }

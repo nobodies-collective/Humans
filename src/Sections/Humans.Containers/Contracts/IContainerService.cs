@@ -97,5 +97,6 @@ internal sealed record InventoryEdit(Guid? DepartmentId, string? RegistrationNum
 public sealed record ContainerMutationResult<T>(T? Value, string? ErrorKey = null, object[]? ErrorArgs = null)
     where T : class
 {
-    internal string? ErrorField { get; init; }
+    /// <summary>The <see cref="ContainerFormModel"/> field the error belongs to; null when it has none.</summary>
+    public string? ErrorField { get; init; }
 }

@@ -260,6 +260,9 @@
   <data name="CityPlanning_Help_Adjusting_VertexMove" xml:space="preserve">
     <value>Fais glisser un point de coin pour le déplacer</value>
   </data>
+  <data name="CityPlanning_Help_Adjusting_Snap" xml:space="preserve">
+    <value>Les coins s'alignent sur les zones et les autres barrios ; maintiens Alt pour l'éviter</value>
+  </data>
   <data name="CityPlanning_Help_Adjusting_Reposition" xml:space="preserve">
     <value>Fais glisser toute la forme pour la repositionner</value>
   </data>

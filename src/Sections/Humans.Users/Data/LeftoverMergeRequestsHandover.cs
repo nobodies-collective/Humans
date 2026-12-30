@@ -45,7 +45,7 @@ internal static class LeftoverMergeRequestsHandover
             """,
         ],
         [UsersAuditActions.AccountMergeRejected],
-        [new MigrationStep("Users", "20261206153347_DropUserProfilePictureUrl")])
+        [new MigrationStep("Users", "20261227130149_DropPeopleAdminNotes")])
     {
         Retired = true,
     };

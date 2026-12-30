@@ -89,21 +89,6 @@ themes:
       (ProfileApiController, ProfileViewModel; legacy contact rows still
       render) and UserService's GDPR export of the two dead users flags
       (retire with the USERS-12/13 column drop).
-  - id: baseline-entity-read-returns
-    title: Application services returning entities from reads
-    detect: "grep -cv '^#\\|^$' tests/Humans.Web.Tests/Architecture/Baselines/ApplicationServiceEntityReadReturns.baseline.txt"
-    review: panel
-    last_swept: 2026-10-21
-    remaining: 0
-    notes: >-
-      Drained 2026-10-21: all 13 baseline locator lines fixed (Teams, Events,
-      Shifts, ISignInLinkService), plus the three hidden
-      IAccountProvisioningService rows (unscanned since G5 lane 3b dropped its
-      IApplicationService marker; its results now carry the user id, not User)
-      and ISignInLinkService.VerifyLoginTokenAsync (returns `bool` now). The
-      marker is back since 2026-12-25, so the ratchet scans that interface again.
-      Convert to DTO/Info returns (read-model pattern, design-rules.md, *Section caching pattern*).
-      Remove each fixed locator line from the baseline file — never add lines.
   - id: chaff-slop0001
     title: "Chaff SLOP0001: Doc comment restates the declaration"
     detect: "build:SLOP0001"
@@ -180,15 +165,16 @@ themes:
     title: ReSharper code-quality warnings (peterdrier/Humans#2582)
     detect: "jb inspectcode Humans.slnx --severity=WARNING -f=Sarif -o=insp.sarif; jq -r '.runs[].results[] | select(.level==\"warning\") | .ruleId' insp.sarif | grep -vc '^SLOP'"
     review: light
-    last_swept: 2026-12-26
-    remaining: 120
+    last_swept: 2026-12-29
+    remaining: 104
     notes: >-
       Not in the build, so agents never see them. Tooling, traps and per-PR
       counts on the issue. AccessToDisposedClosure, AccessToModifiedClosure and
       ExplicitCallerInfoArgument are off under tests/ only (Peter, 2026-12-11
       and 2026-12-20); every other rule stays on. Count from an empty
-      --caches-home: a reused one reports stale hits. 67
-      of the count are deliberate, signed off by Peter on 2026-12-20.
+      --caches-home: a reused one reports stale hits. 90
+      of the count are deliberate: Peter signed off 67 on 2026-12-20 and lets
+      23 stay for now (2026-12-27).
   - id: inbox
     title: One-off inbox items
     detect: "cat docs/architecture/debt-ledger.yml src/Sections/*/Docs/debt.yml 2>/dev/null | grep -c '^  - added:'"

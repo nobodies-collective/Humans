@@ -1,4 +1,5 @@
 using Humans.Google.Contracts;
+using Humans.Google.Domain;
 using NodaTime;
 using Humans.Base.Interfaces.Repositories;
 

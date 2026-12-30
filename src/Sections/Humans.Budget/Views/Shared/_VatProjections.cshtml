@@ -13,7 +13,7 @@
                 @<text><i class="fa-solid fa-receipt me-1"></i>
                 @(Model.Localize ? Localizer["Budget_VatOn", item.SourceDescription].Value : $"VAT on {item.SourceDescription}")</text>;
             Func<VatProjection, IHtmlContent> amountCell =
-                @<text><span class="@(item.IsExpense ? "text-danger" : "text-success")">@(item.IsExpense ? "-" : "+")@item.VatAmount.ToEuro()</span></text>;
+                @<text>@(item.IsExpense ? "-" : "+")@item.VatAmount.ToEuro()</text>;
             Func<VatProjection, IHtmlContent> rateCell =
                 @<text><span class="badge bg-secondary">@item.VatRate%</span></text>;
             Func<VatProjection, IHtmlContent> directionCell =

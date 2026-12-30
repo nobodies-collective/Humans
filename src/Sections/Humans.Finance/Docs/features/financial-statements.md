@@ -61,7 +61,7 @@ The income column below uses the suffix of 759000xx, recharges use 629900xx and 
 | Tickets | 72100001 | — | — |
 | Buses | 01 | — | 30 |
 | Ice | 02 | 09 | 34 |
-| Water | 03 | 10 | — |
+| Water | 03 | 10 | 35 |
 | Containers | 04 + 05 | 08 | 33 once |
 | Power | 06 | 01 | 24 + 17 |
 | Cabins | 07 | 07 | 32 |

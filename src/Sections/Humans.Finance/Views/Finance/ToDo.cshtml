@@ -3,104 +3,96 @@
 @inject IAuthorizationService Authorization
 @{
     ViewData["Title"] = "To do";
-    var ledger = Model.Ledger;
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
-    var open = Model.OpenCount;
+    var need = Model.NeedCount;
+    var unread = Model.NotShown.Count;
+    var subtitle = need > 0
+        ? $"{need.ToString(invariant)} {(need == 1 ? "thing needs" : "things need")} you, in the order to do them."
+        : unread == 0 ? "Nothing needs you."
+        : $"{unread.ToString(invariant)} {(unread == 1 ? "source" : "sources")} could not be read.";
     string DaysText(int days) => days == 1 ? "1 day" : days.ToString(invariant) + " days";
-    var subtitle = open == 0
-        ? $"{Model.Year.ToString(invariant)} close"
-        : $"{Model.Year.ToString(invariant)} close, {open.ToString(invariant)} open item{(open == 1 ? "" : "s")}";
 
-    Func<FinanceTodoAccountVm, IHtmlContent> holdedCell =
-        @<text><span class="@(item.Account.Amount < 0m ? "text-danger fw-bold" : item.Account.Amount == 0m ? "text-muted" : "")">@item.Account.Amount.ToEuro()</span></text>;
-    Func<FinanceTodoAccountVm, IHtmlContent> sourceCell = @<text>
-        @if (item.Account.Source is { } source)
-        {
-            var sourceTitle = source.Unknown
-                ?? (source.Pending is { } pending ? $"Includes {pending.ToEuro()} pending. " : "")
-                   + $"Mirror read {source.ReadAt?.ToDateTime() ?? "never"}.";
-            <span class="@(source.Balance is null ? "text-danger" : "")" title="@sourceTitle">@(source.Balance?.ToEuro() ?? "unknown")</span>
-        }
-    </text>;
-    Func<FinanceTodoAccountVm, IHtmlContent> differenceCell = @<text>
-        @if (item.Account.Difference is { } difference)
-        {
-            <span class="@(difference == 0m ? "text-success" : "text-danger fw-bold")">@Math.Abs(difference).ToEuro()</span>
-        }
-    </text>;
-    Func<FinanceTodoAccountVm, IHtmlContent> openItemsCell = @<text>
-        @if (item.OpenItems is { } openItems)
-        {
-            <a href="@item.OpenItemsUrl">@openItems</a>
-        }
-        else if (item.Ties)
-        {
-            <status-badge value="@FinanceTodoMark.Ties" text="Ties" />
-        }
-    </text>;
-    var accountsTable = TableModel.For(Model.Accounts)
-        .Link("Account", a => a.Account.Name, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
-        .Link("Number", a => a.Account.AccountNum, a => $"/Holded/Accounts/{a.Account.AccountNum.ToString(invariant)}")
-        .Template("In Holded", holdedCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Amount)
-        .Template("At the source", sourceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Source?.Balance)
-        .Template("Difference", differenceCell, o => o.End().Css("text-nowrap"), sortBy: a => a.Account.Difference)
-        .Template("Open items", openItemsCell, o => o.Css("text-nowrap"))
-        .Empty("No bank or Stripe account in the ledger.")
-        .Build();
+    // Each section's rows, Book closed by the figure /Finance shows.
+    var lines = Model.Rows.Select(r => new TodoLine(r.Section, r)).ToList();
+    if (Model.Cash is { } cash && (cash.Items.Any() || cash.StillToBook != 0m))
+    {
+        lines.Add(new TodoLine(FinanceTodoSection.Book, null));
+    }
+    lines = [.. lines.OrderBy(l => l.Section).ThenBy(l => l.Row is null)];
 
-    Func<FinanceTodoLine, IHtmlContent> headingCell = @<text>
-        @if (item.Group.Count == 0)
-        {
-            <span id="@item.Group.Anchor"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>@item.Group.Name</span>
-            <status-badge value="@FinanceTodoMark.Done" text="Done" class="ms-2" />
+    Func<TodoLine, IHtmlContent> headingCell = @<text>
+        @{
+            var (name, why) = item.Section switch
+            {
+                FinanceTodoSection.Fix => ("Fix", "two records disagree"),
+                FinanceTodoSection.Book => ("Book", "the money has moved, Holded does not know yet"),
+                FinanceTodoSection.Pay => ("Pay", "people are waiting"),
+                FinanceTodoSection.Tidy => ("Tidy", "no money moves"),
+                _ => ("Coming up", "nothing to do yet"),
+            };
         }
-        else
-        {
-            <span id="@item.Group.Anchor">@item.Group.Name</span>
-            <span class="fw-normal ms-2">@item.Group.Counted(item.Group.Count) · @item.Group.Total.ToEuro()</span>
-        }
+        <span id="@name.ToLowerInvariant().Replace(' ', '-')" class="me-3 @(item.Section == FinanceTodoSection.Fix ? "text-danger" : "")">@name</span>
+        <span class="fw-normal text-muted">@why</span>
     </text>;
-    Func<FinanceTodoLine, IHtmlContent> itemCell = @<text>
+    Func<TodoLine, IHtmlContent> nameCell = @<text>
         @if (item.Row is not { } row)
         {
-            <a href="@item.Group.FixUrl">@item.Group.More.ToString(invariant) more @(item.Group.More == 1 ? item.Group.UnitOne : item.Group.Units)</a>
-        }
-        else if (row.Member is { } member)
-        {
-            <vc:human user-id="@member" />
-        }
-        else if (row.ItemUrl is null)
-        {
-            @row.Item
-        }
-        else if (row.External)
-        {
-            <a href="@row.ItemUrl" target="_blank" rel="noopener noreferrer">@row.Item <i class="fa-solid fa-arrow-up-right-from-square fa-xs" aria-hidden="true"></i></a>
+            <span class="text-muted">Still to book, the figure on <a asp-action="Index">Overview</a></span>
         }
         else
         {
-            <a href="@row.ItemUrl">@row.Item</a>
+            <a href="@row.Url">@row.Name</a>
+            if (row.Member is { } member)
+            {
+                <div class="small"><vc:human user-id="@member" /></div>
+            }
         }
     </text>;
-    Func<FinanceTodoLine, IHtmlContent> amountCell =
-        @<text>@((item.Row?.Amount ?? item.Group.MoreAmount).ToEuro())</text>;
-    var itemsTable = TableModel.For(Model.Lines)
-        .Template("Item", itemCell)
-        .Column("Note", l => l.Row?.Note)
-        .Column("Age", l => l.Row is { } r && Model.AgeDays(r) is { } days ? DaysText(days) : null,
-            o => o.End().Css("text-nowrap"))
+    Func<TodoLine, IHtmlContent> whatCell = @<text>
+        @if (item.Row is { Details: { } details } withDetails)
+        {
+            <details>
+                <summary>@withDetails.What</summary>
+                @foreach (var detail in details)
+                {
+                    <div class="small">
+                        <a href="@detail.Url" target="_blank" rel="noopener noreferrer">@detail.Name</a>
+                        · @detail.Amount.ToEuro()
+                    </div>
+                }
+            </details>
+        }
+        else if (item.Row is { WhatUrl: { } whatUrl } linked)
+        {
+            <a href="@whatUrl">@linked.What</a>
+        }
+        else
+        {
+            @item.Row?.What
+        }
+    </text>;
+    Func<TodoLine, IHtmlContent> amountCell = @<text>
+        @if (item.Row is { } row)
+        {
+            <span class="@(row.Section == FinanceTodoSection.Fix ? "text-danger fw-bold" : "")">@(row.Amount?.ToEuro() ?? "–")</span>
+        }
+        else
+        {
+            <strong>@(Model.Cash!.StillToBook?.ToEuro() ?? "could not be read")</strong>
+        }
+    </text>;
+    var rowsTable = TableModel.For(lines)
+        .Template("", nameCell, o => o.Css("text-nowrap"))
+        .Template("", whatCell)
         .Template("Amount", amountCell, o => o.End().Css("text-nowrap"))
-        .Column("Fix in", l => l.Row?.FixIn ?? l.Group.FixIn, o => o.Css("text-nowrap"))
-        .GroupBy(l => l.Group.Kind.ToString(), headingCell,
-            headingCss: l => l.Group.Count == 0 ? "table-success" : null,
-            headingOnly: l => l.Group.Count == 0)
-        .Empty("No source could be read.")
+        .GroupBy(l => l.Section.ToString(), headingCell)
+        .Empty(unread == 0 ? "Nothing needs doing." : "Nothing found in the sources that could be read.")
         .Build();
 
     var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
     var manual = Model.ManualItems;
     Func<ManualTodoItemVm, IHtmlContent> markDoneCell = @<text>
-        <form asp-action="MarkToDoItemDone" asp-route-id="@item.Id" asp-route-year="@Model.Year" method="post" class="d-inline">
+        <form asp-action="MarkToDoItemDone" asp-route-id="@item.Id" method="post" class="d-inline">
             <button type="submit" class="btn btn-sm btn-outline-secondary">Mark done</button>
         </form>
     </text>;
@@ -112,13 +104,10 @@
     if (canManage)
         manualBuilder.Template("", markDoneCell, o => o.End().NoSort());
     var manualTable = manualBuilder.Build();
+}
 
-    var chart = Model.Chart;
-    var chartTable = TableModel.For(chart)
-        .Column("Date", d => d.Date.ToDate())
-        .Column("Difference", d => d.Difference.ToEuro(), o => o.End())
-        .Empty("No day recorded yet.")
-        .Build();
+@functions {
+    private sealed record TodoLine(FinanceTodoSection Section, FinanceTodoRow? Row);
 }
 
 <page-header title="To do" subtitle="@subtitle">
@@ -127,77 +116,20 @@
     </a>
 </page-header>
 
-<div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
-    <span class="text-muted">Year:</span>
-    @foreach (var y in new[] { Model.Year - 1, Model.Year, Model.Year + 1 })
-    {
-        <a asp-action="ToDo" asp-route-year="@y"
-           class="btn btn-sm @(Model.Year == y ? "btn-secondary" : "btn-outline-secondary")">@y</a>
-    }
-</div>
-
-@if (Model.AllDone)
+@if (Model.NotShown.Count > 0)
 {
-    <div class="alert alert-success" role="status"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>All accounts tie</div>
+    <div class="alert alert-warning" role="status">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i>Could not be read.
+        @foreach (var source in Model.NotShown)
+        {
+            <div class="small">@source</div>
+        }
+    </div>
 }
 
 <div class="card mb-4">
-    <div class="card-header">@(chart.Count > 0 ? $"Difference since {chart[0].Date.ToDate()}" : "Difference")</div>
-    <div class="card-body">
-        @if (chart.Count < 2)
-        {
-            <p class="text-muted mb-0">The chart starts once two days are recorded.</p>
-        }
-        else
-        {
-            <div class="position-relative h-280">
-                <canvas id="todoDifferenceChart" role="img" aria-label="Sum of the account differences by day"></canvas>
-            </div>
-            <div class="visually-hidden"><partial name="_Table" model="chartTable" /></div>
-        }
-    </div>
+    <partial name="_Table" model="rowsTable" />
 </div>
-
-<div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-baseline">
-        <span>Accounts</span>
-        @if (ledger is not null)
-        {
-            <span class="h5 mb-0">Difference @Model.Difference.ToEuro()</span>
-        }
-    </div>
-    @if (ledger is null)
-    {
-        <div class="card-body text-muted">The Holded ledger mirror has never synced.</div>
-    }
-    else
-    {
-        <partial name="_Table" model="accountsTable" />
-    }
-    <div class="card-footer small text-muted">
-        Numbers read: Holded ledger @(Model.LedgerSyncedAt?.ToDateTime() ?? "never")
-        @if (ledger is not null)
-        {
-            if (ledger.BankFeed is { } bankFeed)
-            {
-                <text> · Bank feed @(bankFeed.SyncedAt?.ToDateTime() ?? "never")</text>
-            }
-            <text> · Pleo @(ledger.PleoReadAt?.ToDateTime() ?? "never") · Stripe @(ledger.StripeReadAt?.ToDateTime() ?? "never")</text>
-        }
-    </div>
-</div>
-
-@if (!Model.AllDone)
-{
-    <div class="card mb-4">
-        <div class="card-header">Open items</div>
-        <partial name="_Table" model="itemsTable" />
-        @if (Model.NotShown.Count > 0)
-        {
-            <div class="card-footer small text-muted">Not shown. @string.Join(" ", Model.NotShown)</div>
-        }
-    </div>
-}
 
 <div class="card mb-4" id="manual-items">
     <div class="card-header">
@@ -211,7 +143,7 @@
     @if (canManage)
     {
         <div class="card-footer">
-            <form asp-action="AddToDoItem" asp-route-year="@Model.Year" method="post" class="row g-2 align-items-end">
+            <form asp-action="AddToDoItem" method="post" class="row g-2 align-items-end">
                 <div class="col-md-6">
                     <label class="form-label small mb-1" for="manual-item">Item</label>
                     <input id="manual-item" name="text" type="text" maxlength="200" required class="form-control form-control-sm" />
@@ -227,69 +159,3 @@
         </div>
     }
 </div>
-
-@if (chart.Count >= 2)
-{
-    var first = chart[0].Date;
-    var last = chart[^1].Date;
-    int Day(NodaTime.LocalDate d) => NodaTime.Period.Between(first, d, NodaTime.PeriodUnits.Days).Days;
-    // The 1st and 15th of each month in range, labelled here so dates read as on the rest of the page.
-    var ticks = Enumerable.Range(0, Day(last) + 2).Select(first.PlusDays)
-        .Where(d => d.Day is 1 or 15)
-        .Select(d => new { x = Day(d), label = d.ToDate() });
-    var points = chart.Select(d => new { x = Day(d.Date), y = d.Difference, label = d.Date.ToDate() });
-    <script>
-        document.addEventListener('DOMContentLoaded', async function () {
-            await Humans.loadChartJs();
-            var points = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(points));
-            var ticks = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ticks));
-            var css = getComputedStyle(document.documentElement);
-            var token = function (name) { return css.getPropertyValue(name).trim(); };
-            var ink = token('--h-umber');
-            var grid = token('--h-border-light');
-            var lang = document.documentElement.lang || 'en';
-            var amount = function (v) {
-                return Number(v).toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            };
-            var labels = {};
-            ticks.forEach(function (t) { labels[t.x] = t.label; });
-            new Chart(document.getElementById('todoDifferenceChart'), {
-                type: 'line',
-                data: {
-                    datasets: [{
-                        data: points.map(function (p) { return { x: p.x, y: p.y }; }),
-                        stepped: true, borderColor: ink, borderWidth: 2, backgroundColor: ink + '1a', fill: true,
-                        pointRadius: points.map(function (p, i) { return i === points.length - 1 ? 5 : 0; }),
-                        pointHoverRadius: 5, pointBackgroundColor: ink, pointBorderColor: token('--h-warm-white'), pointBorderWidth: 2
-                    }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false, animation: false,
-                    interaction: { mode: 'nearest', axis: 'x', intersect: false },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            displayColors: false,
-                            callbacks: {
-                                title: function (items) { return points[items[0].dataIndex].label; },
-                                label: function (c) { return amount(c.parsed.y); }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            type: 'linear', min: 0, max: points[points.length - 1].x + 1,
-                            grid: { display: false }, border: { color: grid },
-                            afterBuildTicks: function (axis) { axis.ticks = ticks.map(function (t) { return { value: t.x }; }); },
-                            ticks: { callback: function (v) { return labels[v] || ''; } }
-                        },
-                        y: {
-                            beginAtZero: true, grid: { color: grid }, border: { display: false },
-                            ticks: { maxTicksLimit: 5, callback: function (v) { return amount(v); } }
-                        }
-                    }
-                }
-            });
-        });
-    </script>
-}
