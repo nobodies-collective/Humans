@@ -25,6 +25,9 @@ internal sealed class HoldedBankMovement
     /// before it was kept.</summary>
     public decimal? ReconciledAmount { get; set; }
 
+    /// <summary>The bank's balance after this line. Null on rows synced before it was kept.</summary>
+    public decimal? Balance { get; set; }
+
     public string? Description { get; set; }
 
     /// <summary>`pending` | `partial` | `reconciled`.</summary>

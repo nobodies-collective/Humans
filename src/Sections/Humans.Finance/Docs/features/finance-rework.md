@@ -164,7 +164,7 @@ New public surface needs Peter's yes. Nothing else in this plan adds any. Contra
 
 | # | Where | Change | Needed by | Why not what exists |
 |---|---|---|---|---|
-| 3 | Holded, bank movement. **Approved 29 December** | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
+| 3 | Holded, bank movement. **Approved 29 December. Landed** | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
 | 4 | Store, `IStoreAccountingRead`. **Open** ([question 3](#open-questions)) | The result of Store's own payments check (how many payments are off) | Breaks' count | Until then Breaks lists that check as "on its own page" |
 
 Spending needs none: a past year's budget is found through Finance's account map and the reads Budget already publishes.
@@ -200,7 +200,7 @@ Each slice is its own PR off main and leaves Finance better alone.
 | g | **One re-read per batch.** Landed | Decision 15 |
 | h | **Tabs.** Six tabs, pages under their tabs, the three links, Card spend's name | Nothing new |
 | i | **Year end.** The checklist | c |
-| j | **The bank's own balance** | Contract 3 |
+| j | **The bank's own balance.** Landed | Contract 3 |
 | k | **Supplier queue,** as its spec says | Question 1 |
 
 Already moving elsewhere, built on and not repeated: the sweep's automatic booking is being removed in its own thread, which keeps the per-row Book button as the tool for a file the bank paid in part.

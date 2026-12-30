@@ -76,6 +76,15 @@
     // A payout or top-up line the check cannot name belongs with them, not folded away as paired.
     var review = Model.BankLines.Where(l => Model.ToReview.Contains(l) || unexplained.Contains(l.MovementId))
         .OrderBy(l => !unexplained.Contains(l.MovementId)).ThenBy(l => l.Kind).ThenByDescending(l => l.Date).ToList();
+    // Money in the bank's own balance that no line here accounts for: one entry, so the group adds up to the sum above.
+    const string remainderId = "";
+    if (bankCheck?.Cash is { Remainder: not 0m } cash)
+    {
+        review.Insert(review.Count(l => unexplained.Contains(l.MovementId)), new SupplierBankLine(
+            remainderId, default, cash.Remainder, "Money not among the bank lines Humans reads", "",
+            SupplierBankLineKind.Incoming, []));
+    }
+    bool IsRemainder(SupplierBankLine line) => line.MovementId == remainderId;
     Func<SupplierBankLine, IHtmlContent> amountCell =
         @<text><span class="@(item.Amount < 0m ? "text-danger" : "text-success")">@item.Amount.ToEuro()</span>
         @if (item.Left != item.Amount)
@@ -83,7 +92,10 @@
             <div class="small text-muted">@item.Left.ToEuro() left</div>
         }</text>;
     Func<SupplierBankLine, IHtmlContent> candidatesCell = @<text>
-        @if (Model.CampRefunds.TryGetValue(item.MovementId, out var refund))
+        @if (IsRemainder(item))
+        {
+        }
+        else if (Model.CampRefunds.TryGetValue(item.MovementId, out var refund))
         {
             <a href="/Store/Order/@refund.OrderId">Camp refund, @refund.CampName</a>
         }
@@ -115,13 +127,24 @@
             }
         }
     </text>;
+    Func<SupplierBankLine, IHtmlContent> textCell = @<text>
+        @if (IsRemainder(item))
+        {
+            <em class="text-muted">@item.Description</em>
+        }
+        else
+        {
+            @item.Description
+        }
+    </text>;
     var reviewTable = TableModel.For(review)
-        .Column("Date", l => l.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
+        .Column("Date", l => IsRemainder(l) ? "" : l.Date.ToInvariantDate(), o => o.Css("text-nowrap"))
         .Template("Amount", amountCell, o => o.End().Css("text-nowrap"), sortBy: l => l.Amount)
-        .Column("Bank text", l => l.Description ?? "", o => o.Css("small"))
+        .Template("Bank text", textCell, o => o.Css("small"), sortBy: l => l.Description)
         .Column("Holded status", l => l.Status)
         .Template("Open purchase docs for this amount", candidatesCell, sortBy: l => l.Candidates.Count)
-        .GroupBy(l => !told ? "Not reconciled" : unexplained.Contains(l.MovementId) ? "Nobody has explained" : "Explained")
+        .GroupBy(l => !told ? "Not reconciled"
+            : IsRemainder(l) || unexplained.Contains(l.MovementId) ? "Nobody has explained" : "Explained")
         .Empty("Every unreconciled line is a SEPA payout or a Pleo top-up.")
         .Css("align-middle")
         .Build();
@@ -186,7 +209,7 @@ else
     <partial name="_StatTile" model='new StatTileViewModel("Paid vs pending", groups.Count(g => g.PaidVsPending).ToString(invariant), Severity: groups.Any(g => g.PaidVsPending) ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Pro formas booked as purchases", Model.Proformas.Count.ToString(invariant), Severity: Model.Proformas.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", Model.MissingInvoices.ToString(invariant), Severity: Model.MissingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
-    <partial name="_StatTile" model='new StatTileViewModel("Bank lines to review", review.Count.ToString(invariant), Subline: $"{paired.Count.ToString(invariant)} paired elsewhere")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Bank lines to review", review.Count(l => !IsRemainder(l)).ToString(invariant), Subline: $"{paired.Count.ToString(invariant)} paired elsewhere")' />
 </div>
 
 <h2 class="h4">Possible duplicate documents</h2>

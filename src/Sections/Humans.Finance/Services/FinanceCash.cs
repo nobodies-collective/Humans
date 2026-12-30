@@ -11,7 +11,8 @@ namespace Humans.Finance.Services;
 /// lines cannot be told apart. <paramref name="CampLines"/> maps a feed line id to the camp order whose unbooked bank
 /// payment names it, <paramref name="ReviewLines"/> to the order whose half-booked invoice does.
 /// <paramref name="StoreLines"/> is every line any Store payment names. <paramref name="Payouts"/> shows what a
-/// half-way booking already posted.</summary>
+/// half-way booking already posted. <paramref name="Balance"/> is the bank's own, as
+/// <see cref="FinanceCash.BankBalance"/> gives it.</summary>
 internal sealed record FinanceBankSources(
     IReadOnlyList<SupplierBankLine> Lines,
     IReadOnlyList<SepaPayoutTransferRow> Transfers,
@@ -21,7 +22,8 @@ internal sealed record FinanceBankSources(
     string? SplitUnread = null,
     IReadOnlyDictionary<string, Guid>? ReviewLines = null,
     IReadOnlySet<string>? StoreLines = null,
-    FinancePayoutLedger? Payouts = null);
+    FinancePayoutLedger? Payouts = null,
+    decimal? Balance = null);
 
 /// <summary>Ledger lines of the bank account and of the open transfers' creditor accounts.</summary>
 internal sealed record FinancePayoutLedger(IReadOnlyList<HoldedLedgerLineInfo> Lines, DateTimeZone Zone);
@@ -94,7 +96,51 @@ internal static class FinanceCash
         return a.AccountNum == s.StoreAccount ? row with { InReview = s.CardsInReview } : row;
     }
 
-    /// <summary>Really there is the ledger plus every unreconciled line's money the ledger does not hold. Each line
+    /// <summary>The bank's own balance after the newest line of its feed, when it can be set against the ledger.
+    /// Null when it cannot be told, and while the ledger mirror may be behind or ahead of it: not read at all, a line
+    /// of its read day or later already tied in Holded, or a bank-account entry dated after the newest line.</summary>
+    internal static decimal? BankBalance(
+        IReadOnlyList<HoldedBankMovementDto> feed, IReadOnlyList<HoldedLedgerLineInfo> bankLedger,
+        LocalDate? ledgerRead, DateTimeZone zone)
+    {
+        if (feed.Count == 0 || ledgerRead is not { } read) return null;
+        var newest = feed.Max(m => m.Date);
+        if (feed.Any(m => m.Date >= read && !string.Equals(m.Status, "pending", StringComparison.Ordinal))
+            || bankLedger.Any(l => l.Date.InZone(zone).Date > newest))
+            return null;
+        return ChainEnd([.. feed.Where(m => m.Date == newest)]);
+    }
+
+    /// <summary>A day's lines carry no time, but each starts from its balance less its amount. Null unless they
+    /// form one chain with one end: a balance is missing, a line is, or the day ends where it began.</summary>
+    private static decimal? ChainEnd(IReadOnlyList<HoldedBankMovementDto> day)
+    {
+        if (day.Any(m => m.Balance is null)) return null;
+        var steps = day.Select(m => (From: m.Balance!.Value - m.Amount, To: m.Balance!.Value)).ToList();
+        var net = steps.Select(s => (At: s.To, By: 1)).Concat(steps.Select(s => (At: s.From, By: -1)))
+            .GroupBy(x => x.At)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.By));
+        var open = net.Where(n => n.Value != 0).ToList();
+        // A lone line of nothing starts and ends on one balance.
+        if (open.Count == 0) return net.Count == 1 ? net.Keys.Single() : null;
+        if (open.Count != 2 || open.Any(n => Math.Abs(n.Value) != 1)) return null;
+
+        var end = open.Single(n => n.Value == 1).Key;
+        var reached = new HashSet<decimal> { end };
+        for (var left = steps; left.Count > 0;)
+        {
+            var next = left.Where(s => !reached.Contains(s.From) && !reached.Contains(s.To)).ToList();
+            // Lines that touch nothing reached are a second chain.
+            if (next.Count == left.Count) return null;
+            foreach (var s in left.Except(next))
+                reached.UnionWith([s.From, s.To]);
+            left = next;
+        }
+        return end;
+    }
+
+    /// <summary>Really there is the bank's own balance, else the ledger plus every unreconciled line's money the ledger
+    /// does not hold; what the balance holds beyond that is the remainder. Each line
     /// goes to the first queue that claims it: payout transfer, top-up, camp transfer, bill. Store naming the line
     /// beats a bill that only matches its amount.</summary>
     private static FinanceCashRow BankRow(FinanceAccountLineVm a, FinanceBankSources bank)
@@ -194,18 +240,23 @@ internal static class FinanceCash
             really += left;
         }
 
-        var row = Row(a, FinanceCashKind.Bank, really, items) with
+        var stated = bank.Balance ?? really;
+        var row = Row(a, FinanceCashKind.Bank, stated, items) with
         {
+            Remainder = stated - really,
             Lines = unexplained,
             InReview = [.. inReview.Distinct()],
             MaybePaid = [.. maybe.Select(m => m.DocId).Distinct(StringComparer.Ordinal)],
             MaybeLines = maybe,
         };
         if (halfSettled is not null)
-            return row with { StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, Lines = null };
+            return row with
+            {
+                StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, Lines = null, Remainder = 0m,
+            };
         // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
         return bank.SplitUnread is not { } split ? row
-            : row with { StillToBook = null, Unexplained = null, Unknown = split, Lines = null };
+            : row with { StillToBook = null, Unexplained = null, Unknown = split, Lines = null, Remainder = 0m };
     }
 
     /// <summary>What a booking that stopped half-way already took off the bank account in the ledger. Its journal

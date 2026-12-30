@@ -374,4 +374,88 @@ public class FinanceCashTests
         (row.StillToBook, row.Unexplained, row.Really).Should().Be((0m, 60m, 1060m));
         row.OrdersInReview.Should().Equal(Order);
     }
+
+    private static readonly LocalDate Read = Day.PlusDays(1);
+
+    private static HoldedBankMovementDto Moved(
+        string id, decimal amount, decimal? balance, LocalDate? date = null, string status = "pending") =>
+        new() { Id = id, Date = date ?? Day, Amount = amount, Balance = balance, Status = status };
+
+    private static HoldedLedgerLineInfo BankEntry(LocalDate date) =>
+        new(1, 1, Bank, date.AtMidnight().InUtc().ToInstant(), null, null, 1m, 0m);
+
+    private static decimal? Balance(
+        IReadOnlyList<HoldedBankMovementDto> feed, IReadOnlyList<HoldedLedgerLineInfo>? ledger = null,
+        LocalDate? read = null) =>
+        FinanceCash.BankBalance(feed, ledger ?? [], read ?? Read, DateTimeZone.Utc);
+
+    [HumansFact]
+    public void BankBalance_OneDay_IsChainEnd()
+    {
+        // Listed out of order, and passing 100 twice on the way.
+        Balance(
+        [
+            Moved("old", 5m, 100m, Day.PlusDays(-1)), Moved("c", 30m, 130m), Moved("a", 10m, 110m),
+            Moved("b", -10m, 100m),
+        ]).Should().Be(130m);
+    }
+
+    [HumansFact]
+    public void BankBalance_LineMissingFromTheDay_IsNone() =>
+        Balance([Moved("a", 10m, 110m), Moved("c", 30m, 200m)]).Should().BeNull();
+
+    [HumansFact]
+    public void BankBalance_LoopBesideTheChain_IsNone() =>
+        Balance([Moved("a", 10m, 110m), Moved("b", 5m, 505m), Moved("c", -5m, 500m)]).Should().BeNull();
+
+    [HumansFact]
+    public void BankBalance_DayEndingWhereItBegan_IsNone() =>
+        Balance([Moved("a", 10m, 110m), Moved("b", -10m, 100m)]).Should().BeNull();
+
+    [HumansFact]
+    public void BankBalance_NewestLineWithoutOne_IsNone() =>
+        Balance([Moved("old", 5m, 100m, Day.PlusDays(-1)), Moved("a", 10m, null)]).Should().BeNull();
+
+    [HumansFact]
+    public void BankBalance_LedgerNeverRead_IsNone() =>
+        FinanceCash.BankBalance([Moved("a", 10m, 110m)], [], null, DateTimeZone.Utc).Should().BeNull();
+
+    [HumansTheory]
+    [InlineData("reconciled")]
+    [InlineData("partial")]
+    public void BankBalance_LineTiedSinceLedgerRead_IsNone(string status) =>
+        Balance([Moved("a", 10m, 110m, status: status)], read: Day).Should().BeNull();
+
+    [HumansFact]
+    public void BankBalance_OpenLineOfTheReadDay_IsGiven() =>
+        Balance([Moved("a", 10m, 110m)], read: Day).Should().Be(110m);
+
+    [HumansFact]
+    public void BankBalance_LedgerEntryAfterTheNewestLine_IsNone() =>
+        Balance([Moved("a", 10m, 110m)], [BankEntry(Day.PlusDays(1))]).Should().BeNull();
+
+    [HumansFact]
+    public void BankRow_Balance_IsReallyThere()
+    {
+        var row = BankRow(Feed([Line("who", 25m)]) with { Balance = 1025m });
+
+        (row.Really, row.Unexplained, row.Remainder).Should().Be((1025m, 25m, 0m));
+    }
+
+    [HumansFact]
+    public void BankRow_BalanceBeyondLines_LeavesRemainder()
+    {
+        var row = BankRow(Feed([Line("who", 25m), Line("paid", -100m, bills: Bill("1", 100m))]) with { Balance = 900m });
+
+        (row.Really, row.StillToBook, row.Unexplained, row.Remainder).Should().Be((900m, -100m, 0m, -25m));
+        row.UnexplainedLines.Should().Be(1);
+    }
+
+    [HumansFact]
+    public void BankRow_NoBalance_IsWorkedOutFromTheLines()
+    {
+        var row = BankRow(Feed([Line("who", 25m)]));
+
+        (row.Really, row.Unexplained, row.Remainder).Should().Be((1025m, 25m, 0m));
+    }
 }

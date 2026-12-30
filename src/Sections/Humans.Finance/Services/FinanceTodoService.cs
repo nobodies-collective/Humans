@@ -120,6 +120,15 @@ internal sealed class FinanceTodoService(
         var splitUnread = suppliers.DocsSyncedAt is null ? "Holded's purchase documents have not been mirrored yet"
             : pairingUnavailable is not null && transfers.Any(t => !t.IsBooked && !t.IsWithdrawn) ? pairingUnavailable
             : null;
+        var balance = bankAccount is { } own && suppliers.FeedUnavailable is null
+            ? FinanceCash.BankBalance(
+                (await holded.GetBankMovementsAsync(
+                    sepa.Value.TreasuryAccountId, FinanceOverviewService.FeedStart, Today, ct)).Movements,
+                await holded.GetLedgerLinesAsync(own, ct),
+                (await holded.GetLedgerSyncedAtAsync(ct))?.InZone(orgTimeZone.Zone).Date,
+                orgTimeZone.Zone)
+            : null;
+
         // An open transfer's booking may have stopped half-way: what it posted is already on these accounts.
         var payoutLines = new List<HoldedLedgerLineInfo>();
         var openAccounts = transfers.Where(t => !t.IsBooked && !t.IsWithdrawn)
@@ -132,7 +141,7 @@ internal sealed class FinanceTodoService(
             suppliers.BankLines, transfers, pleoRecon.View.TopUps, campLines, suppliers.FeedUnavailable, splitUnread,
             LinesOf([.. camps.Where(c => c.UnbookedBankEur is null).Select(c => c.OrderId)]),
             payments.Select(p => p.ExternalRef).OfType<string>().ToHashSet(StringComparer.Ordinal),
-            new FinancePayoutLedger(payoutLines, orgTimeZone.Zone));
+            new FinancePayoutLedger(payoutLines, orgTimeZone.Zone), balance);
 
         var links = await repo.GetStripeLedgerLinksAsync(ct);
         var reserves = (await stripe.GetAccountActivityAsync(ct))

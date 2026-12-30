@@ -22,7 +22,8 @@ internal sealed record FinanceUnexplainedLine(string MovementId, LocalDate Date)
 /// lines nobody can name;
 /// <paramref name="InReview"/> the camp orders whose half-booked invoice leaves money in the unexplained figure;
 /// <paramref name="MaybePaid"/> the supplier documents an unexplained line may already have paid, and
-/// <paramref name="MaybeLines"/> which lines, one entry per line and document.</summary>
+/// <paramref name="MaybeLines"/> which lines, one entry per line and document. <paramref name="Remainder"/> is the
+/// part of the bank's unexplained figure that is not among the lines Humans reads.</summary>
 internal sealed record FinanceCashRow(
     int AccountNum,
     string Name,
@@ -36,7 +37,8 @@ internal sealed record FinanceCashRow(
     IReadOnlyList<FinanceUnexplainedLine>? Lines = null,
     IReadOnlyList<Guid>? InReview = null,
     IReadOnlyList<string>? MaybePaid = null,
-    IReadOnlyList<FinanceMaybePaidLine>? MaybeLines = null)
+    IReadOnlyList<FinanceMaybePaidLine>? MaybeLines = null,
+    decimal Remainder = 0m)
 {
     public int UnexplainedLines => Lines?.Count ?? 0;
 

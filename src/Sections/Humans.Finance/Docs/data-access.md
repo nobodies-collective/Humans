@@ -56,7 +56,7 @@ No cache. Composes `/Finance/ToDo`, `/Finance/Breaks`, the research pages' heade
 `GetSupplierReconAsync`, `GetStorePaymentsAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
 `IFinanceService` (`ListCreditorAccountsAsync`, `GetExpenseReconAsync`, `GetUnmatchedAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IStripeMirrorService` (accounts and reserve) and Store's
-`IStoreAccountingRead` (`GetCampInvoicingAsync`, this year and last), and `IHoldedService.GetLedgerLinesAsync` (open transfers' postings). The rules are the pure
+`IStoreAccountingRead` (`GetCampInvoicingAsync`, this year and last), and `IHoldedService.GetLedgerLinesAsync` (open transfers' postings and the bank account), `GetBankMovementsAsync` and `GetLedgerSyncedAtAsync` (the bank's own balance). The rules are the pure
 `FinanceCash` and `FinanceTodo`. Reads and writes `finance_manual_todo_items` through `IFinanceRepository`, sorting
 what the repository returns unordered. Injected by `FinanceController`. `/Finance/Pay` is its `GetPayAsync`: the same read, shaped by the pure `FinancePay`.
 

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Testing;
+using Xunit;
 
 namespace Humans.Holded.Tests.Services;
 
@@ -105,6 +106,26 @@ public class HoldedClientTreasuryTests
             "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
 
         movements.Should().ContainSingle().Which.ReconciledAmount.Should().Be(-303.80m);
+    }
+
+    [HumansTheory]
+    [InlineData("\"251861.05\"", "251861.05")]
+    [InlineData("null", null)]
+    [InlineData("\"\"", null)]
+    [InlineData("\"n/a\"", null)]
+    [InlineData("12.5", null)]
+    public async Task ListBankMovementsAsync_Line_ReadsBalance(string sent, string? read)
+    {
+        var line = Line("m1", "-17.00", "pending", booking: "2026-08-18T00:00:00+00:00")
+            .Replace("\"balance\":\"251861.05\"", "\"balance\":" + sent, StringComparison.Ordinal);
+        var json = $$"""{"items":[{{line}}],"cursor":null,"has_more":false}""";
+        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
+
+        var movements = await client.ListBankMovementsAsync(
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
+
+        movements.Should().ContainSingle().Which.Balance.Should()
+            .Be(read is null ? null : decimal.Parse(read, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [HumansFact]

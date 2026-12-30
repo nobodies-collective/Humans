@@ -251,7 +251,7 @@ internal sealed class FinanceOverviewService(
     }
 
     /// <summary>Before any line the feed can hold.</summary>
-    private static readonly LocalDate FeedStart = new(2000, 1, 1);
+    internal static readonly LocalDate FeedStart = new(2000, 1, 1);
 
     /// <summary>The year, widened by <paramref name="slackDays"/> each side and never past today.</summary>
     private static (LocalDate From, LocalDate To) YearWindow(int year, LocalDate today, int slackDays)

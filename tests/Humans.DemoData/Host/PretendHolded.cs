@@ -180,6 +180,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         if (Accounts.All(t => !string.Equals(t.Id, account, StringComparison.Ordinal)))
             return null;
         var (from, until) = Period(call);
+        var balances = books.BalancesAfter(account);
         return Page(call, books.BankLines
             .Where(l => string.Equals(l.TreasuryId, account, StringComparison.Ordinal) && l.Date >= from && l.Date < until)
             .Select(l => new
@@ -188,6 +189,7 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
                 booking_date = l.IsUndated ? "" : Second.Format(l.At ?? l.Date.AtMidnight().InUtc().ToInstant()),
                 value_date = l.IsUndated ? "" : Second.Format(l.Date.AtMidnight().InUtc().ToInstant()),
                 amount = Money(l.Amount),
+                balance = balances.TryGetValue(l.Id, out var balance) ? Money(balance) : null,
                 reconciled_amount = Money(string.Equals(l.Status, "reconciled", StringComparison.Ordinal) ? l.Amount : 0m),
                 description = l.Text,
                 status = l.Status,

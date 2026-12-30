@@ -120,6 +120,7 @@ internal sealed class Service(
                 BookedAt = m.BookedAt,
                 Amount = m.Amount,
                 ReconciledAmount = m.ReconciledAmount,
+                Balance = m.Balance,
                 Description = m.Description,
                 Status = m.Status,
             })]);
@@ -672,6 +673,7 @@ internal sealed class Service(
                         BookedAt = m.BookedAt,
                         Amount = m.Amount,
                         ReconciledAmount = m.ReconciledAmount,
+                        Balance = m.Balance,
                         Description = m.Description,
                         Status = m.Status,
                     })

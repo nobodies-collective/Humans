@@ -269,6 +269,7 @@ internal sealed class Repository(IDbContextFactory<HoldedDbContext> factory)
                 cur.BookedAt = m.BookedAt;
                 cur.Amount = m.Amount;
                 cur.ReconciledAmount = m.ReconciledAmount;
+                cur.Balance = m.Balance;
                 cur.Description = m.Description;
                 cur.Status = m.Status;
                 cur.LastSyncedAt = now;
