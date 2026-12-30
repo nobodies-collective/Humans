@@ -66,9 +66,9 @@ Deposits are money in like any other; a returned deposit is money out of the acc
 | Use that money to pay an invoice | No call applies money on account to a document. Holded's own screen can | So Humans moves it, below |
 | Move it onto the invoice | Delete the payment (the feed line reads open again), pay the document, reconcile the line | Done by hand on 30 December 2026 for a supplier's bills. Humans has no call to delete a payment |
 
-**New public surface, needs Peter's yes:** two methods on `IHoldedWrite`: delete a payment by its id, and set a contact's billing details. Nothing else is new.
+**New public surface, needs Peter's yes:** two methods on `IHoldedWrite`: delete a payment by its id, and set a contact's billing details; and one read on `IHoldedService`: Holded's payments of a date, which is how a posting is found again (below). Nothing else is new.
 
-**Every posting can be found again.** Each payment Humans posts, on an account or on a document, names in its description the one thing it books: the Store payment, or the bank line. Store's department transfers are recognised the same way today. A retry looks for that key among Holded's payments of that date before it writes anything: found, it carries on from there and ties it; not found, it posts. So a posting is never made twice, and two equal transfers on one day never share a payment.
+**Every posting can be found again.** Each payment Humans posts, on an account or on a document, names in its description the one thing it books: the Store payment, the transfer, or the bank line when there is neither; and, where a payment was replaced by two, which of the two it is. Store's department transfers are recognised the same way today. A retry looks for that key among Holded's payments of that date before it writes anything: found, it carries on from there and ties it; not found, it posts. So a posting is never made twice, and two equal transfers on one day never share a payment.
 
 **The move is three writes, and can stop between them.** Humans stops and shows what was posted, as booking does today, and the retry above finishes it. A payment Holded took without giving its id back is found by its key; if it cannot be found, it stops for a person before any further write.
 
@@ -93,7 +93,7 @@ Each slice is its own PR and leaves things better alone.
 
 | | Slice | Rests on |
 |---|---|---|
-| 1 | **Holded:** delete a payment; set a contact's billing details. Proved on one real line, read back | Peter's yes to the two methods |
+| 1 | **Holded:** delete a payment; set a contact's billing details; read the payments of a date. Proved on one real line, read back | Peter's yes to the three |
 | 2 | **Store, bank transfers:** the contact at first payment, Book on To do, the move at invoicing | 1 |
 | 3 | **Store, card payments:** the same for the Stripe feed | 2 |
 | 4 | **Finance:** Book to supplier, and the Link button moving money from the account | 1; Pay (slice d of the rework) |
