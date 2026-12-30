@@ -76,6 +76,24 @@ public class CalendarLabelsViewTests
     }
 
     [HumansFact]
+    public async Task Event_RepeatingWeekend_ShowsLastDay()
+    {
+        using var culture = new CultureScope("en");
+        var now = Instant.FromUtc(2026, 7, 1, 0, 0);
+        var first = new LocalDate(2026, 7, 4);
+        var detail = new CalendarEventInfo(Guid.NewGuid(), "Work weekend", null, null, null,
+            Guid.NewGuid(), null, null, true, "FREQ=WEEKLY;COUNT=2", "Europe/Madrid", RecurrenceUntilUtc: null, now, now,
+            Exceptions: [], StartDate: first, EndDateExclusive: first.PlusDays(2));
+        var weekend = new CalendarOccurrence(detail.Id, null, null, true, detail.Title, null, null, null, "Team", true, null,
+            StartDate: first, EndDateExclusive: first.PlusDays(2), OriginalOccurrenceDate: first);
+
+        var html = System.Net.WebUtility.HtmlDecode(await RenderAsync("Event",
+            new CalendarEventViewModel(detail, "Team", [weekend], "Europe/Madrid", CalendarItemKinds.None)));
+
+        html.Should().Contain($"– {first.PlusDays(1).ToWeekdayDayMonth()}");
+    }
+
+    [HumansFact]
     public async Task CommunitySources_UseUiLanguageAcrossCalendarViews()
     {
         using var culture = new CultureScope(CultureCatalog.CanonicalLegalCultureCode);

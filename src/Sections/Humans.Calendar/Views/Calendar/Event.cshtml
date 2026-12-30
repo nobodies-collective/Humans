@@ -96,6 +96,10 @@
                                 {
                                     <span class="text-muted ms-1">@at.ToTime(eventZone)</span>
                                 }
+                                @if (o.EndLocalDate(eventZone) is var lastDay && lastDay > o.StartLocalDate(eventZone))
+                                {
+                                    @($"– {lastDay.ToWeekdayDayMonth()}")
+                                }
                                 @if (!string.Equals(o.Title, ev.Title, StringComparison.Ordinal))
                                 {
                                     <span class="d-block small text-muted">@o.Title</span>
