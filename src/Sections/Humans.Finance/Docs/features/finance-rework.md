@@ -85,7 +85,7 @@ One row per cash account, on Overview only.
 
 | Account | Really there comes from | Still to book holds |
 |---|---|---|
-| Bank | Holded's bank feed: the ledger plus every feed line whose money is not in the ledger yet. (The feed also carries the bank's own balance; Humans does not copy it today. See [contract 3](#contracts-for-approval).) | Payout transfers the bank has paid; lines that match exactly one unpaid bill; top-ups; camp transfers Store has recorded |
+| Bank | The bank's own balance, as the newest line of Holded's bank feed reports it ([contract 3](#contracts-for-approval)). On a day the feed and the ledger cannot be set side by side: the ledger plus every feed line whose money is not in the ledger yet | Payout transfers the bank has paid; lines that match exactly one unpaid bill; top-ups; camp transfers Store has recorded |
 | Pleo | Pleo's wallet balance | Settled card entries not booked; top-ups not booked |
 | Stripe, each account | Stripe's available plus pending | Camp card payments Store has not booked; the reserve Stripe holds |
 | Cash box, savings | Nothing to compare with: counted at Holded's figure and marked so | |
@@ -183,7 +183,7 @@ Checked against Holded's published API and what was observed before; nothing was
 | Record a payment on a bill and tie it to a bank line | Both calls exist and are in use (payouts, Store) | The two calls need no new contract. If the second fails, the payment stands untied: the next press ties that payment (Holded lists a bill's payments), never records a second |
 | A note on a bill that exists | No call writes a note, a tag or a field to an existing purchase. Replacing the purchase re-posts its entry. The only additive write is an attachment | Not needed: decision 4 |
 | A home for a payment made before its invoice | A payment on account on the supplier, reconciled to the bank line: both calls exist. Tying it to the invoice later is a step in Holded's own screen; the API has none. Purchase orders need Holded's Inventory module and cannot be paid or reconciled by API | Not needed: decision 18 |
-| The bank's balance | In the bank feed; not copied today | Contract 3 |
+| The bank's balance | On every line of the bank feed | Copied: contract 3 |
 
 ## Build order
 
