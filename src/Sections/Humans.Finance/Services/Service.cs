@@ -2561,7 +2561,7 @@ internal sealed class Service(
             : clock.GetCurrentInstant();
     }
 
-    private static List<string> SplitRefs(string? joined) =>
+    internal static List<string> SplitRefs(string? joined) =>
         [.. (joined ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     private static bool HasUnconfirmedRef(string? joined) =>

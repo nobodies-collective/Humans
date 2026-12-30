@@ -220,6 +220,28 @@ public class FinanceCashTests
     }
 
     [HumansFact]
+    public void BankRow_HalfBookedExtraSameDayPayment_IsUnknown()
+    {
+        var at = Instant.FromUtc(2026, 11, 14, 0, 0);
+        var open = Transfer(100m, "l") with { HoldedPaymentRefs = "p" };
+        var feed = Feed([Line("l", -100m)], [open]) with
+        {
+            Payouts = new FinancePayoutLedger(
+            [
+                new HoldedLedgerLineInfo(1, 1, 40000002, at, "payment", null, 60m, 0m, "e"),
+                new HoldedLedgerLineInfo(1, 2, Bank, at, "payment", null, 0m, 60m, "e"),
+                new HoldedLedgerLineInfo(2, 1, 40000002, at, "payment", null, 40m, 0m, "other"),
+                new HoldedLedgerLineInfo(2, 2, Bank, at, "payment", null, 0m, 40m, "other"),
+            ], DateTimeZone.Utc),
+        };
+
+        var row = BankRow(feed, holded: 900m);
+
+        (row.StillToBook, row.Unexplained, row.Really).Should().Be((null, null, null));
+        row.Unknown.Should().Contain("do not match what Humans recorded");
+    }
+
+    [HumansFact]
     public void BankRow_ReconciledTopUpDebit_LeavesTheOpenOne()
     {
         var feed = new[]

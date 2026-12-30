@@ -150,13 +150,18 @@ internal static class FinanceCash
             {
                 var due = open.Select(t => (t.TransferId,
                     Posted: Posted(bank.Payouts, a.AccountNum, t, line.Date), t.Amount)).ToList();
+                if (due.Exists(d => d.Posted is null))
+                {
+                    halfSettled ??= $"Holded's payments of {line.Date.ToDate()} on a creditor account do not match what Humans recorded for a payout booking that stopped half-way";
+                    continue;
+                }
                 // A part reconciled in Holded is already off what is left, the posted money with it.
                 if (settled.Count > 0 || !string.Equals(line.Status, "partial", StringComparison.Ordinal))
-                    left += due.Sum(d => d.Posted);
+                    left += due.Sum(d => d.Posted!.Value);
                 really += left;
                 items.AddRange(due.Select(d => new FinanceStillToBook(
-                    FinanceTodoKind.PayoutsPaid, a.AccountNum, d.Posted - d.Amount, d.TransferId.ToString())));
-                if (left + due.Sum(d => d.Amount - d.Posted) != 0m) Unexplained(line);
+                    FinanceTodoKind.PayoutsPaid, a.AccountNum, d.Posted!.Value - d.Amount, d.TransferId.ToString())));
+                if (left + due.Sum(d => d.Amount - d.Posted!.Value) != 0m) Unexplained(line);
                 continue;
             }
             if (left == 0m) continue;
@@ -201,17 +206,21 @@ internal static class FinanceCash
 
     /// <summary>What a booking that stopped half-way already took off the bank account in the ledger. Its journal
     /// entry carries the transfer's id; Holded drops that tag on a document payment, so those are the creditor's
-    /// payments on the line's day.</summary>
-    private static decimal Posted(
+    /// payments on the line's day. Null when those are not as many as the payment ids saved: how much is this
+    /// transfer's cannot be told.</summary>
+    private static decimal? Posted(
         FinancePayoutLedger? ledger, int bankAccount, SepaPayoutTransferRow t, LocalDate lineDate)
     {
         if (ledger is null) return 0m;
         var tag = t.TransferId.ToString("N");
-        var entries = ledger.Lines
-            .Where(l => l.AccountNum == t.SupplierAccountNum
-                        && (l.Description?.Contains(tag, StringComparison.Ordinal) == true
-                            || (t.PostedButNotBooked && string.Equals(l.Type, "payment", StringComparison.Ordinal)
-                                && l.Date.InZone(ledger.Zone).Date == lineDate)))
+        var creditor = ledger.Lines.Where(l => l.AccountNum == t.SupplierAccountNum).ToList();
+        var onDay = t.PostedButNotBooked
+            ? creditor.Where(l => string.Equals(l.Type, "payment", StringComparison.Ordinal)
+                                  && l.Date.InZone(ledger.Zone).Date == lineDate).ToList()
+            : [];
+        if (t.PostedButNotBooked && onDay.Count != Service.SplitRefs(t.HoldedPaymentRefs).Count) return null;
+        var entries = creditor.Where(l => l.Description?.Contains(tag, StringComparison.Ordinal) == true)
+            .Concat(onDay)
             .Select(l => l.EntryKey())
             .ToHashSet(StringComparer.Ordinal);
         var posted = ledger.Lines.Where(l => l.AccountNum == bankAccount && entries.Contains(l.EntryKey()))
