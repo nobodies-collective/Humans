@@ -18,6 +18,12 @@ namespace Humans.Governance.Services;
 /// </remarks>
 internal interface IAssemblyVoteService : IApplicationService
 {
+    /// <summary>
+    /// Who is asking, as far as an answer here depends on it: the signed-in member, if any, and whether they are
+    /// Board or Admin. The cache keys its entries by it.
+    /// </summary>
+    Task<(Guid? UserId, bool IsBoardOrAdmin)> GetViewerAsync(CancellationToken ct = default);
+
     /// <summary>Read-only projection for the bell. Never settles votes or exposes ballot choices.</summary>
     Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct);
 

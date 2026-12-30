@@ -1168,6 +1168,9 @@ internal sealed class AssemblyVoteService(
         return false;
     }
 
+    public async Task<(Guid? UserId, bool IsBoardOrAdmin)> GetViewerAsync(CancellationToken ct = default) =>
+        (caller.UserId, await caller.IsBoardOrAdminAsync(ct));
+
     public async Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct)
     {
         var votes = await repository.GetAllAsync(ct);

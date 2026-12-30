@@ -62,11 +62,14 @@ internal sealed class CachingAssemblyVoteService : IAssemblyVoteService
     public async Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct) =>
         (await _outstanding.GetAsync(userId, ct))!;
 
-    public async Task<IReadOnlyList<AssemblyVoteListItem>> GetVotesForMemberAsync(CancellationToken ct = default)
-    {
-        var userId = await WithCallerAsync(caller => Task.FromResult(caller.RequireUserId()));
-        return (await _memberVotes.GetAsync((userId, CultureInfo.CurrentUICulture.Name), ct))!;
-    }
+    public Task<(Guid? UserId, bool IsBoardOrAdmin)> GetViewerAsync(CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetViewerAsync(ct));
+
+    // With nobody signed in there is no key; the service refuses.
+    public async Task<IReadOnlyList<AssemblyVoteListItem>> GetVotesForMemberAsync(CancellationToken ct = default) =>
+        (await GetViewerAsync(ct)).UserId is { } userId
+            ? (await _memberVotes.GetAsync((userId, CultureInfo.CurrentUICulture.Name), ct))!
+            : await WithInnerAsync(inner => inner.GetVotesForMemberAsync(ct));
 
     public async Task<GeneralAssemblyAgenda?> GetAgendaAsync(Guid assemblyId, CancellationToken ct = default) =>
         await _agendas.GetAsync((assemblyId, await ViewerAsync(ct)), ct);
@@ -207,13 +210,7 @@ internal sealed class CachingAssemblyVoteService : IAssemblyVoteService
     }
 
     private async Task<Viewer> ViewerAsync(CancellationToken ct) =>
-        new(await WithCallerAsync(caller => caller.IsBoardOrAdminAsync(ct)), CultureInfo.CurrentUICulture.Name);
-
-    private async Task<T> WithCallerAsync<T>(Func<GovernanceCaller, Task<T>> ask)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        return await ask(scope.ServiceProvider.GetRequiredService<GovernanceCaller>());
-    }
+        new((await GetViewerAsync(ct)).IsBoardOrAdmin, CultureInfo.CurrentUICulture.Name);
 
     private readonly record struct Viewer(bool IsBoardOrAdmin, string Culture);
 

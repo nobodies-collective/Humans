@@ -66,7 +66,6 @@ internal sealed class AssemblyVoteServiceFixture : IDisposable
         Caller = new TestGovernanceCaller(Users, SystemRoles);
         var services = new ServiceCollection();
         services.AddKeyedScoped<IAssemblyVoteService>(CachingAssemblyVoteService.InnerServiceKey, (_, _) => Service!);
-        services.AddScoped(_ => Caller.Caller);
         Cached = new CachingAssemblyVoteService(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             NullLogger<CachingAssemblyVoteService>.Instance);
