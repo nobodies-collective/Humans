@@ -424,6 +424,45 @@ public class ExpenseReportServiceHoldedOutboxTests
     }
 
     [HumansFact]
+    public async Task Drain_TwoReportsOneAccount_ReReadsOnce()
+    {
+        var reports = new[] { MakeReport(), MakeReport() };
+        var events = reports.Select(r => MakeEvent(r.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc)).ToArray();
+        _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(events);
+        foreach (var r in reports)
+            _repo.GetByIdAsync(r.Id, Arg.Any<CancellationToken>()).Returns(r);
+        _holdedWrite.CreatePurchaseDocumentAsync(Arg.Any<HoldedPurchaseDocumentInput>(), Arg.Any<CancellationToken>())
+            .Returns("doc-1", "doc-2");
+
+        await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
+
+        await _holdedService.Received(1).SyncAccountLedgerAsync(40000050, Arg.Any<CancellationToken>());
+        Received.InOrder(() =>
+        {
+            _ = _repo.MarkOutboxProcessedAsync(events[1].Id, Now, Arg.Any<CancellationToken>());
+            _ = _holdedService.SyncAccountLedgerAsync(40000050, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [HumansFact]
+    public async Task Drain_Retry_ReadsSavedDocBeforePosting()
+    {
+        var report = MakeReport();
+        report = report with { Lines = [report.Lines[0] with { HoldedDocId = "doc-1" }] };
+        var outboxEvent = MakeEvent(report.Id, HoldedExpenseOutboxEventType.CreateIncomingDoc);
+        _repo.GetUnprocessedOutboxAsync(Arg.Any<Instant>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns([outboxEvent]);
+        _repo.GetByIdAsync(report.Id, Arg.Any<CancellationToken>()).Returns(report);
+
+        await _backgroundProcessor.DrainHoldedOutboxAsync(BatchSize);
+
+        // Approval reads the document live in Holded; no second payable is created next to it.
+        await _holdedWrite.Received(1).EnsurePurchaseDocumentApprovedAsync("doc-1", Arg.Any<CancellationToken>());
+        await _holdedWrite.DidNotReceiveWithAnyArgs().CreatePurchaseDocumentAsync(default!);
+    }
+
+    [HumansFact]
     public async Task CreateIncomingDoc_NoReceiptLine_NotesCarryReason()
     {
         var report = MakeReport();
