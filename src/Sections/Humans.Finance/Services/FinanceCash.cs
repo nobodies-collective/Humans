@@ -252,7 +252,12 @@ internal static class FinanceCash
         if (halfSettled is not null)
             return row with
             {
-                StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, Lines = null, Remainder = 0m,
+                StillToBook = null,
+                Unexplained = null,
+                Really = null,
+                Unknown = halfSettled,
+                Lines = null,
+                Remainder = 0m,
             };
         // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
         return bank.SplitUnread is not { } split ? row
