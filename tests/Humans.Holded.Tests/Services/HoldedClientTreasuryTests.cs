@@ -93,6 +93,21 @@ public class HoldedClientTreasuryTests
     }
 
     [HumansFact]
+    public async Task ListBankMovementsAsync_PartialLine_ReadsReconciledAmount()
+    {
+        var json = $$"""
+        {"items":[{{Line("m1", "-1029.80", "partial", booking: "2026-08-18T00:00:00+00:00", reconciled: "-303.80")}}],
+         "cursor":null,"has_more":false}
+        """;
+        var client = Make(new StubHandler(_ => Respond(HttpStatusCode.OK, json)));
+
+        var movements = await client.ListBankMovementsAsync(
+            "tr-1", new LocalDate(2026, 8, 1), new LocalDate(2026, 8, 31));
+
+        movements.Should().ContainSingle().Which.ReconciledAmount.Should().Be(-303.80m);
+    }
+
+    [HumansFact]
     public async Task ListBankMovementsAsync_Line_ReadsBookingDate()
     {
         // The real record behind every "undated" Sabadell line: the
@@ -453,7 +468,8 @@ public class HoldedClientTreasuryTests
     private static string Line(
         string id, string amount, string? status, string? booking,
         string? value = "2026-08-18T00:00:00+00:00",
-        string description = "Transferencia nobodies collective asociacion", string origin = "afterbanks")
+        string description = "Transferencia nobodies collective asociacion", string origin = "afterbanks",
+        string reconciled = "0.00")
     {
         static string J(string? v) => v is null ? "null" : $"\"{v}\"";
         var statusKey = status is null ? "" : $"\"status\":{J(status)},";
@@ -461,7 +477,7 @@ public class HoldedClientTreasuryTests
             + $"\"note\":\"\",\"amount\":{J(amount)},\"currency\":\"EUR\",\"balance\":\"251861.05\","
             + "\"accounting_amount\":null,\"accounting_currency\":null,"
             + $"\"booking_date\":{J(booking)},\"value_date\":{J(value)},{statusKey}"
-            + $"\"reconciled_amount\":\"0.00\",\"origin\":{J(origin)},\"flagged_at\":null}}";
+            + $"\"reconciled_amount\":{J(reconciled)},\"origin\":{J(origin)},\"flagged_at\":null}}";
     }
 
     private static HttpResponseMessage Respond(HttpStatusCode status, string body) =>
