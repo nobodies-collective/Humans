@@ -50,7 +50,8 @@ No table. Files a program sent through an upload link wait in `IFileStorage` und
 `uploads/staged/{person}/`, the bytes beside a small JSON file with the name and content type the
 program gave and when it arrived. Implements `IStagedUploads` (`Humans.Base`), which hands a section's
 MCP tool the signed-in caller's own upload and deletes it once stored. `StagedUploadPruneJob` deletes
-what is left after an hour. Cross-section calls: none; `IBackdoorApiKeyService.MayConnectAsync`
+what is left after an hour. Implements `IUserDataContributor` (slice `BackdoorStagedUploads`: the
+waiting files by name; erasure deletes the person's staging folder). Cross-section calls: none; `IBackdoorApiKeyService.MayConnectAsync`
 decides whether a link's person may still stage.
 
 The `/api/backdoor/*` machine APIs that serve another section (`agent`,

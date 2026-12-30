@@ -2,7 +2,9 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Humans.Base.Interfaces;
+using Humans.Gdpr.Contracts;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.StaticFiles;
 using NodaTime;
@@ -20,7 +22,7 @@ internal sealed class StagedUploadService(
     ICurrentUserContext caller,
     IBackdoorApiKeyService keys,
     IClock clock,
-    ILogger<StagedUploadService> logger) : IStagedUploads
+    ILogger<StagedUploadService> logger) : IStagedUploads, IUserDataContributor
 {
     /// <summary>The Shell keeps this folder away from the static-file server.</summary>
     internal const string Root = "uploads/staged";
@@ -105,6 +107,29 @@ internal sealed class StagedUploadService(
             await files.DeleteAsync(file.Key, ct);
         return expired.Count(f => f.Key.EndsWith(MetaSuffix, StringComparison.Ordinal));
     }
+
+    internal const string BackdoorStagedUploads = "BackdoorStagedUploads";
+
+    /// <summary>What waits, not the bytes: as other exports list a file by name.</summary>
+    public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)
+    {
+        var waiting = new List<object>();
+        foreach (var file in (await files.ListAsync(Folder(userId), ct)).Where(f => f.Key.EndsWith(MetaSuffix, StringComparison.Ordinal)))
+        {
+            if (await files.TryReadAsync(file.Key, ct) is { } stored && JsonSerializer.Deserialize<StagedUploadMeta>(stored) is { } meta)
+                waiting.Add(new { meta.FileName, meta.ContentType, UploadedAt = Instant.FromUnixTimeSeconds(meta.UploadedAt).ToIso8601() });
+        }
+
+        return [new UserDataSlice(BackdoorStagedUploads, waiting.Count == 0 ? null : waiting)];
+    }
+
+    private static readonly IReadOnlyDictionary<string, string?> Erasure =
+        new Dictionary<string, string?>(StringComparer.Ordinal) { [BackdoorStagedUploads] = null };
+
+    public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
+
+    public Task EraseForUserAsync(Guid userId, CancellationToken ct) =>
+        files.DeleteAsync(Folder(userId), ct, recursiveDirectory: true);
 
     private (Guid UserId, Guid Id)? Resolve(string token)
     {

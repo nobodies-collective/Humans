@@ -70,6 +70,33 @@ public sealed class StagedUploadServiceTests
     }
 
     [HumansFact]
+    public async Task Erase_OneMember_LeavesOthersUploads()
+    {
+        await StageAsync(Service().CreateLink().Token, "mine.pdf", [1]);
+        var other = Guid.NewGuid();
+        _caller.AsUser(other);
+        var (theirs, token) = Service().CreateLink();
+        await StageAsync(token, "theirs.pdf", [2]);
+
+        await Service().EraseForUserAsync(_member, CancellationToken.None);
+
+        _files.Files.Keys.Should().OnlyContain(key => key.StartsWith($"uploads/staged/{other:N}/", StringComparison.Ordinal));
+        (await Service().FindAsync(theirs)).Should().NotBeNull();
+    }
+
+    [HumansFact]
+    public async Task Contribute_WaitingUpload_NamedInTheExport()
+    {
+        await StageAsync(Service().CreateLink().Token, "invoice.pdf", [1]);
+
+        var slice = (await Service().ContributeForUserAsync(_member, CancellationToken.None)).Should().ContainSingle().Subject;
+
+        slice.SectionName.Should().Be(StagedUploadService.BackdoorStagedUploads);
+        slice.Data.Should().BeEquivalentTo(new[] { new { FileName = "invoice.pdf", ContentType = "application/pdf" } });
+        (await Service().ContributeForUserAsync(Guid.NewGuid(), CancellationToken.None)).Single().Data.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task Find_AnotherMembersUpload_Missing()
     {
         var (id, token) = Service().CreateLink();

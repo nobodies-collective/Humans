@@ -54,6 +54,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionEndpoints, 
         services.AddSingleton<IBackdoorOAuthRepository, BackdoorOAuthRepository>();
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<BackdoorConnectionService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<BackdoorConnectionService>());
+        services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<StagedUploadService>());
         services.AddSingleton<INotificationSourceContributor, BackdoorNotificationSources>();
         services.AddScoped<BackdoorOAuthPruneJob>();
         services.AddScoped<StagedUploadPruneJob>();
