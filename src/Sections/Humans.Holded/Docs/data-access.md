@@ -24,7 +24,14 @@ Every cross-section read is served from this cache, through
 `IHoldedService` — no per-page Holded API calls. The treasury accounts have no table:
 `HoldedTreasuryAccounts` (singleton `TrackedCache`) reads them from Holded and keeps them an hour.
 
-### HoldedService (Scoped — class name `Service`, implements `IHoldedService` + `IHoldedAdminService`)
+### CachingHoldedService (Singleton, decorator of `IHoldedService` + `IHoldedAdminService`)
+
+Holds what pages read over and over: ledger lines per account (`Holded.LedgerLines`, loaded on first
+read) and one snapshot of balances, chart, ledger sync time, purchase documents and contacts
+(`Holded.Mirror`). Every sync it passes on clears the snapshot; a ledger sync clears the lines too.
+Bank movements, sales documents and the `/Holded` pages pass straight through.
+
+### HoldedService (Scoped, keyed `"holded-inner"` — class name `Service`, inner of `CachingHoldedService`)
 
 Repository: `IHoldedMirrorRepository`.
 
