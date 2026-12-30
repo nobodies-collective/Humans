@@ -798,14 +798,25 @@ internal sealed class Service(
             return CreditorLinkResult.Failure("The details changed again since you opened the page. Check them and confirm.");
 
         var to = new PayeeDetails(changed.Name ?? first.Name, changed.Iban ?? first.Iban);
-        if (!await WritePayeeAsync(userId, held, account, to))
+        var verified = await WritePayeeAsync(userId, held, account, to);
+        // The update can be accepted and only the check after it fail: the mirror then already pays the new details.
+        if (!verified && !await HoldsAsync(held.Id, to))
             return CreditorLinkResult.Failure(
                 "Holded did not accept the change, so this member is still not paid. Try again; if it keeps failing, "
                 + "check the contact in Holded.");
         await audit.LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, HoldedCreditorAccount, userId,
             PayeeUpdatedDescription(account, held, to), userId, AuditSubjectTypes.User);
-        return CreditorLinkResult.Success;
+        return verified
+            ? CreditorLinkResult.Success
+            : CreditorLinkResult.Failure(
+                "The change was copied to Holded, but the contact could not be read back to check it. Look at it in Holded.");
     }
+
+    private async Task<bool> HoldsAsync(string contactId, PayeeDetails details) =>
+        await ContactsByIdAsync(CancellationToken.None) is { } contacts
+        && contacts.TryGetValue(contactId, out var contact)
+        && (details.Name is null || string.Equals(details.Name, CollapseSpaces(contact.Name), StringComparison.Ordinal))
+        && (details.Iban is null || SameIban(details.Iban, contact.Iban));
 
     private static bool SameIban(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b)

@@ -405,6 +405,24 @@ public sealed class HoldedLinkTests
     }
 
     [HumansFact]
+    public async Task Confirm_ReadBackFails_AuditsAsUnverified()
+    {
+        await ChangedIbanAsync();
+        // Holded took the update and the mirror shows it; reading the contact back afterwards failed.
+        _write.When(w => w.UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>()))
+            .Do(_ =>
+            {
+                Contacts(Contact("c1", Account));
+                throw new HoldedTransientException("no");
+            });
+
+        (await ConfirmAsync()).ErrorMessage.Should().Contain("copied to Holded").And.Contain("could not be read back");
+
+        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, Arg.Any<string>(), _member,
+            Arg.Is<string>(d => d.Contains(ChangedIban)), _member, Arg.Any<string?>());
+    }
+
+    [HumansFact]
     public async Task Confirm_DetailsChangedAgain_WritesNothing()
     {
         await ChangedIbanAsync();
