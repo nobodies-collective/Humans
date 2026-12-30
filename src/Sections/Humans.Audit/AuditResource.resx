@@ -264,6 +264,7 @@
   <data name="Enum_AuditAction_CityPlanningRegistrationInfoUpdated" xml:space="preserve"><value>City planning registration info updated</value></data>
   <data name="Enum_AuditAction_ExpenseCreatedOnBehalf" xml:space="preserve"><value>Expense created on behalf</value></data>
   <data name="Enum_AuditAction_ExpenseEditedOnBehalf" xml:space="preserve"><value>Expense edited on behalf</value></data>
+  <data name="Enum_AuditAction_ExpenseEditedThroughMcp" xml:space="preserve"><value>Expense edited through MCP</value></data>
   <data name="Enum_AuditAction_ExpensePayeeIbanUpdated" xml:space="preserve"><value>Expense payee IBAN updated</value></data>
   <data name="Enum_AuditAction_RideshareSettingsUpdated" xml:space="preserve"><value>Rideshare settings updated</value></data>
   <data name="Enum_AuditAction_WorkgroupRegistered" xml:space="preserve"><value>Workgroup registered</value></data>

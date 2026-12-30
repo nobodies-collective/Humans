@@ -52,6 +52,8 @@ public sealed class AntiforgeryRequestTests(NoDatabaseFactory factory) : IClassF
             "BackdoorIssues.UpdateSection",
             "BackdoorIssues.UpdateStatus",
             "BackdoorTasks.Bulk",
+            // The upload link in the address names the person; no cookie is read.
+            "BackdoorUpload.Send",
             // Writes nothing. A refused or failed POST re-executes here as a POST.
             "Home.Error",
         ]);

@@ -31,14 +31,6 @@ internal interface ICampRoleService : IApplicationService
 
     Task<bool> ReactivateDefinitionAsync(Guid id, CancellationToken ct = default);
 
-    /// <summary>The people Camps itself still has in a role of the season, until the handovers have moved them to Roles.</summary>
-    Task<CampRolesPanelData> BuildPanelAsync(Guid campSeasonId, CancellationToken ct = default);
-
-    /// <summary>Includes its camp, so callers can verify camp ownership before mutating it.</summary>
-    Task<CampRoleAssignmentInfo?> GetAssignmentByIdAsync(Guid assignmentId, CancellationToken ct = default);
-
-    Task<bool> UnassignAsync(Guid assignmentId, CancellationToken ct = default);
-
     /// <summary>Per-season fill summary across all active role definitions, keyed by <c>CampSeasonId</c>.</summary>
     Task<IReadOnlyDictionary<Guid, IReadOnlyList<CampDirectoryRoleSummary>>>
         GetDirectoryRoleSummariesAsync(Guid eventSettingsId, CancellationToken ct = default);
@@ -128,5 +120,3 @@ internal sealed record CampRoleDefinitionInfo(
 
     public bool IsActive => DeactivatedAt is null;
 }
-
-internal sealed record CampRoleAssignmentInfo(Guid CampId);

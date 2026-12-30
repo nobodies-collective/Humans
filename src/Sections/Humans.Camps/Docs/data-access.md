@@ -62,7 +62,7 @@ Cross-section calls via `IUserService`, `ITicketService` (ticket eligibility and
 `ISettingsService` (active event settings), plus
 `Lazy<IEnumerable<ICampDeletionListener>>` (camp deletion
 lets other sections drop rows keyed on its seasons) to break DI cycles. Implements `ICampLeadDirectory`, `IEarlyEntryProvider` (via `ICampManagement`),
-`IUserMerge`, and the GDPR export/erasure bodies (memberships, role assignments not moved yet and camping declarations for all events) on `ICampManagement`. The registered `IUserDataContributor` is the decorator, which calls them. All caching lives in the decorator
+`IUserMerge`, and the GDPR export/erasure bodies (memberships, old role assignments and camping declarations for all events) on `ICampManagement`. The registered `IUserDataContributor` is the decorator, which calls them. All caching lives in the decorator
 — the inner service never touches `IMemoryCache`.
 
 ### CachingCampService (Singleton, `Humans.Camps.Services`)
@@ -73,7 +73,7 @@ lets other sections drop rows keyed on its seasons) to break DI cycles. Implemen
 | `CampSettingsInfo` single slot (no `IMemoryCache`) | Static | yes | yes | yes (its own settings write verbs) |
 
 Implements `ICampManagement` (hence `ICampService`), `ICampLeadDirectory`,
-`ICampSeeding`, `ICampRoleCampAccess`, `IOwnerKind`, `IPermissionSource`,
+`ICampSeeding`, `ICampRoleCampAccess`, `IOwnerKind`,
 `IEntityNameContributor`, `IUserMerge`, `ICampRoleService`,
 `IUserDataContributor`, `IEarlyEntryProvider`. The last three wrap writes
 that change rows the projection serves, so the cache owner evicts on them
@@ -87,7 +87,6 @@ Repository: `ICampRepository`.
 | Table | R/W |
 |-------|-----|
 | CampRoleDefinitions | R/W |
-| CampRoleAssignments | R, delete |
 | Camps | R (via repo helper) |
 
 Cross-section calls via `ICampRoleCampAccess` (implemented by

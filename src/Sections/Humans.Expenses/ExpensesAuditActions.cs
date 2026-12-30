@@ -46,6 +46,9 @@ internal sealed class ExpensesAuditActions : AuditActionContributor
     // Any change to another member's report; the description says what. Self-edits are not audited.
     public static readonly AuditActionDefinition ExpenseEditedOnBehalf = new("ExpenseEditedOnBehalf", AuditKept.Forever);
 
+    // A member's agent changing their own draft; the description says what. The same edit in the browser is not audited.
+    public static readonly AuditActionDefinition ExpenseEditedThroughMcp = new("ExpenseEditedThroughMcp", AuditKept.Forever);
+
     // Entity is the report, so it shows in that report's history. The IBAN is unmasked when somebody set it
     // for another member.
     public static readonly AuditActionDefinition ExpensePayeeIbanUpdated = new("ExpensePayeeIbanUpdated", AuditKept.Forever);

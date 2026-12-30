@@ -2,6 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Humans.Base.Authorization;
 using Humans.Base.Constants;
 using Humans.Base.Extensions;
+using Humans.Base.Interfaces;
 using System.ComponentModel;
 using Xunit;
 using System.Globalization;
@@ -58,6 +59,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
     private readonly IBackdoorApiKeyService _keys = Substitute.For<IBackdoorApiKeyService>();
     private readonly IUserService _users = Substitute.For<IUserService>();
     private readonly InMemoryOAuthRepository _oauth = new();
+    private readonly InMemoryFileStorage _files = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _logs = new();
     private WebApplication? _app;
 
@@ -80,6 +82,24 @@ public sealed class McpEndpointTests : IAsyncDisposable
 
         mcp.Should().NotBeNull();
         mcp.DisplayName.Should().BeNullOrEmpty("Identity offers every named scheme as an external login");
+    }
+
+    [HumansFact]
+    public async Task UploadLink_FileSentUnsigned_WaitsForCaller()
+    {
+        _keys.AdmitsAsync(_admin, BackdoorScope.Member, Arg.Any<CancellationToken>()).Returns(true);
+        await using var client = await ConnectAsync(AdminKey);
+        var links = ResultText(await ReadAsync(client, "upload_links"));
+        var address = Regex.Match(links, @"http://\S+", RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
+        using var http = new HttpClient();
+        using var file = new ByteArrayContent([1, 2, 3]);
+        file.Headers.ContentType = new("application/pdf");
+        using var form = new MultipartFormDataContent { { file, "file", "invoice.pdf" } };
+
+        var sent = await http.PostAsync(new Uri(address), form);
+
+        sent.StatusCode.Should().Be(HttpStatusCode.OK, await sent.Content.ReadAsStringAsync());
+        _files.Files.Keys.Should().Contain(key => key.StartsWith($"uploads/staged/{_admin:N}/", StringComparison.Ordinal));
     }
 
     [HumansFact]
@@ -692,6 +712,7 @@ public sealed class McpEndpointTests : IAsyncDisposable
         builder.Logging.AddProvider(new LogCapture(_logs));
         builder.Services.AddSingleton(_keys).AddSingleton(_users);
         builder.Services.AddSingleton<IBackdoorOAuthRepository>(_oauth);
+        builder.Services.AddSingleton<IFileStorage>(_files);
         builder.Services.AddSingleton<IClock>(NodaTime.SystemClock.Instance);
         builder.Services.AddSingleton<ICurrentUserContext, CurrentUserContext>();
         builder.Services.AddSingleton(Substitute.For<INotificationEmitter>());
@@ -817,13 +838,14 @@ public sealed class McpEndpointTests : IAsyncDisposable
         return http.SendAsync(request);
     }
 
-    /// <summary>Sections' controllers are internal, which MVC skips; the Shell adds them, this adds the one under test.</summary>
+    /// <summary>Sections' controllers are internal, which MVC skips; the Shell adds them, this adds those under test.</summary>
     private sealed class ApprovalPageOnly : IApplicationFeatureProvider<ControllerFeature>
     {
         public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)
         {
             feature.Controllers.Add(typeof(BackdoorOAuthController).GetTypeInfo());
             feature.Controllers.Add(typeof(BackdoorController).GetTypeInfo());
+            feature.Controllers.Add(typeof(BackdoorUploadController).GetTypeInfo());
         }
     }
 

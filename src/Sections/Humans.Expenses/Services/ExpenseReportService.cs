@@ -928,6 +928,7 @@ internal sealed class ExpenseReportService(
         {
             ExpensesAuditActions.ExpenseCreatedOnBehalf,
             ExpensesAuditActions.ExpenseEditedOnBehalf,
+            ExpensesAuditActions.ExpenseEditedThroughMcp,
             ExpensesAuditActions.ExpensePayeeIbanUpdated,
             ExpensesAuditActions.ExpenseSubmit,
             ExpensesAuditActions.ExpenseEndorse,
