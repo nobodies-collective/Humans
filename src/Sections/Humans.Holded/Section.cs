@@ -68,8 +68,16 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
 
         services.AddScoped<IHoldedMirrorRepository, Repository>();
         services.AddScoped<Service>();
-        services.AddScoped<IHoldedService>(sp => sp.GetRequiredService<Service>());
-        services.AddScoped<IHoldedAdminService>(sp => sp.GetRequiredService<Service>());
+        services.AddKeyedScoped<IHoldedService>(
+            CachingHoldedService.InnerServiceKey, (sp, _) => sp.GetRequiredService<Service>());
+        services.AddKeyedScoped<IHoldedAdminService>(
+            CachingHoldedService.InnerServiceKey, (sp, _) => sp.GetRequiredService<Service>());
+        services.AddSingleton<CachingHoldedService>();
+        services.AddSingleton<IHoldedService>(sp => sp.GetRequiredService<CachingHoldedService>());
+        // The admin interface goes through the decorator too: its full sync replaces ledger lines.
+        services.AddSingleton<IHoldedAdminService>(sp => sp.GetRequiredService<CachingHoldedService>());
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingHoldedService>());
+        services.AddSingleton<ICacheStats>(sp => sp.GetRequiredService<CachingHoldedService>().MirrorCacheStats);
         services.AddScoped<IRetentionPeriodContributor>(sp => sp.GetRequiredService<Service>());
 
         services.AddScoped<IHoldedWrite, HoldedWrite>();

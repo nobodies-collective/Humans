@@ -249,7 +249,7 @@ Every table is owned by exactly one repository; there are no HUM0025
    - `CachingGovernanceService` / `CachingGovernanceManagement` → tier per member, unvoted count per Board member.
    - `CachingSettingsService` → one settings snapshot (events, timezone, key/value pairs).
    - `CachingSyncSettingsService` → `SyncServiceSettingsInfo` per sync service.
-   - `CachingRideshareService`, `CachingWorkgroupService`, `CachingTicketVendorService` → see the table above.
+   - `CachingRideshareService`, `CachingWorkgroupService`, `CachingTicketVendorService`, `CachingHoldedService` → see the table above.
    All are surfaced on `/Debug/CacheStats` via `ICacheStats` and evicted
    by their owning decorator on its own writes (or EF
    `SaveChangesInterceptor`s for Legal / User-Identity writes) — no direct
@@ -398,6 +398,8 @@ separately below the key table.
 | `TrackedCache<string, Fetch>` | Governance | `Governance.GitHubPullRequests` | Per-Entity (10-min freshness in value; 1 min after a failure) | GitHubPullRequestSource lazy read | expiry, checked on read |
 | `TrackedCache<Guid, RideshareSnapshot>` | Rideshare | `Rideshare.Snapshot` | Per-Event | CachingRideshareService lazy load | full `Clear()` after every delegated write |
 | `TrackedCache<byte, IReadOnlyList<WorkgroupInfo>>` | Workgroups | `Workgroups.Register` | Single entry | CachingWorkgroupService lazy load | full `Clear()` after every delegated write |
+| `TrackedCache<int, IReadOnlyList<HoldedLedgerLineInfo>>` | Holded | `Holded.LedgerLines` | Per-Account | CachingHoldedService lazy load | full `Clear()` after every ledger sync |
+| `TrackedCache<byte, Mirror>` | Holded | `Holded.Mirror` | Single entry | CachingHoldedService lazy load | full `Clear()` after every sync |
 | `TrackedCache<string, CachedVendorEventSummary>` | Tickets | `Tickets.VendorEventSummary` | Per-Entity (15-min freshness in value) | CachingTicketVendorService lazy load | expiry, checked on read |
 | `TrackedCache<string, Dictionary<string, int>>` | Finance | `Finance.SepaStuckBankLines` | Single entry | Finance `Service` sweep | Finance `Service` (cleared when no line is stuck) |
 | `TrackedCache<Guid, MembershipTier>` | Governance | `Governance.MembershipTiers` | Per-User | CachingGovernanceService lazy load | full `Clear()` by `MembershipTierService` (expiry, merge) and `ApplicationDecisionService` (tier grant) |
