@@ -443,8 +443,14 @@ public sealed class RoleStepDownServiceTests : IDisposable
     {
         var role = new Role
         {
-            Id = Guid.NewGuid(), OwnerKind = kind, OwnerId = owner, Name = name, Slug = name.ToLowerInvariant().Replace(' ', '-'),
-            SlotCount = slots, Priorities = [.. Enumerable.Repeat(SlotPriority.None, slots)], IsCoordinator = coordinator,
+            Id = Guid.NewGuid(),
+            OwnerKind = kind,
+            OwnerId = owner,
+            Name = name,
+            Slug = name.ToLowerInvariant().Replace(' ', '-'),
+            SlotCount = slots,
+            Priorities = [.. Enumerable.Repeat(SlotPriority.None, slots)],
+            IsCoordinator = coordinator,
         };
         for (var slot = 0; slot < holders.Length; slot++)
             role.Assignments.Add(new RoleAssignment { Id = Guid.NewGuid(), RoleId = role.Id, UserId = holders[slot], Slot = slot });
