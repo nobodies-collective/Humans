@@ -90,11 +90,15 @@ public sealed class Section :
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<GovernanceBoardSeats>());
 
         // Assembly votes. The service is the embargo boundary, so nothing here exposes the
-        // repository outside the section and no caching decorator wraps it — a cached tally
-        // is a leaked tally.
+        // repository outside the section.
         services.AddSingleton<IAssemblyVoteRepository, AssemblyVoteRepository>();
         services.AddScoped<AssemblyVoteService>();
-        services.AddScoped<IAssemblyVoteService>(sp => sp.GetRequiredService<AssemblyVoteService>());
+        services.AddKeyedScoped<IAssemblyVoteService>(CachingAssemblyVoteService.InnerServiceKey,
+            (sp, _) => sp.GetRequiredService<AssemblyVoteService>());
+        services.AddSingleton<CachingAssemblyVoteService>();
+        services.AddSingleton<IAssemblyVoteService>(sp => sp.GetRequiredService<CachingAssemblyVoteService>());
+        foreach (var cache in CachingAssemblyVoteService.Caches)
+            services.AddSingleton(sp => cache(sp.GetRequiredService<CachingAssemblyVoteService>()));
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<AssemblyVoteService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<AssemblyVoteService>());
         // Singleton: the cache of linked pull requests outlives a request.

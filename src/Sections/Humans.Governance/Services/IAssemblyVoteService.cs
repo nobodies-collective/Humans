@@ -12,11 +12,18 @@ namespace Humans.Governance.Services;
 /// <remarks>
 /// Each method reads who is calling and checks it: drafting takes Board or Admin, everything that emails, opens,
 /// stops or cancels takes Admin, and a member's own votes take a signed-in member.
-/// Every read and write first settles the vote: one past <c>ClosesAt</c> is closed before the
-/// caller is served, so the hourly sweep is a backstop.
+/// Every read and write that reaches the service first settles the vote: one past <c>ClosesAt</c> is closed
+/// before the caller is served. A read <see cref="CachingAssemblyVoteService"/> answers from memory waits for
+/// the hourly sweep.
 /// </remarks>
 internal interface IAssemblyVoteService : IApplicationService
 {
+    /// <summary>
+    /// Who is asking, as far as an answer here depends on it: the signed-in member, if any, and whether they are
+    /// Board or Admin. The cache keys its entries by it.
+    /// </summary>
+    Task<(Guid? UserId, bool IsBoardOrAdmin)> GetViewerAsync(CancellationToken ct = default);
+
     /// <summary>Read-only projection for the bell. Never settles votes or exposes ballot choices.</summary>
     Task<IReadOnlyList<Guid>> GetOutstandingVotesAsync(Guid userId, CancellationToken ct);
 
