@@ -48,7 +48,7 @@
         <a href="@item.Doc.HoldedUrl" target="_blank" rel="noopener noreferrer">@(string.IsNullOrWhiteSpace(item.Doc.DocNumber) ? "no number" : item.Doc.DocNumber)<span class="visually-hidden"> from @item.Doc.ContactName</span></a>
         @if (item.Doc.IsProforma)
         {
-            <span class="badge bg-secondary ms-1">Pro forma</span>
+            <status-badge value="@SupplierDocFlag.Quote" text="Pro forma" class="ms-1" />
         }
     </text>;
     // Only the exceptions carry a badge.
@@ -78,23 +78,27 @@
         }
     </text>;
 
-    // The first two groups add up to the header's figure; a bill the bank has paid is no longer to pay.
-    int GroupOf(FinancePayBill b) => b.State == FinancePayBillState.PaidAtBank ? 2 : b.Doc.IsProforma ? 1 : 0;
+    var groupOf = Model.Groups.SelectMany(g => g.Bills.Select(b => (b.Doc.Id, Group: g)))
+        .ToDictionary(x => x.Id, x => x.Group, StringComparer.Ordinal);
     Func<FinancePayBill, IHtmlContent> groupCell = @<text>
         @{
-            var group = GroupOf(item);
-            var subtotal = Model.Bills.Where(b => GroupOf(b) == group).Sum(b => -b.Doc.PaymentsPending!.Value);
+            var group = groupOf[item.Doc.Id];
         }
-        <span class="me-3">@(group switch { 0 => "To pay", 1 => "Pro formas", _ => "Paid at the bank, not in Holded yet" })</span>
-        <span class="fw-normal text-muted">@subtotal.ToEuro()</span>
+        <span class="me-3">@(group.Kind switch
+        {
+            FinancePayBillGroup.ToPay => "To pay",
+            FinancePayBillGroup.ProForma => "Pro formas",
+            _ => "Paid at the bank, not in Holded yet",
+        })</span>
+        <span class="fw-normal text-muted">@group.Subtotal.ToEuro()</span>
     </text>;
-    var billsTable = TableModel.For([.. Model.Bills.OrderBy(GroupOf).ThenBy(b => b.Doc.Date)])
+    var billsTable = TableModel.For([.. Model.Bills])
         .Template("Supplier", supplierCell)
         .Template("Bill", numberCell)
         .Column("Date", b => b.Doc.Date, c => c.Date())
         .Template("State", stateCell)
         .Column("Amount", b => (-b.Doc.PaymentsPending!.Value).ToEuro(), c => c.End().Css("text-nowrap").NoSort())
-        .GroupBy(b => GroupOf(b).ToString(invariant), groupCell)
+        .GroupBy(b => groupOf[b.Doc.Id].Kind.ToString(), groupCell)
         .Empty("No bill is waiting to be paid.")
         .Build();
 
@@ -152,7 +156,7 @@
     }
     else
     {
-        if (Model.BankUnread is { } bank && Model.Bills.Count > 0)
+        if (Model.BankUnread is { } bank && Model.Groups.Count > 0)
         {
             <div class="card-body">
                 <div class="alert alert-warning mb-0" role="status">Payments at the bank could not be checked: @bank.TrimEnd('.').</div>

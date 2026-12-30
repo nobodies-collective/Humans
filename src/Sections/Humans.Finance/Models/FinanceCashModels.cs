@@ -11,6 +11,9 @@ internal sealed record FinanceStillToBook(
     FinanceTodoKind Kind, int AccountNum, decimal Amount, string? Ref = null, bool Ready = false,
     NodaTime.LocalDate? Date = null);
 
+/// <summary>A bank line that may have paid a supplier document.</summary>
+internal sealed record FinanceMaybePaidLine(string DocId, NodaTime.LocalDate Date);
+
 /// <summary>A bank line nobody can name.</summary>
 internal sealed record FinanceUnexplainedLine(string MovementId, LocalDate Date);
 
@@ -18,7 +21,8 @@ internal sealed record FinanceUnexplainedLine(string MovementId, LocalDate Date)
 /// figure could not be read and <paramref name="Unknown"/> says why. <paramref name="Lines"/> are the bank account's
 /// lines nobody can name;
 /// <paramref name="InReview"/> the camp orders whose half-booked invoice leaves money in the unexplained figure;
-/// <paramref name="MaybePaid"/> the supplier documents an unexplained line may already have paid.</summary>
+/// <paramref name="MaybePaid"/> the supplier documents an unexplained line may already have paid, and
+/// <paramref name="MaybeLines"/> which lines, one entry per line and document.</summary>
 internal sealed record FinanceCashRow(
     int AccountNum,
     string Name,
@@ -31,7 +35,8 @@ internal sealed record FinanceCashRow(
     string? Unknown = null,
     IReadOnlyList<FinanceUnexplainedLine>? Lines = null,
     IReadOnlyList<Guid>? InReview = null,
-    IReadOnlyList<string>? MaybePaid = null)
+    IReadOnlyList<string>? MaybePaid = null,
+    IReadOnlyList<FinanceMaybePaidLine>? MaybeLines = null)
 {
     public int UnexplainedLines => Lines?.Count ?? 0;
 

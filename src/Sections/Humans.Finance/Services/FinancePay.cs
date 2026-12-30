@@ -24,20 +24,14 @@ internal static class FinancePay
         var atBank = (s.Cash?.Items ?? []).Where(i => i.Kind == FinanceTodoKind.SupplierBillsPaid)
             .ToDictionary(i => i.Ref!, i => i.Date, StringComparer.Ordinal);
         var doubtful = (s.Cash?.Rows ?? []).SelectMany(r => r.MaybePaid ?? []).ToHashSet(StringComparer.Ordinal);
-        var unexplained = (bank?.Lines ?? []).Select(l => l.MovementId).ToHashSet(StringComparer.Ordinal);
+        var maybeLines = (bank?.MaybeLines ?? []).ToLookup(l => l.DocId, l => l.Date, StringComparer.Ordinal);
 
         FinancePayBill Bill(SupplierDocVm d)
         {
             if (atBank.TryGetValue(d.Id, out var paid))
                 return new(d, FinancePayBillState.PaidAtBank, paid is { } date ? [date] : []);
             if (doubtful.Contains(d.Id))
-                return new(d, FinancePayBillState.MayBePaid,
-                [
-                    .. s.Suppliers.BankLines
-                        .Where(l => unexplained.Contains(l.MovementId)
-                                    && l.Candidates.Any(c => string.Equals(c.Id, d.Id, StringComparison.Ordinal)))
-                        .Select(l => l.Date).Order(),
-                ]);
+                return new(d, FinancePayBillState.MayBePaid, [.. maybeLines[d.Id].Order()]);
             return new(d, bankUnread is null ? FinancePayBillState.NotPaid : FinancePayBillState.Unchecked, []);
         }
 
@@ -47,7 +41,7 @@ internal static class FinancePay
             new(Of(FinanceTodoKind.MembersWeOwe), s.CreditorsUnavailable ?? (s.Cash is null ? NoLedger : null)),
             // With nothing sent there is nothing to book, whatever the bank says.
             new(Of(FinanceTodoKind.PayoutsPaid, FinanceTodoKind.PayoutsWaiting), openTransfers ? bankUnread : null),
-            s.Suppliers.DocsSyncedAt is null ? [] : [.. FinanceTodo.OwingBills(s.Suppliers.Docs).Select(Bill)],
+            s.Suppliers.DocsSyncedAt is null ? [] : Grouped(FinanceTodo.OwingBills(s.Suppliers.Docs).Select(Bill)),
             Of(FinanceTodoKind.UnpaidBills).FirstOrDefault(),
             s.Suppliers.LedgerAccounts,
             s.Suppliers.DocsSyncedAt is null ? NoDocs : null,
@@ -55,4 +49,12 @@ internal static class FinancePay
             new(Of(FinanceTodoKind.CardSpend, FinanceTodoKind.CardTopUps),
                 s.Cash is null ? NoLedger : s.Pleo.Wallet is null ? "Pleo has not been swept yet" : null));
     }
+
+    private static List<FinancePayGroup> Grouped(IEnumerable<FinancePayBill> bills) =>
+    [
+        .. bills.GroupBy(b => b.State == FinancePayBillState.PaidAtBank ? FinancePayBillGroup.PaidAtBank
+                : b.Doc.IsProforma ? FinancePayBillGroup.ProForma : FinancePayBillGroup.ToPay)
+            .OrderBy(g => g.Key)
+            .Select(g => new FinancePayGroup(g.Key, g.Sum(b => -b.Doc.PaymentsPending!.Value), [.. g])),
+    ];
 }

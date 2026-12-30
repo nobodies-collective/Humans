@@ -115,7 +115,9 @@ internal static class FinanceCash
         var unexplained = new List<FinanceUnexplainedLine>();
         void Unexplained(SupplierBankLine line) => unexplained.Add(new(line.MovementId, line.Date));
         var inReview = new List<Guid>();
-        var maybePaid = new List<string>();
+        var maybe = new List<FinanceMaybePaidLine>();
+        void Maybe(SupplierBankLine line) =>
+            maybe.AddRange(line.Candidates.Select(d => new FinanceMaybePaidLine(d.Id, line.Date)));
         string? halfSettled = null;
         foreach (var line in lines)
         {
@@ -128,7 +130,7 @@ internal static class FinanceCash
             if (settled.Count == 0 && string.Equals(line.Status, "partial", StringComparison.Ordinal))
             {
                 halfSettled ??= $"the bank line of {line.Date.ToDate()} for {line.Amount.ToEuro()} is partly reconciled in Holded, and how much of it is left is not known";
-                maybePaid.AddRange(line.Candidates.Select(d => d.Id));
+                Maybe(line);
                 continue;
             }
             var open = payout[line.MovementId];
@@ -165,7 +167,7 @@ internal static class FinanceCash
             else
             {
                 Unexplained(line);
-                maybePaid.AddRange(line.Candidates.Select(d => d.Id));
+                Maybe(line);
             }
             really += left;
         }
@@ -174,7 +176,8 @@ internal static class FinanceCash
         {
             Lines = unexplained,
             InReview = [.. inReview.Distinct()],
-            MaybePaid = [.. maybePaid.Distinct(StringComparer.Ordinal)],
+            MaybePaid = [.. maybe.Select(m => m.DocId).Distinct(StringComparer.Ordinal)],
+            MaybeLines = maybe,
         };
         if (halfSettled is not null)
             return row with { StillToBook = null, Unexplained = null, Really = null, Unknown = halfSettled, Lines = null };

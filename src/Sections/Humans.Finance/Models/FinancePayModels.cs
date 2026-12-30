@@ -10,6 +10,12 @@ internal enum FinancePayBillState { NotPaid, PaidAtBank, MayBePaid, Unchecked }
 /// bank lines that paid it, or may have.</summary>
 internal sealed record FinancePayBill(SupplierDocVm Doc, FinancePayBillState State, IReadOnlyList<LocalDate> Lines);
 
+/// <summary>The bill list's groups, in order. The first two add up to what is left to pay.</summary>
+internal enum FinancePayBillGroup { ToPay, ProForma, PaidAtBank }
+
+/// <summary><paramref name="Subtotal"/> is from the association's side.</summary>
+internal sealed record FinancePayGroup(FinancePayBillGroup Kind, decimal Subtotal, IReadOnlyList<FinancePayBill> Bills);
+
 /// <summary>To do's rows for one step. <paramref name="Unread"/> says why a source behind them did not answer; rows
 /// that could still be named stay.</summary>
 internal sealed record FinancePayStep(IReadOnlyList<FinanceTodoRow> Rows, string? Unread);
@@ -20,9 +26,12 @@ internal sealed record FinancePayVm(
     FinancePayStep Approve,
     FinancePayStep BankFile,
     FinancePayStep Book,
-    IReadOnlyList<FinancePayBill> Bills,
+    IReadOnlyList<FinancePayGroup> Groups,
     FinanceTodoRow? SuppliersRow,
     IReadOnlySet<int> LedgerAccounts,
     string? BillsUnread,
     string? BankUnread,
-    FinancePayStep Cards);
+    FinancePayStep Cards)
+{
+    public IEnumerable<FinancePayBill> Bills => Groups.SelectMany(g => g.Bills);
+}

@@ -115,6 +115,32 @@ public class FinancePayTests
     }
 
     [HumansFact]
+    public void Build_StoreNamedLine_IsNotAPossiblePayment()
+    {
+        var bill = Bill("1", 100m);
+        var store = new HashSet<string>(StringComparer.Ordinal) { "c" };
+
+        var vm = FinancePay.Build(Sources([bill],
+            [Line("a", First, -100m, bill), Line("b", First, -100m, bill), Line("c", Second, -100m, bill)],
+            storeLines: store));
+
+        vm.Bills.Single().Lines.Should().Equal(First, First);
+    }
+
+    [HumansFact]
+    public void Build_Groups_AddUpToSuppliersRow()
+    {
+        SupplierDocVm paid = Bill("1", 100m), owed = Bill("2", 40m), quote = Bill("3", 25m, proforma: true);
+
+        var vm = FinancePay.Build(Sources([paid, owed, quote], [Line("l", First, -100m, paid)]));
+
+        vm.Groups.Select(g => (g.Kind, g.Subtotal)).Should().Equal(
+            (FinancePayBillGroup.ToPay, -40m), (FinancePayBillGroup.ProForma, -25m),
+            (FinancePayBillGroup.PaidAtBank, -100m));
+        vm.SuppliersRow!.Amount.Should().Be(-65m);
+    }
+
+    [HumansFact]
     public void Build_NoLedger_CannotSayNobodyIsOwed()
     {
         var vm = FinancePay.Build(Sources([], []) with { Cash = null });
