@@ -1,5 +1,7 @@
 @using System.Globalization
 @model Humans.Finance.Models.CreditorsPageVm
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @{
     ViewData["Title"] = "Creditor Accounts";
 
@@ -14,7 +16,28 @@
     // Only a single-member account with a positive balance and a Holded IBAN can be paid; everything else says why
     // instead of offering a box. The service re-derives the same rules — this column is display, not the gate.
     Func<CreditorAccountRowVm, IHtmlContent> payCell = @<text>
-        @if (!Model.Sepa.IsAvailable)
+        @if (item.Frozen is { } frozen)
+        {
+            @if (frozen.NewName is not null)
+            {
+                <div>Name @frozen.HeldName → <strong>@frozen.NewName</strong></div>
+            }
+            @if (frozen.NewIbanMasked is not null)
+            {
+                <div class="text-nowrap">IBAN @frozen.HeldIbanMasked → <strong>@frozen.NewIbanMasked</strong></div>
+            }
+            <div class="d-flex align-items-center gap-2 mt-1">
+                <status-badge value="@CreditorPayoutState.Frozen" text="Frozen" />
+                @if (item.PendingPayoutFileName is not null)
+                {
+                    <a asp-action="Sepa" class="text-decoration-none">
+                        <status-badge value="@CreditorPayoutState.InFlight" text="in flight" />
+                    </a>
+                }
+                <a href="#payee-@item.SupplierAccountNum" class="btn btn-sm btn-outline-secondary text-nowrap">Review change</a>
+            </div>
+        }
+        else if (!Model.Sepa.IsAvailable)
         {
             <span class="text-muted small">—</span>
         }
@@ -140,6 +163,27 @@
             }
         }
     </text>;
+    // What a payout would use beside what the member changed it to; the changed value stands out.
+    Func<CreditorAccountRowVm, IHtmlContent> changeList = @<dl class="row mb-0">
+        <dt class="col-4">In Holded</dt>
+        <dd class="col-8">
+            <div>@item.Frozen!.HeldName</div>
+            <div>@(item.Frozen.HeldIbanMasked ?? "no IBAN")</div>
+        </dd>
+        <dt class="col-4">Now in Humans</dt>
+        <dd class="col-8">
+            <div class="@(item.Frozen.NewName is null ? "text-muted" : "fw-semibold")">@(item.Frozen.NewName ?? item.Frozen.HeldName)</div>
+            <div class="@(item.Frozen.NewIbanMasked is null ? "text-muted" : "fw-semibold")">@(item.Frozen.NewIbanMasked ?? item.Frozen.HeldIbanMasked ?? "no IBAN")</div>
+        </dd>
+        <dt class="col-4">Owed</dt>
+        <dd class="col-8 mb-0">@(item.Balance is > 0m and var owed ? owed.ToEuro() : "—")</dd>
+        @if (item.PendingPayoutFileName is { } pending)
+        {
+            <dt class="col-4 mt-2">In flight</dt>
+            <dd class="col-8 mt-2 mb-0">@pending still pays the old details</dd>
+        }
+    </dl>;
+
     var accountsTable = TableModel.For(Model.Accounts)
         .Template("Pay out", payCell, o => o.NoSort())
         .Template("Account", accountCell, o => o.Sort("account"), sortBy: r => r.SupplierAccountNum)
@@ -151,7 +195,7 @@
         .Template("Checks", checksCell, o => o.Css("text-nowrap").NoSort())
         .Template("Member", memberCell, o => o.Sort("member"), sortBy: r => r.MemberSortKey)
         .RowCss(_ => "creditor-row")
-        .RowData("owed", r => r.Balance is > 0m ? "1" : "0")
+        .RowData("owed", r => r.Balance is > 0m || r.Frozen is not null ? "1" : "0")
         .Css("align-middle w-auto")
         .Empty("No creditor balances cached yet. Run the ledger-mirror sync from the Holded admin screen.")
         .Build(Model.SortBy, Model.SortDir == "desc");
@@ -317,13 +361,36 @@ else
        only; unticking reveals the rest. *@
     <div class="form-check mb-2">
         <input class="form-check-input" type="checkbox" id="owedOnly" checked>
-        <label class="form-check-label" for="owedOnly">Only show accounts we owe money to</label>
+        <label class="form-check-label" for="owedOnly">Only show accounts owed money or frozen</label>
     </div>
 
     @* Sized to the content, not the page: wide screens otherwise open a gap between Name and Balance. *@
     <div class="card d-inline-flex mw-100">
         <partial name="_Table" model="accountsTable" />
     </div>
+
+    var canManage = (await Authorization.AuthorizeAsync(User, FinancePolicies.Manage)).Succeeded;
+    foreach (var row in Model.Accounts.Where(a => a.Frozen is not null))
+    {
+        var frozen = row.Frozen!;
+        <record-dialog id="payee-@row.SupplierAccountNum" title="Changed payment details">
+            <record-dialog-subtitle><vc:human user-id="@frozen.UserId" /></record-dialog-subtitle>
+            <record-dialog-badge><status-badge value="@CreditorPayoutState.Frozen" text="Frozen" /></record-dialog-badge>
+            @if (canManage)
+            {
+                <form asp-action="ConfirmPayeeChange" method="post">
+                    <input type="hidden" name="userId" value="@frozen.UserId" />
+                    <input type="hidden" name="change" value="@frozen.Change" />
+                    @changeList(row)
+                    <record-dialog-footer><button type="submit" class="btn btn-primary">Confirm change</button></record-dialog-footer>
+                </form>
+            }
+            else
+            {
+                @changeList(row)
+            }
+        </record-dialog>
+    }
 
     <script>
         // Display only: the selection posts from #sepaForm, and only payable rows carry a checkbox.
@@ -346,8 +413,7 @@ else
         Holded creditor accounts (40000000–41999999). <strong>Balance</strong> is shown from the member's
         side: a positive figure is money the organisation owes them, a negative one is money they owe it.
         Holded's own view of the same account, debit and credit as posted, is linked from each statement.
-        A member is linked to one Holded account, on their first expense, and keeps it. Their name and IBAN come from
-        Humans.
+        A member is linked to one Holded account, on their first expense, and keeps it.
     </p>
     <p class="mb-0">
         <strong>Pay out</strong> ticks the accounts to include in a SEPA credit-transfer file for the

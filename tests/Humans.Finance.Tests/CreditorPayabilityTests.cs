@@ -160,20 +160,21 @@ public class CreditorPayabilityTests
     }
 
     [HumansFact]
-    public async Task Generate_HoldedStillShowsOldIban_RefusesPayout()
+    public async Task Generate_ChangedIban_RefusesPayout()
     {
-        const string changedIban = "DE89370400440532013000";
         _users.GetUserInfoAsync(UserId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = UserId, FirstName = "Paul", LastName = "Vivien" }, [], [], null));
-        _paymentDetails.GetIbanAsync(UserId, Arg.Any<CancellationToken>()).Returns(changedIban);
+        _paymentDetails.GetIbanAsync(UserId, Arg.Any<CancellationToken>()).Returns("DE89370400440532013000");
+        var service = MakeService();
 
-        var result = await MakeService().As(Caller, Guid.NewGuid())
+        var (rows, _, _) = await service.ListCreditorAccountsAsync();
+        var result = await service.As(Caller, Guid.NewGuid())
             .GenerateSepaPayoutAsync([new SepaPayoutSelection(Account, 1m)], 10000m);
 
-        await _write.Received(1).UpdateContactIdentityAsync("c1", Account, Arg.Any<string?>(), changedIban, Arg.Any<CancellationToken>());
-        result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("does not show the member's current IBAN");
+        rows.Should().ContainSingle().Which.NotPayableReason.Should().Contain("frozen");
+        result.ErrorMessage.Should().Be(rows[0].NotPayableReason);
         await _repo.DidNotReceiveWithAnyArgs().AddSepaPayoutAsync(default!, default!);
+        _write.ReceivedCalls().Should().BeEmpty();
     }
 
     [HumansFact]

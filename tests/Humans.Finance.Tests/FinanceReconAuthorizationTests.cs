@@ -50,7 +50,8 @@ public class FinanceReconAuthorizationTests
     [HumansTheory]
     [InlineData(nameof(FinanceController.AddToDoItem))]
     [InlineData(nameof(FinanceController.MarkToDoItemDone))]
-    public void ToDoWrites_PostOnly_UnderFinanceManage(string action)
+    [InlineData(nameof(FinanceController.ConfirmPayeeChange))]
+    public void Writes_PostOnly_UnderFinanceManage(string action)
     {
         var method = typeof(FinanceController).GetMethod(action)!;
 

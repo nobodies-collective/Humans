@@ -252,6 +252,7 @@ internal sealed class FinanceController(
     {
         var (rows, unresolved, unavailable) = await finance.ListCreditorAccountsAsync();
         var recon = await finance.GetExpenseReconAsync(null);
+        var frozen = (await holdedConnector.GetFrozenPayeesAsync()).ToDictionary(f => f.SupplierAccountNum);
 
         var names = new Dictionary<Guid, string>();
         var boundIds = rows.SelectMany(r => r.Bindings).Select(b => b.UserId)
@@ -273,12 +274,19 @@ internal sealed class FinanceController(
                 r.OpenDocumentCount,
                 r.PendingPayoutFileName,
                 r.HasDuplicateDocuments,
-                CreditorMatchVm.For(recon, r.SupplierAccountNum), r.NotPayableReason))
+                CreditorMatchVm.For(recon, r.SupplierAccountNum), r.NotPayableReason,
+                frozen.GetValueOrDefault(r.SupplierAccountNum)))
             .ToList();
 
         var sortBy = sort is "name" or "balance" or "member" or "opendocs" ? sort : "account";
         var sortDir = string.Equals(dir, "desc", StringComparison.Ordinal) ? "desc" : "asc";
         var accounts = SortCreditorRows(vms, sortBy, sortDir);
+        // Until a column is picked, the members waiting on the admin come first, and no header claims the order.
+        if (sort is null && frozen.Count > 0)
+        {
+            accounts = [.. accounts.OrderByDescending(a => a.Frozen is not null)];
+            sortBy = "";
+        }
 
         var unresolvedVm = unresolved
             .OrderBy(b => b.CreatedAt)
@@ -654,6 +662,20 @@ int days = IFinanceAdminService.DefaultSepaMatchToleranceDays)
             SetError(error);
         else
             SetSuccess("Unlinked the member from their Holded account.");
+        return RedirectToAction(nameof(Creditors));
+    }
+
+    [HttpPost("Creditors/ConfirmChange")]
+    [Authorize(Policy = FinancePolicies.Manage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmPayeeChange([BindRequired] Guid userId, [BindRequired] string change)
+    {
+        if (!ModelState.IsValid) return MalformedMutation();
+        var result = await holdedConnector.ConfirmPayeeChangeAsync(userId, change);
+        if (result.ErrorMessage is { } error)
+            SetError(error);
+        else
+            SetSuccess("Change confirmed and copied to Holded.");
         return RedirectToAction(nameof(Creditors));
     }
 

@@ -24,7 +24,7 @@ using Xunit;
 
 namespace Humans.Finance.Tests;
 
-/// <summary>A member is one Holded account, linked once; their name and IBAN follow Humans.</summary>
+/// <summary>A member is one Holded account, linked once; a changed name or IBAN waits for a finance admin.</summary>
 public sealed class HoldedLinkTests
 {
     private static readonly Instant Now = Instant.FromUtc(2026, 12, 1, 4, 0);
@@ -332,17 +332,97 @@ public sealed class HoldedLinkTests
         (await LinkedAccountAsync()).Should().Be(Account);
     }
 
-    [HumansFact]
-    public async Task NightlySync_DetailsChanged_UpdatesHolded()
+    private const string ChangedIban = "IBAN from DE89****000 to ES91****332";
+
+    private async Task<IReadOnlyList<FrozenPayee>> FrozenAsync() => await MakeService().GetFrozenPayeesAsync();
+
+    [HumansTheory]
+    [InlineData("Ana García", OtherIban, ChangedIban)]
+    [InlineData("Ana Garcia", Iban, "name from \"Ana Garcia\" to \"Ana García\"")]
+    public async Task NightlySync_DetailsChanged_Freezes(string name, string iban, string change)
     {
         await LinkAsync(_member, "c1");
-        Contacts(Contact("c1", Account, name: "Ana Garcia", iban: OtherIban));
+        Contacts(Contact("c1", Account, name, iban));
 
         await MakeService().SyncCreditorContactsAsync();
 
-        await _write.Received(1).UpdateContactIdentityAsync("c1", Account, "Ana García", Iban, Arg.Any<CancellationToken>());
+        await NoContactUpdatedAsync();
+        (await FrozenAsync()).Select(f => (f.SupplierAccountNum, f.UserId, f.Change)).Should().Equal((Account, _member, change));
+        (await MakeService().ListCreditorAccountsAsync()).Accounts.Should().ContainSingle().Which.NotPayableReason
+            .Should().Contain("frozen until a finance admin confirms").And.Contain(change);
+    }
+
+    [HumansFact]
+    public async Task NightlySync_FirstIban_CopiesItWithoutFreezing()
+    {
+        await LinkAsync(_member, "c1");
+        Contacts(Contact("c1", Account, iban: null));
+
+        (await FrozenAsync()).Should().BeEmpty();
+        await MakeService().SyncCreditorContactsAsync();
+
+        await _write.Received(1).UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, Arg.Any<string>(), _member,
-            Arg.Is<string>(d => d.Contains("Ana Garcia") && !d.Contains(Iban)), Service.CreditorContactSyncJobName, _member, Arg.Any<string?>());
+            Arg.Is<string>(d => d.Contains("(none)") && !d.Contains(Iban)), Service.CreditorContactSyncJobName, _member, Arg.Any<string?>());
+    }
+
+    private Task<CreditorLinkResult> ConfirmAsync(string change = ChangedIban) =>
+        MakeService().As(Caller, Guid.NewGuid()).ConfirmPayeeChangeAsync(_member, change);
+
+    private async Task ChangedIbanAsync()
+    {
+        await LinkAsync(_member, "c1");
+        Contacts(Contact("c1", Account, iban: OtherIban));
+    }
+
+    [HumansFact]
+    public async Task Confirm_ChangedIban_LiftsFreeze()
+    {
+        await ChangedIbanAsync();
+        _write.When(w => w.UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>()))
+            .Do(_ => Contacts(Contact("c1", Account)));
+
+        (await ConfirmAsync()).Should().Be(CreditorLinkResult.Success);
+
+        await _write.Received(1).UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>());
+        // The overload without a job name: the entry names the signed-in admin.
+        await _audit.Received(1).LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, Arg.Any<string>(), _member,
+            Arg.Is<string>(d => d.Contains(ChangedIban)), _member, Arg.Any<string?>());
+        (await FrozenAsync()).Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Confirm_HoldedRefuses_StaysFrozen()
+    {
+        await ChangedIbanAsync();
+        _write.UpdateContactIdentityAsync(default!, default, default, default)
+            .ThrowsAsyncForAnyArgs(new HoldedPermanentException("no"));
+
+        (await ConfirmAsync()).ErrorMessage.Should().Contain("Holded did not accept the change");
+
+        (await FrozenAsync()).Should().ContainSingle();
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Confirm_DetailsChangedAgain_WritesNothing()
+    {
+        await ChangedIbanAsync();
+
+        (await ConfirmAsync("IBAN from DE89****000 to FR14****606")).ErrorMessage.Should().Contain("changed again");
+
+        await NoContactUpdatedAsync();
+    }
+
+    [HumansFact]
+    public async Task Confirm_NotFinanceAdmin_IsDenied()
+    {
+        await ChangedIbanAsync();
+        _roles.IsUserAdminAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        await FluentActions.Awaiting(() => ConfirmAsync()).Should().ThrowAsync<AccessDeniedException>();
+
+        await NoContactUpdatedAsync();
     }
 
     [HumansTheory]
@@ -366,7 +446,7 @@ public sealed class HoldedLinkTests
     {
         await LinkAsync(_member, "c1", account);
         _holded.IsConfigured.Returns(configured);
-        Contacts(Contact("c1", account, iban: OtherIban));
+        Contacts(Contact("c1", account, iban: null));
 
         await MakeService().SyncCreditorContactsAsync();
 
@@ -378,7 +458,7 @@ public sealed class HoldedLinkTests
     {
         await LinkAsync(_member, "c1");
         await LinkAsync(Guid.NewGuid(), "c1");
-        Contacts(Contact("c1", Account, iban: OtherIban));
+        Contacts(Contact("c1", Account, iban: null));
 
         await MakeService().SyncCreditorContactsAsync();
 
@@ -389,10 +469,20 @@ public sealed class HoldedLinkTests
         MakeService().As(Caller, Guid.NewGuid()).PreviewSepaPayoutAsync([new SepaPayoutSelection(Account, 100m)], 1000m);
 
     [HumansFact]
-    public async Task Payout_IbanChangedToday_PaysTheNewOne()
+    public async Task Payout_IbanChanged_IsRefused()
+    {
+        await ChangedIbanAsync();
+
+        (await PreviewAsync()).ErrorMessage.Should().Contain("frozen").And.Contain(ChangedIban);
+
+        await NoContactUpdatedAsync();
+    }
+
+    [HumansFact]
+    public async Task Payout_FirstIban_IsPaid()
     {
         await LinkAsync(_member, "c1");
-        Contacts(Contact("c1", Account, iban: OtherIban));
+        Contacts(Contact("c1", Account, iban: null));
         _write.When(w => w.UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>()))
             .Do(_ => Contacts(Contact("c1", Account)));
 
@@ -406,7 +496,7 @@ public sealed class HoldedLinkTests
     public async Task Payout_HoldedRefusesTheUpdate_PaysNobody()
     {
         await LinkAsync(_member, "c1");
-        Contacts(Contact("c1", Account, iban: OtherIban));
+        Contacts(Contact("c1", Account, iban: null));
         _write.UpdateContactIdentityAsync(default!, default, default, default)
             .ThrowsAsyncForAnyArgs(new HoldedPermanentException("no"));
 
@@ -414,23 +504,20 @@ public sealed class HoldedLinkTests
     }
 
     [HumansFact]
-    public async Task Payout_NewIbanNotReadBack_PaysNobody()
+    public async Task Payout_FirstIbanNotReadBack_PaysNobody()
     {
         await LinkAsync(_member, "c1");
-        // Holded takes the update, but re-reading the contacts afterwards failed: they still show the old IBAN.
-        Contacts(Contact("c1", Account, iban: OtherIban));
+        // Holded takes the update, but re-reading the contacts afterwards failed: they still show no IBAN.
+        Contacts(Contact("c1", Account, iban: null));
 
-        var preview = await PreviewAsync();
-
-        preview.ErrorMessage.Should().Contain("on account 41000004").And.Contain("no payout was made");
-        await _write.Received(1).UpdateContactIdentityAsync("c1", Account, null, Iban, Arg.Any<CancellationToken>());
+        (await PreviewAsync()).ErrorMessage.Should().Contain("41000004").And.Contain("no IBAN");
     }
 
     [HumansFact]
     public async Task Payout_OtherMembers_AreNotUpdated()
     {
         await LinkAsync(_member, "c1", 41000009);
-        Contacts(Contact("c1", 41000009, iban: OtherIban));
+        Contacts(Contact("c1", 41000009, iban: null));
 
         await PreviewAsync();
 

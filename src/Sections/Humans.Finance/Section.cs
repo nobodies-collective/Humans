@@ -62,6 +62,7 @@ public sealed class Section :
             [SepaFileState.Cancelled] = "bg-secondary",
             [SepaFileState.Done] = "bg-success",
             [CreditorPayoutState.InFlight] = "bg-warning text-dark",
+            [CreditorPayoutState.Frozen] = "bg-warning text-dark",
             [CreditorIbanZone.OutsideEea] = "bg-warning text-dark",
             [FinancePayBillState.NotPaid] = "bg-secondary",
             [FinancePayBillState.PaidAtBank] = "bg-success",
