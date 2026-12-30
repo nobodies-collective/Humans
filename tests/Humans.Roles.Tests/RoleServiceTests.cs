@@ -795,7 +795,7 @@ public sealed class RoleServiceTests
             return Task.CompletedTask;
         }
 
-        public Task UpdateAsync(Role role, CancellationToken ct = default) => Task.CompletedTask;
+        public Task UpdateAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) => Task.CompletedTask;
 
         public Task<bool> SaveWithAssignmentsAsync(
             Role role, bool isNew, IReadOnlyList<RoleAssignment> added, CancellationToken ct = default)
@@ -820,7 +820,7 @@ public sealed class RoleServiceTests
         }
 
         public Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-            Guid userId, IReadOnlyCollection<Guid> roleIds, Instant now, IReadOnlyList<RoleStepDown> opened, CancellationToken ct = default)
+            Guid userId, IReadOnlyCollection<Guid> roleIds, CancellationToken ct = default)
         {
             var removed = new List<Guid>();
             foreach (var role in Roles.Where(r => roleIds.Contains(r.Id)))
@@ -837,13 +837,16 @@ public sealed class RoleServiceTests
 
         public Task EraseUserAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task<IReadOnlyList<RoleStepDown>> GetStepDownsAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<RoleStepDown>>([]);
+        public Task<bool> SetLastDayAsync(
+            Guid roleId, Guid userId, LocalDate? lastDay, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) =>
+            Task.FromResult(true);
 
-        public Task AddStepDownAsync(RoleStepDown stepDown, CancellationToken ct = default) => Task.CompletedTask;
+        public Task SaveTextAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task UpdateStepDownAsync(RoleStepDown stepDown, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<IReadOnlyList<RoleTextVersion>> GetTextVersionsAsync(Guid roleId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<RoleTextVersion>>([]);
 
-        public Task DeleteStepDownAsync(Guid stepDownId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<IReadOnlyList<RoleTextVersion>> GetTextVersionsByAsync(Guid userId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<RoleTextVersion>>([]);
     }
 }

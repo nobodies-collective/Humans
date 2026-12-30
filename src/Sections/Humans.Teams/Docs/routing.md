@@ -16,6 +16,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Team
 | `/My` | Your teams and requests |
 | `/{slug}` | One team |
 | `/{slug}/Join` | The join form |
+| `/{slug}/Leave` | Your roles there, which end when you leave; without any, it goes to the team |
 | `/{slug}/Members` | Members and open requests |
 | `/{slug}/Roster` | Members with legal names |
 | `/{slug}/EditPage` | The text, images and calls to action of the team page |

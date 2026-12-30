@@ -19,6 +19,7 @@ using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
 using Humans.Roles.Contracts;
 using Humans.Roles.Controllers;
+using Humans.Roles.Domain;
 using Humans.Roles.Services;
 using Xunit;
 
@@ -27,11 +28,12 @@ namespace Humans.Roles.Tests;
 public sealed class RolesControllerTests
 {
     private readonly IRoleStepDownService _stepDowns = Substitute.For<IRoleStepDownService>();
+    private readonly IRoleTextService _texts = Substitute.For<IRoleTextService>();
     private readonly IOrgTimeZone _zone = Substitute.For<IOrgTimeZone>();
 
     public RolesControllerTests()
     {
-        _stepDowns.GetStepDownsAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _texts.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(RoleTextsView.Nothing);
         _zone.Zone.Returns(DateTimeZone.Utc);
     }
 
@@ -62,7 +64,7 @@ public sealed class RolesControllerTests
         roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner, camp]);
         roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>())
             .Returns([filled, open, open with { Id = Guid.NewGuid(), Owner = camp.Owner }]);
-        var controller = new RolesController(roles, _stepDowns, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, _texts, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -93,7 +95,7 @@ public sealed class RolesControllerTests
         roles.GetManagedOwnersAsync(userId, Arg.Any<CancellationToken>()).Returns([managed]);
         var url = Substitute.For<IUrlHelper>();
         url.Action(Arg.Any<UrlActionContext>()).Returns("/Roles/Team/a");
-        var controller = new RolesController(roles, _stepDowns, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, _texts, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -161,7 +163,7 @@ public sealed class RolesControllerTests
         roles.UpdateAsync(role.Id, Arg.Any<RoleInput>(), Arg.Any<CancellationToken>()).Returns(new RoleResult(role));
         var localizer = Substitute.For<IStringLocalizer<RolesResource>>();
         localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(call => new LocalizedString(call.ArgAt<string>(0), call.ArgAt<string>(0)));
-        var controller = new RolesController(roles, _stepDowns, users, localizer, SystemClock.Instance, _zone, NullLogger<RolesController>.Instance);
+        var controller = new RolesController(roles, _stepDowns, _texts, users, localizer, SystemClock.Instance, _zone, NullLogger<RolesController>.Instance);
         var registrations = new ServiceCollection().AddLogging();
         registrations.AddControllers();
         using var services = registrations.BuildServiceProvider();
@@ -250,7 +252,7 @@ public sealed class RolesControllerTests
             new Humans.Permissions.Contracts.Permission("Shifts.Manage", "Manage shifts", "Create rotas", ["Team"], false, [], typeof(RolesControllerTests)),
             new Humans.Permissions.Contracts.Permission("Budget.Manage", "Edit budget", "Edit budget", ["Team"], true, [], typeof(RolesControllerTests)),
         ]);
-        var controller = new RolesController(roles, _stepDowns, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, _texts, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -281,21 +283,35 @@ public sealed class RolesControllerTests
         roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([role]);
 
         (await As(userId, roles).StepDown("Team", "cantina", "lead")).Should().BeOfType<ForbidResult>();
-        (await As(userId, roles).StepDown("Team", "cantina", "lead", new LocalDate(2027, 1, 4), null)).Should().BeOfType<ForbidResult>();
+        (await As(userId, roles).StepDown("Team", "cantina", "lead", new LocalDate(2027, 1, 4), null, null)).Should().BeOfType<ForbidResult>();
     }
 
-    [HumansFact]
-    public async Task LeavingNote_NotInTheirList_IsNotFound()
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Texts_NotAllowed_AreForbiddenOrNotFound(bool seesRole)
     {
-        var controller = As(Guid.NewGuid(), Substitute.For<IRoleManagementService>());
+        var userId = Guid.NewGuid();
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "cantina", "Cantina", "/", false, true, null);
+        var role = new RoleInfo(Guid.NewGuid(), owner.Owner, "Lead", "lead", null, null, 1, [SlotPriority.None], 0,
+            RolePeriod.Event, null, seesRole, false, [], []);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetVisibleRolesAsync(userId, Arg.Any<CancellationToken>()).Returns(seesRole ? [role] : []);
+        _texts.GetHistoryAsync(default, default).ReturnsForAnyArgs((IReadOnlyList<RoleTextVersion>?)null);
+        var controller = As(userId, roles);
+        var expected = seesRole ? typeof(ForbidResult) : typeof(NotFoundResult);
 
-        (await controller.LeavingNote(Guid.NewGuid())).Should().BeOfType<NotFoundResult>();
-        (await controller.SaveNote(Guid.NewGuid(), new(null, null, null, null), finish: true)).Should().BeOfType<NotFoundResult>();
-        await _stepDowns.DidNotReceiveWithAnyArgs().SaveNoteAsync(default, default!, default);
+        (await controller.EditText("Team", "cantina", "lead", RoleText.RunBook)).Should().BeOfType(expected);
+        (await controller.EditText("Team", "cantina", "lead", RoleText.RunBook, "Mine")).Should().BeOfType(expected);
+        (await controller.TextHistory("Team", "cantina", "lead", RoleText.RunBook)).Should().BeOfType(expected);
+        (await controller.RestoreText("Team", "cantina", "lead", RoleText.RunBook, Guid.NewGuid())).Should().BeOfType(expected);
+        await _texts.DidNotReceiveWithAnyArgs().SaveAsync(default, default, default);
+        await _texts.DidNotReceiveWithAnyArgs().RestoreAsync(default, default);
     }
 
     private RolesController As(Guid userId, IRoleManagementService roles) =>
-        new(roles, _stepDowns, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        new(roles, _stepDowns, _texts, Substitute.For<IUserService>(), Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
@@ -327,7 +343,7 @@ public sealed class RolesControllerTests
         roles.GetContactsAsync(owner.Owner, null, Arg.Any<CancellationToken>()).Returns([]);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         if (claimedAdmin) claims.Add(new Claim(ClaimTypes.Role, "Admin"));
-        var controller = new RolesController(roles, _stepDowns, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
+        var controller = new RolesController(roles, _stepDowns, _texts, users, Substitute.For<IStringLocalizer<RolesResource>>(), SystemClock.Instance, _zone, NullLogger<RolesController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

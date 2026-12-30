@@ -1,6 +1,6 @@
 # Stepping down, standard roles and the staying-on question: design
 
-**Status: part 1 is built on this branch and described in [stepping-down.md](../../../src/Sections/Humans.Roles/Docs/features/stepping-down.md), waiting for Peter's yes. Parts 2 and 3 are proposed.** Worked out by Cupcake and Claude from 22 Dec 2026, and revised on 30 Dec after Peter's review.
+**Status: part 1 is built and described in [stepping-down.md](../../../src/Sections/Humans.Roles/Docs/features/stepping-down.md), after Peter's review of 30 Dec. Parts 2 and 3 are proposed.** Worked out by Cupcake and Claude from 22 Dec 2026, and revised on 30 Dec after Peter's review.
 
 ## Why
 
@@ -10,7 +10,7 @@ Other burns use Humans too, and organise themselves differently. What the respon
 
 Three parts, each its own PR and useful without the next:
 
-1. **Step down**: give up a role without leaving the team, and leave a note for the next person.
+1. **Run book and step down**: write down how a role works while you have it, and give it up without leaving the team.
 2. **Standard roles**: the organisation describes the roles its teams share, and coordinators split them off or merge them back.
 3. **The staying-on question**: once per event, coordinators check that their roles are still right.
 
@@ -21,20 +21,23 @@ If ticket sales come close, 3 can ship before 2.
 | Word | Meaning |
 |---|---|
 | **Stepping down** | Giving up one role yourself, and staying on the team |
-| **Leaving note** | What someone stepping down writes for whoever comes next |
+| **Run book** | "How this role works": what whoever has the role needs to know. It belongs to the role |
 | **Standard role** | A role the organisation describes once, for all its teams |
 | **Split off** | Making a standard role its own role on a team, instead of part of coordinating |
 | **Merge back** | Ending that role, so it is part of coordinating again |
-| **Staying-on question** | The yearly question to coordinators. Not a "check-in", and a leaving note is not a "handover": both words are taken |
+| **Staying-on question** | The yearly question to coordinators. Not a "check-in": that word is taken |
 
-## 1. Step down
+## 1. Run book and step down
 
 Built, for team roles only. Decisions worth knowing:
 
-- The next person is not stored: it is whoever else holds the role. So there is nothing about them to export or clear.
-- Both people are emailed when the first new person takes the role after the note is finished. If that person leaves and the role is filled again while the note is still open, the new one is told too.
-- **Leave team** with several roles sends one email per role: the people who can fill them differ.
-- It is a record in Roles, not a task. Anyone could claim a task, and it can't wait for a person who does not exist yet.
+- **The text belongs to the role, not to the person leaving.** A note written on the way out reaches one successor, once, and only if it gets written. So there is no note, no waiting state and no reminder.
+- **Every version is kept**, of the run book and of the public description, because several people change them over the years. Showing the differences between versions is left out.
+- **Holders may change the public description**, and nothing else on the role. Their coordinators get a notification instead of having to approve it.
+- **Leave team shows the roles that end with it**, and can't be blocked by them. It sends one email per role: the people who can fill them differ.
+- The last day is on the assignment, and goes with it. The suggested person is only in the email.
+
+Next, in its own PR: after the event, ask people to update the run books of the roles they hold.
 
 **Camps are out of scope.** Camp Lead and camp season roles live in Roles too, and the same code can serve them later. First decide what happens when the only lead wants to go: working groups refuse until a replacement is named, which would suit camps, whose leads can appoint each other. It does not suit teams, where only an Admin or Roles Admin appoints a coordinator.
 
@@ -61,7 +64,7 @@ A standard role carries no permissions. A coordinator ticks what the job needs o
 - **Link** does the same for a role the team already has. Its name, people, permissions, email address and own description stay. From then on it is no different from one that was split off, and nothing records which it was.
 - A linked role shows the standard description, always the current one, with the team's own description below it. The standard text is never copied onto the role.
 - The role's edit form has the choice "Standard role", with "none" to undo a wrong link. The standard role is then part of coordinating again.
-- **Merge back** deletes the role through the existing delete, whichever way it was linked. It asks first, because the role's own description, permissions and email address go with it. When somebody else holds it, they step down or are unassigned first. Deleting a role deletes its leaving notes, so when one is still waiting, the page shows it and asks first.
+- **Merge back** deletes the role through the existing delete, whichever way it was linked. It asks first, because the role's own description, permissions and email address go with it. When somebody else holds it, they step down or are unassigned first. Deleting a role deletes its run book and history, so when it has one, the page says so.
 - An open role stays the coordinators' job until someone takes it, and the page says so.
 
 ### Data
@@ -97,6 +100,5 @@ Data: when it was started for which event, and who confirmed which role when.
 
 ## Needs Peter
 
-1. **May people step down from their own role, the coordinator role included?** Part 1 waits for this. Today they can already leave the whole team, which drops every role at once with no note and tells nobody. This lets them give up less, and tells whoever can fill the role. New public surface: `IRoleWrite.LeaveAsync`, so Teams can say that someone left by themselves.
-2. **Is the shape of part 2 right?** It adds one table and one nullable column. Creating the same roles for every department through MCP needs neither, but puts empty roles on the board where the coordinator is happy to do the work, and the coordinator is not offered the choice.
-3. **Who keeps the list of standard roles?** Recruitment & Relations should, but RolesAdmin can also appoint and remove coordinators, which is more than they need. Either a narrow permission, `Roles.Manage` for the list only, or RolesAdmin makes the edits for them.
+1. **Is the shape of part 2 right?** It adds one table and one nullable column. Creating the same roles for every department through MCP needs neither, but puts empty roles on the board where the coordinator is happy to do the work, and the coordinator is not offered the choice.
+2. **Who keeps the list of standard roles?** Recruitment & Relations should, but RolesAdmin can also appoint and remove coordinators, which is more than they need. Either a narrow permission, `Roles.Manage` for the list only, or RolesAdmin makes the edits for them.

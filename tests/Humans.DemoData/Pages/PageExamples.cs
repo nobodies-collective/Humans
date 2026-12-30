@@ -136,6 +136,7 @@ internal sealed class PageExamples(DemoApp app, Cast cast)
 
         "Team/Details" => Page(Volunteer, TeamPlans.Of(TeamPlans.Gate).Name, await TeamSlugAsync(TeamPlans.Gate)),
         "Team/Join" => Page(Volunteer, TeamPlans.Of(TeamPlans.Ice).Name, await TeamSlugAsync(TeamPlans.Ice)),
+        "Team/Leave" => Page(RoleScenes.FirstHolder("Shift desk"), TeamPlans.Of(TeamPlans.SiteOperations).Name, await TeamSlugAsync(TeamPlans.SiteOperations)),
         "Team/EditTeam" => Admin(TeamsAdmin, TeamPlans.Of(TeamPlans.Gate).Name, cast.Id(TeamPlans.Gate)),
         "Team/GetTeamGoogleResources" => Data(TeamsAdmin, "Google Group", cast.Id(TeamPlans.Gate)),
         "TeamAdmin/Members" or "TeamAdmin/EditPage" or "TeamAdmin/EarlyEntry" =>
@@ -149,7 +150,8 @@ internal sealed class PageExamples(DemoApp app, Cast cast)
         "Roles/Owner" => Admin(GateLead, TeamPlans.Of(TeamPlans.Gate).Name, TeamOwner.Kind, await TeamSlugAsync(TeamPlans.Gate)),
         "Roles/Role" => Page(Volunteer, "Night captain", TeamOwner.Kind, await TeamSlugAsync(TeamPlans.Gate), await RoleSlugAsync("Night captain")),
         "Roles/StepDown" => Page(RoleScenes.FirstHolder("Shift desk"), "Shift desk", TeamOwner.Kind, await TeamSlugAsync(TeamPlans.SiteOperations), await RoleSlugAsync("Shift desk")),
-        "Roles/LeavingNote" => Page(RoleScenes.FirstHolder("Teekanne vom Dienst"), "Teekanne vom Dienst", cast.Id("leaving-note:Teekanne vom Dienst")),
+        "Roles/EditText" => Page(RoleScenes.FirstHolder("Shift desk"), "Shift desk", TeamOwner.Kind, await TeamSlugAsync(TeamPlans.SiteOperations), await RoleSlugAsync("Shift desk"), "RunBook"),
+        "Roles/TextHistory" => Page(TeamsAdmin, "Teekanne vom Dienst", TeamOwner.Kind, await TeamSlugAsync(TeamPlans.Welfare), await RoleSlugAsync("Teekanne vom Dienst"), "RunBook"),
 
         "ShiftAdmin/Index" or "ShiftAdmin/EmailTeamRotas" or "Shifts/SummaryTeam" =>
             Admin(ShiftsAdmin, TeamPlans.Of(TeamPlans.Gate).Name, await TeamSlugAsync(TeamPlans.Gate)),

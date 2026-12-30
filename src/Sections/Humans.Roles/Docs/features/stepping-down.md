@@ -1,28 +1,33 @@
 <!-- freshness:triggers
   src/Sections/Humans.Roles/Services/RoleStepDownService.cs
+  src/Sections/Humans.Roles/Services/RoleTextService.cs
   src/Sections/Humans.Roles/Services/RolesEmails.cs
   src/Sections/Humans.Roles/Views/Roles/StepDown.cshtml
-  src/Sections/Humans.Roles/Views/Roles/LeavingNote.cshtml
+  src/Sections/Humans.Roles/Views/Roles/EditText.cshtml
+  src/Sections/Humans.Roles/Views/Roles/TextHistory.cshtml
+  src/Sections/Humans.Teams/Views/Team/Leave.cshtml
 -->
 <!-- freshness:flag-on-change
-  Who may step down and read a leaving note, when a role ends, who is emailed, and when the dashboard item goes.
+  Who may read and change a run book, who may step down, when a role ends, and who is told.
 -->
 
-# Stepping down from a role
+# Run books and stepping down
 
 ## Business context
 
-People leave a role by stepping down, not by disappearing. What they know should reach whoever comes next, even when
-that person turns up months later.
+What someone knows about their role should reach whoever comes next, even when that person turns up months later. So
+it is written on the role while they have it, not in a note when they leave.
 
 ## Stories and acceptance
 
-- As a holder, I step down from a team role on a day between today and two months from now, and stay on the team. I may suggest someone; they are not told. Until that day I keep the role and can change my mind.
-- On my last day the role ends, with or without a note.
-- My dashboard asks for the leaving note until I finish it or say there is nothing to pass on. Emails remind me after 7 and 14 days.
-- When my note is finished and somebody else has the role, now or later, both of us are asked to have a chat. Either of us can say it happened. I can say I can't; they can say the note is enough.
-- While nobody has the role, my finished note waits and my dashboard is quiet.
-- As a coordinator, I get an email as soon as somebody steps down, and can close a leaving note when the person can't be reached.
+- As a holder, I write down how my role works. The next holder finds it on the role's page, private role or not.
+- An empty run book starts from four questions. Saved unanswered, it stays empty.
+- As a holder, I also keep the public description right. My coordinators get a notification with a link to the history.
+- Every version of both texts is kept, with who saved it and when. Whoever may change the text can restore one.
+- As a holder, I step down from a team role on a day between today and two months from now, and stay on the team. The form shows the run book, and saves it together with the last day.
+- I may suggest someone. The name goes in the email and is not stored; they are not told.
+- Through my last day I keep the role, can change the run book, and can choose **Keep the role**. The day after, my place is free. Choosing today frees it at once.
+- Put in a role, I get an email with a link to its page. The others in the role get none.
 
 | Role given up | Who gets the email |
 |---|---|
@@ -33,8 +38,10 @@ Never the person stepping down, and nobody twice for one role. Leaving a team wi
 
 ## Leaving another way
 
-Leaving the team ends every role there at once and opens a leaving note for each. Being unassigned, being removed and
-deleting an account open none: that may follow a conflict, and a reminder that won't go away would be wrong.
+**Leave team** shows someone with roles there a page listing them, with links to each run book and to stepping down
+later instead. **Leave now** always works and ends every role at once. Without a role, leaving asks for one confirmation.
+
+Being unassigned, being removed and deleting an account tell nobody: that may follow a conflict.
 
 ## Not yet
 

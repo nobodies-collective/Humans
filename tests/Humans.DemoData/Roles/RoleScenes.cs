@@ -48,11 +48,10 @@ internal static class RoleScenes
 
     private static Task StepDownAsync(World world, RolePlan plan, StepDownPlan stepsDown) => world.AsAsync(world.Cast[FirstHolder(plan)], async services =>
     {
-        var stepDowns = services.GetRequiredService<IRoleStepDownService>();
-        var stepDown = Done(await stepDowns.StepDownAsync(world.Cast.Id(KeyOf(plan)), world.Today, suggestedUserId: null));
-        world.Cast.Add($"leaving-note:{plan.Name}", stepDown);
-        if (stepsDown.Note is { } note)
-            Done(await stepDowns.SaveNoteAsync(stepDown, note, finish: true));
+        var refusal = await services.GetRequiredService<IRoleStepDownService>()
+            .StepDownAsync(world.Cast.Id(KeyOf(plan)), world.Today, suggestedUserId: null, stepsDown.RunBook);
+        if (refusal is not null)
+            throw new InvalidOperationException($"Stepping down was refused: {refusal}");
     });
 
     /// <summary>Who got the role first.</summary>
@@ -65,9 +64,6 @@ internal static class RoleScenes
         TeamScenes.Members(TeamPlans.Of(plan.Team)).Where(p => p.Joined < plan.Day - 60).Reverse();
 
     private static string KeyOf(RolePlan plan) => $"role:{plan.Team}:{plan.Name}";
-
-    private static Guid Done(StepDownResult result) =>
-        result.StepDownId ?? throw new InvalidOperationException($"The stepDown was refused: {result.Refusal}");
 
     private static RoleInfo Done(RoleResult result) =>
         result.Role ?? throw new InvalidOperationException($"The role was refused: {result.Refusal}");

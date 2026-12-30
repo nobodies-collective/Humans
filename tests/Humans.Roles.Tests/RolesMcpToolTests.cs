@@ -247,7 +247,7 @@ public sealed class RolesMcpToolTests
         await edit.Should().ThrowAsync<McpException>();
         role.Description.Should().BeNull();
         await _repository.DidNotReceive().AddAsync(Arg.Any<Role>(), Arg.Any<CancellationToken>());
-        await _repository.DidNotReceive().UpdateAsync(Arg.Any<Role>(), Arg.Any<CancellationToken>());
+        await _repository.DidNotReceive().UpdateAsync(Arg.Any<Role>(), Arg.Any<IReadOnlyList<RoleTextVersion>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]
