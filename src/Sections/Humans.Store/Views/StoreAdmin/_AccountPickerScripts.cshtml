@@ -2,6 +2,6 @@
 <script src="~/lib/tom-select/tom-select.complete.min.js"></script>
 <script nonce="@Context.Items["CspNonce"]">
     document.querySelectorAll('select.js-account-picker').forEach(function (el) {
-        new TomSelect(el, { allowEmptyOption: true, create: false, maxOptions: null, dropdownParent: 'body' });
+        new TomSelect(el, { allowEmptyOption: true, create: false, plugins: ['dropdown_input'], maxOptions: null, dropdownParent: 'body' });
     });
 </script>

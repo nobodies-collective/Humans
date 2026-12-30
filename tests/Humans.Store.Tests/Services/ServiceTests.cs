@@ -927,8 +927,6 @@ public class ServiceTests
     [InlineData("VatId", 50, true)]
     [InlineData("Address", 500, false)]
     [InlineData("Address", 500, true)]
-    [InlineData("CountryCode", 2, false)]
-    [InlineData("CountryCode", 2, true)]
     [InlineData("Email", 320, false)]
     [InlineData("Email", 320, true)]
     public async Task UpdateCounterpartyAsync_OverlongFields_AreRejected(
@@ -956,7 +954,6 @@ public class ServiceTests
             "Name" => input with { Name = value },
             "VatId" => input with { VatId = value },
             "Address" => input with { Address = value },
-            "CountryCode" => input with { CountryCode = value },
             _ => input with { Email = value },
         };
 
@@ -979,6 +976,42 @@ public class ServiceTests
             actual.Should().Be(input);
             await _repo.Received(1).UpdateOrderAsync(order, Arg.Any<CancellationToken>());
         }
+    }
+
+    [HumansTheory]
+    [InlineData("SP")]
+    [InlineData("UK")]
+    [InlineData("XK")]
+    [InlineData("150")]
+    [InlineData("Spain")]
+    public async Task UpdateCounterpartyAsync_UnknownCountry_IsRefused(string code)
+    {
+        var order = new Order { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, State = OrderState.Open, CounterpartyCountryCode = "DE" };
+        _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(
+            order.Id, new OrderCounterpartyInput("Acme", null, null, code, null));
+
+        result.ErrorKey.Should().Be("Store_CountryInvalid");
+        order.CounterpartyCountryCode.Should().Be("DE");
+        await _repo.DidNotReceive().UpdateOrderAsync(Arg.Any<Order>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansTheory]
+    [InlineData("ES", "ES")]
+    [InlineData("gb", "GB")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public async Task UpdateCounterpartyAsync_RealOrEmptyCountry_IsSaved(string? code, string? saved)
+    {
+        var order = new Order { Id = Guid.NewGuid(), EventSettingsId = StoreTestEvents.Active.Id, State = OrderState.Open, CounterpartyCountryCode = "SP" };
+        _repo.GetOrderByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _service.As(Caller, Guid.NewGuid()).UpdateCounterpartyAsync(
+            order.Id, new OrderCounterpartyInput("Acme", null, null, code, null));
+
+        result.Succeeded.Should().BeTrue();
+        order.CounterpartyCountryCode.Should().Be(saved);
     }
 
     [HumansFact]
