@@ -222,7 +222,7 @@ public class SupplierReconTests
             .Should().ContainSingle().Subject;
 
         line.Candidates.Select(d => d.Id).Should().Equal("rest");
-        line.Reconciled.Should().Be(-303.80m);
+        line.Left.Should().Be(-726m);
     }
 
     [HumansFact]

@@ -128,8 +128,8 @@ internal static class FinanceCash
             // reconciled part was kept cannot say how much.
             if (settled.Count == 0 && string.Equals(line.Status, "partial", StringComparison.Ordinal))
             {
-                if (line.Reconciled is { } done)
-                    left = line.Amount - done;
+                if (line.Reconciled is not null)
+                    left = line.Left;
                 else
                 {
                     halfSettled ??= $"the bank line of {line.Date.ToDate()} for {line.Amount.ToEuro()} is partly reconciled in Holded, and how much of it is left is not known";
