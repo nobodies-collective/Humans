@@ -81,6 +81,13 @@ namespace Humans.Roles.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("RunBook")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
+
+                    b.Property<Instant?>("RunBookUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SlotCount")
                         .HasColumnType("integer");
 
@@ -109,6 +116,9 @@ namespace Humans.Roles.Data.Migrations
                     b.Property<Instant>("AssignedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<LocalDate?>("LastDay")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uuid");
 
@@ -131,65 +141,37 @@ namespace Humans.Roles.Data.Migrations
                     b.ToTable("role_assignments", (string)null);
                 });
 
-            modelBuilder.Entity("Humans.Roles.Domain.RoleStepDown", b =>
+            modelBuilder.Entity("Humans.Roles.Domain.RoleTextVersion", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Instant?>("CompletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Instant?>("FreedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("InProgress")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<Instant?>("NoteFinishedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("RemindersSent")
-                        .HasColumnType("integer");
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uuid");
 
-                    b.Property<Instant>("StartedAt")
+                    b.Property<Instant>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<LocalDate>("StopsOn")
-                        .HasColumnType("date");
-
-                    b.Property<Guid?>("SuggestedUserId")
+                    b.Property<Guid?>("SavedByUserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Instant?>("TalkDeclinedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("WhereThingsAre")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<string>("WhoToTalkTo")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
-
-                    b.Property<string>("WishIdKnown")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                    b.Property<string>("Text")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("RoleId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("SavedByUserId");
 
-                    b.ToTable("role_step_downs", (string)null);
+                    b.ToTable("role_text_versions", (string)null);
                 });
 
             modelBuilder.Entity("Humans.Roles.Domain.RoleAssignment", b =>
@@ -203,7 +185,7 @@ namespace Humans.Roles.Data.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("Humans.Roles.Domain.RoleStepDown", b =>
+            modelBuilder.Entity("Humans.Roles.Domain.RoleTextVersion", b =>
                 {
                     b.HasOne("Humans.Roles.Domain.Role", null)
                         .WithMany()
