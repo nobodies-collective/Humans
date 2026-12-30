@@ -34,12 +34,12 @@
         }
         @if (texts.CanReadHistory(RoleText.Description))
         {
-            <div class="d-flex gap-3 small mb-4">
+            <div class="d-flex gap-3 small mb-3">
                 @if (texts.CanEditDescription)
                 {
-                    <a href="@Url.Action("EditText", descriptionRoute)">@Localizer["Roles_Text_EditDescription"]</a>
+                    <a href="@Url.Action("EditText", descriptionRoute)" class="d-inline-block lh-lg py-2 py-md-0">@Localizer["Roles_Text_EditDescription"]</a>
                 }
-                <a href="@Url.Action("TextHistory", descriptionRoute)">@Localizer["Roles_Text_History"]</a>
+                <a href="@Url.Action("TextHistory", descriptionRoute)" class="d-inline-block lh-lg py-2 py-md-0">@Localizer["Roles_Text_History"]<span class="visually-hidden">: @Localizer["Roles_Form_Description"]</span></a>
             </div>
         }
 
@@ -129,18 +129,18 @@
                         @if (texts.CanEditRunBook)
                         {
                             <div class="text-center">
-                                <a href="@Url.Action("EditText", runBookRoute)" class="btn btn-primary">@Localizer["Roles_RunBook_Write"]</a>
+                                <a href="@Url.Action("EditText", runBookRoute)" class="btn btn-outline-primary">@Localizer["Roles_RunBook_Write"]</a>
                             </div>
                         }
                     }
+                    @if (texts.RunBookUpdatedAt is { } updatedAt)
+                    {
+                        <div class="d-flex justify-content-between align-items-center small text-muted mt-3">
+                            <span>@Localizer["Roles_Text_Updated", updatedAt.ToDate()]</span>
+                            <a href="@Url.Action("TextHistory", runBookRoute)" class="d-inline-block lh-lg py-2 py-md-0">@Localizer["Roles_Text_History"]<span class="visually-hidden">: @Localizer["Roles_RunBook"]</span></a>
+                        </div>
+                    }
                 </div>
-                @if (texts.RunBookUpdatedAt is { } updatedAt)
-                {
-                    <div class="card-footer d-flex justify-content-between small text-muted">
-                        <span>@Localizer["Roles_Text_Updated", updatedAt.ToDate()]</span>
-                        <a href="@Url.Action("TextHistory", runBookRoute)">@Localizer["Roles_Text_History"]</a>
-                    </div>
-                }
             </div>
         }
 

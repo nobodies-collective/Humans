@@ -146,6 +146,7 @@
   <data name="Roles_Text_Cleared" xml:space="preserve"><value>Der Text wurde entfernt.</value></data>
   <data name="Roles_Text_Restore" xml:space="preserve"><value>Diese Version wiederherstellen</value></data>
   <data name="Roles_Text_Restored" xml:space="preserve"><value>Die frühere Version ist wieder da.</value></data>
+  <data name="Roles_StepDown_RunBook" xml:space="preserve"><value>So funktioniert diese Rolle (optional)</value></data>
   <data name="Roles_StepDown_RunBookHelp" xml:space="preserve"><value>Schau, ob das noch stimmt, damit die nächste Person damit anfangen kann.</value></data>
   <data name="Roles_Refusal_NoVersion" xml:space="preserve"><value>Diese Version gibt es nicht mehr.</value></data>
   <data name="Roles_Refusal_TextTooLong" xml:space="preserve"><value>Der Text darf höchstens {0} Zeichen haben.</value></data>

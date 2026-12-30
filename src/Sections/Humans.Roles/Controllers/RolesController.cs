@@ -286,8 +286,9 @@ internal sealed class RolesController(
         return role is null ? null : (owner, role, await texts.GetAsync(role.Id));
     }
 
+    /// <summary>The outline ends in blank lines, so there is room to answer its last question too.</summary>
     private async Task<string> RunBookToEditAsync(RoleInfo role) =>
-        (await texts.GetAsync(role.Id)).RunBook ?? RoleTexts.RunBookOutline(localizer);
+        (await texts.GetAsync(role.Id)).RunBook ?? RoleTexts.RunBookOutline(localizer) + "\n\n";
 
     private LocalDate Today => clock.TodayIn(orgTimeZone.Zone);
 

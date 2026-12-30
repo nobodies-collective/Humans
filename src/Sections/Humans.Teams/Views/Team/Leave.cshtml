@@ -20,14 +20,16 @@
                 var roleRoute = new { kind = TeamOwner.Kind, key = Model.TeamSlug, slug = role.CustomSlug ?? role.Slug };
                 <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
                     <span class="fw-semibold me-auto">@role.Name</span>
-                    <a href="@Url.Action("Role", "Roles", roleRoute, null, null, "run-book")" class="btn btn-sm btn-outline-primary">@Localizer["Teams_Leave_CheckRole"]</a>
-                    <a href="@Url.Action("StepDown", "Roles", roleRoute)" class="btn btn-sm btn-outline-secondary">@Localizer["Teams_Leave_StepDown"]</a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="@Url.Action("Role", "Roles", roleRoute, null, null, "run-book")" class="btn btn-sm btn-outline-primary">@Localizer["Teams_Leave_CheckRole"]<span class="visually-hidden">: @role.Name</span></a>
+                        <a href="@Url.Action("StepDown", "Roles", roleRoute)" class="btn btn-sm btn-outline-secondary">@Localizer["Teams_Leave_StepDown"]<span class="visually-hidden">: @role.Name</span></a>
+                    </div>
                 </li>
             }
         </ul>
         <form asp-action="Leave" asp-route-slug="@Model.TeamSlug" method="post" class="d-flex align-items-center gap-3">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-danger">@Localizer["Teams_Leave_Now"]</button>
+            <button type="submit" class="btn btn-outline-danger">@Localizer["Teams_Leave_Now"]</button>
             <a asp-action="Details" asp-route-slug="@Model.TeamSlug">@SharedLocalizer["Common_Cancel"]</a>
         </form>
     </div>
