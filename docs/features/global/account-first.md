@@ -37,14 +37,14 @@ So for months the bank and Stripe rows on Overview carried money everybody could
 
 1. **The account opens with the first payment.** Store creates the camp's contact in Holded when its first payment is booked, under the camp's name. Billing details are added to the same contact when they are filled in. Today the contact is only created at invoicing.
 2. **A payment is booked when it is found in the feed.** A bank transfer Store has recorded, or a card payment, becomes money received on the camp's account, dated as the feed line, and tied to that line. A refund is money paid out of the account, tied to its line. To do lists what was found; one **Book** press books all of it (decision 7: match, then a button).
-3. **The invoice settles against the account.** An order is still invoiced only at a balance of exactly zero (Store-22). After issuing, each payment on the account is moved onto the invoice: same amount, same date, same feed line. Money beyond the total stays on the account, as today.
+3. **The invoice settles against the account.** An order is still invoiced only at a balance of exactly zero (Store-22). After issuing, the payments on the account are moved onto the invoice, oldest first, each up to what the invoice still owes, on the same date and the same feed line. A payment that goes beyond it is split: its share moves, the rest stays on the account, and its feed line is tied to both. Refunds stay on the account. A camp that paid 120 on an order of 100 and got 20 back ends with 100 on the invoice and the account at zero.
 4. **Done:** the invoice owes nothing, the camp's account reads zero, every feed line is tied. That is today's end check, unchanged.
 
 Deposits are money in like any other; a returned deposit is money out of the account. What they mean for VAT does not change (Store-11).
 
 ### Suppliers (Finance)
 
-1. **A payment ahead of its invoice goes to the supplier's account.** A bank line out that no bill explains gets a **Book to supplier** button: pick the supplier, and it becomes a payment on that supplier's account, tied to the line. With the [supplier queue](supplier-payments.md) the approved request already names the supplier, so it is one press.
+1. **A payment ahead of its invoice goes to the supplier's account.** A bank line out that no bill explains gets a **Book to supplier** button: pick the supplier, and it becomes a payment on that supplier's account, tied to the line. With the [supplier queue](supplier-payments.md) the approved request already names the supplier, so it is one press. A bank debit that covers several transfers is tied in one go to all of their payments, members' and suppliers' alike, and never to part of them.
 2. **Money a supplier sends back** (a deposit, a refund) is booked to the same account the same way.
 3. **When the bill arrives,** and one payment on the account equals what the bill owes, the Link button (decision 6) moves that payment onto the bill. Any difference stays on the account for Finance to settle: a top-up, a refund, a credit note.
 4. A pro forma is still never a bill, and the budget still counts a payment ahead of its invoice as *committed* until the invoice makes it *actual*.
@@ -68,12 +68,12 @@ Deposits are money in like any other; a returned deposit is money out of the acc
 
 **New public surface, needs Peter's yes:** two methods on `IHoldedWrite`: delete a payment by its id, and set a contact's billing details. Nothing else is new.
 
-**The move is three writes, and can stop between them.** Humans stops and shows what was posted, as booking does today. A retry finishes it: a feed line that reads open and that a payment row names is paid onto the invoice directly, which is today's path.
+**The move is three writes, and can stop between them.** Humans stops and shows what was posted, as booking does today. A retry reads the document's payments first: one already there for that amount, date and treasury is tied to the feed line, never posted a second time, which is how booking claims an existing payment today. Only when there is none is the payment posted. A payment Holded took without giving its id back stops for a person before any further write.
 
 ## What this replaces, when built
 
 - **Finance rework,** decision 18, and with it the sentence that a line matching only a pro forma stays unexplained until its bill arrives.
-- **Supplier payments:** "Leave the movement open in Holded"; the September step that reconciles the debit to the purchase in one call; the control that a confirmed debit "should still be pending in Holded"; the test for "zero supplier accounting writes before the invoice".
+- **Supplier payments:** "Leave the movement open in Holded"; the September step that reconciles the debit to the purchase in one call; the shared debit exception, since a supplier's part now has a payment to tie like a member's; the control that a confirmed debit "should still be pending in Holded"; the test for "zero supplier accounting writes before the invoice".
 - **Store-28,** and step 1 to 3 of *Booking the money* in Store's feature spec.
 
 Each file is corrected in the slice that changes the behaviour, not before.
