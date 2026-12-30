@@ -1,8 +1,5 @@
-using Humans.Base.Extensions;
 using Humans.Consent.Contracts;
 using Humans.EarlyEntry.Contracts;
-using Humans.Events.Contracts;
-using Humans.Calendar.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Base.Authorization;
@@ -20,8 +17,6 @@ internal sealed class ScannerController(
     ITicketService tickets,
     IEarlyEntryService earlyEntry,
     IConsentService consents,
-    IICalFeedService calendarFeed,
-    IEventService events,
     ISettingsService settingsService) : Controller
 {
     [HttpGet("")]
@@ -48,7 +43,6 @@ internal sealed class ScannerController(
         EarlyEntryRosterRow? ee = null;
         Instant? checkedInAt = null;
         IReadOnlyList<string>? pendingConsents = null;
-        IReadOnlyList<CalendarFeedItem>? provideItems = null;
         DateTimeZone? burnTz = null;
 
         if (hit.MatchedUserId is { } userId)
@@ -63,8 +57,6 @@ internal sealed class ScannerController(
                 checkedInAt = (await tickets.GetParticipationsAsync(userId))
                     .FirstOrDefault(p => p.EventSettingsId == burn.Id)?.CheckedInAt;
             }
-
-            provideItems = await GetProvideItemsAsync(userId, burn, burnTz);
         }
 
         var stub = new TicketStubInfo(
@@ -78,44 +70,6 @@ internal sealed class ScannerController(
             EarlyEntrySources: ee?.Sources,
             CheckedInAt: checkedInAt,
             PendingConsents: pendingConsents,
-            ProvideItems: provideItems,
             BurnTimeZone: burnTz));
-    }
-
-    /// <summary>
-    /// Shift commitments plus the member's own non-camp offered events (one per occurrence), sorted by start. The iCal
-    /// feed's Events half is favourites, the wrong signal at the door, so only its Shifts items are kept.
-    /// </summary>
-    private async Task<IReadOnlyList<CalendarFeedItem>> GetProvideItemsAsync(
-        Guid userId, EventSettingsInfo? burn, DateTimeZone? tz)
-    {
-        var shiftItems = (await calendarFeed.GetFeedItemsAsync(userId))
-            .Where(i => string.Equals(i.Source, "Shifts", StringComparison.Ordinal));
-
-        var offered = (await events.GetApprovedEventsAsync(null, null, null, null, []))
-            .Where(e => e.SubmitterUserId == userId && e.CampId is null)
-            .SelectMany(e =>
-            {
-                // tz non-null implies burn non-null (tz is derived from burn in Card).
-                IReadOnlyList<Instant> occurrences = tz is not null
-                    ? e.GetOccurrenceInstants(burn!.GateOpeningDate, tz)
-                    : [e.StartAt];
-                return occurrences.Select(start =>
-                {
-                    var dateKey = DateFormattingExtensions.IcalBasicDatePattern.Format(start.InZone(tz ?? DateTimeZone.Utc).Date);
-                    return new CalendarFeedItem(
-                        Uid: $"event-{e.Id}-{dateKey}@humans.nobodies.team",
-                        Source: "Events",
-                        Summary: e.Title,
-                        Description: null,
-                        Start: start,
-                        End: start.Plus(Duration.FromMinutes(e.DurationMinutes)),
-                        Location: e.VenueName ?? e.LocationNote,
-                        Url: null,
-                        Kinds: CalendarItemKinds.Personal);
-                });
-            });
-
-        return [.. shiftItems.Concat(offered).OrderBy(i => i.Start)];
     }
 }

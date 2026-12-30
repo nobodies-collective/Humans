@@ -428,8 +428,8 @@ internal sealed class GrantService(
             return new("The grant holder is no longer available.");
 
         var eventName = await EventNameOfAsync(grant.Program, ct);
-        grant.NotifiedAt = clock.GetCurrentInstant();
-        await repository.UpdateGrantAsync(grant, ct);
+        if (!await repository.MarkNoticeSentAsync(grant.Id, clock.GetCurrentInstant(), ct))
+            return new("A revoked grant has no notice to resend.");
         await AuditGrantAsync(GrantsAuditActions.GrantNoticeResent, grant,
             $"Notice for \"{grant.Program.Name}\" ({eventName}) sent again.");
         await AnnounceAsync(grant, grant.Program, GrantNoticeKind.Issued, GrantsNotificationSources.GrantReceived,
@@ -499,7 +499,7 @@ internal sealed class GrantService(
         grant.RevokedAt = clock.GetCurrentInstant();
         grant.RevokedByUserId = actorUserId;
         grant.RevokeReason = reason;
-        await repository.UpdateGrantAsync(grant, ct);
+        await repository.RevokeGrantAsync(grant, ct);
         // The grant committed; finish its audit and notices after the browser disconnects.
         ct = CancellationToken.None;
 
@@ -591,6 +591,6 @@ internal sealed class GrantService(
         var revoked = await repository.ReassignToUserAsync(mergedFromUserId, mergedToUserId, actorUserId, now, ct);
         foreach (var grantId in revoked)
             await auditLog.LogAsync(GrantsAuditActions.GrantRevoked, GrantsAuditSubjectTypes.Grant, grantId,
-                $"Duplicate grant revoked on merge of {mergedFromUserId} into {mergedToUserId}.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
+                "Duplicate grant revoked when two accounts were merged.", targetId: mergedToUserId, targetType: AuditSubjectTypes.User);
     }
 }

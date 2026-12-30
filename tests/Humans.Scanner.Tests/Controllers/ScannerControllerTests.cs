@@ -1,8 +1,6 @@
 using AwesomeAssertions;
 using Humans.Consent.Contracts;
 using Humans.EarlyEntry.Contracts;
-using Humans.Events.Contracts;
-using Humans.Calendar.Contracts;
 using Humans.Settings.Contracts;
 using Humans.Tickets.Contracts;
 using Humans.Scanner.Controllers;
@@ -24,16 +22,12 @@ public class ScannerControllerTests
         ITicketService tickets,
         IEarlyEntryService? earlyEntry = null,
         IConsentService? consents = null,
-        IICalFeedService? calendarFeed = null,
-        IEventService? events = null,
         ISettingsService? burnSettings = null)
     {
         var ctrl = new ScannerController(
             tickets,
             earlyEntry ?? Substitute.For<IEarlyEntryService>(),
             consents ?? Substitute.For<IConsentService>(),
-            calendarFeed ?? Substitute.For<IICalFeedService>(),
-            events ?? Substitute.For<IEventService>(),
             burnSettings ?? Substitute.For<ISettingsService>());
 
         var services = new ServiceCollection();
@@ -78,28 +72,6 @@ public class ScannerControllerTests
         EarlyEntryCapacity: new Dictionary<int, int>(),
         BarriosEarlyEntryAllocation: null,
         EarlyEntryClose: null);
-
-    private static ApprovedEventView OfferedEvent(
-        Guid submitterUserId, Guid? campId, string title, Instant startAt,
-        bool isRecurring = false, string? recurrenceDays = null) => new(
-        Id: Guid.NewGuid(),
-        CampId: campId,
-        GuideSharedVenueId: null,
-        SubmitterUserId: submitterUserId,
-        CategoryId: Guid.NewGuid(),
-        CategorySlug: "workshops",
-        CategoryName: "Workshops",
-        CategoryIsSensitive: false,
-        VenueName: "The Dome",
-        Title: title,
-        Description: "desc",
-        LocationNote: null,
-        Host: "Ada",
-        StartAt: startAt,
-        DurationMinutes: 90,
-        IsRecurring: isRecurring,
-        RecurrenceDays: recurrenceDays,
-        PriorityRank: 0);
 
     [HumansFact]
     public async Task Card_MatchingBarcode_ReturnsFoundCard()
@@ -192,28 +164,6 @@ public class ScannerControllerTests
     }
 
     [HumansFact]
-    public async Task Card_NoActiveBurn_OfferedEventKeepsOwnStart()
-    {
-        var userId = Guid.NewGuid();
-        var start = Instant.FromUtc(2026, 6, 18, 6, 0);
-        var events = Substitute.For<IEventService>();
-        events.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(
-            [
-                OfferedEvent(userId, campId: null, "Daily Yoga", start, isRecurring: true, recurrenceDays: "0,2"),
-            ]);
-        var ctrl = NewController(TicketsWithAttendee(Attendee(userId)), events: events);
-
-        var result = await ctrl.Card("xyz34Qy5");
-
-        var vm = result.Should().BeOfType<PartialViewResult>().Subject
-            .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
-        vm.BurnTimeZone.Should().BeNull();
-        vm.CheckedInAt.Should().BeNull();
-        vm.ProvideItems.Should().ContainSingle().Which.Start.Should().Be(start);
-    }
-
-    [HumansFact]
     public async Task Card_NoMatchedUser_SkipsPerPersonEnrichment()
     {
         var tickets = TicketsWithAttendee(Attendee(matchedUserId: null));
@@ -229,7 +179,6 @@ public class ScannerControllerTests
         vm.EarlyEntrySources.Should().BeNull();
         vm.CheckedInAt.Should().BeNull();
         vm.PendingConsents.Should().BeNull();
-        vm.ProvideItems.Should().BeNull();
         await earlyEntry.DidNotReceive().GetForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await consents.DidNotReceive().GetPendingDocumentNamesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await tickets.DidNotReceive().GetParticipationsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
@@ -263,30 +212,7 @@ public class ScannerControllerTests
                 null, checkedInAt),
         ]);
 
-        var calendarFeed = Substitute.For<IICalFeedService>();
-        var shiftItem = new CalendarFeedItem(
-            "shift-1@humans.nobodies.team", "Shifts", "Gate: Morning",
-            null, Instant.FromUtc(2026, 6, 18, 8, 0), Instant.FromUtc(2026, 6, 18, 12, 0), null, null, CalendarItemKinds.Personal);
-        var favouritedItem = new CalendarFeedItem(
-            "event-fav-20260618@humans.nobodies.team", "Events", "Someone Else's Concert",
-            null, Instant.FromUtc(2026, 6, 18, 20, 0), Instant.FromUtc(2026, 6, 18, 22, 0), null, null, CalendarItemKinds.Personal);
-        calendarFeed.GetFeedItemsAsync(userId, Arg.Any<CancellationToken>())
-            .Returns([shiftItem, favouritedItem]);
-
-        var events = Substitute.For<IEventService>();
-        events.GetApprovedEventsAsync(null, null, null, null, Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
-            .Returns(
-            [
-                OfferedEvent(userId, campId: null, "Intro to Soldering", Instant.FromUtc(2026, 6, 17, 16, 0)),
-                // Recurring on gate-opening day offsets 0 and 2 (gate opens 2026-06-17):
-                // expands to 2026-06-17 and 2026-06-19 at 08:00 Madrid (06:00 UTC).
-                OfferedEvent(userId, campId: null, "Daily Yoga", Instant.FromUtc(2026, 6, 18, 6, 0),
-                    isRecurring: true, recurrenceDays: "0,2"),
-                OfferedEvent(userId, campId: Guid.NewGuid(), "Camp Workshop", Instant.FromUtc(2026, 6, 18, 16, 0)),
-                OfferedEvent(Guid.NewGuid(), campId: null, "Other Human's Talk", Instant.FromUtc(2026, 6, 18, 17, 0)),
-            ]);
-
-        var ctrl = NewController(tickets, earlyEntry, consents, calendarFeed, events, burnSettings);
+        var ctrl = NewController(tickets, earlyEntry, consents, burnSettings);
 
         var result = await ctrl.Card("xyz34Qy5");
 
@@ -299,15 +225,6 @@ public class ScannerControllerTests
         vm.BurnTimeZone.Should().NotBeNull();
         vm.BurnTimeZone!.Id.Should().Be("Europe/Madrid");
 
-        // Provide list: offered workshop + recurring occurrences + shift commitment,
-        // sorted by start; favourited feed events, camp submissions, and other
-        // humans' events excluded.
-        vm.ProvideItems.Should().NotBeNull();
-        vm.ProvideItems!.Select(i => i.Summary).Should().Equal(
-            "Daily Yoga", "Intro to Soldering", "Gate: Morning", "Daily Yoga");
-        vm.ProvideItems.Select(i => i.Source).Should().Equal("Events", "Events", "Shifts", "Events");
-        vm.ProvideItems[0].Start.Should().Be(Instant.FromUtc(2026, 6, 17, 6, 0));
-        vm.ProvideItems[3].Start.Should().Be(Instant.FromUtc(2026, 6, 19, 6, 0));
     }
 
     [HumansFact]
@@ -327,8 +244,6 @@ public class ScannerControllerTests
             .Model.Should().BeOfType<ScannerTicketCardViewModel>().Subject;
         vm.PendingConsents.Should().NotBeNull();
         vm.PendingConsents.Should().BeEmpty();
-        vm.ProvideItems.Should().NotBeNull();
-        vm.ProvideItems.Should().BeEmpty();
         // No active burn configured on the default substitute → no check-in lookup.
         vm.CheckedInAt.Should().BeNull();
     }

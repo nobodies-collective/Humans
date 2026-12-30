@@ -644,11 +644,11 @@ internal sealed class ShiftSignupService(
         await repo.ClearSignupStatusReasonsForUserAsync(userId, ct);
 
         var cancelled = await CancelActiveSignupsForUserAsync(userId, "Account deletion", ct);
-        foreach (var (signupId, shiftId) in cancelled)
+        foreach (var (signupId, _) in cancelled)
         {
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupCancelled, nameof(ShiftSignup), signupId,
-                $"Cancelled signup (account deletion) for shift {shiftId}",
+                "Cancelled signup (account deletion)",
                 jobName: nameof(ShiftSignupService));
         }
 
@@ -723,8 +723,8 @@ internal sealed class ShiftSignupService(
         {
             await auditLogService.LogAsync(
                 ShiftsAuditActions.ShiftSignupReassigned, AuditSubjectTypes.User, targetUserId,
-                $"Reassigned {movedCount} shift signup(s) from merged source user {sourceUserId}",
-                targetUserId, AuditSubjectTypes.User);
+                $"Reassigned {movedCount} shift signup(s) from a merged account",
+                sourceUserId, AuditSubjectTypes.User);
         }
     }
 

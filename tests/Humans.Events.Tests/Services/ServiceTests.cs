@@ -1581,6 +1581,22 @@ public sealed class EventServiceTests
     }
 
     [HumansFact]
+    public async Task BulkImportAsync_GuideEventChanged_RefusesImport()
+    {
+        OpenSubmissionWindow();
+        _repo.Settings!.EventSettingsId = Guid.NewGuid();
+        _repo.Categories.Add(new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true });
+
+        var result = await _service.BulkImportAsync(
+            Guid.NewGuid(), Guid.NewGuid(), [Row()], new LocalDate(2026, 7, 8), 6, DateTimeZone.Utc,
+            expectedEventId: Guid.NewGuid());
+
+        result.RefusalKey.Should().Be("Events_SubmissionWindowClosed");
+        _repo.Events.Should().BeEmpty();
+        _repo.SaveChangesCount.Should().Be(0);
+    }
+
+    [HumansFact]
     public async Task BulkImportAsync_InvalidRow_ReturnsErrors()
     {
         OpenSubmissionWindow();
@@ -1895,14 +1911,16 @@ public sealed class EventServiceTests
     public async Task BulkTemplate_UnrankedEvent_RoundTripsAsUnranked()
     {
         var campId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var category = new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true };
         _repo.Categories.Add(category);
         var existing = ExistingEvent(campId, category.Id, EventStatus.Approved);
         existing.Category = category;
+        existing.EventSettingsId = eventId;
         existing.PriorityRank = null;
         _repo.Events.Add(existing);
 
-        var bytes = await _service.BuildBulkUploadTemplateAsync(campId, "Fire Barrio");
+        var bytes = await _service.BuildBulkUploadTemplateAsync(campId, "Fire Barrio", eventId);
         var rows = BulkEventCsvParser.Parse(HumansCsv.Utf8WithBom.GetString(bytes).TrimStart('\uFEFF')).Rows;
 
         rows.Should().ContainSingle().Which.PriorityRank.Should().BeNull();
@@ -2055,10 +2073,12 @@ public sealed class EventServiceTests
     public async Task GetCampSubmissionsSummaryAsync_CampEvents_BucketByStatus()
     {
         var campId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var older = new Event
         {
             Id = Guid.NewGuid(),
             CampId = campId,
+            EventSettingsId = eventId,
             Title = "Older",
             Status = EventStatus.Approved,
             SubmittedAt = Instant.FromUtc(2026, 5, 1, 12, 0),
@@ -2067,6 +2087,7 @@ public sealed class EventServiceTests
         {
             Id = Guid.NewGuid(),
             CampId = campId,
+            EventSettingsId = eventId,
             Title = "Newer",
             Status = EventStatus.Pending,
             SubmittedAt = Instant.FromUtc(2026, 5, 3, 12, 0),
@@ -2081,7 +2102,7 @@ public sealed class EventServiceTests
         };
         _repo.Events.AddRange([older, newer, otherCamp]);
 
-        var summary = await _service.GetCampSubmissionsSummaryAsync(campId);
+        var summary = await _service.GetCampSubmissionsSummaryAsync(campId, eventId);
 
         summary.SubmittedCount.Should().Be(2);
         summary.ApprovedCount.Should().Be(1);
@@ -2093,6 +2114,7 @@ public sealed class EventServiceTests
     public async Task BuildBulkUploadTemplateAsync_NonWithdrawnEvents_AreIncluded()
     {
         var campId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         var category = new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true };
         _repo.Categories.Add(category);
         var startAt = (new LocalDate(2026, 7, 8) + new LocalTime(9, 30)).InZoneLeniently(DateTimeZone.Utc).ToInstant();
@@ -2100,6 +2122,7 @@ public sealed class EventServiceTests
         {
             Id = Guid.NewGuid(),
             CampId = campId,
+            EventSettingsId = eventId,
             CategoryId = category.Id,
             Category = category,
             Title = "Fire Circle",
@@ -2114,6 +2137,7 @@ public sealed class EventServiceTests
         {
             Id = Guid.NewGuid(),
             CampId = campId,
+            EventSettingsId = eventId,
             CategoryId = category.Id,
             Category = category,
             Title = "Cancelled Talk",
@@ -2122,7 +2146,7 @@ public sealed class EventServiceTests
         };
         _repo.Events.AddRange([kept, withdrawn]);
 
-        var bytes = await _service.BuildBulkUploadTemplateAsync(campId, "Fire Barrio");
+        var bytes = await _service.BuildBulkUploadTemplateAsync(campId, "Fire Barrio", eventId);
 
         var csv = HumansCsv.Utf8WithBom.GetString(bytes);
         csv.Should().Contain("ELSEWHERE EVENT GUIDE");
@@ -2135,9 +2159,10 @@ public sealed class EventServiceTests
     public async Task BuildBulkUploadTemplateAsync_NoEvents_WritesExampleRow()
     {
         var campId = Guid.NewGuid();
+        var eventId = Guid.NewGuid();
         _repo.Categories.Add(new EventCategory { Id = Guid.NewGuid(), Name = "Workshop", Slug = "workshop", IsActive = true });
 
-        var bytes = await _service.BuildBulkUploadTemplateAsync(campId, "Empty Barrio");
+        var bytes = await _service.BuildBulkUploadTemplateAsync(campId, "Empty Barrio", eventId);
 
         var csv = HumansCsv.Utf8WithBom.GetString(bytes);
         csv.Should().Contain("Example Event");

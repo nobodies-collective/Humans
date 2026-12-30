@@ -26,7 +26,7 @@ Repository: `IGateRepository`.
 | Table | R/W |
 |-------|-----|
 | gate_scan_events | R/W (append-only verdict log; admit dedupe via unique index on `AdmitDedupeKey`; retention purge; merge reassignment) |
-| gate_settings | R/W (singleton row — general-entry cutoff) |
+| gate_settings | Historical data only. Settings owns current opening times. |
 | ticket_event_participations | W via `ITicketWrite.RecordParticipationAsync` and `ITicketWrite.UndoCheckInAsync` (**not** a foreign table access — an admit projects an `Attended` participation row through the owning Tickets service, so consumed camp EE can't be revoked) |
 
 Checkout-issued tickets come from `ITicketGateLookup` (Tickets, live, no cache): `GetIssuedTicketsForEventAsync` and `FindIssuedTicketAsync`. `GateAdmissionReads` serves

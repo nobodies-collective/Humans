@@ -282,7 +282,7 @@ public sealed class TeamServiceEarlyEntryTests
             Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryGranted, nameof(TeamEarlyEntryGrant), Arg.Any<Guid>(),
-            Arg.Is<string>(description => description.Contains(resolvedId.ToString(), StringComparison.Ordinal)));
+            Arg.Is<string>(d => d.StartsWith("Early entry to Current event granted from 2026-07-06 for \"Trimmed Project\"", StringComparison.Ordinal)), resolvedId, AuditSubjectTypes.User);
     }
 
     [HumansTheory]
@@ -401,7 +401,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).UpdateEarlyEntryGrantAsync(grant, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryUpdated, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>());
+            Arg.Is<string>(d => d.StartsWith("Early entry to Current event changed to 2026-07-08 for \"New Name\"", StringComparison.Ordinal)), grant.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -448,7 +448,7 @@ public sealed class TeamServiceEarlyEntryTests
         await _repo.Received(1).RemoveEarlyEntryGrantAsync(grant.Id, Arg.Any<CancellationToken>());
         await _audit.Received(1).LogAsync(
             TeamsAuditActions.EarlyEntryRevoked, nameof(TeamEarlyEntryGrant), grant.Id,
-            Arg.Any<string>());
+            Arg.Any<string>(), grant.UserId, AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -564,7 +564,7 @@ public sealed class TeamServiceEarlyEntryTests
         _repo.SlugExistsAsync(Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(false);
 
         await _service.UpdateTeamAsync(
-            team.Id, team.Name, team.Description, team.RequiresApproval, isActive: true,
+            team.Id, team.Name, team.Description, team.RequiresApproval, reactivate: true,
             earlyEntryEnabled: true);
 
         team.EarlyEntryEnabled.Should().BeTrue();

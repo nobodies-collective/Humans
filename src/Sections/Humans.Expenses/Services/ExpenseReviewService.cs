@@ -388,7 +388,7 @@ internal sealed class ExpenseReviewService(
                 ExpensesAuditActions.ExpenseApprove,
                 ExpensesAuditSubjectTypes.Report, reportId,
                 "Finance approved expense report." + ExpenseReportService.MaxAmountDetail(maxAmount)
-                + (report.PreapprovalGrantId is { } g ? $" Consumed pre-approval {g}." : ""));
+                + (report.PreapprovalGrantId is null ? "" : " Consumed its pre-approval."));
 
             if (overrideBooking is not null)
             {
@@ -396,9 +396,7 @@ internal sealed class ExpenseReviewService(
                     ExpensesAuditActions.ExpenseCategoryOverride,
                     ExpensesAuditSubjectTypes.Report, reportId,
                     $"Account overridden during approval from {report.HoldedAccountNumber} to {overrideBooking.HoldedAccountNumber}"
-                    + (overrideBooking.BudgetCategoryId is { } overrideCategory
-                        ? $" (budget category {overrideCategory})."
-                        : " (no budget category)."));
+                    + (overrideBooking.BudgetCategoryId is null ? " (no budget category)." : "."));
             }
             return ExpenseMutationResult.Success;
         }

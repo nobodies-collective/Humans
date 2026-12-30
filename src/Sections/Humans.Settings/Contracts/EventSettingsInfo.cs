@@ -23,6 +23,9 @@ public sealed record EventSettingsInfo(
     int? EarlyEntryStartOffset = null,
     bool IsOffSeason = false) : IEventSettingsInfo
 {
+    /// <summary>The exact general-admission opening time, when configured for this event.</summary>
+    public Instant? GeneralEntryOpensAt { get; init; }
+
     /// <inheritdoc cref="IEventSettingsInfo.TimeZone" />
     public DateTimeZone TimeZone => ((IEventSettingsInfo)this).TimeZone;
 

@@ -36,12 +36,12 @@ How a reimbursement goes from claim to bank and back to zero is in [the reimburs
 - **Finance-11.** A creditor account belongs to at most one member.
 - **Finance-17.** A payout never pays a member more than the association owes them.
 - **Finance-39.** A member is not paid while Holded shows duplicate documents for them or an earlier transfer is still open.
-- **Finance-20.** A payout goes to the member's current IBAN, and only when Holded has that same IBAN.
+- **Finance-20.** A payout goes to the member's current IBAN, and only when Holded has that same IBAN. Clearing the IBAN in Humans blocks new payouts.
 - **Finance-21.** Every file is kept exactly as sent, with who made it, when, and each transfer in it.
 - **Finance-23.** A transfer is booked once, against the bank line that paid it.
 - **Finance-24.** Humans matches a bank line to a payout; only a finance admin books it.
 - **Finance-31.** A Holded document is deleted as a duplicate only when it matches an expense line that already has its own document.
-- **Finance-33.** Nothing from Pleo is booked in Holded until a finance admin starts it, and each entry is booked once.
+- **Finance-33.** Nothing from Pleo is booked in Holded until a finance admin starts it, and each entry is booked once. Multiple Holded purchases for one entry require manual review before booking.
 - **Finance-34.** Only settled money from Pleo is booked, never top-ups or out-of-pocket claims.
 - **Finance-7.** Only documents approved in Holded count as spent.
 - **Finance-14.** A member is linked to one creditor account, and Humans never changes that link by itself.

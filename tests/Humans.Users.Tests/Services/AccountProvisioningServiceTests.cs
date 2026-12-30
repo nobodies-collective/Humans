@@ -444,7 +444,7 @@ public class AccountProvisioningServiceTests
         result.Created.Should().BeTrue();
         result.UserId.Should().NotBe(row.UserId);
         await _audit.Received(1).LogAsync(UsersAuditActions.UserEmailDeleted, nameof(UserEmail), row.Id,
-            Arg.Is<string>(description => description.Contains(result.UserId!.Value.ToString(), StringComparison.Ordinal)),
+            Arg.Is<string>(description => description.Contains(row.Email, StringComparison.Ordinal)),
             nameof(AccountProvisioningService), row.UserId, nameof(User));
         _userEmailFake.All.Should().ContainSingle().Which.UserId.Should().Be(result.UserId!.Value);
         _userEmailFake.All.Single().IsVerified.Should().BeTrue();

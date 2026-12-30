@@ -53,7 +53,7 @@ public sealed class BudgetLineItemFlowTests(HumansTestDatabase database) : Money
     private async Task<Guid> DepartmentCategoryAsync(TeamInfo department)
     {
         var updated = await App.AsSystemAsync(sp => sp.GetRequiredService<ITeamManagementService>().UpdateTeamAsync(
-            department.Id, department.Name, department.Description, department.RequiresApproval, isActive: true, hasBudget: true));
+            department.Id, department.Name, department.Description, department.RequiresApproval, reactivate: false, hasBudget: true));
         updated.ErrorMessage.Should().BeNull();
         await PostOkAsync(Treasurer, $"/Budget/Admin/Years/{BudgetYearId}/SyncDepartments");
         return (await YearAsync()).Groups.SelectMany(g => g.Categories).Single(c => c.TeamId == department.Id).Id;

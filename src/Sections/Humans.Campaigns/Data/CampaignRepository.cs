@@ -117,6 +117,7 @@ internal sealed class CampaignRepository(IDbContextFactory<CampaignsDbContext> f
             .Select(g => new GrantWithSendContext(
                 g.UserId,
                 g.CampaignId,
+                g.Campaign.Title,
                 g.Code.Code,
                 g.Campaign.EmailSubject,
                 g.Campaign.EmailBodyTemplate,

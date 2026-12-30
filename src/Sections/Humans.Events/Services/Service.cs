@@ -50,11 +50,10 @@ internal sealed class EventService(
         return guideEvent is null ? null : EventInfo.FromEvent(guideEvent);
     }
 
-    private async Task<IReadOnlyList<EventInfo>> GetCampSubmissionsAsync(Guid campId, CancellationToken ct = default)
+    private async Task<IReadOnlyList<EventInfo>> GetCampSubmissionsAsync(Guid campId, Guid eventSettingsId, CancellationToken ct)
     {
-        var guideEventId = await GetGuideEventIdAsync(ct);
         var events = await repo.GetCampSubmissionsAsync(campId, ct);
-        return [.. events.Where(e => e.IsInEvent(guideEventId)).Select(EventInfo.FromEvent)];
+        return [.. events.Where(e => e.EventSettingsId == eventSettingsId).Select(EventInfo.FromEvent)];
     }
 
     public async Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default)
@@ -63,20 +62,16 @@ internal sealed class EventService(
         return guideEvent is null ? null : EventInfo.FromEvent(guideEvent);
     }
 
-    public async Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, CancellationToken ct = default)
+    public async Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var events = await GetCampSubmissionsAsync(campId, ct);
+        var events = await GetCampSubmissionsAsync(campId, eventSettingsId, ct);
         return EventSubmissionsSummary.From(events);
     }
 
-    public async Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, CancellationToken ct = default)
+    public async Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, Guid eventSettingsId, CancellationToken ct = default)
     {
-        var guideSettings = await GetGuideSettingsAsync(ct);
-        var eventSettings = guideSettings != null
-            ? await settingsService.GetEventSettingsByIdAsync(guideSettings.EventSettingsId, ct)
-            : null;
-
-        var campEvents = await GetCampSubmissionsAsync(campId, ct);
+        var eventSettings = await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct);
+        var campEvents = await GetCampSubmissionsAsync(campId, eventSettingsId, ct);
         var categories = await GetActiveCategoriesAsync(ct);
 
         DateTimeZone? tz = eventSettings?.TimeZone;
@@ -222,8 +217,10 @@ internal sealed class EventService(
 
     public async Task<EventSaveResult> SubmitEventAsync(Event guideEvent, string? lifecycleActionUrl = null, CancellationToken ct = default)
     {
-        if (await GetOpenSubmissionSettingsAsync(ct) is not { } settings) return new("Events_SubmissionWindowClosed");
-        await EnsureValidRecurrenceDaysAsync(guideEvent.IsRecurring, guideEvent.RecurrenceDays, ct);
+        if (await GetOpenSubmissionSettingsAsync(ct) is not { } settings
+            || (guideEvent.EventSettingsId is { } expected && expected != settings.EventSettingsId))
+            return new("Events_SubmissionWindowClosed");
+        await EnsureValidRecurrenceDaysAsync(guideEvent.IsRecurring, guideEvent.RecurrenceDays, ct, settings.EventSettingsId);
         if (await repo.GetCategoryAsync(guideEvent.CategoryId, ct) is not { IsActive: true })
             return new("Events_CategoryUnavailable", nameof(EventEdit.CategoryId));
         if (guideEvent.CampId is null && (guideEvent.GuideSharedVenueId is not { } venueId
@@ -396,9 +393,10 @@ internal sealed class EventService(
     public async Task<BulkImportResult> BulkImportAsync(
         Guid campId, Guid submitterUserId, IReadOnlyList<BulkCsvRow> rows,
         LocalDate gateOpeningDate, int eventEndOffset, DateTimeZone timeZone,
-        CancellationToken ct = default)
+        CancellationToken ct = default, Guid? expectedEventId = null)
     {
-        if (await GetOpenSubmissionSettingsAsync(ct) is not { } settings)
+        if (await GetOpenSubmissionSettingsAsync(ct) is not { } settings
+            || (expectedEventId is { } expected && expected != settings.EventSettingsId))
             return new BulkImportResult([], 0, 0, RefusalKey: "Events_SubmissionWindowClosed");
         return await ImportAsync(
             campId, submitterUserId, settings.EventSettingsId, rows, gateOpeningDate, eventEndOffset, timeZone, ct);

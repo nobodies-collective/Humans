@@ -69,7 +69,7 @@ else
             </span>
         </div>
         @{
-            Func<HoldedDuplicateLine, IHtmlContent> lineCell = @<text>@item.Description <div class="text-muted small font-monospace">report @item.ExpenseReportId</div></text>;
+            Func<HoldedDuplicateLine, IHtmlContent> lineCell = @<text><a href="/Expenses/@item.ExpenseReportId">@item.Description</a></text>;
             Func<HoldedDuplicateLine, IHtmlContent> amountCell = @<text>@item.Amount.ToEuro()</text>;
             Func<HoldedDuplicateLine, IHtmlContent> refusedCell = @<text>
                 @foreach (var r in item.Refused)

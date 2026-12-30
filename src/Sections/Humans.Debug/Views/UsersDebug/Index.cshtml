@@ -4,6 +4,7 @@
 
     string Tri(bool? value) => value is null ? "—" : value.Value ? "Yes" : "No";
 
+    @* screen-rules: id shown (debug listing) *@
     Func<UserDebugRow, IHtmlContent> userIdCell = @<a asp-controller="UsersAdmin" asp-action="AdminDetail" asp-route-id="@item.UserId"><code class="small">@item.UserId</code></a>;
     var pagerModel = new PagerViewModel(Model.TotalPages, Model.Page, "Index") { NavCssClass = "mt-3" };
     var table = TableModel.For(Model.Rows)

@@ -32,7 +32,7 @@ internal sealed class VolunteerTrackingService(
         await audit.LogAsync(
             offsets.Length == 0 ? ShiftsAuditActions.VolunteerAvailabilityCleared : ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
-            $"EventSettingsId={eventSettingsId}; AvailableDays={offsets.Length}; self-service update",
+            $"Set their own availability for {calendar.EventName}: {offsets.Length} day(s)",
             targetId: eventSettingsId, targetType: "EventSettings");
         return true;
     }

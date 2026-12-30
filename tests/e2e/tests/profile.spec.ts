@@ -32,7 +32,7 @@ test.describe('Profile (02-profiles)', () => {
     const lastName = await page.locator('input[name="LastName"]').inputValue();
     expect(firstName).not.toBe('');
     expect(lastName).not.toBe('');
-    await expect(page.getByText(`${firstName} ${lastName}`, { exact: true })).toBeVisible();
+    await expect(page.locator('main').getByText(`${firstName} ${lastName}`, { exact: true })).toBeVisible();
     await expect(page.locator('main a[href$="/LegalName"]')).toBeVisible();
 
     // Save button

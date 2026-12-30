@@ -49,4 +49,4 @@ The Admin panel provides:
 ### What Happens Automatically
 
 - Every polygon save writes a history entry for audit
-- Every save broadcasts a real-time update to all connected humans via SignalR
+- Every save refreshes placements for connected humans viewing that event

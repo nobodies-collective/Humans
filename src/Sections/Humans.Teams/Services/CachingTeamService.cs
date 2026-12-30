@@ -50,7 +50,7 @@ internal sealed class CachingTeamService(
         string name,
         string? description,
         bool requiresApproval,
-        bool isActive,
+        bool reactivate,
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         string? customSlug = null,
@@ -63,7 +63,7 @@ internal sealed class CachingTeamService(
         Guid? confirmedInactiveGroupResourceId = null,
         CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.UpdateTeamWithGoogleGroupAsync(
-            teamId, name, description, requiresApproval, isActive, parentTeamId,
+            teamId, name, description, requiresApproval, reactivate, parentTeamId,
             googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive,
             isPromotedToDirectory, earlyEntryEnabled, confirmGroupReactivation, confirmedInactiveGroupResourceId, cancellationToken));
 
@@ -216,7 +216,7 @@ internal sealed class CachingTeamService(
         string name,
         string? description,
         bool requiresApproval,
-        bool isActive,
+        bool reactivate,
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         string? customSlug = null,
@@ -227,7 +227,7 @@ internal sealed class CachingTeamService(
         bool? earlyEntryEnabled = null,
         CancellationToken cancellationToken = default) =>
         MutateAsync(inner => inner.UpdateTeamAsync(
-            teamId, name, description, requiresApproval, isActive, parentTeamId,
+            teamId, name, description, requiresApproval, reactivate, parentTeamId,
             googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive,
             isPromotedToDirectory, earlyEntryEnabled, cancellationToken));
 

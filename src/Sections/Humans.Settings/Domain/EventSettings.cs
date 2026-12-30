@@ -17,6 +17,8 @@ internal sealed class EventSettings : IEventSettingsInfo
 
     public LocalDate GateOpeningDate { get; set; }
 
+    public Instant? GeneralEntryOpensAt { get; set; }
+
     public int BuildStartOffset { get; set; }
 
     public int EventEndOffset { get; set; }

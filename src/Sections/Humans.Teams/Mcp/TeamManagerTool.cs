@@ -72,7 +72,7 @@ internal sealed class TeamManagerTool(ITeamManagementService teams, IPermissionS
                 var editedDescription = description ?? current.Description;
                 Validate(new EditTeamViewModel { Name = editedName, Description = editedDescription });
                 return await ChangedAsync(await teams.UpdateTeamAsync(current.Id, editedName, editedDescription,
-                    current.RequiresApproval, current.IsActive, current.ParentTeamId, current.GoogleGroupPrefix,
+                    current.RequiresApproval, false, current.ParentTeamId, current.GoogleGroupPrefix,
                     current.CustomSlug, cancellationToken: ct), TeamsAuditActions.TeamUpdated);
             default:
                 throw new McpException("Unknown action.");

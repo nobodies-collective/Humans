@@ -1,6 +1,7 @@
 using System.Globalization;
 using Humans.Audit.Contracts;
 using Humans.Base.Authorization;
+using Humans.Base.Extensions;
 using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Domain;
@@ -101,6 +102,23 @@ internal sealed class Service(
             SettingsAuditActions.RetentionPeriodChanged, SettingsAuditSubjectTypes.RetentionPeriod, Guid.Empty,
             $"Retention period changed from {previous} to {days} days.");
 
+        return new(true);
+    }
+
+    public async Task<EventSettingsSaveResult> SaveGeneralEntryOpeningAsync(
+        Guid eventId, Instant? opensAt, CancellationToken cancellationToken = default)
+    {
+        RequireSignedInCaller();
+        if (!await repository.SetGeneralEntryOpeningAsync(eventId, opensAt, clock.GetCurrentInstant(), cancellationToken))
+        {
+            logger.LogWarning("Cannot set general entry for unavailable event {EventId}", eventId);
+            return new(false, "Event not found.");
+        }
+
+        await NotifyChangeListenersAsync([eventId]);
+        await auditLog.LogAsync(
+            SettingsAuditActions.EventSettingsUpdated, SettingsAuditSubjectTypes.EventSettings, eventId,
+            $"General entry opening: {opensAt.ToIso8601() ?? "unset"}.");
         return new(true);
     }
 
@@ -313,7 +331,10 @@ internal sealed class Service(
         EarlyEntryClose: src.EarlyEntryClose,
         Status: src.Status,
         EarlyEntryStartOffset: src.EarlyEntryStartOffset,
-        IsOffSeason: src.IsOffSeason ?? false);
+        IsOffSeason: src.IsOffSeason ?? false)
+    {
+        GeneralEntryOpensAt = src.GeneralEntryOpensAt,
+    };
 
     private static EventSettings ToEntity(EventSettingsInfo src) => new()
     {

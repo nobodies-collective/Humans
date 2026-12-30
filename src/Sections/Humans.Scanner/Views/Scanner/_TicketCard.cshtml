@@ -71,25 +71,4 @@ else
         }
     }
 
-    @if (Model.ProvideItems is not null)
-    {
-        <h6 class="mt-3 mb-1">Signed up to provide</h6>
-        @if (Model.ProvideItems.Count == 0)
-        {
-            <div class="text-muted small">No shifts or events</div>
-        }
-        else
-        {
-            <ul class="list-unstyled mb-0 small">
-                @foreach (var item in Model.ProvideItems)
-                {
-                    <li class="py-1 border-bottom">
-                        <span class="badge bg-secondary me-1">@item.Source</span>
-                        @item.Summary
-                        <span class="text-muted text-nowrap">&middot; @item.Start.ToMonthDayTime(tz)&ndash;@item.End.ToTime(tz)</span>
-                    </li>
-                }
-            </ul>
-        }
-    }
 }

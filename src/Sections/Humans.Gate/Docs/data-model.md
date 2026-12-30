@@ -20,6 +20,7 @@ Ids of members and tickets are scalar: neither table has a navigation property.
 |----------|------|-------|
 | Id | Guid | PK |
 | OccurredAt | Instant | Server clock; indexed |
+| EventSettingsId | Guid? | The event evaluated at scan time. Legacy scans have no event ID. |
 | ScannedByUserId | Guid | Signed-in account, the shared one at the kiosk; indexed |
 | Barcode | string | Max 128 |
 | TicketAttendeeId | Guid? | Ticket Tailor ticket, on old scans only |
@@ -36,7 +37,7 @@ Ids of members and tickets are scalar: neither table has a navigation property.
 
 ## GateSettings
 
-**Table:** `gate_settings`
+**Historical table:** `gate_settings`. Current opening times live on the Settings event.
 
 | Property | Type | Notes |
 |----------|------|-------|

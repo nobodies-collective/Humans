@@ -446,9 +446,9 @@ internal sealed class TaskService(
             return Refuse("Tasks_Refusal_NoDependency", actorUserId, taskId);
         task.Dependencies.Remove(dependency);
 
-        var otherTitle = snapshot.Tasks.TryGetValue(dependsOnTaskId, out var other) ? other.Title : dependsOnTaskId.ToString();
+        var other = snapshot.Tasks.TryGetValue(dependsOnTaskId, out var found) ? $"'{found.Title}'" : "a deleted task";
         await audit.LogAsync(TasksAuditActions.TaskDependencyRemoved, AuditSubjectType, task.Id,
-            $"Task '{task.Title}' no longer waits on '{otherTitle}'", targetId: dependsOnTaskId, targetType: AuditSubjectType);
+            $"Task '{task.Title}' no longer waits on {other}", targetId: dependsOnTaskId, targetType: AuditSubjectType);
 
         return new(ToInfo(task, snapshot));
     }
@@ -482,7 +482,7 @@ internal sealed class TaskService(
             return;
 
         await audit.LogAsync(TasksAuditActions.TaskAssigned, AuditSubjectTypes.User, mergedToUserId,
-            $"Took over {moved} task place(s) from merged account {mergedFromUserId}", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
+            $"Took over {moved} task place(s) from a merged account", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
     }
 
     private sealed record Snapshot(

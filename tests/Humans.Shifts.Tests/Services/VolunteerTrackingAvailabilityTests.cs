@@ -50,7 +50,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         record.AvailableDayOffsets.Should().Equal([-3, -2, -1]);
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilitySet,
             "GeneralAvailability", userId,
-            $"EventSettingsId={esId}; AvailableDays=3; self-service update",
+            Arg.Is<string>(text => text.EndsWith("3 day(s)", StringComparison.Ordinal)),
             targetId: esId, targetType: "EventSettings");
     }
 
@@ -89,7 +89,7 @@ public sealed class VolunteerTrackingAvailabilityTests : ShiftsTestHarness
         record.AvailableDayOffsets.Should().BeEmpty();
         await AuditLog.Received(1).LogAsync(ShiftsAuditActions.VolunteerAvailabilityCleared,
             "GeneralAvailability", userId,
-            $"EventSettingsId={esId}; AvailableDays=0; self-service update",
+            Arg.Is<string>(text => text.EndsWith("0 day(s)", StringComparison.Ordinal)),
             targetId: esId, targetType: "EventSettings");
     }
 

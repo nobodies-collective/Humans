@@ -63,6 +63,21 @@ internal sealed class Repository(IDbContextFactory<SettingsDbContext> factory)
             .AsNoTracking()
             .AnyAsync(e => e.Status == EventSettingsStatus.Active && e.Id != excludingId, ct), ct);
 
+    public async Task<bool> SetGeneralEntryOpeningAsync(
+        Guid eventId, Instant? opensAt, Instant now, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var evt = await ctx.EventSettings.FirstOrDefaultAsync(
+            e => e.Id == eventId && e.Status != EventSettingsStatus.Deleted, ct);
+        if (evt is null)
+            return false;
+
+        evt.GeneralEntryOpensAt = opensAt;
+        evt.UpdatedAt = now;
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
     public async Task UpsertEventSettingsAsync(
         EventSettings settings, Instant now, CancellationToken ct = default)
     {

@@ -1,5 +1,4 @@
 using Humans.Tickets.Contracts;
-using Humans.Calendar.Contracts;
 using NodaTime;
 
 namespace Humans.Scanner.Models;
@@ -17,5 +16,4 @@ internal sealed record ScannerTicketCardViewModel(
     IReadOnlyList<string>? EarlyEntrySources = null,
     Instant? CheckedInAt = null,
     IReadOnlyList<string>? PendingConsents = null,
-    IReadOnlyList<CalendarFeedItem>? ProvideItems = null,
     DateTimeZone? BurnTimeZone = null);

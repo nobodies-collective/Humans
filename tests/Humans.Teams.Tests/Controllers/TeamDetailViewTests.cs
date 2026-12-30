@@ -101,14 +101,20 @@ public class TeamDetailViewTests
         html.Should().NotContain(name).And.NotContain("Old copied name");
     }
 
-    [HumansFact]
-    public async Task EditTeam_SystemTeam_PostsIsActive()
+    [HumansTheory]
+    [Xunit.InlineData(true, false, false)]
+    [Xunit.InlineData(false, true, false)]
+    [Xunit.InlineData(false, false, true)]
+    public async Task EditTeam_OffersReactivationOnlyForInactiveTeams(bool isSystem, bool isActive, bool canReactivate)
     {
-        var model = new EditTeamViewModel { Id = Guid.NewGuid(), Name = "Volunteers", IsSystemTeam = true, IsActive = true };
+        var model = new EditTeamViewModel { Id = Guid.NewGuid(), Name = "Volunteers", IsSystemTeam = isSystem, IsActive = isActive };
 
         var html = await RenderAsync("/Views/Team/EditTeam.cshtml", model);
 
-        html.Should().MatchRegex("<input[^>]*type=\"hidden\"[^>]*name=\"IsActive\"");
+        if (canReactivate)
+            html.Should().Contain("name=\"Reactivate\"");
+        else
+            html.Should().NotContain("name=\"Reactivate\"");
     }
 
     private static async Task<string> RenderAsync(string path, object model, IUserService? users = null)

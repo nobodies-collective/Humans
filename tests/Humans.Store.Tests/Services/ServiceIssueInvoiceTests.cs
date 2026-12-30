@@ -208,6 +208,20 @@ public class ServiceIssueInvoiceTests
             HoldedSalesDocumentKind.Invoice, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>());
     }
 
+    [HumansFact]
+    public async Task Issue_UnknownCountry_RefusedBeforeHolded()
+    {
+        var order = CampOrder();
+        order.CounterpartyCountryCode = "SP";
+        Arrange(order, IceProduct());
+
+        var result = await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
+
+        result.Refusal.Should().Match("*\"SP\"*Pick the country*");
+        _holded.ReceivedCalls().Should().BeEmpty();
+        (await _service.As(Caller, _actor).GetInvoicePlanAsync(order.Id))!.Refusal.Should().Be(result.Refusal);
+    }
+
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]

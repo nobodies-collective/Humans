@@ -1159,9 +1159,9 @@ public sealed class AssemblyVoteServiceTests : IDisposable
             GovernanceAuditActions.AssemblyVoteRosterMerged,
             "AssemblyVote",
             vote.Id,
-            Arg.Is<string>(d => d.Contains(source.ToString(), StringComparison.Ordinal)),
-            vote.Id,
-            "AssemblyVote");
+            Arg.Is<string>(d => d.StartsWith("Account merge:", StringComparison.Ordinal)),
+            source,
+            AuditSubjectTypes.User);
     }
 
     [HumansFact]
@@ -1332,7 +1332,7 @@ public sealed class AssemblyVoteServiceTests : IDisposable
     public async Task Cancel_NearMaximumReason_AuditsItInFull(bool splitPair)
     {
         var vote = await _fx.AddVoteAsync();
-        var prefix = $"Cancelled assembly vote {vote.Id}: ";
+        var prefix = $"Cancelled assembly vote '{vote.Title.Resolve(vote.OfficialCulture, vote.OfficialCulture)}': ";
         var reason = splitPair
             ? new string('x', 3998 - prefix.Length) + "😀" + new string('y', prefix.Length)
             : new string('x', 4000);

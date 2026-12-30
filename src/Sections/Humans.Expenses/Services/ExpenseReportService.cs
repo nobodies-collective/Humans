@@ -182,7 +182,7 @@ internal sealed class ExpenseReportService(
                     ExpensesAuditActions.ExpenseCreatedOnBehalf,
                     ExpensesAuditSubjectTypes.Report, report.Id,
                     $"Created expense report on behalf of {await DescribeMemberAsync(submitterUserId, CancellationToken.None)}."
-                    + DescribeGrant(preapprovalGrantId),
+                    + await DescribeGrantAsync(preapprovalGrantId),
                     targetId: submitterUserId,
                     targetType: AuditSubjectTypes.User);
             }
@@ -501,7 +501,7 @@ internal sealed class ExpenseReportService(
             await auditLogService.LogAsync(
                 ExpensesAuditActions.ExpenseAttachmentUploaded,
                 ExpensesAuditSubjectTypes.Report, reportId,
-                $"Attachment uploaded to line {lineId}.",
+                $"Attachment uploaded to line \"{line.Description}\".",
                 targetId: report.SubmitterUserId,
                 targetType: AuditSubjectTypes.User);
         }
@@ -568,7 +568,7 @@ internal sealed class ExpenseReportService(
             await auditLogService.LogAsync(
                 ExpensesAuditActions.ExpenseAttachmentRemoved,
                 ExpensesAuditSubjectTypes.Report, reportId,
-                $"Attachment removed from line {lineId}.",
+                $"Attachment removed from line \"{line.Description}\".",
                 targetId: report.SubmitterUserId,
                 targetType: AuditSubjectTypes.User);
             return ExpenseMutationResult.Success;
@@ -851,23 +851,25 @@ internal sealed class ExpenseReportService(
         return (new ExpenseBooking(account.AccountNum, account.AccountId, mapRow.BudgetCategoryId, activeYear.Id), null);
     }
 
+    private const string UnknownMember = "a member";
+
     /// <summary>Best-effort display name for an audit of an already committed edit.</summary>
     private async Task<string> DescribeMemberAsync(Guid userId, CancellationToken ct)
     {
         try
         {
-            return (await userService.GetUserInfoAsync(userId, ct))?.BurnerName ?? userId.ToString();
+            return (await userService.GetUserInfoAsync(userId, ct))?.BurnerName ?? UnknownMember;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            logger.LogWarning("Audit display-name lookup cancelled for member {UserId}; using member ID", userId);
+            logger.LogWarning("Audit display-name lookup cancelled for member {UserId}", userId);
         }
         catch (Exception ex)
         {
             // Name enrichment must not skip the audit or fail an edit that already committed.
-            logger.LogError(ex, "Could not resolve audit display name for member {UserId}; using member ID", userId);
+            logger.LogError(ex, "Could not resolve audit display name for member {UserId}", userId);
         }
-        return userId.ToString();
+        return UnknownMember;
     }
 
     /// <summary>
@@ -892,8 +894,24 @@ internal sealed class ExpenseReportService(
             ? $" Authorized maximum {cap.ToString("0.00", CultureInfo.InvariantCulture)}."
             : "";
 
-    private static string DescribeGrant(Guid? grantId) =>
-        grantId is { } id ? $" Filed against pre-approval {id}." : "";
+    private async Task<string> DescribeGrantAsync(Guid? grantId) =>
+        grantId is null ? "" : $" Filed against {await GrantNameAsync(grantId)}.";
+
+    /// <summary>Best-effort, like <see cref="DescribeMemberAsync"/>: what it names has already committed.</summary>
+    private async Task<string> GrantNameAsync(Guid? grantId)
+    {
+        if (grantId is not { } id) return "no pre-approval";
+        try
+        {
+            if (await PreapprovalGrantQueries.GetGrantAsync(preapprovals, id) is { } grant)
+                return $"pre-approval \"{grant.ProgramName}\"";
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not resolve audit name for pre-approval {GrantId}", id);
+        }
+        return "a pre-approval";
+    }
 
     private static string DescribeNote(string? note) =>
         string.IsNullOrWhiteSpace(note) ? "cleared" : $"\"{note}\"";
@@ -1235,7 +1253,7 @@ internal sealed class ExpenseReportService(
 
             await AuditOnBehalfEditAsync(report, actorUserId,
                 removed is null
-                    ? $"Removed line {lineId}"
+                    ? "Removed a line"
                     : string.Create(CultureInfo.InvariantCulture, $"Removed line \"{removed.Description}\" ({removed.Amount:0.00})"), CancellationToken.None);
             return ExpenseMutationResult.Success;
         }
@@ -1346,7 +1364,7 @@ internal sealed class ExpenseReportService(
         await AuditOnBehalfEditAsync(report, actorUserId,
             $"Updated header (account {booking.HoldedAccountNumber}, subject {DescribeNote(note)})"
             + (preapprovalGrantId != report.PreapprovalGrantId
-                ? $" and pre-approval ({report.PreapprovalGrantId?.ToString() ?? "none"} → {preapprovalGrantId?.ToString() ?? "none"})"
+                ? $" and moved it from {await GrantNameAsync(report.PreapprovalGrantId)} to {await GrantNameAsync(preapprovalGrantId)}"
                 : ""), ct);
 
         return ExpenseMutationResult.Success;
@@ -1428,7 +1446,7 @@ internal sealed class ExpenseReportService(
             (report.SubmitterUserId == actorUserId
                 ? "Submitted expense report."
                 : $"Submitted expense report on behalf of {await DescribeMemberAsync(report.SubmitterUserId, ct)}.")
-            + DescribeGrant(report.PreapprovalGrantId),
+            + await DescribeGrantAsync(report.PreapprovalGrantId),
             targetId: report.SubmitterUserId,
             targetType: AuditSubjectTypes.User);
 
@@ -1488,8 +1506,8 @@ internal sealed class ExpenseReportService(
             ExpensesAuditSubjectTypes.Report, reportId,
             "Withdrew expense report."
             + (releasesGrant
-                ? $" Released pre-approval {report.PreapprovalGrantId}."
-                : heldGrant is not null ? $" Pre-approval {report.PreapprovalGrantId} is {heldGrant.Status}; left as is." : ""));
+                ? $" Released {await GrantNameAsync(report.PreapprovalGrantId)}."
+                : heldGrant is not null ? $" Its pre-approval \"{heldGrant.ProgramName}\" is {heldGrant.Status}; left as is." : ""));
 
         return ExpenseMutationResult.Success;
     }

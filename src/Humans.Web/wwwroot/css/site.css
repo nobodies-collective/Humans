@@ -517,10 +517,16 @@ body.page-wide .main-content {
     opacity: 0.45;
 }
 
+.ts-wrapper.form-select-sm .ts-control {
+    padding-block: 0.25rem;
+    padding-left: 0.5rem;
+}
+
 @media (max-width: 599px) {
     .btn,
     .form-control,
-    .form-select {
+    .form-select,
+    .ts-wrapper.form-select.form-select-sm {
         min-height: 40px;
     }
 }

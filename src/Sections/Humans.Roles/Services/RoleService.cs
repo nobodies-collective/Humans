@@ -433,7 +433,7 @@ internal sealed class RoleService(
             return;
 
         await audit.LogAsync(RolesAuditActions.HolderAdded, AuditSubjectTypes.User, mergedToUserId,
-            $"Took over {moved} role slot(s) from merged account {mergedFromUserId}", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
+            $"Took over {moved} role slot(s) from a merged account", targetId: mergedFromUserId, targetType: AuditSubjectTypes.User);
     }
 
     public async Task<bool> CanTouchAsync(Owner owner, bool coordinatorRole, CancellationToken ct = default) =>

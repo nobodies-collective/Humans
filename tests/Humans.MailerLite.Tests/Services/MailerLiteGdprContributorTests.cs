@@ -45,7 +45,7 @@ public class MailerLiteGdprContributorTests
                 IsVerified = true,
                 IsPrimary = true,
             });
-        var info = UserInfoFixtures.FromUser(new User { Id = _userId }, rows) with { IdentityEmailColumn = primary };
+        var info = UserInfoFixtures.FromUser(new User { Id = _userId }, rows);
         _users.GetRawUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(info);
     }
 
@@ -69,7 +69,6 @@ public class MailerLiteGdprContributorTests
             {
                 State = UserState.Merged,
                 MergedToUserId = survivorId,
-                IdentityEmailColumn = address,
             });
 
         await EraseAsync();
@@ -89,7 +88,6 @@ public class MailerLiteGdprContributorTests
             {
                 State = UserState.Merged,
                 MergedToUserId = Guid.NewGuid(),
-                IdentityEmailColumn = survivor,
             });
 
         await EraseAsync();

@@ -551,6 +551,34 @@ public sealed class GoogleGroupSyncServiceTests
     }
 
     [HumansFact]
+    public async Task Reconcile_MemberFailures_ContinuesOtherMutations()
+    {
+        const string group = "team@nobodies.team";
+        var first = new Guid("00000000-0000-0000-0000-000000000001");
+        var second = new Guid("00000000-0000-0000-0000-000000000002");
+        var service = CreateService(new StaticSource(group, first, second));
+        StubUsers((first, "Alice", "alice@external.test"), (second, "Bob", "bob@external.test"));
+        var resource = StageResource(group);
+        StubGroup(group, "group-1",
+            new GroupMembership("old-a@nobodies.team", "groups/group-1/memberships/old-a"),
+            new GroupMembership("old-b@nobodies.team", "groups/group-1/memberships/old-b"));
+        _membershipClient.CreateMembershipAsync("group-1", "alice@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Failed, new GoogleClientError(503, "add failed")));
+        _membershipClient.CreateMembershipAsync("group-1", "bob@external.test", Arg.Any<CancellationToken>())
+            .Returns(new GroupMembershipMutationResult(GroupMembershipMutationOutcome.Added, null));
+        _membershipClient.DeleteMembershipAsync("groups/group-1/memberships/old-a", Arg.Any<CancellationToken>())
+            .Returns(new GoogleClientError(503, "remove failed"));
+
+        var diff = await service.ReconcileOneAsync(group, SyncAction.Execute);
+
+        diff.ErrorMessage.Should().Contain("add failed").And.Contain("remove failed");
+        await _membershipClient.Received(1).CreateMembershipAsync("group-1", "bob@external.test", Arg.Any<CancellationToken>());
+        await _membershipClient.Received(1).DeleteMembershipAsync("groups/group-1/memberships/old-b", Arg.Any<CancellationToken>());
+        await _teamResourceService.Received(1).RecordResourceErrorAsync(resource.Id, diff.ErrorMessage!, CancellationToken.None);
+        _syncScheduler.Scheduled.Should().ContainSingle();
+    }
+
+    [HumansFact]
     public async Task ReconcileAllAsync_RemoveFailure_SchedulesScopedRetry()
     {
         var service = CreateService(new StaticSource("team@nobodies.team"));

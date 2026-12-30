@@ -29,7 +29,7 @@ public class UsersDebugControllerTests
         return new UserInfo(
             id, displayName, "en", Instant.FromUtc(2026, 1, 1, 0, 0),
             null, null, null, null, null, null,
-            null, null, null, [], [],
+            null, null, [], [],
             hasProfile ? UserFixtures.Profile() : null)
         {
             FirstName = hasProfile ? "First" : "",

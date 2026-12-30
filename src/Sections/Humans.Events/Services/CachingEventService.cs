@@ -219,11 +219,11 @@ internal sealed class CachingEventService(
     public Task<EventInfo?> GetCampEventAsync(Guid eventId, Guid campId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetCampEventAsync(eventId, campId, ct));
 
-    public Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetCampSubmissionsSummaryAsync(campId, ct));
+    public Task<EventSubmissionsSummary> GetCampSubmissionsSummaryAsync(Guid campId, Guid eventSettingsId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetCampSubmissionsSummaryAsync(campId, eventSettingsId, ct));
 
-    public Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.BuildBulkUploadTemplateAsync(campId, campName, ct));
+    public Task<byte[]> BuildBulkUploadTemplateAsync(Guid campId, string campName, Guid eventSettingsId, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.BuildBulkUploadTemplateAsync(campId, campName, eventSettingsId, ct));
 
     public Task<EventSaveResult> SubmitEventAsync(Event guideEvent, string? lifecycleActionUrl = null, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.SubmitEventAsync(guideEvent, lifecycleActionUrl, ct));
@@ -263,11 +263,11 @@ internal sealed class CachingEventService(
     public Task<BulkImportResult> BulkImportAsync(
         Guid campId, Guid submitterUserId, IReadOnlyList<BulkCsvRow> rows,
         LocalDate gateOpeningDate, int eventEndOffset, DateTimeZone timeZone,
-        CancellationToken ct = default) =>
+        CancellationToken ct = default, Guid? expectedEventId = null) =>
         MutateAsync(async () =>
         {
             var result = await WithInnerAsync(inner => inner.BulkImportAsync(
-                campId, submitterUserId, rows, gateOpeningDate, eventEndOffset, timeZone, ct));
+                campId, submitterUserId, rows, gateOpeningDate, eventEndOffset, timeZone, ct, expectedEventId));
             // Updates can move Approved events out of Approved. New events are Pending and never enter the cache.
             if (result.UpdatedCount > 0)
                 await RefreshAllEventsAsync(ct);

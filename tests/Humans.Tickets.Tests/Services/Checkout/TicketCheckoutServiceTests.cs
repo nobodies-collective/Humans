@@ -1513,9 +1513,9 @@ public sealed class TicketCheckoutServiceTests : CheckoutServiceFixture
         Repo.Orders.Single(o => o.Id == ticket.OrderId).Lines.Single(l => l.Kind == OrderLineKind.Ticket)
             .HolderUserId.Should().Be(newHolder);
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), newHolder, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.Contains("moved to this person")), newHolder, AuditSubjectTypes.User);
         await Audit.Received(1).LogAsync(TicketsAuditActions.TicketCheckoutTicketRenamed, Arg.Any<string>(), ticket.OrderId,
-            Arg.Any<string>(), BuyerId, AuditSubjectTypes.User);
+            Arg.Is<string>(d => d.Contains("moved away from this person")), BuyerId, AuditSubjectTypes.User);
         await Delivery.Received(1).TicketRenamedAsync(ticket.Id, Arg.Any<CancellationToken>());
     }
 
