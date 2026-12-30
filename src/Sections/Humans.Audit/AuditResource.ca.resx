@@ -264,6 +264,7 @@
   <data name="Enum_AuditAction_CityPlanningRegistrationInfoUpdated" xml:space="preserve"><value>S'ha actualitzat la informació d'inscripció d'urbanisme</value></data>
   <data name="Enum_AuditAction_ExpenseCreatedOnBehalf" xml:space="preserve"><value>Despesa creada en nom d’una altra persona</value></data>
   <data name="Enum_AuditAction_ExpenseEditedOnBehalf" xml:space="preserve"><value>Despesa editada en nom d’una altra persona</value></data>
+  <data name="Enum_AuditAction_ExpenseEditedThroughMcp" xml:space="preserve"><value>Despesa editada a través de MCP</value></data>
   <data name="Enum_AuditAction_ExpensePayeeIbanUpdated" xml:space="preserve"><value>IBAN del beneficiari de la despesa actualitzat</value></data>
   <data name="Enum_AuditAction_RideshareSettingsUpdated" xml:space="preserve"><value>Configuració dels viatges compartits actualitzada</value></data>
   <data name="Enum_AuditAction_WorkgroupRegistered" xml:space="preserve"><value>Grup de treball registrat</value></data>
