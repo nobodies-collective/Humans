@@ -37,7 +37,7 @@ So for months the bank and Stripe rows on Overview carried money everybody could
 
 1. **The account opens with the first payment.** Store creates the camp's contact in Holded when its first payment is booked, under the camp's name. Billing details are added to the same contact when they are filled in. Today the contact is only created at invoicing.
 2. **A payment is booked when it is found in the feed.** A bank transfer Store has recorded, or a card payment, becomes money received on the camp's account, dated as the feed line, and tied to that line. A refund is money paid out of the account, tied to its line. To do lists what was found; one **Book** press books all of it (decision 7: match, then a button).
-3. **The invoice settles against the account.** An order is still invoiced only at a balance of exactly zero (Store-22). After issuing, the payments on the account are moved onto the invoice, oldest first, each up to what the invoice still owes, on the same date and the same feed line. A payment that goes beyond it is split: its share moves, the rest stays on the account, and its feed line is tied to both. Refunds stay on the account. A camp that paid 120 on an order of 100 and got 20 back ends with 100 on the invoice and the account at zero.
+3. **The invoice settles against the account.** An order is still invoiced only at a balance of exactly zero (Store-22). After issuing, the payments on the account are moved onto the invoice, oldest first, each up to what the invoice still owes, on the same date and the same feed line. A payment that goes beyond it is replaced by two: its share on the invoice and a new one for the rest on the account, with its feed line tied to both. Refunds stay on the account. A camp that paid 120 on an order of 100 and got 20 back ends with 100 on the invoice and the account at zero.
 4. **Done:** the invoice owes nothing, the camp's account reads zero, every feed line is tied. That is today's end check, unchanged.
 
 Deposits are money in like any other; a returned deposit is money out of the account. What they mean for VAT does not change (Store-11).
@@ -68,7 +68,9 @@ Deposits are money in like any other; a returned deposit is money out of the acc
 
 **New public surface, needs Peter's yes:** two methods on `IHoldedWrite`: delete a payment by its id, and set a contact's billing details. Nothing else is new.
 
-**The move is three writes, and can stop between them.** Humans stops and shows what was posted, as booking does today. A retry reads the document's payments first: one already there for that amount, date and treasury is tied to the feed line, never posted a second time, which is how booking claims an existing payment today. Only when there is none is the payment posted. A payment Holded took without giving its id back stops for a person before any further write.
+**Every posting can be found again.** Each payment Humans posts, on an account or on a document, names in its description the one thing it books: the Store payment, or the bank line. Store's department transfers are recognised the same way today. A retry looks for that key among Holded's payments of that date before it writes anything: found, it carries on from there and ties it; not found, it posts. So a posting is never made twice, and two equal transfers on one day never share a payment.
+
+**The move is three writes, and can stop between them.** Humans stops and shows what was posted, as booking does today, and the retry above finishes it. A payment Holded took without giving its id back is found by its key; if it cannot be found, it stops for a person before any further write.
 
 ## What this replaces, when built
 
