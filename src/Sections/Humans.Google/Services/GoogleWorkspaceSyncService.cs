@@ -108,7 +108,7 @@ internal sealed class GoogleWorkspaceSyncService(
                         userId: userId, ct: grantCt);
                     await HandleDriveAddFailureAsync(resource, userEmail, userId, identityEmail, result.Error, grantCt);
                     return new GoogleResourceGrantResult(GoogleResourceGrantOutcome.Failed, userId, identityEmail,
-                        Retryable: !DrivePermissionErrorPolicy.IsPermanentFailure(result.Error?.StatusCode),
+                        Retryable: !DrivePermissionErrorPolicy.IsPermanentFailure(result.Error),
                         ErrorMessage: string.Create(CultureInfo.InvariantCulture, $"{resource.Name}: HTTP {result.Error?.StatusCode} — {result.Error?.RawMessage}"));
             }
             throw new InvalidOperationException($"Unknown Drive permission outcome {result.Outcome}");

@@ -3,6 +3,7 @@ using Humans.Settings.Contracts;
 using Humans.Settings.Data;
 using Humans.Settings.Domain;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 
 namespace Humans.Settings.Tests;
 
@@ -220,6 +221,25 @@ public sealed class RepositoryTests : IDisposable
         var row = await _seedContext.EventSettings.AsNoTracking()
             .SingleAsync(e => e.Id == id);
         row.IsOffSeason.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task SetGeneralEntryOpening_MultipleActiveEvents_ChangesSelectedEvent()
+    {
+        var first = MakeEvent(Guid.NewGuid(), EventSettingsStatus.Active);
+        var second = MakeEvent(Guid.NewGuid(), EventSettingsStatus.Active);
+        var cutoff = Instant.FromUtc(2026, 6, 10, 12, 0);
+        first.GeneralEntryOpensAt = cutoff;
+        _seedContext.EventSettings.AddRange(first, second);
+        await _seedContext.SaveChangesAsync();
+
+        (await _repository.SetGeneralEntryOpeningAsync(second.Id, cutoff + Duration.FromDays(7), cutoff)).Should().BeTrue();
+        await _repository.UpsertEventSettingsAsync(MakeEvent(second.Id, EventSettingsStatus.Active), cutoff);
+        var rows = await _seedContext.EventSettings.AsNoTracking().ToDictionaryAsync(e => e.Id);
+
+        rows[first.Id].GeneralEntryOpensAt.Should().Be(cutoff);
+        rows[second.Id].GeneralEntryOpensAt.Should().Be(cutoff + Duration.FromDays(7));
+        rows.Values.Should().OnlyContain(e => e.Status == EventSettingsStatus.Active);
     }
 
     [HumansFact]

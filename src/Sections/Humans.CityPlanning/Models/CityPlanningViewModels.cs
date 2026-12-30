@@ -37,6 +37,7 @@ internal sealed class CityPlanningIndexViewModel
 
 internal sealed class CityPlanningBarrioMapViewModel
 {
+    public Guid EventId { get; init; }
     public BarrioPlacementState PlacementState { get; set; }
     public bool IsMapAdmin { get; set; }
     public string UserCampSeasonId { get; set; } = string.Empty;

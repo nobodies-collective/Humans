@@ -1,4 +1,5 @@
 using Humans.Settings.Contracts;
+using NodaTime;
 
 namespace Humans.Settings.Services;
 
@@ -20,6 +21,9 @@ internal interface ISettingsWriteService : ISettingsService
     /// <returns>An expected refusal when dates are invalid or another row is already active.</returns>
     Task<EventSettingsSaveResult> SaveEventSettingsAsync(
         EventSettingsInfo settings, CancellationToken cancellationToken = default);
+
+    Task<EventSettingsSaveResult> SaveGeneralEntryOpeningAsync(
+        Guid eventId, Instant? opensAt, CancellationToken cancellationToken = default);
 
     /// <summary>Sets the global timezone and audits it, naming the signed-in caller.</summary>
     /// <returns>An expected refusal when <paramref name="timeZoneId"/> is not an IANA id.</returns>

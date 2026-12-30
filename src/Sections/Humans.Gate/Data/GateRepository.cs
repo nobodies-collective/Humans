@@ -131,33 +131,6 @@ internal sealed class GateRepository(IDbContextFactory<GateDbContext> factory) :
         return old.Count;
     }
 
-    public async Task<GateSettings> GetSettingsAsync(CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var row = await ctx.Set<GateSettings>().AsNoTracking().FirstOrDefaultAsync(s => s.Id == 1, ct);
-        return row ?? new GateSettings { Id = 1 };
-    }
-
-    public async Task SaveSettingsAsync(GateSettings settings, CancellationToken ct = default)
-    {
-        await using var ctx = await CreateDbContextAsync(ct);
-        var existing = await ctx.Set<GateSettings>().FirstOrDefaultAsync(s => s.Id == 1, ct);
-        if (existing is null)
-        {
-            ctx.Set<GateSettings>().Add(new GateSettings
-            {
-                Id = 1,
-                GeneralEntryOpensAt = settings.GeneralEntryOpensAt,
-            });
-        }
-        else
-        {
-            existing.GeneralEntryOpensAt = settings.GeneralEntryOpensAt;
-        }
-
-        await ctx.SaveChangesAsync(ct);
-    }
-
     private static bool IsDuplicateAdmit(DbUpdateException ex) =>
         ex.InnerException is PostgresException
         { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "ix_gate_scan_events_admit_dedupe_key", };

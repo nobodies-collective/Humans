@@ -12,10 +12,8 @@ The second answers "whose ticket is this?" for one barcode, scanned or typed: th
 name and email, the ticket type, its status, and — for a voided ticket — who it went to and
 when. When the ticket belongs to a known member, the card also shows what the door needs to
 know about that person: from which date they may enter early and why, whether they have
-already checked in this event, which required consents they still have not signed, and
-what they have committed to provide — their shifts, and the events they are hosting —
-in time order. Only this event's tickets are looked up; an older barcode reads as not
-found.
+already checked in this event and which required consents they still have to sign. Only this event's
+tickets are looked up.
 
 Neither tool marks anyone as arrived. Admission is the Gate section's job.
 
@@ -28,11 +26,10 @@ Neither tool marks anyone as arrived. Admission is the Gate section's job.
 | "Whose ticket is this, and what does the door need to know about them?" | ticket staff, camera or keyboard | `GET /Scanner/Tickets` (the page) + `GET /Scanner/Tickets/Card?barcode=` (the answer, one partial) |
 
 Two question shapes, one landing page. The second shape is one question with one answer,
-even though it takes seven cross-section reads to assemble: the card is the unit, never the
-reads.
+and its cross-section reads assemble one card.
 
 Vocabulary: none of its own. The card speaks Tickets' `TicketStubInfo`/`TicketAttendeeStatus`,
-EarlyEntry's `EarlyEntryRosterRow`, Calendar's `CalendarFeedItem`, and Settings' `EventSettingsInfo`.
+EarlyEntry's `EarlyEntryRosterRow` and Settings' `EventSettingsInfo`.
 
 ## 3. Structure
 
@@ -42,12 +39,6 @@ partial and the camera module, and the camera module itself with a thin ticket-l
 layer — the section has no business rule of its own to enforce once, only reads to
 compose. No repository, no tables, no cache: every read goes through the owning section's
 interface, which already caches where it should.
-
-The one thing the target would not build is the second half of the provide list: turning
-"events this person is hosting" into calendar-feed items (per-occurrence expansion, the
-`event-{id}-{date}` uid, the end-time arithmetic) is Events' knowledge, and Events already
-does it for its iCal contributor. Scanner should ask Events for those items, not rebuild
-them. That needs a read method on Events' contract, so it is a seam, not a strike.
 
 ## 4. Invariants
 
@@ -69,10 +60,6 @@ them. That needs a read method on Events' contract, so it is a seam, not a strik
   distinct from null.
 - Check-in is read for the active event year only
   (`src/Sections/Humans.Scanner/Controllers/ScannerController.cs:67`).
-- The provide list carries only Shifts-sourced feed items
-  (`src/Sections/Humans.Scanner/Controllers/ScannerController.cs:100`) plus events the member
-  submitted outside a camp (`src/Sections/Humans.Scanner/Controllers/ScannerController.cs:103`),
-  expanded per occurrence when the active event gives a time zone.
 - Only the latest ticket lookup may replace the card, and a redirect is a failure, never a card
   (`src/Sections/Humans.Scanner/wwwroot/js/scanner/tickets.js:22`).
 - The camera stream is stopped on Stop, on page hide and before unload
@@ -80,9 +67,6 @@ them. That needs a read method on Events' contract, so it is a seam, not a strik
 
 ## 5. Seams
 
-- **Events-owned provide items.** A read on `IEventService` returning the feed items for
-  events a member is hosting would let `GetProvideItemsAsync` shrink to two calls and a
-  merge, and delete this section's copy of Events' occurrence-to-feed-item rule.
 - **Vendor verification.** The barcode spec's follow-up — ask the vendor whether a ticket is
   valid or already used — is unbuilt. It would be a new tool with its own route, never a
   server round-trip added to `/Scanner/Barcode`.
@@ -112,9 +96,6 @@ them. That needs a read method on Events' contract, so it is a seam, not a strik
   is shared with Tickets' onsite roster and Gate's read routes, so it stays as is.
 - **`_ViewImports.cshtml` must `@addTagHelper *, Humans.Tickets`.** A section's views do not
   inherit Shell's imports; without the line the stub renders as literal markup, silently.
-- **Favourited events are filtered out of the provide list on purpose.** The iCal feed's
-  Events half is what the member wants to attend, which is the wrong signal at the door.
-
 ## History
 
 | Run | Date | Headline | PR |

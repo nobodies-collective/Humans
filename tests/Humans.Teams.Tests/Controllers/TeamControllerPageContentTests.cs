@@ -545,7 +545,7 @@ public class TeamControllerPageContentTests
 
         result.Should().BeOfType<RedirectToActionResult>().Which.ActionName.Should().Be(nameof(TeamController.Summary));
         await teams.Received(1).UpdateTeamWithGoogleGroupAsync(
-            teamId, "Alpha", null, true, true, null, null, null, false, false, false, false, false,
+            teamId, "Alpha", null, true, false, null, null, null, false, false, false, false, false,
             confirmGroupReactivation: true, confirmedInactiveGroupResourceId: inactiveResourceId,
             cancellationToken: Arg.Any<CancellationToken>());
     }

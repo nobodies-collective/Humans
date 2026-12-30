@@ -862,8 +862,13 @@ public sealed class GoogleWorkspaceSyncServiceTests
             ct: Arg.Any<CancellationToken>());
     }
 
-    [HumansFact]
-    public async Task AddUserToDriveAsync_CreateFails_LogsFailure()
+    [HumansTheory]
+    [Xunit.InlineData(403, "User rate limit exceeded", true)]
+    [Xunit.InlineData(403, "Quota exceeded", true)]
+    [Xunit.InlineData(400, "Sorry, an internal error has occurred", true)]
+    [Xunit.InlineData(0, "Connection reset", true)]
+    [Xunit.InlineData(403, "Insufficient permission", false)]
+    public async Task AddUserToDriveAsync_CreateFails_ClassifiesFailure(int status, string message, bool retryable)
     {
         // A failed Drive grant must still append a google_sync_log row (success: false) with the
         // API error, so the failure surfaces on the monitor pages and in the GDPR export.
@@ -910,12 +915,14 @@ public sealed class GoogleWorkspaceSyncServiceTests
             .CreatePermissionAsync(TestGoogleFolderId, TestUserEmail, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new DrivePermissionMutationResult(
                 DrivePermissionCreateOutcome.Failed,
-                new GoogleClientError(500, "Internal error")));
+                new GoogleClientError(status, message)));
 
-        await _syncService.AddUserToTeamResourcesAsync(
+        var result = await _syncService.AddUserToTeamResourcesAsync(
             TestTeamId,
             TestUserId,
             syncSource: GoogleSyncSource.TeamMemberJoined);
+
+        result.Retryable.Should().Be(retryable);
 
         await _googleSyncLog.Received(1).LogAsync(
             GoogleSyncLogAction.AccessGranted,

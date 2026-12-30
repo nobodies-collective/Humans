@@ -75,12 +75,29 @@ internal sealed class GrantRepository(IDbContextFactory<GrantsDbContext> factory
         await ctx.SaveChangesAsync(ct);
     }
 
-    public async Task UpdateGrantAsync(Grant grant, CancellationToken ct = default)
+    public async Task RevokeGrantAsync(Grant grant, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
         var tracked = await ctx.Grants.FirstAsync(g => g.Id == grant.Id, ct);
-        ctx.Entry(tracked).CurrentValues.SetValues(Scalar(grant));
+        tracked.RevokedAt = grant.RevokedAt;
+        tracked.RevokedByUserId = grant.RevokedByUserId;
+        tracked.RevokeReason = grant.RevokeReason;
         await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task<bool> MarkNoticeSentAsync(Guid grantId, Instant notifiedAt, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var live = ctx.Grants.Where(g => g.Id == grantId && g.RevokedAt == null);
+        if (ctx.Database.IsRelational())
+            return await live.ExecuteUpdateAsync(setters => setters.SetProperty(g => g.NotifiedAt, notifiedAt), ct) > 0;
+
+        var tracked = await live.SingleOrDefaultAsync(ct);
+        if (tracked is null)
+            return false;
+        tracked.NotifiedAt = notifiedAt;
+        await ctx.SaveChangesAsync(ct);
+        return true;
     }
 
     public async Task<GrantUserRows> GetRowsForUsersAsync(

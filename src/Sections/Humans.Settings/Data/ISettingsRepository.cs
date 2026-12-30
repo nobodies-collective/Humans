@@ -18,6 +18,8 @@ internal interface ISettingsRepository : IRepository
 
     Task<IReadOnlyList<EventSettings>> GetAllEventSettingsAsync(CancellationToken ct = default);
 
+    Task<bool> SetGeneralEntryOpeningAsync(Guid eventId, Instant? opensAt, Instant now, CancellationToken ct = default);
+
     /// <summary>Guards the at-most-one-active invariant on write; no DB constraint backs it.</summary>
     Task<bool> AnyOtherActiveEventSettingsAsync(Guid excludingId, CancellationToken ct = default);
 

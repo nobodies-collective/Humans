@@ -376,7 +376,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
-    public async Task SaveCampPolygon_Saved_BroadcastsShape()
+    public async Task SaveCampPolygon_Saved_SignalsItsEvent()
     {
 
         var result = await CreateController(CampsRoles.CampsAdmin).SaveCampPolygon(
@@ -384,8 +384,8 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
 
         result.Should().BeOfType<OkObjectResult>();
         await _allClients.Received(1).SendCoreAsync(
-            "CampPolygonUpdated",
-            Arg.Is<object?[]>(a => (Guid)a[0]! == _campSeasonId && (string)a[1]! == Square),
+            "CampPlacementsChanged",
+            Arg.Is<object?[]>(a => a.Length == 1 && (Guid)a[0]! == Event2026),
             Arg.Any<CancellationToken>());
     }
 

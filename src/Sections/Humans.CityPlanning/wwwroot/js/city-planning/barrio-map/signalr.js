@@ -1,7 +1,7 @@
 import * as maplibregl from '/lib/maplibre-gl/maplibre-gl.mjs';
 import { appState } from './state.js';
 import { CONFIG } from './config.js';
-import { buildCampPolygonFeatures, invalidateParsedFeature } from './geometry.js';
+import { buildCampPolygonFeatures } from './geometry.js';
 import { updateAddControls } from './edit.js';
 
 export function initSignalR() {
@@ -14,23 +14,6 @@ export function initSignalR() {
 
     let pendingRefresh = null;
 
-    function updatePlacement(state, update) {
-        const { campSeasonId, geoJson, areaSqm, soundZone, campName } = update;
-        const polygon = state.campPolygons.find(p => p.campSeasonId === campSeasonId);
-        if (polygon) {
-            polygon.geoJson = geoJson;
-            polygon.areaSqm = areaSqm;
-            invalidateParsedFeature(polygon);
-            // soundZone and campName are CampSeason properties — they don't change on polygon save
-        } else {
-            const season = state.campSeasonsWithoutPolygon?.find(s => s.campSeasonId === campSeasonId);
-            state.campPolygons.push({
-                ...season, campSeasonId, geoJson, areaSqm,
-                soundZone: soundZone ?? -1, campName: campName ?? '', campSlug: season?.campSlug ?? '',
-            });
-        }
-    }
-
     function renderPlacements() {
         const src = map.getSource('camp-polygons');
         if (src) {
@@ -40,15 +23,13 @@ export function initSignalR() {
     }
 
     async function refreshPlacements() {
-        const refresh = { updates: new Map() };
+        const refresh = {};
         pendingRefresh = refresh;
         try {
-            const response = await fetch('/api/city-planning/state', { cache: 'no-store' });
+            const response = await fetch(`/api/city-planning/state?eventId=${encodeURIComponent(CONFIG.EVENT_ID)}`, { cache: 'no-store' });
             if (!response.ok) throw new Error(`Map refresh failed: ${response.status}`);
             const state = await response.json();
             if (pendingRefresh !== refresh) return;
-            // A broadcast received during the request is newer than the returned snapshot.
-            for (const update of refresh.updates.values()) updatePlacement(state, update);
             appState.campMap.campPolygons = state.campPolygons;
             appState.campMap.campSeasonsWithoutPolygon = state.campSeasonsWithoutPolygon;
             renderPlacements();
@@ -61,11 +42,8 @@ export function initSignalR() {
         }
     }
 
-    appState.connection.on('CampPolygonUpdated', (campSeasonId, geoJson, areaSqm, soundZone, campName) => {
-        const update = { campSeasonId, geoJson, areaSqm, soundZone, campName };
-        pendingRefresh?.updates.set(campSeasonId, update);
-        updatePlacement(appState.campMap, update);
-        renderPlacements();
+    appState.connection.on('CampPlacementsChanged', eventId => {
+        if (eventId === CONFIG.EVENT_ID) return refreshPlacements();
     });
     appState.connection.onreconnected(refreshPlacements);
 

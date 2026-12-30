@@ -36,7 +36,7 @@ public class GateControllerOverridePinTests
 
     private GateController BuildController()
     {
-        var controller = new GateController(_gate, _users, _clock, NullLogger<GateController>.Instance);
+        var controller = new GateController(_gate, _users, _clock, Substitute.For<Humans.Settings.Contracts.ISettingsService>(), NullLogger<GateController>.Instance);
 
         var http = new DefaultHttpContext
         {

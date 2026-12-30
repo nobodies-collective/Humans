@@ -192,7 +192,8 @@ internal sealed class GoogleDrivePermissionsClient(
                 DrivePermissionCreateOutcome.Failed,
                 Error: new GoogleClientError(ex.Error?.Code ?? 0, ex.Error?.Message));
         }
-        catch (Exception ex) when (GoogleClientError.IsTransportError(ex))
+        catch (Exception ex) when (GoogleClientError.IsTransportError(ex)
+            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning("Transport error granting {Role} to {Email} on {FileId}: {Reason}", role, userEmail, fileId, ex.Message);
             return new DrivePermissionMutationResult(DrivePermissionCreateOutcome.Failed, new GoogleClientError(0, ex.Message));
@@ -221,7 +222,8 @@ internal sealed class GoogleDrivePermissionsClient(
                 permissionId, role, fileId, ex.Error?.Code, ex.Error?.Message);
             return new GoogleClientError(ex.Error?.Code ?? 0, ex.Error?.Message);
         }
-        catch (Exception ex) when (GoogleClientError.IsTransportError(ex))
+        catch (Exception ex) when (GoogleClientError.IsTransportError(ex)
+            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning("Transport error updating permission {PermissionId} to {Role} on {FileId}: {Reason}", permissionId, role, fileId, ex.Message);
             return new GoogleClientError(0, ex.Message);
@@ -260,7 +262,8 @@ internal sealed class GoogleDrivePermissionsClient(
                 DrivePermissionDeleteOutcome.Failed,
                 new GoogleClientError(ex.Error?.Code ?? 0, ex.Error?.Message));
         }
-        catch (Exception ex) when (GoogleClientError.IsTransportError(ex))
+        catch (Exception ex) when (GoogleClientError.IsTransportError(ex)
+            || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             logger.LogWarning("Transport error deleting permission {PermissionId} on {FileId}: {Reason}", permissionId, fileId, ex.Message);
             return new DrivePermissionDeleteResult(DrivePermissionDeleteOutcome.Failed, new GoogleClientError(0, ex.Message));
