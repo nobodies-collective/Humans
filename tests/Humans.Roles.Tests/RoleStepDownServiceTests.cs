@@ -411,6 +411,7 @@ public sealed class RoleStepDownServiceTests : IDisposable
         await TextsAs(_ana).SaveAsync(role, RoleText.Description, "New");
 
         NotifiedUserIds().Should().Equal(_lead);
+        (await TextsAs(_lead).GetHistoryAsync(role, RoleText.Description)).Should().ContainSingle("the notification links there");
     }
 
     [HumansFact]
@@ -422,6 +423,22 @@ public sealed class RoleStepDownServiceTests : IDisposable
         await TextsAs(_lead).SaveAsync(role, RoleText.Description, "New");
 
         NotifiedUserIds().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task CreateAsync_Description_StartsItsHistory()
+    {
+        await SeedAsync("Coordinator", true, 1, _lead);
+        _caller.AsUser(_lead);
+        var input = new RoleInput("Reporter", null, "Writes", 1, [SlotPriority.None], SortOrder: 0, RolePeriod.Event, null,
+            IsPublic: true, IsCoordinator: false, [], null);
+        var role = (await Roles.CreateAsync(new Owner("Team", _power), input)).Role!;
+        _clock.AdvanceDays(1);
+
+        (await Roles.UpdateAsync(role.Id, input with { Description = "" })).Refusal.Should().BeNull();
+
+        (await Texts.GetHistoryAsync(role.Id, RoleText.Description))!.Select(v => (v.Text, v.SavedByUserId))
+            .Should().Equal((null, _lead), ("Writes", _lead));
     }
 
     [HumansFact]

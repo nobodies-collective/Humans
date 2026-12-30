@@ -286,6 +286,25 @@ public sealed class RolesControllerTests
         (await As(userId, roles).StepDown("Team", "cantina", "lead", new LocalDate(2027, 1, 4), null, null)).Should().BeOfType<ForbidResult>();
     }
 
+    [HumansFact]
+    public async Task StepDown_AlreadySteppingDown_GoesToTheRole()
+    {
+        var userId = Guid.NewGuid();
+        var owner = new OwnerView(new Owner("Team", Guid.NewGuid()), "cantina", "Cantina", "/", false, true, null);
+        var role = new RoleInfo(Guid.NewGuid(), owner.Owner, "Lead", "lead", null, null, 1, [SlotPriority.None], 0,
+            RolePeriod.Event, null, true, false, [], [new RoleHolder(userId, 0)]);
+        var roles = Substitute.For<IRoleManagementService>();
+        roles.GetOwnersAsync(Arg.Any<CancellationToken>()).Returns([owner]);
+        roles.GetRolesAsync(Arg.Any<CancellationToken>()).Returns([role]);
+        _texts.GetAsync(role.Id, Arg.Any<CancellationToken>()).Returns(
+            RoleTextsView.Nothing with { LastDays = new Dictionary<Guid, LocalDate> { [userId] = new(2027, 1, 4) } });
+        var controller = As(userId, roles);
+        controller.Url = Substitute.For<IUrlHelper>();
+        controller.Url.Action(default!).ReturnsForAnyArgs("/Roles/Team/cantina/lead");
+
+        (await controller.StepDown("Team", "cantina", "lead")).Should().BeOfType<RedirectResult>();
+    }
+
     [HumansTheory]
     [InlineData(true)]
     [InlineData(false)]

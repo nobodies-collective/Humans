@@ -789,7 +789,7 @@ public sealed class RoleServiceTests
         public Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<Role>>(Roles);
 
-        public Task AddAsync(Role role, CancellationToken ct = default)
+        public Task AddAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default)
         {
             Roles.Add(role);
             return Task.CompletedTask;

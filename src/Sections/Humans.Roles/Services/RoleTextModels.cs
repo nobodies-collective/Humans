@@ -24,7 +24,8 @@ internal sealed record RoleTextsView(
 
     public bool CanEdit(RoleText kind) => kind == RoleText.RunBook ? CanEditRunBook : CanEditDescription;
 
-    public bool CanReadHistory(RoleText kind) => kind == RoleText.RunBook ? CanReadRunBook : CanEditDescription;
+    /// <summary>The description's: also for whoever manages the roles but not this one, since they are told of a change.</summary>
+    public bool CanReadHistory(RoleText kind) => kind == RoleText.RunBook ? CanReadRunBook : CanEditRunBook;
 }
 
 /// <summary>The rules every save of a role's text shares.</summary>
@@ -63,7 +64,7 @@ internal static class RoleTexts
         return current is null || hasHistory ? [change] : [NewVersion(current, null, role.UpdatedAt), change];
 
         RoleTextVersion NewVersion(string? saved, Guid? by, Instant at) =>
-            new() { Id = Guid.NewGuid(), RoleId = role.Id, Kind = kind, Text = saved, SavedByUserId = by, SavedAt = at };
+            new() { Id = Guid.NewGuid(), RoleId = role.Id, Kind = kind, Text = string.IsNullOrWhiteSpace(saved) ? null : saved, SavedByUserId = by, SavedAt = at };
     }
 
     private static string? Normalize(string? text) =>

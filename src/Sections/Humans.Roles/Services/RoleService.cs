@@ -190,9 +190,12 @@ internal sealed class RoleService(
             OwnerId = owner.Id,
             CreatedAt = now,
         };
+        IReadOnlyList<RoleTextVersion> versions = RoleTexts.AreKeptFor(owner.Kind)
+            ? await RoleTexts.ChangeAsync(repository, role, RoleText.Description, input.Description, actorUserId, now, ct)
+            : [];
         Apply(role, input, now);
         role.GoogleGroupPrefix = group.Prefix;
-        await repository.AddAsync(role, ct);
+        await repository.AddAsync(role, versions, ct);
         ct = CancellationToken.None; // stored: its audit and sync request must follow
 
         await audit.LogAsync(RolesAuditActions.RoleCreated, AuditSubjectType, role.Id,

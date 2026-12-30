@@ -181,6 +181,8 @@ internal sealed class RolesController(
         if (await FindOwnerAsync(kind, key) is not { HasRunBooks: true } owner) return NotFound();
         if (await FindRoleAsync(owner, slug) is not { } role) return NotFound();
         if (role.Holders.All(h => h.UserId != CurrentUserId)) return Forbid();
+        // Their role's page shows the day they chose, and lets them keep it.
+        if ((await texts.GetAsync(role.Id)).LastDays.ContainsKey(CurrentUserId)) return Redirect(RoleUrl(owner, role));
 
         return View(StepDownPage(owner, role, Today.PlusWeeks(2), null, await RunBookToEditAsync(role)));
     }

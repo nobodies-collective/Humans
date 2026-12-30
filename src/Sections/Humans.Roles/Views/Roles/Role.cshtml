@@ -32,10 +32,13 @@
         {
             <div class="mb-3">@Html.SanitizedMarkdown(role.Description)</div>
         }
-        @if (texts.CanEditDescription)
+        @if (texts.CanReadHistory(RoleText.Description))
         {
             <div class="d-flex gap-3 small mb-4">
-                <a href="@Url.Action("EditText", descriptionRoute)">@Localizer["Roles_Text_EditDescription"]</a>
+                @if (texts.CanEditDescription)
+                {
+                    <a href="@Url.Action("EditText", descriptionRoute)">@Localizer["Roles_Text_EditDescription"]</a>
+                }
                 <a href="@Url.Action("TextHistory", descriptionRoute)">@Localizer["Roles_Text_History"]</a>
             </div>
         }

@@ -17,7 +17,7 @@
 | `RolesController.Assign` / `Unassign` | In-method | As above; a coordinator role's holders change only for Admin and RolesAdmin | `IRoleManagementService.CanManageAsync` in the service |
 | `RolesController.StepDown` / `KeepRole` | In-method | The role's holders, for themselves, else `Forbid()`; stepping down is `NotFound()` for a camp's role | `IRoleStepDownService` reads the caller and checks they hold the role |
 | `RolesController.EditText` / `RestoreText` | In-method | Run book: the team role's holders and whoever manages the team's roles. Description: its holders and whoever may edit the role. Else `Forbid()`; `NotFound()` for a role they can't see or a camp's | `IRoleTextService`, which re-checks on every write |
-| `RolesController.TextHistory` | In-method | Run book: whoever may read it. Description: whoever may change it. Else as above | `IRoleTextService.GetHistoryAsync` |
+| `RolesController.TextHistory` | In-method | Run book: whoever may read it. Description: its holders and whoever manages the team's roles. Else as above | `IRoleTextService.GetHistoryAsync` |
 
 Every POST carries `[ValidateAntiForgeryToken]`.
 

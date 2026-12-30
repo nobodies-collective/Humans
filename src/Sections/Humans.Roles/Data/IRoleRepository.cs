@@ -9,7 +9,8 @@ internal interface IRoleRepository : IRepository
     /// <summary>Every role with its assignments, untracked.</summary>
     Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default);
 
-    Task AddAsync(Role role, CancellationToken ct = default);
+    /// <summary>One save: inserts the role with its <paramref name="versions"/>.</summary>
+    Task AddAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default);
 
     /// <summary>Saves the role's own fields and inserts <paramref name="versions"/>; assignments are untouched.</summary>
     Task UpdateAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default);
