@@ -191,6 +191,9 @@ internal static class FinanceScenes
             books.Statement(PretendHolded.Bank, day.PlusDays(-5), 120m, "TRANSF. M OLIVARES DEVOLUCION");
             books.Statement(PretendHolded.Bank, day.PlusDays(-4), -183.40m, "TRANSF. FERRETERIA CASA JULIAN");
             books.Statement(PretendHolded.Bank, day.PlusDays(-3), -64.13m, "ADEUDO SEGUROS ALMENARA");
+            // One bill, taken twice by the bank: nobody can say which paid it.
+            books.Statement(PretendHolded.Bank, day.PlusDays(-6), -116.16m, "RECIBO AGUAS SIERRA BAJA");
+            books.Statement(PretendHolded.Bank, day.PlusDays(-2), -116.16m, "RECIBO AGUAS SIERRA BAJA");
             foreach (var entry in books.Journal.Where(e => e.Date.Year < day.Year))
                 entry.IsChecked = true;
 

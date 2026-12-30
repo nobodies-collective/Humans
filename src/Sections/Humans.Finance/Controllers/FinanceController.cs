@@ -84,6 +84,13 @@ internal sealed class FinanceController(
         return RedirectToAction(nameof(ToDo));
     }
 
+    /// <summary>Mirrors only; every step is done on the page it links to.</summary>
+    [HttpGet("Pay")]
+    public async Task<IActionResult> Pay()
+    {
+        return View(await todo.GetPayAsync());
+    }
+
     /// <summary><paramref name="open"/> names the rows standing open; <paramref name="category"/> opens the way to one
     /// budget category's row.</summary>
     [HttpGet("Spending")]

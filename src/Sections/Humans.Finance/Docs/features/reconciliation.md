@@ -32,6 +32,13 @@ Both pages show the association's view: plus is money in, minus is money out.
 - A bill an unexplained bank line may have paid says so under Pay.
 - Finance admins can add their own items.
 
+## Pay
+
+- The three steps (approve, bank file, book) and card spend are To do's own rows, from the same read.
+- Every approved supplier document with something still to pay is listed; pro formas apart.
+- A bill is **paid at the bank** when the cash table claims a line for it, **may be paid** when an unexplained line fits it, and **unchecked** when the bank could not be read.
+- Read only: every step is done on the page it links to.
+
 ## Breaks
 
 - One line per check, the ones that are off first. A check is off while To do's Fix lists something for it; both come from one read.
@@ -47,8 +54,8 @@ Both pages show the association's view: plus is money in, minus is money out.
 
 - Member claims, expense bookings and Pleo purchases are left out.
 - The document number opens the purchase in Holded. The account number opens the supplier's ledger in Humans. Only the document's exact contact ID can supply that account, even when similar names group documents together.
-- **Possible duplicates** have the same total, the same or a similar supplier name, and dates within 90 days of each other; a quote matches its bill at any distance. Two bills carrying different numbers are two bills, not a double; so are two quotes.
-- **Quotes booked as purchases** are found by words such as "presupuesto" or "proforma".
+- **Possible duplicates** have the same total, the same or a similar supplier name, and dates within 90 days of each other; a pro forma matches its bill at any distance. Two bills carrying different numbers are two bills, not a double; so are two pro formas.
+- **Pro formas booked as purchases** are found by words such as "presupuesto" or "proforma".
 - **Unreconciled bank lines** are listed with the open documents of exactly the same amount.
 
 ## Stripe

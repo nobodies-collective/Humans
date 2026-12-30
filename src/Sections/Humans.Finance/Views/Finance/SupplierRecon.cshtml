@@ -12,7 +12,7 @@
     Func<SupplierDocVm, IHtmlContent> docCell =
         @<text><a href="@item.HoldedUrl" target="_blank" rel="noopener noreferrer">@item.DocNumber <i class="fa-solid fa-arrow-up-right-from-square small"></i></a>@if (item.IsProforma)
         {
-            <status-badge value="@SupplierDocFlag.Quote" text="quote" class="ms-1" />
+            <status-badge value="@SupplierDocFlag.Quote" text="Pro forma" class="ms-1" />
         }</text>;
     Func<SupplierDocVm, IHtmlContent> accountCell = @<text>
         @if (item.SupplierAccountNum is not { } account)
@@ -35,7 +35,7 @@
         @{ var g = groups[item.Group]; }
         @g.Amount.ToEuro() × @g.Docs.Count
         @if (g.PaidVsPending) { <status-badge value="@SupplierDocFlag.PaidVsPending" text="paid vs pending" class="ms-1" /> }
-        @if (g.HasProforma) { <status-badge value="@SupplierDocFlag.QuoteInGroup" text="quote in group" class="ms-1" /> }
+        @if (g.HasProforma) { <status-badge value="@SupplierDocFlag.QuoteInGroup" text="Pro forma in group" class="ms-1" /> }
         @if (g.NamesDiffer) { <status-badge value="@SupplierDocFlag.NamesDiffer" text="contact names differ" class="ms-1" /> }
     </text>;
     Func<GroupedDoc, IHtmlContent> groupedDocCell = @<text>@docCell(item.Doc)</text>;
@@ -64,7 +64,7 @@
         .Template("Total", totalCell, o => o.End().Css("text-nowrap"), sortBy: d => d.Total)
         .Template("Payment", paymentCell, sortBy: d => d.Payment.ToString())
         .Column("In a group above", d => grouped.Contains(d.Id) ? "yes" : "no")
-        .Empty("No supplier document reads as a quote or proforma.")
+        .Empty("No supplier document reads as a pro forma.")
         .Css("align-middle")
         .Build();
 
@@ -184,7 +184,7 @@ else
 <div class="stats mb-4" style="--stats-cols: 5">
     <partial name="_StatTile" model='new StatTileViewModel("Possible duplicate groups", groups.Count.ToString(invariant), Severity: groups.Count > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Paid vs pending", groups.Count(g => g.PaidVsPending).ToString(invariant), Severity: groups.Any(g => g.PaidVsPending) ? TileSeverity.Critical : TileSeverity.Normal)' />
-    <partial name="_StatTile" model='new StatTileViewModel("Quotes booked as purchases", Model.Proformas.Count.ToString(invariant), Severity: Model.Proformas.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
+    <partial name="_StatTile" model='new StatTileViewModel("Pro formas booked as purchases", Model.Proformas.Count.ToString(invariant), Severity: Model.Proformas.Count > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Payments with no open doc", Model.MissingInvoices.ToString(invariant), Severity: Model.MissingInvoices > 0 ? TileSeverity.Critical : TileSeverity.Normal)' />
     <partial name="_StatTile" model='new StatTileViewModel("Bank lines to review", review.Count.ToString(invariant), Subline: $"{paired.Count.ToString(invariant)} paired elsewhere")' />
 </div>
@@ -193,12 +193,12 @@ else
 <p class="text-muted">
     Same total from one contact, or from names where one starts with the other once accents and the legal form are
     dropped (<em>Cruz Roja</em> and <em>Cruz Roja Española</em>), dated within @Humans.Finance.Services.SupplierRecon.DuplicateWindowDays
-    days of each other — any distance when one is a quote. Two documents carrying different numbers are two bills. <strong>Paid vs pending</strong> means the payment may sit on
+    days of each other — any distance when one is a pro forma. Two documents carrying different numbers are two bills. <strong>Paid vs pending</strong> means the payment may sit on
     the wrong document. Some are legitimate instalments: the bank statement decides.
 </p>
 <div class="mb-4"><partial name="_Table" model="duplicatesTable" /></div>
 
-<h2 class="h4">Quotes booked as purchases</h2>
+<h2 class="h4">Pro formas booked as purchases</h2>
 <p class="text-muted">
     Documents whose number, description or notes say proforma, presupuesto, quote, oferta, offer or estimate. Check
     whether the real invoice also arrived.

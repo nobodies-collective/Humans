@@ -14,6 +14,7 @@ Who may use them: [authorization](authorization.md). Every route is under `/Fina
 | `/` | Overview: the cash table, position, budget against actuals, runway, income |
 | `/ToDo` | What needs doing now, in order |
 | `/Breaks` | Every check of two records, the ones that are off first |
+| `/Pay` | Paying members in three steps, unpaid supplier bills, card spend |
 | `/Spending?year=` | [Spending](features/spending.md): expenses by account path, against budget |
 | `/Statements` | [Financial statements](features/financial-statements.md) |
 | `/CashFlow?period=` | Cash forecast, `weekly` or `monthly` |

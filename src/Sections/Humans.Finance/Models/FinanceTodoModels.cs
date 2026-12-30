@@ -53,18 +53,14 @@ internal static class FinanceTodoKinds
 
 /// <summary>One row. <paramref name="Name"/> says what to do and links <paramref name="Url"/>, the page that does it.
 /// <paramref name="Amount"/> is from the association's side (plus is money in), null when the row is not about an
-/// amount. <paramref name="Member"/> is shown under the name; <paramref name="Details"/> are the
-/// items a row stands for when no page lists them; <paramref name="WhatUrl"/> links <paramref name="What"/> when it
-/// names an account or entry.</summary>
+/// amount. <paramref name="Member"/> is shown under the name; <paramref name="WhatUrl"/> links <paramref name="What"/>
+/// when it names an account or entry.</summary>
 internal sealed record FinanceTodoRow(
     FinanceTodoKind Kind, string Name, string Url, string What, decimal? Amount,
-    Guid? Member = null, IReadOnlyList<FinanceTodoDetail>? Details = null, string? WhatUrl = null)
+    Guid? Member = null, string? WhatUrl = null)
 {
     public FinanceTodoSection Section => Kind.Section();
 }
-
-/// <summary>An item behind a row; <paramref name="Url"/> leads into Holded.</summary>
-internal sealed record FinanceTodoDetail(string Name, string Url, decimal Amount);
 
 /// <summary>One comparison of two records of the same money. <paramref name="Rows"/> are its Fix rows on To do, so the
 /// two pages cannot differ. <paramref name="Unread"/> says why a source did not answer; <paramref name="Cash"/> is set

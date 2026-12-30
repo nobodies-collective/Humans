@@ -102,7 +102,7 @@ public class FinanceCashTests
 
         (row.StillToBook, row.Unexplained).Should().Be((-100m, 0m));
         row.Items.Should().ContainSingle().Which.Should().Be(
-            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1"));
+            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1", Date: Day));
     }
 
     [HumansFact]
@@ -226,7 +226,7 @@ public class FinanceCashTests
         row.Items.Should().BeEquivalentTo(
         [
             new FinanceStillToBook(FinanceTodoKind.CampPayments, Bank, -100m, Order.ToString()),
-            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1"),
+            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1", Date: Day),
         ]);
     }
 
@@ -256,7 +256,7 @@ public class FinanceCashTests
         var row = BankRow(feed);
 
         row.Items.Should().ContainSingle().Which.Should().Be(
-            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1"));
+            new FinanceStillToBook(FinanceTodoKind.SupplierBillsPaid, Bank, -100m, "1", Date: Day));
         (row.UnexplainedLines, row.Unexplained).Should().Be((1, -100m));
         row.MaybePaid.Should().BeEmpty();
     }

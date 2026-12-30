@@ -88,7 +88,6 @@ public class FinanceTodoTests
             .Should().ContainSingle().Subject;
 
         row.Amount.Should().Be(-20m);
-        row.Details.Should().ContainSingle().Which.Amount.Should().Be(-20m);
     }
 
     [HumansFact]
@@ -100,8 +99,6 @@ public class FinanceTodoTests
         var row = FinanceTodo.BillRows([Doc("1", 100m, 100m), Doc("2", 50m, 50m)], cash).Single();
 
         row.What.Should().Be("2 bills, 1 may already be paid");
-        row.Details!.Select(d => d.Name.Contains("may already be paid", StringComparison.Ordinal))
-            .Should().Equal(true, false);
     }
 
     [HumansFact]
