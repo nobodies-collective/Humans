@@ -200,6 +200,18 @@ public class SupplierReconTests
     }
 
     [HumansFact]
+    public void BankLines_StoreNamedLine_LeavesTheLoad()
+    {
+        var feed = new[] { Line("refund", June, -500m), Line("load", June.PlusDays(1), -500m) };
+
+        var lines = SupplierRecon.BankLines(feed, new HashSet<string>(StringComparer.Ordinal), [("t1", June, 500m)], [],
+            new HashSet<string>(StringComparer.Ordinal) { "refund" });
+
+        lines.Select(l => (l.MovementId, l.Kind, l.TopUpId)).Should().Equal(
+            ("refund", SupplierBankLineKind.Outgoing, null), ("load", SupplierBankLineKind.PleoTopUp, "t1"));
+    }
+
+    [HumansFact]
     public void BankLines_ReconciledTopUp_KeepsItsLoad()
     {
         var feed = new[] { Line("done", June, -500m, "reconciled"), Line("open", June.PlusDays(1), -500m) };

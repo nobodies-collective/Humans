@@ -78,6 +78,7 @@ public class FinanceControllerTests
     {
         var overview = new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holdedLedger, _finance, _connector, _budget,
             new CashFlowService(_budget, Substitute.For<ITicketService>()), Substitute.For<Humans.Pleo.Contracts.IPleoService>(), Substitute.For<Humans.Stripe.Contracts.IStripeMirrorService>(),
+            Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(),
             Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
             Substitute.For<Data.IFinanceRepository>(), Substitute.For<Humans.Audit.Contracts.IAuditLogService>(), TestFinanceCaller.Create(new()),
             SystemClock.Instance);

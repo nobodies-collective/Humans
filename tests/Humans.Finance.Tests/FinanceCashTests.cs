@@ -182,6 +182,44 @@ public class FinanceCashTests
     }
 
     [HumansFact]
+    public void BankRow_HalfBookedJournalEntry_CountsOnce()
+    {
+        var open = Transfer(100m, "l");
+        var tag = "SEPA payout E" + open.TransferId.ToString("N");
+        var feed = Feed([Line("l", -100m)], [open]) with
+        {
+            Payouts = new FinancePayoutLedger(
+            [
+                new HoldedLedgerLineInfo(0, 1, 40000002, Instant.FromUtc(2026, 11, 14, 0, 0), "entry", tag, 100m, 0m, "e"),
+                new HoldedLedgerLineInfo(0, 2, Bank, Instant.FromUtc(2026, 11, 14, 0, 0), "entry", tag, 0m, 100m, "e"),
+            ], DateTimeZone.Utc),
+        };
+
+        var row = BankRow(feed, holded: 900m);
+
+        (row.StillToBook, row.Unexplained, row.Really).Should().Be((0m, 0m, 900m));
+        row.Items.Should().ContainSingle().Which.Kind.Should().Be(FinanceTodoKind.PayoutsPaid);
+    }
+
+    [HumansFact]
+    public void BankRow_HalfBookedPartialLine_CountsOnce()
+    {
+        var open = Transfer(100m, "l") with { HoldedPaymentRefs = "p" };
+        var feed = Feed([Line("l", -100m) with { Status = "partial", Reconciled = -60m }], [open]) with
+        {
+            Payouts = new FinancePayoutLedger(
+            [
+                new HoldedLedgerLineInfo(1, 1, 40000002, Instant.FromUtc(2026, 11, 14, 0, 0), "payment", null, 60m, 0m, "e"),
+                new HoldedLedgerLineInfo(1, 2, Bank, Instant.FromUtc(2026, 11, 14, 0, 0), "payment", null, 0m, 60m, "e"),
+            ], DateTimeZone.Utc),
+        };
+
+        var row = BankRow(feed, holded: 940m);
+
+        (row.StillToBook, row.Unexplained, row.Really).Should().Be((-40m, 0m, 900m));
+    }
+
+    [HumansFact]
     public void BankRow_ReconciledTopUpDebit_LeavesTheOpenOne()
     {
         var feed = new[]

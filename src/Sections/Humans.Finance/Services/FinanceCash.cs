@@ -1,6 +1,8 @@
 using Humans.Base.Extensions;
 using Humans.Finance.Contracts;
 using Humans.Finance.Models;
+using Humans.Holded.Contracts;
+using NodaTime;
 
 namespace Humans.Finance.Services;
 
@@ -8,7 +10,8 @@ namespace Humans.Finance.Services;
 /// classes them. <paramref name="Unread"/> says why there is no feed at all, <paramref name="SplitUnread"/> why the
 /// lines cannot be told apart. <paramref name="CampLines"/> maps a feed line id to the camp order whose unbooked bank
 /// payment names it, <paramref name="ReviewLines"/> to the order whose half-booked invoice does.
-/// <paramref name="StoreLines"/> is every line any Store payment names.</summary>
+/// <paramref name="StoreLines"/> is every line any Store payment names. <paramref name="Payouts"/> shows what a
+/// half-way booking already posted.</summary>
 internal sealed record FinanceBankSources(
     IReadOnlyList<SupplierBankLine> Lines,
     IReadOnlyList<SepaPayoutTransferRow> Transfers,
@@ -17,7 +20,11 @@ internal sealed record FinanceBankSources(
     string? Unread = null,
     string? SplitUnread = null,
     IReadOnlyDictionary<string, Guid>? ReviewLines = null,
-    IReadOnlySet<string>? StoreLines = null);
+    IReadOnlySet<string>? StoreLines = null,
+    FinancePayoutLedger? Payouts = null);
+
+/// <summary>Ledger lines of the bank account and of the open transfers' creditor accounts.</summary>
+internal sealed record FinancePayoutLedger(IReadOnlyList<HoldedLedgerLineInfo> Lines, DateTimeZone Zone);
 
 /// <summary>What the cash table is built from. <paramref name="BankAccount"/> is the ledger account Holded's bank
 /// feed is mirrored for, null when none is configured. <paramref name="Reserves"/> is Stripe's held reserve by ledger
@@ -141,11 +148,15 @@ internal static class FinanceCash
 
             if (open.Count > 0)
             {
+                var due = open.Select(t => (t.TransferId,
+                    Posted: Posted(bank.Payouts, a.AccountNum, t, line.Date), t.Amount)).ToList();
+                // A part reconciled in Holded is already off what is left, the posted money with it.
+                if (settled.Count > 0 || !string.Equals(line.Status, "partial", StringComparison.Ordinal))
+                    left += due.Sum(d => d.Posted);
                 really += left;
-                items.AddRange(open.Select(t => new FinanceStillToBook(
-                    FinanceTodoKind.PayoutsPaid, a.AccountNum, -t.Amount, t.TransferId.ToString())));
-                var rest = left + open.Sum(t => t.Amount);
-                if (rest != 0m) Unexplained(line);
+                items.AddRange(due.Select(d => new FinanceStillToBook(
+                    FinanceTodoKind.PayoutsPaid, a.AccountNum, d.Posted - d.Amount, d.TransferId.ToString())));
+                if (left + due.Sum(d => d.Amount - d.Posted) != 0m) Unexplained(line);
                 continue;
             }
             if (left == 0m) continue;
@@ -186,6 +197,26 @@ internal static class FinanceCash
         // The balance is known, what part of the gap is still to book is not. The items Humans can name stay.
         return bank.SplitUnread is not { } split ? row
             : row with { StillToBook = null, Unexplained = null, Unknown = split, Lines = null };
+    }
+
+    /// <summary>What a booking that stopped half-way already took off the bank account in the ledger. Its journal
+    /// entry carries the transfer's id; Holded drops that tag on a document payment, so those are the creditor's
+    /// payments on the line's day.</summary>
+    private static decimal Posted(
+        FinancePayoutLedger? ledger, int bankAccount, SepaPayoutTransferRow t, LocalDate lineDate)
+    {
+        if (ledger is null) return 0m;
+        var tag = t.TransferId.ToString("N");
+        var entries = ledger.Lines
+            .Where(l => l.AccountNum == t.SupplierAccountNum
+                        && (l.Description?.Contains(tag, StringComparison.Ordinal) == true
+                            || (t.PostedButNotBooked && string.Equals(l.Type, "payment", StringComparison.Ordinal)
+                                && l.Date.InZone(ledger.Zone).Date == lineDate)))
+            .Select(l => l.EntryKey())
+            .ToHashSet(StringComparer.Ordinal);
+        var posted = ledger.Lines.Where(l => l.AccountNum == bankAccount && entries.Contains(l.EntryKey()))
+            .Sum(l => l.Credit - l.Debit);
+        return Math.Clamp(posted, 0m, t.Amount);
     }
 
     private static bool Pays(SepaPayoutTransferRow t, string movementId) =>

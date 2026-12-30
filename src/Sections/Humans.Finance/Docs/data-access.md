@@ -41,7 +41,8 @@ Reads and replaces `finance_stripe_ledger_links` through `IFinanceRepository` (`
 mirror through `IHoldedService` (`GetLedgerSyncedAtAsync`, `GetAccountBalancesAsync`, `GetChartAsync`,
 `GetLedgerLinesAsync` for the calendar’s 472/477/4751 accounts), this section's own `IFinanceService`
 (`ListCreditorAccountsAsync` and `GetActualsAsync`), `IBudgetService`, `CashFlowService` and
-`IPleoService.GetWalletBalanceAsync` (the Pleo row). The cash table and the To do count come from
+`IPleoService.GetWalletBalanceAsync` (the Pleo row). `IStoreAccountingRead.GetPaymentsAsync` (this year and last) names
+bank lines for Store. The cash table and the To do count come from
 `FinanceTodoService`, passed in by the controller. Injected by `FinanceController`, `FinanceTodoService` and
 `FinanceSettingsTabViewComponent`.
 
@@ -52,10 +53,10 @@ and grouping the complete entries. Counterpart accounts distinguish sales and pu
 ### FinanceTodoService (Scoped, section-internal)
 
 No cache. Composes `/Finance/ToDo`, `/Finance/Breaks`, the research pages' header and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
-`GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
+`GetSupplierReconAsync`, `GetStorePaymentsAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
 `IFinanceService` (`ListCreditorAccountsAsync`, `GetExpenseReconAsync`, `GetUnmatchedAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IStripeMirrorService` (accounts and reserve) and Store's
-`IStoreAccountingRead` (`GetCampInvoicingAsync`, `GetPaymentsAsync`, this year and last). The rules are the pure
+`IStoreAccountingRead` (`GetCampInvoicingAsync`, this year and last), and `IHoldedService.GetLedgerLinesAsync` (open transfers' postings). The rules are the pure
 `FinanceCash` and `FinanceTodo`. Reads and writes `finance_manual_todo_items` through `IFinanceRepository`, sorting
 what the repository returns unordered. Injected by `FinanceController`.
 

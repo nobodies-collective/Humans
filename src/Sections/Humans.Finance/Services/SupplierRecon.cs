@@ -149,7 +149,8 @@ internal static partial class SupplierRecon
     /// <summary>
     /// Unreconciled lines of the treasury feed, each classed once. A line our SEPA pairing names (booked, a candidate,
     /// or a whole file's line) or carrying the payout remittance is a SEPA payout; an outgoing line a settled Pleo load
-    /// of the same amount claims, within <see cref="PleoBooking.MatchDays"/> days, nearest first, is a top-up. The rest
+    /// of the same amount claims, within <see cref="PleoBooking.MatchDays"/> days, nearest first, is a top-up, unless a
+    /// Store payment names the line (<paramref name="storeLineIds"/>): a name beats an amount. The rest
     /// are supplier work: an outgoing line lists the open supplier documents owing exactly its amount. Claims run over
     /// the whole feed, so a reconciled top-up keeps its load from claiming another line.
     /// </summary>
@@ -157,7 +158,8 @@ internal static partial class SupplierRecon
         IReadOnlyList<HoldedBankMovementDto> feed,
         IReadOnlySet<string> sepaMovementIds,
         IReadOnlyList<(string Id, LocalDate Date, decimal Amount)> pleoTopUps,
-        IReadOnlyList<SupplierDocVm> supplierDocs)
+        IReadOnlyList<SupplierDocVm> supplierDocs,
+        IReadOnlySet<string>? storeLineIds = null)
     {
         var topUps = pleoTopUps.ToList();
         var openByPending = supplierDocs.Where(d => d.IsApproved && d.PaymentsPending > 0m)
@@ -169,7 +171,7 @@ internal static partial class SupplierRecon
             string? topUp = null;
             if (sepaMovementIds.Contains(m.Id) || Service.RemittanceAccountNum(m.Description) is not null)
                 kind = SupplierBankLineKind.SepaPayout;
-            else if (m.Amount < 0m && (topUp = ClaimTopUp(topUps, m)) is not null)
+            else if (m.Amount < 0m && storeLineIds?.Contains(m.Id) != true && (topUp = ClaimTopUp(topUps, m)) is not null)
                 kind = SupplierBankLineKind.PleoTopUp;
             else
                 kind = m.Amount < 0m ? SupplierBankLineKind.Outgoing : SupplierBankLineKind.Incoming;

@@ -103,7 +103,8 @@ public class FinanceOverviewServiceTests
             .Returns([new StripeAccount("acct_store", "Store", 1m, 0m, Instant.FromUtc(2026, 11, 1, 0, 0))]);
         return new FinanceOverviewService(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(),
             Substitute.For<IFinanceAdminService>(), Substitute.For<IBudgetService>(), null!, Substitute.For<IPleoService>(),
-            _stripe, Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
+            _stripe, Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(),
+            Microsoft.Extensions.Options.Options.Create(new SepaOptions()),
             _repo, _audit, TestFinanceCaller.Create(Caller), SystemClock.Instance);
     }
 
@@ -414,7 +415,8 @@ public class FinanceOverviewServiceTests
     private FinanceOverviewService ReconService(SepaOptions sepa, IFinanceAdminService admin, IPleoService pleo, Instant? now = null) =>
         new(FixedOrgTimeZone.Madrid, _holded, Substitute.For<IFinanceService>(), admin,
             Substitute.For<IBudgetService>(), null!,
-            pleo, _stripe, Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
+            pleo, _stripe, Substitute.For<Humans.Store.Contracts.IStoreAccountingRead>(),
+            Microsoft.Extensions.Options.Options.Create(sepa), _repo, _audit, TestFinanceCaller.Create(Caller),
             new FakeClock(now ?? Instant.FromUtc(2026, 12, 10, 12, 0)));
 
     private FinanceOverviewService Statements(Instant? sync, params HoldedLedgerLineInfo[] lines)

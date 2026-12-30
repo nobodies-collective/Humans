@@ -7,6 +7,7 @@ using Humans.Finance.Data;
 using Humans.Finance.Models;
 using Humans.Holded.Contracts;
 using Humans.Pleo.Contracts;
+using Humans.Store.Contracts;
 using Humans.Stripe.Contracts;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -26,6 +27,7 @@ internal sealed class FinanceOverviewService(
     CashFlowService cashFlow,
     IPleoService pleo,
     IStripeMirrorService stripe,
+    IStoreAccountingRead store,
     IOptions<SepaOptions> sepa,
     IFinanceRepository repo,
     IAuditLogService audit,
@@ -202,7 +204,9 @@ internal sealed class FinanceOverviewService(
                 .Where(PleoBooking.IsTopUp)
                 .Select(e => (e.Id, e.SettledAt.InZone(OrgZone).Date, e.AmountEur!.Value))
                 .ToList();
-            bankLines = SupplierRecon.BankLines(feed, sepaIds, topUps, docs);
+            var storeIds = (await GetStorePaymentsAsync(ct)).Select(x => x.ExternalRef).OfType<string>()
+                .ToHashSet(StringComparer.Ordinal);
+            bankLines = SupplierRecon.BankLines(feed, sepaIds, topUps, docs, storeIds);
         }
 
         return new SupplierReconVm(
@@ -212,6 +216,13 @@ internal sealed class FinanceOverviewService(
             bankLines,
             docs,
             ledgerAccounts);
+    }
+
+    /// <summary>This year's and last year's Store payments: the ones whose bank lines can still be open.</summary>
+    internal async Task<IReadOnlyList<AccountingPaymentDto>> GetStorePaymentsAsync(CancellationToken ct = default)
+    {
+        var year = clock.GetCurrentInstant().InZone(OrgZone).Year;
+        return [.. await store.GetPaymentsAsync(year - 1, ct), .. await store.GetPaymentsAsync(year, ct)];
     }
 
     /// <summary>/Finance/StripeRecon: every 441 account Cash on hand shows, or one linked, beside its Stripe account
