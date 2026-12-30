@@ -57,8 +57,11 @@ A standard role carries no permissions. A coordinator ticks what the job needs o
 | Part of coordinating | Name and description | **Split off** |
 | Its own role | Who holds it, or that it is open | **Merge back**, when it is empty or only coordinators of the team hold it |
 
-- **Split off** creates an ordinary role through the existing create, public, with one slot and no permissions. The team can rename it and add to its description. If the team already has a role for this, they link that one instead.
-- **Merge back** deletes the role through the existing delete. When somebody else holds it, they step down or are unassigned first. Deleting a role deletes its leaving notes, so when one is still waiting, the page shows it and asks first.
+- **Split off** creates a role through the existing create, public, with one slot and no permissions, linked to the standard role.
+- **Link** does the same for a role the team already has. Its name, people, permissions, email address and own description stay. From then on it is no different from one that was split off, and nothing records which it was.
+- A linked role shows the standard description, always the current one, with the team's own description below it. The standard text is never copied onto the role.
+- The role's edit form has the choice "Standard role", with "none" to undo a wrong link. The standard role is then part of coordinating again.
+- **Merge back** deletes the role through the existing delete, whichever way it was linked. It asks first, because the role's own description, permissions and email address go with it. When somebody else holds it, they step down or are unassigned first. Deleting a role deletes its leaving notes, so when one is still waiting, the page shows it and asks first.
 - An open role stays the coordinators' job until someone takes it, and the page says so.
 
 ### Data
@@ -74,7 +77,7 @@ Asked once per event, started by RolesAdmin when the new event is active. Asked:
 
 A dashboard item and an email link to the team's roles page, which shows the question on top:
 
-- **Still right**: they stay, and the roles are as they should be. The item goes.
+- **Yes, I'm staying**: one click and the item goes. Looking at the roles comes after it and is never required, so the answer can't get stuck on them.
 - **Step down**: part 1.
 
 Before answering, a coordinator can split off, merge back or fill roles on that same page. A sub-team's page shows only the standard roles that apply to sub-teams, for us none, so there it is just the question.
