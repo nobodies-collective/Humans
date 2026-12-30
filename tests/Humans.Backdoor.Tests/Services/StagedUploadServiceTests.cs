@@ -42,7 +42,31 @@ public sealed class StagedUploadServiceTests
         staged.Should().Be(new StageResult(StageOutcome.Stored, id, "invoice.pdf", 3));
         _caller.AsUser(_member);
         (await Service().FindAsync(id)).Should().BeEquivalentTo(new { Id = id, FileName = "invoice.pdf", ContentType = "application/pdf" })
-            .And.Subject.As<Humans.Base.Uploads.StagedUpload>().Content.Should().Equal(1, 2, 3);
+            .And.Subject.As<StagedUpload>().Content.Should().Equal(1, 2, 3);
+    }
+
+    [HumansTheory]
+    [InlineData("application/octet-stream")]
+    [InlineData("")]
+    public async Task Stage_HeicSentAsUnknownType_KnownByItsExtension(string sentAs)
+    {
+        var (id, token) = Service().CreateLink();
+        using var photo = new MemoryStream([1]);
+
+        await Service().StageAsync(token, "IMG_0042.HEIC", sentAs, photo);
+
+        (await Service().FindAsync(id))!.ContentType.Should().Be("image/heic");
+    }
+
+    [HumansFact]
+    public async Task Stage_TypeTheProgramNamed_KeptAsSent()
+    {
+        var (id, token) = Service().CreateLink();
+        using var file = new MemoryStream([1]);
+
+        await Service().StageAsync(token, "scan.pdf", "image/png", file);
+
+        (await Service().FindAsync(id))!.ContentType.Should().Be("image/png");
     }
 
     [HumansFact]

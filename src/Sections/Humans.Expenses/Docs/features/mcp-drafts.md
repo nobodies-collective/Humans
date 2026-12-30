@@ -1,7 +1,7 @@
 <!-- freshness:triggers
   src/Sections/Humans.Expenses/Mcp/*.cs
   src/Sections/Humans.Expenses/Services/IExpenseReportManagement.cs
-  src/Humans.Base/Uploads/*.cs
+  src/Humans.Base/Interfaces/IStagedUploads.cs
   tests/Humans.Expenses.Tests/Mcp/MyExpensesToolTests.cs
 -->
 <!-- freshness:flag-on-change
@@ -21,7 +21,7 @@ A member's connected app can prepare their expense report. The member checks it 
 | Action on `my_expense_draft` | Does |
 |---|---|
 | `create` | A new Draft for the caller, from an `account` or a `preapproval`, with an optional `subject`. |
-| `edit` | Changes the account, subject or pre-approval. An empty `preapproval` drops it. |
+| `edit` | Changes the account, subject or pre-approval. An empty `preapproval` drops it. An `account` is refused while a pre-approval applies, since the pre-approval sets it. |
 | `add_line` | A receipt or invoice line with `description` and `amount`; `proofFor` makes it a proof row of an invoice line. `upload` stores its receipt in the same step. |
 | `edit_line` | Changes a line's description or amount. |
 | `remove_line` | Removes a line, with its proof rows and files. |

@@ -3,8 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Humans.Base.Authorization;
 using Humans.Base.Interfaces;
-using Humans.Base.Uploads;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.StaticFiles;
 using NodaTime;
 
 namespace Humans.Backdoor.Services;
@@ -31,6 +31,9 @@ internal sealed class StagedUploadService(
     internal static readonly Duration KeptFor = Duration.FromHours(1);
 
     private const string MetaSuffix = ".json";
+    private const string UnknownType = "application/octet-stream";
+
+    private static readonly FileExtensionContentTypeProvider TypesByExtension = new() { Mappings = { [".heic"] = "image/heic" } };
 
     private readonly ITimeLimitedDataProtector _protector =
         dataProtection.CreateProtector("BackdoorUploadLink").ToTimeLimitedDataProtector();
@@ -63,6 +66,10 @@ internal sealed class StagedUploadService(
             return new StageResult(StageOutcome.TooManyWaiting);
 
         var name = Path.GetFileName(fileName);
+        // curl sends a type it does not know, HEIC among them, as unknown; the tool taking the file checks the type.
+        if ((contentType.Length == 0 || string.Equals(contentType, UnknownType, StringComparison.OrdinalIgnoreCase))
+            && TypesByExtension.TryGetContentType(name, out var known))
+            contentType = known;
         await files.SaveAsync(DataKey(userId, id), content, ct);
         await files.SaveAsync(metaKey, JsonSerializer.SerializeToUtf8Bytes(
             new StagedUploadMeta(name, contentType, clock.GetCurrentInstant().ToUnixTimeSeconds())), ct);

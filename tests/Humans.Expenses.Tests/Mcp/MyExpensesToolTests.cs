@@ -3,7 +3,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
-using Humans.Base.Uploads;
+using Humans.Base.Interfaces;
 using Humans.Budget.Contracts;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Data;
@@ -202,6 +202,35 @@ public sealed class MyExpensesToolTests
         (await act.Should().ThrowAsync<McpException>())
             .WithMessage("No such upload waiting: send the file with upload_links first.");
         (await StoredAsync(report)).Lines.Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Draft_EditAccountOnPreapprovedDraft_Refused()
+    {
+        var mine = await SeedAsync(_member, ExpenseReportStatus.Draft);
+        await using (var db = new ExpensesDbContext(_options))
+        {
+            (await db.ExpenseReports.SingleAsync(r => r.Id == mine.Report)).PreapprovalGrantId = Guid.NewGuid();
+            await db.SaveChangesAsync();
+        }
+        As(_member);
+
+        var act = () => _tool.DraftAsync(Context(), ExpenseDraftAction.Edit, mine.Report, account: Account);
+
+        (await act.Should().ThrowAsync<McpException>())
+            .WithMessage("The pre-approval sets the account. Pass an empty preapproval to choose one.");
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task Draft_CreateWithAccountBesidePreapproval_Refused()
+    {
+        As(_member);
+
+        var act = () => _tool.DraftAsync(Context(), ExpenseDraftAction.Create, account: Account, preapproval: Guid.NewGuid().ToString());
+
+        (await act.Should().ThrowAsync<McpException>())
+            .WithMessage("The pre-approval sets the account. Pass an empty preapproval to choose one.");
     }
 
     [HumansFact]

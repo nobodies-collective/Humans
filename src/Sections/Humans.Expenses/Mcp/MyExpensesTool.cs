@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using Humans.Audit.Contracts;
 using Humans.Base.Extensions;
-using Humans.Base.Uploads;
+using Humans.Base.Interfaces;
 using Humans.Expenses.Contracts;
 using Humans.Expenses.Models;
 using Humans.Expenses.Services;
@@ -124,6 +124,7 @@ internal sealed class MyExpensesTool(
                 if (account is null && subject is null && preapproval is null)
                     throw new McpException("Give account, subject or preapproval.");
                 var grant = preapproval is null ? draft.PreapprovalGrantId : GrantId(preapproval);
+                RefuseAccountWithGrant(account, grant);
                 var editedSubject = subject is null ? draft.Note : Blank(subject);
                 var editedAccount = account ?? draft.HoldedAccountNumber;
                 ValidateHeader(editedAccount, editedSubject, grant is not null);
@@ -198,6 +199,7 @@ internal sealed class MyExpensesTool(
     private async Task<object> CreateAsync(Guid userId, int? account, string? subject, string? preapproval, CancellationToken ct)
     {
         var grant = preapproval is null ? null : GrantId(preapproval);
+        RefuseAccountWithGrant(account, grant);
         var note = subject is null ? null : Blank(subject);
         ValidateHeader(account ?? 0, note, grant is not null);
         var created = await reports.CreateDraftAsync(userId, account ?? 0, note, grant, ct);
@@ -247,6 +249,13 @@ internal sealed class MyExpensesTool(
         preapproval.Length == 0 ? null
         : Guid.TryParse(preapproval, out var id) ? id
         : throw new McpException("preapproval: not an id.");
+
+    /// <summary>The service books a pre-approved report to the grant's account and would drop this one unsaid.</summary>
+    private static void RefuseAccountWithGrant(int? account, Guid? grant)
+    {
+        if (account is not null && grant is not null)
+            throw new McpException("The pre-approval sets the account. Pass an empty preapproval to choose one.");
+    }
 
     /// <summary>Blank is no subject, as the form posts it.</summary>
     private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
