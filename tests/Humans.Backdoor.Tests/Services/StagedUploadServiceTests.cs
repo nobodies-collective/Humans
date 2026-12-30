@@ -198,7 +198,8 @@ public sealed class StagedUploadServiceTests
         var (id, token) = Service().CreateLink();
         var file = new FormFile(new MemoryStream([1, 2, 3]), 0, 3, "file", "invoice.pdf")
         {
-            Headers = new HeaderDictionary(), ContentType = "application/pdf",
+            Headers = new HeaderDictionary(),
+            ContentType = "application/pdf",
         };
 
         var answer = await new BackdoorUploadController(Service()).Send(token, file, CancellationToken.None);
@@ -213,7 +214,8 @@ public sealed class StagedUploadServiceTests
     {
         var file = new FormFile(new MemoryStream([1]), 0, 1, "file", "invoice.pdf")
         {
-            Headers = new HeaderDictionary(), ContentType = "application/pdf",
+            Headers = new HeaderDictionary(),
+            ContentType = "application/pdf",
         };
 
         var answer = await new BackdoorUploadController(Service()).Send("made-up", file, CancellationToken.None);

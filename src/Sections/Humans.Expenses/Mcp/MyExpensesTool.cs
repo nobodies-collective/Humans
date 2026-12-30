@@ -138,7 +138,10 @@ internal sealed class MyExpensesTool(
                 var lineType = type == ExpenseDraftLineType.Invoice ? ExpenseLineType.Invoice : ExpenseLineType.Receipt;
                 Validate(new AddLineInputModel
                 {
-                    Description = description ?? "", Amount = amount ?? 0, LineType = lineType, ParentLineId = proofFor,
+                    Description = description ?? "",
+                    Amount = amount ?? 0,
+                    LineType = lineType,
+                    ParentLineId = proofFor,
                 }, LineRule);
                 var receipt = upload is null ? null : await StagedAsync(upload, ct);
                 using (var content = receipt is null ? null : new MemoryStream(receipt.Content))
@@ -155,7 +158,9 @@ internal sealed class MyExpensesTool(
                 if (description is null && amount is null) throw new McpException("Give description or amount.");
                 var input = new EditLineInputModel
                 {
-                    LineId = edited.Id, Description = description ?? edited.Description, Amount = amount ?? edited.Amount,
+                    LineId = edited.Id,
+                    Description = description ?? edited.Description,
+                    Amount = amount ?? edited.Amount,
                     Reason = edited.NoReceiptReason,
                 };
                 Validate(input, LineRule);

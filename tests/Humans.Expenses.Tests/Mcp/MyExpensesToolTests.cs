@@ -307,7 +307,11 @@ public sealed class MyExpensesToolTests
 
         view!.Lines.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
-            Id = mine.Line, Type = ExpenseLineType.Receipt, Description = "Seeded", Amount = "10.00", File = "receipt.pdf",
+            Id = mine.Line,
+            Type = ExpenseLineType.Receipt,
+            Description = "Seeded",
+            Amount = "10.00",
+            File = "receipt.pdf",
             FileBytes = 1024L,
         });
         view.Page.Should().Be($"/Expenses/{mine.Report}");
@@ -392,19 +396,36 @@ public sealed class MyExpensesToolTests
         var at = Instant.FromUtc(2026, 12, 1, 0, 0);
         var attachment = new ExpenseAttachment
         {
-            Id = Guid.NewGuid(), OriginalFileName = "receipt.pdf", Extension = ".pdf", ContentType = "application/pdf",
-            SizeBytes = 1024, UploadedByUserId = submitter, UploadedAt = at,
+            Id = Guid.NewGuid(),
+            OriginalFileName = "receipt.pdf",
+            Extension = ".pdf",
+            ContentType = "application/pdf",
+            SizeBytes = 1024,
+            UploadedByUserId = submitter,
+            UploadedAt = at,
         };
         var report = new ExpenseReport
         {
-            Id = Guid.NewGuid(), SubmitterUserId = submitter, HoldedAccountNumber = Account, HoldedAccountId = "acc-servers",
-            Status = status, Note = "Seeded", Total = 10m, CreatedAt = at, UpdatedAt = at,
+            Id = Guid.NewGuid(),
+            SubmitterUserId = submitter,
+            HoldedAccountNumber = Account,
+            HoldedAccountId = "acc-servers",
+            Status = status,
+            Note = "Seeded",
+            Total = 10m,
+            CreatedAt = at,
+            UpdatedAt = at,
             SubmittedAt = status == ExpenseReportStatus.Draft ? null : at,
         };
         var line = new ExpenseLine
         {
-            Id = Guid.NewGuid(), ExpenseReportId = report.Id, Description = "Seeded", Amount = 10m,
-            LineType = ExpenseLineType.Receipt, AttachmentId = attachment.Id, Attachment = attachment,
+            Id = Guid.NewGuid(),
+            ExpenseReportId = report.Id,
+            Description = "Seeded",
+            Amount = 10m,
+            LineType = ExpenseLineType.Receipt,
+            AttachmentId = attachment.Id,
+            Attachment = attachment,
         };
         report.Lines.Add(line);
         await using var db = new ExpensesDbContext(_options);
