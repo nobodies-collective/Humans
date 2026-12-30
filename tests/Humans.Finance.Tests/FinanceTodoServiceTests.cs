@@ -76,6 +76,51 @@ public class FinanceTodoServiceTests
     }
 
     [HumansFact]
+    public async Task GetAsync_UnsyncedLedger_ComparesNoAccount()
+    {
+        _holded.GetChartAsync(Arg.Any<CancellationToken>())
+            .Returns([new HoldedChartAccountInfo(62900001, "Open", null, false, 5m)]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal>());
+
+        var vm = await Make().GetAsync();
+
+        vm.Checks!.Single(c => string.Equals(c.Name, "Our copy of Holded against Holded", StringComparison.Ordinal))
+            .IsUnread.Should().BeTrue();
+    }
+
+    [HumansFact]
+    public async Task GetAsync_ArchivedAccountDiffers_IsNotListed()
+    {
+        _holded.GetLedgerSyncedAtAsync(Arg.Any<CancellationToken>()).Returns(Now);
+        _holded.GetLedgerLinesAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
+        _holded.GetChartAsync(Arg.Any<CancellationToken>()).Returns([
+            new HoldedChartAccountInfo(62900001, "Open", null, false, 5m),
+            new HoldedChartAccountInfo(62900002, "Archived", null, true, 5m),
+        ]);
+        _holded.GetAccountBalancesAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<int, decimal>());
+
+        var vm = await Make().GetAsync();
+
+        vm.Rows.Where(r => r.Kind == FinanceTodoKind.LedgerCopyDiffers).Select(r => r.WhatUrl)
+            .Should().Equal("/Holded/Accounts/62900001");
+    }
+
+    [HumansFact]
+    public async Task GetAsync_RecordedRefund_NamesItsBankLine()
+    {
+        var order = Guid.NewGuid();
+        _store.GetPaymentsAsync(2026, Arg.Any<CancellationToken>()).Returns([
+            new AccountingPaymentDto(2026, order, OrderCounterpartyType.Camp, "Olive Odyssey", Guid.NewGuid(), -20m,
+                "Refund", null, "line", Now),
+        ]);
+
+        var vm = await Make().GetAsync();
+
+        vm.CampRefundLines.Should().ContainKey("line").WhoseValue
+            .Should().Be(new FinanceCampRefund(order, "Olive Odyssey"));
+    }
+
+    [HumansFact]
     public async Task GetAsync_StoreMoney_LandsOnItsCashRows()
     {
         var order = Guid.NewGuid();

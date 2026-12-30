@@ -125,8 +125,9 @@ internal sealed class EditTeamViewModel : TeamFormViewModelBase
     [RegularExpression(@"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", ErrorMessage = "Only lowercase letters, numbers, and hyphens allowed")]
     public string? CustomSlug { get; set; }
 
-    [BindRequired]
+    [BindNever]
     public bool IsActive { get; set; }
+    public bool Reactivate { get; set; }
     public bool IsSystemTeam { get; set; }
     public bool HasBudget { get; set; }
     public bool IsSensitive { get; set; }

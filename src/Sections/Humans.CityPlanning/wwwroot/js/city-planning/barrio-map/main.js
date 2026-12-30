@@ -78,7 +78,7 @@ async function init() {
 
     initMeasure(map);
 
-    appState.campMap = await (await fetch('/api/city-planning/state')).json();
+    appState.campMap = await (await fetch(`/api/city-planning/state?eventId=${encodeURIComponent(CONFIG.EVENT_ID)}`)).json();
     appState.limitZoneGeom = parseLimitZoneGeom(appState.campMap.limitZoneGeoJson);
     renderMap(onCampPolygonClick);
 
@@ -152,7 +152,7 @@ document.getElementById('save-btn')?.addEventListener('click', async () => {
             JSON.stringify(appState.draw.getAll().features[0]) === geoJson) {
             exitEditMode();
         }
-        // SignalR CampPolygonUpdated will refresh the map layer
+        // SignalR CampPlacementsChanged will refresh the map layer
     } else {
         showToast(CONFIG.SAVE_FAILED, 'danger');
     }

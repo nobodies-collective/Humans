@@ -22,7 +22,7 @@ Cantina tells the kitchen how many people it is feeding, and what they can and c
 
 - **Cantina-3.** The food roster opens with numbers only; who has which allergy or intolerance is shown only on request, and every such look is audited.
 - **Cantina-7.** A member can decline to give food answers; that deletes their earlier answers and stops the reminders.
-- **Cantina-10.** People are fed on their shift days and on the day before their first shift.
+- **Cantina-10.** People are fed on every event-local date they work a confirmed shift and on the day before their first shift. A shift ending at midnight does not count toward the next day.
 - **Cantina-13.** Humans who declined or have not answered are still counted as people to feed.
 - **Cantina-6.** Cantina never shows medical conditions.
 - **Cantina-8.** Missing food answers never block a shift signup.

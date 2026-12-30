@@ -1,4 +1,5 @@
 using Humans.Settings.Contracts;
+using Humans.Tickets.Contracts;
 using AwesomeAssertions;
 
 namespace Humans.Settings.Tests;
@@ -20,6 +21,16 @@ public sealed class SectionSettingsTests
         tab.Label.Should().Be("Settings_TabEvent");
         tab.Policy.Should().BeNull();
         tab.Weight.Should().Be(int.MinValue);
+    }
+
+    [HumansFact]
+    public void Tabs_GateTab_RequiresTicketsManage()
+    {
+        var tabs = ((ISectionSettings)new Section()).Tabs();
+
+        var tab = tabs.Should().ContainSingle(t => t.Key == "gate").Which;
+        tab.Label.Should().Be("Settings_TabGate");
+        tab.Policy.Should().Be(TicketsPolicies.Manage);
     }
 
     [HumansFact]

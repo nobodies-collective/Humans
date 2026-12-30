@@ -317,8 +317,8 @@
   <data name="Teams_AdminTeams_RequireApprovalHelp" xml:space="preserve">
     <value>Se abilitato, i nuovi membri devono essere approvati da un lead del team o un membro del Consiglio.</value>
   </data>
-  <data name="Teams_AdminEditTeam_TeamIsActive" xml:space="preserve">
-    <value>Il team è attivo</value>
+  <data name="Teams_AdminEditTeam_ReactivateTeam" xml:space="preserve">
+    <value>Riattiva la squadra</value>
   </data>
   <data name="Teams_TeamAdmin_ManageMembers" xml:space="preserve">
     <value>Gestisci membri</value>

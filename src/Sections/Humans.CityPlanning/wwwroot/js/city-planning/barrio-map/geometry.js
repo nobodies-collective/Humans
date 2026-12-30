@@ -108,17 +108,12 @@ export function buildCampPolygonFeatures(campPolygons) {
 }
 
 export function getCachedFeature(p) {
-    // Lazily cache the parsed feature on the polygon entry. SignalR handlers
-    // null this out when they overwrite geoJson so the cache stays in sync.
+    // Parsed geometry belongs to the current snapshot row.
     if (!p._parsedFeature) {
         try { p._parsedFeature = parseCampFeature(p.geoJson); }
         catch { p._parsedFeature = null; }
     }
     return p._parsedFeature;
-}
-
-export function invalidateParsedFeature(p) {
-    if (p) p._parsedFeature = null;
 }
 
 export function overlapsOtherCamps(feature) {

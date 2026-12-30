@@ -317,8 +317,8 @@
   <data name="Teams_AdminTeams_RequireApprovalHelp" xml:space="preserve">
     <value>Als dit is ingeschakeld, moeten nieuwe leden worden goedgekeurd door een teamleider of bestuurslid.</value>
   </data>
-  <data name="Teams_AdminEditTeam_TeamIsActive" xml:space="preserve">
-    <value>Team is actief</value>
+  <data name="Teams_AdminEditTeam_ReactivateTeam" xml:space="preserve">
+    <value>Team heractiveren</value>
   </data>
   <data name="Teams_TeamAdmin_ManageMembers" xml:space="preserve">
     <value>Leden beheren</value>

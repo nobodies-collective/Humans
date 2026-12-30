@@ -20,7 +20,7 @@ public sealed partial class TicketGateFlowTests(HumansTestDatabase database) : T
     {
         var settingsId = await OpenSalesAsync();
         var ticket = await AdultTicketAsync(await BuyAsync(await Money.CreateMemberAsync("Ana"), settingsId));
-        var gate = await OpenGateAsync();
+        var gate = await OpenGateAsync(settingsId);
         await gate.TokenAsync();
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => AdmitAsync(gate, ticket.Barcode)));
@@ -36,9 +36,11 @@ public sealed partial class TicketGateFlowTests(HumansTestDatabase database) : T
     {
         var settingsId = await OpenSalesAsync();
         var ticket = await AdultTicketAsync(await BuyAsync(await Money.CreateMemberAsync("Ana"), settingsId));
-        var gate = await OpenGateAsync();
+        var gate = await OpenGateAsync(settingsId);
         await AdmitAsync(gate, ticket.Barcode);
         var admit = (await ScansAsync(ticket.Barcode)).Single();
+        var settings = await FromTicketsAsync(r => r.GetTicketingSettingsAsync(settingsId));
+        admit.EventSettingsId.Should().Be(settings!.EventSettingsId);
 
         await gate.PostAsync("/Gate/Report/Undo", ("scanId", admit.Id.ToString()), ("reason", " "));
         (await ScansAsync(ticket.Barcode)).Single().IsLiveAdmit.Should().BeTrue("an undo needs a written reason");

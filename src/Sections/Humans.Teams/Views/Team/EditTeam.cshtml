@@ -66,19 +66,18 @@
 
                     @if (!Model.IsSystemTeam)
                     {
-                        <div class="mb-3 form-check">
-                            <input asp-for="IsActive" type="checkbox" class="form-check-input" />
-                            <label asp-for="IsActive" class="form-check-label">@Localizer["Teams_AdminEditTeam_TeamIsActive"]</label>
-                        </div>
+                        @if (!Model.IsActive)
+                        {
+                            <div class="mb-3 form-check">
+                                <input asp-for="Reactivate" class="form-check-input" />
+                                <label asp-for="Reactivate" class="form-check-label">@Localizer["Teams_AdminEditTeam_ReactivateTeam"]</label>
+                            </div>
+                        }
                         <div class="mb-3 form-check">
                             <input asp-for="HasBudget" type="checkbox" class="form-check-input" />
                             <label asp-for="HasBudget" class="form-check-label">@Localizer["Teams_EditTeam_IncludeInBudget"]</label>
                             <div class="form-text">@Localizer["Teams_EditTeam_IncludeInBudgetHelp"]</div>
                         </div>
-                    }
-                    else
-                    {
-                        <input type="hidden" asp-for="IsActive" />
                     }
 
                     @if (Model.ParentTeamId.HasValue)

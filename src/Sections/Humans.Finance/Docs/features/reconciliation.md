@@ -32,6 +32,13 @@ Both pages show the association's view: plus is money in, minus is money out.
 - A bill an unexplained bank line may have paid says so under Pay.
 - Finance admins can add their own items.
 
+## Breaks
+
+- One line per check, the ones that are off first. A check is off while To do's Fix lists something for it; both come from one read.
+- The checks: each compared cash account, expense reports, expense documents and supplier bills booked twice, accounts on the wrong side, camp invoice bookings, card entries changed after booking or bought twice, and our copy of Holded against its chart.
+- A source that could not be read says so. Store's own payments check is only linked.
+- Nothing is dismissed: a break leaves when the records agree.
+
 ## Cash forecast
 
 - It uses the active year's budget lines and their expected dates; undated lines are totalled apart. VAT settles 45 days after the quarter ends.
@@ -40,7 +47,7 @@ Both pages show the association's view: plus is money in, minus is money out.
 
 - Member claims, expense bookings and Pleo purchases are left out.
 - The document number opens the purchase in Holded. The account number opens the supplier's ledger in Humans. Only the document's exact contact ID can supply that account, even when similar names group documents together.
-- **Possible duplicates** have the same total, the same or a similar supplier name, and dates within 90 days of each other; a quote matches at any distance.
+- **Possible duplicates** have the same total, the same or a similar supplier name, and dates within 90 days of each other; a quote matches at any distance. Two documents carrying different numbers are two bills, not a double.
 - **Quotes booked as purchases** are found by words such as "presupuesto" or "proforma".
 - **Unreconciled bank lines** are listed with the open documents of exactly the same amount.
 

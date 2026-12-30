@@ -105,15 +105,11 @@ public class GateServiceTests
         _svc = new GateService(new GateRepository(_gateDbFactory), _tickets, _earlyEntry, _burn, _users,
             _issued, _auditLog, new GatePinThrottle(new MemoryCache(new MemoryCacheOptions()), _clock), _config, NullLogger<GateService>.Instance, _clock, _people, NewCaller());
 
-        // Baseline: a past cutoff, so general entry is open; without one every scan fails safe to
-        // AMBER. Seeded sync (the ctor can't await) into the store the repository's factory shares.
-        _gateDb.GateSettings.Add(new GateSettings
-        {
-            Id = 1,
-            GeneralEntryOpensAt = _clock.GetCurrentInstant().Minus(Duration.FromHours(1)),
-        });
-        _gateDb.SaveChanges();
+        _activeEvent = _activeEvent with { GeneralEntryOpensAt = _clock.GetCurrentInstant() - Duration.FromHours(1) };
     }
+
+    private void SetCutoff(Instant? cutoff) =>
+        _burn.GetActiveEventSettings().Returns(_activeEvent with { GeneralEntryOpensAt = cutoff });
 
     private void StubTicket(bool valid = true, Guid? matchedUserId = null, string barcode = Barcode)
     {
@@ -408,8 +404,7 @@ public class GateServiceTests
     public async Task CutoffNotConfigured_IsAmberUnresolved_NeverSilentlyAdmits()
     {
         StubTicket();
-        // Reset to the unconfigured sentinel (the ctor seeded an open cutoff).
-        await _svc.SaveSettingsAsync(new GateSettingsDto(Instant.MinValue));
+        SetCutoff(null);
 
         (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.CutoffNotConfigured);
 
@@ -420,20 +415,24 @@ public class GateServiceTests
     }
 
     [HumansFact]
-    public async Task GetSettings_ReportsCutoffConfigured()
+    public async Task Evaluate_AnotherActiveEvent_HasOwnCutoff()
     {
-        (await _svc.GetSettingsAsync()).CutoffConfigured.Should().BeTrue();   // ctor seeded a real cutoff
+        StubTicket();
+        (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.NeedsIdCheck);
 
-        await _svc.SaveSettingsAsync(new GateSettingsDto(Instant.MinValue));
-        (await _svc.GetSettingsAsync()).CutoffConfigured.Should().BeFalse();
+        var next = _activeEvent with { Id = Guid.NewGuid(), GeneralEntryOpensAt = null };
+        _burn.GetActiveEventSettings().Returns(next);
+        _issued.FindIssuedTicketAsync(Barcode, Arg.Any<CancellationToken>()).Returns(new IssuedTicketInfo(
+            Guid.NewGuid(), next.Id, Barcode, "Jane Donovan", GuestId, GuestId, "GA", true, InResaleQueue: false));
+
+        (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.CutoffNotConfigured);
     }
 
     [HumansFact]
     public async Task BeforeCutoff_NoEarlyEntryIdConfirmed_RejectsTooEarly()
     {
         StubTicket(matchedUserId: GuestId);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
 
         (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.TooEarly);
 
@@ -445,8 +444,7 @@ public class GateServiceTests
     public async Task BeforeCutoff_TooEarlyWithOverride_AdmitsEarlyOverride()
     {
         StubTicket(matchedUserId: GuestId);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
 
         (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.TooEarly);
 
@@ -460,7 +458,7 @@ public class GateServiceTests
     {
         StubTicket(matchedUserId: GuestId);
         var cutoff = _clock.GetCurrentInstant().Plus(Duration.FromHours(6));
-        await _svc.SaveSettingsAsync(new GateSettingsDto(cutoff));
+        SetCutoff(cutoff);
         // Holds a *later-day* Early Entry grant (tomorrow) — the distinguishing too-early sub-case.
         var tomorrow = _clock.GetCurrentInstant().InUtc().Date.PlusDays(1);
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
@@ -478,8 +476,7 @@ public class GateServiceTests
     public async Task BeforeCutoff_Unmatched_IsAmberUnresolved()
     {
         StubTicket(matchedUserId: null);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
 
         (await _svc.EvaluateAsync(Barcode)).Outcome.Should().Be(GatePreCheckOutcome.EarlyEntryUnknown);
     }
@@ -488,8 +485,7 @@ public class GateServiceTests
     public async Task BeforeCutoff_UnmatchedWithoutOverride_StaysUnresolved()
     {
         StubTicket(matchedUserId: null);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
 
         // Even a client-asserted "ID confirmed" never turns the unconfirmed-EE amber into an admit.
         (await RecordAsync(idConfirmed: true))
@@ -500,8 +496,7 @@ public class GateServiceTests
     public async Task BeforeCutoff_UnmatchedWithOverride_AdmitsEarlyOverride()
     {
         StubTicket(matchedUserId: null);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
 
         // A recorded supervisor override admits an unconfirmed-EE scan, mirroring the too-early case.
         (await RecordAsync(idConfirmed: false, overrideEarly: true, pin: SupervisorPin))
@@ -512,8 +507,7 @@ public class GateServiceTests
     public async Task BeforeCutoff_EarlyEntryToday_AdmitsEarly()
     {
         StubTicket(matchedUserId: GuestId);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
             .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
@@ -574,8 +568,7 @@ public class GateServiceTests
     public async Task RecordDecision_ClientScanAtNeverDecidesTheVerdict()
     {
         StubTicket(matchedUserId: GuestId);
-        await _svc.SaveSettingsAsync(new GateSettingsDto(
-            _clock.GetCurrentInstant().Plus(Duration.FromHours(6))));
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromHours(6)));
 
         // A device clock claiming a post-cutoff scan cannot admit early: server time decides.
         var r = await _svc.RecordDecisionAsync(
@@ -727,8 +720,8 @@ public class GateServiceTests
     [HumansFact]
     public async Task IssuedChildTicket_BeforeGeneralEntry_UsesAdultsEarlyEntry()
     {
-        await _svc.SaveSettingsAsync(new GateSettingsDto(_clock.GetCurrentInstant().Plus(Duration.FromDays(2))));
         StubIssued(holder: null, entryUser: GuestId, label: "Child · Wave 1");
+        SetCutoff(_clock.GetCurrentInstant().Plus(Duration.FromDays(2)));
         _earlyEntry.GetForUserAsync(GuestId, Arg.Any<CancellationToken>())
             .Returns(new EarlyEntryRosterRow(GuestId, _clock.GetCurrentInstant().InUtc().Date, ["Build crew"], false));
 
@@ -824,12 +817,14 @@ public class GateServiceTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(30, false)]
-    [Xunit.InlineData(31, true)]
-    public async Task Undo_KeepsArrival_WhenGuestHasAdmitWithin30Days(int daysEarlier, bool reverts)
+    [Xunit.InlineData(true)]
+    [Xunit.InlineData(false)]
+    public async Task Undo_WithOtherAdmit_MatchesOriginalEvent(bool sameEvent)
     {
         StubIssued(holder: GuestId);
         await RecordIssuedAsync();
+        var current = Guid.NewGuid();
+        _burn.GetActiveEventSettings().Returns(_activeEvent with { Id = current });
         _gateDb.GateScanEvents.Add(new GateScanEvent
         {
             Id = Guid.NewGuid(),
@@ -838,13 +833,15 @@ public class GateServiceTests
             Verdict = GateVerdict.Admitted,
             GuestUserId = GuestId,
             ScannedByUserId = AgentId,
-            OccurredAt = _clock.GetCurrentInstant() - Duration.FromDays(daysEarlier),
+            OccurredAt = _clock.GetCurrentInstant(),
+            EventSettingsId = sameEvent ? _activeEvent.Id : current,
         });
         await _gateDb.SaveChangesAsync();
 
         (await _svc.UndoAdmitAtGateAsync(IssuedBarcode, SupervisorPin)).Outcome.Should().Be(GateUndoOutcome.Undone);
 
-        await _users.Received(reverts ? 1 : 0).UndoCheckInAsync(GuestId, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _users.Received(sameEvent ? 0 : 1).UndoCheckInAsync(GuestId, _activeEvent.Id, Arg.Any<CancellationToken>());
+        await _users.DidNotReceive().UndoCheckInAsync(GuestId, current, Arg.Any<CancellationToken>());
     }
 
     [HumansTheory]
@@ -872,8 +869,7 @@ public class GateServiceTests
 
         result.Outcome.Should().Be(expected);
         (await _gateDb.GateScanEvents.AsNoTracking().SingleAsync()).IsLiveAdmit.Should().Be(expected != GateUndoOutcome.Undone);
-        await _users.Received(expected == GateUndoOutcome.Undone ? 1 : 0)
-            .UndoCheckInAsync(GuestId, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _users.DidNotReceive().UndoCheckInAsync(GuestId, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

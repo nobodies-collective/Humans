@@ -51,7 +51,7 @@ and grouping the complete entries. Counterpart accounts distinguish sales and pu
 
 ### FinanceTodoService (Scoped, section-internal)
 
-No cache. Composes `/Finance/ToDo` and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
+No cache. Composes `/Finance/ToDo`, `/Finance/Breaks`, the research pages' header and `/Finance`'s cash table from `FinanceOverviewService` (`GetCashAccountsAsync`,
 `GetSupplierReconAsync`), `PleoBooking.GetReconcileAsync`, `IFinanceAdminService.GetSepaPayoutsAsync`,
 `IFinanceService` (`ListCreditorAccountsAsync`, `GetExpenseReconAsync`, `GetUnmatchedAsync`),
 `IExpenseReportService.GetReviewQueueAsync`, `IStripeMirrorService` (accounts and reserve) and Store's

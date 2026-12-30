@@ -28,12 +28,12 @@ The system-wide `FreeCamping.Manage` permission covers Free Camping resources an
 
 ## Camp.Manage
 
-`Camp.Manage` is held on one camp: a camp's leads hold it on their camp, and Camps Admin and Admin hold it on every camp. `CampOperationRequirement.Manage`, the service write guards (`CampCaller.RequireCampManagerAsync`) and the detail page's manage controls ask `IPermissionService` for it, so a Camps Admin claim alone no longer decides; the permission engine does. A stale cookie of a merged account holds nothing. `SubmitEvent` is not a permission and stays a check on the camp's lead and workshop-lead fields.
+`Camp.Manage` is held on one camp: a camp's leads hold it on their camp, and Camps Admin and Admin hold it on every camp. `CampOperationRequirement.Manage`, the service write guards (`CampCaller.RequireCampManagerAsync`) and the detail page's manage controls ask `IPermissionService` for it, so a Camps Admin claim alone no longer decides; the permission engine does. A stale cookie of a merged account holds nothing. `SubmitEvent` is not a permission and stays a check on the camp’s permanent lead and the workshop lead assigned to the named event.
 
 ## Resource-Based Authorization Handler
 
 | Handler | Requirement | Resource | Path |
 |---|---|---|---|
-| `CampAuthorizationHandler` | `CampOperationRequirement` (`Manage` reads `Camp.Manage`, `SubmitEvent`) | `CampInfo` / `Camp` entity / camp id (`Guid`) | `Authorization/CampAuthorizationHandler.cs` (registered in `Section.cs`) |
+| `CampAuthorizationHandler` | `CampOperationRequirement` (`Manage` reads `Camp.Manage`, `SubmitEvent`) | `CampInfo` / `Camp` entity / camp id for Manage, camp and event ID for SubmitEvent | `Authorization/CampAuthorizationHandler.cs` (registered in `Section.cs`) |
 
 `CampsPolicies.Compliance` is a composite policy (`CampComplianceAccessHandler`, `Authorization/CampComplianceAccessHandler.cs`, registered in this section's `Section.cs` / `Section.cs`) — it short-circuits for CampsAdmin/Board/Admin and otherwise admits any team/sub-team coordinator via `IShiftService.GetCoordinatorTeamIdsAsync`, gating only the read-only Barrios compliance matrix.

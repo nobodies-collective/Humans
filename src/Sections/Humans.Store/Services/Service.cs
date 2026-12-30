@@ -1014,42 +1014,39 @@ internal sealed class Service(
         string returnUrl,
         CancellationToken ct = default)
     {
-        string? errorKey = null;
-        decimal? maximumAmount = null;
         if (order.CounterpartyType == OrderCounterpartyType.Team)
-            errorKey = "Store_NonBillableText";
-        else if (!stripeService.IsStoreCheckoutConfigured)
-            errorKey = "Store_CheckoutUnconfigured";
-        else if (amountEur <= 0)
-            errorKey = "Store_PaymentPositive";
-        else if (decimal.Round(amountEur, 2) != amountEur)
-            errorKey = "Store_PaymentPrecision";
-        else if (amountEur > order.BalanceEur)
-        {
-            errorKey = "Store_PaymentAboveBalance";
-            maximumAmount = order.BalanceEur;
-        }
-        else if (amountEur > MaximumCheckoutAmountEur)
-        {
-            errorKey = "Store_PaymentAboveCheckoutLimit";
-            maximumAmount = MaximumCheckoutAmountEur;
-        }
-        else if (order.HasPendingSettlement)
-            errorKey = "Store_PaymentPending";
+            return Refuse("Store_NonBillableText");
+        if (!stripeService.IsStoreCheckoutConfigured)
+            return Refuse("Store_CheckoutUnconfigured");
+        if (amountEur <= 0)
+            return Refuse("Store_PaymentPositive");
+        if (decimal.Round(amountEur, 2) != amountEur)
+            return Refuse("Store_PaymentPrecision");
+        if (amountEur > MaximumCheckoutAmountEur)
+            return Refuse("Store_PaymentAboveCheckoutLimit", MaximumCheckoutAmountEur);
 
-        if (errorKey is not null)
-        {
-            logger.LogWarning("Store checkout rejected for order {OrderId}: {ErrorKey}", order.Id, errorKey);
-            return new CheckoutSessionResult(null, errorKey, maximumAmount);
-        }
+        using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
+        var current = await repo.GetOrderWithLinesAsync(order.Id, ct);
+        if (current is null)
+            return Refuse("Store_OrderMissing");
+
+        var balance = BalanceCalculator.Compute(current, await LoadCurrentPricesAsync(current, ct)).BalanceEur;
+        if (amountEur > balance)
+            return Refuse("Store_PaymentAboveBalance", balance);
+        if (current.Payments.Any(p => p.Status == PaymentStatus.Pending && p.AmountEur > 0))
+            return Refuse("Store_PaymentPending");
 
         var name = order.CounterpartyName ?? Resources.GetString("Store_CheckoutCampOrder", CultureInfo.CurrentUICulture);
         var description = $"Nobodies Collective - {name}";
         var sessionUrl = await OpenCheckoutSessionAsync(
-            order.Id, amountEur, returnUrl, order.CounterpartyEmail, description, ct);
-        if (sessionUrl is null)
-            return new CheckoutSessionResult(null, "Store_PaymentPending");
-        return new CheckoutSessionResult(sessionUrl, null);
+            current, amountEur, returnUrl, order.CounterpartyEmail, description, ct);
+        return sessionUrl is null ? Refuse("Store_PaymentPending") : new CheckoutSessionResult(sessionUrl, null);
+
+        CheckoutSessionResult Refuse(string errorKey, decimal? maximumAmount = null)
+        {
+            logger.LogWarning("Store checkout rejected for order {OrderId}: {ErrorKey}", order.Id, errorKey);
+            return new CheckoutSessionResult(null, errorKey, maximumAmount);
+        }
     }
 
     /// <summary>
@@ -1482,11 +1479,9 @@ internal sealed class Service(
     /// paid, so no replacement exists.
     /// </summary>
     private async Task<string?> OpenCheckoutSessionAsync(
-        Guid orderId, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
+        Order order, decimal amountEur, string returnUrl, string? customerEmail, string description, CancellationToken ct)
     {
-        using var mutation = await StripePaymentLock.AcquireAsync(logger, ct);
-        var order = await repo.GetOrderByIdAsync(orderId, ct)
-            ?? throw new InvalidOperationException($"Store order {orderId} not found.");
+        var orderId = order.Id;
 
         var session = order is { CheckoutAttemptId: { } openAttempt } && order.CheckoutAmountEur == amountEur
             ? await TryReplayAsync(openAttempt)

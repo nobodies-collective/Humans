@@ -16,7 +16,7 @@ One spec from three proposals (Fable, Astra, Neon) and Peter's answers to them. 
 
 > "I think all the Legos that I want are there, and I just think that they're assembled in a poor order." (Peter)
 
-**The design in one paragraph.** Finance gets seven tabs, one per job: **Overview · To do · Pay · Spending · Breaks · Year end · Sources**. Overview says where we stand, To do says what needs him, in the order to do it. Every figure is one of three kinds and looks it: *owed* (plain), *still to book* (plain, sits in a queue), *unexplained* (red, sits in Breaks). Holded, Pleo and Stripe are records reached by clicking a number; no job starts there. Three pages are new (Spending, Breaks, Pay); the rest is moved, merged or relabelled.
+**The design in one paragraph.** Finance gets six tabs, one per job: **Overview · To do · Pay · Spending · Breaks · Year end**. Overview says where we stand, To do says what needs him, in the order to do it. Every figure is one of three kinds and looks it: *owed* (plain), *still to book* (plain, sits in a queue), *unexplained* (red, sits in Breaks). Holded, Pleo and Stripe keep their own sidebar groups and are reached by clicking a number; no job starts there. Three pages are new (Spending, Breaks, Pay); the rest is moved, merged or relabelled.
 
 ## Peter's decisions
 
@@ -25,16 +25,24 @@ Binding. His words where they matter.
 1. **Overview first, To do second.** "Finance, probably the overview is the first one, and then the to-do is the second tab." The difference chart goes; "dropping that table is fine".
 2. **Budgets stay gross.** "More than likely we'll do things gross and then the VAT reclaim becomes a safety margin." The ledger is shown beside it, each labelled.
 3. **Signs: the association's view, everywhere.** "Up means … the association got money … Minus means we spent money … that's the consistent thing across the system. I don't give a fuck what Holded does."
-4. **"Breaks get fixed. They don't get closed."** No dismiss. Two monthly bills alike stop flagging when each carries a different period (June, July).
+4. **"Breaks get fixed. They don't get closed."** No dismiss. Two alike monthly bills are two bills when each has its own invoice number; nobody types a period anywhere (decision 16).
 5. **Nothing finance lives only in Humans.** "No finance data lives in humans. It's all a copy from somewhere else that's more authoritative … So, yes, we update the damn thing in Holded."
 6. **Link button: yes.** A bank line that pays exactly one unpaid bill: a button records the payment in Holded and ties it to the line.
 7. **No automatic booking.** "SEPA, we match, and then I have to press a button to say this matched. We never do single transfers anyway, it's always batches."
 8. **Suppliers are paid by SEPA file like members,** through the queue of [supplier payments](../../../../../docs/features/global/supplier-payments.md). "It's horrible to send out money to people that we don't have accounting for in our actual Holded system."
 9. **Internal Store charges count against the buying department's budget.** "If Cantina uses a power connection … they're paying for power."
 10. **No typed-in bank balance.** "We get what we get from Holded. That's good enough."
-11. **No new sidebar group.** "An admin section can only be the name of a section in the application." The sources become a tab inside Finance. More than seven tabs is acceptable there.
+11. **No new sidebar group, and no Sources tab.** "An admin section can only be the name of a section in the application." Holded, Pleo and Stripe keep their sidebar groups: "Let's just leave them the way they are … we need to simplify." (29 December)
 12. **Budget is the public face.** "That is not a place where we do our setup."
 13. **Camp invoices:** tab or not is this spec's call. See [Structure](#structure).
+
+Added 29 December:
+
+14. **A changed name or IBAN freezes that member's payouts.** "That should be like a freeze on that account. And then I have to fix it. Somebody has to fix it proactively. Otherwise … you risk paying the wrong person." Humans stops copying the change to Holded by itself; a finance admin confirms it with a button, and the press is logged. A first IBAN is not a change.
+15. **Holded is re-read once, at the end of a batch.** "Don't do it after every booking. Do it at the end of a batch. So if we push a whole bunch of expenses, do a SEPA, whatever, then, once that whole thing is done, then you update it once." This is the re-read after booking. The fresh read a write or a retry makes before it posts stays.
+16. **No manual step in another system keeps Humans right.** "You can't give me manual things to do that breaks all of our tenets here."
+17. **The bank's own balance is copied** ([contract 3](#contracts-for-approval)).
+18. **A payment ahead of its invoice gets nothing new in Holded.** The bank line stays open there until the bill arrives and is tied to it, as [supplier payments](../../../../../docs/features/global/supplier-payments.md) says and as the ledger already shows for payments dated before their bill.
 
 ## Jobs
 
@@ -84,7 +92,7 @@ One row per cash account, on Overview only.
 
 A feed line whose payment is already in the ledger and only waits to be reconciled counts as nothing: its money is in *Holded says*.
 
-**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, camp transfer, bill. Store naming the line beats a bill that only has its amount. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained. A pro forma is never a bill: a line that matches only a pro forma is a payment ahead of its invoice ([question 2](#open-questions)), gets no Link button, and stays unexplained, with the pro forma named, until it is booked.
+**A bank line is counted once.** It belongs to the first queue that claims it, in this order: payout transfer, top-up, camp transfer, bill. Store naming the line beats a bill that only has its amount. A line a payout transfer claims is never offered to a bill, and gets no Link button. A bill two lines could each have paid is claimed by neither: both lines stay unexplained. A pro forma is never a bill: a line that matches only a pro forma is a payment ahead of its invoice (decision 18), gets no Link button, and stays unexplained, with the pro forma named, until its bill arrives and is tied to it.
 
 **What we owe** gets the same treatment in the Position card: Holded's figure less what is already paid and waiting to be booked, so a payout the bank has paid is not counted against cash and again as debt.
 
@@ -114,7 +122,6 @@ Finance
   Spending    /Finance/Spending    the tree                        → Account map, Purchases with no department
   Breaks      /Finance/Breaks      every check, off ones first     → the research pages
   Year end    /Finance/YearEnd     the checklist                   → Statements, Tax forms
-  Sources     /Finance/Sources     Holded, Pleo, Stripe: every page of each, and when it last read
 ```
 
 **To do's order** is the order to work in: a break can mean a bill is about to be paid twice, so fixing comes before paying more.
@@ -141,7 +148,7 @@ A source that could not be read is named above all five. Each row is a name that
 | `/Finance/HoldedAccounts` | Keep, under Spending, as **Account map** |
 | `/Finance/HoldedUnmatched` | Keep, under Spending, as **Purchases with no department** |
 | `/Finance/Statements`, `TaxForms` | Keep, under Year end |
-| `/Holded/*`, `/Pleo/*`, `/Stripe/*` | Keep, reached from **Sources** and from every number that names them. Their three sidebar groups go ([contract 2](#contracts-for-approval)) |
+| `/Holded/*`, `/Pleo/*`, `/Stripe/*` | Keep, with their sidebar groups (decision 11). Reached from every number that names them |
 | `/Expenses/Review` | Keep in Expenses. Step 1 of Pay |
 | `/Store`, order, `/Store/Admin/*` | Keep in Store. To do's camp row opens Store's list on the orders to invoice |
 | `/Budget/*` | Untouched, but for one link: on the finance admin's year page each category opens its row on Spending |
@@ -153,14 +160,12 @@ A source that could not be read is named above all five. Each row is a name that
 
 ## Contracts for approval
 
-New public surface needs Peter's yes. Nothing else in this plan adds any.
+New public surface needs Peter's yes. Nothing else in this plan adds any. Contract 1 landed with Overview. Contract 2 (a Base menu property for a Sources tab) is dropped with that tab.
 
 | # | Where | Change | Needed by | Why not what exists |
 |---|---|---|---|---|
-| 1 | Store, `AccountingCampInvoicingDto` | Two members: the order's card money and its bank money not yet booked in Holded, refunds taken off. An order whose booking stopped half-way has neither: its money shows as unexplained, with the order named | Overview's cash table | Store holds each payment and where its invoice's booking stands; today it publishes neither, so Finance cannot tell an unbooked payment from a booked one |
-| 2 | Base, `AdminNavItem` | One property: an item that draws no tab and lights another section's tab for its controller's pages | Sources tab | Without it the three sources are three tabs, or leave the admin shell |
-| 3 | Holded, bank movement | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
-| 4 | Store, `IStoreAccountingRead` | The result of Store's own payments check (how many payments are off) | Breaks' count | Until then Breaks lists that check as "on its own page" |
+| 3 | Holded, bank movement. **Approved 29 December** | Pass through the balance the bank reports after each line (new nullable column, Holded migration) | An independent bank figure | Today the bank's *really there* is worked out from the feed lines; it cannot catch a line the feed never delivered. Two read calls to Holded first, to see that Sabadell fills it in |
+| 4 | Store, `IStoreAccountingRead`. **Open** ([question 3](#open-questions)) | The result of Store's own payments check (how many payments are off) | Breaks' count | Until then Breaks lists that check as "on its own page" |
 
 Spending needs none: a past year's budget is found through Finance's account map and the reads Budget already publishes.
 
@@ -176,8 +181,8 @@ Checked against Holded's published API and what was observed before; nothing was
 | Need | Holded | So |
 |---|---|---|
 | Record a payment on a bill and tie it to a bank line | Both calls exist and are in use (payouts, Store) | The two calls need no new contract. If the second fails, the payment stands untied: the next press ties that payment (Holded lists a bill's payments), never records a second |
-| A note on a bill that exists | No call writes a note, a tag or a field to an existing purchase. Replacing the purchase re-posts its entry. The only additive write is an attachment | [Question 3](#open-questions) |
-| A home for a payment made before its invoice | A payment on account on the supplier, reconciled to the bank line: both calls exist. Tying it to the invoice later is a step in Holded's own screen; the API has none. Purchase orders need Holded's Inventory module and cannot be paid or reconciled by API | [Question 2](#open-questions) |
+| A note on a bill that exists | No call writes a note, a tag or a field to an existing purchase. Replacing the purchase re-posts its entry. The only additive write is an attachment | Not needed: decision 4 |
+| A home for a payment made before its invoice | A payment on account on the supplier, reconciled to the bank line: both calls exist. Tying it to the invoice later is a step in Holded's own screen; the API has none. Purchase orders need Holded's Inventory module and cannot be paid or reconciled by API | Not needed: decision 18 |
 | The bank's balance | In the bank feed; not copied today | Contract 3 |
 
 ## Build order
@@ -186,22 +191,22 @@ Each slice is its own PR off main and leaves Finance better alone.
 
 | | Slice | Rests on |
 |---|---|---|
-| a | **Overview and To do.** The cash table; To do as the ordered list; chart and job out. The table's drop is its own PR after | Contract 1 |
-| b | **Spending.** The tree with the six measures, to ledger lines and entries | Nothing new |
-| c | **Tabs.** Seven tabs, the Sources page, pages under their tabs, the three links, Card spend's name | Contract 2 |
-| d | **Breaks.** The list of checks and one shared header on the research pages: the sum, then what is unexplained. The pages keep every row they list today | Nothing new; contract 4 widens it |
-| e | **Pay.** The pipeline page with the full list of unpaid bills, then the Link button | Decision 6 |
-| f | **Supplier queue,** as its spec says | Questions 1 and 2 |
-| g | **Year end.** The checklist | d |
-| h | **The bank's own balance** | Contract 3 |
+| a | **Overview and To do.** Landed, with the table's drop | |
+| b | **Spending.** Landed | |
+| c | **Breaks.** The list of checks and one shared header on the research pages: the sum, then what is unexplained. The pages keep every row they list today. Alike bills by invoice number (decision 4) | Nothing new; contract 4 widens it |
+| d | **Pay.** The pipeline page with the full list of unpaid bills, then the Link button | Decision 6 |
+| e | **The bank row's two gaps.** A payout booking stopped half-way is counted once; a line Store names is never taken for a top-up | Nothing new |
+| f | **The freeze** on a changed name or IBAN | Decision 14 |
+| g | **One re-read per batch** | Decision 15 |
+| h | **Tabs.** Six tabs, pages under their tabs, the three links, Card spend's name | Nothing new |
+| i | **Year end.** The checklist | c |
+| j | **The bank's own balance** | Contract 3 |
+| k | **Supplier queue,** as its spec says | Question 1 |
 
 Already moving elsewhere, built on and not repeated: the sweep's automatic booking is being removed in its own thread, which keeps the per-row Book button as the tool for a file the bank paid in part.
 
 ## Open questions
 
-1. **Supplier payments, two automatic steps.** The supplier spec lets the sweep confirm a transfer whose bank text names the account, and reconciles the final invoice with no click. Decision 7 says match, then a button. *Recommended:* a button for both.
-2. **Where a payment ahead of its invoice lives in Holded.** *Recommended:* a payment on account on the supplier, tied to the bank line when Peter confirms the batch; the invoice is tied to it in Holded when it arrives, and Humans checks that it was. Needs one trial on a real payment, and the accountant's word on which account Holded posts it to.
-3. **The period on a monthly bill.** Holded's API cannot write a note on an existing bill. *Recommended:* type the period in the bill's note in Holded; Humans re-reads the flagged bills' notes on request (the nightly read keeps a note it already has) and stops flagging. *Otherwise:* a button in Humans that attaches a small period file to the bill, after one trial write.
-4. **Manual to-do items** live only in Humans. *Recommended:* no new ones; the open ones stay until ticked; then the table is dropped.
-5. **Two writes to Holded without a click.** The nightly job carries a member's changed name or IBAN to Holded; opening the payout preview does the same. *Recommended:* the preview only reads and shows what differs; the nightly job stays, audited as today.
-6. **Re-reading both sides after every booking** (expense pushes, SEPA, Store invoices), at two or more Holded calls each. *Recommended:* leave it; the nightly read catches up.
+1. **A supplier's bill that arrives after its payment.** The supplier spec has Humans tie the earlier bank line to the bill by itself when exactly one bill fits the approved request. Decision 7 says match, then a button. *Recommended:* a button; the pair waits on To do under Book.
+2. **The "Manual items" card on To do** holds reminders that live only in Humans (decision 5). *Recommended:* no new ones: the form goes now. The card shows while it holds an open reminder, and each can still be ticked. Once none is open the card goes, and the table is dropped in its own PR with Peter's yes.
+3. **Store's Stripe check on Breaks** ([contract 4](#contracts-for-approval)). *Recommended:* Store publishes its count. *Otherwise:* Breaks links to Store's page with no count.

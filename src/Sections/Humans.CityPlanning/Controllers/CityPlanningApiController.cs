@@ -34,11 +34,7 @@ internal sealed class CityPlanningApiController(
     [HttpGet("state")]
     public async Task<IActionResult> GetState([FromQuery] Guid? eventId = null)
     {
-        var activeSettings = await cityPlanningService.GetSettingsAsync();
-        if (activeSettings is null) return NotFound(); // no active event
-        var settings = eventId is { } id
-            ? await cityPlanningService.GetSettingsAsync(id)
-            : activeSettings;
+        var settings = await cityPlanningService.GetSettingsAsync(eventId);
         if (settings is null) return NotFound();
         var campPolygons = await cityPlanningService.GetCampPolygonsAsync(settings.EventSettingsId);
         var seasonsWithout = await cityPlanningService.GetCampSeasonsWithoutCampPolygonAsync(settings.EventSettingsId);
@@ -114,14 +110,12 @@ internal sealed class CityPlanningApiController(
         try
         {
             var season = await campService.GetCampSeasonByIdAsync(campSeasonId);
-            var soundZoneValue = season?.SoundZone is { } sz ? (int)sz : -1;
-            var campName = season?.Name ?? string.Empty;
-            await hubContext.Clients.All.SendAsync(
-                "CampPolygonUpdated", campSeasonId, polygon.GeoJson, polygon.AreaSqm, soundZoneValue, campName);
+            if (season is not null)
+                await hubContext.Clients.All.SendAsync("CampPlacementsChanged", season.EventSettingsId);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to broadcast CampPolygonUpdated for {CampSeasonId}", campSeasonId);
+            logger.LogError(ex, "Failed to broadcast CampPlacementsChanged for {CampSeasonId}", campSeasonId);
         }
 
         return Ok(new { campSeasonId, geoJson = polygon.GeoJson, areaSqm = polygon.AreaSqm });

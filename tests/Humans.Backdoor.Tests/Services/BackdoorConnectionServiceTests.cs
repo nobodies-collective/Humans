@@ -1,14 +1,18 @@
+using System.Collections.Immutable;
+using System.Security.Claims;
 using Humans.Auth.Contracts;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
 using Humans.Backdoor.Data;
 using Humans.Backdoor.Domain;
+using Humans.Backdoor.OAuth;
 using Humans.Backdoor.Services;
 using Humans.Base.Constants;
 using Humans.Notifications.Contracts;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using OpenIddict.Abstractions;
 
 namespace Humans.Backdoor.Tests.Services;
@@ -29,6 +33,38 @@ public sealed class BackdoorConnectionServiceTests
             Substitute.For<IBackdoorApiKeyService>(), Substitute.For<INotificationEmitter>(), _audit,
             TestBackdoorCaller.Create(Caller, _callerRoles), Substitute.For<IStringLocalizer<BackdoorResource>>(),
             NullLogger<BackdoorConnectionService>.Instance);
+    }
+
+    [HumansFact]
+    public async Task Approve_InboxUnavailable_ReturnsAuditedIdentity()
+    {
+        var userId = Guid.NewGuid();
+        var connectionId = Guid.NewGuid();
+        var client = BackdoorOAuthClients.ClaudeTypedId;
+        var authorizations = Substitute.For<IOpenIddictAuthorizationManager>();
+        var keys = Substitute.For<IBackdoorApiKeyService>();
+        var notices = Substitute.For<INotificationEmitter>();
+        var localizer = Substitute.For<IStringLocalizer<BackdoorResource>>();
+        localizer[Arg.Any<string>()].Returns(c => new LocalizedString(c.Arg<string>(), "notice"));
+        localizer[Arg.Any<string>(), Arg.Any<object[]>()].Returns(c => new LocalizedString(c.Arg<string>(), "notice"));
+        keys.MayConnectAsync(userId).Returns(true);
+        var connection = new object();
+        authorizations.CreateAsync(Arg.Any<ClaimsIdentity>(), userId.ToString(), client.ClientId,
+                OpenIddictConstants.AuthorizationTypes.Permanent, Arg.Any<ImmutableArray<string>>())
+            .Returns(connection);
+        authorizations.GetIdAsync(connection).Returns(connectionId.ToString());
+        notices.SendAsync(default!, default, default, default!, default!).ThrowsAsyncForAnyArgs(new InvalidOperationException("Inbox is unavailable"));
+        var logger = new CapturingLogger<BackdoorConnectionService>();
+        var service = new BackdoorConnectionService(_repository, authorizations, _tokens, keys, notices, _audit,
+            TestBackdoorCaller.Create(Caller, _callerRoles), localizer, logger);
+
+        var result = await service.ApproveAsync(userId, client, "https://humans.test");
+
+        result.Should().NotBeNull();
+        result!.GetAuthorizationId().Should().Be(connectionId.ToString());
+        logger.Entries.Should().Contain(e => e.Message.Contains("Could not send approval notice", StringComparison.Ordinal));
+        await _audit.Received(1).LogAsync(BackdoorAuditActions.BackdoorConnectionApproved,
+            BackdoorAuditSubjectTypes.BackdoorConnection, connectionId, Arg.Any<string>(), userId, AuditSubjectTypes.User);
     }
 
     [HumansTheory]

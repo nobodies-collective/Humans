@@ -28,12 +28,8 @@ public abstract class HumansCampControllerBase(
     protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampManagementAsync(string slug) =>
         ResolveCampAccessAsync(slug, CampOperationRequirement.Manage);
 
-    /// <summary>
-    /// Authorizes via <see cref="CampOperationRequirement.SubmitEvent"/>, so Workshop Leads can submit camp events
-    /// without inheriting the broader Camp Lead authority.
-    /// </summary>
-    protected Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampEventManagementAsync(string slug) =>
-        ResolveCampAccessAsync(slug, CampOperationRequirement.SubmitEvent);
+    protected Task<AuthorizationResult> AuthorizeCampEventAsync(CampInfo camp, Guid? eventSettingsId) =>
+        authorizationService.AuthorizeAsync(User, (camp, eventSettingsId), CampOperationRequirement.SubmitEvent);
 
     private async Task<(IActionResult? ErrorResult, Guid UserId, CampInfo Camp)> ResolveCampAccessAsync(
         string slug, CampOperationRequirement operation)

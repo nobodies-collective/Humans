@@ -250,7 +250,7 @@ public sealed class TeamsMcpToolTests
         Seed(team);
         _teams.UpdateTeamAsync(default, default!, default, default, default).ReturnsForAnyArgs(new TeamUpdateResult(Team: new Team { Id = team.Id, Name = team.Name, Slug = team.Slug }));
         await Writes().ManageAsync(Context(TeamsRoles.TeamsAdmin), TeamManageAction.Edit, team.Slug, description: "Updated");
-        await _teams.Received().UpdateTeamAsync(team.Id, team.Name, "Updated", team.RequiresApproval, team.IsActive,
+        await _teams.Received().UpdateTeamAsync(team.Id, team.Name, "Updated", team.RequiresApproval, false,
             team.ParentTeamId, team.GoogleGroupPrefix, team.CustomSlug, null, null, null, null, null, Arg.Any<CancellationToken>());
         await _audit.Received().LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), team.Id, Arg.Any<string>());
     }

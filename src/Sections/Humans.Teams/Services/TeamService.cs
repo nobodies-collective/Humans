@@ -129,7 +129,7 @@ internal sealed class TeamService(
             {
                 // Clear the prefix so the team never points at a missing group; the admin can retry from team edit.
                 result = await UpdateTeamAsync(
-                    team.Id, team.Name, team.Description, team.RequiresApproval, team.IsActive,
+                    team.Id, team.Name, team.Description, team.RequiresApproval, false,
                     team.ParentTeamId, googleGroupPrefix: null, cancellationToken: cancellationToken);
                 result.RequireSuccess();
                 groupWarning = $"Team created but Google Group setup failed: {groupWarning}. The group prefix has been cleared.";
@@ -145,7 +145,7 @@ internal sealed class TeamService(
         string name,
         string? description,
         bool requiresApproval,
-        bool isActive,
+        bool reactivate,
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         string? customSlug = null,
@@ -161,7 +161,7 @@ internal sealed class TeamService(
         var before = await repo.GetByIdAsync(teamId, cancellationToken);
         var inUseWarning = await GroupInUseWarningAsync(before?.GoogleGroupPrefix, googleGroupPrefix, cancellationToken);
         var result = await UpdateTeamAsync(
-            teamId, name, description, requiresApproval, isActive, parentTeamId,
+            teamId, name, description, requiresApproval, reactivate, parentTeamId,
             googleGroupPrefix, customSlug, hasBudget, isHidden, isSensitive,
             isPromotedToDirectory, earlyEntryEnabled, cancellationToken);
 
@@ -1002,7 +1002,7 @@ internal sealed class TeamService(
         string name,
         string? description,
         bool requiresApproval,
-        bool isActive,
+        bool reactivate,
         Guid? parentTeamId = null,
         string? googleGroupPrefix = null,
         string? customSlug = null,
@@ -1058,7 +1058,8 @@ internal sealed class TeamService(
         }
 
         var wasActiveDepartment = team.IsActive && !team.ParentTeamId.HasValue;
-        var willBeActiveDepartment = isActive && !parentTeamId.HasValue;
+        reactivate &= !team.IsActive;
+        var willBeActiveDepartment = (team.IsActive || reactivate) && !parentTeamId.HasValue;
         var coordinatorUserIds = wasActiveDepartment != willBeActiveDepartment
             ? await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken)
             : [];
@@ -1076,9 +1077,11 @@ internal sealed class TeamService(
         team.Description = description;
         team.RequiresApproval = requiresApproval;
         var flagChanges = new List<string>();
-        if (team.IsActive != isActive)
-            flagChanges.Add($"IsActive={isActive}");
-        team.IsActive = isActive;
+        if (reactivate)
+        {
+            team.IsActive = true;
+            flagChanges.Add("IsActive=True");
+        }
         team.ParentTeamId = parentTeamId;
         team.GoogleGroupPrefix = googleGroupPrefix;
         team.CustomSlug = customSlug;
@@ -1108,14 +1111,13 @@ internal sealed class TeamService(
         }
         team.UpdatedAt = clock.GetCurrentInstant();
 
-        var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken);
+        var updateConflict = await repo.UpdateTeamAsync(team, cancellationToken, reactivate);
         if (updateConflict != TeamUpdateConflict.None) return new(Conflict: updateConflict);
         if (sensitivityActor is not null)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId,
                 $"IsSensitive={team.IsSensitive}");
         foreach (var flagChange in flagChanges)
             await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, flagChange);
-        if (!isActive) await ResolveTeamPromptsAsync(teamId, caller.UserId);
 
         foreach (var userId in coordinatorUserIds)
             await SystemTeamSync.SyncMembershipForUserAsync(userId, SystemTeamType.Coordinators, cancellationToken);
@@ -1146,6 +1148,8 @@ internal sealed class TeamService(
             : await repo.GetCoordinatorUserIdsAsync(teamId, cancellationToken);
         var pendingRequests = await GetPendingRequestsForTeamAsync(teamId, cancellationToken);
         var closedUsers = await repo.DeactivateTeamAsync(teamId, now, cancellationToken);
+        if (team.IsActive)
+            await auditLogService.LogAsync(TeamsAuditActions.TeamUpdated, nameof(Team), teamId, "IsActive=False");
         foreach (var request in pendingRequests) await ResolveRequestPromptAsync(request.Id, actorUserId);
         foreach (var userId in closedUsers)
         {

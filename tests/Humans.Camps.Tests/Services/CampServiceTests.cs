@@ -611,7 +611,7 @@ public sealed class CampServiceTests : CampsTestHarness
 
         var result = (await _service.GetCampsForEventAsync(EventId(2026)))
             .Single(camp => camp.Id == campId)
-            .IsEventManager(userId);
+            .IsEventManager(userId, EventId(2026));
 
         result.Should().BeFalse();
     }
@@ -625,7 +625,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await LeadAsync(campId, userId);
 
         var result = (await _service.GetCampsForEventAsync(EventId(2026)))
-            .Where(camp => camp.IsEventManager(userId))
+            .Where(camp => camp.IsEventManager(userId, EventId(2026)))
             .ToList();
 
         result.Should().ContainSingle(c => c.Id == campId);
@@ -640,7 +640,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await HoldSeasonRoleAsync(seasonId, CampSystemRoles.WorkshopLeadName, userId);
 
         var result = (await _service.GetCampsForEventAsync(EventId(2026)))
-            .Where(camp => camp.IsEventManager(userId))
+            .Where(camp => camp.IsEventManager(userId, EventId(2026)))
             .ToList();
 
         result.Should().ContainSingle(c => c.Id == campId);
@@ -653,7 +653,7 @@ public sealed class CampServiceTests : CampsTestHarness
         var camp = await CreateTestCampAsync(); // creator is seeded as a role-backed Camp Lead.
 
         var result = (await _service.GetCampsForEventAsync(EventId(2026)))
-            .Where(info => info.IsEventManager(camp.CreatedByUserId))
+            .Where(info => info.IsEventManager(camp.CreatedByUserId, EventId(2026)))
             .ToList();
 
         result.Should().ContainSingle(c => c.Id == camp.Id);
@@ -668,7 +668,7 @@ public sealed class CampServiceTests : CampsTestHarness
         await LeadAsync(campId, userId);
 
         var result = (await _service.GetCampsForEventAsync(EventId(2027)))
-            .Where(camp => camp.IsEventManager(userId))
+            .Where(camp => camp.IsEventManager(userId, EventId(2027)))
             .ToList();
 
         result.Should().BeEmpty();
@@ -682,7 +682,7 @@ public sealed class CampServiceTests : CampsTestHarness
 
         var userId = Guid.NewGuid();
         var result = (await _service.GetCampsForEventAsync(EventId(2026)))
-            .Where(camp => camp.IsEventManager(userId))
+            .Where(camp => camp.IsEventManager(userId, EventId(2026)))
             .ToList();
 
         result.Should().BeEmpty();

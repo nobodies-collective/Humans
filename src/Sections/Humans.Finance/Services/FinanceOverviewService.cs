@@ -76,12 +76,8 @@ internal sealed class FinanceOverviewService(
             if (!chart.ContainsKey(number))
                 issues.Add(new("Missing from the chart. The journal amounts use the account number alone.", number));
         }
-        foreach (var account in chart.Values)
-        {
-            var difference = balances.GetValueOrDefault(account.Number) - account.HoldedBalance;
-            if (difference != 0m)
-                issues.Add(new("Whole ledger less Holded chart. Check for missing or unconfirmed postings.", account.Number, Difference: difference));
-        }
+        foreach (var (account, difference) in LedgerDifferences(balances, chart.Values))
+            issues.Add(new("Whole ledger less Holded chart. Check for missing or unconfirmed postings.", account, Difference: difference));
         if (sync != await holded.GetLedgerSyncedAtAsync(ct))
             return Unavailable("Holded finished a sweep during this read. Reload the statement.");
 
@@ -118,6 +114,12 @@ internal sealed class FinanceOverviewService(
                 : $"No prior-year comparison. No entries in {missing} through the comparison date.", issues, pastYears,
             year is { } y && pastYears.Contains(y) ? y.ToString(CultureInfo.InvariantCulture) : fallback);
     }
+
+    /// <summary>The chart accounts whose mirrored lines do not add up to the balance Holded reports.</summary>
+    internal static IEnumerable<(int Account, decimal Difference)> LedgerDifferences(
+        IReadOnlyDictionary<int, decimal> balances, IEnumerable<HoldedChartAccountInfo> chart) =>
+        chart.Select(a => (a.Number, Difference: balances.GetValueOrDefault(a.Number) - a.HoldedBalance))
+            .Where(a => a.Difference != 0m);
 
     /// <summary>/Finance. <paramref name="todo"/> supplies the cash table and the count of what needs doing, so the
     /// two pages cannot differ.</summary>
@@ -205,7 +207,6 @@ internal sealed class FinanceOverviewService(
 
         return new SupplierReconVm(
             y, mirror.LastSyncAt, feedSyncedAt, feedUnavailable,
-            feed is { Count: > 0 } ? feed.Min(m => m.Date) : null,
             SupplierRecon.Duplicates(docs, y),
             [.. docs.Where(d => d.IsProforma && d.Date.Year == y)],
             bankLines,

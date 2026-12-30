@@ -61,6 +61,10 @@ internal sealed class CachingSettingsService(
         EventSettingsInfo settings, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.SaveEventSettingsAsync(settings, cancellationToken));
 
+    public Task<EventSettingsSaveResult> SaveGeneralEntryOpeningAsync(
+        Guid eventId, Instant? opensAt, CancellationToken cancellationToken = default) =>
+        WithInnerAsync(inner => inner.SaveGeneralEntryOpeningAsync(eventId, opensAt, cancellationToken));
+
     public Task<EventSettingsSaveResult> SaveTimeZoneAsync(
         string timeZoneId, CancellationToken cancellationToken = default) =>
         WithInnerAsync(inner => inner.SaveTimeZoneAsync(timeZoneId, cancellationToken));

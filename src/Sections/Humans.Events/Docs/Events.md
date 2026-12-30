@@ -37,7 +37,8 @@ This section makes the event guide: the programme of workshops, performances, ta
 |-------|--------------|
 | Anyone, signed in or not | Read the approved events, camps and categories through the public API |
 | Any active member | Additionally: browse the guide; send in, edit and withdraw their own events; save favourites; exclude categories |
-| Camp Lead, Workshop Lead | Additionally: send in, edit and withdraw their camp's events, one by one or by CSV |
+| Camp Lead | Send in, edit and withdraw their camp’s events across seasons |
+| Workshop Lead | Send in, edit and withdraw their camp’s events for their assigned season, including CSV imports |
 | Camps Admin | The same for every camp's events |
 | Board | View the moderation queue, dashboard, categories, venues, export page and print guide |
 | Events Admin, Admin | Everything Board can see. Additionally: approve, reject, send back, correct and withdraw events; manage the guide settings, categories and venues; open and close Events; download the guide as CSV |

@@ -1,0 +1,39 @@
+@using Humans.Base.Extensions
+@model Humans.Settings.ViewComponents.GateSettingsTabViewModel
+
+@if (Model.Selected is { } selected)
+{
+    <nav class="mb-3" aria-label="Events">
+        @foreach (var evt in Model.Events)
+        {
+            <a class="me-3 text-body @(evt.Id == selected.Id ? "fw-bold" : null)"
+               href="/Settings?event=@(evt.Id)#gate" aria-current="@(evt.Id == selected.Id ? "true" : null)">@evt.EventName</a>
+        }
+    </nav>
+    <form class="mw-540" method="post" asp-controller="GateSettings" asp-action="Save">
+        <input type="hidden" name="eventId" value="@selected.Id" />
+        <div class="mb-3">
+            <label class="form-label" for="generalEntryOpensAtUtc">General entry opens for @selected.EventName (optional)</label>
+            <input class="form-control" id="generalEntryOpensAtUtc" name="generalEntryOpensAtUtc" value="@selected.GeneralEntryOpensAt.ToIso8601()" placeholder="Not set" />
+            <div class="form-text">
+                Enter UTC as <code>YYYY-MM-DDTHH:MM:SSZ</code> or leave blank until the opening time is known.
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save settings</button>
+    </form>
+    <script nonce="@Context.Items["CspNonce"]">
+        (() => {
+            const field = document.getElementById('generalEntryOpensAtUtc');
+            const warn = event => {
+                if (field.value !== field.defaultValue) event.preventDefault();
+            };
+            window.addEventListener('beforeunload', warn);
+            field.form.addEventListener('submit', () => window.removeEventListener('beforeunload', warn));
+        })();
+    </script>
+}
+else
+{
+    <empty-state>Ask an administrator to create an event before setting general entry.</empty-state>
+}
