@@ -202,8 +202,9 @@ internal sealed class TicketController(
 
         try
         {
-            var result = await participationBackfillService.BackfillFromCsvAsync(model.EventSettingsId, model.CsvData,
-                apply: model.Confirmed);
+            var result = model.Confirmed
+                ? await participationBackfillService.ImportCsvAsync(model.EventSettingsId, model.CsvData)
+                : await participationBackfillService.PreviewCsvAsync(model.EventSettingsId, model.CsvData);
             if (!result.Succeeded)
             {
                 SetError(result.Message);
