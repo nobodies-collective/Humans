@@ -91,6 +91,13 @@ public class FinanceTodoTests
     }
 
     [HumansFact]
+    public void OwingBills_CentsLeft_CountAsPaid()
+    {
+        FinanceTodo.OwingBills([Doc("1", 656.16m, 0.01m), Doc("2", 100m, 0.05m), Doc("3", 0.03m, 0.03m)])
+            .Select(d => d.Id).Should().BeEquivalentTo(["2", "3"]);
+    }
+
+    [HumansFact]
     public void BillRows_UnexplainedLineMatches_SaysMayBePaid()
     {
         var cash = new FinanceCashTable([new FinanceCashRow(Bank, "Bank", FinanceCashKind.Bank, 0m, 0m, -100m, -100m,
