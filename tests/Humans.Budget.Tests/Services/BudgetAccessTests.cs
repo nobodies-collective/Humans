@@ -78,9 +78,18 @@ public sealed class BudgetAccessTests
     {
         SetCaller(caller);
 
-        var allowed = await _service.CanViewCategoryAsync(Category(team, restricted, archived, ticketing));
+        var category = Category(team, restricted, archived, ticketing);
 
-        allowed.Should().Be(expected);
+        (await _service.CanViewCategoryAsync(category)).Should().Be(expected);
+
+        var year = category.BudgetGroup!.BudgetYear!;
+        var group = new BudgetGroupDetail(category.BudgetGroupId, year.Id, category.BudgetGroup.Name,
+            0, restricted, false, ticketing, null,
+            [new BudgetCategoryDetail(category.Id, category.Name, category.AllocatedAmount,
+                category.ExpenditureType, category.TeamId, category.SortOrder, [])]);
+        var index = await _service.GetCategoryAccessAsync(
+            new BudgetYearDetail(year.Id, "2027", year.Name, year.Status, archived, [group]));
+        index[category.Id].Should().Be((expected, await _service.CanEditCategoryAsync(category)));
     }
 
     [HumansTheory]
@@ -175,8 +184,6 @@ public sealed class BudgetAccessTests
                 _roles.HasActiveRoleAsync(userId, FinanceRoles.FinanceAdmin, Arg.Any<CancellationToken>()).Returns(true);
                 break;
             case "editor":
-                _permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, EditorTeamId), Arg.Any<CancellationToken>())
-                    .Returns(true);
                 _permissions.GetOwnersAsync(BudgetPermissions.Manage, Arg.Any<CancellationToken>())
                     .Returns([new Owner(TeamOwner.Kind, EditorTeamId)]);
                 break;

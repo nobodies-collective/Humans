@@ -48,6 +48,7 @@ internal sealed class BudgetController(
             {
                 Year = activeYear,
                 EditableTeamIds = editableTeamIds,
+                CategoryAccess = await budgetService.GetCategoryAccessAsync(activeYear),
                 IsFinanceAdmin = isFinanceAdmin,
             };
             return View(model);

@@ -46,6 +46,9 @@ internal interface IBudgetManagement : IBudgetService
     Task<BudgetSaveResult> UpdateCategoryAsync(Guid categoryId, string name, decimal allocatedAmount, ExpenditureType expenditureType);
     Task<BudgetSaveResult> DeleteCategoryAsync(Guid categoryId);
 
+    Task<IReadOnlyDictionary<Guid, (bool CanView, bool CanEdit)>> GetCategoryAccessAsync(
+        BudgetYearDetail year, CancellationToken ct = default);
+
     /// <summary>The caller may open the category's page.</summary>
     Task<bool> CanViewCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default);
 

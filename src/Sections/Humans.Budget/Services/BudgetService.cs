@@ -776,25 +776,53 @@ internal sealed class BudgetService(
                 : "Ticketing group already exists for this budget year.");
     }
 
-    public Task<bool> CanViewCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
-        CanAsync(category, editing: false, ct);
-
-    public Task<bool> CanEditCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
-        CanAsync(category, editing: true, ct);
-
-    private async Task<bool> CanAsync(BudgetCategorySnapshot category, bool editing, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<Guid, (bool CanView, bool CanEdit)>> GetCategoryAccessAsync(
+        BudgetYearDetail year, CancellationToken ct = default)
     {
-        if (caller.UserId is not { } userId || (editing && category.BudgetGroup?.BudgetYear?.IsReadOnly == true))
-            return false;
+        var access = await GetCallerAccessAsync(ct);
+        return year.Groups
+            .SelectMany(group => group.Categories.Select(category => (
+                category.Id, Access: access.ForCategory(category.TeamId,
+                    group.IsRestricted || group.IsTicketingGroup, year.IsReadOnly))))
+            .ToDictionary(category => category.Id, category => category.Access);
+    }
+
+    public async Task<bool> CanViewCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
+        (await GetCategoryAccessAsync(category, ct)).CanView;
+
+    public async Task<bool> CanEditCategoryAsync(BudgetCategorySnapshot category, CancellationToken ct = default) =>
+        (await GetCategoryAccessAsync(category, ct)).CanEdit;
+
+    private async Task<(bool CanView, bool CanEdit)> GetCategoryAccessAsync(
+        BudgetCategorySnapshot category, CancellationToken ct)
+    {
+        var access = await GetCallerAccessAsync(ct);
+        var group = category.BudgetGroup;
+        return access.ForCategory(category.TeamId, group?.IsRestricted == true || group?.IsTicketingGroup == true,
+            group?.BudgetYear?.IsReadOnly == true);
+    }
+
+    private async Task<CallerAccess> GetCallerAccessAsync(CancellationToken ct)
+    {
+        if (caller.UserId is not { } userId)
+            return new(false, []);
+
         if (await IsFinanceAdminAsync(userId, ct))
-            return true;
-        if (category.BudgetGroup?.IsRestricted == true || category.BudgetGroup?.IsTicketingGroup == true)
-            return false;
-        if (!editing)
-            return (await permissions.GetOwnersAsync(BudgetPermissions.Manage, ct)).Count > 0;
-        if (category.TeamId is not { } teamId)
-            return false;
-        return await permissions.HasAsync(BudgetPermissions.Manage, new Owner(TeamOwner.Kind, teamId), ct);
+            return new(true, []);
+
+        var owners = await permissions.GetOwnersAsync(BudgetPermissions.Manage, ct);
+        return new(false, [.. owners]);
+    }
+
+    private sealed record CallerAccess(bool IsFinanceAdmin, HashSet<Owner> Owners)
+    {
+        public (bool CanView, bool CanEdit) ForCategory(Guid? teamId, bool restricted, bool readOnly)
+        {
+            var canView = IsFinanceAdmin || (!restricted && Owners.Count > 0);
+            var canEdit = canView && !readOnly
+                && (IsFinanceAdmin || (teamId is { } id && Owners.Contains(new Owner(TeamOwner.Kind, id))));
+            return (canView, canEdit);
+        }
     }
 
     private async Task<Guid> RequireFinanceAdminAsync(CancellationToken ct = default)
@@ -810,7 +838,7 @@ internal sealed class BudgetService(
     {
         var userId = caller.RequireUserId();
         var allowed = await GetCategoryByIdAsync(categoryId, ct) is { } category
-            ? await CanAsync(category, editing: true, ct)
+            ? await CanEditCategoryAsync(category, ct)
             : await IsFinanceAdminAsync(userId, ct);
         if (!allowed)
             throw new AccessDeniedException("Only Finance Admin or the category's department edits its line items.");

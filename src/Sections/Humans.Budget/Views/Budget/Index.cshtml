@@ -79,7 +79,7 @@
                 @if (group.Categories.Any())
                 {
                     Func<BudgetCategoryDetail, IHtmlContent> categoryNameCell = @<text>
-                        @if (group.IsRestricted && !Model.IsFinanceAdmin)
+                        @if (!Model.CategoryAccess[item.Id].CanView)
                         {
                             @item.Name
                         }
@@ -105,13 +105,13 @@
                         </span>
                     </text>;
                     Func<BudgetCategoryDetail, IHtmlContent> actionsCell = @<text>
-                        @if (group.IsRestricted && !Model.IsFinanceAdmin)
+                        @if (!Model.CategoryAccess[item.Id].CanView)
                         {
                             <span class="badge bg-secondary"><i class="fa-solid fa-lock me-1"></i>@Localizer["Budget_Restricted"]</span>
                         }
                         else
                         {
-                            var isEditable = Model.IsFinanceAdmin || (item.TeamId.HasValue && Model.EditableTeamIds.Contains(item.TeamId.Value));
+                            var isEditable = Model.CategoryAccess[item.Id].CanEdit;
                             <a asp-action="CategoryDetail" asp-route-id="@item.Id"
                                class="btn btn-outline-@(isEditable ? "primary" : "secondary") btn-sm">
                                 @(isEditable ? Localizer["Budget_Manage"] : Localizer["Budget_View"]) <i class="fa-solid fa-arrow-right ms-1"></i>
