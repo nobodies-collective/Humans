@@ -41,38 +41,35 @@ internal static class CantinaDailyMatrixCsvWriter
             foreach (var p in dto.People)
             {
                 var row = new List<string>(cols.Count) { p.BurnerName };
-                foreach (var d in diet)
-                    row.Add(string.Equals(p.DietaryPreference, d, StringComparison.Ordinal) ? "x" : string.Empty);
-                row.Add(string.Equals(p.DietaryPreference, DietaryOptions.OtherOption, StringComparison.Ordinal) ? "x" : string.Empty);
-                row.Add(p.DietaryPreferenceOtherText ?? string.Empty);
-                foreach (var a in allergyChips)
-                    row.Add(p.Allergies.Contains(a) ? "x" : string.Empty);
-                row.Add(p.Allergies.Contains(DietaryOptions.OtherOption) ? "x" : string.Empty);
-                row.Add(p.AllergyOtherText ?? string.Empty);
-                foreach (var i in intoleranceChips)
-                    row.Add(p.Intolerances.Contains(i) ? "x" : string.Empty);
-                row.Add(p.Intolerances.Contains(DietaryOptions.OtherOption) ? "x" : string.Empty);
-                row.Add(p.IntoleranceOtherText ?? string.Empty);
+                AddSelections(row, diet,
+                    option => string.Equals(p.DietaryPreference, option, StringComparison.Ordinal), p.DietaryPreferenceOtherText);
+                AddSelections(row, allergyChips, option => p.Allergies.Contains(option), p.AllergyOtherText);
+                AddSelections(row, intoleranceChips, option => p.Intolerances.Contains(option), p.IntoleranceOtherText);
                 csv.WriteRow([.. row]);
             }
 
             if (dto.People.Count > 0)
             {
                 var totals = new List<object>(cols.Count) { "TOTALS" };
-                foreach (var d in diet)
-                    totals.Add(dto.CountDietaryPreference(d));
-                totals.Add(dto.CountDietaryPreference(DietaryOptions.OtherOption));
-                totals.Add("—"); // free text can't be summed
-                foreach (var a in allergyChips)
-                    totals.Add(dto.CountAllergy(a));
-                totals.Add(dto.CountAllergy(DietaryOptions.OtherOption));
-                totals.Add("—");
-                foreach (var i in intoleranceChips)
-                    totals.Add(dto.CountIntolerance(i));
-                totals.Add(dto.CountIntolerance(DietaryOptions.OtherOption));
-                totals.Add("—");
+                AddTotals(totals, diet, dto.CountDietaryPreference);
+                AddTotals(totals, allergyChips, dto.CountAllergy);
+                AddTotals(totals, intoleranceChips, dto.CountIntolerance);
                 csv.WriteRow([.. totals]);
             }
         });
+    }
+
+    private static void AddSelections(List<string> row, IEnumerable<string> options, Func<string, bool> selected, string? otherText)
+    {
+        foreach (var option in options.Append(DietaryOptions.OtherOption))
+            row.Add(selected(option) ? "x" : string.Empty);
+        row.Add(otherText ?? string.Empty);
+    }
+
+    private static void AddTotals(List<object> row, IEnumerable<string> options, Func<string, int> count)
+    {
+        foreach (var option in options.Append(DietaryOptions.OtherOption))
+            row.Add(count(option));
+        row.Add("—"); // Free text has no total.
     }
 }
