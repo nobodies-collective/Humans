@@ -147,7 +147,7 @@ internal static class SurveyScenes
             World.Require(page.ClosedReason is null, $"The survey {sheet.Plan.Key} could not be answered: {page.ClosedReason}.");
             state.CurrentPage = page.Page;
 
-            var next = await responses.AdvanceWizardAsync(state, page.Page, back: false, [.. page.Questions.Select(q => sheet.Answer(q.Id!.Value, q.Order - 1))]);
+            var next = await responses.AdvanceWizardAsync(state, page.Page, [.. page.Questions.Select(q => sheet.Answer(q.Id!.Value, q.Order - 1))]);
             if (next.Outcome is SurveyWizardOutcome.Submitted)
                 return true;
             World.Require(next.Outcome is SurveyWizardOutcome.Navigated, $"The survey {sheet.Plan.Key} did not take a page: {next.Outcome}.");

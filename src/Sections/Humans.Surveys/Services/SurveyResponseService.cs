@@ -463,123 +463,23 @@ internal sealed class SurveyResponseService(
         }
     }
 
-    /// <summary>
-    /// One wizard step (see <see cref="ISurveyResponses.AdvanceWizardAsync"/>): capture → Identified autosave → required-validation → back/next navigation or submit.
-    /// All flow decisions live here; the controller only persists the session and renders the outcome.
-    /// </summary>
     public async Task<SurveyWizardAdvanceResult> AdvanceWizardAsync(
-        SurveyWizardState state, int page, bool back, IReadOnlyList<SurveyAnswerInput> postedAnswers,
+        SurveyWizardState state, int page, IReadOnlyList<SurveyAnswerInput> postedAnswers,
         CancellationToken ct = default)
     {
-        var definition = await authoring.GetForEditAsync(state.SurveyId, ct);
-        var accessRefusal = await WizardRefusalAsync(definition, state.UserId, ct);
-        if (accessRefusal is not null) return new SurveyWizardAdvanceResult(accessRefusal.Value, []);
-        var editable = definition!.Editable;
+        var (editable, answerStates, refusal) = await CaptureWizardPageAsync(state, page, postedAnswers, ct);
+        if (refusal is not null) return refusal;
 
-        // Only accept answers for questions actually visible on the posted page (re-evaluated server-side).
-        var visibleBefore = SurveyWizardFlow.VisibleQuestionsOnPage(
-            editable.Questions, page, SurveyWizardFlow.ToAnswerStates(state.Answers));
-        var posted = postedAnswers.ToLookup(a => a.QuestionId);
-        var invalidAnswers = new List<Guid>();
-
-        foreach (var question in visibleBefore)
-        {
-            if (question.Type == SurveyQuestionType.Information) continue;
-            var id = question.Id!.Value;
-            var questionAnswers = posted[id].ToList();
-            if (questionAnswers.Count() > 1)
-            {
-                logger.LogWarning("Rejected duplicate wizard answers for survey {SurveyId} question {QuestionId}", state.SurveyId, id);
-                invalidAnswers.Add(id);
-                state.Answers.Remove(id.ToString());
-                continue;
-            }
-            var answer = questionAnswers.FirstOrDefault();
-            if (answer is null)
-            {
-                state.Answers.Remove(id.ToString());
-                continue;
-            }
-
-            var normalized = SurveyAnswerNormalization.NormalizeAnswer(question, answer);
-            answer = normalized.Answer;
-            if (normalized.Refusal is { } refusal)
-            {
-                logger.LogWarning(
-                    "Rejected wizard answer for survey {SurveyId} question {QuestionId}: {Reason}",
-                    state.SurveyId, id, refusal);
-                invalidAnswers.Add(id);
-            }
-
-            state.Answers[id.ToString()] = new SurveyWizardAnswer
-            {
-                SelectedOptionValues = [.. answer.SelectedOptionValues],
-                GridSelections = answer.GridSelections?.ToDictionary(
-                    pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal)
-                    ?? new Dictionary<string, List<string>>(StringComparer.Ordinal),
-                TextValue = answer.TextValue,
-                RatingValue = answer.RatingValue,
-                RankedValue = answer.RankedValue,
-            };
-        }
-
-        if (invalidAnswers.Count > 0)
+        var questions = editable!.Questions;
+        var visibleAfter = SurveyWizardFlow.VisibleQuestionsOnPage(questions, page, answerStates);
+        var missing = SurveyWizardFlow.RequiredUnanswered(visibleAfter, answerStates);
+        if (missing.Count > 0)
         {
             state.CurrentPage = page;
-            return new SurveyWizardAdvanceResult(
-                SurveyWizardOutcome.ValidationFailed,
-                [],
-                invalidAnswers);
+            return new SurveyWizardAdvanceResult(SurveyWizardOutcome.ValidationFailed, missing);
         }
 
-        // A survey may be edited while a respondent has a wizard session open. Re-normalize every
-        // stored Grid answer against the current schema before autosave, validation, navigation, or
-        // submission so removed cells cannot survive and newly required rows cannot be bypassed.
-        foreach (var question in editable.Questions.Where(q => q.Type == SurveyQuestionType.Grid && q.Id is not null))
-        {
-            if (!state.Answers.TryGetValue(question.Id!.Value.ToString(), out var answer)) continue;
-            answer.GridSelections = SurveyAnswerNormalization.NormalizeGridSelections(
-                question.GridRows,
-                question.Options,
-                question.GridSelectionMode,
-                answer.GridSelections.ToDictionary(
-                    pair => pair.Key,
-                    pair => (IReadOnlyList<string>)pair.Value,
-                    StringComparer.Ordinal));
-        }
-
-        var answerStates = SurveyWizardFlow.ToAnswerStates(state.Answers);
-
-        // Identified per-page autosave (replace-all; the draft stays in-progress) on either entry path.
-        if (state.Anonymity == ResponseAnonymity.Identified && state.DraftResponseId is { } draftId)
-        {
-            await SaveDraftAnswersAsync(
-                draftId,
-                SurveyWizardFlow.ToAnswerInputs(state.Answers),
-                state.InputMethod,
-                state.Culture,
-                ct);
-        }
-
-        // Re-validate required-visible on this page; a Back navigation skips validation.
-        if (!back)
-        {
-            var visibleAfter = SurveyWizardFlow.VisibleQuestionsOnPage(editable.Questions, page, answerStates);
-            var missing = SurveyWizardFlow.RequiredUnanswered(visibleAfter, answerStates);
-            if (missing.Count > 0)
-            {
-                state.CurrentPage = page;
-                return new SurveyWizardAdvanceResult(SurveyWizardOutcome.ValidationFailed, missing);
-            }
-        }
-
-        if (back)
-        {
-            state.CurrentPage = SurveyWizardFlow.PreviousVisiblePage(editable.Questions, page, answerStates) ?? page;
-            return new SurveyWizardAdvanceResult(SurveyWizardOutcome.Navigated, []);
-        }
-
-        var nextPage = SurveyWizardFlow.NextVisiblePage(editable.Questions, page, answerStates);
+        var nextPage = SurveyWizardFlow.NextVisiblePage(questions, page, answerStates);
         if (nextPage is not null)
         {
             state.CurrentPage = nextPage.Value;
@@ -589,9 +489,9 @@ internal sealed class SurveyResponseService(
         // The current page has passed validation, but an author may have changed an earlier page
         // while this session was in progress. Revalidate every currently visible required question
         // immediately before final submission and return to the first page that needs attention.
-        var allVisible = SurveyWizardFlow.OrderedPages(editable.Questions)
+        var allVisible = SurveyWizardFlow.OrderedPages(questions)
             .SelectMany(visiblePage => SurveyWizardFlow.VisibleQuestionsOnPage(
-                editable.Questions, visiblePage, answerStates))
+                questions, visiblePage, answerStates))
             .ToList();
         var missingBeforeSubmit = SurveyWizardFlow.RequiredUnanswered(allVisible, answerStates);
         if (missingBeforeSubmit.Count > 0)
@@ -651,6 +551,114 @@ internal sealed class SurveyResponseService(
         await PersistResponseAsync(submission, prepared.VisibleAnswers, ct);
 
         return new SurveyWizardAdvanceResult(SurveyWizardOutcome.Submitted, []);
+    }
+
+    public async Task<SurveyWizardAdvanceResult> MoveWizardBackAsync(
+        SurveyWizardState state, int page, IReadOnlyList<SurveyAnswerInput> postedAnswers,
+        CancellationToken ct = default)
+    {
+        var (editable, answerStates, refusal) = await CaptureWizardPageAsync(state, page, postedAnswers, ct);
+        if (refusal is not null) return refusal;
+
+        state.CurrentPage = SurveyWizardFlow.PreviousVisiblePage(editable!.Questions, page, answerStates) ?? page;
+        return new SurveyWizardAdvanceResult(SurveyWizardOutcome.Navigated, []);
+    }
+
+    private async Task<(SurveyEditInput? Editable, Dictionary<Guid, AnswerState> Answers, SurveyWizardAdvanceResult? Refusal)>
+        CaptureWizardPageAsync(SurveyWizardState state, int page, IReadOnlyList<SurveyAnswerInput> postedAnswers,
+            CancellationToken ct)
+    {
+        var definition = await authoring.GetForEditAsync(state.SurveyId, ct);
+        var accessRefusal = await WizardRefusalAsync(definition, state.UserId, ct);
+        if (accessRefusal is not null) return (null, [], new SurveyWizardAdvanceResult(accessRefusal.Value, []));
+        var editable = definition!.Editable;
+
+        // Only accept answers for questions actually visible on the posted page (re-evaluated server-side).
+        var visibleBefore = SurveyWizardFlow.VisibleQuestionsOnPage(
+            editable.Questions, page, SurveyWizardFlow.ToAnswerStates(state.Answers));
+        var posted = postedAnswers.ToLookup(a => a.QuestionId);
+        var invalidAnswers = new List<Guid>();
+
+        foreach (var question in visibleBefore)
+        {
+            if (question.Type == SurveyQuestionType.Information) continue;
+            var id = question.Id!.Value;
+            var questionAnswers = posted[id].ToList();
+            if (questionAnswers.Count() > 1)
+            {
+                logger.LogWarning("Rejected duplicate wizard answers for survey {SurveyId} question {QuestionId}", state.SurveyId, id);
+                invalidAnswers.Add(id);
+                state.Answers.Remove(id.ToString());
+                continue;
+            }
+            var answer = questionAnswers.FirstOrDefault();
+            if (answer is null)
+            {
+                state.Answers.Remove(id.ToString());
+                continue;
+            }
+
+            var normalized = SurveyAnswerNormalization.NormalizeAnswer(question, answer);
+            answer = normalized.Answer;
+            if (normalized.Refusal is { } refusal)
+            {
+                logger.LogWarning(
+                    "Rejected wizard answer for survey {SurveyId} question {QuestionId}: {Reason}",
+                    state.SurveyId, id, refusal);
+                invalidAnswers.Add(id);
+            }
+
+            state.Answers[id.ToString()] = new SurveyWizardAnswer
+            {
+                SelectedOptionValues = [.. answer.SelectedOptionValues],
+                GridSelections = answer.GridSelections?.ToDictionary(
+                    pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal)
+                    ?? new Dictionary<string, List<string>>(StringComparer.Ordinal),
+                TextValue = answer.TextValue,
+                RatingValue = answer.RatingValue,
+                RankedValue = answer.RankedValue,
+            };
+        }
+
+        if (invalidAnswers.Count > 0)
+        {
+            state.CurrentPage = page;
+            return (null, [], new SurveyWizardAdvanceResult(
+                SurveyWizardOutcome.ValidationFailed,
+                [],
+                invalidAnswers));
+        }
+
+        // A survey may be edited while a respondent has a wizard session open. Re-normalize every
+        // stored Grid answer against the current schema before autosave, validation, navigation, or
+        // submission so removed cells cannot survive and newly required rows cannot be bypassed.
+        foreach (var question in editable.Questions.Where(q => q.Type == SurveyQuestionType.Grid && q.Id is not null))
+        {
+            if (!state.Answers.TryGetValue(question.Id!.Value.ToString(), out var answer)) continue;
+            answer.GridSelections = SurveyAnswerNormalization.NormalizeGridSelections(
+                question.GridRows,
+                question.Options,
+                question.GridSelectionMode,
+                answer.GridSelections.ToDictionary(
+                    pair => pair.Key,
+                    pair => (IReadOnlyList<string>)pair.Value,
+                    StringComparer.Ordinal));
+        }
+
+        var answerStates = SurveyWizardFlow.ToAnswerStates(state.Answers);
+
+        // Identified per-page autosave (replace-all; the draft stays in-progress) on either entry path.
+        if (state.Anonymity == ResponseAnonymity.Identified && state.DraftResponseId is { } draftId)
+        {
+            await SaveDraftAnswersAsync(
+                draftId,
+                SurveyWizardFlow.ToAnswerInputs(state.Answers),
+                state.InputMethod,
+                state.Culture,
+                ct);
+        }
+
+        return (editable, answerStates, null);
     }
 
     private static void ReplaceWizardAnswers(
