@@ -1,0 +1,8 @@
+@{
+    ViewData["Title"] = SharedLocalizer["SignInLinkSent_Title"].Value;
+}
+
+<page-hero icon="fa-solid fa-envelope-open-text">
+    <page-hero-title>@SharedLocalizer["SignInLinkSent_Title"]</page-hero-title>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary mt-3">@Localizer["Email_Unsubscribe_BackHome"]</a>
+</page-hero>

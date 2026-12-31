@@ -1405,6 +1405,7 @@
   <data name="Validation_NameTooShort" xml:space="preserve"><value>Voer minstens 2 letters in.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Voer een waarde tussen {1} en {2} in.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Dit veld bevat ongeldige tekens.</value></data>
+  <data name="Common_Newsletter" xml:space="preserve"><value>Nieuwsbrief</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>
   <data name="Validation_InvalidValue" xml:space="preserve"><value>Voer een geldige waarde in.</value></data>
   <data name="Validation_Number" xml:space="preserve"><value>Voer een getal in.</value></data>

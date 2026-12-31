@@ -39,11 +39,12 @@
 | Actor | Capabilities |
 |-------|--------------|
 | Anyone with a valid unsubscribe link | Change that person's communication preferences |
+| Anyone | Sign up for the newsletter (at most 5 a minute from one IP address) |
 | Anyone with a newsletter confirmation link | Confirm that signup |
 | Any signed-in human, before active membership too | See their own mail history; change their own preferences |
 | Any active member | Message another member; preview an email they are writing and send it to themselves (at most 5 a minute) |
 | Users Admin, Board, Admin | See the subject, status and date of another member's mail, and their preferences |
-| Admin | Read the content of a member's mail; see the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts; enter a newsletter signup |
+| Admin | Read the content of a member's mail; see the outbox and the template gallery; pause and resume sending; retry or discard mail; fill in missing daily counts |
 
 ## Concepts
 

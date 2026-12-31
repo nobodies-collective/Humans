@@ -204,6 +204,7 @@
   <data name="Email_Gallery_ReadOnlyParameter" xml:space="preserve"><value>valore predefinito: &lt;code&gt;{0}&lt;/code&gt;; &lt;code&gt;{1}&lt;/code&gt; nasconde i moduli e aggiunge colonne con i dettagli delle modifiche</value></data>
   <data name="Email_Gallery_ControlsDisabled" xml:space="preserve"><value>controlli disabilitati in questo esempio</value></data>
   <data name="Email_Gallery_AdminView" xml:space="preserve"><value>vista di amministrazione</value></data>
+  <data name="Email_NewsletterSignup_Button" xml:space="preserve"><value>Iscriviti</value></data>
   <data name="Email_NewsletterConfirm_Subject" xml:space="preserve"><value>Conferma la tua iscrizione alla newsletter</value></data>
   <data name="Email_NewsletterConfirm_Body" xml:space="preserve"><value>&lt;p&gt;Ciao {0},&lt;/p&gt;&lt;p&gt;&lt;a href="{1}"&gt;Conferma iscrizione&lt;/a&gt;&lt;/p&gt;</value></data>
   <data name="Email_NewsletterConfirm_Button" xml:space="preserve"><value>Conferma iscrizione</value></data>

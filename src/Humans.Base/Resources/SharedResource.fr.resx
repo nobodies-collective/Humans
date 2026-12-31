@@ -1405,6 +1405,7 @@
   <data name="Validation_NameTooShort" xml:space="preserve"><value>Saisis au moins 2 lettres.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Saisis une valeur comprise entre {1} et {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>Ce champ contient des caractères non valides.</value></data>
+  <data name="Common_Newsletter" xml:space="preserve"><value>Newsletter</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Saisis une adresse e-mail valide.</value></data>
   <data name="Validation_InvalidValue" xml:space="preserve"><value>Saisis une valeur valide.</value></data>
   <data name="Validation_Number" xml:space="preserve"><value>Saisis un nombre.</value></data>

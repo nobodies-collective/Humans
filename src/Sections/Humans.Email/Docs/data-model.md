@@ -85,7 +85,7 @@ Ids of members are scalar: no table has a foreign key or navigation property to 
 |----------|------|---------|
 | Id | Guid | PK; set in the confirmation link, so a link counts once |
 | UserId | Guid | The contact or member the address belongs to |
-| Categories | MessageCategory[] | The boxes ticked, stored as names |
+| Categories | MessageCategory[] | What they signed up for, stored as names: Marketing |
 | RequestedAt | Instant | When the form was sent in; the link counts its 7 days from here |
 | RequestIpAddress, RequestUserAgent | string (45, 500) | Where the form was sent from |
 | ConfirmedAt | Instant | When Confirm was pressed |

@@ -6,8 +6,8 @@ namespace Humans.DemoData.Email;
 /// <summary>What one person writes to another through the app, which never shows the other's address.</summary>
 internal sealed record MessagePlan(int Day, string From, string To, string Text, bool SharesAddress = true);
 
-/// <summary>Somebody who wrote their address on the list at a stand. No account until they press the button in the mail.</summary>
-internal sealed record NewsletterPlan(int Day, string Name, string Mailbox, string Language, int? ConfirmedOn, bool WantsNews = true)
+/// <summary>Somebody who signed up for the newsletter. No account until they press the button in the mail.</summary>
+internal sealed record NewsletterPlan(int Day, string Name, string Mailbox, string Language, int? ConfirmedOn)
 {
     public string Address => $"{Mailbox}@example.org";
 }
@@ -55,17 +55,16 @@ internal static class EmailPlans
         new(-215, "Léo", "leo.pyrenees", "fr", ConfirmedOn: null),
         new(-98, "Sanne Visser", "sanne.visser", "nl", -98),
         new(-98, "Rocío del Alba Fernández-Valdemorillo", "rocio.fernandez-valdemorillo", "es", -96),
-        new(-98, "Tadhg", "tadhg", "en", -94, WantsNews: false),
+        new(-98, "Tadhg", "tadhg", "en", -94),
         new(-73, "Marina Oliver", "marina.oliver", "es", -72),
         new(-73, "Dieter", "dieter.wandert", "de", ConfirmedOn: null),
-        // Nobody could read the handwriting.
         new(-73, "Núria", "nuria.vdal", "ca", ConfirmedOn: null),
     ];
 
     /// <summary>Has the mail with the button, and hasn't pressed it.</summary>
     public static readonly NewsletterPlan Unopened = Newsletter[^2];
 
-    /// <summary>The one address that was copied down wrong.</summary>
+    /// <summary>The one address with a typing mistake in it.</summary>
     public static readonly NewsletterPlan Misspelt = Newsletter[^1];
 
     public static readonly IReadOnlyList<ChoicePlan> Choices =

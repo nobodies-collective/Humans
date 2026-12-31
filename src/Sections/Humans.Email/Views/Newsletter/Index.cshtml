@@ -1,0 +1,20 @@
+@model NewsletterSignupViewModel
+@{
+    ViewData["Title"] = SharedLocalizer["Common_Newsletter"].Value;
+}
+
+<page-hero icon="fa-solid fa-envelope-open-text">
+    <page-hero-title>@SharedLocalizer["Common_Newsletter"]</page-hero-title>
+    <form method="post" class="mw-280 mx-auto mt-4 text-start">
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">@Localizer["Email_CommPrefs_Email"]</label>
+            <input asp-for="Email" type="email" class="form-control" autocomplete="email" required />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="d-none">
+            <label asp-for="Website"></label>
+            <input asp-for="Website" tabindex="-1" autocomplete="off" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">@Localizer["Email_NewsletterSignup_Button"]</button>
+    </form>
+</page-hero>
