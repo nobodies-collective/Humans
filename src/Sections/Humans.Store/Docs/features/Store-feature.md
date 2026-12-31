@@ -94,7 +94,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 ### Issuing and recovery
 
 - A Holded draft books no revenue, so issuing also approves the document and reads it back. A document that is still a draft, has no number or has different totals leaves the order Open for a retry.
-- One invoice is issued at a time, so two clicks can't both issue. Issuing first looks in Holded for a document tagged with the order. An approved one is adopted even if payments changed since; a draft is approved only at a zero balance with no refund pending.
+- One invoice is issued at a time, so two clicks can't both issue. Issuing first looks in Holded for a document tagged with the order, leaving out one a credit note cancelled in full. An approved one is adopted even if payments changed since; a draft is approved only at a zero balance with no refund pending.
 - A recovered document must also match line by line on quantity, unit price and VAT rate; names may differ. One that does not match, or whose lines cannot be read, is refused and left for a person, because correcting an issued invoice takes a corrective invoice (*factura rectificativa*).
 - A document this attempt just approved is not checked line by line: a wrong refusal would strand a legal invoice.
 

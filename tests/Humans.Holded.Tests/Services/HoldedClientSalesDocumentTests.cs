@@ -144,7 +144,7 @@ public class HoldedClientSalesDocumentTests
         // Decimals arrive as strings, per the connector invariant.
         const string json = """
         {"id":"doc-9","document_number":"2026-0007","subtotal":"160.00","tax":"21.00",
-         "total":"181.00","status":"pending"}
+         "total":"181.00","payments_refunds":"181.00","status":"pending"}
         """;
         var handler = new StubHandler(req =>
         {
@@ -160,6 +160,7 @@ public class HoldedClientSalesDocumentTests
         doc.Subtotal.Should().Be(160.00m);
         doc.Tax.Should().Be(21.00m);
         doc.Total.Should().Be(181.00m);
+        doc.Credited.Should().Be(181.00m);
         doc.RawJson.Should().Be(json);
     }
 

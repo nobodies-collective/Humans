@@ -689,6 +689,7 @@ internal sealed class HoldedClient(
                 IsDraft = Prop(node, "draft")?.GetValue<bool>(),
                 ContactId = Prop(node, "contact_id")?.GetValue<string>() is { Length: > 0 } contactId ? contactId : null,
                 PaymentsPending = Prop(node, "payments_pending") is { } pending ? ReadDecimalV2(pending) : null,
+                Credited = ReadDecimalV2(Prop(node, "payments_refunds")),
                 Payments = ReadPaymentsDetail(Prop(node, "payments_detail")),
                 Lines = ReadLines(node, kind, documentId),
                 RawJson = body,

@@ -67,6 +67,9 @@ public sealed record HoldedSalesDocumentDto
     public int? ContactAccountNum { get; init; }
     /// <summary><c>payments_pending</c>: what is still unpaid. Null when Holded doesn't report the field.</summary>
     public decimal? PaymentsPending { get; init; }
+    /// <summary><c>payments_refunds</c>: what credit notes have taken off the document. All of <see cref="Total"/>
+    /// means it is cancelled.</summary>
+    public decimal Credited { get; init; }
     /// <summary>The payments on the document (<c>payments_detail</c>), in Holded's order.</summary>
     public IReadOnlyList<HoldedPaymentDetailDto> Payments { get; init; } = [];
     /// <summary>The document's lines as Holded holds them, in its order. Empty when Holded reports none, or when one

@@ -307,12 +307,13 @@ internal sealed class InvoiceService(
     /// <summary>
     /// Both kinds are searched: counterparty details can be filled in between attempts, so the earlier document may be of
     /// the other kind, and adopting it is still right. An approved match wins over a draft: approving the draft too would
-    /// book the revenue twice under a second legal number.
+    /// book the revenue twice under a second legal number. One a credit note cancelled in full is not the order's invoice.
     /// </summary>
     private async Task<(HoldedSalesDocumentKind Kind, HoldedSalesDocumentDto Document)?>
         FindAlreadyIssuedDocumentAsync(string tag, CancellationToken ct)
     {
-        var found = await holdedWrite.FindSalesDocumentsByTagAsync(tag, ct);
+        var found = (await holdedWrite.FindSalesDocumentsByTagAsync(tag, ct))
+            .Where(f => f.Document.Credited == 0m || f.Document.Credited < f.Document.Total).ToList();
         if (found.Count == 0) return null;
         if (found.Count > 1)
             // The duplicate this guard prevents already happened; only a factura rectificativa clears it. Adopting one
