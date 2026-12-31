@@ -35,7 +35,7 @@ Both pages show the association's view: plus is money in, minus is money out.
 ## Pay
 
 - The three steps (approve, bank file, book) and card spend are To do's own rows, from the same read.
-- Every approved supplier document with something still to pay is listed; pro formas apart.
+- Every approved supplier document with something still to pay is listed; pro formas apart. A part-paid one with less than 0.05 left counts as paid.
 - A bill is **paid at the bank** when the cash table claims a line for it, **may be paid** when an unexplained line fits it, and **unchecked** when the bank could not be read.
 - Read only: every step is done on the page it links to.
 
