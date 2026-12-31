@@ -84,17 +84,20 @@ The department's page names its contact point:
 
 Without a marked entry the page stays as it is now.
 
+Visitors who are not signed in see it when the department's public page is set to show its coordinators. There is no separate setting.
+
 ### Who gets the department's email
 
-Its own PR, after the contact point. Today a department's address reaches every member of the department and its sub-teams. The department chooses one of:
+Its own PR, after the contact point. Today a department's address reaches every member of the department and its sub-teams, which has mostly caused confusion and annoyance. The address is for people writing to the department, so its coordinators choose who answers:
 
-- **Everyone**: as today, and the default.
-- **The contact point**: whoever the page shows as such.
+- **The contact point**: whoever the page shows as such. The default for a new department.
 - **Chosen roles**: the holders of the roles ticked, for example contact point and recruitment.
 
 When nobody holds the chosen roles, it goes to the coordinators, and without coordinators to everyone. Mail never goes nowhere.
 
-The price: a department that uses its address to write to its own people loses that when it narrows it. The setting says so. The other way needs nothing new: the contact point role gets its own email address, and the department's keeps reaching everyone.
+Existing departments keep reaching everyone until they choose, so nobody's mail changes unannounced. Once they have chosen, everyone is no longer an option. Every change gets an audit entry.
+
+There is no second address for a department's own people. Writing to a whole department happens in Humans, which the communication spec covers.
 
 ### Data
 
@@ -132,9 +135,4 @@ Data: when it was started for which event, and who confirmed which role when.
 
 1. **Is the shape of part 2 right?** It adds one table and one nullable column. Creating the same roles for every department through MCP needs neither, but puts empty roles on the board where the coordinator is happy to do the work, and the coordinator is not offered the choice.
 2. **Who keeps the list of standard roles?** Recruitment & Relations should, but RolesAdmin can also appoint and remove coordinators, which is more than they need. Either a narrow permission, `Roles.Manage` for the list only, or RolesAdmin makes the edits for them.
-3. **Who may change who gets a department's email?** Role addresses are for Admin and RolesAdmin only, because saving one changes who gets the mail. The same reason applies here, but it is the department's own choice. We would let its coordinators, with an audit entry.
-4. **May visitors who are not signed in see the contact point?** Today a department chooses whether its public page shows its coordinators. We would let that same choice cover the contact point.
-
-## Ask the departments
-
-Do they need one address for the outside and another for all their own people? If most do, a role address for the contact point is enough and the email choice is not needed.
+3. **Coordinators change who gets their department's email.** Role addresses are for Admin and RolesAdmin only, because saving one changes who gets the mail. We chose differently here because it is the department's own mail, and every change is audited. Say so if you disagree.
