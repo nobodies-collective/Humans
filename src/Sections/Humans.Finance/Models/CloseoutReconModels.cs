@@ -16,12 +16,16 @@ internal sealed record SupplierDocVm(
 {
     public int? SupplierAccountNum { get; init; }
 
+    // A payment can land a cent or two off its bill; nobody chases the difference.
+    private const decimal SettledBelow = 0.05m;
+
     public SupplierDocPayment Payment =>
         !IsApproved ? SupplierDocPayment.Draft
         : PaymentsPending is not { } pending ? SupplierDocPayment.Unknown
         : pending <= 0m ? SupplierDocPayment.Paid
-        : pending < Total ? SupplierDocPayment.PartlyPaid
-        : SupplierDocPayment.Unpaid;
+        : pending >= Total ? SupplierDocPayment.Unpaid
+        : pending < SettledBelow ? SupplierDocPayment.Paid
+        : SupplierDocPayment.PartlyPaid;
 }
 
 /// <summary>Documents of one supplier (or names that look like one) booked for the same amount.</summary>
