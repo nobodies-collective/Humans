@@ -97,7 +97,7 @@ What the code does on purpose, and a change could easily break:
 - **One lock for Stripe money.** Checkout, webhooks, reconciliation, the refund check and order deletion share it, so two deliveries cannot record one payment twice.
 - **A checkout saves only its own columns.** Saving the whole order after a round trip to Stripe would undo an edit made in the meantime.
 - **A started Stripe or Holded write is never cancelled**, because nothing here could undo a half-made document.
-- **The Stripe feed in Holded carries no Stripe id**, so a payment is matched on exact amount and the second it was created. A line added to Holded by hand has no time and is matched on its day.
+- **The Stripe feed in Holded carries no Stripe id**, so a payment is matched on exact amount and the second it was created. A line added to Holded by hand has no time, so it must have the Stripe id in its description.
 - **The accounting export goes by the order's event**, not by its camp or team: a year's export holds the events whose gates open that year. An order whose camp or team is gone still exports, because its money is in the books.
 - **Holded has no test company.** A test host must never carry its key.
 

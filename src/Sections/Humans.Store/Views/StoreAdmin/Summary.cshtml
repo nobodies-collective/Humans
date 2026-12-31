@@ -57,10 +57,10 @@
                 : r.BalanceEur <= 0m ? "paid"
                 : r.PaymentsTotalEur > 0m ? "partial" : "unpaid";
 
-            string? InvoiceStatus(OrderSummaryDto r) =>
+            Enum? InvoiceState(OrderSummaryDto r) =>
                 IsTeam(r) ? null
-                : r.State == OrderState.Open ? "Not issued"
-                : (r.Booking ?? InvoiceBookingState.NotBooked).Text();
+                : r.State == OrderState.Open ? r.State
+                : r.Booking ?? InvoiceBookingState.NotBooked;
 
             var counterpartyRows = s.ByCounterparty
                 .OrderBy(r => r.CounterpartyType)
@@ -70,12 +70,12 @@
             var counterpartyTable = TableModel.For(counterpartyRows)
                 .Column("Type", r => r.CounterpartyType)
                 .Link("Counterparty", r => r.CounterpartyName, r => Url.Action("Order", "Store", new { id = r.OrderId }))
-                .Column("Invoice", r => InvoiceStatus(r), c => c.SelectFilter())
+                .Column("Invoice", r => InvoiceState(r),
+                    c => c.EnumBadge(v => v is InvoiceBookingState booking ? booking.Text() : "Not issued").SelectFilter())
                 .Column("Payment", r => PaymentStatus(r), c => c.SelectFilter())
                 .Column("Total due", r => r.TotalDueEur, c => c.Currency().End())
                 .Column("Paid", r => IsTeam(r) ? null : r.PaymentsTotalEur, c => c.Currency().End())
                 .Column("Balance", r => IsTeam(r) ? null : r.BalanceEur, c => c.Currency().End())
-                .RowCss(r => r.State == OrderState.InvoiceIssued && r.Booking != InvoiceBookingState.Booked ? "fw-semibold" : null)
                 .Id("by-camp-table")
                 .Empty($"No orders for {label}. Camps and teams place them from the Store.")
                 // Camps only: teams never pay, so including their due would break Total due = Paid + Balance.

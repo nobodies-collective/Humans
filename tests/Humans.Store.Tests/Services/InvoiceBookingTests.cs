@@ -181,17 +181,34 @@ public class InvoiceBookingTests
     }
 
     [HumansFact]
-    public async Task Book_LineAddedByHand_MatchesOnDay()
+    public async Task Book_LinesAddedByHand_MatchOnStripeId()
     {
-        Charge("pi_1", 60m, FirstCharge);
-        Charge("pi_2", 40m, SecondCharge, fedToHolded: false);
-        var day = SecondCharge.InUtc().Date;
-        _feed.Add(new HoldedBankMovementDto { Id = "by-hand", Date = day, BookedAt = day.AtMidnight().InUtc().ToInstant(), Amount = 40m, Status = "pending" });
+        // Two equal charges on one day, both missed by the feed.
+        Charge("pi_1", 50m, FirstCharge, fedToHolded: false);
+        Charge("pi_2", 50m, FirstCharge.Plus(Duration.FromHours(1)), fedToHolded: false);
+        AddByHand("pi_1");
 
-        var state = await BookAsync();
+        (await BookAsync()).Should().Be(InvoiceBookingState.WaitingForFeed);
+        _invoicePayments.Should().BeEmpty();
 
-        state.Should().Be(InvoiceBookingState.Booked);
+        AddByHand("pi_2");
+
+        (await BookAsync()).Should().Be(InvoiceBookingState.Booked);
         _feed.Should().OnlyContain(m => m.Status == "reconciled");
+
+        void AddByHand(string stripeId)
+        {
+            var day = FirstCharge.InUtc().Date;
+            _feed.Add(new HoldedBankMovementDto
+            {
+                Id = "by-hand-" + stripeId,
+                Date = day,
+                BookedAt = day.AtMidnight().InUtc().ToInstant(),
+                Amount = 50m,
+                Status = "pending",
+                Description = "Camp order " + stripeId,
+            });
+        }
     }
 
     [HumansTheory]
