@@ -240,7 +240,8 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
                 books.Chart.Single(a => string.Equals(a.Id, Text(i, "account"), StringComparison.Ordinal)).Number))])
         {
             Notes = Optional(body, "notes"),
-            Tags = [.. body["tags"]!.AsArray().Select(t => t!.GetValue<string>())],
+            // Holded strips the hyphens.
+            Tags = [.. body["tags"]!.AsArray().Select(t => t!.GetValue<string>().Replace("-", "", StringComparison.Ordinal))],
             DiscountPercent = body["discount"]?.GetValue<decimal>() ?? 0,
         };
         books.Sales.Add(sale);
@@ -327,7 +328,8 @@ internal sealed class PretendHolded(IHostEnvironment files, IClock clock) : Pret
         currency = "eur",
         notes = sale.Notes,
         tags = sale.Tags,
-        lines = sale.Rows.Select(r => new { name = r.Text, units = Plain(r.Units), price = Money(r.Price), tax = Plain(r.VatPercent) }),
+        // A line's own tax is "0" whatever its rate.
+        lines = sale.Rows.Select(r => new { name = r.Text, units = Plain(r.Units), price = Money(r.Price), tax = "0", taxes = new[] { $"s_iva_{r.VatPercent}" } }),
         payments_detail = sale.Payments.Select(ShowPayment),
     };
 

@@ -300,9 +300,12 @@ internal sealed class HoldedBooks
         public decimal Total => Net + Tax;
         public decimal Unpaid => Total - Payments.Sum(p => p.Amount);
 
-        public decimal NetOf(SaleRow row) => Cents(row.Units * row.Price * (1 - DiscountPercent / 100));
+        public decimal NetOf(SaleRow row) => Cents(Discounted(row));
 
-        public decimal TaxOf(SaleRow row) => Cents(NetOf(row) * row.VatPercent / 100);
+        // Holded takes the VAT before it rounds the net.
+        public decimal TaxOf(SaleRow row) => Cents(Discounted(row) * row.VatPercent / 100);
+
+        private decimal Discounted(SaleRow row) => row.Units * row.Price * (1 - DiscountPercent / 100);
 
         private static decimal Cents(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
