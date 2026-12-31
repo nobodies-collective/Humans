@@ -27,7 +27,7 @@ internal static class InvoiceBookingStateText
     internal static string Text(this InvoiceBookingState state) => state switch
     {
         InvoiceBookingState.Booked => "Booked in Holded",
-        InvoiceBookingState.WaitingForFeed => "Not booked: line missing in Holded",
+        InvoiceBookingState.WaitingForFeed => "Not booked: waiting",
         InvoiceBookingState.Stopped => "Not booked: problem to fix",
         InvoiceBookingState.NeedsReview => "Partly booked in Holded",
         _ => "Not booked in Holded",
