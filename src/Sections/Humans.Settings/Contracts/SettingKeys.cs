@@ -17,6 +17,12 @@ public static class SettingKeys
     /// <summary>The effort level sent with the default; set with <see cref="LLMsDefaultModel"/> on <c>/LLMs</c>.</summary>
     public const string LLMsDefaultEffort = "LLMs:DefaultEffort";
 
+    /// <summary>Whole US dollars of Anthropic credit the organization gets each month, set on <c>/LLMs</c>. Absent until an Admin sets it.</summary>
+    public const string LLMsMonthlyCreditUsd = "LLMs:MonthlyCreditUsd";
+
+    /// <summary>Day of the month (1 to 31, UTC) that credit starts again; set with <see cref="LLMsMonthlyCreditUsd"/>. Absent means 1.</summary>
+    public const string LLMsCreditResetDay = "LLMs:CreditResetDay";
+
     /// <summary>Google Drive folder id the Workgroups section creates each group's subfolder under.</summary>
     // Legacy read fallback; Workgroups saves new state in its own settings table.
     public const string WorkgroupsRootDriveFolderId = "Workgroups:RootDriveFolderId";

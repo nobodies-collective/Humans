@@ -30,4 +30,26 @@ internal static class AnthropicCredentials
             "That the workspace may call every model family an admin can pick on `/LLMs`.",
         ],
     };
+
+    internal static readonly CredentialSetup AdminApiKey = new()
+    {
+        Name = "Anthropic admin API key",
+        CreateAt = "[Claude Console](https://platform.claude.com) → **Settings** → **Admin keys** → **Create admin key**.",
+        PermissionsNote = "Admin keys have no scopes: this key can also manage the organization's members, workspaces and API keys. "
+            + "Humans only reads what the organization spent (`GET /v1/organizations/analytics/cost`), for the credit figure on `/LLMs`.",
+        Steps =
+        [
+            "Sign in to the Claude Console as an organization admin. An individual account cannot make admin keys: set up an organization first.",
+            "Make a key for Humans alone, e.g. `humans-production-cost`, so it can be revoked without touching anything else.",
+            "Expiry: an expired key leaves `/LLMs` without the credit figure. Put the date in the calendar.",
+            "Copy the key at once. The Console shows it once.",
+        ],
+        Environments = "Optional. Without it `/LLMs` shows no credit figure; model calls are unaffected. Which environments carry one is not verified.",
+        Verify = "Open `/LLMs` (Board or Admin): the first tile shows the spend, or the reason Anthropic gave.",
+        Unverified =
+        [
+            "The Console's menu path and field labels for admin keys.",
+            "That the organization may use the cost analytics beta (`analytics-usage-cost-2026-08-24`).",
+        ],
+    };
 }

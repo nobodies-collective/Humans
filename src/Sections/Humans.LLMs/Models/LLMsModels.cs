@@ -1,5 +1,6 @@
 using Humans.LLMs.Domain;
 using Humans.LLMs.Services;
+using Humans.LLMs.Services.Anthropic;
 using NodaTime;
 
 namespace Humans.LLMs.Models;
@@ -10,6 +11,7 @@ internal sealed record LLMsDashboard(
     LLMsDefault Default,
     IReadOnlyList<LLMModelRow> Families,
     bool OutOfCredit,
+    LLMsCredit Credit,
     IReadOnlyList<LLMsCallerRow> Callers,
     IReadOnlyList<LLMsDayRow> Days,
     IReadOnlyList<LLMsCallRow> Problems);
@@ -22,6 +24,18 @@ internal sealed record LLMsDashboard(
 internal sealed record LLMsDefault(string Family, string PickedEffort, string Model, string Effort, string? Unusable)
 {
     public bool Clamped => !string.Equals(PickedEffort, Effort, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// The month's Anthropic credit against what the organization has spent since the last reset. Anthropic reports spend
+/// and never a balance, so <c>LeftUsd</c> is the allowance an Admin entered minus that spend: null until both are
+/// known. <c>PeriodStart</c> and <c>NextReset</c> are UTC dates, as Anthropic's figures are.
+/// </summary>
+internal sealed record LLMsCredit(int? AllowanceUsd, int ResetDay, LocalDate PeriodStart, LocalDate NextReset, LLMCost Cost)
+{
+    public decimal? LeftUsd => AllowanceUsd - Cost.Usd;
+
+    public bool NeedsAdminKey => string.Equals(Cost.Error, LLMCost.NoAdminKey, StringComparison.Ordinal);
 }
 
 /// <summary>One caller on one model over the dashboard window. Input is uncached input plus cache writes.</summary>

@@ -28,4 +28,16 @@ internal sealed class LLMsController(
             SetError("That family and effort are not in the catalog.");
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost("Credit")]
+    [Authorize(Policy = PolicyNames.AdminOnly)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Credit(int allowanceUsd, int resetDay)
+    {
+        if (await log.SetCreditAsync(allowanceUsd, resetDay))
+            SetSuccess("Monthly credit saved.");
+        else
+            SetError("The credit is whole dollars, 1 or more, and the reset day is 1 to 31.");
+        return RedirectToAction(nameof(Index));
+    }
 }

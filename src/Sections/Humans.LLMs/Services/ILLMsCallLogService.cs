@@ -17,6 +17,9 @@ internal interface ILLMsCallLogService : IApplicationService
     /// <summary>False, and nothing saved, when the family or effort is not one the family's current model accepts.</summary>
     Task<bool> SetDefaultAsync(string family, string effort, CancellationToken ct = default);
 
+    /// <summary>False, and nothing saved, unless the credit is 1 dollar or more and the reset day is 1 to 31.</summary>
+    Task<bool> SetCreditAsync(int allowanceUsd, int resetDay, CancellationToken ct = default);
+
     /// <summary>Deletes calls older than 90 days; returns how many.</summary>
     Task<int> PruneAsync(CancellationToken ct = default);
 }

@@ -10,6 +10,24 @@
     var output = Model.Callers.Sum(c => c.OutputTokens);
     var problems = Model.Callers.Sum(c => c.Problems);
     static string Tokens(long n) => n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    static string Usd(decimal n) => "$" + n.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+
+    var credit = Model.Credit;
+    var since = credit.PeriodStart.ToMonthDay();
+    var creditTile = credit switch
+    {
+        { NeedsAdminKey: true } => new StatTileViewModel("Credit left", "–",
+            Subline: "No admin key is set"),
+        { Cost.Error: not null } => new StatTileViewModel("Credit left", "–",
+            Subline: "Anthropic did not give its figures", Severity: TileSeverity.Warning),
+        { Cost.Usd: null } => new StatTileViewModel("Credit left", "–",
+            Subline: $"No spend figures yet since {since}"),
+        { AllowanceUsd: null } => new StatTileViewModel($"Spent since {since}", Usd(credit.Cost.Usd.Value),
+            Subline: "No monthly credit is set"),
+        _ => new StatTileViewModel("Credit left", Usd(credit.LeftUsd!.Value),
+            Subline: $"{Usd(credit.Cost.Usd.Value)} of ${credit.AllowanceUsd} spent",
+            Severity: credit.LeftUsd <= 0 ? TileSeverity.Warning : TileSeverity.Normal),
+    };
 
     Func<LLMsCallerRow, IHtmlContent> lastCallCell = @<text>@item.LastCallAt.ToMonthDayTime(zone)</text>;
     Func<LLMsCallRow, IHtmlContent> whenCell = @<text>@item.StartedAt.ToMonthDayTime(zone)</text>;
@@ -53,6 +71,7 @@
 
 <page-header title="LLMs">
     <page-header-subtitle>Every language-model call the app makes, by caller, over the last 30 days. Times are @zone.Id.</page-header-subtitle>
+    <a href="#credit" class="btn btn-outline-primary" authorize-policy="@PolicyNames.AdminOnly">Set monthly credit</a>
 </page-header>
 
 @if (Model.OutOfCredit)
@@ -67,10 +86,11 @@ else if (!Model.KeyConfigured)
     <div class="alert alert-warning" role="alert">No Anthropic API key is set on this host (<code>Anthropic__ApiKey</code>), so every model call fails.</div>
 }
 
-<div class="stats" style="--stats-cols: 4">
+<div class="stats" style="--stats-cols: 5">
+    <partial name="_StatTile" model="creditTile" />
     <partial name="_StatTile" model='new StatTileViewModel("Calls", calls.ToString(System.Globalization.CultureInfo.InvariantCulture), Subline: $"{callsToday} in the last 24 hours")' />
-    <partial name="_StatTile" model='new StatTileViewModel("Input tokens", Tokens(input), Subline: $"plus {Tokens(cacheRead)} read from cache")' />
-    <partial name="_StatTile" model='new StatTileViewModel("Output tokens", Tokens(output))' />
+    <partial name="_StatTile" model='new StatTileViewModel("Tokens in", Tokens(input), Subline: $"plus {Tokens(cacheRead)} read from cache")' />
+    <partial name="_StatTile" model='new StatTileViewModel("Tokens out", Tokens(output))' />
     <partial name="_StatTile" model='new StatTileViewModel("Not succeeded", problems.ToString(System.Globalization.CultureInfo.InvariantCulture), Severity: Model.OutOfCredit ? TileSeverity.Critical : problems > 0 ? TileSeverity.Warning : TileSeverity.Normal)' />
 </div>
 
@@ -135,8 +155,50 @@ else if (!Model.KeyConfigured)
     <partial name="_Table" model="dayTable" />
 </div>
 
+<record-dialog id="credit" title="Monthly credit" authorize-policy="@PolicyNames.AdminOnly">
+    <form asp-action="Credit" method="post">
+        <div class="mb-3">
+            <label for="credit-allowance" class="form-label">Credit each month, in whole US dollars</label>
+            <input type="number" id="credit-allowance" name="allowanceUsd" min="1" step="1" class="form-control mw-240" required
+                   value="@credit.AllowanceUsd?.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+        </div>
+        <div class="mb-3">
+            <label for="credit-reset" class="form-label">Day of the month it starts again</label>
+            <select id="credit-reset" name="resetDay" class="form-select w-auto">
+                @for (var day = 1; day <= 31; day++)
+                {
+                    if (day == credit.ResetDay)
+                    {
+                        <option value="@day" selected>@day</option>
+                    }
+                    else
+                    {
+                        <option value="@day">@day</option>
+                    }
+                }
+            </select>
+            <div class="form-text">In UTC, as Anthropic counts. In a shorter month, 29 to 31 mean its last day.</div>
+        </div>
+        <record-dialog-footer>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </record-dialog-footer>
+    </form>
+</record-dialog>
+
 <p class="text-muted small">
-    Anthropic has no balance endpoint, so the out-of-credit warning shows only once a call is refused.
-    Spend and credit are in the <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Anthropic Console</a>.
+    Credit left is the monthly credit minus what Anthropic says the whole organization spent since @since, UTC; it starts again @credit.NextReset.ToMonthDay().
+    @if (credit.NeedsAdminKey)
+    {
+        <text>To see it, add an Anthropic admin key: <code>/Debug/Configuration</code> says how.</text>
+    }
+    else if (credit.Cost.Error is { } error)
+    {
+        <text>Anthropic answered <code>@error</code>. If that stays, check the admin key on <code>/Debug/Configuration</code>.</text>
+    }
+    else if (credit.Cost.DataTo is { } dataTo)
+    {
+        <text>Anthropic's figures are a few hours behind: these end @dataTo.ToMonthDayTime(zone).</text>
+    }
+    The balance itself is in the <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">Anthropic Console</a>; the out-of-credit warning shows only once a call is refused.
     Each call row holds the caller, model, token counts and outcome, never the prompt, and is kept 90 days.
 </p>
