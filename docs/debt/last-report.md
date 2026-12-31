@@ -1,44 +1,62 @@
-# Debt sweep — 2026-12-29 00:00 UTC
+# Debt sweep — 2026-12-31 00:00 UTC
 
 ## Ledger
 
-Open rows **3 → 2** across 47 valid files.
+Open rows **6 → 2** across 47 valid files. Every file and row validated.
 
-- GOVERNANCE-20 moved to [nobodies-collective/Humans#1699](https://github.com/nobodies-collective/Humans/issues/1699) for a dedicated Board vote note migration that requires approval.
-- CONTAINERS-4 moved to [nobodies-collective/Humans#1700](https://github.com/nobodies-collective/Humans/issues/1700) for shared form recovery on the Camp and City Planning pages.
-- CENTRAL-114 waits for TicketTailor retirement. Both ticket-order names are still in use.
-- Added CITYPLANNING-14. The history panel shows stored English save and restore notes to members using translated pages. Localizing these notes requires preserving the distinction between generated actions and authored text.
+- Closed **BUDGET-17**, **BUDGET-18**, **CITYPLANNING-14**, and **EXPENSES-13**. No rows added.
+- **CENTRAL-114** remains open. TicketTailor's `TicketOrder` and the current checkout order both have live callers. Peter deferred the rename until TicketTailor retires.
+- **BUDGET-19** remains open. The two dialog variants passed Budget tests, but review found desktop dialog behavior on phones, then a separate admin-screen row-action problem. The forms stayed inline.
 
-## Completed work
+## Pre-approved contract changes
 
-- Shifts commit `9aca19bb0`. Use shared visible event-shift query and inclusive dates. Coverage method CC 35 → 20, methodComplexity 55 → 25, net −33. 1,176 section tests passed.
-- Holded commit `7db1e7335`. Five local helpers private; each access-width entry 2 → 0, net −10. 389 tests passed.
-- Users commit `df0045a5f`. Separate public bio and admin contacts in PersonSearchMatcher. Match CC 37 → 13, with CC 10 and 4 in the extracted phases. Named rule −31, net −33. 1,064 tests passed.
-- Containers commit `f7bf4c2c6`. Share coordinate bounds and separate ring validation. Envelope CC 24 → 7, ring CC 7. Named rule and net −18. 134 tests passed.
-- Events commit `d99a681c4`. Split CSV text and recurrence checks. ValidateRows CC 32 → 7, content and recurrence CC 6 each. Named rule −30, net −23. 575 tests passed.
-- Shifts commit `3e0a1489f`. Copy each rota with its valid shifts. CopyEventRotasAsync CC 27 → 19, CopyRota CC 4. Named rule −11, net −10. 1,176 tests passed.
-- Hi.Events and Pretix commit `6af8fe596`. Removed two vendor tests and their fixture hooks that repeated shared HttpClient cancellation coverage. Both section suites passed.
-- CityPlanning and Google commit `0dea3eff9`. Removed two private single-value wrappers. CityPlanning passed 220 tests and Google passed 853.
+No public contract changes.
 
-## Score pass
+## Ledger work
 
-Six scored batches removed 127 points against the 215-point target. The queue examined 113 entries (10 accepted, 3 rejected, 100 skipped), with 1,207 pending.
+- **BUDGET-17** (`f3db1b423`) uses the category access policy for the index, detail and edit entry points. 345 Budget tests passed.
+- **BUDGET-18** (`feeb5de85`) names affected years, records and teams in Budget history. Projection-only and removal-only syncs remain visible, and no-op syncs leave no entry. 347 Budget tests passed and the audit panel approved the patch.
+- **CITYPLANNING-14** (`0b7571907`) localizes new generated save and restore notes in all seven cultures. Authored and historical notes keep their stored wording. The CityPlanning context's EF-generated migration adds two nullable columns. 219 CityPlanning tests and the Web build passed. EF reported no pending model changes and the migration panel approved.
+- Hygiene **EXPENSES-13** (`bf7112561`) corrected a stale project-reference comment. The reference serves `IBudgetService`. XML and ledger YAML validated.
 
-- Users email-controller dependency change scored −23 with a `traded` verdict and was reverted.
-- The Permissions index extraction saved eight points and the Roles validation extraction saved seven, both below the ten-point gate. The first Shifts coverage extraction saved five points. Reusing the existing query brought the revised batch to 33 points.
+## Score batches
+
+- Surveys (`e6c6b1b6e`), `actionDispatcher`. Separate Back and Continue while sharing answer capture. The two `AdvanceWizardAsync` entries each fell from 30 to 0. Net −67. 704 Surveys tests and the DemoData build passed.
+- Tickets (`0432243b7`), `actionDispatcher`. Separate the read-only preview and the confirmed CSV import. The two `BackfillFromCsvAsync` entries each fell from 29 to 0. Net −52. 839 Tickets tests passed.
+- Cantina (`6bda94e3e`), `methodComplexity`. Share repeated CSV column writers. `Write` CC 29 → 2. Net −30. 107 Cantina tests passed.
+- Consent (`198ee4f60`), `internalWiderThanUse`. Make `GetChainFollowIdsAsync`, `GetMissingVolunteerVersionIdsAsync`, `GetRequiredTeamIdsAsync`, `SyncDocumentAsync`, and `SyncSingleDocumentAsync` private to their declaring types. Each entry 2 → 0. Net −10. 353 Consent tests passed.
+- Expenses (`31a031649`), `methodComplexity`. Group category lookups by the report's budget year, including the active-year group, and resolve account labels separately. `ResolveBookingLabelsAsync` CC 27 → 15, rule 38 → 17. Net −21. 698 Expenses tests passed.
+- Camps, Finance and Issues (`c23e9c81d`), `internalWiderThanUse`. Narrow ten implementation helpers to their declaring types. Each entry 2 → 0. Net −20. Section suites passed with 624, 885 and 259 tests, respectively. All 37 Web architecture tests passed.
+  - Camps: `CreateCampSeasonInfo`, `CreateCampEditData`, `CreateSeasonFromData`
+  - Finance: `AccountRows`, `ExpenseMismatches`, `BookRows`
+  - Issues: `DispatchCommentNotificationsAsync`, `DispatchStatusChangedNotificationAsync`, `ResolveSubmittedNotificationsAsync`, `DispatchAssignedNotificationAsync`
+
+The six score batches saved 200 points against their own parents. At the end of the score pass, the run was 178 points below the starting score against a 218-point target. The queue examined 564 candidates, including 21 accepted entries, 9 rejected and 534 skipped. The six-batch cap left 757 pending.
+
+Nine measured candidates were reverted below the ten-point gate. Guide HTML rewrite saved zero. MailerLite import, debug and audience sync saved eight, four and four. Anthropic streaming saved six. Store payment recording and invoice booking saved six and three. Expenses approval saved two and Survey reminders saved three.
 
 ## Discovery
 
-Discovery section: CityPlanning.
+Discovery section: Consent.
 
-Reviewed map access and history, event settings and schedule, container writes, and placement geometry. The notes finding is in the ledger. The two test-name baselines are covered by open nobodies-collective/Humans#1570. Default section resource sets follow the prefix rules. Calendar and Tickets had no TODO/HACK results. Literal notices reviewed on operator pages and the Tour followed their documented audience rules.
+Reviewed consent signing, canonical version publication, active-member notices, reviewer permissions, accountable writes and user-data retention. The reviewed paths yielded no new ledger row.
 
-Issue triage returned two open candidates with a limit of 100 results per label. The remaining work on nobodies-collective/Humans#1434 needs scoped demo scenarios. The remaining work on nobodies-collective/Humans#1667 needs structured audit details for the member-facing Calendar and Store views.
+- CityPlanning (`0e1177dee`) replaced five Spanish strings in the Dutch Barrio Map catalog with Dutch translations, covering the history title and area warnings. 219 CityPlanning tests and 43 Web resource parity tests passed.
+- The resource-key prefix scan found no non-exempt keys. Calendar and Tickets had no TODO/HACK sites. The reviewed cancellation cases protect writes, error reporting or response disposal.
+- Issue triage returned two results with a limit of 100 per label. nobodies-collective/Humans#1434 scopes the remaining demo states to separate scenarios. nobodies-collective/Humans#1732 needs the production Stripe movement category confirmed before classification.
+- Teams test naming (`4594eba72`) cleared all 41 baseline entries and split a theory that selected between editing and removal. All 634 Teams tests passed with the naming analyzer active.
+- Teams removal (`c73294742`) deleted the private `ResolveTeamPromptsAsync` helper. Its last caller was removed in nobodies-collective/Humans#1723. Deactivation resolves the pending requests directly. All 634 Teams tests passed again.
 
-Removal section: CityPlanning, after wrapping through the section inventory.
+- Finance removal (`70f46a880`) dropped the unused argument of `FinanceCash.Row`. Each of its four callers used the default. The separate unread-row path still records its explanation. All 885 Finance tests passed.
 
-The section tests covered filtering and rota copies, public and private search cases, placement errors and audit, imports, and the two private wrappers. The changes use existing contracts and sections' existing data.
+Removal section: Finance, after a whole-inventory pass and a follow-up on the build diagnostics.
 
-Scoped work and discovery took 48 minutes.
+12 substantive commits plus two hygiene commits before this report. Work was validated against `origin/main` at `3abc67c2738db78afc3fc617fae5e13e4db3fa90`.
+
+## Final validation
+
+The solution build passed after regenerating the Web build outputs and setting `BaseOutputPath=bin/` on Linux. The standard suite passed with 18,305 tests across 64 projects and 3 skipped. The whitespace check passed.
+
+Build and pragma counts were refreshed. ReSharper could not load `Microsoft.Bcl.AsyncInterfaces` 10.0.0.1, so its previous count was retained. Elapsed through local verification: 111 minutes.
 
 Stop: six Reforge batches reached. Discovery and removal checks complete.
