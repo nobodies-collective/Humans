@@ -334,7 +334,7 @@
   </data>
   <data name="CityPlanning_HistoryForCamp" xml:space="preserve">
     <comment>{0} = camp name</comment>
-    <value>Historial de {0}</value>
+    <value>Geschiedenis van {0}</value>
   </data>
   <data name="CityPlanning_HistoryLoadFailed" xml:space="preserve">
     <value>Kon geschiedenis niet laden.</value>
@@ -350,19 +350,19 @@
   </data>
   <data name="CityPlanning_AreaLargerRequested" xml:space="preserve">
     <comment>{0} = requested area in square meters</comment>
-    <value>Área mayor de la solicitada ({0} m²)</value>
+    <value>Oppervlakte groter dan gevraagd ({0} m²)</value>
   </data>
   <data name="CityPlanning_AreaSmallerRequested" xml:space="preserve">
     <comment>{0} = requested area in square meters</comment>
-    <value>Área menor de la solicitada ({0} m²)</value>
+    <value>Oppervlakte kleiner dan gevraagd ({0} m²)</value>
   </data>
   <data name="CityPlanning_AreaMuchLargerRequested" xml:space="preserve">
     <comment>{0} = requested area in square meters</comment>
-    <value>Área mucho mayor de la solicitada ({0} m²)</value>
+    <value>Oppervlakte veel groter dan gevraagd ({0} m²)</value>
   </data>
   <data name="CityPlanning_AreaMuchSmallerRequested" xml:space="preserve">
     <comment>{0} = requested area in square meters</comment>
-    <value>Área mucho menor de la solicitada ({0} m²)</value>
+    <value>Oppervlakte veel kleiner dan gevraagd ({0} m²)</value>
   </data>
   <data name="CityPlanning_SoundZoneMismatch" xml:space="preserve">
     <value>Geluidszone past niet bij dit gebied</value>
