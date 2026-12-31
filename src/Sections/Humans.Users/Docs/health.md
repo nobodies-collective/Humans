@@ -105,9 +105,6 @@ The shapes imply one register with one cache and one write funnel:
 
 - Drop of the shadow `user_emails` `IsGoogle` / `GoogleEmailStatus` columns waits on
   prod verification (peterdrier/Humans#2156).
-- The legacy `users.Email`, `NormalizedEmail` and `EmailConfirmed` columns and the Email index
-  wait on a destructive drop PR; the `users.tombstone-state` handover reads `users."Email"`,
-  so that drop is its `Before`.
 - `AccountMergeRequest` still carries `User` navs; strip when the nav-strip pattern is
   generalised.
 - The partial unique index on `user_emails.Email` (verified rows) is a unique index on an

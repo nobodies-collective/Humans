@@ -9,8 +9,8 @@ namespace Humans.Users.Data;
 /// Gives an account whose only address sits in the old <c>users."Email"</c> column a confirmed address of its own.
 /// </summary>
 /// <remarks>
-/// Accounts that already have a confirmed address are left alone: the column outlives an address its owner removed, and
-/// this looks again on every start. An address another account confirmed, or one on the erased list, is never given out.
+/// Accounts that already have a confirmed address are left alone: the column outlives an address its owner removed.
+/// An address another account confirmed, or one on the erased list, is never given out.
 /// </remarks>
 internal static class LegacyIdentityEmailsHandover
 {
@@ -43,7 +43,7 @@ internal static class LegacyIdentityEmailsHandover
 
     internal static readonly Handover Handover = new(Key, "Users",
         "Give each account whose only address is in the old users.Email column a confirmed address of its own",
-        "Nothing: start-up runs it on every other deployment",
+        "users.Email, NormalizedEmail and EmailConfirmed, in their drop PR",
         $"""
         {Pending}
         SELECT user_id AS "User", email AS "Old address" FROM pending ORDER BY user_id
@@ -78,6 +78,7 @@ internal static class LegacyIdentityEmailsHandover
     {
         // Until it has run, an erased or merged account can still look like a live one here.
         AfterHandover = TombstoneStateHandover.Key,
+        Before = new MigrationStep("Users", "20261231032306_DropUsersLegacyEmailColumns"),
         Retired = true,
     };
 }

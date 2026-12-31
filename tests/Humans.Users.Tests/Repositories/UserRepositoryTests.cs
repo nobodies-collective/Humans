@@ -134,16 +134,14 @@ public sealed class UserRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task ApplyExpiredDeletionAnonymizationAsync_ScrubsLegacyIdentityEmailPii()
+    public async Task ApplyExpiredDeletionAnonymizationAsync_ScrubsUserName()
     {
         var user = await SeedUserAsync();
-        StoredEmail(user).Should().NotBeNullOrEmpty();
 
         var result = await _repo.ApplyExpiredDeletionAnonymizationAsync(user.Id);
 
         result.Should().BeTrue();
         var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == user.Id, TestContext.Current.CancellationToken);
-        StoredEmail(reloaded).Should().BeNull();
         reloaded.UserName.Should().Be($"deleted-{user.Id:N}@deleted.local");
     }
 
@@ -222,18 +220,16 @@ public sealed class UserRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task AnonymizeForMergeAsync_ScrubsLegacyIdentityEmailPii()
+    public async Task AnonymizeForMergeAsync_ScrubsUserName()
     {
         var source = await SeedUserAsync();
         var target = await SeedUserAsync();
-        StoredEmail(source).Should().NotBeNullOrEmpty();
         var now = _clock.GetCurrentInstant();
 
         var result = await _repo.AnonymizeForMergeAsync(source.Id, target.Id, now);
 
         result.Should().BeTrue();
         var reloaded = await _dbContext.Users.AsNoTracking().FirstAsync(u => u.Id == source.Id);
-        StoredEmail(reloaded).Should().BeNull();
         reloaded.UserName.Should().Be($"merged-{source.Id:N}@merged.local");
         reloaded.MergedToUserId.Should().Be(target.Id);
         reloaded.MergedAt.Should().Be(now);
@@ -251,9 +247,6 @@ public sealed class UserRepositoryTests : IDisposable
         reloaded.LockoutEnabled.Should().BeTrue("a merge tombstone cannot sign in");
         reloaded.LockoutEnd.Should().Be(DateTimeOffset.MaxValue);
     }
-
-    /// <summary>The old users.Email column, which <see cref="User.Email"/> doesn't read.</summary>
-    private string? StoredEmail(User user) => _dbContext.Entry(user).Property(u => u.Email).CurrentValue;
 
     private void AddLogin(Guid userId, string loginProvider, string providerKey)
     {

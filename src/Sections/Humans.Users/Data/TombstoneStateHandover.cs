@@ -35,7 +35,7 @@ internal static class TombstoneStateHandover
 
     internal static readonly Handover Handover = new(Key, "Users",
         "Store Deleted or Merged on accounts whose columns record that tombstone but whose state doesn't",
-        "Nothing: start-up runs it on every other deployment",
+        "users.Email, NormalizedEmail and EmailConfirmed, in their drop PR",
         $"""
         {Targets}
         SELECT "Id" AS "User", "State", becomes AS "Becomes", legacy_email AS "Legacy User.Email",
@@ -60,6 +60,7 @@ internal static class TombstoneStateHandover
         [UsersAuditActions.TombstoneStateRecorded],
         [UsersHead])
     {
+        Before = new MigrationStep("Users", "20261231032306_DropUsersLegacyEmailColumns"),
         Retired = true,
     };
 }

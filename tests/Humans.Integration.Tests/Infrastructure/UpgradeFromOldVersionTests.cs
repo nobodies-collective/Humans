@@ -143,6 +143,10 @@ public sealed class UpgradeFromOldVersionTests(HumansTestDatabase database) : In
             .Should().Be("bo@example.org", "an address its owner removed stays removed");
         (await ScalarAsync($"""SELECT count(*)::text FROM user_emails WHERE "UserId" IN ('{Borrower}', '{Erased}')"""))
             .Should().Be("0", "one address is confirmed on Bo's account, the other belongs to an erased one");
+        (await ScalarAsync("""
+            SELECT count(*)::text FROM information_schema.columns
+            WHERE table_name = 'users' AND column_name IN ('Email', 'NormalizedEmail', 'EmailConfirmed')
+            """)).Should().Be("0");
     }
 
     private async Task AssertRolesAsync()

@@ -26,7 +26,7 @@ One account. Extends ASP.NET's `IdentityUser<Guid>`.
 | Property | Type | Notes |
 |----------|------|-------|
 | Id | Guid | PK |
-| Email | string? | Computed from the loaded `UserEmails`: a confirmed one, primary first. The stored column is an old Identity value nothing reads |
+| Email | string? | Computed from the loaded `UserEmails`: a confirmed one, primary first. |
 | BurnerName | string? (256) | The name shown |
 | FirstName, LastName | string? (256) | Legal name; private |
 | DisplayName | string (256) | Obsolete Identity column; only scrubbed and exported |
@@ -44,7 +44,7 @@ One account. Extends ASP.NET's `IdentityUser<Guid>`.
 | State | UserState | Stored as string (50), default `Bare` |
 | MarkedFakeAt | Instant? | Set when the account is not a real person |
 
-**Indexes:** `Email`; `(ContactSource, ExternalSourceId)` where the id is set; `MergedToUserId` where set.
+**Indexes:** `(ContactSource, ExternalSourceId)` where the id is set; `MergedToUserId` where set.
 
 ## Identity tables
 
