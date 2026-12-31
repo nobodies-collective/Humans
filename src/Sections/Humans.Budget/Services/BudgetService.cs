@@ -177,6 +177,7 @@ internal sealed class BudgetService(
         var actorUserId = await RequireLineItemEditAsync(lineItemId);
         var now = clock.GetCurrentInstant();
 
+        var teamNames = (await teamService.GetTeamsAsync()).ToDictionary(pair => pair.Key, pair => pair.Value.Name);
         var update = new BudgetLineItemUpdate(
             LineItemId: lineItemId,
             Description: description,
@@ -184,7 +185,8 @@ internal sealed class BudgetService(
             ResponsibleTeamId: responsibleTeamId,
             Notes: notes,
             ExpectedDate: expectedDate,
-            VatRate: vatRate);
+            VatRate: vatRate,
+            TeamNames: teamNames);
 
         var changes = new List<BudgetAuditEntry>();
         var ok = await repository.UpdateLineItemAsync(update, changes, now);
@@ -689,7 +691,8 @@ internal sealed class BudgetService(
         var now = clock.GetCurrentInstant();
 
         var changes = new List<BudgetAuditEntry>();
-        var result = await repository.UpdateYearStatusAsync(yearId, status, changes, now);
+        var eventNames = (await settings.GetAllEventSettingsAsync()).ToDictionary(yearEvent => yearEvent.Id, yearEvent => yearEvent.EventName);
+        var result = await repository.UpdateYearStatusAsync(yearId, status, eventNames, changes, now);
         await AuditAsync(changes, actorUserId);
         if (result.Refusal is not null) return result;
 

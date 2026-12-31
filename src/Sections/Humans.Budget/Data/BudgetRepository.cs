@@ -171,6 +171,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     public async Task<BudgetSaveResult> UpdateYearStatusAsync(
         Guid yearId,
         BudgetYearStatus status,
+        IReadOnlyDictionary<Guid, string> eventNames,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default)
@@ -195,7 +196,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
                 active.UpdatedAt = now;
 
                 AddFieldAudit(changes, active.Id, nameof(BudgetYear), active.Id,
-                    nameof(BudgetYear.Status),
+                    nameof(BudgetYear.Status), YearName(active, eventNames),
                     BudgetYearStatus.Active.ToString(),
                     BudgetYearStatus.Closed.ToString());
             }
@@ -205,7 +206,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         year.UpdatedAt = now;
 
         AddFieldAudit(changes, year.Id, nameof(BudgetYear), year.Id,
-            nameof(BudgetYear.Status), oldStatus.ToString(), status.ToString());
+            nameof(BudgetYear.Status), YearName(year, eventNames), oldStatus.ToString(), status.ToString());
 
         await ctx.SaveChangesAsync(ct);
         return new();
@@ -403,17 +404,18 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         await EnsureYearNotClosedAsync(ctx, group.BudgetYearId, ct);
 
+        var originalName = group.Name;
         if (!string.Equals(group.Name, name, StringComparison.Ordinal))
         {
             AddFieldAudit(changes, group.BudgetYearId, nameof(BudgetGroup), group.Id,
-                nameof(BudgetGroup.Name), group.Name, name);
+                nameof(BudgetGroup.Name), originalName, group.Name, name);
             group.Name = name;
         }
 
         if (group.SortOrder != sortOrder)
         {
             AddFieldAudit(changes, group.BudgetYearId, nameof(BudgetGroup), group.Id,
-                nameof(BudgetGroup.SortOrder),
+                nameof(BudgetGroup.SortOrder), originalName,
                 group.SortOrder.ToString(CultureInfo.InvariantCulture),
                 sortOrder.ToString(CultureInfo.InvariantCulture));
             group.SortOrder = sortOrder;
@@ -422,7 +424,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (group.IsRestricted != isRestricted)
         {
             AddFieldAudit(changes, group.BudgetYearId, nameof(BudgetGroup), group.Id,
-                nameof(BudgetGroup.IsRestricted),
+                nameof(BudgetGroup.IsRestricted), originalName,
                 group.IsRestricted.ToString(), isRestricted.ToString());
             group.IsRestricted = isRestricted;
         }
@@ -526,17 +528,18 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             return false;
         var (category, budgetYearId) = target;
 
+        var originalName = category.Name;
         if (!string.Equals(category.Name, name, StringComparison.Ordinal))
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetCategory), category.Id,
-                nameof(BudgetCategory.Name), category.Name, name);
+                nameof(BudgetCategory.Name), originalName, category.Name, name);
             category.Name = name;
         }
 
         if (category.AllocatedAmount != allocatedAmount)
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetCategory), category.Id,
-                nameof(BudgetCategory.AllocatedAmount),
+                nameof(BudgetCategory.AllocatedAmount), originalName,
                 category.AllocatedAmount.ToString("N2", CultureInfo.InvariantCulture),
                 allocatedAmount.ToString("N2", CultureInfo.InvariantCulture));
             category.AllocatedAmount = allocatedAmount;
@@ -545,7 +548,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (category.ExpenditureType != expenditureType)
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetCategory), category.Id,
-                nameof(BudgetCategory.ExpenditureType),
+                nameof(BudgetCategory.ExpenditureType), originalName,
                 category.ExpenditureType.ToString(), expenditureType.ToString());
             category.ExpenditureType = expenditureType;
         }
@@ -642,10 +645,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         var budgetYearId = lineItem.BudgetCategory!.BudgetGroup!.BudgetYearId;
         await EnsureYearNotClosedAsync(ctx, budgetYearId, ct);
 
+        var originalDescription = lineItem.Description;
         if (!string.Equals(lineItem.Description, update.Description, StringComparison.Ordinal))
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-                nameof(BudgetLineItem.Description),
+                nameof(BudgetLineItem.Description), originalDescription,
                 lineItem.Description, update.Description);
             lineItem.Description = update.Description;
         }
@@ -653,7 +657,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (lineItem.Amount != update.Amount)
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-                nameof(BudgetLineItem.Amount),
+                nameof(BudgetLineItem.Amount), originalDescription,
                 lineItem.Amount.ToString("N2", CultureInfo.InvariantCulture),
                 update.Amount.ToString("N2", CultureInfo.InvariantCulture));
             lineItem.Amount = update.Amount;
@@ -662,16 +666,16 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (lineItem.ResponsibleTeamId != update.ResponsibleTeamId)
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-                nameof(BudgetLineItem.ResponsibleTeamId),
-                lineItem.ResponsibleTeamId?.ToString(),
-                update.ResponsibleTeamId?.ToString());
+                nameof(BudgetLineItem.ResponsibleTeamId), originalDescription,
+                TeamName(lineItem.ResponsibleTeamId, update.TeamNames),
+                TeamName(update.ResponsibleTeamId, update.TeamNames));
             lineItem.ResponsibleTeamId = update.ResponsibleTeamId;
         }
 
         if (!string.Equals(lineItem.Notes, update.Notes, StringComparison.Ordinal))
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-                nameof(BudgetLineItem.Notes),
+                nameof(BudgetLineItem.Notes), originalDescription,
                 lineItem.Notes, update.Notes);
             lineItem.Notes = update.Notes;
         }
@@ -679,7 +683,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (lineItem.ExpectedDate != update.ExpectedDate)
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-                nameof(BudgetLineItem.ExpectedDate),
+                nameof(BudgetLineItem.ExpectedDate), originalDescription,
                 lineItem.ExpectedDate.ToInvariantDate(),
                 update.ExpectedDate.ToInvariantDate());
             lineItem.ExpectedDate = update.ExpectedDate;
@@ -688,7 +692,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
         if (lineItem.VatRate != update.VatRate)
         {
             AddFieldAudit(changes, budgetYearId, nameof(BudgetLineItem), lineItem.Id,
-                nameof(BudgetLineItem.VatRate),
+                nameof(BudgetLineItem.VatRate), originalDescription,
                 lineItem.VatRate.ToString(CultureInfo.InvariantCulture),
                 update.VatRate.ToString(CultureInfo.InvariantCulture));
             lineItem.VatRate = update.VatRate;
@@ -850,6 +854,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             [.. weeklyActuals.Select(w => w.Monday)], revenueCategory, feesCategory, now);
 
         // Refresh the learned parameters BEFORE materializing projected weeks, so projections never lag one sync behind.
+        var projectionChanged = false;
         if (weeklyActuals.Count > 0 && ticketingGroup.TicketingProjection is not null)
         {
             var totalRevenue = weeklyActuals.Sum(w => w.Revenue);
@@ -858,7 +863,7 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             var totalPlatformFees = weeklyActuals.Sum(w => w.PlatformFees);
             var totalTickets = weeklyActuals.Sum(w => w.TicketCount);
 
-            UpdateProjectionFromActuals(
+            projectionChanged = UpdateProjectionFromActuals(
                 ticketingGroup.TicketingProjection,
                 totalRevenue, totalStripeFees, totalPlatformFees, totalTickets, now);
         }
@@ -868,8 +873,16 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
 
         if (ctx.ChangeTracker.HasChanges())
         {
-            changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
-                $"Ticketing sync: {lineItemsChanged} line item(s) created/updated from ticket sales data"));
+            var removed = ctx.ChangeTracker.Entries<BudgetLineItem>().Count(entry => entry.State == EntityState.Deleted);
+            var count = lineItemsChanged + removed;
+            if (count > 0)
+                changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
+                    string.Create(CultureInfo.InvariantCulture,
+                        $"Ticketing sync: changed {count} line item(s) in '{ticketingGroup.Name}'")));
+            else if (projectionChanged)
+                changes.Add(new BudgetAuditEntry(budgetYearId, nameof(BudgetGroup), ticketingGroup.Id,
+                    $"Ticketing sync: refreshed projection parameters in '{ticketingGroup.Name}'"));
+
             await ctx.SaveChangesAsync(ct);
         }
 
@@ -944,10 +957,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
          ticketingGroup.Categories.FirstOrDefault(
             c => string.Equals(c.Name, ProcessingFeesCategoryName, StringComparison.Ordinal)));
 
-    private static void UpdateProjectionFromActuals(
+    private static bool UpdateProjectionFromActuals(
         TicketingProjection projection,
         decimal totalRevenue, decimal totalStripeFees, decimal totalPlatformFees, int totalTickets, Instant now)
     {
+        var before = (projection.AverageTicketPrice, projection.StripeFeePercent, projection.PlatformFeePercent);
         if (totalTickets > 0)
             projection.AverageTicketPrice = Math.Round(totalRevenue / totalTickets, 2);
 
@@ -959,7 +973,11 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
             projection.PlatformFeePercent = Math.Round(totalPlatformFees / totalRevenue * 100m, 2);
         }
 
+        if (before == (projection.AverageTicketPrice, projection.StripeFeePercent, projection.PlatformFeePercent))
+            return false;
+
         projection.UpdatedAt = now;
+        return true;
     }
 
     private static int MaterializeProjectedWeeks(
@@ -1123,7 +1141,15 @@ internal sealed class BudgetRepository(IDbContextFactory<BudgetDbContext> factor
     private static void AddFieldAudit(
         ICollection<BudgetAuditEntry> changes,
         Guid budgetYearId, string entityType, Guid entityId,
-        string fieldName, string? oldValue, string? newValue) =>
+        string fieldName, string entityName, string? oldValue, string? newValue) =>
         changes.Add(new BudgetAuditEntry(budgetYearId, entityType, entityId,
-            $"Changed {entityType}.{fieldName} from '{oldValue}' to '{newValue}'"));
+            $"Changed {entityType}.{fieldName} on '{entityName}' from '{oldValue}' to '{newValue}'"));
+
+    private static string YearName(BudgetYear year, IReadOnlyDictionary<Guid, string> eventNames) =>
+        year.EventSettingsId is { } id && eventNames.TryGetValue(id, out var name)
+            ? name
+            : year.Name ?? year.Year ?? year.Id.ToString();
+
+    private static string? TeamName(Guid? teamId, IReadOnlyDictionary<Guid, string> names) =>
+        teamId is { } id ? names.GetValueOrDefault(id) ?? id.ToString() : null;
 }
