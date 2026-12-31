@@ -709,6 +709,12 @@ internal sealed class InvoiceService(
                     return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Stripe shows {amount:0.00} for {Describe(p)}, ")
                         + string.Create(CultureInfo.InvariantCulture, $"but the order records {p.AmountEur:0.00}."));
                 matches = [.. feed.Where(m => m.Amount == amount && m.BookedAt == created)];
+                // Holded's feed can miss a transaction. A line added there by hand holds only its day, at midnight UTC.
+                if (matches.Count == 0)
+                {
+                    var day = created.Value.InUtc().Date.AtMidnight().InUtc().ToInstant();
+                    matches = [.. feed.Where(m => m.Amount == amount && m.BookedAt == day)];
+                }
             }
 
             switch (matches.Count)

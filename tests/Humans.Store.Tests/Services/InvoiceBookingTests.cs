@@ -180,6 +180,20 @@ public class InvoiceBookingTests
         await _write.DidNotReceiveWithAnyArgs().SendSalesDocumentAsync(default, default!, default);
     }
 
+    [HumansFact]
+    public async Task Book_LineAddedByHand_MatchesOnDay()
+    {
+        Charge("pi_1", 60m, FirstCharge);
+        Charge("pi_2", 40m, SecondCharge, fedToHolded: false);
+        var day = SecondCharge.InUtc().Date;
+        _feed.Add(new HoldedBankMovementDto { Id = "by-hand", Date = day, BookedAt = day.AtMidnight().InUtc().ToInstant(), Amount = 40m, Status = "pending" });
+
+        var state = await BookAsync();
+
+        state.Should().Be(InvoiceBookingState.Booked);
+        _feed.Should().OnlyContain(m => m.Status == "reconciled");
+    }
+
     [HumansTheory]
     [InlineData("re_1")]
     [InlineData("pyr_1")]

@@ -102,7 +102,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 Booking runs right after issuing and again on Retry.
 
-1. Find the feed line of every payment. A Stripe charge or refund matches on its exact amount and creation second, as read from Stripe, because the feed carries no Stripe id. A bank transfer or refund matches the Holded movement id in its reference. If a line is missing, or a refund is pending, nothing is posted and the order waits.
+1. Find the feed line of every payment. A Stripe charge or refund matches on its exact amount and creation second, as read from Stripe, because the feed carries no Stripe id. A line the feed missed can be added in Holded by hand: it has no time, so it matches on its amount and day (UTC). A bank transfer or refund matches the Holded movement id in its reference. If a line is missing, or a refund is pending, nothing is posted and the order waits.
 2. Oldest first, each charge pays the invoice up to its total. Anything beyond that is booked as a collection on the camp's contact. Refunds are booked as payments to the contact. Each feed line is reconciled to what it paid.
 3. Lines already reconciled and payments already on the invoice are skipped.
 4. Check that the invoice owes nothing, the camp's 430 account reads 0.00 and every feed line is reconciled.
