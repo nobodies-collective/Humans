@@ -1,3 +1,5 @@
+using Humans.Store.Domain;
+
 namespace Humans.Store.Contracts;
 
 internal sealed record OrderSummaryDto(
@@ -7,4 +9,8 @@ internal sealed record OrderSummaryDto(
     OrderState State,
     decimal TotalDueEur,
     decimal PaymentsTotalEur,
-    decimal BalanceEur);
+    decimal BalanceEur)
+{
+    /// <summary>Null until the invoice is issued.</summary>
+    public InvoiceBookingState? Booking { get; init; }
+}

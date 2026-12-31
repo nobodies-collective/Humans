@@ -180,6 +180,37 @@ public class InvoiceBookingTests
         await _write.DidNotReceiveWithAnyArgs().SendSalesDocumentAsync(default, default!, default);
     }
 
+    [HumansFact]
+    public async Task Book_LinesAddedByHand_MatchOnStripeId()
+    {
+        // Two equal charges on one day, both missed by the feed.
+        Charge("pi_1", 50m, FirstCharge, fedToHolded: false);
+        Charge("pi_2", 50m, FirstCharge.Plus(Duration.FromHours(1)), fedToHolded: false);
+        AddByHand("pi_1");
+
+        (await BookAsync()).Should().Be(InvoiceBookingState.WaitingForFeed);
+        _invoicePayments.Should().BeEmpty();
+
+        AddByHand("pi_2");
+
+        (await BookAsync()).Should().Be(InvoiceBookingState.Booked);
+        _feed.Should().OnlyContain(m => m.Status == "reconciled");
+
+        void AddByHand(string stripeId)
+        {
+            var day = FirstCharge.InUtc().Date;
+            _feed.Add(new HoldedBankMovementDto
+            {
+                Id = "by-hand-" + stripeId,
+                Date = day,
+                BookedAt = day.AtMidnight().InUtc().ToInstant(),
+                Amount = 50m,
+                Status = "pending",
+                Description = "Camp order " + stripeId,
+            });
+        }
+    }
+
     [HumansTheory]
     [InlineData("re_1")]
     [InlineData("pyr_1")]

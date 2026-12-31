@@ -57,6 +57,11 @@
                 : r.BalanceEur <= 0m ? "paid"
                 : r.PaymentsTotalEur > 0m ? "partial" : "unpaid";
 
+            Enum? InvoiceState(OrderSummaryDto r) =>
+                IsTeam(r) ? null
+                : r.State == OrderState.Open ? r.State
+                : r.Booking ?? InvoiceBookingState.NotBooked;
+
             var counterpartyRows = s.ByCounterparty
                 .OrderBy(r => r.CounterpartyType)
                 .ThenBy(r => r.CounterpartyName, StringComparer.Ordinal)
@@ -65,7 +70,8 @@
             var counterpartyTable = TableModel.For(counterpartyRows)
                 .Column("Type", r => r.CounterpartyType)
                 .Link("Counterparty", r => r.CounterpartyName, r => Url.Action("Order", "Store", new { id = r.OrderId }))
-                .Column("State", r => r.State)
+                .Column("Invoice", r => InvoiceState(r),
+                    c => c.EnumBadge(v => v is InvoiceBookingState booking ? booking.Text() : "Not issued").SelectFilter())
                 .Column("Payment", r => PaymentStatus(r), c => c.SelectFilter())
                 .Column("Total due", r => r.TotalDueEur, c => c.Currency().End())
                 .Column("Paid", r => IsTeam(r) ? null : r.PaymentsTotalEur, c => c.Currency().End())

@@ -94,7 +94,7 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 ### Issuing and recovery
 
 - A Holded draft books no revenue, so issuing also approves the document and reads it back. A document that is still a draft, has no number or has different totals leaves the order Open for a retry.
-- One invoice is issued at a time, so two clicks can't both issue. Issuing first looks in Holded for a document tagged with the order. An approved one is adopted even if payments changed since; a draft is approved only at a zero balance with no refund pending.
+- One invoice is issued at a time, so two clicks can't both issue. Issuing first looks in Holded for a document tagged with the order, leaving out one a credit note cancelled in full. An approved one is adopted even if payments changed since; a draft is approved only at a zero balance with no refund pending.
 - A recovered document must also match line by line on quantity, unit price and VAT rate; names may differ. One that does not match, or whose lines cannot be read, is refused and left for a person, because correcting an issued invoice takes a corrective invoice (*factura rectificativa*).
 - A document this attempt just approved is not checked line by line: a wrong refusal would strand a legal invoice.
 
@@ -102,12 +102,12 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 Booking runs right after issuing and again on Retry.
 
-1. Find the feed line of every payment. A Stripe charge or refund matches on its exact amount and creation second, as read from Stripe, because the feed carries no Stripe id. A bank transfer or refund matches the Holded movement id in its reference. If a line is missing, or a refund is pending, nothing is posted and the order waits.
+1. Find the feed line of every payment. A Stripe charge or refund matches on its exact amount and creation second, as read from Stripe, because the feed carries no Stripe id. A line the feed missed can be added in Holded by hand: it has no time, so it matches on its amount and the Stripe id (`pi_…`, `re_…`, `pyr_…`) in its description. A bank transfer or refund matches the Holded movement id in its reference. If a line is missing, or a refund is pending, nothing is posted and the order waits.
 2. Oldest first, each charge pays the invoice up to its total. Anything beyond that is booked as a collection on the camp's contact. Refunds are booked as payments to the contact. Each feed line is reconciled to what it paid.
 3. Lines already reconciled and payments already on the invoice are skipped.
 4. Check that the invoice owes nothing, the camp's 430 account reads 0.00 and every feed line is reconciled.
 
-A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Finish in Holded by hand" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice. Once it is finished there, or if Holded was right all along, **Check again** repeats step 4 only. It posts nothing: when everything agrees the order becomes Booked and the invoice is sent, otherwise it stays as it is with the reason.
+A stop before anything was posted can be retried, for example a missing setting or a `Manual` payment. A stop after posting becomes "Partly booked in Holded" and lists what was posted: collections and refund payments have no key to find them by, so a rerun could post them twice. Once it is finished there, or if Holded was right all along, **Check again** repeats step 4 only. It posts nothing: when everything agrees the order becomes Booked and the invoice is sent, otherwise it stays as it is with the reason.
 
 ### Team transfers
 

@@ -84,15 +84,7 @@
         {
             @* FinanceAdmin-only controls: plain strings. *@
             var bookingState = invoice.BookingState ?? InvoiceBookingState.NotBooked;
-            <status-badge value="bookingState"
-                          text="@(bookingState switch
-                          {
-                              InvoiceBookingState.Booked => "Booked in Holded",
-                              InvoiceBookingState.WaitingForFeed => "Waiting for Stripe feed",
-                              InvoiceBookingState.Stopped => "Booking stopped",
-                              InvoiceBookingState.NeedsReview => "Finish in Holded by hand",
-                              _ => "Not booked",
-                          })" />
+            <status-badge value="bookingState" text="@bookingState.Text()" />
             @if (bookingState != InvoiceBookingState.Booked)
             {
                 <form asp-action="BookInvoice" asp-route-id="@order.Id" method="post" class="mb-0" data-submit-once>

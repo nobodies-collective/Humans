@@ -405,6 +405,19 @@ public class ServiceIssueInvoiceTests
     }
 
     [HumansFact]
+    public async Task Issue_EarlierDocumentCancelled_IssuesNew()
+    {
+        var order = CampOrder();
+        Arrange(order, IceProduct());
+        ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(isDraft: false) with { Credited = 121m });
+
+        var result = await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
+
+        result.Succeeded.Should().BeTrue();
+        await _holded.ReceivedWithAnyArgs(1).IssueSalesDocumentAsync(default, default!);
+    }
+
+    [HumansFact]
     public async Task Issue_RecoveredWithWriteOff_IsAdopted()
     {
         // 121.00 less a write-off of 20.00: the document holds the full price and a discount.

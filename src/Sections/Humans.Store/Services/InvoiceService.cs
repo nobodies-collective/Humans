@@ -307,12 +307,13 @@ internal sealed class InvoiceService(
     /// <summary>
     /// Both kinds are searched: counterparty details can be filled in between attempts, so the earlier document may be of
     /// the other kind, and adopting it is still right. An approved match wins over a draft: approving the draft too would
-    /// book the revenue twice under a second legal number.
+    /// book the revenue twice under a second legal number. One a credit note cancelled in full is not the order's invoice.
     /// </summary>
     private async Task<(HoldedSalesDocumentKind Kind, HoldedSalesDocumentDto Document)?>
         FindAlreadyIssuedDocumentAsync(string tag, CancellationToken ct)
     {
-        var found = await holdedWrite.FindSalesDocumentsByTagAsync(tag, ct);
+        var found = (await holdedWrite.FindSalesDocumentsByTagAsync(tag, ct))
+            .Where(f => f.Document.Credited == 0m || f.Document.Credited < f.Document.Total).ToList();
         if (found.Count == 0) return null;
         if (found.Count > 1)
             // The duplicate this guard prevents already happened; only a factura rectificativa clears it. Adopting one
@@ -709,6 +710,11 @@ internal sealed class InvoiceService(
                     return (lines, waiting, string.Create(CultureInfo.InvariantCulture, $"Stripe shows {amount:0.00} for {Describe(p)}, ")
                         + string.Create(CultureInfo.InvariantCulture, $"but the order records {p.AmountEur:0.00}."));
                 matches = [.. feed.Where(m => m.Amount == amount && m.BookedAt == created)];
+                // Holded's feed can miss a transaction. A line added there by hand holds no time, so it must name the
+                // Stripe id: amount and day alone could be another payment's.
+                if (matches.Count == 0 && (p.AmountEur < 0m ? p.ExternalRef : p.StripePaymentIntentId) is { Length: > 0 } stripeId)
+                    matches = [.. feed.Where(m => m.Amount == amount
+                        && m.Description?.Contains(stripeId, StringComparison.Ordinal) == true)];
             }
 
             switch (matches.Count)
