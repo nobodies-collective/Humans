@@ -177,4 +177,6 @@
   <data name="CityPlanning_MapRefreshFailed" xml:space="preserve">
     <value>Could not refresh map placements. Reload the page to see the latest changes.</value>
   </data>
+  <data name="CityPlanning_HistorySaved" xml:space="preserve"><value>Saved</value></data>
+  <data name="CityPlanning_HistoryRestored" xml:space="preserve"><value>Restored version from {0}</value></data>
 </root>

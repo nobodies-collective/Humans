@@ -34,6 +34,7 @@ internal interface ICityPlanningRepository : IRepository
         Guid modifiedByUserId,
         string note,
         Instant now,
+        GeneratedPolygonNote? generatedNote = null,
         CancellationToken ct = default);
 
     /// <summary>

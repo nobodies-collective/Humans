@@ -22,6 +22,7 @@ internal sealed class CityPlanningApiController(
     ICampService campService,
     IContainerService containerService,
     IStringLocalizer<ContainersResource> containersLocalizer,
+    IStringLocalizer<CityPlanningResource> cityLocalizer,
     IAuthorizationService authorizationService,
     IHubContext<CityPlanningHub> hubContext,
     IUserService userService,
@@ -61,7 +62,12 @@ internal sealed class CityPlanningApiController(
                 modifiedByDisplayName = h.ModifiedByDisplayName,
                 modifiedAt = h.ModifiedAt.ToDateTime(),
                 areaSqm = h.AreaSqm,
-                note = h.Note,
+                note = h.GeneratedNote switch
+                {
+                    { RestoredFrom: { } date } => cityLocalizer["CityPlanning_HistoryRestored", date.ToDateTime()].Value,
+                    not null => cityLocalizer["CityPlanning_HistorySaved"].Value,
+                    _ => h.Note,
+                },
                 geoJson = h.GeoJson,
             });
         return Ok(response);

@@ -20,4 +20,10 @@ internal sealed class CampPolygonHistory
     /// takes whatever note the caller sends, up to 512 characters.
     /// </summary>
     public string Note { get; init; } = "Saved";
+
+    public bool? IsGeneratedNote { get; init; }
+    public Instant? RestoredFrom { get; init; }
 }
+
+/// <summary>Present only for a generated save or restore note.</summary>
+internal sealed record GeneratedPolygonNote(Instant? RestoredFrom);

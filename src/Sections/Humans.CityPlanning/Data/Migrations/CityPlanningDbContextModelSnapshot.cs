@@ -69,6 +69,9 @@ namespace Humans.CityPlanning.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool?>("IsGeneratedNote")
+                        .HasColumnType("boolean");
+
                     b.Property<Instant>("ModifiedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -79,6 +82,9 @@ namespace Humans.CityPlanning.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<Instant?>("RestoredFrom")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
