@@ -222,7 +222,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task ContributeForUserAsync_IncludesJoinRequestReviewAndOrderedStateHistory()
+    public async Task ContributeForUserAsync_IncludesRequestHistory()
     {
         var team = SeedTeam("Export team");
         var user = SeedUser();
@@ -502,7 +502,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task AddSeededMemberAsync_PersistsMemberWithRoleAndJoinedAt()
+    public async Task AddSeededMemberAsync_RecordsMembership()
     {
         var team = SeedTeam("Alpha");
         var user = SeedUser();
@@ -562,7 +562,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task IsUserCoordinatorOfTeamAsync_CoordinatorOfDifferentTeam_ReturnsFalse()
+    public async Task IsUserCoordinatorOfTeamAsync_UnrelatedCoordinator_ReturnsFalse()
     {
         var user = SeedUser();
         var teamA = SeedTeam("Alpha");
@@ -576,7 +576,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task IsUserCoordinatorOfTeamAsync_CoordinatorOfParentTeam_ReturnsTrueForChildTeam()
+    public async Task IsUserCoordinatorOfTeamAsync_ParentCoordinator_ReturnsTrue()
     {
         var user = SeedUser();
         var parent = SeedTeam("Department");
@@ -766,7 +766,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     [InlineData("mailto:team@example.org", true)]
     [InlineData("/join", true)]
     [InlineData("../join#details", true)]
-    public async Task UpdateTeamPageContentAsync_RejectsUnsafeActionUrlsWithoutChangingPage(string url, bool safe)
+    public async Task UpdateTeamPageContentAsync_UnsafeActionUrls_RefusesUpdate(string url, bool safe)
     {
         var team = SeedTeam("Alpha");
         team.PageContent = "Original";
@@ -1039,7 +1039,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateTeamAsync_RenamesTeam_AndRegeneratesSlug()
+    public async Task UpdateTeamAsync_NameChanges_RegeneratesSlug()
     {
         var team = SeedTeam("Old Name");
         await SaveAllAsync();
@@ -1187,7 +1187,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     // not the edit controller's, so a second caller cannot set the flag around it.
 
     [HumansFact]
-    public async Task UpdateTeamAsync_IsSensitiveChangedByNonAdmin_ThrowsAndLeavesFlag()
+    public async Task UpdateTeamAsync_SensitivityChangeByNonAdmin_RefusesUpdate()
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
@@ -1271,7 +1271,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CreateTeamWithGoogleGroup_ProvisioningFails_ClearsPrefixAndWarns(bool returnsError)
+    public async Task CreateTeamWithGoogleGroup_ProvisioningFails_ReportsPartialSuccess(bool returnsError)
     {
         _googleSyncService.EnsureTeamGroupAsync(Arg.Any<Guid>(), cancellationToken: Arg.Any<CancellationToken>())
             .Returns<GroupLinkResult>(_ => returnsError
@@ -1307,7 +1307,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task CreateTeamWithGoogleGroup_ReservedName_RefusesBeforePersistenceOrProvisioning()
+    public async Task CreateTeamWithGoogleGroup_ReservedName_RefusesCreation()
     {
         var result = await _service.CreateTeamWithGoogleGroupAsync("Roster", null, false,
             googleGroupPrefix: "roster");
@@ -1371,7 +1371,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateTeamWithGoogleGroup_ConfirmationForDifferentResource_RequestsFreshConfirmation()
+    public async Task UpdateTeamWithGoogleGroup_ConfirmationMismatch_RequestsFreshConfirmation()
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
@@ -1390,7 +1390,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task UpdateTeamWithGoogleGroup_GroupNeedsConfirmation_ReturnsInactiveResourceId()
+    public async Task UpdateTeamWithGoogleGroup_RequiresConfirmation_ReturnsResourceId()
     {
         var team = SeedTeam("Alpha");
         await SaveAllAsync();
@@ -1428,7 +1428,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task TeamWithGoogleGroup_ProvisioningReadsCommittedTeamFromWarmCache(bool createTeam)
+    public async Task TeamWithGoogleGroup_Provisioning_ReadsCommittedTeam(bool createTeam)
     {
         var team = SeedTeam("Existing Crew");
         team.GoogleGroupPrefix = "old-prefix";
@@ -1885,7 +1885,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task RemoveMemberAsync_RegularMember_SetsLeftAt_WithoutCoordinatorSync()
+    public async Task RemoveMemberAsync_RegularMember_SkipsCoordinatorSync()
     {
         var actor = SeedUser(displayName: "Actor");
         var target = SeedUser(displayName: "Target");
@@ -2065,7 +2065,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     [InlineData("normal", " ", "en")]
     [InlineData("normal", "not a culture!", "en")]
     [InlineData("normal", "fr-FR", "en")]
-    public async Task AddedMemberNotice_ReusesEmailRecipientLanguageAndSurvivesPreparationFailure(
+    public async Task AddedMemberNotice_UsesRecipientCulture(
         string mode, string language, string expectedCulture)
     {
         using var actorCulture = new CultureScope("fr");
@@ -2313,7 +2313,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task ApproveJoinRequestAsync_HappyPath_AddsMemberAndAuditsApproval()
+    public async Task ApproveJoinRequestAsync_Pending_RecordsApproval()
     {
         var coordinator = SeedUser(displayName: "Coordinator");
         var requester = SeedUser(displayName: "Requester");
@@ -2342,7 +2342,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamBySlugAsync_ExistingSlug_ReturnsTeamWithActiveMembers()
+    public async Task GetTeamBySlugAsync_ExistingSlug_IncludesActiveMembers()
     {
         var user = SeedUser();
         var team = SeedTeam("Alpha");
@@ -2444,7 +2444,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_Coordinator_GetsPendingCountsForManageableNonSystemTeams()
+    public async Task GetMyTeamMembershipsAsync_Coordinator_GetsManageablePendingCounts()
     {
         var user = SeedUser(displayName: "Coordinator");
         var managedTeam = SeedTeam("Alpha", requiresApproval: true);
@@ -2465,7 +2465,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetMyTeamMembershipsAsync_BoardMember_GetsPendingCountsForRegularMemberships()
+    public async Task GetMyTeamMembershipsAsync_BoardMember_GetsPendingCounts()
     {
         var user = SeedUser(displayName: "Board Human");
         SeedSystemRole(
@@ -2485,7 +2485,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_AnonymousViewer_OnlySeesPublicTeamCoordinatorsAndPublicChildren()
+    public async Task GetTeamDetailAsync_AnonymousViewer_FiltersPrivateDetails()
     {
         var coordinator = SeedUser(displayName: "Coordinator");
         var member = SeedUser(displayName: "Member");
@@ -2518,7 +2518,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamDetailAsync_AuthenticatedCoordinator_ReturnsViewerStateMembersAndPendingCount()
+    public async Task GetTeamDetailAsync_Coordinator_IncludesManagementDetails()
     {
         var coordinator = SeedUser(displayName: "Coordinator");
         var member = SeedUser(displayName: "Member");
@@ -2629,7 +2629,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task WithdrawJoinRequestAsync_OtherMembersRequest_DoesNotThrowOrWithdraw()
+    public async Task WithdrawJoinRequestAsync_AnotherMembersRequest_SkipsWithdrawal()
     {
         var team = SeedTeam("Alpha");
         var owner = SeedUser();
@@ -2647,7 +2647,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetPendingRequestsForUserAsync_ExcludesOtherMembersAndResolvedRequests()
+    public async Task GetPendingRequestsForUserAsync_ReturnsOnlyOwnPendingRequests()
     {
         var team = SeedTeam("Alpha");
         var user = SeedUser();
@@ -2729,7 +2729,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task GetTeamAsync_IncludesMemberRoleAndJoinedAt()
+    public async Task GetTeamAsync_IncludesMembershipDetails()
     {
         var team = SeedTeam("Alpha");
         var coordinator = SeedUser(displayName: "Coordinator");
@@ -2864,7 +2864,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact(Timeout = 10000)]
-    public async Task GetAdminTeamListAsync_IncludesEveryTeamBeyondFormerSummaryLimit()
+    public async Task GetAdminTeamListAsync_IncludesAllTeams()
     {
         for (var i = 0; i < 501; i++) SeedTeam($"Team {i}");
         await SaveAllAsync();
@@ -2955,7 +2955,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     [HumansTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AddMemberToTeamAsync_MergeAlias_UsesSurvivorForMembershipAndPendingRequest(bool alreadyMember)
+    public async Task AddMemberToTeamAsync_MergeAlias_UsesSurvivor(bool alreadyMember)
     {
         var actor = SeedUser(displayName: "Actor");
         SeedSystemRole(actor.Id, RoleNames.Admin, Clock.GetCurrentInstant() - Duration.FromDays(1));
@@ -3264,7 +3264,7 @@ public sealed class TeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task ApplyMemberRoleChanges_ReturnsOnlyRowsActuallyChangedAfterSave()
+    public async Task ApplyMemberRoleChanges_ReturnsChangedRows()
     {
         var team = SeedTeam("Roles");
         var changed = SeedTeamMember(team.Id, SeedUser().Id);
