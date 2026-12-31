@@ -56,11 +56,10 @@ internal static class FinanceCash
 
     /// <summary><paramref name="really"/> null is unread; the items are still what Humans can name.</summary>
     private static FinanceCashRow Row(
-        FinanceAccountLineVm a, FinanceCashKind kind, decimal? really, IReadOnlyList<FinanceStillToBook> items,
-        string? unknown = null)
+        FinanceAccountLineVm a, FinanceCashKind kind, decimal? really, IReadOnlyList<FinanceStillToBook> items)
     {
         var still = items.Sum(i => i.Amount);
-        return new(a.AccountNum, a.Name, kind, a.Amount, still, really - a.Amount - still, really, items, unknown);
+        return new(a.AccountNum, a.Name, kind, a.Amount, still, really - a.Amount - still, really, items);
     }
 
     private static FinanceCashRow Unread(FinanceAccountLineVm a, FinanceCashKind kind, string why) =>
