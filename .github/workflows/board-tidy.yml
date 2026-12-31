@@ -1,8 +1,9 @@
 name: Board Tidy
 
-# Twice-weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1)
-# by Claude, following .claude/board-tidy-prompt.md. It may move Status, add missing issues,
-# and comment on issues; it explains every change in a comment and in the job summary.
+# Twice-weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1).
+# .claude/board-tidy-close.sh moves closed issues to Done or Won't do, and fails the run if any
+# is left behind. Then Claude, following .claude/board-tidy-prompt.md, may move open issues, add
+# missing ones, and comment; it explains every change in a comment and in the job summary.
 # Off the PR path: it never runs on a push or a pull request.
 #
 # Trust boundary: issues and comments are public and untrusted, so Claude gets no shell and no
@@ -59,10 +60,13 @@ jobs:
           client-id: Iv23liNOIR5ESiKjV5tp
           private-key: ${{ secrets.BOARD_TIDY_APP_PRIVATE_KEY }}
 
-      - name: Fetch board data
+      - name: Move closed issues, fetch board data
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: .claude/board-tidy-fetch.sh .
+          DRY_RUN: ${{ inputs.dry_run == true }}
+        run: |
+          .claude/board-tidy-close.sh
+          .claude/board-tidy-fetch.sh board-tidy
 
       - name: Configure MCP and prompt
         id: setup
