@@ -103,41 +103,35 @@ internal sealed class ExpensePageBuilder(
         IReadOnlyList<ExpenseReportDto> reports, CancellationToken ct = default)
     {
         var labels = new Dictionary<Guid, string>();
-        if (reports.Count == 0) return labels;
-
-        Dictionary<int, string>? accountLabels = null;
-        Dictionary<Guid, string>? unpinnedCategoryLabels = null;
-        var categoryLabelsByYear = new Dictionary<Guid, Dictionary<Guid, string>>();
-        foreach (var report in reports)
+        var accountReports = reports.Where(report => report.HoldedAccountNumber != 0).ToList();
+        if (accountReports.Count > 0)
         {
-            if (report.HoldedAccountNumber != 0)
+            var accountLabels = (await finance.ListExpenseAccountsAsync(activeOnly: false, ct))
+                .GroupBy(account => account.AccountNum)
+                .ToDictionary(group => group.Key, group => group.First().Label);
+            foreach (var report in accountReports)
             {
-                accountLabels ??= (await finance.ListExpenseAccountsAsync(activeOnly: false, ct))
-                    .GroupBy(a => a.AccountNum)
-                    .ToDictionary(g => g.Key, g => g.First().Label);
                 labels[report.Id] = accountLabels.TryGetValue(report.HoldedAccountNumber, out var accountLabel)
                     ? accountLabel
                     : report.HoldedAccountNumber.ToString(CultureInfo.InvariantCulture);
             }
-            else
+        }
+
+        // A report pinned to a past year keeps that year's category name.
+        var budgetReports = reports.Where(report => report.HoldedAccountNumber == 0)
+            .GroupBy(report => report.BudgetYearId);
+        foreach (var group in budgetReports)
+        {
+            var year = group.Key is { } yearId
+                ? await budgetService.GetYearByIdAsync(yearId, ct)
+                : await budgetService.GetActiveYearAsync(ct);
+            var categoryLabels = year?.Groups
+                .SelectMany(budgetGroup => budgetGroup.Categories.Select(category =>
+                    (category.Id, Display: $"{budgetGroup.Name} / {category.Name}")))
+                .ToDictionary(category => category.Id, category => category.Display)
+                ?? [];
+            foreach (var report in group)
             {
-                var categoryLabels = report.BudgetYearId is { } yearId
-                    ? categoryLabelsByYear.GetValueOrDefault(yearId)
-                    : unpinnedCategoryLabels;
-                if (categoryLabels is null)
-                {
-                    var year = report.BudgetYearId is { } bookedYearId
-                        ? await budgetService.GetYearByIdAsync(bookedYearId, ct)
-                        : await budgetService.GetActiveYearAsync(ct);
-                    categoryLabels = year?.Groups
-                        .SelectMany(g => g.Categories.Select(c => (c.Id, Display: $"{g.Name} / {c.Name}")))
-                        .ToDictionary(x => x.Id, x => x.Display)
-                        ?? [];
-                    if (report.BudgetYearId is { } loadedYearId)
-                        categoryLabelsByYear[loadedYearId] = categoryLabels;
-                    else
-                        unpinnedCategoryLabels = categoryLabels;
-                }
                 labels[report.Id] = report.BudgetCategoryId is { } categoryId
                                     && categoryLabels.TryGetValue(categoryId, out var categoryLabel)
                     ? categoryLabel

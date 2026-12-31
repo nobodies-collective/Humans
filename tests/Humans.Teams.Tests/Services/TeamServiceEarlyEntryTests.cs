@@ -153,7 +153,7 @@ public sealed class TeamServiceEarlyEntryTests
     [HumansTheory]
     [Xunit.InlineData(false)]
     [Xunit.InlineData(true)]
-    public async Task GetEarlyEntriesAsync_ExcludesOtherEventsAndUnassignedGrants(bool noActiveEvent)
+    public async Task GetEarlyEntriesAsync_FiltersByEvent(bool noActiveEvent)
     {
         var current = Grant(Guid.NewGuid(), Guid.NewGuid());
         var other = Grant(Guid.NewGuid(), Guid.NewGuid());
@@ -188,7 +188,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task GetEarlyEntriesAsync_TracksTheActiveEventInsteadOfCachingItsSelection()
+    public async Task GetEarlyEntriesAsync_EventChanges_RefreshesSelection()
     {
         var first = Grant(Guid.NewGuid(), Guid.NewGuid());
         var second = Grant(Guid.NewGuid(), Guid.NewGuid());
@@ -247,7 +247,7 @@ public sealed class TeamServiceEarlyEntryTests
     [Xunit.InlineData(true, false)]
     [Xunit.InlineData(false, true)]
     [Xunit.InlineData(true, true)]
-    public async Task AddEarlyEntryGrantAsync_TeamEnabled_AddsAndAuditsForResolvedPerson(bool mergedAlias, bool inactiveEvent)
+    public async Task AddEarlyEntryGrantAsync_EnabledTeam_RecordsGrantForSurvivor(bool mergedAlias, bool inactiveEvent)
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -289,7 +289,7 @@ public sealed class TeamServiceEarlyEntryTests
     [Xunit.InlineData(null, "does not exist")]
     [Xunit.InlineData(UserState.Deleted, "deleted account")]
     [Xunit.InlineData(UserState.Merged, "merged into another")]
-    public async Task AddEarlyEntryGrantAsync_UnavailablePerson_DoesNotWriteOrAudit(UserState? state, string expectedRefusal)
+    public async Task AddEarlyEntryGrantAsync_UnavailablePerson_RefusesGrant(UserState? state, string expectedRefusal)
     {
         var teamId = Guid.NewGuid();
         var userId = Guid.NewGuid();
@@ -310,7 +310,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task AddEarlyEntryGrantAsync_TeamNotEnabled_ReturnsRefusalAndDoesNotAdd()
+    public async Task AddEarlyEntryGrantAsync_DisabledTeam_RefusesGrant()
     {
         var teamId = Guid.NewGuid();
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
@@ -352,26 +352,18 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansTheory]
-    [Xunit.InlineData(false, false)]
-    [Xunit.InlineData(true, false)]
-    [Xunit.InlineData(false, true)]
-    [Xunit.InlineData(true, true)]
-    public async Task EarlyEntryMutations_TeamDisabledOrMissing_DoNotWriteOrAudit(bool remove, bool missingTeam)
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task EditEarlyEntryGrantAsync_UnavailableTeam_RefusesChange(bool missingTeam)
     {
-        var teamId = Guid.NewGuid();
-        var grant = Grant(teamId, Guid.NewGuid(), "Original");
-        _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
-        if (!missingTeam)
-            _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
-                .Returns(new Team { Id = teamId, Name = "Disabled", Slug = "disabled", EarlyEntryEnabled = false });
+        var grant = GrantForUnavailableTeam(missingTeam);
         var originalDate = grant.EntryDate;
 
-        var result = remove
-            ? await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(teamId, grant.Id)
-            : await _service.As(_caller, Guid.NewGuid()).EditEarlyEntryGrantAsync(teamId, grant.Id, originalDate.PlusDays(1), "Changed", _eventId);
+        var result = await _service.As(_caller, Guid.NewGuid()).EditEarlyEntryGrantAsync(
+            grant.TeamId, grant.Id, originalDate.PlusDays(1), "Changed", _eventId);
+
         result.Succeeded.Should().BeFalse();
         result.Refusal.Should().Contain(missingTeam ? "not found" : "not enabled");
-
         grant.EntryDate.Should().Be(originalDate);
         grant.ProjectName.Should().Be("Original");
         await _repo.DidNotReceive().UpdateEarlyEntryGrantAsync(Arg.Any<TeamEarlyEntryGrant>(), Arg.Any<CancellationToken>());
@@ -379,8 +371,38 @@ public sealed class TeamServiceEarlyEntryTests
         _audit.ReceivedCalls().Should().BeEmpty();
     }
 
+    [HumansTheory]
+    [Xunit.InlineData(false)]
+    [Xunit.InlineData(true)]
+    public async Task RemoveEarlyEntryGrantAsync_UnavailableTeam_RefusesRemoval(bool missingTeam)
+    {
+        var grant = GrantForUnavailableTeam(missingTeam);
+
+        var originalDate = grant.EntryDate;
+
+        var result = await _service.As(_caller, Guid.NewGuid()).RemoveEarlyEntryGrantAsync(grant.TeamId, grant.Id);
+
+        result.Succeeded.Should().BeFalse();
+        result.Refusal.Should().Contain(missingTeam ? "not found" : "not enabled");
+        grant.EntryDate.Should().Be(originalDate);
+        grant.ProjectName.Should().Be("Original");
+        await _repo.DidNotReceive().UpdateEarlyEntryGrantAsync(Arg.Any<TeamEarlyEntryGrant>(), Arg.Any<CancellationToken>());
+        await _repo.DidNotReceive().RemoveEarlyEntryGrantAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private TeamEarlyEntryGrant GrantForUnavailableTeam(bool missingTeam)
+    {
+        var grant = Grant(Guid.NewGuid(), Guid.NewGuid(), "Original");
+        _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
+        if (!missingTeam)
+            _repo.GetByIdAsync(grant.TeamId, Arg.Any<CancellationToken>())
+                .Returns(new Team { Id = grant.TeamId, Name = "Disabled", Slug = "disabled", EarlyEntryEnabled = false });
+        return grant;
+    }
+
     [HumansFact]
-    public async Task EditEarlyEntryGrantAsync_UpdatesFieldsAndAudits()
+    public async Task EditEarlyEntryGrantAsync_RecordsGrantChange()
     {
         var teamId = Guid.NewGuid();
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
@@ -418,7 +440,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task EditEarlyEntryGrantAsync_GrantOnDifferentTeam_TreatedAsNotFound()
+    public async Task EditEarlyEntryGrantAsync_WrongTeam_ReturnsNotFound()
     {
         var grant = Grant(Guid.NewGuid(), Guid.NewGuid(), "Old");
         _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
@@ -433,7 +455,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task RemoveEarlyEntryGrantAsync_DeletesAndAudits()
+    public async Task RemoveEarlyEntryGrantAsync_RecordsRevocation()
     {
         var teamId = Guid.NewGuid();
         _repo.GetByIdAsync(teamId, Arg.Any<CancellationToken>())
@@ -464,7 +486,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task RemoveEarlyEntryGrantAsync_GrantOnDifferentTeam_IsNoOp()
+    public async Task RemoveEarlyEntryGrantAsync_GrantOnAnotherTeam_SkipsRemoval()
     {
         var grant = Grant(Guid.NewGuid(), Guid.NewGuid());
         _repo.FindEarlyEntryGrantForMutationAsync(grant.Id, Arg.Any<CancellationToken>()).Returns(grant);
@@ -476,7 +498,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task EraseForUserAsync_EndsMembershipsDeletesRequestsAndGrants()
+    public async Task EraseForUserAsync_ClearsTeamData()
     {
         var userId = Guid.NewGuid();
         _repo.GetEarlyEntryGrantsForUserAsync(userId, Arg.Any<CancellationToken>())
@@ -501,7 +523,7 @@ public sealed class TeamServiceEarlyEntryTests
     }
 
     [HumansFact]
-    public async Task ReassignAsync_MovesRolesThroughAuthorizedRemoval_AndRetriesCoordinatorSync()
+    public async Task ReassignAsync_SyncFailure_RetriesAfterMovingMembership()
     {
         var sourceId = Guid.NewGuid();
         var targetId = Guid.NewGuid();

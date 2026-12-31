@@ -18,7 +18,7 @@ City Planning shows everyone where things sit on the festival site, and lets the
 
 **What good looks like.** A lead finds their camp, draws it, sees conflicts before saving, and nobody loses a version (every save is kept and restorable). The schedule opens and closes itself; no one has to remember to press a button.
 
-**Deliberate choices.** Overlap and out-of-bounds checks are advisory. History rows are never edited and are kept for the retention period. Container placement stays a manual open/close flag.
+**Deliberate choices.** Overlap and out-of-bounds checks are advisory. History rows are never edited and are kept for the retention period. New system-generated save and restore notes are shown in the viewer’s language. Authored and older notes are shown as recorded. Container placement stays a manual open/close flag.
 
 **Out of scope.** Container placement history, and a generic map-feature model.
 

@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using NodaTime;
 
 using Humans.Camps.Contracts;
+using Humans.CityPlanning.Domain;
 namespace Humans.CityPlanning.Services;
 
 [UsedImplicitly(ImplicitUseKindFlags.Access, ImplicitUseTargetFlags.WithMembers)]
@@ -30,7 +31,8 @@ internal sealed record CampPolygonHistoryEntryDto(
     Instant ModifiedAt,
     double AreaSqm,
     string Note,
-    string GeoJson);
+    string GeoJson,
+    GeneratedPolygonNote? GeneratedNote);
 
 internal sealed record CampPolygonSaveResult(string GeoJson, double AreaSqm, string? Refusal = null);
 

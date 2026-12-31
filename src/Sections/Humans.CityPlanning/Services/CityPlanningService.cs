@@ -67,7 +67,8 @@ internal sealed class CityPlanningService(
         var userId = caller.RequireUserId();
         if (!await caller.IsMapAdminAsync(cancellationToken) && !await CanUserEditAsync(userId, campSeasonId, cancellationToken))
             throw new AccessDeniedException("Only a map admin or the camp's lead during placement does this.");
-        return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, userId, note ?? "Saved", cancellationToken);
+        return await SavePolygonAsync(campSeasonId, geoJson, areaSqm, userId, note ?? "Saved",
+            note is null ? new GeneratedPolygonNote(null) : null, cancellationToken);
     }
 
     /// <summary>Map admins only. Null when the history entry is not one of this camp season's.</summary>
@@ -79,12 +80,13 @@ internal sealed class CityPlanningService(
         if (entry is null) return null;
 
         var note = $"Restored from {entry.ModifiedAt.ToInvariantTimestamp()} UTC";
-        return await SavePolygonAsync(campSeasonId, entry.GeoJson, entry.AreaSqm, userId, note, cancellationToken);
+        return await SavePolygonAsync(campSeasonId, entry.GeoJson, entry.AreaSqm, userId, note,
+            new GeneratedPolygonNote(entry.ModifiedAt), cancellationToken);
     }
 
     private async Task<CampPolygonSaveResult> SavePolygonAsync(
         Guid campSeasonId, string geoJson, double areaSqm, Guid modifiedByUserId, string note,
-        CancellationToken cancellationToken)
+        GeneratedPolygonNote? generatedNote, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(geoJson) || !CityPlanningGeoJsonValidation.IsValidCampGeometry(geoJson))
             return new(string.Empty, 0, Refusal: "Invalid GeoJSON.");
@@ -96,7 +98,7 @@ internal sealed class CityPlanningService(
 
         var now = clock.GetCurrentInstant();
         var polygon = await repo.SavePolygonAsync(
-            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, cancellationToken);
+            campSeasonId, geoJson, areaSqm, modifiedByUserId, note, now, generatedNote, cancellationToken);
         return new CampPolygonSaveResult(polygon.GeoJson, polygon.AreaSqm);
     }
 
@@ -410,7 +412,8 @@ internal sealed class CityPlanningService(
                 h.ModifiedAt,
                 h.AreaSqm,
                 h.Note,
-                h.GeoJson);
+                h.GeoJson,
+                h.IsGeneratedNote == true ? new GeneratedPolygonNote(h.RestoredFrom) : null);
         })];
     }
 

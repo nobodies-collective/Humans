@@ -158,6 +158,7 @@ public class BudgetSummaryViewTests
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false,
                 [new BudgetGroupDetail(Guid.NewGuid(), yearId, "Group", 0, restricted, true, false, null, [category])]),
             EditableTeamIds = [teamId],
+            CategoryAccess = new Dictionary<Guid, (bool, bool)> { [category.Id] = (!restricted || financeAdmin, !restricted || financeAdmin) },
             IsFinanceAdmin = financeAdmin,
         });
         return await new HtmlParser().ParseDocumentAsync(html);
@@ -392,6 +393,9 @@ public class BudgetSummaryViewTests
     {
         Year = new BudgetYearDetail(Guid.NewGuid(), "2027", "Budget", BudgetYearStatus.Active, false, groups),
         EditableTeamIds = [],
+        CategoryAccess = groups
+            .SelectMany(group => group.Categories.Select(category => (category.Id, CanView: !group.IsRestricted)))
+            .ToDictionary(category => category.Id, category => (category.CanView, false)),
     };
 
     private static async Task<IHtmlDocument> RenderDocumentAsync(string page, object model, string controller = "Budget") =>
@@ -423,6 +427,7 @@ public class BudgetSummaryViewTests
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
             EditableTeamIds = [teamId],
+            CategoryAccess = new Dictionary<Guid, (bool, bool)> { [category.Id] = (true, true) },
         });
         var document = await new HtmlParser().ParseDocumentAsync(html);
         var table = document.QuerySelector("table")!;
@@ -447,6 +452,7 @@ public class BudgetSummaryViewTests
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
             EditableTeamIds = [],
+            CategoryAccess = new Dictionary<Guid, (bool, bool)> { [category.Id] = (true, financeAdmin) },
             IsFinanceAdmin = financeAdmin,
         }, routes: routes);
         var document = await new HtmlParser().ParseDocumentAsync(html);
@@ -472,6 +478,7 @@ public class BudgetSummaryViewTests
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
             EditableTeamIds = [],
+            CategoryAccess = new Dictionary<Guid, (bool, bool)> { [category.Id] = (financeAdmin, financeAdmin) },
             IsFinanceAdmin = financeAdmin,
         });
         var document = await new HtmlParser().ParseDocumentAsync(html);
@@ -543,6 +550,7 @@ public class BudgetSummaryViewTests
         {
             Year = new BudgetYearDetail(yearId, "2027", "Budget", BudgetYearStatus.Active, false, [group]),
             EditableTeamIds = [],
+            CategoryAccess = new Dictionary<Guid, (bool, bool)>(),
         });
 
         AssertToggle(html, $"group-{group.Id:N}", true);

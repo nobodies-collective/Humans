@@ -91,11 +91,10 @@ Stated so a violation is recognisable:
 2. `city_camp_polygon_history` is append-only. A save appends; a restore appends
    (`Data/CityPlanningRepository.cs:103`). The repository exposes no update and no delete for
    a single history row; the season-scoped delete removes the polygon with its history.
-3. A restore writes the restored geometry as a *new* current polygon with the note
-   `Restored from {timestamp} UTC`, composed server-side (`Services/CityPlanningService.cs:91`);
-   it never rewinds history. A history id that is not the season's restores nothing and answers
-   404 (`Controllers/CityPlanningApiController.cs:125`). The note on an ordinary save is whatever the caller sends,
-   falling back to `Saved` (`Services/CityPlanningService.cs:79`).
+3. A restore appends a new version with the restored geometry and the source version’s timestamp.
+   A restore ID for another season returns 404. The history API localizes generated save and restore
+   notes and preserves the text of supplied notes and rows saved before the metadata was recorded
+   (`CityPlanningService`, `CityPlanningApiController.GetCampPolygonHistory`).
 4. A camp lead may create or edit their own polygon only while placement is Open, may only
    adjust an existing one while Changeable, and only for a season of the settings year
    (`Services/CityPlanningService.cs:484`). City-planning team members

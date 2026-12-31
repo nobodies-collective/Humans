@@ -192,13 +192,16 @@ internal interface ISurveyResponses : IApplicationService
     Task<SurveyWizardContext> GetWizardContextAsync(SurveyWizardState state, CancellationToken ct = default);
 
     /// <summary>
-    /// Advances the answering wizard one step from a posted page: captures the page's visible answers
-    /// into <paramref name="state"/>, autosaves Identified drafts, validates required-visible questions, then navigates
-    /// back/next — or submits when no visible page remains. Mutates <paramref name="state"/>
-    /// (answers, <c>CurrentPage</c>); the caller persists it per the outcome.
+    /// Captures the posted answers and autosaves Identified drafts before validating required answers.
+    /// Moves to the next visible page or submits when none remains. The caller persists <paramref name="state"/>.
     /// </summary>
     Task<SurveyWizardAdvanceResult> AdvanceWizardAsync(
-        SurveyWizardState state, int page, bool back, IReadOnlyList<SurveyAnswerInput> postedAnswers,
+        SurveyWizardState state, int page, IReadOnlyList<SurveyAnswerInput> postedAnswers,
+        CancellationToken ct = default);
+
+    /// <summary>Captures the page and autosaves before moving back, even if required answers are still missing.</summary>
+    Task<SurveyWizardAdvanceResult> MoveWizardBackAsync(
+        SurveyWizardState state, int page, IReadOnlyList<SurveyAnswerInput> postedAnswers,
         CancellationToken ct = default);
 }
 

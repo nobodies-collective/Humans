@@ -373,4 +373,6 @@
   <data name="CityPlanning_MapRefreshFailed" xml:space="preserve">
     <value>Die Platzierungen auf der Karte konnten nicht aktualisiert werden. Lade die Seite neu, um die neuesten Änderungen zu sehen.</value>
   </data>
+  <data name="CityPlanning_HistorySaved" xml:space="preserve"><value>Gespeichert</value></data>
+  <data name="CityPlanning_HistoryRestored" xml:space="preserve"><value>Version vom {0} wiederhergestellt</value></data>
 </root>

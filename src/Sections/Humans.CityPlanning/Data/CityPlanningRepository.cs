@@ -62,6 +62,7 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
         Guid modifiedByUserId,
         string note,
         Instant now,
+        GeneratedPolygonNote? generatedNote = null,
         CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);
@@ -98,6 +99,8 @@ internal sealed class CityPlanningRepository(IDbContextFactory<CityPlanningDbCon
             ModifiedByUserId = modifiedByUserId,
             ModifiedAt = now,
             Note = note,
+            IsGeneratedNote = generatedNote is null ? null : true,
+            RestoredFrom = generatedNote?.RestoredFrom,
         };
         ctx.CampPolygonHistories.Add(history);
 

@@ -200,7 +200,7 @@ public sealed class SurveyControllerTests
         responses.ResolvePublicContextAsync("volunteer-survey", null, Arg.Any<CancellationToken>()).Returns(
             new SurveyPublicContext(surveyId, Detail(surveyId, "Thanks!", publicSlug: "volunteer-survey")));
         responses.AdvanceWizardAsync(
-                Arg.Any<SurveyWizardState>(), Arg.Any<int>(), Arg.Any<bool>(),
+                Arg.Any<SurveyWizardState>(), Arg.Any<int>(),
                 Arg.Any<IReadOnlyList<SurveyAnswerInput>>(), Arg.Any<CancellationToken>())
             .Returns(new SurveyWizardAdvanceResult(SurveyWizardOutcome.Navigated, []));
         var sut = CreateController(surveys, responses, out var session);
@@ -242,14 +242,14 @@ public sealed class SurveyControllerTests
         {
             result.Should().BeOfType<RedirectToActionResult>();
             await responses.Received(1).AdvanceWizardAsync(
-                Arg.Any<SurveyWizardState>(), 1, false,
+                Arg.Any<SurveyWizardState>(), 1,
                 Arg.Any<IReadOnlyList<SurveyAnswerInput>>(), Arg.Any<CancellationToken>());
         }
         else
         {
             result.Should().BeOfType<BadRequestObjectResult>();
             sut.ModelState.Keys.Should().Contain(field);
-            await responses.DidNotReceiveWithAnyArgs().AdvanceWizardAsync(default!, default, default, default!);
+            await responses.DidNotReceiveWithAnyArgs().AdvanceWizardAsync(default!, default, default!);
         }
     }
 
@@ -260,7 +260,7 @@ public sealed class SurveyControllerTests
         var surveys = Substitute.For<ISurveyService>();
         var responses = Substitute.For<ISurveyResponses>();
         responses.AdvanceWizardAsync(
-                Arg.Any<SurveyWizardState>(), Arg.Any<int>(), Arg.Any<bool>(),
+                Arg.Any<SurveyWizardState>(), Arg.Any<int>(),
                 Arg.Any<IReadOnlyList<SurveyAnswerInput>>(), Arg.Any<CancellationToken>())
             .Returns(new SurveyWizardAdvanceResult(SurveyWizardOutcome.Submitted, []));
         var sut = CreateController(surveys, responses, out var session);

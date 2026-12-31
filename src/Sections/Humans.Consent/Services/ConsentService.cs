@@ -169,7 +169,7 @@ internal sealed class ConsentService(
 
     // The resolved record's ids, never [userId ∪ …]: asked with an archived id, that would leave the
     // survivor's own consents out.
-    internal async Task<IReadOnlyCollection<Guid>> GetChainFollowIdsAsync(
+    private async Task<IReadOnlyCollection<Guid>> GetChainFollowIdsAsync(
         Guid userId, CancellationToken ct) =>
         (await userService.GetUserInfoAsync(userId, ct))?.AllUserIds ?? [userId];
 
@@ -383,7 +383,7 @@ internal sealed class ConsentService(
     }
 
     /// <summary>The Volunteers documents the user hasn't signed.</summary>
-    internal async Task<IReadOnlyList<Guid>> GetMissingVolunteerVersionIdsAsync(Guid userId, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>> GetMissingVolunteerVersionIdsAsync(Guid userId, CancellationToken ct)
     {
         var requiredVersions = await legalDocumentSyncService.GetRequiredDocumentVersionsForTeamAsync(SystemTeamIds.Volunteers, ct);
         var consentedVersionIds = await consentCache.GetConsentedVersionIdsAsync(userId, ct);
@@ -432,7 +432,7 @@ internal sealed class ConsentService(
     /// The user's teams, plus Volunteers (its documents apply to everyone) and Coordinators when they coordinate
     /// a user-created team.
     /// </summary>
-    internal async Task<IReadOnlyList<Guid>> GetRequiredTeamIdsAsync(Guid userId, CancellationToken ct)
+    private async Task<IReadOnlyList<Guid>> GetRequiredTeamIdsAsync(Guid userId, CancellationToken ct)
     {
         // Memberships were re-pointed to the survivor on merge.
         userId = (await userService.GetUserInfoAsync(userId, ct))?.Id ?? userId;

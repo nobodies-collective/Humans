@@ -58,6 +58,7 @@ internal sealed class DepartmentBudgetViewModel
 {
     public required BudgetYearDetail Year { get; init; }
     public required HashSet<Guid> EditableTeamIds { get; init; }
+    public required IReadOnlyDictionary<Guid, (bool CanView, bool CanEdit)> CategoryAccess { get; init; }
     public bool IsFinanceAdmin { get; init; }
 }
 

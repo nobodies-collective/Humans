@@ -193,8 +193,10 @@ public class TicketControllerTests
         users.GetUserInfoAsync(actorId, Arg.Any<CancellationToken>())
             .Returns(UserInfo.Create(new User { Id = actorId }, [], [], null));
         var backfill = Substitute.For<IUserParticipationBackfillService>();
-        backfill.BackfillFromCsvAsync(eventId, "input", default, confirmed)
-            .Returns(new ParticipationBackfillResult(true, "Processed", 1, confirmed ? null : "parsed rows"));
+        backfill.PreviewCsvAsync(eventId, "input")
+            .Returns(new ParticipationBackfillResult(true, "Processed", 1, "parsed rows"));
+        backfill.ImportCsvAsync(eventId, "input")
+            .Returns(new ParticipationBackfillResult(true, "Processed", 1, null));
         var queries = Substitute.For<ITicketManagement>();
         var dashboard = new TicketDashboardPageBuilder(queries);
         var http = new DefaultHttpContext
@@ -215,11 +217,16 @@ public class TicketControllerTests
 
         var result = await controller.ParticipationBackfill(model);
 
-        await backfill.Received(1).BackfillFromCsvAsync(eventId, "input", default, confirmed);
         if (confirmed)
+        {
+            await backfill.Received(1).ImportCsvAsync(eventId, "input");
+            await backfill.DidNotReceiveWithAnyArgs().PreviewCsvAsync(default, default);
             result.Should().BeOfType<RedirectToActionResult>();
+        }
         else
         {
+            await backfill.Received(1).PreviewCsvAsync(eventId, "input");
+            await backfill.DidNotReceiveWithAnyArgs().ImportCsvAsync(default, default);
             result.Should().BeOfType<ViewResult>();
             model.IsPreview.Should().BeTrue();
             model.PreviewCount.Should().Be(1);

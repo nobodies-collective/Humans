@@ -636,7 +636,7 @@ internal sealed class IssuesService(
 
     private static readonly ResourceManager NoticeResources = new(typeof(IssuesResource));
 
-    internal async Task DispatchCommentNotificationsAsync(
+    private async Task DispatchCommentNotificationsAsync(
         Issue issue, IssueComment comment, bool senderIsReporter, CancellationToken ct)
     {
         if (!senderIsReporter)
@@ -678,7 +678,7 @@ internal sealed class IssuesService(
         }
     }
 
-    internal async Task DispatchStatusChangedNotificationAsync(
+    private async Task DispatchStatusChangedNotificationAsync(
         Issue issue, IssueStatus newStatus,
         Guid? actorUserId, CancellationToken ct)
     {
@@ -701,7 +701,7 @@ internal sealed class IssuesService(
     }
 
 
-    internal async Task ResolveSubmittedNotificationsAsync(
+    private async Task ResolveSubmittedNotificationsAsync(
         Issue issue, Guid? actorUserId, CancellationToken ct)
     {
         try
@@ -717,7 +717,7 @@ internal sealed class IssuesService(
         }
     }
 
-    internal async Task DispatchAssignedNotificationAsync(
+    private async Task DispatchAssignedNotificationAsync(
         Issue issue, Guid newAssigneeUserId, Guid? actorUserId, CancellationToken ct)
     {
         if (newAssigneeUserId == actorUserId || issue.Status.IsTerminal()) return;

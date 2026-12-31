@@ -40,6 +40,7 @@ internal interface IBudgetRepository : IRepository
     Task<BudgetSaveResult> UpdateYearStatusAsync(
         Guid yearId,
         BudgetYearStatus status,
+        IReadOnlyDictionary<Guid, string> eventNames,
         ICollection<BudgetAuditEntry> changes,
         Instant now,
         CancellationToken ct = default);
@@ -211,7 +212,8 @@ internal sealed record BudgetLineItemUpdate(
     Guid? ResponsibleTeamId,
     string? Notes,
     LocalDate? ExpectedDate,
-    int VatRate);
+    int VatRate,
+    IReadOnlyDictionary<Guid, string> TeamNames);
 
 internal sealed record TicketingProjectionUpdate(
     Guid BudgetGroupId,

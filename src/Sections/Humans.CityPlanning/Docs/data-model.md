@@ -66,6 +66,8 @@ One saved version of a placement.
 | AreaSqm | double | Area at time of snapshot |
 | ModifiedByUserId | Guid | Users.User (scalar only) |
 | ModifiedAt | Instant | When this version was saved |
-| Note | string (512) | "Saved", "Restored from …", "Imported …", or what the client sent |
+| Note | string (512) | Stored note text, including client notes and generated English text |
+| IsGeneratedNote | bool? | Set for generated saves and restores whose notes can be localized |
+| RestoredFrom | Instant? | Timestamp of the source version for a generated restore note |
 
 **Indexes:** `(CampSeasonId, ModifiedAt)`

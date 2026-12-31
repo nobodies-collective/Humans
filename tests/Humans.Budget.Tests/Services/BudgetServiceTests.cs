@@ -987,10 +987,27 @@ public sealed class BudgetServiceTests
 
         await using var ctx = await _budgetDbFactory.CreateDbContextAsync();
         _audit.Entries.Should().ContainSingle(a => a.EntityId == line.Id
-                && a.Description.StartsWith("Changed BudgetLineItem.Notes ", StringComparison.Ordinal))
+                && a.Description.StartsWith("Changed BudgetLineItem.Notes on 'Item' ", StringComparison.Ordinal))
             .Which.Description.Should().Contain(before).And.Contain(after);
         (await ctx.BudgetLineItems.SingleAsync(l => l.Id == line.Id))
             .Notes.Should().Be(after);
+    }
+
+    [HumansFact]
+    public async Task UpdateLineItemAsync_TeamChanges_AuditsNames()
+    {
+        var category = await SeedCategoryAsync();
+        var kitchen = BudgetTeam("Kitchen");
+        var sound = BudgetTeam("Sound");
+        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new[] { kitchen, sound }.ToDictionary(team => team.Id));
+        var actor = Guid.NewGuid();
+        await _service.As(Caller, actor).CreateLineItemAsync(category.Id, "Generator", 100m, kitchen.Id, null, null, 0);
+        var line = (await _service.GetCategoryByIdAsync(category.Id))!.LineItems.Single();
+
+        await _service.As(Caller, actor).UpdateLineItemAsync(line.Id, "Generator", 100m, sound.Id, null, null, 0);
+
+        _audit.Entries.Should().ContainSingle(entry => entry.EntityId == line.Id
+            && entry.Description == "Changed BudgetLineItem.ResponsibleTeamId on 'Generator' from 'Kitchen' to 'Sound'");
     }
 
     [HumansFact]
@@ -1254,7 +1271,7 @@ public sealed class BudgetServiceTests
             {
                 Id = _yearId,
                 Year = "2026",
-                Name = "Budget 2026",
+                EventSettingsId = EventId,
                 Status = initialStatus,
             });
             await ctx.SaveChangesAsync();
@@ -1267,11 +1284,13 @@ public sealed class BudgetServiceTests
 
         years.Single(y => string.Equals(y.Year, "2025", StringComparison.Ordinal)).Status
             .Should().Be(BudgetYearStatus.Closed);
-        years.Single(y => string.Equals(y.Year, "2026", StringComparison.Ordinal)).Status
+        years.Single(y => y.Id == _yearId).Status
             .Should().Be(BudgetYearStatus.Active);
 
         var auditEntries = _audit.Entries.Where(a => a.Description.StartsWith("Changed BudgetYear.Status ", StringComparison.Ordinal)).ToList();
-        auditEntries.Should().HaveCount(2);
+        auditEntries.Select(entry => entry.Description).Should().BeEquivalentTo(
+            $"Changed BudgetYear.Status on 'Elsewhere 2026' from '{initialStatus}' to 'Active'",
+            "Changed BudgetYear.Status on 'Budget 2025' from 'Active' to 'Closed'");
     }
 
     [HumansFact]
@@ -1717,6 +1736,33 @@ public sealed class BudgetServiceTests
 
         var auditEntry = _audit.Entries.Single(a => a.BudgetYearId == _yearId && a.Description.Contains("Ticketing sync:", StringComparison.Ordinal));
         auditEntry.ActorUserId.Should().BeNull(because: "a null actor marks the entry as automation");
+
+        _clock.Advance(Duration.FromMinutes(1));
+        (await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, actuals)).Should().Be(0);
+        _audit.Entries.Should().ContainSingle(a => a.BudgetYearId == _yearId
+            && a.Description.Contains("Ticketing sync:", StringComparison.Ordinal));
+    }
+
+    [HumansFact]
+    public async Task SyncTicketingActualsAsync_OnlyProjectionChanges_AuditsRefresh()
+    {
+        await SeedTicketingYearAsync();
+        var week = new TicketingWeeklyActualsInput(WeekLabel: "Mar 2–Mar 8", Monday: new LocalDate(2026, 3, 2),
+            TicketCount: 10, Revenue: 500m, StripeFees: 0m, PlatformFees: 0m, StripeFeeTax: 0m,
+            StripeFeesTaxUnknown: 0m, StripeFeesUntaxed: 0m);
+        await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, [week]);
+        await using (var ctx = await _budgetDbFactory.CreateDbContextAsync())
+        {
+            var projection = await ctx.TicketingProjections.SingleAsync();
+            projection.AverageTicketPrice = 60m;
+            await ctx.SaveChangesAsync();
+        }
+        var auditsBefore = _audit.Entries.Count;
+
+        (await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, [week])).Should().Be(0);
+
+        _audit.Entries.Skip(auditsBefore).Should().ContainSingle().Which.Description
+            .Should().Contain("Ticketing sync: refreshed projection parameters in 'Ticketing'");
     }
 
     [HumansFact]
@@ -1807,7 +1853,10 @@ public sealed class BudgetServiceTests
         lines.Should().NotContain(li => li.Id == previousRevenue[new LocalDate(2026, 4, 13)]);
 
         _clock.Reset(Instant.FromUtc(2026, 4, 9, 12, 0));
-        await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, []);
+        var auditsBefore = _audit.Entries.Count;
+        (await _service.AsSystem(Caller).SyncTicketingActualsAsync(_yearId, [])).Should().Be(0);
+        _audit.Entries.Skip(auditsBefore).Should().ContainSingle()
+            .Which.Description.Should().Contain("Ticketing sync: changed 2 line item(s) in 'Ticketing'");
         await using var ended = await _budgetDbFactory.CreateDbContextAsync();
         (await ended.BudgetLineItems.Select(li => li.Id).ToListAsync()).Should().BeEquivalentTo([manualId, actualId]);
     }
@@ -2253,7 +2302,7 @@ public sealed class BudgetServiceTests
         ["update-category"] = (t, x) => t._repository.UpdateCategoryAsync(x.CategoryId, "Renamed", 1m, ExpenditureType.OpEx, x.Changes, x.Now),
         ["delete-category"] = (t, x) => t._repository.DeleteCategoryAsync(x.CategoryId, x.Changes, x.Now),
         ["create-line-item"] = (t, x) => t._repository.CreateLineItemAsync(new BudgetLineItemDraft(x.CategoryId, "New", 1m, null, null, null, 0), x.Changes, x.Now),
-        ["update-line-item"] = (t, x) => t._repository.UpdateLineItemAsync(new BudgetLineItemUpdate(x.LineItemId, "Renamed", 2m, null, null, null, 0), x.Changes, x.Now),
+        ["update-line-item"] = (t, x) => t._repository.UpdateLineItemAsync(new BudgetLineItemUpdate(x.LineItemId, "Renamed", 2m, null, null, null, 0, new Dictionary<Guid, string>()), x.Changes, x.Now),
         ["delete-line-item"] = (t, x) => t._repository.DeleteLineItemAsync(x.LineItemId, x.Changes, x.Now),
         ["sync-departments"] = (t, x) => t._repository.SyncDepartmentCategoriesAsync(t._yearId, [new BudgetableTeamRef(Guid.NewGuid(), "Team")], x.Changes, x.Now),
         ["ensure-ticketing-group"] = (t, x) => t._repository.EnsureTicketingGroupAsync(t._yearId, x.Changes, x.Now),

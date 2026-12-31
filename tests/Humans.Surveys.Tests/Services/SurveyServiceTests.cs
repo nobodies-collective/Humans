@@ -3614,7 +3614,7 @@ public class SurveyServiceTests
             anonymity, SurveyInputMethod.UserSpecificLink, "en", [Ans(questionId, "yes")]);
 
         var outcome = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         outcome.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
         await _repo.DidNotReceive().FinalizeIdentifiedResponseAsync(
@@ -3724,7 +3724,7 @@ public class SurveyServiceTests
             [new SurveyAnswerInput(questionId, [], null, null, null, ranked)]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.InvalidAnswers.Should().BeEquivalentTo([questionId]);
@@ -3750,7 +3750,7 @@ public class SurveyServiceTests
                 new RankedAnswer([["b", "unknown", "a"]], ["c"]))]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -3771,7 +3771,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1Id, "yes"), TextAns(q2Id, "note") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -3800,7 +3800,7 @@ public class SurveyServiceTests
             [Ans(questionId, "yes")]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Ineligible);
         await _repo.DidNotReceive().FinalizeCompletionTrackedResponseAsync(
@@ -3824,7 +3824,7 @@ public class SurveyServiceTests
             [Ans(questionId, "yes")]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Ineligible);
         await _repo.DidNotReceive().FinalizeIdentifiedResponseAsync(
@@ -3853,7 +3853,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -3900,7 +3900,7 @@ public class SurveyServiceTests
             anonymity, SurveyInputMethod.UserSpecificLink, "en",
             [TextAns(questionId, "My answer")]);
 
-        var first = CreateResponses(repository: repository).AdvanceWizardAsync(WizardState(survey, submission), 1, back: false, submission.Answers);
+        var first = CreateResponses(repository: repository).AdvanceWizardAsync(WizardState(survey, submission), 1, submission.Answers);
         Task second;
         try
         {
@@ -3911,7 +3911,7 @@ public class SurveyServiceTests
             second = identified
                 ? otherService.SaveDraftAnswersAsync(draftId!.Value,
                     [TextAns(questionId, "Later draft")], SurveyInputMethod.Slug, "es")
-                : otherService.AdvanceWizardAsync(WizardState(survey, submission), 1, back: false, submission.Answers);
+                : otherService.AdvanceWizardAsync(WizardState(survey, submission), 1, submission.Answers);
         }
         finally
         {
@@ -3965,7 +3965,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -4006,7 +4006,7 @@ public class SurveyServiceTests
                 new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal))]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -4032,7 +4032,7 @@ public class SurveyServiceTests
                 })]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.MissingRequired.Should().BeEquivalentTo([grid.Id]);
@@ -4072,7 +4072,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(gate, "no"), TextAns(hidden, "leaked") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -4123,7 +4123,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1, "no"), Ans(q2, "vegetarian"), TextAns(q3, "leaked") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -4144,7 +4144,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
         await _repo.DidNotReceive().AddFinalResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
@@ -4166,7 +4166,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
         await _repo.DidNotReceive().AddFinalResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
@@ -4183,7 +4183,7 @@ public class SurveyServiceTests
             new List<SurveyAnswerInput> { Ans(q1Id, "yes") });
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
         await _repo.DidNotReceive().AddFinalResponseAsync(Arg.Any<SurveyResponse>(), Arg.Any<CancellationToken>());
@@ -4258,7 +4258,7 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id, invitationId);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 1, back: false, [Ans(q1Id, "yes")]);
+            state, 1, [Ans(q1Id, "yes")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
         state.CurrentPage.Should().Be(2);
@@ -4271,7 +4271,7 @@ public class SurveyServiceTests
         var survey = SurveyForWizard(out var q1Id, out _);
         var state = WizardState(survey.Id);
 
-        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false, []);
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1, []);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.MissingRequired.Should().BeEquivalentTo([q1Id]);
@@ -4285,7 +4285,7 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id, Guid.NewGuid());
         state.Answers[questionId.ToString()] = new SurveyWizardAnswer { SelectedOptionValues = ["yes"] };
 
-        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false,
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1,
             [Ans(questionId, "yes"), Ans(questionId, "no")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -4302,7 +4302,7 @@ public class SurveyServiceTests
         var unknownId = Guid.NewGuid();
         var state = WizardState(survey.Id);
 
-        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false,
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1,
             [Ans(questionId, "yes"), TextAns(laterQuestionId, "first"), TextAns(laterQuestionId, "second"),
              TextAns(unknownId, "first"), TextAns(unknownId, "second")]);
 
@@ -4319,7 +4319,7 @@ public class SurveyServiceTests
         var answer = new SurveyAnswerInput(id, ["yes", "yes", "removed"], "irrelevant", 99);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 1, back: false, [answer]);
+            state, 1, [answer]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
         var captured = state.Answers[id.ToString()];
@@ -4356,7 +4356,7 @@ public class SurveyServiceTests
             [Ans(gateId, "removed"), new SurveyAnswerInput(ratingId, [], null, 99)]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
 
@@ -4386,7 +4386,7 @@ public class SurveyServiceTests
         var state = WizardState(survey.Id);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 1, back: false, [answer]);
+            state, 1, [answer]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.MissingRequired.Concat(result.InvalidAnswers ?? []).Should().Contain(id);
@@ -4414,7 +4414,7 @@ public class SurveyServiceTests
         var text = string.Concat(Enumerable.Repeat(supplementaryCharacters ? "😀" : "x", characterCount));
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 1, back: false, [TextAns(questionId, text)]);
+            state, 1, [TextAns(questionId, text)]);
 
         state.Answers[questionId.ToString()].TextValue.Should().Be(text);
         if (characterCount > 4000)
@@ -4449,7 +4449,7 @@ public class SurveyServiceTests
             [TextAns(questionId, new string('x', 4001))]);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            WizardState(survey, submission), 1, back: false, submission.Answers);
+            WizardState(survey, submission), 1, submission.Answers);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.InvalidAnswers.Should().BeEquivalentTo([questionId]);
@@ -4473,7 +4473,6 @@ public class SurveyServiceTests
         var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 1,
-            back: false,
             [posted]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -4514,7 +4513,7 @@ public class SurveyServiceTests
         var answer = rating ? new SurveyAnswerInput(id, [], null, 4) : Ans(id, "yes");
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 1, back: false, [answer]);
+            state, 1, [answer]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
         result.MissingRequired.Concat(result.InvalidAnswers ?? []).Should().Contain(id);
@@ -4535,7 +4534,7 @@ public class SurveyServiceTests
              .Do(ci => captured = ci.Arg<SurveyResponse>());
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 2, back: false, [TextAns(q2Id, "done")]);
+            state, 2, [TextAns(q2Id, "done")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
         captured.Should().NotBeNull();
@@ -4556,7 +4555,7 @@ public class SurveyServiceTests
         state.CurrentPage = 2;
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 2, back: false, [TextAns(q2Id, "done")]);
+            state, 2, [TextAns(q2Id, "done")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
         await _repo.Received(1).FinalizeCompletionTrackedResponseAsync(
@@ -4577,7 +4576,7 @@ public class SurveyServiceTests
         _repo.GetInvitationByIdAsync(invitation.Id, Arg.Any<CancellationToken>()).Returns(invitation);
 
         var result = await CreateResponses().AdvanceWizardAsync(
-            state, 2, back: false, [TextAns(q2Id, "done")]);
+            state, 2, [TextAns(q2Id, "done")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Submitted);
         await _repo.DidNotReceive().FinalizeCompletionTrackedResponseAsync(
@@ -4592,7 +4591,7 @@ public class SurveyServiceTests
         survey.Status = SurveyStatus.Closed;
         var state = WizardState(survey.Id);
 
-        var result = await CreateResponses().AdvanceWizardAsync(state, 1, back: false, [Ans(q1Id, "yes")]);
+        var result = await CreateResponses().AdvanceWizardAsync(state, 1, [Ans(q1Id, "yes")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Closed);
     }
@@ -4606,7 +4605,7 @@ public class SurveyServiceTests
         state.CurrentPage = 2;
 
         // Back from page 2 with the required q2 (page 2 text) unanswered must not validate.
-        var result = await CreateResponses().AdvanceWizardAsync(state, 2, back: true, []);
+        var result = await CreateResponses().MoveWizardBackAsync(state, 2, []);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.Navigated);
         state.CurrentPage.Should().Be(1);
@@ -4659,8 +4658,8 @@ public class SurveyServiceTests
                 ["unknown-row"] = ["morning"],
             });
 
-        await CreateResponses().AdvanceWizardAsync(
-            state, 1, back: true, [posted]);
+        await CreateResponses().MoveWizardBackAsync(
+            state, 1, [posted]);
 
         var captured = state.Answers[gridId.ToString()].GridSelections;
         captured.Keys.Should().BeEquivalentTo("monday", "tuesday");
@@ -4705,7 +4704,6 @@ public class SurveyServiceTests
         var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 2,
-            back: false,
             [TextAns(finalId, "Done")]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -4750,7 +4748,6 @@ public class SurveyServiceTests
         var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 1,
-            back: false,
             [posted]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);
@@ -4804,7 +4801,7 @@ public class SurveyServiceTests
         });
 
         var logger = Substitute.For<ILogger<SurveyResponseService>>();
-        var result = await CreateResponses(logger).AdvanceWizardAsync(state, 1, false, []);
+        var result = await CreateResponses(logger).AdvanceWizardAsync(state, 1, []);
 
         result.Outcome.Should().Be(expected);
         var log = logger.ReceivedCalls().Should().ContainSingle().Subject.GetArguments();
@@ -4841,7 +4838,6 @@ public class SurveyServiceTests
         var result = await CreateResponses().AdvanceWizardAsync(
             state,
             page: 1,
-            back: false,
             [posted]);
 
         result.Outcome.Should().Be(SurveyWizardOutcome.ValidationFailed);

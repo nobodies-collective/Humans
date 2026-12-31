@@ -1538,12 +1538,6 @@ internal sealed class TeamService(
         }
     }
 
-    private async Task ResolveTeamPromptsAsync(Guid teamId, Guid? actorId)
-    {
-        foreach (var request in await GetPendingRequestsForTeamAsync(teamId, CancellationToken.None))
-            await ResolveRequestPromptAsync(request.Id, actorId);
-    }
-
     private async Task<(Guid UserId, CultureInfo Culture)> ResolveRecipientAsync(Guid userId, CancellationToken cancellationToken)
     {
         try

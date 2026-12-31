@@ -16,39 +16,46 @@ internal sealed class UserParticipationBackfillService(
             .Where(e => e.Status != EventSettingsStatus.Deleted)
             .OrderByDescending(e => e.GateOpeningDate)];
 
-    public async Task<ParticipationBackfillResult> BackfillFromCsvAsync(
-        Guid eventSettingsId,
-        string? csvData,
-        CancellationToken ct = default,
-        bool apply = false)
+    public async Task<ParticipationBackfillResult> PreviewCsvAsync(
+        Guid eventSettingsId, string? csvData, CancellationToken ct = default)
+    {
+        var (evt, entries, error) = await ReadCsvAsync(eventSettingsId, csvData, ct);
+        if (error is not null) return ParticipationBackfillResult.Failure(error);
+
+        using var preview = new StringWriter(CultureInfo.InvariantCulture);
+        using (var csv = CsvWriter.Create(preview, HumansCsv.WriteConfig(), leaveOpen: true))
+        {
+            csv.WriteRow("UserId", "Status");
+            foreach (var entry in entries)
+                csv.WriteRow(entry.UserId, entry.Status);
+        }
+        var previewCsv = preview.ToString();
+        return new ParticipationBackfillResult(true,
+            $"Review {entries.Count} valid participation row(s) for {evt!.EventName} before importing.", entries.Count, previewCsv);
+    }
+
+    public async Task<ParticipationBackfillResult> ImportCsvAsync(
+        Guid eventSettingsId, string? csvData, CancellationToken ct = default)
+    {
+        var (evt, entries, error) = await ReadCsvAsync(eventSettingsId, csvData, ct);
+        if (error is not null) return ParticipationBackfillResult.Failure(error);
+
+        var count = await participations.BackfillParticipationsAsync(evt!.Id, entries, ct);
+        return ParticipationBackfillResult.Success(count, evt.EventName);
+    }
+
+    private async Task<(EventSettingsInfo? Event, IReadOnlyList<(Guid UserId, ParticipationStatus Status)> Entries, string? Error)>
+        ReadCsvAsync(Guid eventSettingsId, string? csvData, CancellationToken ct)
     {
         await ticketsCaller.RequireAdminAsync(ct);
         if (await settingsService.GetEventSettingsByIdAsync(eventSettingsId, ct) is not { } evt)
-            return ParticipationBackfillResult.Failure("Please choose an event.");
+            return (null, [], "Please choose an event.");
 
         if (string.IsNullOrWhiteSpace(csvData))
-            return ParticipationBackfillResult.Failure("Please provide CSV data with UserId and Status columns.");
+            return (null, [], "Please provide CSV data with UserId and Status columns.");
 
         var entries = ParseEntries(csvData);
-        if (entries.Count == 0)
-            return ParticipationBackfillResult.Failure("No valid entries found in the CSV data.");
-
-        if (!apply)
-        {
-            using var preview = new StringWriter(CultureInfo.InvariantCulture);
-            using (var csv = CsvWriter.Create(preview, HumansCsv.WriteConfig(), leaveOpen: true))
-            {
-                csv.WriteRow("UserId", "Status");
-                foreach (var entry in entries)
-                    csv.WriteRow(entry.UserId, entry.Status);
-            }
-            var previewCsv = preview.ToString();
-            return new ParticipationBackfillResult(true,
-                $"Review {entries.Count} valid participation row(s) for {evt.EventName} before importing.", entries.Count, previewCsv);
-        }
-
-        var count = await participations.BackfillParticipationsAsync(evt.Id, entries, ct);
-        return ParticipationBackfillResult.Success(count, evt.EventName);
+        return entries.Count == 0 ? (null, [], "No valid entries found in the CSV data.") : (evt, entries, null);
     }
 
     /// <summary>An optional header row is skipped; rows without a defined status are dropped (the caller reports a

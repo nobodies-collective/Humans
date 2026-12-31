@@ -40,6 +40,7 @@ namespace Humans.CityPlanning.Tests;
 public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
 {
     private readonly IContainerService _containers = Substitute.For<IContainerService>();
+    private IStringLocalizer<CityPlanningResource> _cityLocalizer = Substitute.For<IStringLocalizer<CityPlanningResource>>();
     private IStringLocalizer<ContainersResource> _containersLocalizer = Substitute.For<IStringLocalizer<ContainersResource>>();
     private IAuthorizationService _authorization;
     private readonly IUserService _users = Substitute.For<IUserService>();
@@ -55,8 +56,10 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
 
     public CityPlanningApiControllerTests()
     {
-        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>())
-            .Returns(UserInfo.Create(new User { Id = _userId }, [], [], profile: null));
+        var user = UserInfo.Create(new User { Id = _userId }, [], [], profile: null);
+        _users.GetUserInfoAsync(_userId, Arg.Any<CancellationToken>()).Returns(user);
+        _users.GetUserInfosAsync(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new ValueTask<IReadOnlyDictionary<Guid, UserInfo>>(new Dictionary<Guid, UserInfo> { [_userId] = user }));
         _campService.GetCampSeasonByIdAsync(_campSeasonId, Arg.Any<CancellationToken>())
             .Returns(new CampSeasonInfo(_campSeasonId, Guid.NewGuid(), null, "Camp", "", "",
                 [], CampSeasonStatus.Pending, YesNoMaybe.No, YesNoMaybe.No, AdultPlayspacePolicy.No,
@@ -68,7 +71,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
             .Returns(new Dictionary<Guid, TeamInfo>());
 
         _service = new CityPlanningService(
-            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, Substitute.For<IUserService>(), Substitute.For<IAuditLogService>(), _settings, NewCaller(_teamService));
+            new CityPlanningRepository(CityPlanningDbFactory), Clock, _campService, _users, Substitute.For<IAuditLogService>(), _settings, NewCaller(_teamService));
         _authorization = MapAdminAuthorization(_teamService);
     }
 
@@ -82,7 +85,7 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         ActAs(_userId, roles);
         var claims = new[] { new Claim(ClaimTypes.NameIdentifier, _userId.ToString()) };
         var controller = new CityPlanningApiController(
-            _service, _campService, _containers, _containersLocalizer,
+            _service, _campService, _containers, _containersLocalizer, _cityLocalizer,
             _authorization, hubContext, _users,
             _logger)
         {
@@ -229,6 +232,39 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     private const string Square = """{"type":"Polygon","coordinates":[[[0,0],[0,1],[1,1],[0,0]]]}""";
+
+    [HumansFact]
+    public async Task GetCampPolygonHistory_GeneratedNotes_LocalizesText()
+    {
+        using var culture = new CultureScope("es");
+        using var translations = new ServiceCollection().AddLogging().AddLocalization().BuildServiceProvider();
+        _cityLocalizer = translations.GetRequiredService<IStringLocalizer<CityPlanningResource>>();
+        var editor = AsAdmin(_service);
+        await editor.SaveCampPolygonAsync(_campSeasonId, Square, 10);
+        var original = await CityPlanningDb.CampPolygonHistories.SingleAsync();
+        CityPlanningDb.CampPolygonHistories.Add(new CampPolygonHistory
+        {
+            CampSeasonId = _campSeasonId,
+            GeoJson = Square,
+            AreaSqm = 10,
+            ModifiedByUserId = _userId,
+            ModifiedAt = original.ModifiedAt - Duration.FromMinutes(1),
+            Note = "Restored from an earlier version",
+        });
+        await CityPlanningDb.SaveChangesAsync();
+
+        Clock.Advance(Duration.FromMinutes(1));
+        await editor.SaveCampPolygonAsync(_campSeasonId, Square, 10, note: "Saved");
+        Clock.Advance(Duration.FromMinutes(1));
+        await editor.RestoreCampPolygonVersionAsync(_campSeasonId, original.Id);
+
+        var result = await CreateController().GetCampPolygonHistory(_campSeasonId);
+        using var json = JsonSerializer.SerializeToDocument(
+            result.Should().BeOfType<OkObjectResult>().Which.Value);
+        var notes = json.RootElement.EnumerateArray().Select(entry => entry.GetProperty("note").GetString()).ToList();
+
+        notes.Should().Equal($"Se restauró la versión del {original.ModifiedAt.ToDateTime()}", "Saved", "Guardado", "Restored from an earlier version");
+    }
 
     [HumansFact]
     public async Task RestoreCampPolygon_NotMapAdmin_IsForbidden()

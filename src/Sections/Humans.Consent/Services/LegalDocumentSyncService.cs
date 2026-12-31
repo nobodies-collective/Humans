@@ -296,7 +296,7 @@ internal sealed partial class LegalDocumentSyncService(
 
     private static readonly ResourceManager NoticeResources = new(typeof(ConsentResource));
 
-    internal async Task<string?> SyncDocumentAsync(
+    private async Task<string?> SyncDocumentAsync(
         Guid documentId, Guid? actorUserId, CancellationToken cancellationToken)
     {
         var document = await repository.GetByIdAsync(documentId, cancellationToken);
@@ -309,7 +309,7 @@ internal sealed partial class LegalDocumentSyncService(
         return await SyncSingleDocumentAsync(document, actorUserId, cancellationToken);
     }
 
-    internal async Task<string?> SyncSingleDocumentAsync(
+    private async Task<string?> SyncSingleDocumentAsync(
         LegalDocument document,
         Guid? actorUserId,
         CancellationToken cancellationToken,

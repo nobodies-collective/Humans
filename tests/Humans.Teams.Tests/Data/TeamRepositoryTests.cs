@@ -204,7 +204,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task GetByIdWithRelationsAsync_LoadsActiveMembersAndChildren()
+    public async Task GetByIdWithRelationsAsync_LoadsActiveRelations()
     {
         var team = await SeedTeamAsync("Dept");
         var user = await SeedUserAsync();
@@ -399,7 +399,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task WithdrawRequestAsync_SetsStatusAndResolvedAt_WhenPending()
+    public async Task WithdrawRequestAsync_Pending_RecordsWithdrawal()
     {
         var team = await SeedTeamAsync("Test");
         var user = await SeedUserAsync();
@@ -440,7 +440,7 @@ public sealed class TeamRepositoryTests : IDisposable
     }
 
     [HumansFact]
-    public async Task DeactivateTeamAsync_SoftDeletesAndClosesActiveMemberships()
+    public async Task DeactivateTeamAsync_ClosesMemberships()
     {
         var team = await SeedTeamAsync("Test");
         var user = await SeedUserAsync();

@@ -32,7 +32,7 @@ public sealed class UserParticipationBackfillServiceTests
     public async Task Preview_ParsedRows_WritesNothing()
     {
         var userId = Guid.NewGuid();
-        var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id,
+        var result = await CreateService().As(Caller, _actorId).PreviewCsvAsync(Event.Id,
             $"UserId,Status\n{userId},Ticketed\ninvalid,Attended\n{userId},99\n");
 
         result.Succeeded.Should().BeTrue();
@@ -40,7 +40,7 @@ public sealed class UserParticipationBackfillServiceTests
         result.PreviewCsv.Should().Be($"UserId,Status\r\n{userId},Ticketed\r\n");
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
 
-        var confirmed = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id, result.PreviewCsv, apply: true);
+        var confirmed = await CreateService().As(Caller, _actorId).ImportCsvAsync(Event.Id, result.PreviewCsv);
 
         confirmed.Succeeded.Should().BeTrue();
         confirmed.Count.Should().Be(1);
@@ -54,7 +54,7 @@ public sealed class UserParticipationBackfillServiceTests
         var b = Guid.NewGuid();
         var csv = $"UserId,Status\n{a},Ticketed\nnot-a-guid,Ticketed\n{b},notastatus\n{a},99\n{b},-1\n{b},NotAttending\n";
 
-        var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id, csv, apply: true);
+        var result = await CreateService().As(Caller, _actorId).ImportCsvAsync(Event.Id, csv);
 
         result.Succeeded.Should().BeTrue();
         _captured.Should().Equal((a, ParticipationStatus.Ticketed), (b, ParticipationStatus.NotAttending));
@@ -66,7 +66,7 @@ public sealed class UserParticipationBackfillServiceTests
         var a = Guid.NewGuid();
         var csv = $"\"{a}\";\"Ticketed\"\n";
 
-        var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id, csv, apply: true);
+        var result = await CreateService().As(Caller, _actorId).ImportCsvAsync(Event.Id, csv);
 
         result.Succeeded.Should().BeTrue();
         _captured.Should().Equal((a, ParticipationStatus.Ticketed));
@@ -77,8 +77,8 @@ public sealed class UserParticipationBackfillServiceTests
     [Xunit.InlineData(99)]
     public async Task UndefinedNumericStatus_FailsWithoutCallingUserService(int status)
     {
-        var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(
-            Event.Id, $"{Guid.NewGuid()},{status}\n", apply: true);
+        var result = await CreateService().As(Caller, _actorId).ImportCsvAsync(
+            Event.Id, $"{Guid.NewGuid()},{status}\n");
 
         result.Succeeded.Should().BeFalse();
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
@@ -87,7 +87,7 @@ public sealed class UserParticipationBackfillServiceTests
     [HumansFact]
     public async Task NoValidEntries_FailsWithoutCallingUserService()
     {
-        var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(Event.Id, "garbage\nmore,garbage\n", apply: true);
+        var result = await CreateService().As(Caller, _actorId).ImportCsvAsync(Event.Id, "garbage\nmore,garbage\n");
 
         result.Succeeded.Should().BeFalse();
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());
@@ -96,8 +96,8 @@ public sealed class UserParticipationBackfillServiceTests
     [HumansFact]
     public async Task UnknownEvent_FailsWithoutCallingUserService()
     {
-        var result = await CreateService().As(Caller, _actorId).BackfillFromCsvAsync(
-            Guid.NewGuid(), $"{Guid.NewGuid()},Ticketed\n", apply: true);
+        var result = await CreateService().As(Caller, _actorId).ImportCsvAsync(
+            Guid.NewGuid(), $"{Guid.NewGuid()},Ticketed\n");
 
         result.Succeeded.Should().BeFalse();
         await _users.DidNotReceiveWithAnyArgs().BackfillParticipationsAsync(Guid.Empty, null!, Arg.Any<CancellationToken>());

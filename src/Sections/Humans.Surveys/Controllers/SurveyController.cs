@@ -412,7 +412,9 @@ internal sealed class SurveyController(
                 ToRankedAnswer(a.RankedOptions)))
             .ToList();
 
-        var result = await responses.AdvanceWizardAsync(state, model.Page, model.Back, posted);
+        var result = model.Back
+            ? await responses.MoveWizardBackAsync(state, model.Page, posted)
+            : await responses.AdvanceWizardAsync(state, model.Page, posted);
 
         switch (result.Outcome)
         {

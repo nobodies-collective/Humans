@@ -94,7 +94,7 @@ internal static class FinanceTodo
         return ([.. rows.OrderBy(r => r.Section).ThenBy(r => r.Kind)], notShown, checks);
     }
 
-    internal static IEnumerable<FinanceTodoRow> AccountRows(FinanceCashTable? cash) =>
+    private static IEnumerable<FinanceTodoRow> AccountRows(FinanceCashTable? cash) =>
         (cash?.Rows ?? [])
             .Where(r => r.Unexplained is { } u && (u != 0m || r.UnexplainedLines > 0 || r.OrdersInReview.Count > 0))
             .Select(r => new FinanceTodoRow(FinanceTodoKind.AccountUnexplained, $"Explain the gap on {r.Name}",
@@ -112,7 +112,7 @@ internal static class FinanceTodo
                     : $", {Count(r.OrdersInReview.Count, "camp booking", "camp bookings")} in review"),
                 r.Unexplained));
 
-    internal static IEnumerable<FinanceTodoRow> ExpenseMismatches(ExpenseReconReport recon)
+    private static IEnumerable<FinanceTodoRow> ExpenseMismatches(ExpenseReconReport recon)
     {
         const string url = "/Finance/ExpenseRecon";
         foreach (var l in recon.Lines.Where(l => l.IsProblem))
@@ -219,7 +219,7 @@ internal static class FinanceTodo
     }
 
     /// <summary>The cash table's still-to-book items by queue, so the rows add up to Overview's figure.</summary>
-    internal static IEnumerable<FinanceTodoRow> BookRows(
+    private static IEnumerable<FinanceTodoRow> BookRows(
         FinanceCashTable? cash, IReadOnlyList<AccountingCampInvoicingDto> camps)
     {
         var queues = (cash?.Items ?? []).ToLookup(i => i.Kind);
