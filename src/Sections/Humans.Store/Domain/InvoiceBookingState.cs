@@ -28,7 +28,7 @@ internal static class InvoiceBookingStateText
     {
         InvoiceBookingState.Booked => "Booked in Holded",
         InvoiceBookingState.WaitingForFeed => "Not booked in Holded: waiting for a bank or Stripe line",
-        InvoiceBookingState.Stopped => "Not booked in Holded: stopped",
+        InvoiceBookingState.Stopped => "Not booked in Holded: problem to fix",
         InvoiceBookingState.NeedsReview => "Partly booked in Holded: finish by hand",
         _ => "Not booked in Holded",
     };

@@ -57,8 +57,8 @@
                 : r.BalanceEur <= 0m ? "paid"
                 : r.PaymentsTotalEur > 0m ? "partial" : "unpaid";
 
-            string InvoiceStatus(OrderSummaryDto r) =>
-                IsTeam(r) ? "No invoice: a team order"
+            string? InvoiceStatus(OrderSummaryDto r) =>
+                IsTeam(r) ? null
                 : r.State == OrderState.Open ? "Not issued"
                 : (r.Booking ?? InvoiceBookingState.NotBooked).Text();
 
@@ -75,6 +75,7 @@
                 .Column("Total due", r => r.TotalDueEur, c => c.Currency().End())
                 .Column("Paid", r => IsTeam(r) ? null : r.PaymentsTotalEur, c => c.Currency().End())
                 .Column("Balance", r => IsTeam(r) ? null : r.BalanceEur, c => c.Currency().End())
+                .RowCss(r => r.State == OrderState.InvoiceIssued && r.Booking != InvoiceBookingState.Booked ? "fw-semibold" : null)
                 .Id("by-camp-table")
                 .Empty($"No orders for {label}. Camps and teams place them from the Store.")
                 // Camps only: teams never pay, so including their due would break Total due = Paid + Balance.
