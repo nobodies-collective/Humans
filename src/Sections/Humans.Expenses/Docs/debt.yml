@@ -2,8 +2,4 @@
 # /debt-sweep pools every src/Sections/*/Docs/debt.yml into the same inbox as the central ledger.
 version: 1
 next_id: 14
-inbox:
-  - added: 2026-12-29
-    id: EXPENSES-13
-    what: "The comment on the Budget reference in Humans.Expenses.csproj says the report grid shows Budget's Budget_ColCategory text. No Expenses code uses it any more; the reference stays for IBudgetService."
-    review: light
+inbox: []
