@@ -1001,7 +1001,7 @@ internal sealed class CampService(
         };
     }
 
-    internal static CampSeasonInfo CreateCampSeasonInfo(
+    private static CampSeasonInfo CreateCampSeasonInfo(
         CampSeason season,
         EventSettingsInfo seasonEvent,
         bool includeEarlyEntryGrantCount = false)
@@ -1049,7 +1049,7 @@ internal sealed class CampService(
         };
     }
 
-    internal static CampEditData CreateCampEditData(Camp camp, CampSeason season, string eventName, LocalDate today)
+    private static CampEditData CreateCampEditData(Camp camp, CampSeason season, string eventName, LocalDate today)
     {
         return new CampEditData(
             camp.Id,
@@ -1697,7 +1697,7 @@ internal sealed class CampService(
         return CampUpdateResult.Success();
     }
 
-    internal static CampSeason CreateSeasonFromData(
+    private static CampSeason CreateSeasonFromData(
         Guid campId, Guid eventSettingsId, string name, CampSeasonData data, Instant now)
     {
         var season = new CampSeason
