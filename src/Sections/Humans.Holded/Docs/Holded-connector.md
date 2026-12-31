@@ -28,7 +28,7 @@ How the Holded API v2 (`https://api.holded.com/api/v2`) behaves, and what our cl
 - **A bank movement has no `date`.** Its date is `booking_date`, else `value_date`, taken as written and never moved to Madrid time.
 - **A bank movement without a readable date is skipped and logged.** If it is pending and outgoing, the read fails instead, because it could be mistaken for a transfer Finance is matching. Finance can ask to skip a line it has already reported.
 - **Notes come only when one purchase document is read**, never in the list.
-- **A sales document's line `tax` is a percentage**; the document's own `tax` is an amount. A line that cannot be read makes the document read as having no lines, because failing here would strand an invoice that is already approved.
+- **A sales document's line `tax` is always "0"**; its rate is the key in `taxes`. The document's own `tax` is an amount. A line that cannot be read makes the document read as having no lines, because failing here would strand an invoice that is already approved.
 - **A document in another currency than euros is logged**, and its amounts are read as euros.
 
 ## Writing
