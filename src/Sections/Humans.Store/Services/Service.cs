@@ -749,6 +749,9 @@ internal sealed class Service(
                 Id: o.TeamId!.Value, Name: teamNames.GetValueOrDefault(o.TeamId.Value, "(unknown team)"))))
             .ToList();
         var totalsByOrder = PriceAll(counterparties.Select(c => c.Order), context);
+        var bookings = (await repo.GetInvoicesForOrdersAsync(
+                [.. campOrdersInYear.Where(o => o.IssuedInvoiceId is not null).Select(o => o.Id)], ct))
+            .ToDictionary(i => i.OrderId, i => i.BookingState ?? InvoiceBookingState.NotBooked);
         var productNames = products.ToDictionary(p => p.Id, p => p.Name);
 
         var byCounterparty = counterparties.Select(c =>
@@ -759,7 +762,8 @@ internal sealed class Service(
                 c.Order.Id, c.Type, c.Name, c.Order.State,
                 totals.TotalDueEur,
                 billable ? totals.PaymentsTotalEur : 0m,
-                billable ? totals.BalanceEur : 0m);
+                billable ? totals.BalanceEur : 0m)
+            { Booking = bookings.TryGetValue(c.Order.Id, out var booking) ? booking : null };
         }).ToList();
 
         // By-item aggregates camp AND team orders so suppliers see the full demand.

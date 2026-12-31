@@ -20,3 +20,16 @@ internal enum InvoiceBookingState
     /// posts nothing, moves it to <see cref="Booked"/> once Holded agrees.</summary>
     NeedsReview = 4,
 }
+
+internal static class InvoiceBookingStateText
+{
+    /// <summary>Admin screens only, so plain English.</summary>
+    internal static string Text(this InvoiceBookingState state) => state switch
+    {
+        InvoiceBookingState.Booked => "Booked in Holded",
+        InvoiceBookingState.WaitingForFeed => "Not booked in Holded: waiting for a bank or Stripe line",
+        InvoiceBookingState.Stopped => "Not booked in Holded: stopped",
+        InvoiceBookingState.NeedsReview => "Partly booked in Holded: finish by hand",
+        _ => "Not booked in Holded",
+    };
+}

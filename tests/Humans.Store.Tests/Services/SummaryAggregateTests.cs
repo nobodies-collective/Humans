@@ -248,6 +248,30 @@ public class SummaryAggregateTests
     }
 
     [HumansFact]
+    public async Task Summary_InvoicedCamp_CarriesBookingState()
+    {
+        var season = Guid.NewGuid();
+        _camps.GetCampsForEventAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns([MakeCampInfo(season, "Camp Alpha", "alpha")]);
+        _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns([]);
+        var invoiced = new Order
+        {
+            Id = Guid.NewGuid(), CampSeasonId = season, State = OrderState.InvoiceIssued, IssuedInvoiceId = Guid.NewGuid(),
+        };
+        var open = new Order { Id = Guid.NewGuid(), CampSeasonId = season, State = OrderState.Open };
+        _repo.GetOrdersForCampSeasonsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns([invoiced, open]);
+        _repo.GetInvoicesForOrdersAsync(
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { invoiced.Id })), Arg.Any<CancellationToken>())
+            .Returns([new Invoice { Id = Guid.NewGuid(), OrderId = invoiced.Id, BookingState = InvoiceBookingState.WaitingForFeed }]);
+
+        var result = await _service.GetStoreSummaryAsync(null);
+
+        result.ByCounterparty.Single(r => r.OrderId == invoiced.Id).Booking.Should().Be(InvoiceBookingState.WaitingForFeed);
+        result.ByCounterparty.Single(r => r.OrderId == open.Id).Booking.Should().BeNull();
+    }
+
+    [HumansFact]
     public async Task Summary_ByCamp_BalanceReflectsPaidState()
     {
         // Three camps × three payment states. BalanceEur is what drives the
