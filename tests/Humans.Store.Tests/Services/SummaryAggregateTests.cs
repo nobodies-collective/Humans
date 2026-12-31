@@ -256,7 +256,10 @@ public class SummaryAggregateTests
         _repo.GetAllProductsForEventAsync(Arg.Any<StoreEventKey>(), Arg.Any<CancellationToken>()).Returns([]);
         var invoiced = new Order
         {
-            Id = Guid.NewGuid(), CampSeasonId = season, State = OrderState.InvoiceIssued, IssuedInvoiceId = Guid.NewGuid(),
+            Id = Guid.NewGuid(),
+            CampSeasonId = season,
+            State = OrderState.InvoiceIssued,
+            IssuedInvoiceId = Guid.NewGuid(),
         };
         var open = new Order { Id = Guid.NewGuid(), CampSeasonId = season, State = OrderState.Open };
         _repo.GetOrdersForCampSeasonsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
