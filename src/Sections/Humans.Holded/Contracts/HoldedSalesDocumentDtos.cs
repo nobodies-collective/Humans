@@ -70,12 +70,12 @@ public sealed record HoldedSalesDocumentDto
     /// <summary>The payments on the document (<c>payments_detail</c>), in Holded's order.</summary>
     public IReadOnlyList<HoldedPaymentDetailDto> Payments { get; init; } = [];
     /// <summary>The document's lines as Holded holds them, in its order. Empty when Holded reports none, or when one
-    /// of them has no readable units, price or tax (logged).</summary>
+    /// of them has no readable units, price or single tax key (logged).</summary>
     public required IReadOnlyList<HoldedSalesDocumentLineDto> Lines { get; init; }
     /// <summary>The verbatim response body, kept for the audited payload on <c>store_invoices</c>.</summary>
     public required string RawJson { get; init; }
 }
 
 /// <summary>One line of an issued sales document. <paramref name="Price"/> is the VAT-exclusive unit price;
-/// <paramref name="TaxPercent"/> is the line's primary tax rate (21 for 21%).</summary>
-public sealed record HoldedSalesDocumentLineDto(decimal Units, decimal Price, decimal TaxPercent);
+/// <paramref name="TaxKey"/> is its sales tax key, as sent in <see cref="HoldedSalesDocumentLineInput.Taxes"/>.</summary>
+public sealed record HoldedSalesDocumentLineDto(decimal Units, decimal Price, string TaxKey);

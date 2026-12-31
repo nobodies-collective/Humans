@@ -88,13 +88,13 @@ On the Store tab of `/Settings`. Both values are the accountant's call.
 
 - Each product's kept deposit is what was charged less what was returned. It is one line, "<product> – kept deposit", on that product's income account.
 - Returned deposits are listed in the invoice notes with amount and date.
-- A write-off is a document discount percentage with four decimals, chosen so that Holded's rounding per line lands on the exact total.
+- A write-off is a document discount percentage with four decimals, chosen so that Holded's rounding lands on the exact total. Holded rounds each line's net and VAT to cents, and takes the VAT on the net before rounding.
 - If a kept deposit or a write-off cannot be matched to the cent, issuing is refused.
 
 ### Issuing and recovery
 
-- A Holded draft books no revenue, so issuing also approves the document and reads it back. A document that is still a draft, has no number or has different totals leaves the order Open for a retry. With a write-off only VAT and total are compared, since Holded's subtotal may be before or after the discount.
-- Issuing first looks in Holded for a document tagged with the order. An approved one is adopted even if payments changed since; a draft is approved only at a zero balance with no refund pending.
+- A Holded draft books no revenue, so issuing also approves the document and reads it back. A document that is still a draft, has no number or has different totals leaves the order Open for a retry.
+- One invoice is issued at a time, so two clicks can't both issue. Issuing first looks in Holded for a document tagged with the order. An approved one is adopted even if payments changed since; a draft is approved only at a zero balance with no refund pending.
 - A recovered document must also match line by line on quantity, unit price and VAT rate; names may differ. One that does not match, or whose lines cannot be read, is refused and left for a person, because correcting an issued invoice takes a corrective invoice (*factura rectificativa*).
 - A document this attempt just approved is not checked line by line: a wrong refusal would strand a legal invoice.
 

@@ -11,9 +11,9 @@ namespace Humans.Store.Services;
 /// they are refunded from Stripe, and the gate waits until they are.
 /// </summary>
 /// <remarks>
-/// Totals are modelled the way Holded computes them: each line's net is <c>units × price</c> less the discount, rounded
-/// to cents, and its VAT is rounded per line. The gate refuses an order whose kept deposits or write-off can't be hit to
-/// the cent that way, since the invoice must equal what the camp paid exactly.
+/// Totals are modelled the way Holded computes them, see <see cref="Model"/>. The gate refuses an order
+/// whose kept deposits or write-off can't be hit to the cent that way, since the invoice must equal what the camp paid
+/// exactly.
 /// </remarks>
 internal sealed record StoreInvoicePlan(
     IReadOnlyList<StoreInvoicePlan.Line> Lines,
@@ -123,14 +123,15 @@ internal sealed record StoreInvoicePlan(
         return null;
     }
 
-    /// <summary>Holded's arithmetic: per line, net rounded to cents after the discount, then VAT rounded.</summary>
+    /// <summary>Holded's arithmetic, read off its issued invoices: a line's net after the discount and its VAT are each
+    /// rounded to cents, and the VAT is taken on the net before that rounding.</summary>
     internal static (decimal Subtotal, decimal Tax, decimal Total) Model(IReadOnlyList<Line> lines, decimal discountPercent)
     {
         decimal subtotal = 0m, tax = 0m;
         foreach (var l in lines)
         {
-            var net = Math.Round(l.Units * l.Price * (1m - discountPercent / 100m), 2, MidpointRounding.AwayFromZero);
-            subtotal += net;
+            var net = l.Units * l.Price * (1m - discountPercent / 100m);
+            subtotal += Math.Round(net, 2, MidpointRounding.AwayFromZero);
             tax += Math.Round(net * l.VatRate / 100m, 2, MidpointRounding.AwayFromZero);
         }
         return (subtotal, tax, subtotal + tax);
