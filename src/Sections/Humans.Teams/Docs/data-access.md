@@ -56,7 +56,7 @@ under the export key declared as `TeamService.TeamEarlyEntry`; the
 
 Team search is cache-only: `CachingTeamService.SearchAsync` filters the
 cached Teams-owned snapshot (hidden teams always excluded; `TeamPageService.SearchAsync`
-resolves a pasted hidden-team id for Admin, Board and TeamsAdmin); the
+adds hidden teams, by name or pasted id, for Admin, Board and TeamsAdmin); the
 inner `TeamService.SearchAsync` **throws `NotSupportedException`** — there
 is no DB-backed search path.
 

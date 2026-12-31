@@ -412,6 +412,7 @@ public class ServiceStripeReconciliationTests
             Transaction("dispute", -20m, "du_won", Charge),
             Transaction("dispute_reversal", 20m, "du_won", Charge),
             Transaction("payout", -300m, "po_1"),
+            Transaction("payout_minimum_balance_release", 25m, "release_1"),
             Transaction("fee", -2m, "fee_1"),
             Transaction("something_new", -9m, "x_1"),
         ]);
@@ -424,13 +425,14 @@ public class ServiceStripeReconciliationTests
             ("du_new", StripeRowKind.Chargeback, StripeReconciliationStatus.Missing, -50m),
             ("du_won", StripeRowKind.Chargeback, StripeReconciliationStatus.Failed, 0m),
             ("po_1", StripeRowKind.Other, StripeReconciliationStatus.StripeOnly, -300m),
+            ("release_1", StripeRowKind.Other, StripeReconciliationStatus.StripeOnly, 25m),
             ("fee_1", StripeRowKind.Other, StripeReconciliationStatus.StripeOnly, -2m),
             ("x_1", StripeRowKind.Other, StripeReconciliationStatus.Unmatched, -9m),
         ]);
         report.Rows.Sum(r => r.StripeAmountEur).Should().Be(_transactions.Sum(t => t.Amount), "every transaction is placed exactly once");
         report.Rows.Should().ContainSingle(r => r.Status == StripeReconciliationStatus.Missing).Which.OrderId.Should().Be(order);
-        new PaymentsViewModel(report, PaymentsView.StripeOnly).Rows.Select(r => r.Reference).Should().BeEquivalentTo("po_1", "fee_1");
-        new PaymentsViewModel(report, PaymentsView.All).Rows.Select(r => r.Reference).Should().NotContain(["po_1", "fee_1"]).And.Contain("x_1");
+        new PaymentsViewModel(report, PaymentsView.StripeOnly).Rows.Select(r => r.Reference).Should().BeEquivalentTo("po_1", "release_1", "fee_1");
+        new PaymentsViewModel(report, PaymentsView.All).Rows.Select(r => r.Reference).Should().NotContain(["po_1", "release_1", "fee_1"]).And.Contain("x_1");
     }
 
     [HumansFact]

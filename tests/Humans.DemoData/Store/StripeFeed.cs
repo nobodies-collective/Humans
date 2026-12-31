@@ -12,7 +12,7 @@ internal static class StripeFeed
         await world.Outside<PretendHolded>().WriteAsync(books =>
         {
             // Money that is only set aside doesn't move.
-            foreach (var movement in movements.Where(m => m.Currency is "eur" && m.Category is not "payout_minimum_balance_hold" && books.FedByStripe.Add(m.Id)))
+            foreach (var movement in movements.Where(m => m.Currency is "eur" && m.Category is not ("payout_minimum_balance_hold" or "payout_minimum_balance_release") && books.FedByStripe.Add(m.Id)))
             {
                 if (movement.At < world.At(-365, default) && string.Equals(movement.Email, StorePlans.NotInHolded, StringComparison.Ordinal))
                     continue;

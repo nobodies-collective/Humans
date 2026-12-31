@@ -1112,7 +1112,8 @@ internal sealed class Service(
     /// <summary>Between Stripe and the association: no order ever holds these.</summary>
     private static readonly HashSet<string> StripeOwnCategories = new(StringComparer.Ordinal)
     {
-        "fee", "network_cost", "tax", "payout", "payout_reversal", "payout_minimum_balance_hold", "risk_reserved_funds", "topup",
+        "fee", "network_cost", "tax", "payout", "payout_reversal", "payout_minimum_balance_hold", "payout_minimum_balance_release",
+        "risk_reserved_funds", "topup",
     };
 
     private static bool IsEuro(StoreTransactionData transaction) =>

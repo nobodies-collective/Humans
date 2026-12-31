@@ -423,6 +423,7 @@
     <comment>{0} = ticket barcode; shown as the detail line on a ticket-resolved person-picker result</comment>
   </data>
   <data name="Teams_Departments" xml:space="preserve"><value>Abteilungen</value></data>
+  <data name="Teams_HiddenBadge" xml:space="preserve"><value>Versteckt</value></data>
   <data name="Teams_HiddenTeams" xml:space="preserve"><value>Versteckte Teams</value></data>
   <data name="Teams_HiddenTeamsNote" xml:space="preserve"><value>(nur für Admins sichtbar)</value></data>
   <data name="Teams_Summary" xml:space="preserve"><value>Übersicht</value></data>

@@ -97,7 +97,7 @@ internal sealed class StripeBooks
         {
             contents.Add(New(account, "payout_minimum_balance_hold", "payout_minimum_balance_hold", at, -keep, 0, "Minimum balance kept"));
             Movements.Add(contents[^1]);
-            Movements.Add(New(account, "payout_minimum_balance_release", "payout_minimum_balance_hold", at, keep, 0, "Minimum balance returned"));
+            Movements.Add(New(account, "payout_minimum_balance_release", "payout_minimum_balance_release", at, keep, 0, "Minimum balance returned"));
         }
 
         foreach (var paid in contents)

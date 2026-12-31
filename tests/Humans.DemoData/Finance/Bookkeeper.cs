@@ -205,7 +205,7 @@ internal static class Bookkeeper
 
     private static void EnterSales(HoldedBooks books, World world, LocalDate day, Till till, IReadOnlyList<StripeBooks.Movement> moved, int income)
     {
-        var sold = moved.Where(m => m.Type is not ("payout" or "payout_failure" or "stripe_fee" or "reserve_transaction") && m.Category is not "payout_minimum_balance_hold")
+        var sold = moved.Where(m => m.Type is not ("payout" or "payout_failure" or "stripe_fee" or "reserve_transaction") && m.Category is not ("payout_minimum_balance_hold" or "payout_minimum_balance_release"))
             .Sum(m => m.Amount) / 100m;
         // Two seats for 76 euros, entered as 67, and nobody has noticed yet.
         if (till.Account == 44100002 && day == world.Gate.PlusDays(-80))

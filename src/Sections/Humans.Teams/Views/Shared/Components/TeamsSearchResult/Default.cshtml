@@ -5,6 +5,10 @@
         <i class="fa-solid fa-users fa-fw text-muted" aria-hidden="true"></i>
         <div class="flex-grow-1">
             <strong>@Model.Name</strong>
+            @if (Model.IsHidden)
+            {
+                <status-badge value="@TeamFlag.Hidden" text="@Localizer["Teams_HiddenBadge"].Value" class="ms-1" />
+            }
             <div class="small text-muted">@Model.Slug</div>
         </div>
     </div>

@@ -69,6 +69,7 @@ What members do here is in the [feature spec](../../../../docs/features/global/g
 |-------|--------------|
 | Active member | Search everything, people by public details |
 | Users Admin, Board, Admin | Also find people by private details |
+| Teams Admin, Board, Admin | Also find hidden teams |
 | Camps Admin, Admin | Also find camps that are not public |
 | Shifts Admin, Admin | Also find rotas hidden from volunteers |
 | Events Admin, Admin | Also find events that were sent in but not approved |
