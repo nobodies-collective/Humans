@@ -79,13 +79,14 @@ public class HoldedClientSalesDocumentTests
     public async Task FindSalesDocumentIdsByTagAsync_Tag_ReturnsTaggedOnly(
         HoldedSalesDocumentKind kind, string expectedPath)
     {
-        // v2 has no server-side tag filter, so the whole collection is walked and matched here.
+        // v2 has no server-side tag filter, so the whole collection is walked and matched here. Holded gives the tags
+        // back without their hyphens.
         const string json = """
         {"items":[
-          {"id":"doc-1","tags":["humans-order-1"]},
-          {"id":"doc-2","tags":["humans-order-2"]},
+          {"id":"doc-1","tags":["humansorder1"]},
+          {"id":"doc-2","tags":["humansorder2"]},
           {"id":"doc-3","tags":[]},
-          {"id":"doc-4","tags":["other","humans-order-2"]}
+          {"id":"doc-4","tags":["other","humansorder2"]}
         ],"has_more":false}
         """;
         var handler = new StubHandler(req =>
@@ -112,7 +113,7 @@ public class HoldedClientSalesDocumentTests
         // so a match that cannot be identified must fail the search rather than be dropped.
         var handler = new StubHandler(_ => Respond(
             HttpStatusCode.OK,
-            $$"""{"items":[{"tags":["humans-order-1"]{{identity}}}],"has_more":false}"""));
+            $$"""{"items":[{"tags":["humansorder1"]{{identity}}}],"has_more":false}"""));
 
         var act = async () => await Make(handler).FindSalesDocumentIdsByTagAsync(
             HoldedSalesDocumentKind.Invoice, "humans-order-1");
@@ -163,13 +164,12 @@ public class HoldedClientSalesDocumentTests
     }
 
     [HumansFact]
-    public async Task GetSalesDocumentAsync_LineTax_IsPercent()
+    public async Task GetSalesDocumentAsync_Lines_CarryTaxKey()
     {
-        // v2 returns `lines` (not v1's `products`), every number a string. 10 x EUR 5 at 21% keeps the line's
-        // rate (21) apart from the document's tax amount (10.50).
+        // v2 returns `lines` (not v1's `products`), every number a string, and a line's `tax` as "0" whatever its rate.
         const string json = """
         {"id":"doc-9","subtotal":"80.00","tax":"10.50","total":"90.50","lines":[
-          {"name":"Ice","units":"10","price":"5.00","tax":"21","taxes":["s_iva_21"]},
+          {"name":"Ice","units":"10","price":"5.00","tax":"0","taxes":["s_iva_21"]},
           {"name":"Ice — refundable deposit","units":"10","price":"3.00","tax":"0","taxes":["s_iva_0"]}]}
         """;
 
@@ -178,8 +178,8 @@ public class HoldedClientSalesDocumentTests
 
         doc.Tax.Should().Be(10.50m);
         doc.Lines.Should().Equal(
-            new HoldedSalesDocumentLineDto(10m, 5m, 21m),
-            new HoldedSalesDocumentLineDto(10m, 3m, 0m));
+            new HoldedSalesDocumentLineDto(10m, 5m, "s_iva_21"),
+            new HoldedSalesDocumentLineDto(10m, 3m, "s_iva_0"));
     }
 
     [HumansFact]
@@ -189,7 +189,7 @@ public class HoldedClientSalesDocumentTests
         var logger = new CapturingLogger<HoldedClient>();
         var client = new HoldedClient(
             new HttpClient(new StubHandler(_ => Respond(HttpStatusCode.OK,
-                """{"id":"doc-9","total":"6.05","lines":[{"name":"Ice","units":"1","price":"5.00","taxes":["s_iva_21"]}]}""")))
+                """{"id":"doc-9","total":"6.05","lines":[{"name":"Ice","units":"1","price":"5.00","tax":"0"}]}""")))
             { BaseAddress = new Uri("https://api.holded.com") },
             Options.Create(new HoldedClientOptions { ApiKey = "test-key" }),
             logger, new HoldedCallLog(), new FakeClock(Instant.FromUtc(2026, 9, 1, 12, 0)), FixedOrgTimeZone.Madrid);

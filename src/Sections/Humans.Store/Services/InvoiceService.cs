@@ -27,6 +27,8 @@ internal sealed class InvoiceService(
     StoreCaller storeCaller,
     ILogger<InvoiceService> logger) : IApplicationService
 {
+    /// <summary>One issuance at a time: two clicks at once would both find no document in Holded and issue two.</summary>
+    private static readonly SemaphoreSlim IssueGate = new(1, 1);
 
     /// <summary>Issues and approves the invoice, then books the order's money onto it in Holded at once. A refused
     /// issuance books nothing; a booking that waits or stops leaves the invoice issued, with the reason on the order.</summary>
@@ -34,7 +36,16 @@ internal sealed class InvoiceService(
     public async Task<AdminMutationResult> IssueInvoiceAsync(Guid orderId, CancellationToken ct = default)
     {
         var actorUserId = storeCaller.RequireUserId();
-        var result = await IssueInvoiceCoreAsync(orderId, actorUserId, ct);
+        AdminMutationResult result;
+        await IssueGate.WaitAsync(ct);
+        try
+        {
+            result = await IssueInvoiceCoreAsync(orderId, actorUserId, ct);
+        }
+        finally
+        {
+            IssueGate.Release();
+        }
         if (result.Succeeded) await BookCoreAsync(orderId, CancellationToken.None);
         return result;
     }
@@ -239,13 +250,12 @@ internal sealed class InvoiceService(
     /// <summary>
     /// Freezing against different totals would leave the order contradicting its legal invoice. A retry's lines and
     /// prices may also have changed since creation. Correcting an issued document is a factura rectificativa, a human
-    /// decision, so both new issuance and recovery fail loudly. With a discount the subtotal isn't compared: whether
-    /// Holded reports it before or after the discount is unverified, and VAT and total already pin the document.
+    /// decision, so both new issuance and recovery fail loudly. Holded's subtotal is after the discount.
     /// </summary>
     private static string? GetDocumentTotalsRefusal(
         HoldedSalesDocumentDto document, StoreInvoicePlan plan)
     {
-        if ((plan.DiscountPercent != 0m || decimal.Round(document.Subtotal, 2) == plan.SubtotalEur)
+        if (decimal.Round(document.Subtotal, 2) == plan.SubtotalEur
             && decimal.Round(document.Tax, 2) == plan.TaxEur
             && decimal.Round(document.Total, 2) == plan.TotalEur)
             return null;
@@ -260,14 +270,14 @@ internal sealed class InvoiceService(
     /// <summary>
     /// Two lines can trade amounts with every total unchanged, so a recovered document's line set (quantity, unit price,
     /// VAT rate) must match too; names are not compared, since a renamed product is the same sale. Recovery only, before
-    /// any approval: the line read-back is unverified against a live v2 document, and once this attempt has approved a
-    /// document a wrong refusal would leave a legal factura behind an order that can never freeze.
+    /// any approval: once this attempt has approved a document a wrong refusal would leave a legal factura behind an
+    /// order that can never freeze.
     /// </summary>
     private static string? GetRecoveredLinesRefusal(
         HoldedSalesDocumentDto document, StoreInvoicePlan plan)
     {
-        var ordered = LineSet(plan.Lines.Select(l => new SalesLine(l.Units, l.Price, l.VatRate)));
-        var held = LineSet(document.Lines.Select(l => new SalesLine(l.Units, l.Price, l.TaxPercent)));
+        var ordered = LineSet(plan.Lines.Select(l => new SalesLine(l.Units, l.Price, SalesTaxKey(l.VatRate))));
+        var held = LineSet(document.Lines.Select(l => new SalesLine(l.Units, l.Price, l.TaxKey)));
         if (ordered.SequenceEqual(held))
             return null;
 
@@ -284,12 +294,12 @@ internal sealed class InvoiceService(
 
     private static IReadOnlyList<SalesLine> LineSet(IEnumerable<SalesLine> lines) =>
         [.. lines.Select(l => l with { Price = decimal.Round(l.Price, 2) })
-            .OrderBy(l => l.Units).ThenBy(l => l.Price).ThenBy(l => l.TaxPercent)];
+            .OrderBy(l => l.Units).ThenBy(l => l.Price).ThenBy(l => l.TaxKey, StringComparer.Ordinal)];
 
-    private sealed record SalesLine(decimal Units, decimal Price, decimal TaxPercent);
+    private sealed record SalesLine(decimal Units, decimal Price, string TaxKey);
 
     private static string Describe(IReadOnlyList<SalesLine> lines) => string.Join("; ", lines.Select(l =>
-        string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x {l.Price:0.00} at {l.TaxPercent:0.##}% VAT")));
+        string.Create(CultureInfo.InvariantCulture, $"{l.Units:0.##} x {l.Price:0.00} at {l.TaxKey}")));
 
     private static string DocumentKindName(HoldedSalesDocumentKind kind) =>
         kind == HoldedSalesDocumentKind.Invoice ? "factura" : "factura simplificada";

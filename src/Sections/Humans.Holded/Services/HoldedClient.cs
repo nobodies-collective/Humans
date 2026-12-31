@@ -646,7 +646,7 @@ internal sealed class HoldedClient(
         try
         {
             return [.. items
-                .Where(n => ReadTags(Prop(n, "tags")).Contains(tag, StringComparer.Ordinal))
+                .Where(n => ReadTags(Prop(n, "tags")).Any(t => IsSameTag(t, tag)))
                 // A match without an id cannot be dropped: the caller reads an empty result as
                 // "nothing issued yet" and creates a second approved document.
                 .Select(n => ReadRequiredString(Prop(n, "id"), "id"))];
@@ -659,6 +659,13 @@ internal sealed class HoldedClient(
                 $"Holded {SalesSegment(kind)} documents could not be searched.", ex);
         }
     }
+
+    /// <summary>Holded strips the hyphens from the tags it stores: <c>humans-order-1</c> reads back as
+    /// <c>humansorder1</c>.</summary>
+    private static bool IsSameTag(string held, string sent) =>
+        string.Equals(WithoutHyphens(held), WithoutHyphens(sent), StringComparison.Ordinal);
+
+    private static string WithoutHyphens(string tag) => tag.Replace("-", "", StringComparison.Ordinal);
 
     public async Task<HoldedSalesDocumentDto> GetSalesDocumentAsync(
         HoldedSalesDocumentKind kind, string documentId, CancellationToken ct = default)
@@ -735,9 +742,9 @@ internal sealed class HoldedClient(
             async c => (await GetSalesDocumentAsync(kind, documentId, c)).Payments,
             amount, treasuryId, date, description, ct);
 
-    /// <summary>v2's line <c>tax</c> is the line's primary tax percent (the document-level <c>tax</c> is an amount).
-    /// This read runs right after an approval, so a line it cannot read never fails it, which would strand an approved
-    /// factura: the document reads as having no lines and is logged, and Store refuses to adopt it.</summary>
+    /// <summary>The rate is read from <c>taxes</c>: a sales line's own <c>tax</c> is "0" whatever its rate. This read
+    /// runs right after an approval, so a line it cannot read never fails it, which would strand an approved factura:
+    /// the document reads as having no lines and is logged, and Store refuses to adopt it.</summary>
     private IReadOnlyList<HoldedSalesDocumentLineDto> ReadLines(
         JsonNode node, HoldedSalesDocumentKind kind, string documentId)
     {
@@ -746,17 +753,17 @@ internal sealed class HoldedClient(
         {
             var units = ReadOptionalDecimal(Prop(l, "units"));
             var price = ReadOptionalDecimal(Prop(l, "price"));
-            var taxPercent = ReadOptionalDecimal(Prop(l, "tax"));
-            if (units is null || price is null || taxPercent is null)
+            var taxKeys = ReadTags(Prop(l, "taxes"));
+            if (units is null || price is null || taxKeys.Count != 1)
             {
-                var unreadable = string.Join(", ", new[] { ("units", units), ("price", price), ("tax", taxPercent) }
-                    .Where(f => f.Item2 is null).Select(f => f.Item1));
+                var unreadable = string.Join(", ", new[] { ("units", units is null), ("price", price is null), ("taxes", taxKeys.Count != 1) }
+                    .Where(f => f.Item2).Select(f => f.Item1));
                 _logger.LogWarning(
                     "Holded {Kind} document {DocumentId} has a line whose {Unreadable} could not be read; " +
                     "its lines read as none", kind, documentId, unreadable);
                 return [];
             }
-            lines.Add(new HoldedSalesDocumentLineDto(units.Value, price.Value, taxPercent.Value));
+            lines.Add(new HoldedSalesDocumentLineDto(units.Value, price.Value, taxKeys[0]));
         }
         return lines;
     }

@@ -82,7 +82,7 @@ public class ServiceIssueInvoiceTests
                 Subtotal = 100m,
                 Tax = 21m,
                 Total = 121m,
-                Lines = [new HoldedSalesDocumentLineDto(20m, 5m, 21m)],
+                Lines = [new HoldedSalesDocumentLineDto(20m, 5m, "s_iva_21")],
                 RawJson = """{"id":"doc-1"}""",
             });
         _holded.CreateContactAsync(Arg.Any<HoldedContactInput>(), Arg.Any<CancellationToken>())
@@ -383,6 +383,58 @@ public class ServiceIssueInvoiceTests
         input.DiscountPercent.Should().NotBeNull();
         var lines = input.Lines.Select(l => new StoreInvoicePlan.Line(Guid.Empty, l.Name, l.Units, l.Price, 21m)).ToList();
         StoreInvoicePlan.Model(lines, input.DiscountPercent!.Value).Total.Should().Be(101m);
+    }
+
+    [HumansFact]
+    public void Model_DiscountedLines_MatchHolded()
+    {
+        // Two discounted invoices as Holded issued them. Rounding the net before its VAT misses the first by a cent;
+        // rounding VAT once per rate misses the second.
+        StoreInvoicePlan.Model(
+            [
+                Line(1m, 120m), Line(1m, 45.45m), Line(30m, 2.48m), Line(10m, 4.13m), Line(1m, 289.26m), Line(2m, 20.66m),
+                Line(2m, 460m), Line(6m, 50m, 10m), Line(3m, 24.79m), Line(1m, 10m), Line(1m, 103.30m), Line(1m, 19.03m),
+            ], 0.1228m).Should().Be((2035.92m, 394.58m, 2430.50m));
+        StoreInvoicePlan.Model(
+            [
+                Line(1m, 45.45m), Line(1m, 460m), Line(10m, 2.48m), Line(1m, 289.26m), Line(4m, 50m, 10m), Line(2m, 10m),
+            ], 1.9585m).Should().Be((1019.14m, 192.46m, 1211.60m));
+
+        static StoreInvoicePlan.Line Line(decimal units, decimal price, decimal vat = 21m) =>
+            new(Guid.Empty, "Item", units, price, vat);
+    }
+
+    [HumansFact]
+    public async Task Issue_RecoveredWithWriteOff_IsAdopted()
+    {
+        // 121.00 less a write-off of 20.00: the document holds the full price and a discount.
+        var order = CampOrder();
+        Arrange(order, IceProduct(), settled: false);
+        order.Payments.Add(new Payment
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            AmountEur = 101m,
+            MethodName = PaymentMethod.BankTransfer,
+            Status = PaymentStatus.Paid,
+        });
+        order.Payments.Add(new Payment
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            AmountEur = 20m,
+            MethodName = PaymentMethod.WriteOff,
+            Status = PaymentStatus.Paid,
+            Notes = "Agreed with the camp",
+        });
+        ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice,
+            SalesDoc(isDraft: false, subtotal: 83.47m, tax: 17.53m, total: 101m));
+
+        var result = await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
+
+        result.Succeeded.Should().BeTrue();
+        order.State.Should().Be(OrderState.InvoiceIssued);
+        await _holded.DidNotReceiveWithAnyArgs().IssueSalesDocumentAsync(default, default!);
     }
 
     [HumansFact]
@@ -689,7 +741,7 @@ public class ServiceIssueInvoiceTests
             Tax = tax,
             Total = total,
             IsDraft = isDraft,
-            Lines = [new HoldedSalesDocumentLineDto(20m, 5m, 21m)],
+            Lines = [new HoldedSalesDocumentLineDto(20m, 5m, "s_iva_21")],
             RawJson = $$"""{"id":"{{id}}"}""",
         };
 
@@ -718,6 +770,26 @@ public class ServiceIssueInvoiceTests
         input.Tags.Should().Equal($"humans-order-{order.Id}");
         await _holded.Received(1).IssueSalesDocumentAsync(
             Arg.Any<HoldedSalesDocumentKind>(), Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>());
+    }
+
+    [HumansFact]
+    public async Task Issue_TwoClicksAtOnce_IssueOneDocument()
+    {
+        var order = CampOrder();
+        Arrange(order, IceProduct());
+        var holdedAnswer = new TaskCompletionSource<HoldedSalesDocumentDto>();
+        _holded.IssueSalesDocumentAsync(
+                HoldedSalesDocumentKind.Invoice, Arg.Any<HoldedSalesDocumentInput>(), Arg.Any<CancellationToken>())
+            .Returns(holdedAnswer.Task);
+
+        var service = _service.As(Caller, _actor);
+        var first = service.IssueInvoiceAsync(order.Id);
+        var second = service.IssueInvoiceAsync(order.Id);
+        holdedAnswer.SetResult(SalesDoc(isDraft: false, id: "doc-1"));
+
+        (await first).Succeeded.Should().BeTrue();
+        (await second).Refusal.Should().Be("This order has already been invoiced.");
+        await _holded.ReceivedWithAnyArgs(1).IssueSalesDocumentAsync(default, default!);
     }
 
     [HumansFact]
@@ -1017,7 +1089,7 @@ public class ServiceIssueInvoiceTests
         Arrange(order, IceProduct());
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(isDraft: false) with
         {
-            Lines = [new(10m, 6m, 21m), new(10m, 4m, 21m)],
+            Lines = [new(10m, 6m, "s_iva_21"), new(10m, 4m, "s_iva_21")],
         });
 
         var result = await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
@@ -1039,7 +1111,7 @@ public class ServiceIssueInvoiceTests
         ArrangeAlreadyIssued(order, HoldedSalesDocumentKind.Invoice, SalesDoc(
             isDraft: false, subtotal: 74.79m, tax: 15.71m, total: 90.50m) with
         {
-            Lines = [new(1m, 24.79m, 21m), new(10m, 5m, 21m)],
+            Lines = [new(1m, 24.79m, "s_iva_21"), new(10m, 5m, "s_iva_21")],
         });
 
         var result = await _service.As(Caller, _actor).IssueInvoiceAsync(order.Id);
