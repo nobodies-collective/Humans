@@ -3,7 +3,6 @@ using System.Net;
 using Humans.DemoData.Host;
 using Humans.DemoData.People;
 using Humans.DemoData.Telling;
-using Humans.Email.Contracts;
 using Humans.Email.Services;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -31,7 +30,7 @@ internal static class EmailScenes
             Time = new LocalTime(20, 40),
         }),
 
-        new(EmailPlans.Misspelt.Day, "An address is copied down wrong", world => world.AsVisitorAsync(services =>
+        new(EmailPlans.Misspelt.Day, "Somebody mistypes their address", world => world.AsVisitorAsync(services =>
         {
             services.GetRequiredService<PretendPostOffice>().Refuse(EmailPlans.Misspelt.Address, EmailPlans.NoSuchMailbox);
             return Task.FromResult(true);
@@ -74,13 +73,15 @@ internal static class EmailScenes
         await browser.SubmitAsync("/Settings", $"form[action$='/EmailOutbox/{button}']");
     }
 
-    /// <summary>The founder types in what people wrote on the list. The boxes start as a new account's would.</summary>
+    /// <summary>Not through the page, which takes only a few signups a minute from one place.</summary>
     private static async Task SignUpAsync(World world, NewsletterPlan plan)
     {
-        var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
-        (string, string)[] filled = [("Email", plan.Address), ("Name", plan.Name), ("Language", plan.Language)];
-        await browser.SubmitAsync("/Email/NewsletterSignup", "form[action$='/NewsletterSignup']",
-            plan.WantsNews ? [.. filled, ("Categories", nameof(MessageCategory.Marketing))] : filled);
+        await world.AsVisitorAsync(async services =>
+        {
+            await services.GetRequiredService<INewsletterSignupService>().RequestAsync(
+                new NewsletterSignupRequest(plan.Address, plan.Language), new RequestOrigin("127.0.0.1", "Demo browser"));
+            return true;
+        });
         if (plan == EmailPlans.Unopened)
             await world.KeepLinkAsync(UnopenedMail, plan.Address, NewsletterPage);
     }

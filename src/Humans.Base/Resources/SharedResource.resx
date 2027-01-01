@@ -906,6 +906,7 @@
   <data name="Validation_NameTooShort" xml:space="preserve"><value>Enter at least 2 letters.</value></data>
   <data name="Validation_Range" xml:space="preserve"><value>Enter a value between {1} and {2}.</value></data>
   <data name="Validation_InvalidCharacters" xml:space="preserve"><value>This field contains invalid characters.</value></data>
+  <data name="Common_Newsletter" xml:space="preserve"><value>Newsletter</value></data>
   <data name="Validation_EmailAddress" xml:space="preserve"><value>Enter a valid email address.</value></data>
   <data name="Validation_InvalidValue" xml:space="preserve"><value>Enter a valid value.</value></data>
   <data name="Validation_Number" xml:space="preserve"><value>Enter a number.</value></data>

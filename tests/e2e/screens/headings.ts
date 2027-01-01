@@ -30,6 +30,8 @@ const titles: Record<string, [string, string]> = {
   'Home/Privacy': ['Shared', 'Privacy_Title'],
   'Issues/Index': ['Issues', 'Issue_PageTitle'],
   'Issues/New': ['Issues', 'Issue_New_Title'],
+  'Newsletter/Index': ['Shared', 'Common_Newsletter'],
+  'Newsletter/Sent': ['Shared', 'SignInLinkSent_Title'],
   'Notifications/Index': ['Notifications', 'Notifications_PageTitle'],
   'Profile/Me': ['Users', 'Users_Profile_Title'],
   'Profile/Edit': ['Users', 'Users_ProfileEdit_Title'],

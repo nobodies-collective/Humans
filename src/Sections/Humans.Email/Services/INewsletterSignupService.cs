@@ -1,5 +1,4 @@
 using Humans.Base.Interfaces;
-using Humans.Email.Contracts;
 
 namespace Humans.Email.Services;
 
@@ -19,8 +18,7 @@ internal interface INewsletterSignupService : IApplicationService
     Task<NewsletterLinkResult> ConfirmAsync(string token, RequestOrigin origin, CancellationToken ct = default);
 }
 
-internal sealed record NewsletterSignupRequest(
-    string Email, string? Name, string Language, IReadOnlyCollection<MessageCategory> Categories);
+internal sealed record NewsletterSignupRequest(string Email, string Language);
 
 /// <summary>Kept as evidence of the consent.</summary>
 internal sealed record RequestOrigin(string IpAddress, string UserAgent)
@@ -40,7 +38,7 @@ internal enum NewsletterLinkStatus
 
 /// <summary>
 /// <paramref name="PreferencesToken"/> opens the guest preferences page and is set only when confirmed.
-/// <paramref name="SignedUp"/> is true only when this call turned a chosen category on.
+/// <paramref name="SignedUp"/> is true only when this call turned the newsletter on.
 /// </summary>
 internal sealed record NewsletterLinkResult(
     NewsletterLinkStatus Status, string? PreferencesToken = null, bool SignedUp = false);

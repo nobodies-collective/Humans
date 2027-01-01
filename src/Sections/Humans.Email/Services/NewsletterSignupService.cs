@@ -48,15 +48,14 @@ internal sealed class NewsletterSignupService(
             return;
         }
 
-        var link = new SignupLink(Guid.NewGuid(), address, request.Name, request.Language,
-            [.. request.Categories.Where(c => !c.IsAlwaysOn()).Distinct()],
+        var link = new SignupLink(Guid.NewGuid(), address, request.Language, [MessageCategory.Marketing],
             clock.GetCurrentInstant().ToUnixTimeMilliseconds(),
             origin.IpAddress.Truncate(45), origin.UserAgent.Truncate(500));
         var token = _protector.Protect(JsonSerializer.Serialize(link));
         var url = $"{emailSettings.Value.BaseUrl.TrimEnd('/')}/Email/Newsletter/{Uri.EscapeDataString(token)}";
 
         var owner = owners.Count == 1 ? await users.GetUserInfoAsync(owners[0], ct) : null;
-        var name = owner?.BurnerName ?? (string.IsNullOrWhiteSpace(request.Name) ? address.Split('@')[0] : request.Name);
+        var name = owner?.BurnerName ?? address.Split('@')[0];
         await emailService.SendAsync(
             emails.ConfirmSignup(owner?.Id, address, name, url, owner?.PreferredLanguage ?? request.Language), ct);
     }
@@ -85,8 +84,8 @@ internal sealed class NewsletterSignupService(
 
         var provisioned = claims.Count == 1
             ? await provisioning.ReplaceUnverifiedEmailAsync(
-                claims[0].UserId, claims[0].Id, link.Email, link.Name, ContactSource.SelfSignup, ct)
-            : await provisioning.FindOrCreateUserByEmailAsync(link.Email, link.Name, ContactSource.SelfSignup, ct);
+                claims[0].UserId, claims[0].Id, link.Email, displayName: null, ContactSource.SelfSignup, ct)
+            : await provisioning.FindOrCreateUserByEmailAsync(link.Email, displayName: null, ContactSource.SelfSignup, ct);
         if (provisioned.UserId is not { } userId)
             return null;
 
@@ -128,23 +127,17 @@ internal sealed class NewsletterSignupService(
         List<MessageCategory> categories, Instant requestedAt, UserInfo user, CancellationToken ct)
     {
         var recorded = (await preferences.GetPreferencesReadOnlyAsync(user.Id, ct)).ToDictionary(p => p.Category);
-        // Unticked boxes only mean something for a contact this form created. For anyone else they are the form's defaults.
-        var isNewContact = user.ContactSource == ContactSource.SelfSignup && user.LastSignInAt is null;
         var signedUp = false;
 
-        foreach (var category in MessageCategoryExtensions.ActiveCategories.Where(c => !c.IsAlwaysOn()))
+        foreach (var category in categories)
         {
             var current = recorded.GetValueOrDefault(category);
-            var chosen = categories.Contains(category);
-            var apply = chosen
-                ? current is not { OptedOut: true } || current.UpdatedAt <= requestedAt
-                : isNewContact && current is null;
-            if (!apply)
+            if (current is { OptedOut: true } && current.UpdatedAt > requestedAt)
                 continue;
 
             var outcome = await preferences.UpdatePreferenceAsync(
-                user.Id, category, optedOut: !chosen, inboxEnabled: current?.InboxEnabled ?? true, PreferenceSource, ct, renew: chosen);
-            signedUp |= chosen && outcome == PreferenceUpdateOutcome.Success;
+                user.Id, category, optedOut: false, inboxEnabled: current?.InboxEnabled ?? true, PreferenceSource, ct, renew: true);
+            signedUp |= outcome == PreferenceUpdateOutcome.Success;
         }
 
         return signedUp;
@@ -172,7 +165,7 @@ internal sealed class NewsletterSignupService(
 
     /// <summary>The emailed link's content. Renaming a member breaks links already sent.</summary>
     private sealed record SignupLink(
-        Guid Id, string Email, string? Name, string Language, List<MessageCategory> Categories, long RequestedAt,
+        Guid Id, string Email, string Language, List<MessageCategory> Categories, long RequestedAt,
         string IpAddress, string UserAgent);
 
     // A System token opens the page without its "unsubscribe from..." banner.

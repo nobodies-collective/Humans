@@ -79,9 +79,9 @@ public sealed class NewsletterSignupServiceTests : IDisposable
         _users.GetUserInfoAsync(id, Arg.Any<CancellationToken>()).Returns(new ValueTask<UserInfo?>(UserInfo.Create(
             new User { Id = id, BurnerName = "Sam", ContactSource = source, LastSignInAt = lastSignInAt }, [], [], profile: null)));
 
-    private async Task<string> SignUpAsync(params MessageCategory[] categories)
+    private async Task<string> SignUpAsync()
     {
-        await _service.RequestAsync(new NewsletterSignupRequest(Address, "Sam", "es", categories), Form);
+        await _service.RequestAsync(new NewsletterSignupRequest(Address, "es"), Form);
         return (await LinksAsync())[^1];
     }
 
@@ -99,9 +99,9 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Request_MarketingTicked_StaysUnmailableUntilConfirmed()
+    public async Task Request_Unconfirmed_StaysUnmailable()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
 
         (await MarketingOffAsync(_contactId)).Should().BeTrue();
         (await MarketingMailQueuesAsync(_contactId)).Should().BeFalse();
@@ -118,7 +118,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Confirm_FirstClick_RecordsConsentEvidence()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         var requestedAt = _clock.GetCurrentInstant();
         _clock.AdvanceHours(5);
 
@@ -136,7 +136,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Confirm_SecondClick_DoesNotUndoLaterUnsubscribe()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         await _service.ConfirmAsync(token, Click);
         _clock.AdvanceHours(1);
         await _preferences.UpdatePreferenceAsync(_contactId, MessageCategory.Marketing, optedOut: true, "OneClick");
@@ -151,7 +151,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Confirm_UnsubscribedWhilePending_StaysOff()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         _clock.AdvanceHours(1);
         await _preferences.UpdatePreferenceAsync(_contactId, MessageCategory.Marketing, optedOut: true, "OneClick");
 
@@ -166,7 +166,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
         await _preferences.UpdatePreferenceAsync(_contactId, MessageCategory.Marketing, optedOut: true, "OneClick");
         _clock.AdvanceHours(1);
 
-        await _service.ConfirmAsync(await SignUpAsync(MessageCategory.Marketing), Click);
+        await _service.ConfirmAsync(await SignUpAsync(), Click);
 
         (await MarketingOffAsync(_contactId)).Should().BeFalse();
     }
@@ -178,7 +178,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
         var firstOptIn = _clock.GetCurrentInstant();
         _clock.AdvanceHours(1);
 
-        await _service.ConfirmAsync(await SignUpAsync(MessageCategory.Marketing), Click);
+        await _service.ConfirmAsync(await SignUpAsync(), Click);
 
         var marketing = await _preferences.GetPreferenceOrNullAsync(_contactId, MessageCategory.Marketing);
         (marketing!.UpdatedAt, marketing.UpdateSource, marketing.SubscribedAt)
@@ -186,22 +186,22 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     }
 
     [HumansFact]
-    public async Task Confirm_NewContact_RecordsUntickedAsOff()
+    public async Task Confirm_NewContact_RecordsOnlyMarketing()
     {
-        await _service.ConfirmAsync(await SignUpAsync(MessageCategory.Marketing, MessageCategory.Ticketing), Click);
+        await _service.ConfirmAsync(await SignUpAsync(), Click);
 
-        (await _preferences.IsOptedOutAsync(_contactId, MessageCategory.Ticketing)).Should().BeFalse();
-        (await _preferences.IsOptedOutAsync(_contactId, MessageCategory.Governance)).Should().BeTrue();
+        // An opt-out recorded here would cost them their shift mail once they volunteer.
+        (await _db.CommunicationPreferences.SingleAsync()).Category.Should().Be(MessageCategory.Marketing);
     }
 
     [HumansFact]
-    public async Task Confirm_ExistingMember_KeepsUntickedChoices()
+    public async Task Confirm_ExistingMember_RecordsOnlyMarketing()
     {
         var memberId = Guid.NewGuid();
         Account(memberId, source: null, lastSignInAt: _clock.GetCurrentInstant());
         AddressRows(Row(memberId, verified: true));
 
-        await _service.ConfirmAsync(await SignUpAsync(MessageCategory.Marketing), Click);
+        await _service.ConfirmAsync(await SignUpAsync(), Click);
 
         (await MarketingOffAsync(memberId)).Should().BeFalse();
         (await _db.CommunicationPreferences.SingleAsync()).Category.Should().Be(MessageCategory.Marketing);
@@ -211,7 +211,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Request_NewAddress_CreatesNoAccount()
     {
-        await SignUpAsync(MessageCategory.Marketing);
+        await SignUpAsync();
 
         await _provisioning.DidNotReceiveWithAnyArgs().FindOrCreateUserByEmailAsync(default!, default, default);
         (await _db.NewsletterSignups.AnyAsync()).Should().BeFalse();
@@ -226,7 +226,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
         _provisioning.ReplaceUnverifiedEmailAsync(claimantId, row.Id, Address, Arg.Any<string?>(), ContactSource.SelfSignup, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(_contactId, Created: true));
 
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         await _provisioning.DidNotReceiveWithAnyArgs().ReplaceUnverifiedEmailAsync(default, default, default!, default, default);
 
         await _service.ConfirmAsync(token, Click);
@@ -237,11 +237,11 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Request_SameAddressTwice_SendsAnotherLink()
     {
-        await SignUpAsync(MessageCategory.Marketing);
+        await SignUpAsync();
         _clock.AdvanceMinutes(1);
         AddressRows(Row(_contactId, verified: true));
 
-        await SignUpAsync(MessageCategory.Marketing);
+        await SignUpAsync();
 
         (await LinksAsync()).Should().HaveCount(2);
     }
@@ -252,7 +252,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
         _provisioning.FindOrCreateUserByEmailAsync(Address, Arg.Any<string?>(), ContactSource.SelfSignup, Arg.Any<CancellationToken>())
             .Returns(new AccountProvisioningResult(UserId: null, Created: false));
 
-        var result = await _service.ConfirmAsync(await SignUpAsync(MessageCategory.Marketing), Click);
+        var result = await _service.ConfirmAsync(await SignUpAsync(), Click);
 
         result.Status.Should().Be(NewsletterLinkStatus.Invalid);
         (await _db.NewsletterSignups.AnyAsync()).Should().BeFalse();
@@ -261,7 +261,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Confirm_NewContact_StartsInChosenLanguage()
     {
-        await _service.ConfirmAsync(await SignUpAsync(MessageCategory.Marketing), Click);
+        await _service.ConfirmAsync(await SignUpAsync(), Click);
 
         await _userWrite.Received(1).SetPreferredLanguageAsync(_contactId, "es", Arg.Any<CancellationToken>());
     }
@@ -269,7 +269,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Confirm_OldLink_ChangesNothing()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         _clock.AdvanceDays(8);
 
         (await _service.ConfirmAsync(token, Click)).Status.Should().Be(NewsletterLinkStatus.Expired);
@@ -284,7 +284,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Merge_ConfirmedSignup_MovesToSurvivor()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         var survivorId = Guid.NewGuid();
         await _service.ConfirmAsync(token, Click);
 
@@ -296,7 +296,7 @@ public sealed class NewsletterSignupServiceTests : IDisposable
     [HumansFact]
     public async Task Erase_ConfirmedSignup_IsDeleted()
     {
-        var token = await SignUpAsync(MessageCategory.Marketing);
+        var token = await SignUpAsync();
         await _service.ConfirmAsync(token, Click);
 
         await _service.EraseForUserAsync(_contactId, default);

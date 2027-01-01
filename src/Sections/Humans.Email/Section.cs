@@ -105,6 +105,17 @@ public sealed class Section :
                     AutoReplenishment = true,
                 })));
 
+        services.Configure<RateLimiterOptions>(options => options.AddPolicy(
+            NewsletterController.SignupRateLimitPolicy,
+            context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = NewsletterController.SignupPermitsPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    AutoReplenishment = true,
+                })));
+
         services.AddScoped<EmailOutboxService>();
         services.AddScoped<IEmailOutboxManagement>(sp => sp.GetRequiredService<EmailOutboxService>());
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<EmailOutboxService>());
@@ -142,7 +153,6 @@ public sealed class Section :
         AdminGroup([
             AdminLink<EmailController>("Preview", nameof(EmailController.EmailPreview), "fa-solid fa-envelope", PolicyNames.AdminOnly, weight: 0),
             OutboxLink,
-            AdminLink<EmailController>("Newsletter signup", nameof(EmailController.NewsletterSignup), "fa-solid fa-envelope-open-text", PolicyNames.AdminOnly, weight: 20),
         ]),
     ];
 

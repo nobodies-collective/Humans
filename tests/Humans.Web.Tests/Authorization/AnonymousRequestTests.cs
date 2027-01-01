@@ -23,6 +23,7 @@ public sealed class AnonymousRequestTests : IClassFixture<NoDatabaseFactory>
     [InlineData("/health/live")]
     [InlineData("/api/version")]
     [InlineData("/Account/Login")]
+    [InlineData("/Email/Newsletter")]
     public async Task PublicEndpoints_SignedOut_Answer(string path)
     {
         var response = await _client.GetAsync(path);
