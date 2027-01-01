@@ -530,4 +530,9 @@
   <data name="Teams_Gallery_SampleDepartment" xml:space="preserve">
     <value>Departamento de ejemplo</value>
   </data>
+  <data name="Teams_Leave_Title" xml:space="preserve"><value>Dejar {0}</value></data>
+  <data name="Teams_Leave_Intro" xml:space="preserve"><value>Tienes estos roles en el equipo y todos terminan cuando te vas. Comprueba que cada uno explica cómo funciona, para que la próxima persona pueda empezar por ahí.</value></data>
+  <data name="Teams_Leave_CheckRole" xml:space="preserve"><value>Comprobar cómo funciona</value></data>
+  <data name="Teams_Leave_StepDown" xml:space="preserve"><value>Mejor dejarlo más adelante</value></data>
+  <data name="Teams_Leave_Now" xml:space="preserve"><value>Salir ahora</value></data>
 </root>

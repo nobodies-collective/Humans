@@ -292,6 +292,10 @@
                             </button>
                         </form>
                     }
+                    else if (Model.CanCurrentUserLeave && Model.HoldsRoles)
+                    {
+                        <a asp-action="Leave" asp-route-slug="@Model.Slug" class="btn btn-outline-danger w-100">@Localizer["Teams_TeamDetail_LeaveTeam"]</a>
+                    }
                     else if (Model.CanCurrentUserLeave)
                     {
                         <form asp-action="Leave" asp-route-slug="@Model.Slug" method="post">

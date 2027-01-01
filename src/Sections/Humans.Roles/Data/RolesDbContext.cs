@@ -8,6 +8,7 @@ internal sealed class RolesDbContext(DbContextOptions<RolesDbContext> options) :
 {
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
+    public DbSet<RoleTextVersion> RoleTextVersions => Set<RoleTextVersion>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -15,5 +16,6 @@ internal sealed class RolesDbContext(DbContextOptions<RolesDbContext> options) :
 
         builder.ApplyConfiguration(new RoleConfiguration());
         builder.ApplyConfiguration(new RoleAssignmentConfiguration());
+        builder.ApplyConfiguration(new RoleTextVersionConfiguration());
     }
 }

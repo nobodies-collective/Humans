@@ -1,0 +1,36 @@
+@model LeaveTeamViewModel
+@{
+    ViewData["Title"] = Localizer["Teams_Leave_Title", Model.TeamName].Value;
+}
+
+@section Crumbs {
+    <a asp-action="Index">@SharedLocalizer["Teams_Title"]</a>
+    <a asp-action="Details" asp-route-slug="@Model.TeamSlug">@Model.TeamName</a>
+    <span>@Localizer["Teams_TeamDetail_LeaveTeam"]</span>
+}
+
+<page-header title="@Localizer["Teams_Leave_Title", Model.TeamName].Value" />
+
+<div class="row">
+    <div class="col-lg-8">
+        <p>@Localizer["Teams_Leave_Intro"]</p>
+        <ul class="list-group mb-4">
+            @foreach (var role in Model.Roles)
+            {
+                var roleRoute = new { kind = TeamOwner.Kind, key = Model.TeamSlug, slug = role.CustomSlug ?? role.Slug };
+                <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                    <span class="fw-semibold me-auto">@role.Name</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="@Url.Action("Role", "Roles", roleRoute, null, null, "run-book")" class="btn btn-sm btn-outline-primary">@Localizer["Teams_Leave_CheckRole"]<span class="visually-hidden">: @role.Name</span></a>
+                        <a href="@Url.Action("StepDown", "Roles", roleRoute)" class="btn btn-sm btn-outline-secondary">@Localizer["Teams_Leave_StepDown"]<span class="visually-hidden">: @role.Name</span></a>
+                    </div>
+                </li>
+            }
+        </ul>
+        <form asp-action="Leave" asp-route-slug="@Model.TeamSlug" method="post" class="d-flex align-items-center gap-3">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger">@Localizer["Teams_Leave_Now"]</button>
+            <a asp-action="Details" asp-route-slug="@Model.TeamSlug">@SharedLocalizer["Common_Cancel"]</a>
+        </form>
+    </div>
+</div>

@@ -23,6 +23,10 @@ internal static class RoleScenes
         {
             yield return new(plan.Day + 25, "Somebody gives a role back", world => HandOverAsync(world, plan));
         }
+        if (plan.StepsDown is { } stepsDown)
+        {
+            yield return new(stepsDown.Day, "Somebody steps down from a role", world => StepDownAsync(world, plan, stepsDown));
+        }
     }
 
     private static Task AddAsync(World world, RolePlan plan) => world.AsAsync(world.Cast[NamedPeople.TeamsAdmin], async services =>
@@ -41,6 +45,19 @@ internal static class RoleScenes
         Done(await roles.UnassignAsync(world.Cast.Id(KeyOf(plan)), world.Cast[Candidates(plan).First().Role].Id));
         Done(await roles.AssignAsync(world.Cast.Id(KeyOf(plan)), world.Cast[Candidates(plan).ElementAt(plan.Filled).Role].Id));
     });
+
+    private static Task StepDownAsync(World world, RolePlan plan, StepDownPlan stepsDown) => world.AsAsync(world.Cast[FirstHolder(plan)], async services =>
+    {
+        var refusal = await services.GetRequiredService<IRoleStepDownService>()
+            .StepDownAsync(world.Cast.Id(KeyOf(plan)), world.Today, suggestedUserId: null, stepsDown.RunBook);
+        if (refusal is not null)
+            throw new InvalidOperationException($"Stepping down was refused: {refusal}");
+    });
+
+    /// <summary>Who got the role first.</summary>
+    public static string FirstHolder(string role) => FirstHolder(RolePlans.All.Single(p => string.Equals(p.Name, role, StringComparison.Ordinal)));
+
+    private static string FirstHolder(RolePlan plan) => Candidates(plan).First().Role;
 
     /// <summary>People who have been in the team for a while, last ones first: the others have the coordinators' jobs.</summary>
     private static IEnumerable<Character> Candidates(RolePlan plan) =>

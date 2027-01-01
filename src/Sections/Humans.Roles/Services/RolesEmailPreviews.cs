@@ -1,0 +1,24 @@
+using Humans.Email.Contracts;
+using NodaTime;
+
+namespace Humans.Roles.Services;
+
+/// <summary>Built through the real send path's builder, so the gallery cannot drift from what members receive.</summary>
+internal sealed class RolesEmailPreviews(RolesEmails emails) : IEmailPreviewContributor
+{
+    private const string SampleRole = "Contact point";
+    private const string SampleTeam = "Power";
+    private const string SampleLeaving = "Sparkle";
+    private const string SampleSuggested = "Dusty";
+
+    public IReadOnlyList<EmailPreviewSample> Samples(EmailPreviewPersona persona)
+    {
+        var to = new EmailTo(Guid.Empty, persona.Email, persona.Name, persona.Culture);
+        return
+        [
+            new("role-stepping-down", "Role: someone steps down",
+                emails.SteppingDown(to, SampleLeaving, SampleRole, SampleTeam, new LocalDate(2027, 1, 15), "/Roles", SampleSuggested)),
+            new("role-new", "Role: you have a new role", emails.NewRole(to, SampleRole, SampleTeam, "/Roles")),
+        ];
+    }
+}

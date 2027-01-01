@@ -81,6 +81,13 @@ namespace Humans.Roles.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("RunBook")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
+
+                    b.Property<Instant?>("RunBookUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SlotCount")
                         .HasColumnType("integer");
 
@@ -109,6 +116,9 @@ namespace Humans.Roles.Data.Migrations
                     b.Property<Instant>("AssignedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<LocalDate?>("LastDay")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("RoleId")
                         .HasColumnType("uuid");
 
@@ -131,6 +141,39 @@ namespace Humans.Roles.Data.Migrations
                     b.ToTable("role_assignments", (string)null);
                 });
 
+            modelBuilder.Entity("Humans.Roles.Domain.RoleTextVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Instant>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SavedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("SavedByUserId");
+
+                    b.ToTable("role_text_versions", (string)null);
+                });
+
             modelBuilder.Entity("Humans.Roles.Domain.RoleAssignment", b =>
                 {
                     b.HasOne("Humans.Roles.Domain.Role", "Role")
@@ -140,6 +183,15 @@ namespace Humans.Roles.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Humans.Roles.Domain.RoleTextVersion", b =>
+                {
+                    b.HasOne("Humans.Roles.Domain.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Humans.Roles.Domain.Role", b =>

@@ -1,6 +1,7 @@
 using Humans.Base.Data;
 using Humans.Roles.Domain;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 using Npgsql;
 
 namespace Humans.Roles.Data;
@@ -12,13 +13,19 @@ internal sealed class RoleRepository(
     public async Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) =>
         await RunAsync(db => db.Roles.AsNoTracking().Include(r => r.Assignments).ToListAsync(ct), ct);
 
-    public Task AddAsync(Role role, CancellationToken ct = default) =>
-        InsertAsync(role, ct);
+    public async Task AddAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        db.Roles.Add(role);
+        db.RoleTextVersions.AddRange(versions);
+        await db.SaveChangesAsync(ct);
+    }
 
-    public async Task UpdateAsync(Role role, CancellationToken ct = default)
+    public async Task UpdateAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
         db.Entry(role).State = EntityState.Modified;
+        db.RoleTextVersions.AddRange(versions);
         await db.SaveChangesAsync(ct);
     }
 
@@ -66,32 +73,68 @@ internal sealed class RoleRepository(
         }
     }
 
-    public async Task<bool> RemoveAssignmentAsync(Guid roleId, Guid userId, CancellationToken ct = default)
-    {
-        await using var db = await CreateDbContextAsync(ct);
-        return await db.RoleAssignments
-            .Where(a => a.RoleId == roleId && a.UserId == userId)
-            .ExecuteDeleteAsync(ct) > 0;
-    }
-
     public async Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-        Guid userId, IReadOnlyCollection<Guid>? roleIds, CancellationToken ct = default)
+        Guid userId, IReadOnlyCollection<Guid> roleIds, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
         var rows = await db.RoleAssignments
-            .Where(a => a.UserId == userId && (roleIds == null || roleIds.Contains(a.RoleId)))
+            .Where(a => a.UserId == userId && roleIds.Contains(a.RoleId))
             .ToListAsync(ct);
         db.RoleAssignments.RemoveRange(rows);
         await db.SaveChangesAsync(ct);
         return [.. rows.Select(a => a.RoleId)];
     }
 
+    public async Task<bool> SetLastDayAsync(
+        Guid roleId, Guid userId, LocalDate? lastDay, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        var row = await db.RoleAssignments.FirstOrDefaultAsync(a => a.RoleId == roleId && a.UserId == userId, ct);
+        if (row is null)
+            return false;
+        row.LastDay = lastDay;
+        await TakeAsync(db, versions, ct);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task SaveTextAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        await TakeAsync(db, versions, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task TakeAsync(RolesDbContext db, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct)
+    {
+        if (versions.Count == 0)
+            return;
+        var newest = versions[^1];
+        (await db.Roles.SingleAsync(r => r.Id == newest.RoleId, ct)).Take(newest);
+        db.RoleTextVersions.AddRange(versions);
+    }
+
+    public async Task<IReadOnlyList<RoleTextVersion>> GetTextVersionsAsync(Guid roleId, CancellationToken ct = default) =>
+        await RunAsync(db => db.RoleTextVersions.AsNoTracking()
+            .Where(v => v.RoleId == roleId).ToListAsync(ct), ct);
+
+    public async Task<IReadOnlyList<RoleTextVersion>> GetTextVersionsByAsync(Guid userId, CancellationToken ct = default) =>
+        await RunAsync(db => db.RoleTextVersions.AsNoTracking()
+            .Where(v => v.SavedByUserId == userId).ToListAsync(ct), ct);
+
+    public async Task EraseUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var db = await CreateDbContextAsync(ct);
+        db.RoleAssignments.RemoveRange(await db.RoleAssignments.Where(a => a.UserId == userId).ToListAsync(ct));
+        foreach (var version in await db.RoleTextVersions.Where(v => v.SavedByUserId == userId).ToListAsync(ct))
+            version.SavedByUserId = null;
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default)
     {
         await using var db = await CreateDbContextAsync(ct);
         var rows = await db.RoleAssignments.Where(a => a.UserId == fromUserId).ToListAsync(ct);
-        if (rows.Count == 0)
-            return 0;
 
         var survivorRoleIds = await db.RoleAssignments
             .Where(a => a.UserId == toUserId)
@@ -105,6 +148,9 @@ internal sealed class RoleRepository(
             else
                 row.UserId = toUserId;
         }
+
+        foreach (var version in await db.RoleTextVersions.Where(v => v.SavedByUserId == fromUserId).ToListAsync(ct))
+            version.SavedByUserId = toUserId;
 
         await db.SaveChangesAsync(ct);
         return rows.Count(r => r.UserId == toUserId);

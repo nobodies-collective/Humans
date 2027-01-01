@@ -72,6 +72,7 @@ public sealed class RoleServiceTests
             _users,
             _audit,
             _groupSync,
+            Substitute.For<IRoleStepDownService>(),
             new FakeClock(Instant.FromUtc(2026, 11, 21, 12, 0)),
             new KeyLocalizer(),
             new KeyLocalizerFactory(),
@@ -788,13 +789,13 @@ public sealed class RoleServiceTests
         public Task<IReadOnlyList<Role>> GetAllAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<Role>>(Roles);
 
-        public Task AddAsync(Role role, CancellationToken ct = default)
+        public Task AddAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default)
         {
             Roles.Add(role);
             return Task.CompletedTask;
         }
 
-        public Task UpdateAsync(Role role, CancellationToken ct = default) => Task.CompletedTask;
+        public Task UpdateAsync(Role role, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) => Task.CompletedTask;
 
         public Task<bool> SaveWithAssignmentsAsync(
             Role role, bool isNew, IReadOnlyList<RoleAssignment> added, CancellationToken ct = default)
@@ -818,18 +819,11 @@ public sealed class RoleServiceTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> RemoveAssignmentAsync(Guid roleId, Guid userId, CancellationToken ct = default)
-        {
-            var role = Roles.Single(r => r.Id == roleId);
-            var row = role.Assignments.FirstOrDefault(a => a.UserId == userId);
-            return Task.FromResult(row is not null && role.Assignments.Remove(row));
-        }
-
         public Task<IReadOnlyList<Guid>> RemoveAssignmentsAsync(
-            Guid userId, IReadOnlyCollection<Guid>? roleIds, CancellationToken ct = default)
+            Guid userId, IReadOnlyCollection<Guid> roleIds, CancellationToken ct = default)
         {
             var removed = new List<Guid>();
-            foreach (var role in Roles.Where(r => roleIds is null || roleIds.Contains(r.Id)))
+            foreach (var role in Roles.Where(r => roleIds.Contains(r.Id)))
             {
                 if (role.Assignments.FirstOrDefault(a => a.UserId == userId) is { } row && role.Assignments.Remove(row))
                     removed.Add(role.Id);
@@ -840,5 +834,19 @@ public sealed class RoleServiceTests
 
         public Task<int> ReassignUserAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default) =>
             Task.FromResult(0);
+
+        public Task EraseUserAsync(Guid userId, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<bool> SetLastDayAsync(
+            Guid roleId, Guid userId, LocalDate? lastDay, IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) =>
+            Task.FromResult(true);
+
+        public Task SaveTextAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<RoleTextVersion>> GetTextVersionsAsync(Guid roleId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<RoleTextVersion>>([]);
+
+        public Task<IReadOnlyList<RoleTextVersion>> GetTextVersionsByAsync(Guid userId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<RoleTextVersion>>([]);
     }
 }

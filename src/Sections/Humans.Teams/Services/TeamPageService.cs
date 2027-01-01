@@ -139,6 +139,9 @@ internal sealed class TeamPageService(
         || await systemRoleService.IsUserBoardMemberAsync(userId, cancellationToken)
         || await systemRoleService.IsUserTeamsAdminAsync(userId, cancellationToken);
 
+    public async Task<IReadOnlyList<RoleInfo>> GetMyRolesAsync(CancellationToken cancellationToken = default) =>
+        [.. (await roles.GetRolesAsync(cancellationToken)).Where(r => r.Holders.Any(h => h.UserId == caller.UserId))];
+
     public async Task<TeamPageDetailResult?> GetTeamPageDetailAsync(
         string slug,
         CancellationToken cancellationToken = default)
@@ -231,6 +234,7 @@ internal sealed class TeamPageService(
                 : team.Name;
 
             result.Add(new MyTeamMembershipSummary(
+                team.Id,
                 displayName,
                 team.Slug,
                 team.IsSystemTeam,

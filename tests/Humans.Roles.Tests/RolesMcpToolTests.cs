@@ -46,7 +46,7 @@ public sealed class RolesMcpToolTests
     public RolesMcpToolTests()
     {
         _repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns(_stored);
-        _repository.When(r => r.AddAsync(Arg.Any<Role>(), Arg.Any<CancellationToken>()))
+        _repository.When(r => r.AddAsync(Arg.Any<Role>(), Arg.Any<IReadOnlyList<RoleTextVersion>>(), Arg.Any<CancellationToken>()))
             .Do(call => _stored.Add(call.Arg<Role>()));
         _systemRoles.GetActiveForUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         _users.GetUserInfoAsync(_actor, Arg.Any<CancellationToken>()).Returns(UserFixtures.MakeUserInfo(_actor));
@@ -77,7 +77,7 @@ public sealed class RolesMcpToolTests
         var factory = Substitute.For<IStringLocalizerFactory>();
         factory.Create(Arg.Any<Type>()).Returns(localizer);
         _service = new RoleService(_repository, [tree], [owner], [catalog], [], _systemRoles, _users, _audit,
-            Substitute.For<IGoogleGroupSync>(), new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
+            Substitute.For<IGoogleGroupSync>(), Substitute.For<IRoleStepDownService>(), new FakeClock(Instant.FromUtc(2026, 12, 11, 12, 0)), localizer, factory,
             new FakeCurrentUserContext().AsUser(_actor), NullLogger<RoleService>.Instance);
     }
 
@@ -246,8 +246,8 @@ public sealed class RolesMcpToolTests
         await add.Should().ThrowAsync<McpException>();
         await edit.Should().ThrowAsync<McpException>();
         role.Description.Should().BeNull();
-        await _repository.DidNotReceive().AddAsync(Arg.Any<Role>(), Arg.Any<CancellationToken>());
-        await _repository.DidNotReceive().UpdateAsync(Arg.Any<Role>(), Arg.Any<CancellationToken>());
+        await _repository.DidNotReceive().AddAsync(Arg.Any<Role>(), Arg.Any<IReadOnlyList<RoleTextVersion>>(), Arg.Any<CancellationToken>());
+        await _repository.DidNotReceive().UpdateAsync(Arg.Any<Role>(), Arg.Any<IReadOnlyList<RoleTextVersion>>(), Arg.Any<CancellationToken>());
     }
 
     [HumansFact]

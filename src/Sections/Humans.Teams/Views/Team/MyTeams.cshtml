@@ -38,7 +38,11 @@
                     }
                 </a>
             }
-            @if (item.CanLeave)
+            @if (item.CanLeave && item.HoldsRoles)
+            {
+                <a asp-action="Leave" asp-route-slug="@item.TeamSlug" class="btn btn-sm btn-outline-danger">@Localizer["Teams_MyTeams_Leave"]</a>
+            }
+            else if (item.CanLeave)
             {
                 <form asp-action="Leave" asp-route-slug="@item.TeamSlug" method="post" class="d-inline">
                     @Html.AntiForgeryToken()

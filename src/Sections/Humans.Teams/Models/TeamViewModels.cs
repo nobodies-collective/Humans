@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System.ComponentModel.DataAnnotations;
+using Humans.Roles.Contracts;
 using Humans.Teams.Contracts;
 using Humans.Teams.Services;
 using Humans.Base.Enums;
@@ -50,6 +51,9 @@ internal sealed class TeamDetailViewModel
     public bool IsCurrentUserCoordinator { get; set; }
     public bool CanCurrentUserJoin { get; set; }
     public bool CanCurrentUserLeave { get; set; }
+
+    /// <summary>Leaving then goes by a page that shows the roles they give up.</summary>
+    public bool HoldsRoles { get; set; }
     public bool CanCurrentUserManage { get; set; }
     public bool CanCurrentUserEditTeam { get; set; }
 
@@ -87,6 +91,9 @@ internal sealed class MyTeamsViewModel
     public IReadOnlyList<TeamJoinRequestSnapshot> PendingRequests { get; set; } = [];
 }
 
+/// <summary>What leaving the team ends.</summary>
+internal sealed record LeaveTeamViewModel(string TeamName, string TeamSlug, IReadOnlyList<RoleInfo> Roles);
+
 internal sealed class MyTeamMembershipViewModel
 {
     public string TeamName { get; set; } = string.Empty;
@@ -95,6 +102,9 @@ internal sealed class MyTeamMembershipViewModel
     public bool IsCoordinator { get; set; }
     public Instant JoinedAt { get; set; }
     public bool CanLeave { get; set; }
+
+    /// <summary>Leaving then goes by a page that shows the roles they give up.</summary>
+    public bool HoldsRoles { get; set; }
     public int PendingRequestCount { get; set; }
 }
 

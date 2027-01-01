@@ -7,6 +7,9 @@ namespace Humans.Roles.Domain;
 
 internal sealed class Role
 {
+    public const int DescriptionMaxLength = 2000;
+    public const int RunBookMaxLength = 10000;
+
     public Guid Id { get; init; }
 
     /// <summary>A kind some section registers as an owner kind, such as <c>Team</c>.</summary>
@@ -24,6 +27,15 @@ internal sealed class Role
 
     [MarkdownContent]
     public string? Description { get; set; }
+
+    /// <summary>
+    /// "How this role works". Never on <see cref="RoleInfo"/>, which other sections read: only the holders, whoever
+    /// manages the owner's roles, and Board may see it.
+    /// </summary>
+    [MarkdownContent]
+    public string? RunBook { get; set; }
+
+    public Instant? RunBookUpdatedAt { get; set; }
 
     public int SlotCount { get; set; } = 1;
 
@@ -57,4 +69,18 @@ internal sealed class Role
     public Instant UpdatedAt { get; set; }
 
     public ICollection<RoleAssignment> Assignments { get; } = new List<RoleAssignment>();
+
+    public void Take(RoleTextVersion version)
+    {
+        if (version.Kind == RoleText.RunBook)
+        {
+            RunBook = version.Text;
+            RunBookUpdatedAt = version.SavedAt;
+        }
+        else
+        {
+            Description = version.Text;
+            UpdatedAt = version.SavedAt;
+        }
+    }
 }

@@ -112,4 +112,47 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>La descrizione di un ruolo non può superare i 2000 caratteri.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Ci sono troppi posti con queste priorità. Riduci il numero di posti.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Scegli una persona dall'elenco.</value></data>
+  <data name="Roles_Role_Until" xml:space="preserve"><value>fino al {0}</value></data>
+  <data name="Roles_StepDown" xml:space="preserve"><value>Lascia il ruolo</value></data>
+  <data name="Roles_StepDown_Title" xml:space="preserve"><value>Lascia il ruolo {0}</value></data>
+  <data name="Roles_StepDown_Intro" xml:space="preserve"><value>Resti nel team. Tieni il ruolo fino al tuo ultimo giorno e fino ad allora puoi cambiare idea.</value></data>
+  <data name="Roles_StepDown_Date" xml:space="preserve"><value>Ultimo giorno</value></data>
+  <data name="Roles_StepDown_Suggest" xml:space="preserve"><value>Qualcuno che proporresti (facoltativo)</value></data>
+  <data name="Roles_StepDown_SuggestHelp" xml:space="preserve"><value>Non le è stato chiesto e non viene avvisata. Il nome va nell'email a chi cerca qualcuno di nuovo.</value></data>
+  <data name="Roles_StepDown_Done" xml:space="preserve"><value>Il tuo ultimo giorno come {0} è il {1}.</value></data>
+  <data name="Roles_KeepRole" xml:space="preserve"><value>Tieni il ruolo</value></data>
+  <data name="Roles_KeepRole_Done" xml:space="preserve"><value>Tieni il ruolo.</value></data>
+  <data name="Roles_RunBook_InProgress" xml:space="preserve"><value>Che cosa è in corso?</value></data>
+  <data name="Roles_RunBook_WhereThingsAre" xml:space="preserve"><value>Dove si trovano le cose?</value></data>
+  <data name="Roles_RunBook_WhoToTalkTo" xml:space="preserve"><value>Con chi dovrebbe parlare la prossima persona?</value></data>
+  <data name="Roles_RunBook_WishIdKnown" xml:space="preserve"><value>Che cosa avresti voluto sapere all'inizio?</value></data>
+  <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>Non hai questo ruolo.</value></data>
+  <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Stai già lasciando questo ruolo.</value></data>
+  <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Scegli un giorno tra oggi e due mesi da oggi.</value></data>
+  <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Ciao {0},&lt;/p&gt;</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} lascia il ruolo {1} ({2})</value></data>
+  <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; lascia il ruolo &lt;strong&gt;{1}&lt;/strong&gt; ({2}). L'ultimo giorno è il {3}.&lt;/p&gt;&lt;p&gt;Se nessun altro ha il ruolo, servirà qualcuno di nuovo.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Apri il ruolo&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Refusal_TeamRolesOnly" xml:space="preserve"><value>Qui puoi lasciare solo i ruoli di un team.</value></data>
+  <data name="Roles_RunBook" xml:space="preserve"><value>Come funziona questo ruolo</value></data>
+  <data name="Roles_RunBook_Help" xml:space="preserve"><value>Possono leggerlo solo le persone con questo ruolo, chi lo gestisce e il Consiglio. Niente password o casi riservati: di questi si parla di persona.</value></data>
+  <data name="Roles_RunBook_Empty" xml:space="preserve"><value>Nessuno ha ancora scritto come funziona questo ruolo.</value></data>
+  <data name="Roles_RunBook_Write" xml:space="preserve"><value>Scrivilo</value></data>
+  <data name="Roles_Text_EditDescription" xml:space="preserve"><value>Modifica la descrizione</value></data>
+  <data name="Roles_Text_DescriptionHelp" xml:space="preserve"><value>Può leggerla chiunque veda il ruolo. Se hai il ruolo ma non lo gestisci, il coordinamento viene avvisato della tua modifica.</value></data>
+  <data name="Roles_Text_Updated" xml:space="preserve"><value>Aggiornato: {0}</value></data>
+  <data name="Roles_Text_History" xml:space="preserve"><value>Cronologia</value></data>
+  <data name="Roles_Text_NoHistory" xml:space="preserve"><value>Ancora nessuna modifica.</value></data>
+  <data name="Roles_Text_Current" xml:space="preserve"><value>Attuale</value></data>
+  <data name="Roles_Text_Cleared" xml:space="preserve"><value>Il testo è stato rimosso.</value></data>
+  <data name="Roles_Text_Restore" xml:space="preserve"><value>Ripristina questa versione</value></data>
+  <data name="Roles_Text_Restored" xml:space="preserve"><value>La versione precedente è di nuovo attiva.</value></data>
+  <data name="Roles_StepDown_RunBook" xml:space="preserve"><value>Come funziona questo ruolo (facoltativo)</value></data>
+  <data name="Roles_StepDown_RunBookHelp" xml:space="preserve"><value>Controlla che sia ancora giusto, così la prossima persona può partire da qui.</value></data>
+  <data name="Roles_Refusal_NoVersion" xml:space="preserve"><value>Questa versione non esiste più.</value></data>
+  <data name="Roles_Refusal_TextTooLong" xml:space="preserve"><value>Il testo può avere al massimo {0} caratteri.</value></data>
+  <data name="Roles_Email_SteppingDown_Suggested" xml:space="preserve"><value>&lt;p&gt;Proposta per il ruolo: &lt;strong&gt;{0}&lt;/strong&gt;. Non le è stato chiesto.&lt;/p&gt;</value></data>
+  <data name="Roles_Email_NewRole_Subject" xml:space="preserve"><value>Hai un nuovo ruolo: {0} ({1})</value></data>
+  <data name="Roles_Email_NewRole_Body" xml:space="preserve"><value>&lt;p&gt;Ora hai il ruolo &lt;strong&gt;{0}&lt;/strong&gt; ({1}).&lt;/p&gt;&lt;p&gt;Sulla sua pagina, chi ha il ruolo scrive come funziona. Leggila e tienila aggiornata.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Apri il ruolo&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Notification_DescriptionChanged" xml:space="preserve"><value>La descrizione di {0} ({1}) è stata modificata</value></data>
+  <data name="Roles_Notification_SeeChanges" xml:space="preserve"><value>Vedi le modifiche</value></data>
 </root>

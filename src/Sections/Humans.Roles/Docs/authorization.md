@@ -11,10 +11,13 @@
 | Controller | Scope | Roles | Source |
 |---|---|---|---|
 | `RolesController` (`/Roles`) | Class | `[Authorize]` (authenticated) | — |
-| `RolesController.Index` / `Role` | Action | (authenticated via the class) | Lists only the roles `GetVisibleRolesAsync` shows the viewer: private roles and hidden owners' roles need manage rights or Admin, RolesAdmin or Board |
+| `RolesController.Index` / `Role` | Action | (authenticated via the class) | Lists only the roles `GetVisibleRolesAsync` shows the viewer: private roles and hidden owners' roles need holding the role, manage rights, or Admin, RolesAdmin or Board. The run book and last days show to the role's holders, managers and Board |
 | `RolesController.Admin` (`/Roles/Admin`) | Action | `RolesAdmin, Board, Admin` | `RolesPolicies.Read` (read-only) |
 | `RolesController.Owner` / `Add` / `Edit` / `Delete` | In-method | Admin, RolesAdmin, or a coordinator of the owner or an ancestor, else `Forbid()` | `IRoleManagementService.CanManageAsync`; the service re-checks on every write |
 | `RolesController.Assign` / `Unassign` | In-method | As above; a coordinator role's holders change only for Admin and RolesAdmin | `IRoleManagementService.CanManageAsync` in the service |
+| `RolesController.StepDown` / `KeepRole` | In-method | The role's holders, for themselves, else `Forbid()`; stepping down is `NotFound()` for a camp's role | `IRoleStepDownService` reads the caller and checks they hold the role |
+| `RolesController.EditText` / `RestoreText` | In-method | Run book: the team role's holders and whoever manages the team's roles. Description: its holders and whoever may edit the role. Else `Forbid()`; `NotFound()` for a role they can't see or a camp's | `IRoleTextService`, which re-checks on every write |
+| `RolesController.TextHistory` | In-method | Run book: whoever may read it. Description: its holders and whoever manages the team's roles. Else as above | `IRoleTextService.GetHistoryAsync` |
 
 Every POST carries `[ValidateAntiForgeryToken]`.
 
@@ -24,7 +27,7 @@ Every POST carries `[ValidateAntiForgeryToken]`.
 
 | Tool | Discovery | Per-call checks |
 |---|---|---|
-| `roles` | Authenticated | `GetVisibleRolesAsync` excludes inactive owners. Private roles and hidden owners require owner management or Admin/RolesAdmin/Board. Hours require `CanManageAsync`, matching the browser edit form. |
+| `roles` | Authenticated | `GetVisibleRolesAsync` excludes inactive owners. Private roles and hidden owners require holding the role, owner management or Admin/RolesAdmin/Board. Hours require `CanManageAsync`, matching the browser edit form. |
 | `role_manage` | The `RolesManager` policy requires `GetManagedOwnersAsync` to find at least one active owner | Target owner management, then service create/update authorization and validation. Coordinator-role edits require Admin/RolesAdmin. |
 
 Only planning add/edit is exposed. Permission keys, coordinator status and holders cannot be changed through MCP. Holder results contain burner name, id and slot only.

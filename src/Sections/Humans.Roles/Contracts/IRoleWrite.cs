@@ -15,6 +15,12 @@ public interface IRoleWrite : IApplicationService
     /// </summary>
     Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default);
 
+    /// <summary>
+    /// The signed-in person leaves the owner: takes them out of every role there and emails whoever can fill each,
+    /// which <see cref="RemoveAsync"/> does not. Does nothing when they hold none.
+    /// </summary>
+    Task LeaveAsync(Owner owner, CancellationToken ct = default);
+
     Task<RoleResult> CreateAsync(Owner owner, RoleInput input, CancellationToken ct = default);
 
     /// <summary>Refused when a holder sits in a slot the new <see cref="RoleInput.SlotCount"/> no longer has.</summary>

@@ -112,4 +112,47 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>La description d’un rôle ne peut pas dépasser 2000 caractères.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Il y a trop de places avec ces priorités. Réduis le nombre de places.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Choisis une personne dans la liste.</value></data>
+  <data name="Roles_Role_Until" xml:space="preserve"><value>jusqu'au {0}</value></data>
+  <data name="Roles_StepDown" xml:space="preserve"><value>Quitter le rôle</value></data>
+  <data name="Roles_StepDown_Title" xml:space="preserve"><value>Quitter le rôle {0}</value></data>
+  <data name="Roles_StepDown_Intro" xml:space="preserve"><value>Tu restes dans l'équipe. Tu gardes le rôle jusqu'à ton dernier jour et tu peux changer d'avis d'ici là.</value></data>
+  <data name="Roles_StepDown_Date" xml:space="preserve"><value>Dernier jour</value></data>
+  <data name="Roles_StepDown_Suggest" xml:space="preserve"><value>Quelqu'un que tu proposerais (facultatif)</value></data>
+  <data name="Roles_StepDown_SuggestHelp" xml:space="preserve"><value>On ne lui a rien demandé et on ne lui dit rien. Le nom figure dans l'e-mail aux personnes qui cherchent quelqu'un.</value></data>
+  <data name="Roles_StepDown_Done" xml:space="preserve"><value>Ton dernier jour comme {0} est le {1}.</value></data>
+  <data name="Roles_KeepRole" xml:space="preserve"><value>Garder le rôle</value></data>
+  <data name="Roles_KeepRole_Done" xml:space="preserve"><value>Tu gardes le rôle.</value></data>
+  <data name="Roles_RunBook_InProgress" xml:space="preserve"><value>Qu'est-ce qui est en cours ?</value></data>
+  <data name="Roles_RunBook_WhereThingsAre" xml:space="preserve"><value>Où se trouvent les choses ?</value></data>
+  <data name="Roles_RunBook_WhoToTalkTo" xml:space="preserve"><value>À qui la prochaine personne devrait-elle parler ?</value></data>
+  <data name="Roles_RunBook_WishIdKnown" xml:space="preserve"><value>Qu'aurais-tu aimé savoir au début ?</value></data>
+  <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>Tu n'as pas ce rôle.</value></data>
+  <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Tu quittes déjà ce rôle.</value></data>
+  <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Choisis un jour entre aujourd'hui et dans deux mois.</value></data>
+  <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Salut {0},&lt;/p&gt;</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} quitte le rôle {1} ({2})</value></data>
+  <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; quitte le rôle &lt;strong&gt;{1}&lt;/strong&gt; ({2}). Son dernier jour est le {3}.&lt;/p&gt;&lt;p&gt;Si personne d'autre n'a le rôle, il faudra trouver quelqu'un.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Ouvrir le rôle&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Refusal_TeamRolesOnly" xml:space="preserve"><value>Ici, tu peux seulement quitter un rôle d'équipe.</value></data>
+  <data name="Roles_RunBook" xml:space="preserve"><value>Comment fonctionne ce rôle</value></data>
+  <data name="Roles_RunBook_Help" xml:space="preserve"><value>Seules les personnes qui ont ce rôle ou le gèrent et le Conseil peuvent lire ceci. Pas de mots de passe ni de cas confidentiels : ça se dit en personne.</value></data>
+  <data name="Roles_RunBook_Empty" xml:space="preserve"><value>Personne n'a encore écrit comment fonctionne ce rôle.</value></data>
+  <data name="Roles_RunBook_Write" xml:space="preserve"><value>L'écrire</value></data>
+  <data name="Roles_Text_EditDescription" xml:space="preserve"><value>Modifier la description</value></data>
+  <data name="Roles_Text_DescriptionHelp" xml:space="preserve"><value>Toute personne qui voit le rôle peut lire ceci. Si tu as le rôle sans le gérer, la coordination est prévenue de ta modification.</value></data>
+  <data name="Roles_Text_Updated" xml:space="preserve"><value>Mis à jour : {0}</value></data>
+  <data name="Roles_Text_History" xml:space="preserve"><value>Historique</value></data>
+  <data name="Roles_Text_NoHistory" xml:space="preserve"><value>Aucune modification pour le moment.</value></data>
+  <data name="Roles_Text_Current" xml:space="preserve"><value>Actuelle</value></data>
+  <data name="Roles_Text_Cleared" xml:space="preserve"><value>Le texte a été supprimé.</value></data>
+  <data name="Roles_Text_Restore" xml:space="preserve"><value>Restaurer cette version</value></data>
+  <data name="Roles_Text_Restored" xml:space="preserve"><value>L'ancienne version est de retour.</value></data>
+  <data name="Roles_StepDown_RunBook" xml:space="preserve"><value>Comment fonctionne ce rôle (facultatif)</value></data>
+  <data name="Roles_StepDown_RunBookHelp" xml:space="preserve"><value>Vérifie que c'est toujours juste, pour que la prochaine personne puisse partir de là.</value></data>
+  <data name="Roles_Refusal_NoVersion" xml:space="preserve"><value>Cette version n'existe plus.</value></data>
+  <data name="Roles_Refusal_TextTooLong" xml:space="preserve"><value>Le texte peut avoir {0} caractères au maximum.</value></data>
+  <data name="Roles_Email_SteppingDown_Suggested" xml:space="preserve"><value>&lt;p&gt;Proposition pour le rôle : &lt;strong&gt;{0}&lt;/strong&gt;. On ne lui a rien demandé.&lt;/p&gt;</value></data>
+  <data name="Roles_Email_NewRole_Subject" xml:space="preserve"><value>Tu as un nouveau rôle : {0} ({1})</value></data>
+  <data name="Roles_Email_NewRole_Body" xml:space="preserve"><value>&lt;p&gt;Tu as maintenant le rôle &lt;strong&gt;{0}&lt;/strong&gt; ({1}).&lt;/p&gt;&lt;p&gt;Sur sa page, les personnes qui ont ce rôle écrivent comment il fonctionne. Lis-la et garde-la à jour.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Ouvrir le rôle&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Notification_DescriptionChanged" xml:space="preserve"><value>La description de {0} ({1}) a été modifiée</value></data>
+  <data name="Roles_Notification_SeeChanges" xml:space="preserve"><value>Voir les modifications</value></data>
 </root>

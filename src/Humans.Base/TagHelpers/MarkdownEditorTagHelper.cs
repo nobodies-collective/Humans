@@ -198,7 +198,9 @@ public class MarkdownEditorTagHelper(
                 ? $" nonce=\"{HtmlEncoder.Default.Encode(nonce)}\""
                 : string.Empty;
             output.Content.AppendHtml(
-                $"<style{styleNonceAttr}>.editor-toolbar{{white-space:nowrap;overflow-x:auto;overflow-y:hidden;}}</style>");
+                $"<style{styleNonceAttr}>.editor-toolbar{{white-space:nowrap;overflow-x:auto;overflow-y:hidden;}}" +
+                // Headings about as large as the text being written, not larger than the page's own title.
+                ".EasyMDEContainer .CodeMirror .cm-header{font-size:1.125rem;line-height:1.5;}</style>");
 
             // Expose one shared initializer so client-side templates can upgrade Markdown
             // textareas after inserting them into the DOM. Scripts contained inside HTML

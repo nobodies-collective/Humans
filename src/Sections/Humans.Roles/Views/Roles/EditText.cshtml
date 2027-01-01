@@ -1,0 +1,37 @@
+@model RoleTextFormViewModel
+@{
+    var role = Model.Role;
+    var owner = Model.Owner;
+    var slug = role.CustomSlug ?? role.Slug;
+    var route = new { kind = owner.Owner.Kind, key = owner.Key, slug };
+    var textRoute = new { kind = owner.Owner.Kind, key = owner.Key, slug, text = Model.Kind };
+    var title = Localizer[Model.Kind == RoleText.RunBook ? "Roles_RunBook" : "Roles_Form_Description"].Value;
+    ViewData["Title"] = $"{title}: {role.Name}";
+}
+
+@section Crumbs {
+    <a href="@owner.Url">@owner.Name</a>
+    <a href="@Url.Action("Role", route)">@role.Name</a>
+    <span>@title</span>
+}
+
+<page-header title="@title">
+    <page-header-subtitle><a href="@Url.Action("Role", route)">@role.Name</a></page-header-subtitle>
+</page-header>
+
+<div class="row">
+    <div class="col-lg-8">
+        <form action="@Url.Action("EditText", textRoute)" method="post">
+            @Html.AntiForgeryToken()
+            <p class="text-muted">@Localizer[Model.Kind == RoleText.RunBook ? "Roles_RunBook_Help" : "Roles_Text_DescriptionHelp"]</p>
+            <div class="mb-4">
+                <label class="visually-hidden" for="content">@title</label>
+                <markdown-editor name="content" id="content" value="@Model.Text" rows="14" maxlength="@RoleTexts.MaxLength(Model.Kind)" />
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <button type="submit" class="btn btn-primary">@SharedLocalizer["Common_Save"]</button>
+                <a href="@Url.Action("Role", route)">@SharedLocalizer["Common_Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</div>

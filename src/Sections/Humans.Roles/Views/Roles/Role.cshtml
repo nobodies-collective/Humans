@@ -7,6 +7,9 @@
     var slug = role.CustomSlug ?? role.Slug;
     var route = new { kind = owner.Owner.Kind, key = owner.Key, slug };
     var open = role.OpenCount;
+    var texts = Model.Texts;
+    var descriptionRoute = new { kind = owner.Owner.Kind, key = owner.Key, slug, text = RoleText.Description };
+    var runBookRoute = new { kind = owner.Owner.Kind, key = owner.Key, slug, text = RoleText.RunBook };
 }
 
 @section Crumbs {
@@ -27,7 +30,17 @@
     <div class="col-lg-8">
         @if (!string.IsNullOrWhiteSpace(role.Description))
         {
-            <div class="mb-4">@Html.SanitizedMarkdown(role.Description)</div>
+            <div class="mb-3">@Html.SanitizedMarkdown(role.Description)</div>
+        }
+        @if (texts.CanReadHistory(RoleText.Description))
+        {
+            <div class="d-flex gap-3 small mb-3">
+                @if (texts.CanEditDescription)
+                {
+                    <a href="@Url.Action("EditText", descriptionRoute)" class="d-inline-block lh-lg py-2 py-md-0">@Localizer["Roles_Text_EditDescription"]</a>
+                }
+                <a href="@Url.Action("TextHistory", descriptionRoute)" class="d-inline-block lh-lg py-2 py-md-0">@Localizer["Roles_Text_History"]<span class="visually-hidden">: @Localizer["Roles_Form_Description"]</span></a>
+            </div>
         }
 
         <div class="card mb-4">
@@ -48,9 +61,26 @@
                         @if (holder is not null)
                         {
                             <vc:human user-id="@holder.UserId" />
+                            var leaves = texts.LastDays.TryGetValue(holder.UserId, out var lastDay);
+                            var isMine = owner.HasRunBooks && holder.UserId == Model.ViewerId;
+                            @if (leaves)
+                            {
+                                <span class="text-muted small">@Localizer["Roles_Role_Until", lastDay.ToDate()]</span>
+                            }
+                            @if (isMine && leaves)
+                            {
+                                <form action="@Url.Action("KeepRole", route)" method="post" class="ms-auto">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">@Localizer["Roles_KeepRole"]</button>
+                                </form>
+                            }
+                            else if (isMine)
+                            {
+                                <a href="@Url.Action("StepDown", route)" class="btn btn-sm btn-outline-secondary ms-auto">@Localizer["Roles_StepDown"]</a>
+                            }
                             @if (Model.CanChangeHolders)
                             {
-                                <form action="@Url.Action("Unassign", route)" method="post" class="ms-auto">
+                                <form action="@Url.Action("Unassign", route)" method="post" class="@(isMine ? null : "ms-auto")">
                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="userId" value="@holder.UserId" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Roles_Role_Unassign"]</button>
@@ -77,6 +107,42 @@
                 </div>
             }
         </div>
+
+        @if (texts.CanReadRunBook)
+        {
+            <div class="card mb-4" id="run-book">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">@Localizer["Roles_RunBook"]</h2>
+                    @if (texts.CanEditRunBook && texts.RunBook is not null)
+                    {
+                        <a href="@Url.Action("EditText", runBookRoute)" class="btn btn-sm btn-outline-primary">@SharedLocalizer["Common_Edit"]</a>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (texts.RunBook is { } runBook)
+                    {
+                        @Html.SanitizedMarkdown(runBook)
+                    }
+                    else
+                    {
+                        <empty-state>@Localizer["Roles_RunBook_Empty"]</empty-state>
+                        @if (texts.CanEditRunBook)
+                        {
+                            <div class="text-center">
+                                <a href="@Url.Action("EditText", runBookRoute)" class="btn btn-outline-primary">@Localizer["Roles_RunBook_Write"]</a>
+                            </div>
+                        }
+                    }
+                    @if (texts.RunBookUpdatedAt is { } updatedAt)
+                    {
+                        <div class="d-flex justify-content-between align-items-center small text-muted mt-3">
+                            <span>@Localizer["Roles_Text_Updated", updatedAt.ToDate()]</span>
+                            <a href="@Url.Action("TextHistory", runBookRoute)" class="d-inline-block lh-lg py-2 py-md-0">@Localizer["Roles_Text_History"]<span class="visually-hidden">: @Localizer["Roles_RunBook"]</span></a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
 
         @if (Model.CanManage)
         {

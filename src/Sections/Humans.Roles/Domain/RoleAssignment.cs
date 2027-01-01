@@ -17,4 +17,7 @@ internal sealed class RoleAssignment
     public int Slot { get; init; }
 
     public Instant AssignedAt { get; init; }
+
+    /// <summary>Set by stepping down: they hold the role through this day, in the organisation's time zone.</summary>
+    public LocalDate? LastDay { get; set; }
 }

@@ -3,6 +3,7 @@ using Humans.Base.Caching;
 using Humans.Gdpr.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Contracts;
+using Humans.Roles.Domain;
 using Humans.Users.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
@@ -49,8 +50,8 @@ internal sealed class CachingRoleService(
     public Task<IReadOnlyList<RoleInfo>> GetVisibleRolesAsync(Guid userId, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetVisibleRolesAsync(userId, ct));
 
-    public Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, CancellationToken ct = default) =>
-        WithInnerAsync(inner => inner.GetContactsAsync(owner, ct));
+    public Task<IReadOnlyList<Guid>> GetContactsAsync(Owner owner, Guid? except = null, CancellationToken ct = default) =>
+        WithInnerAsync(inner => inner.GetContactsAsync(owner, except, ct));
 
     public Task<IReadOnlyList<Permission>> GetPermissionChoicesAsync(Owner owner, CancellationToken ct = default) =>
         WithInnerAsync(inner => inner.GetPermissionChoicesAsync(owner, ct));
@@ -73,12 +74,27 @@ internal sealed class CachingRoleService(
     public Task RemoveAsync(Owner owner, Guid userId, CancellationToken ct = default) =>
         MutateAsync(inner => inner.RemoveAsync(owner, userId, ct));
 
+    public Task LeaveAsync(Owner owner, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.LeaveAsync(owner, ct));
+
+    public Task VacateAsync(Guid userId, IReadOnlyCollection<Guid> roleIds, string what, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.VacateAsync(userId, roleIds, what, ct));
+
+    public Task ChangeDescriptionAsync(IReadOnlyList<RoleTextVersion> versions, CancellationToken ct = default) =>
+        MutateAsync(inner => inner.ChangeDescriptionAsync(versions, ct));
+
     public Task SeedCoordinatorsAsync(Owner owner, IReadOnlyList<Guid> userIds, CancellationToken ct = default) =>
         MutateAsync(inner => inner.SeedCoordinatorsAsync(owner, userIds, ct));
 
     // Static: the erasure-coverage architecture test reads it from an uninitialized instance.
     private static readonly IReadOnlyDictionary<string, string?> Erasure =
-        new Dictionary<string, string?>(StringComparer.Ordinal) { [RoleService.ExportSection] = null };
+        new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [RoleService.ExportSection] = null,
+            [RoleService.TextExportSection] =
+                "Partially retained: run books and descriptions they saved remain as the role's content, with their name " +
+                "removed (SavedByUserId nulled), per GDPR Art. 17(3)(b).",
+        };
 
     public IReadOnlyDictionary<string, string?> ErasureDeclaration => Erasure;
 

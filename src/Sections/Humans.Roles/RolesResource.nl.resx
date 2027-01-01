@@ -112,4 +112,47 @@
   <data name="Roles_Refusal_DescriptionTooLong" xml:space="preserve"><value>Een rolbeschrijving mag niet langer zijn dan 2000 tekens.</value></data>
   <data name="Roles_Refusal_PrioritiesTooLong" xml:space="preserve"><value>Er zijn te veel plaatsen met deze prioriteiten. Verminder het aantal plaatsen.</value></data>
   <data name="Roles_Refusal_NoPerson" xml:space="preserve"><value>Kies een persoon uit de lijst.</value></data>
+  <data name="Roles_Role_Until" xml:space="preserve"><value>tot {0}</value></data>
+  <data name="Roles_StepDown" xml:space="preserve"><value>Rol neerleggen</value></data>
+  <data name="Roles_StepDown_Title" xml:space="preserve"><value>Rol {0} neerleggen</value></data>
+  <data name="Roles_StepDown_Intro" xml:space="preserve"><value>Je blijft in het team. Je houdt de rol tot je laatste dag en kunt je tot dan bedenken.</value></data>
+  <data name="Roles_StepDown_Date" xml:space="preserve"><value>Laatste dag</value></data>
+  <data name="Roles_StepDown_Suggest" xml:space="preserve"><value>Iemand die je zou voorstellen (optioneel)</value></data>
+  <data name="Roles_StepDown_SuggestHelp" xml:space="preserve"><value>Deze persoon is niet gevraagd en krijgt geen bericht. De naam staat in de e-mail aan wie iemand nieuw zoekt.</value></data>
+  <data name="Roles_StepDown_Done" xml:space="preserve"><value>Je laatste dag als {0} is {1}.</value></data>
+  <data name="Roles_KeepRole" xml:space="preserve"><value>Rol houden</value></data>
+  <data name="Roles_KeepRole_Done" xml:space="preserve"><value>Je houdt de rol.</value></data>
+  <data name="Roles_RunBook_InProgress" xml:space="preserve"><value>Wat loopt er nu?</value></data>
+  <data name="Roles_RunBook_WhereThingsAre" xml:space="preserve"><value>Waar ligt alles?</value></data>
+  <data name="Roles_RunBook_WhoToTalkTo" xml:space="preserve"><value>Met wie moet de volgende persoon praten?</value></data>
+  <data name="Roles_RunBook_WishIdKnown" xml:space="preserve"><value>Wat had je in het begin graag geweten?</value></data>
+  <data name="Roles_Refusal_NotYours" xml:space="preserve"><value>Je hebt deze rol niet.</value></data>
+  <data name="Roles_Refusal_AlreadySteppingDown" xml:space="preserve"><value>Je legt deze rol al neer.</value></data>
+  <data name="Roles_Refusal_StopDate" xml:space="preserve"><value>Kies een dag tussen vandaag en over twee maanden.</value></data>
+  <data name="Roles_Email_Greeting" xml:space="preserve"><value>&lt;p&gt;Hoi {0},&lt;/p&gt;</value></data>
+  <data name="Roles_Email_SteppingDown_Subject" xml:space="preserve"><value>{0} legt de rol {1} ({2}) neer</value></data>
+  <data name="Roles_Email_SteppingDown_Body" xml:space="preserve"><value>&lt;p&gt;&lt;strong&gt;{0}&lt;/strong&gt; legt de rol &lt;strong&gt;{1}&lt;/strong&gt; ({2}) neer. De laatste dag is {3}.&lt;/p&gt;&lt;p&gt;Als niemand anders de rol heeft, is er iemand nieuw nodig.&lt;/p&gt;&lt;p&gt;&lt;a href="{4}"&gt;Rol openen&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Refusal_TeamRolesOnly" xml:space="preserve"><value>Hier kun je alleen teamrollen neerleggen.</value></data>
+  <data name="Roles_RunBook" xml:space="preserve"><value>Zo werkt deze rol</value></data>
+  <data name="Roles_RunBook_Help" xml:space="preserve"><value>Alleen mensen met deze rol, wie hem beheert en het bestuur kunnen dit lezen. Geen wachtwoorden of vertrouwelijke zaken: die vertel je persoonlijk.</value></data>
+  <data name="Roles_RunBook_Empty" xml:space="preserve"><value>Nog niemand heeft opgeschreven hoe deze rol werkt.</value></data>
+  <data name="Roles_RunBook_Write" xml:space="preserve"><value>Schrijf het op</value></data>
+  <data name="Roles_Text_EditDescription" xml:space="preserve"><value>Beschrijving bewerken</value></data>
+  <data name="Roles_Text_DescriptionHelp" xml:space="preserve"><value>Iedereen die de rol ziet kan dit lezen. Heb je de rol maar beheer je hem niet, dan krijgt de coördinatie bericht van je wijziging.</value></data>
+  <data name="Roles_Text_Updated" xml:space="preserve"><value>Bijgewerkt: {0}</value></data>
+  <data name="Roles_Text_History" xml:space="preserve"><value>Geschiedenis</value></data>
+  <data name="Roles_Text_NoHistory" xml:space="preserve"><value>Nog geen wijzigingen.</value></data>
+  <data name="Roles_Text_Current" xml:space="preserve"><value>Huidig</value></data>
+  <data name="Roles_Text_Cleared" xml:space="preserve"><value>De tekst is verwijderd.</value></data>
+  <data name="Roles_Text_Restore" xml:space="preserve"><value>Deze versie terugzetten</value></data>
+  <data name="Roles_Text_Restored" xml:space="preserve"><value>De eerdere versie staat er weer.</value></data>
+  <data name="Roles_StepDown_RunBook" xml:space="preserve"><value>Zo werkt deze rol (optioneel)</value></data>
+  <data name="Roles_StepDown_RunBookHelp" xml:space="preserve"><value>Kijk of dit nog klopt, zodat de volgende persoon hiermee kan beginnen.</value></data>
+  <data name="Roles_Refusal_NoVersion" xml:space="preserve"><value>Deze versie bestaat niet meer.</value></data>
+  <data name="Roles_Refusal_TextTooLong" xml:space="preserve"><value>De tekst mag hoogstens {0} tekens hebben.</value></data>
+  <data name="Roles_Email_SteppingDown_Suggested" xml:space="preserve"><value>&lt;p&gt;Voorstel voor de rol: &lt;strong&gt;{0}&lt;/strong&gt;. Deze persoon is niet gevraagd.&lt;/p&gt;</value></data>
+  <data name="Roles_Email_NewRole_Subject" xml:space="preserve"><value>Je hebt een nieuwe rol: {0} ({1})</value></data>
+  <data name="Roles_Email_NewRole_Body" xml:space="preserve"><value>&lt;p&gt;Je hebt nu de rol &lt;strong&gt;{0}&lt;/strong&gt; ({1}).&lt;/p&gt;&lt;p&gt;Op de pagina schrijven mensen met deze rol op hoe hij werkt. Lees het en houd het bij.&lt;/p&gt;&lt;p&gt;&lt;a href="{2}"&gt;Rol openen&lt;/a&gt;&lt;/p&gt;</value></data>
+  <data name="Roles_Notification_DescriptionChanged" xml:space="preserve"><value>De beschrijving van {0} ({1}) is gewijzigd</value></data>
+  <data name="Roles_Notification_SeeChanges" xml:space="preserve"><value>Bekijk de wijzigingen</value></data>
 </root>

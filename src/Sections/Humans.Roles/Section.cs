@@ -4,13 +4,16 @@ using Humans.Base.Hosting;
 using Humans.Base.Interfaces;
 using Humans.Base.Interfaces.Caching;
 using Humans.Base.Models.Tables;
+using Humans.Email.Contracts;
 using Humans.Gdpr.Contracts;
 using Humans.Google.Contracts;
+using Humans.Notifications.Contracts;
 using Humans.Permissions.Contracts;
 using Humans.Roles.Authorization;
 using Humans.Roles.Mcp;
 using Humans.Roles.Contracts;
 using Humans.Roles.Data;
+using Humans.Roles.Jobs;
 using Humans.Roles.Services;
 using Humans.Users.Contracts;
 using Microsoft.AspNetCore.Authorization;
@@ -21,7 +24,7 @@ using Humans.Roles.Controllers;
 namespace Humans.Roles;
 
 public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionAdminNav, ISectionPolicies,
-    ISectionHandovers
+    ISectionHandovers, ISectionJobs
 {
     IReadOnlyList<RoleDefinition> ISectionRoles.Roles { get; } =
     [
@@ -38,6 +41,12 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
 
     IEnumerable<Handover> ISectionHandovers.Handovers() =>
         [TeamRolesHandover.Handover, CampLeadsHandover.Handover, CampSeasonRolesHandover.Handover];
+
+    IEnumerable<RecurringJobDescriptor> ISectionJobs.Jobs(IServiceProvider services) =>
+    [
+        new(RolesDailyJob.JobId, typeof(RolesDailyJob), "15 5 * * *",
+            "Takes people out of the roles they stepped down from once their last day has passed."),
+    ];
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)
     {
@@ -80,6 +89,13 @@ public sealed class Section : SectionBase, ISectionRoles, ISectionNav, ISectionA
         // Erasure and the merge change cached rows, so the fan-outs bind to the decorator.
         services.AddScoped<IUserDataContributor>(sp => sp.GetRequiredService<CachingRoleService>());
         services.AddScoped<IUserMerge>(sp => sp.GetRequiredService<CachingRoleService>());
+
+        services.AddScoped<IRoleStepDownService, RoleStepDownService>();
+        services.AddScoped<IRoleTextService, RoleTextService>();
+        services.AddSingleton<INotificationSourceContributor, RolesNotificationSources>();
+        services.AddScoped<RolesEmails>();
+        services.AddScoped<IEmailPreviewContributor, RolesEmailPreviews>();
+        services.AddScoped<RolesDailyJob>();
 
         services.AddScoped<IGoogleGroupMembershipSource, RoleGoogleGroupSource>();
 
