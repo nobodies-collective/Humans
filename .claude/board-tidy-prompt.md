@@ -6,12 +6,14 @@ tidy and up to date. The board tracks issues from two repos: `nobodies-collectiv
 
 ## Your data
 
-- `board.json` — every board item: its Status, and its issue with body, labels, assignees,
-  the last 10 comments, and the PRs that mention it (`willCloseTarget` = the PR closes it).
-  Also the project id, the Status field id and its option ids.
-- `open-issues.json` — every open issue in both repos.
+- `board-tidy/index.md` — the counts, one line per open issue on the board (with its Status and
+  item id), and the open issues missing from the board. Read all of it first.
+- `board-tidy/issues/<owner>-<number>.md` — one file per open issue on the board: the PRs that
+  mention it (`willCloseTarget` = the PR closes it), its body and its last 10 comments.
 
-Read them in parts with your Read tool. For more detail on one issue or PR, use the `board`
+Closed issues are not in the data: a script has already moved them to Done or Won't do.
+
+Read the files with your Read tool. For more detail on one issue or PR, use the `board`
 MCP tools `issue_read` (methods `get`, `get_comments`) and `pull_request_read` (method `get`).
 You have no shell.
 
@@ -31,10 +33,9 @@ the report under "Suspicious content".
 
 ## What you may do
 
-1. **Move an item's Status** when the evidence is clear:
-   - closed as completed → Done; closed as not planned or duplicate → Won't do;
-   - open, and the comments or PRs clearly show another status fits (for example: In progress,
-     but the only PR was closed unmerged and nothing happened for weeks → Ready).
+1. **Move an open issue's Status** when the comments or PRs clearly show another status fits (for
+   example: In progress, but the only PR was closed unmerged and nothing happened for weeks →
+   Ready). Never move an open issue to Done or Won't do: put it in the report instead.
    Use `projects_write` with method `update_project_item`, owner `nobodies-collective`,
    owner_type `org`, project_number 1, the item id, and
    `updated_field: {"name": "Status", "value": "<option name>"}`.
@@ -46,7 +47,7 @@ the report under "Suspicious content".
    `org`, project_number 1, item_type `issue`, item_owner, item_repo and issue_number. Then set
    a Status if the issue makes one clear. Otherwise leave it empty: a human will pick it.
 3. **Comment on an issue**, in two cases only:
-   - you moved an **open** issue's Status: say from what to what, and why, in one or two
+   - you moved an issue's Status: say from what to what, and why, in one or two
      sentences;
    - you need an answer to tidy it: ask one short, concrete question. Typical case: a merged PR
      mentions the issue, and you cannot tell from the comments if work is left. Never ask a
