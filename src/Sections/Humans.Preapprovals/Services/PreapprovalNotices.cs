@@ -42,11 +42,10 @@ internal sealed class PreapprovalNotices(
             "resolve application-received", grantId);
 
     /// <summary>Keyed by the grant, so one resolve clears every variant (issued, released, reminder, deadline moved).</summary>
-    internal Task NotifyFileByAsync(GrantInfo info, string titleKey, NotificationPriority priority, CancellationToken ct,
-        bool propagateFailures = false) =>
+    internal Task NotifyFileByAsync(GrantInfo info, string titleKey, NotificationPriority priority, CancellationToken ct) =>
         NotifyAsync([info.BeneficiaryUserId], PreapprovalsNotificationSources.PreapprovalFileBy, NotificationClass.Actionable,
             priority, titleKey, info, "Preapprovals_Notice_FileBy_Body", MemberUrl(info.ProgramId),
-            FileBySourceKey(info.Id), ct, propagateFailures: propagateFailures);
+            FileBySourceKey(info.Id), ct);
 
     /// <summary>Informational unless revocation affects a holding report; that prompt identifies both grant and report.</summary>
     internal Task NotifyDecidedAsync(GrantInfo info, string titleKey, string? detail, CancellationToken ct,
@@ -74,8 +73,7 @@ internal sealed class PreapprovalNotices(
     private async Task NotifyAsync(
         IReadOnlyList<Guid> recipientUserIds, NotificationSourceDefinition source, NotificationClass notificationClass,
         NotificationPriority priority, string titleKey, GrantInfo info, string bodyKey, string actionUrl,
-        string? sourceKey, CancellationToken ct, string? detail = null, decimal? previousAmount = null,
-        bool propagateFailures = false)
+        string? sourceKey, CancellationToken ct, string? detail = null, decimal? previousAmount = null)
     {
         if (recipientUserIds.Count == 0) return;
         try
@@ -102,14 +100,14 @@ internal sealed class PreapprovalNotices(
                         [.. group.Select(person => person.Id)], body.Trim(),
                         actionUrl: actionUrl, sourceKey: sourceKey, cancellationToken: ct);
                 }
-                catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
+                catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     logger.LogError(ex, "Failed to send the pre-approval {Title} notice for grant {GrantId} in {Language}",
                         titleKey, info.Id, group.Key);
                 }
             }
         }
-        catch (Exception ex) when (!propagateFailures && (ex is not OperationCanceledException || !ct.IsCancellationRequested))
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError(ex, "Failed to send the pre-approval {Title} notice for grant {GrantId}", titleKey, info.Id);
         }
