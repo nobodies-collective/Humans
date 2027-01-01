@@ -184,7 +184,7 @@ internal sealed class DevLoginController(
         string.Equals(persona.Slug, DevPersonaSeeder.PascalToKebab(RoleNames.Admin), StringComparison.OrdinalIgnoreCase);
 
     // Rendered by Views/Shared/_DevLoginPanel.cshtml, which Shell's /Account/Login pulls in by name.
-    internal static IReadOnlyList<DevPersonaInfo> AllPersonas(RoleCatalog catalog)
+    private static IReadOnlyList<DevPersonaInfo> AllPersonas(RoleCatalog catalog)
     {
         var list = new List<DevPersonaInfo>
         {

@@ -141,7 +141,7 @@ internal sealed class Service(
     }
 
     /// <summary>From <see cref="PleoEntry.Raw"/>, the entry as the sweep read it: no column holds the ids.</summary>
-    internal static IReadOnlyList<string> ReceiptIdsOf(PleoEntry e)
+    private static IReadOnlyList<string> ReceiptIdsOf(PleoEntry e)
     {
         if (e.ReceiptCount == 0) return [];
         using var raw = JsonDocument.Parse(e.Raw);
@@ -465,7 +465,7 @@ internal sealed class Service(
     /// added; a row this sweep linked follows Pleo's name and account. A category with no account in the chart is left
     /// unmapped. Returns only the rows that change; nothing is ever deleted or unlinked.
     /// </summary>
-    internal static List<PleoCategoryChange> PlanCategories(
+    private static List<PleoCategoryChange> PlanCategories(
         IReadOnlyList<PleoCategory> existing, IReadOnlyList<PleoCategoryWire> fetched,
         IReadOnlyList<PleoAccountWire> accounts, Instant now)
     {
@@ -518,7 +518,7 @@ internal sealed class Service(
     }
 
     /// <summary>Rows without an id or a family are skipped and counted, never mirrored half-empty.</summary>
-    internal static (List<PleoEntry> Entries, int Skipped) ToEntries(IReadOnlyList<JsonElement> raw)
+    private static (List<PleoEntry> Entries, int Skipped) ToEntries(IReadOnlyList<JsonElement> raw)
     {
         var entries = new List<PleoEntry>(raw.Count);
         var skipped = 0;

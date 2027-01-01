@@ -74,7 +74,7 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionChrome, ISe
     void ISectionEndpoints.MapEndpoints(IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("/api/backfills", WriteStatusAsync).AllowAnonymous();
 
-    internal static async Task WriteStatusAsync(HttpContext http)
+    private static async Task WriteStatusAsync(HttpContext http)
     {
         var reports = await http.RequestServices.GetRequiredService<BackfillService>()
             .GetReportsAsync();
