@@ -27,6 +27,7 @@ internal enum FinanceTodoKind
     SupplierBillsPaid,
     StripeReserve,
     ExpenseReports,
+    FrozenPayees,
     MembersWeOwe,
     UnpaidBills,
     CampRefunds,
@@ -118,7 +119,8 @@ internal sealed record FinanceTodoSources(
     IReadOnlyList<UnmatchedDocRow> Unmatched,
     IReadOnlyList<AccountingCampInvoicingDto> Camps,
     PleoReconcileVm Pleo,
-    IReadOnlyList<int> LedgerCopyDiffers);
+    IReadOnlyList<int> LedgerCopyDiffers,
+    int FrozenPayees = 0);
 
 /// <summary>An open manual item, as the finance admin typed it.</summary>
 internal sealed record ManualTodoItemVm(Guid Id, string Text, decimal? Amount, Instant CreatedAt);

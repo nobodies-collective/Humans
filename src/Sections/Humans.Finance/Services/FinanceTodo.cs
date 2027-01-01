@@ -69,6 +69,9 @@ internal static class FinanceTodo
             s.CreditorsUnavailable ?? noLedger,
             creditorRows.Where(r => r.Kind is FinanceTodoKind.SuppliersInDebit or FinanceTodoKind.MembersOweUs));
         rows.AddRange(creditorRows.Where(r => r.Kind == FinanceTodoKind.MembersWeOwe));
+        if (s.FrozenPayees > 0)
+            rows.Add(new FinanceTodoRow(FinanceTodoKind.FrozenPayees, "Confirm changed payment details", CreditorsUrl,
+                Count(s.FrozenPayees, "member", "members"), null));
 
         var bills = BillsCheck(SupplierRecon.Duplicates(s.Suppliers.Docs, null), s.Suppliers.DocsSyncedAt);
         checks.Add(bills);

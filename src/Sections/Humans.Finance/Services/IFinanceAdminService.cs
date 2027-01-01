@@ -25,10 +25,20 @@ internal interface IFinanceAdminService : IApplicationService
     /// <summary>Admin only, for a link made by mistake. Refused once a payout file has paid the member on it.</summary>
     Task<CreditorLinkResult> ClearCreditorContactAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Nightly: carries members' changed legal names and IBANs to their Holded contacts. A payout does the same
-    /// first for the members it pays.</summary>
+    /// <summary>Nightly: carries a member's legal name or IBAN to a Holded contact that has none. A payout does the same
+    /// first for the members it pays. A change is never carried: it waits for <see cref="ConfirmPayeeChangeAsync"/>.
+    /// </summary>
     [ExternalWrite]
     Task SyncCreditorContactsAsync(CancellationToken ct = default);
+
+    /// <summary>Members whose legal name or IBAN in Humans no longer matches their Holded contact. None is paid.
+    /// </summary>
+    Task<IReadOnlyList<FrozenPayee>> GetFrozenPayeesAsync(CancellationToken ct = default);
+
+    /// <summary>Carries the member's changed details to their Holded contact. Refused unless
+    /// <paramref name="seenChange"/> is still their <see cref="FrozenPayee.Change"/>.</summary>
+    [ExternalWrite]
+    Task<CreditorLinkResult> ConfirmPayeeChangeAsync(Guid userId, string seenChange, CancellationToken ct = default);
 
     /// <summary>Expense accounts created outside the budget map. Unordered.</summary>
     Task<IReadOnlyList<HoldedManagedAccountVm>> GetManagedAccountsAsync(CancellationToken ct = default);
@@ -37,7 +47,7 @@ internal interface IFinanceAdminService : IApplicationService
     SepaPayoutSettings GetSepaPayoutSettings();
 
     /// <summary>Runs every refusal <see cref="GenerateSepaPayoutAsync"/> would and makes no file: the confirmation page
-    /// before one is generated. Like it, first carries the payees' current names and IBANs to Holded.</summary>
+    /// before one is generated. Like it, first carries a name or IBAN Holded has none of.</summary>
     [ExternalWrite]
     Task<SepaPayoutPreview> PreviewSepaPayoutAsync(
         IReadOnlyList<SepaPayoutSelection> selections, decimal maxPerTransfer, CancellationToken ct = default);

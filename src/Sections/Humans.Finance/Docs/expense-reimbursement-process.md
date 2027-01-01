@@ -52,8 +52,8 @@ Happy path. When something needs fixing it gets more complicated.
    the range, is what ties an account to a member either way (`/Finance/Creditors` reads the whole
    `40000000`–`41999999` block). The member keeps that contact from
    then on. A push leaves it untouched (Holded's PUT is a full replacement that would reset the
-   account); a later name or IBAN change is carried to it every night, and before a payout, by
-   reading the whole contact and writing it back.
+   account); a later name or IBAN change freezes the member's payouts until a finance admin
+   confirms it on `/Finance/Creditors`, which reads the whole contact and writes it back.
 5. **Holded tells Humans** that the member with that account is now owed, say, €132.45. Visible
    at the top of `/Expenses` and on `/Finance/Creditors`.
 6. **On pay day the treasurer selects who gets paid** on `/Finance/Creditors`, confirms the batch

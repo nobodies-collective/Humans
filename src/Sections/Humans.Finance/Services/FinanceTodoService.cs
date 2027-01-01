@@ -81,7 +81,8 @@ internal sealed class FinanceTodoService(
             // Never synced, every balance would read as zero.
             ledger is null ? [] : [.. FinanceOverviewService.LedgerDifferences(
                     await holded.GetAccountBalancesAsync(ct), (await holded.GetChartAsync(ct)).Where(a => !a.Archived))
-                .Select(d => d.Account)]);
+                .Select(d => d.Account)],
+            (await financeAdmin.GetFrozenPayeesAsync(ct)).Count);
         return (sources, payments);
     }
 

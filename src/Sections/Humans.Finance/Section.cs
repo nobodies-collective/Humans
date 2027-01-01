@@ -62,6 +62,7 @@ public sealed class Section :
             [SepaFileState.Cancelled] = "bg-secondary",
             [SepaFileState.Done] = "bg-success",
             [CreditorPayoutState.InFlight] = "bg-warning text-dark",
+            [CreditorPayoutState.Frozen] = "bg-warning text-dark",
             [CreditorIbanZone.OutsideEea] = "bg-warning text-dark",
             [FinancePayBillState.NotPaid] = "bg-secondary",
             [FinancePayBillState.PaidAtBank] = "bg-success",
@@ -185,7 +186,7 @@ public sealed class Section :
         // After Holded's nightly sync, off the expense recon's minute.
         yield return new RecurringJobDescriptor(
             CreditorContactSyncJob.JobId, typeof(CreditorContactSyncJob), "45 3 * * *",
-            "Carries members' changed legal names and IBANs to their Holded contacts.");
+            "Copies a member's legal name or IBAN to their Holded contact when it has none. A changed one waits for a finance admin on /Finance/Creditors.");
     }
 
     void ISectionPolicies.AddPolicies(AuthorizationOptions options)

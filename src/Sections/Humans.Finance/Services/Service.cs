@@ -683,54 +683,140 @@ internal sealed class Service(
         await SyncCreditorContactsAsync(await repo.GetCreditorContactsAsync(ct), contacts, ct);
     }
 
-    /// <summary>Carries each member's legal name and IBAN to their Holded contact. Returns the accounts Holded refused.
-    /// </summary>
-    private async Task<IReadOnlyList<int>> SyncCreditorContactsAsync(
-        IEnumerable<HoldedCreditorContact> links, IReadOnlyDictionary<string, HoldedContactDto> contacts, CancellationToken ct)
+    /// <summary>The linked members whose name and IBAN can be told apart: one member on the account, and one contact on
+    /// it in Holded. Two on one account: whose name would win is not ours to pick, and neither can be paid.</summary>
+    private static IEnumerable<(HoldedCreditorContact Link, int Account, HoldedContactDto Held)> SoleLinks(
+        IEnumerable<HoldedCreditorContact> links, IReadOnlyDictionary<string, HoldedContactDto> contacts)
     {
-        var refused = new List<int>();
-        // Two members on one account: whose name would win is not ours to pick, and neither can be paid.
         foreach (var link in links.GroupBy(b => b.SupplierAccountNum).Where(g => g.Count() == 1).Select(g => g.Single()))
-            if (link.SupplierAccountNum is { } account && link.ContactIn(contacts.Values) is { } held
-                && !await SyncCreditorContactAsync(link, held, account, ct))
-                refused.Add(account);
-        return refused;
+            if (link.SupplierAccountNum is { } account && link.ContactIn(contacts.Values) is { } held)
+                yield return (link, account, held);
     }
 
-    /// <summary>A blank value in Humans never blanks Holded's. False when Holded refused the update.</summary>
-    private async Task<bool> SyncCreditorContactAsync(
-        HoldedCreditorContact link, HoldedContactDto held, int account, CancellationToken ct)
+    /// <summary>What Holded's contact would take. A null field is not written.</summary>
+    private sealed record PayeeDetails(string? Name, string? Iban)
     {
-        if (await users.GetUserInfoAsync(link.UserId, ct) is not { } info) return true;
+        public bool IsEmpty => Name is null && Iban is null;
+    }
+
+    /// <summary>Where Humans differs from the contact: what Holded has none of yet, and what would change a value it
+    /// has. A change waits for a finance admin. A blank value in Humans is neither.</summary>
+    private async Task<(PayeeDetails First, PayeeDetails Changed)> PayeeDifferenceAsync(
+        Guid userId, HoldedContactDto held, CancellationToken ct)
+    {
+        var none = new PayeeDetails(null, null);
+        if (await users.GetUserInfoAsync(userId, ct) is not { } info) return (none, none);
         var legalName = CollapseSpaces(info.FullName);
-        var iban = await paymentDetails.GetIbanAsync(link.UserId, ct);
+        var iban = await paymentDetails.GetIbanAsync(userId, ct);
 
         var name = legalName.Length > 0 && !string.Equals(legalName, CollapseSpaces(held.Name), StringComparison.Ordinal)
             ? legalName
             : null;
         var newIban = !string.IsNullOrWhiteSpace(iban) && !SameIban(iban, held.Iban) ? IbanValidator.Normalize(iban) : null;
-        if (name is null && newIban is null) return true;
+        var noName = string.IsNullOrWhiteSpace(held.Name);
+        var noIban = string.IsNullOrWhiteSpace(held.Iban);
+        return (new(noName ? name : null, noIban ? newIban : null), new(noName ? null : name, noIban ? null : newIban));
+    }
 
+    private static string DescribeDetails(HoldedContactDto held, PayeeDetails to)
+    {
+        var parts = new List<string>();
+        if (to.Name is not null) parts.Add($"name from \"{held.Name}\" to \"{to.Name}\"");
+        if (to.Iban is not null)
+            parts.Add($"IBAN from {(string.IsNullOrWhiteSpace(held.Iban) ? "(none)" : IbanFormatter.Mask(held.Iban))} to {IbanFormatter.Mask(to.Iban)}");
+        return string.Join("; ", parts);
+    }
+
+    private static string PayeeUpdatedDescription(int account, HoldedContactDto held, PayeeDetails to) =>
+        $"Updated the Holded contact on account {account}: {DescribeDetails(held, to)}";
+
+    /// <summary>False when Holded refused the update.</summary>
+    private async Task<bool> WritePayeeAsync(Guid userId, HoldedContactDto held, int account, PayeeDetails to)
+    {
         try
         {
-            await holdedWrite.UpdateContactIdentityAsync(held.Id, account, name, newIban, CancellationToken.None);
+            await holdedWrite.UpdateContactIdentityAsync(held.Id, account, to.Name, to.Iban, CancellationToken.None);
+            return true;
         }
         catch (HoldedApiException ex)
         {
             logger.LogError(ex, "Updating the Holded contact on account {AccountNum} for member {UserId} failed.",
-                account, link.UserId);
+                account, userId);
             return false;
         }
-
-        var changes = new List<string>();
-        if (name is not null) changes.Add($"name from \"{held.Name}\" to \"{name}\"");
-        if (newIban is not null)
-            changes.Add($"IBAN from {(string.IsNullOrWhiteSpace(held.Iban) ? "(none)" : IbanFormatter.Mask(held.Iban))} to {IbanFormatter.Mask(newIban)}");
-        await audit.LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, HoldedCreditorAccount, link.UserId,
-            $"Updated the Holded contact on account {account}: {string.Join("; ", changes)}",
-            CreditorContactSyncJobName, link.UserId, AuditSubjectTypes.User);
-        return true;
     }
+
+    /// <summary>Carries the name and IBAN Holded has none of yet to each member's contact. Returns the accounts Holded
+    /// refused.</summary>
+    private async Task<IReadOnlyList<int>> SyncCreditorContactsAsync(
+        IEnumerable<HoldedCreditorContact> links, IReadOnlyDictionary<string, HoldedContactDto> contacts, CancellationToken ct)
+    {
+        var refused = new List<int>();
+        foreach (var (link, account, held) in SoleLinks(links, contacts))
+        {
+            var (first, _) = await PayeeDifferenceAsync(link.UserId, held, ct);
+            if (first.IsEmpty) continue;
+            if (!await WritePayeeAsync(link.UserId, held, account, first))
+                refused.Add(account);
+            else
+                await audit.LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, HoldedCreditorAccount, link.UserId,
+                    PayeeUpdatedDescription(account, held, first), CreditorContactSyncJobName, link.UserId,
+                    AuditSubjectTypes.User);
+        }
+        return refused;
+    }
+
+    public async Task<IReadOnlyList<FrozenPayee>> GetFrozenPayeesAsync(CancellationToken ct = default)
+    {
+        if (await ContactsByIdAsync(ct) is not { } contacts) return [];
+        var frozen = new List<FrozenPayee>();
+        foreach (var (link, account, held) in SoleLinks(await repo.GetCreditorContactsAsync(ct), contacts))
+        {
+            var (_, changed) = await PayeeDifferenceAsync(link.UserId, held, ct);
+            if (!changed.IsEmpty)
+                frozen.Add(new FrozenPayee(account, link.UserId, DescribeDetails(held, changed),
+                    held.Name ?? "", changed.Name,
+                    string.IsNullOrWhiteSpace(held.Iban) ? null : IbanFormatter.Mask(held.Iban),
+                    changed.Iban is null ? null : IbanFormatter.Mask(changed.Iban)));
+        }
+        return frozen;
+    }
+
+    public async Task<CreditorLinkResult> ConfirmPayeeChangeAsync(
+        Guid userId, string seenChange, CancellationToken ct = default)
+    {
+        await financeCaller.RequireFinanceAdminAsync(ct);
+        if (await ContactsByIdAsync(ct) is not { } contacts)
+            return CreditorLinkResult.Failure(ContactListUnavailable);
+        var (link, account, held) = SoleLinks(await repo.GetCreditorContactsAsync(ct), contacts)
+            .FirstOrDefault(l => l.Link.UserId == userId);
+        var (first, changed) = link is null ? default : await PayeeDifferenceAsync(userId, held, ct);
+        if (changed is null || changed.IsEmpty)
+            return CreditorLinkResult.Failure("There is no change to confirm for this member.");
+        // The member can change their details again while the page is open: only what was shown is confirmed.
+        if (!string.Equals(DescribeDetails(held, changed), seenChange, StringComparison.Ordinal))
+            return CreditorLinkResult.Failure("The details changed again since you opened the page. Check them and confirm.");
+
+        var to = new PayeeDetails(changed.Name ?? first.Name, changed.Iban ?? first.Iban);
+        var verified = await WritePayeeAsync(userId, held, account, to);
+        // The update can be accepted and only the check after it fail: the mirror then already pays the new details.
+        if (!verified && !await HoldsAsync(held.Id, to))
+            return CreditorLinkResult.Failure(
+                "Holded did not accept the change, so this member is still not paid. Try again; if it keeps failing, "
+                + "check the contact in Holded.");
+        await audit.LogAsync(FinanceAuditActions.HoldedCreditorContactUpdated, HoldedCreditorAccount, userId,
+            PayeeUpdatedDescription(account, held, to), userId, AuditSubjectTypes.User);
+        return verified
+            ? CreditorLinkResult.Success
+            : CreditorLinkResult.Failure(
+                "The change was copied to Holded, but the contact could not be read back to check it. Look at it in Holded.");
+    }
+
+    private async Task<bool> HoldsAsync(string contactId, PayeeDetails details) =>
+        await ContactsByIdAsync(CancellationToken.None) is { } contacts
+        && contacts.TryGetValue(contactId, out var contact)
+        && (details.Name is null || string.Equals(details.Name, CollapseSpaces(contact.Name), StringComparison.Ordinal))
+        && (details.Iban is null || SameIban(details.Iban, contact.Iban));
 
     private static bool SameIban(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b)
@@ -841,6 +927,8 @@ internal sealed class Service(
             .GroupBy(r => r.SupplierAccountNum)
             .ToDictionary(g => g.Key, g => g.MaxBy(r => r.GeneratedAt)!.FileName);
 
+        var frozen = (await GetFrozenPayeesAsync(ct)).ToDictionary(f => f.SupplierAccountNum, f => f.Change);
+
         // Plus bound accounts with no lines yet and every Holded creditor contact: a first-time submitter's account
         // exists before any activity. The mirror spans the whole chart, so balances are range-filtered here.
         var rows = new List<CreditorAccountRow>();
@@ -868,7 +956,7 @@ internal sealed class Service(
                 HasDuplicateDocuments: bound is { Count: 1 }
                     ? flaggedUsers?.Contains(bound[0].UserId)
                     : false);
-            var reason = GetNotPayableReason(row);
+            var reason = GetNotPayableReason(row, frozen.GetValueOrDefault(num));
             if (reason is null && string.IsNullOrWhiteSpace(await paymentDetails.GetIbanAsync(row.Bindings[0].UserId, ct)))
                 reason = $"Creditor account {num}: the member must add their IBAN in Humans.";
             rows.Add(row with { NotPayableReason = reason });
@@ -884,7 +972,7 @@ internal sealed class Service(
         return (rows, unresolved, null);
     }
 
-    private static string? GetNotPayableReason(CreditorAccountRow row)
+    private static string? GetNotPayableReason(CreditorAccountRow row, string? unconfirmedChange)
     {
         var account = $"Creditor account {row.SupplierAccountNum}";
         return row.Bindings.Count switch
@@ -892,6 +980,8 @@ internal sealed class Service(
             0 => $"{account} is not a member's, so it is not paid here.",
             > 1 => $"{account} is linked to {row.Bindings.Count} members. An Admin must unlink the ones it does not belong to.",
             _ when row.Bindings[0].HoldedContactId is null => $"{account}: {NotOneContact}",
+            _ when unconfirmedChange is not null =>
+                $"{account}: frozen until a finance admin confirms the change of {unconfirmedChange}.",
             _ when row.HasDuplicateDocuments is null =>
                 $"{account}: the Holded purchase-document mirror has never synced, so duplicate documents cannot be ruled out — run Sync now on /Holded.",
             _ when row.HasDuplicateDocuments == true =>
@@ -3009,14 +3099,14 @@ internal sealed class Service(
                 $"Holded's contacts could not be refreshed, so the payees' IBANs cannot be confirmed: {ex.Message}");
         }
 
-        // Members change their name and IBAN in Humans, so both go to Holded before anyone is paid.
+        // A first name or IBAN goes to Holded before anyone is paid; a changed one freezes the member below.
         if (await ContactsByIdAsync(ct) is not { } held)
             return (null, ContactListUnavailable);
         var selected = selections.Select(s => (int?)s.SupplierAccountNum).ToHashSet();
         var refused = await SyncCreditorContactsAsync(
             (await repo.GetCreditorContactsAsync(ct)).Where(b => selected.Contains(b.SupplierAccountNum)), held, ct);
         if (refused.Count > 0)
-            return (null, $"Holded did not accept the member's current name and IBAN on account {string.Join(", ", refused)}, "
+            return (null, $"Holded did not accept the member's name and IBAN on account {string.Join(", ", refused)}, "
                           + "so no payout was made. Try again; if it keeps failing, check the contact in Holded.");
 
         var (rows, _, contactsUnavailable) = await ListCreditorAccountsAsync(ct);

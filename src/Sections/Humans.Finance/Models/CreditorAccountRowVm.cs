@@ -10,6 +10,7 @@ namespace Humans.Finance.Models;
 /// <item><paramref name="PendingPayoutFileName"/>: an unbooked, unwithdrawn transfer to this account; the row is not
 /// payable again until it is booked or withdrawn.</item>
 /// <item><paramref name="HasDuplicateDocuments"/> is null when the check could not run.</item>
+/// <item><paramref name="Frozen"/>: the member's name or IBAN changed and waits for a finance admin.</item>
 /// <item><paramref name="Match"/> is null on rows that are not a single member's account with ledger lines.</item>
 /// </list>
 /// </remarks>
@@ -23,7 +24,8 @@ internal sealed record CreditorAccountRowVm(
     string? PendingPayoutFileName = null,
     bool? HasDuplicateDocuments = false,
     CreditorMatchVm? Match = null,
-    string? NotPayableReason = null)
+    string? NotPayableReason = null,
+    FrozenPayee? Frozen = null)
 {
     /// <summary>Needs an Admin to unlink all but the owner.</summary>
     public bool HasCollision => Bindings.Count > 1;
@@ -45,8 +47,8 @@ internal sealed record CreditorAccountRowVm(
         : string.Join(", ", Bindings.Select(b => b.MemberName)).ToUpperInvariant();
 }
 
-/// <summary>A payout to the account is in a file not yet booked.</summary>
-internal enum CreditorPayoutState { InFlight }
+/// <summary>Why a payout waits: one is in a file not yet booked, or the member's details changed.</summary>
+internal enum CreditorPayoutState { InFlight, Frozen }
 
 /// <summary>Where the account's IBAN is, when that costs money.</summary>
 internal enum CreditorIbanZone { OutsideEea }
@@ -57,7 +59,7 @@ internal sealed record CreditorBindingVm(Guid UserId, string MemberName);
 /// <summary>
 /// <paramref name="Unresolved"/> is the members whose contact has no creditor account yet, or is missing from Holded's
 /// list. <paramref name="SortBy"/> is "account" (default), "name", "balance", "opendocs" or
-/// "member".
+/// "member"; empty when frozen rows lead and no column has been picked.
 /// </summary>
 internal sealed record CreditorsPageVm(
     IReadOnlyList<CreditorAccountRowVm> Accounts,
@@ -82,6 +84,12 @@ internal sealed record CreditorsPageVm(
     /// <summary>Holded's document list was unreadable for at least one bound row.</summary>
     public bool DuplicateCheckUnavailable => Accounts.Any(a => a.HasDuplicateDocuments is null);
 }
+
+/// <summary>A member whose name or IBAN changed. <paramref name="Change"/> says from what to what;
+/// <paramref name="NewName"/> and <paramref name="NewIbanMasked"/> are null where unchanged. IBANs are masked.</summary>
+internal sealed record FrozenPayee(
+    int SupplierAccountNum, Guid UserId, string Change,
+    string HeldName, string? NewName = null, string? HeldIbanMasked = null, string? NewIbanMasked = null);
 
 /// <summary>The failure message is shown as is.</summary>
 internal sealed record CreditorLinkResult(string? ErrorMessage)

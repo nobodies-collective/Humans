@@ -27,6 +27,8 @@ internal static class PayoutScenes
             books.Statement(PretendHolded.Bank, world.Today, -1.20m, "COMISION TRANSFERENCIA").IsUndated = true;
         })),
         new(-76, "The bookkeeper tidies up people in Holded", ConfuseAsync) { Time = new LocalTime(17, 0) },
+        // Still owed for a train ticket, so it waits for the treasurer to confirm.
+        new(-71, "Somebody changes where they are paid", ChangeIbanAsync) { Time = new LocalTime(20, 0) },
     ];
 
     private static IEnumerable<Scene> Told(PayoutPlan plan)
@@ -162,6 +164,15 @@ internal static class PayoutScenes
 
         HoldedBooks.Contact ContactOf(string who) => books.Contacts.Single(c => string.Equals(c.Name, LegalNameOf(who), StringComparison.Ordinal));
     });
+
+    private static Task ChangeIbanAsync(World world)
+    {
+        var member = world.Cast["consent-lead"];
+        return world.AsAsync(member, async services => World.Require(
+            // An example from a bank's manual, like the others.
+            await services.GetRequiredService<IFinanceWrite>().SetIbanAsync(member.Id, "BE68539007547034"),
+            "The app would not take the new IBAN."));
+    }
 
     private static string LegalNameOf(string who)
     {

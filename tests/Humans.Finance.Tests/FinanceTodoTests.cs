@@ -51,10 +51,27 @@ public class FinanceTodoTests
             {
                 [FinanceTodoSection.Fix] = 10,
                 [FinanceTodoSection.Book] = 6,
-                [FinanceTodoSection.Pay] = 4,
+                [FinanceTodoSection.Pay] = 5,
                 [FinanceTodoSection.Tidy] = 2,
                 [FinanceTodoSection.ComingUp] = 5,
             });
+
+    [HumansFact]
+    public void Build_FrozenPayees_OneRowBeforePayingMembers()
+    {
+        var (rows, _, _) = FinanceTodo.Build(Sources() with
+        {
+            Creditors = [new CreditorAccountRow(41000001, "x", -10m, 10m, [new(Guid.NewGuid(), "c", 41000001, CreditorContactSource.Auto)])
+            {
+                NotPayableReason = "frozen",
+            }],
+            FrozenPayees = 1,
+        });
+
+        rows.Where(r => r.Section == FinanceTodoSection.Pay).Select(r => (r.Kind, r.What, r.Amount)).Should().Equal(
+            (FinanceTodoKind.FrozenPayees, "1 member", null),
+            (FinanceTodoKind.MembersWeOwe, "0 ready, 1 cannot be paid yet", 0m));
+    }
 
     [HumansFact]
     public void Build_BookRows_AddUpToTheCashTable()
