@@ -151,8 +151,23 @@ internal sealed class CityPlanningApiController(
         if (!await EventExistsAsync(eventId)) return NotFound();
         var containers = await containerService.GetAllAsync();
         var placements = await containerService.GetPlacementsForEventAsync(eventId);
-        var placementByContainerId = placements.ToDictionary(p => p.ContainerId, p => p);
         var camps = await campService.GetCampsForEventAsync(eventId);
+        var isPlanner = await IsMapAdminAsync();
+        if (!isPlanner && GetCurrentUserId() is { } userId
+            && camps.FirstOrDefault(camp => camp.IsLead(userId)) is { } leadCamp)
+        {
+            var target = new ContainerAuthorizationTarget(leadCamp.Id) { EventSettingsId = eventId };
+            isPlanner = (await authorizationService.AuthorizeAsync(User, target, ContainerOperationRequirement.Place)).Succeeded;
+        }
+
+        if (!isPlanner)
+        {
+            var overview = containers.Join(placements.Where(p => p.IsPlaced), c => c.Id, p => p.ContainerId,
+                (container, placement) => new { container.Id, container.Name, placement.LocationGeoJson });
+            return Ok(overview.ToList());
+        }
+
+        var placementByContainerId = placements.ToDictionary(p => p.ContainerId, p => p);
         var campNameById = camps.ToDictionary(c => c.Id, c => c.Seasons.First(s => s.EventSettingsId == eventId).Name);
 
         var result = new List<ContainerWithPlacementApiDto>(containers.Count);

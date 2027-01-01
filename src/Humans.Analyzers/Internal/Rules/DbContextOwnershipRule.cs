@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -160,38 +159,43 @@ internal static class DbContextOwnershipRule
     private static (Location Location, INamedTypeSymbol ContextType)? FindFirstDbContextReference(
         INamedTypeSymbol type, Func<ITypeSymbol, INamedTypeSymbol?> findContext)
     {
-        if (type.BaseType is { } baseType &&
-            findContext(baseType) is { } baseContext)
-        {
-            return PreferFirstSyntax(type) is { } loc ? (loc, baseContext) : null;
-        }
+        if (FindContextMatch(type, findContext) is not { } match)
+            return null;
+
+        var locations = match.Symbol.Locations;
+        return locations.Length > 0 ? (locations[0], match.ContextType) : null;
+    }
+
+    private static (ISymbol Symbol, INamedTypeSymbol ContextType)? FindContextMatch(
+        INamedTypeSymbol type, Func<ITypeSymbol, INamedTypeSymbol?> findContext)
+    {
+        if (type.BaseType is { } baseType && findContext(baseType) is { } baseContext)
+            return (type, baseContext);
 
         foreach (var iface in type.Interfaces)
         {
             if (findContext(iface) is { } ifaceContext)
-                return PreferFirstSyntax(type) is { } loc ? (loc, ifaceContext) : null;
+                return (type, ifaceContext);
         }
 
         foreach (var member in type.GetMembers())
         {
             switch (member)
             {
-                case IFieldSymbol field
-                    when findContext(field.Type) is { } fieldContext:
-                    return PreferFirst(field.Locations) is { } floc ? (floc, fieldContext) : null;
+                case IFieldSymbol field when findContext(field.Type) is { } fieldContext:
+                    return (field, fieldContext);
 
-                case IPropertySymbol prop
-                    when findContext(prop.Type) is { } propContext:
-                    return PreferFirst(prop.Locations) is { } ploc ? (ploc, propContext) : null;
+                case IPropertySymbol prop when findContext(prop.Type) is { } propContext:
+                    return (prop, propContext);
 
                 case IMethodSymbol method:
                     if (findContext(method.ReturnType) is { } retContext)
-                        return PreferFirst(method.Locations) is { } rloc ? (rloc, retContext) : null;
+                        return (method, retContext);
 
                     foreach (var parameter in method.Parameters)
                     {
                         if (findContext(parameter.Type) is { } paramContext)
-                            return PreferFirst(parameter.Locations) is { } paramLoc ? (paramLoc, paramContext) : null;
+                            return (parameter, paramContext);
                     }
                     break;
             }
@@ -199,10 +203,4 @@ internal static class DbContextOwnershipRule
 
         return null;
     }
-
-    private static Location? PreferFirstSyntax(INamedTypeSymbol type) =>
-        type.Locations.Length > 0 ? type.Locations[0] : null;
-
-    private static Location? PreferFirst(ImmutableArray<Location> locations) =>
-        locations.Length > 0 ? locations[0] : null;
 }

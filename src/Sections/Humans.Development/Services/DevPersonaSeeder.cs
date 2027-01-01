@@ -564,7 +564,7 @@ internal sealed class DevPersonaSeeder(
     }
 
     /// <summary>Null for "volunteer".</summary>
-    internal string? RoleNameFromSlug(string slug)
+    private string? RoleNameFromSlug(string slug)
     {
         if (string.Equals(slug, "volunteer", StringComparison.OrdinalIgnoreCase))
             return null;

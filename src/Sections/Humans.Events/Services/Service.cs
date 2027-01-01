@@ -792,7 +792,7 @@ internal sealed class EventService(
     }
 
     /// <summary>The event the guide is configured for; null when the guide has no settings yet.</summary>
-    public async Task<Guid?> GetGuideEventIdAsync(CancellationToken ct) =>
+    private async Task<Guid?> GetGuideEventIdAsync(CancellationToken ct) =>
         (await repo.GetGuideSettingsAsync(ct))?.EventSettingsId;
 
     public async Task<IReadOnlyList<UserDataSlice>> ContributeForUserAsync(Guid userId, CancellationToken ct)

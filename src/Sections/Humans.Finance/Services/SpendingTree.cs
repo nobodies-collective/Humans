@@ -175,6 +175,41 @@ internal static class SpendingTree
         var read = (Ledger: s.Ledger is not null, Actual: s.Docs is not null, Store: s.StoreLines is not null,
             Committed: s.CardReady is not null);
 
+        var tree = BuildRows(leaves.Values, read, otherYears);
+        var total = Sum(tree) with
+        {
+            Actual = read.Actual ? tree.Sum(r => r.Figures.Actual) : null,
+            Store = read.Store ? tree.Sum(r => r.Figures.Store) : null,
+            Committed = read.Committed ? tree.Sum(r => r.Figures.Committed) : null,
+            Ledger = read.Ledger ? tree.Sum(r => r.Figures.Ledger) : null,
+        };
+
+        // A budget year can be in force before anything is posted in it.
+        var budgeted = s.BudgetYears.Where(b => b.Status != BudgetYearStatus.Draft)
+            .Select(b => int.TryParse(b.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
+            .OfType<int>();
+
+        return new SpendingVm(
+            year,
+            [.. activity.Select(a => a.Date.Year).Concat(budgeted).Append(year).Append(currentYear).Distinct().OrderDescending()],
+            budget?.Id,
+            tree,
+            total,
+            tree.Sum(r => r.OverBudget),
+            read.Ledger,
+            read.Actual,
+            read.Store,
+            read.Committed,
+            s.Docs?.Count(d => d.IsUnmatched));
+    }
+
+    private static IReadOnlyList<SpendingRow> BuildRows(
+        IEnumerable<Leaf> leaves,
+        (bool Ledger, bool Actual, bool Store, bool Committed) read,
+        IReadOnlyDictionary<int, string> otherYears)
+    {
+        return Nest(leaves, 0, "group");
+
         SpendingRow Row(Leaf l)
         {
             var left = l.Budget is { } allocated && read is { Actual: true, Store: true, Committed: true }
@@ -209,33 +244,6 @@ internal static class SpendingTree
             }
             return [.. rows.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Account)];
         }
-
-        var tree = Nest(leaves.Values, 0, "group");
-        var total = Sum(tree) with
-        {
-            Actual = read.Actual ? tree.Sum(r => r.Figures.Actual) : null,
-            Store = read.Store ? tree.Sum(r => r.Figures.Store) : null,
-            Committed = read.Committed ? tree.Sum(r => r.Figures.Committed) : null,
-            Ledger = read.Ledger ? tree.Sum(r => r.Figures.Ledger) : null,
-        };
-
-        // A budget year can be in force before anything is posted in it.
-        var budgeted = s.BudgetYears.Where(b => b.Status != BudgetYearStatus.Draft)
-            .Select(b => int.TryParse(b.Year, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
-            .OfType<int>();
-
-        return new SpendingVm(
-            year,
-            [.. activity.Select(a => a.Date.Year).Concat(budgeted).Append(year).Append(currentYear).Distinct().OrderDescending()],
-            budget?.Id,
-            tree,
-            total,
-            tree.Sum(r => r.OverBudget),
-            read.Ledger,
-            read.Actual,
-            read.Store,
-            read.Committed,
-            s.Docs?.Count(d => d.IsUnmatched));
     }
 
     /// <summary>For each account only another year's budget maps to: that year, the latest if several.</summary>

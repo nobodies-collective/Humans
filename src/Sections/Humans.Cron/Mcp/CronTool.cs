@@ -62,7 +62,7 @@ internal sealed class CronTool(ICronService cron, IOrgTimeZone orgTimeZone)
     private static string LastRun(CronJobRow job) => job.LastRun?.StartedAt.ToIso8601() ?? "not yet";
 
     /// <summary>"daily 04:15", "Mon,Thu 06:15", "every 10 minutes", or null when it runs less than weekly.</summary>
-    internal static string? When(CronTiming timing) => timing.Cadence switch
+    private static string? When(CronTiming timing) => timing.Cadence switch
     {
         CronCadence.Often => timing.Every?.ToLowerInvariant(),
         CronCadence.Daily => $"daily {timing.Times[0].ToTime()}",

@@ -7,7 +7,8 @@
 | `CityPlanningController.UpdatePlacementSchedule` (POST `BarrioMap/Admin/...`) | Action | `Admin, CampsAdmin`, or a city-planning team member | `PolicyNames.CityPlanningMapAdmin` |
 | `CityPlanningController` runtime guards | In-method | Map-admin gate = `AuthorizeAsync(User, PolicyNames.CityPlanningMapAdmin)`; plus lead-of-camp and container-placement-phase checks | `CityPlanningMapAdmin` policy + `CityPlanningService` |
 | `CityPlanningApiController` | Class | `[Authorize]` (authenticated) | — |
-| `CityPlanningApiController` runtime guards | In-method | Map-admin gate on the polygon export only | `CityPlanningMapAdmin` policy |
+| `CityPlanningApiController` polygon export | In-method | Map admins | `CityPlanningMapAdmin` policy |
+| `CityPlanningApiController.GetContainers` | In-method | Map admins and leads with placement access receive the planner inventory. Overview viewers receive placed ids, names and shapes. | `CityPlanningMapAdmin` policy and `ContainerOperationRequirement.Place` |
 | `CityPlanningService` polygon writes | In-service | `CityPlanningCaller`: save needs a map admin or `CanUserEditAsync`, restore a map admin; throws `AccessDeniedException` (Forbid) | Container placement writes and the container export are checked inside Containers (`ContainersCaller`) |
 
 ## Policy Handler
