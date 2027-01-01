@@ -112,6 +112,9 @@ namespace Humans.Holded.Data.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(14,2)");
 
+                    b.Property<decimal?>("Balance")
+                        .HasColumnType("decimal(14,2)");
+
                     b.Property<Instant?>("BookedAt")
                         .HasColumnType("timestamp with time zone");
 

@@ -65,6 +65,7 @@ internal static class FinanceScenes
         new(LastBooks, "The treasurer checks how much Holded is asked", world => AsTreasurerAsync<IHoldedAdminService>(world, async holded =>
             World.Require(await holded.RefreshUsageAsync(), "Holded didn't say."))),
         new(LastBooks, "Somebody else touches the books", SpoilBooksAsync) { Time = new LocalTime(20, 0) },
+        new(Today - 1, "The bank starts saying what is in the account", SayBankBalanceAsync) { Time = new LocalTime(12, 0) },
         new(Today, "The ice stand's key to Stripe runs out", LoseKeyAsync) { Time = new LocalTime(8, 0) },
     ];
 
@@ -179,6 +180,15 @@ internal static class FinanceScenes
         var items = (await todo.GetAsync()).ManualItems;
         World.Require(await todo.MarkManualItemDoneAsync(items.First(i => i.Text.StartsWith("Find", StringComparison.Ordinal)).Id), "The app has no such item.");
     });
+
+    /// <summary>What the app works out from the lines, less a charge the feed never delivered.</summary>
+    private static async Task SayBankBalanceAsync(World world)
+    {
+        var worked = 0m;
+        await AsTreasurerAsync<FinanceTodoService>(world, async todo =>
+            worked = (await todo.GetAsync()).Cash!.Rows.Single(r => r.AccountNum == PretendHolded.Bank.Account).Really!.Value);
+        await world.Outside<PretendHolded>().WriteAsync(books => books.SayBalance(PretendHolded.Bank, worked - 36.30m));
+    }
 
     /// <summary>What a night's import should notice: things nobody has confirmed, explained or finished.</summary>
     private static async Task SpoilBooksAsync(World world)

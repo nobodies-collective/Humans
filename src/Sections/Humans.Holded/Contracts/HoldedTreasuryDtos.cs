@@ -18,6 +18,9 @@ public sealed record HoldedBankMovementDto
     /// <summary>The part of <see cref="Amount"/> Holded has reconciled, signed the same way. Null when Holded gave
     /// none, and on lines mirrored before it was kept.</summary>
     public decimal? ReconciledAmount { get; init; }
+    /// <summary>The bank's own balance of the account after this line. Null when Holded gave none, and on lines
+    /// mirrored before it was kept.</summary>
+    public decimal? Balance { get; init; }
     /// <summary>The bank's own text; a SEPA payout's remittance <c>&lt;account&gt; - NCA - &lt;name&gt;</c> reaches it.</summary>
     public string? Description { get; init; }
     /// <summary>`pending` | `partial` | `reconciled` | `forced_reconciled`, verbatim and lowercased.</summary>

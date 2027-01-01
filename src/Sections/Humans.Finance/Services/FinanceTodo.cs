@@ -101,6 +101,8 @@ internal static class FinanceTodo
                 r.ResearchUrl,
                 (r.UnexplainedSince is { } since
                     ? $"{Count(r.UnexplainedLines, "bank line", "bank lines")} nobody has explained, since {since.ToDate()}"
+                      + (r.Remainder == 0m ? "" : $"; {r.Remainder.ToEuro()} not among the bank lines Humans reads")
+                    : r.Remainder != 0m ? $"{r.Remainder.ToEuro()} not among the bank lines Humans reads"
                     : $"Holded says {r.Holded.ToEuro()}, " + r.Kind switch
                     {
                         FinanceCashKind.Pleo => "Pleo's wallet",

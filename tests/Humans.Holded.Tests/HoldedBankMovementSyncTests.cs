@@ -171,6 +171,21 @@ public sealed class HoldedBankMovementSyncTests
     }
 
     [HumansFact]
+    public async Task Sync_LineWithoutBalance_GetsIt()
+    {
+        var from = new LocalDate(2026, 8, 1);
+        var to = new LocalDate(2026, 8, 9);
+        Feed(Line("a", 3));
+        await _service.SyncBankMovementsAsync("t1", from, to);
+        Feed(Line("a", 3) with { Balance = 90m });
+
+        await _service.SyncBankMovementsAsync("t1", from, to);
+
+        (await _service.GetBankMovementsAsync("t1", from, to)).Movements
+            .Should().ContainSingle().Which.Balance.Should().Be(90m);
+    }
+
+    [HumansFact]
     public async Task SyncNow_OldSettledLine_StartsAtOldestOpenLine()
     {
         StubOtherSyncs();

@@ -817,6 +817,13 @@ internal sealed class HoldedClient(
         }
     }
 
+    /// <summary>Unreadable is null, not a failed page: the line's money still counts without it.</summary>
+    private static decimal? ReadBalance(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text)
+        && decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var balance)
+            ? balance
+            : null;
+
     public async Task<IReadOnlyList<HoldedBankMovementDto>> ListBankMovementsAsync(
         string treasuryAccountId, LocalDate from, LocalDate to, CancellationToken ct = default,
         IReadOnlySet<string>? skipUnreadableDateIds = null)
@@ -878,6 +885,7 @@ internal sealed class HoldedClient(
                     BookedAt = ParseBookedAt(n),
                     Amount = ReadRequiredDecimalV2(Prop(n, "amount"), "amount"),
                     ReconciledAmount = Prop(n, "reconciled_amount") is { } done ? ReadDecimalV2(done) : null,
+                    Balance = ReadBalance(Prop(n, "balance")),
                     Description = Prop(n, "description")?.GetValue<string>(),
                     // Never defaulted: "pending" is the one status SEPA booking reads as bookable, so inventing it
                     // could turn a settled line bookable. Any other present value already fails closed.

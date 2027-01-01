@@ -76,6 +76,7 @@ Every table but `holded_api_calls` can be rebuilt from Holded, so dropping and r
 | BookedAt | Instant? | To the second; for a Stripe feed, when the payment was made |
 | Amount | decimal(14,2) | Negative is money out |
 | ReconciledAmount | decimal(14,2)? | The part Holded has reconciled, signed like Amount; null until synced |
+| Balance | decimal(14,2)? | The bank's balance after the line; null until synced |
 | Description | string? | |
 | Status | string(32) | pending, partial, reconciled |
 | LastSyncedAt | Instant | |

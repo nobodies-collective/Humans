@@ -90,6 +90,7 @@ What the code does on purpose, and a change could easily break:
 - **Holded does not say which receipts a purchase has**, so our own upload record is the only one.
 - **Holded trims spaces in descriptions**, so matching normalizes both sides.
 - **The bank gives no text on most lines**, which is why amount and date matches need a person.
+- **The bank's balance is set against the ledger only when the two mirrors can cover the same days.** Otherwise a line reconciled since the ledger was read would show as a break.
 - **A Pleo claim is saved before the purchase is created.** If Holded does not answer, the entry is checked by hand instead of booked again.
 
 ## Reference

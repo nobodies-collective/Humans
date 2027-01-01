@@ -40,6 +40,9 @@ internal sealed class HoldedBooks
     public List<JournalEntry> Journal { get; init; } = [];
     public List<BankLine> BankLines { get; init; } = [];
 
+    /// <summary>What a bank account held before its first line, for the accounts that report a balance.</summary>
+    public Dictionary<string, decimal> BankOpenings { get; init; } = new(StringComparer.Ordinal);
+
     /// <summary>What Stripe calls everything that already has its line here.</summary>
     public HashSet<string> FedByStripe { get; init; } = new(StringComparer.Ordinal);
 
@@ -171,6 +174,22 @@ internal sealed class HoldedBooks
         var line = new BankLine(NewId(), account.Id, date, amount, text) { Status = isMatched ? "reconciled" : "pending" };
         BankLines.Add(line);
         return line;
+    }
+
+    /// <summary>The bank says this is what the account holds after its newest line, and from now on says it on every
+    /// line.</summary>
+    public void SayBalance(Treasury account, decimal balance) => BankOpenings[account.Id] =
+        balance - BankLines.Where(l => string.Equals(l.TreasuryId, account.Id, StringComparison.Ordinal)).Sum(l => l.Amount);
+
+    /// <summary>Each line's balance after it, by line id; empty for an account that reports none.</summary>
+    public Dictionary<string, decimal> BalancesAfter(string treasuryId)
+    {
+        var balances = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        if (!BankOpenings.TryGetValue(treasuryId, out var running))
+            return balances;
+        foreach (var line in BankLines.Where(l => string.Equals(l.TreasuryId, treasuryId, StringComparison.Ordinal)).OrderBy(l => l.Date))
+            balances[line.Id] = running += line.Amount;
+        return balances;
     }
 
     /// <summary>A line of an account that knows the second, as the one fed by Stripe does.</summary>
