@@ -11,8 +11,8 @@ Observed output and timings are quoted verbatim in [Drill record](#drill-record-
 along with what the drill did *not* cover. Everything that could not be verified without the
 Coolify console is called out explicitly rather than assumed.
 
-- **Server and client versions:** the historical drill and QA compose file use PostgreSQL 16;
-  the runtime image installs client 18 for production. Check the actual database server and
+- **Server and client versions:** the historical drill ran on PostgreSQL 16; production, QA
+  and the compose file run 18, and the runtime image installs client 18. Check the actual database server and
   `pg_dump`/`pg_restore` versions before choosing a restore container. Match the rehearsal
   server to production and verify the selected `pg_restore` can read the archive with
   `pg_restore --list`. Do not assume the QA container's client can read a production snapshot.
@@ -393,8 +393,8 @@ Implemented in `src/Humans.Base/Hosting/PreMigrationSnapshot.cs`
   the `Dockerfile`; the volume is declared in `docker-compose.yml`.
 - **The client major tracks production's server, not `docker-compose.yml`'s.** `pg_dump` refuses
   to dump a server newer than itself but reads older ones fine, so the pinned client must be
-  `>=` the production server's major. Production runs Postgres 18; `docker-compose.yml` runs 16
-  for QA and local, and one client 18 covers both. Pinning it to the compose file instead is what
+  `>=` the production server's major. Production runs Postgres 18, and so does
+  `docker-compose.yml` since 2026-12. Pinning it to the compose file while that ran 16 is what
   broke the first schema-changing production deploy after this feature shipped
   (nobodies-collective/Humans#1187): the snapshot only runs when a deploy has pending migrations,
   so the mismatch sat unexercised through every deploy that did not touch the schema, and QA —

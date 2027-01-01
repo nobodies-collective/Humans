@@ -18,7 +18,7 @@ internal sealed class DemoDatabase : IAsyncDisposable
 
     private DemoDatabase(string? volume)
     {
-        var builder = new PostgreSqlBuilder("postgres:16-alpine")
+        var builder = new PostgreSqlBuilder("postgres:18-alpine")
             .WithDatabase("postgres")
             .WithLogger(NullLogger.Instance)
             .WithCreateParameterModifier(container =>
@@ -27,7 +27,7 @@ internal sealed class DemoDatabase : IAsyncDisposable
                 foreach (var binding in ports.Values.SelectMany(b => b))
                     binding.HostIP = IPAddress.Loopback.ToString();
             });
-        _container = (volume is null ? builder : builder.WithVolumeMount(volume, "/var/lib/postgresql/data")).Build();
+        _container = (volume is null ? builder : builder.WithVolumeMount(volume, "/var/lib/postgresql")).Build();
     }
 
     public string ConnectionString => ConnectionStringFor(Filled);

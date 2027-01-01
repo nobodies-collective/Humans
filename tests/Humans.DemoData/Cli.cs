@@ -35,7 +35,8 @@ internal static class Cli
         // The host factory looks for its manifest in the current folder.
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
-        var kept = options.Throwaway ? null : string.Join('-', new[] { Checkout.Id, options.Start.Name, options.Name }.OfType<string>());
+        // Postgres 18 can't open what 16 kept, so the name carries the version and an older demo stays as it was.
+        var kept = options.Throwaway ? null : string.Join('-', new[] { "pg18", Checkout.Id, options.Start.Name, options.Name }.OfType<string>());
         using var open = kept is null ? null : DemoFiles.TryOpen(kept);
         if (open is null && kept is not null)
         {
