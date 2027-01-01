@@ -6,4 +6,5 @@ namespace Humans.LLMs;
 internal sealed class LLMsAuditActions : AuditActionContributor
 {
     public static readonly AuditActionDefinition LLMsDefaultModelChanged = new("LLMsDefaultModelChanged", AuditKept.Forever);
+    public static readonly AuditActionDefinition LLMsMonthlyCreditChanged = new("LLMsMonthlyCreditChanged", AuditKept.Forever);
 }

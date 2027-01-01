@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Humans.Audit.Contracts;
 using Humans.Auth.Contracts;
@@ -127,6 +128,7 @@ internal sealed class LLMsService(
             Default: current,
             Families: [.. LLMModelCatalog.CurrentModels],
             OutOfCredit: await IsOutOfCreditAsync(ct),
+            Credit: await GetCreditAsync(now, ct),
             Callers: callers,
             Days: days,
             Problems: problems);
@@ -175,6 +177,50 @@ internal sealed class LLMsService(
         await settings.SetValueAsync(SettingKeys.LLMsDefaultEffort, effort, ct);
         await auditLog.LogAsync(LLMsAuditActions.LLMsDefaultModelChanged, AuditSubjectType, Guid.Empty,
             $"Default model changed from {previous.Family} at {previous.PickedEffort} effort to {family} at {effort} effort");
+        return true;
+    }
+
+    private async Task<LLMsCredit> GetCreditAsync(Instant now, CancellationToken ct)
+    {
+        var (allowance, resetDay) = await GetCreditSettingsAsync(ct);
+        var start = PeriodStart(now.InUtc().Date, resetDay);
+        var cost = await client.GetCostAsync(start.AtMidnight().InUtc().ToInstant(), ct);
+        return new LLMsCredit(allowance, resetDay, start, OnDay(start.ToYearMonth().PlusMonths(1), resetDay), cost);
+    }
+
+    private async Task<(int? AllowanceUsd, int ResetDay)> GetCreditSettingsAsync(CancellationToken ct) => (
+        ParseWhole(await settings.GetValueAsync(SettingKeys.LLMsMonthlyCreditUsd, ct)),
+        ParseWhole(await settings.GetValueAsync(SettingKeys.LLMsCreditResetDay, ct)) ?? 1);
+
+    private static int? ParseWhole(string? stored) =>
+        int.TryParse(stored, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    /// <summary>The latest reset on or before <paramref name="today"/>.</summary>
+    internal static LocalDate PeriodStart(LocalDate today, int resetDay)
+    {
+        var thisMonth = OnDay(today.ToYearMonth(), resetDay);
+        return thisMonth <= today ? thisMonth : OnDay(today.ToYearMonth().PlusMonths(-1), resetDay);
+    }
+
+    /// <summary>A reset day the month lacks (31 in April) falls on its last day.</summary>
+    private static LocalDate OnDay(YearMonth month, int resetDay) =>
+        month.OnDayOfMonth(Math.Min(resetDay, CalendarSystem.Iso.GetDaysInMonth(month.Year, month.Month)));
+
+    public async Task<bool> SetCreditAsync(int allowanceUsd, int resetDay, CancellationToken ct = default)
+    {
+        await RequireAdminAsync(ct);
+        if (allowanceUsd < 1 || resetDay is < 1 or > 31)
+            return false;
+        var previous = await GetCreditSettingsAsync(ct);
+        if (previous == (allowanceUsd, resetDay))
+            return true;
+        await settings.SetValueAsync(SettingKeys.LLMsMonthlyCreditUsd, allowanceUsd.ToString(CultureInfo.InvariantCulture), ct);
+        await settings.SetValueAsync(SettingKeys.LLMsCreditResetDay, resetDay.ToString(CultureInfo.InvariantCulture), ct);
+        var was = previous.AllowanceUsd is { } usd
+            ? string.Create(CultureInfo.InvariantCulture, $"${usd} resetting on day {previous.ResetDay}")
+            : "not set";
+        await auditLog.LogAsync(LLMsAuditActions.LLMsMonthlyCreditChanged, AuditSubjectType, Guid.Empty,
+            string.Create(CultureInfo.InvariantCulture, $"Monthly credit changed from {was} to ${allowanceUsd} resetting on day {resetDay}"));
         return true;
     }
 

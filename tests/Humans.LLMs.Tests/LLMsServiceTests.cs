@@ -32,6 +32,8 @@ public sealed class LLMsServiceTests
     private readonly FakeCurrentUserContext _caller = new();
     private readonly ISystemRoleService _roles = Substitute.For<ISystemRoleService>();
     private LLMCall? _logged;
+    private LLMCost _cost = new(null, null, LLMCost.NoAdminKey);
+    private Instant? _costSince;
 
     public LLMsServiceTests()
     {
@@ -43,7 +45,7 @@ public sealed class LLMsServiceTests
     private LLMsService CreateService(params LLMStreamEvent[] events) => CreateService(null, events);
 
     private LLMsService CreateService(Action<LLMRequest>? onRequest, params LLMStreamEvent[] events) => new(
-        new ScriptedClient(events, onRequest), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
+        new ScriptedClient(events, onRequest, since => { _costSince = since; return _cost; }), _repo, Options.Create(new AnthropicOptions { ApiKey = "key" }),
         new FakeClock(Now), FixedOrgTimeZone.Madrid, _settings, _audit,
         _caller, _roles, NullLogger<LLMsService>.Instance);
 
@@ -331,8 +333,94 @@ public sealed class LLMsServiceTests
         await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
     }
 
-    private sealed class ScriptedClient(IReadOnlyList<LLMStreamEvent> events, Action<LLMRequest>? onRequest = null) : IAnthropicClient
+    private void StoreCredit(string? allowanceUsd, string? resetDay)
     {
+        _settings.GetValueAsync(SettingKeys.LLMsMonthlyCreditUsd, Arg.Any<CancellationToken>()).Returns(allowanceUsd);
+        _settings.GetValueAsync(SettingKeys.LLMsCreditResetDay, Arg.Any<CancellationToken>()).Returns(resetDay);
+    }
+
+    [HumansFact]
+    public async Task GetDashboard_CreditSet_SubtractsSpendSinceTheLastReset()
+    {
+        StoreCredit("140", "15");
+        _cost = new LLMCost(52.60m, Now);
+
+        var credit = (await CreateService().GetDashboardAsync(Xunit.TestContext.Current.CancellationToken)).Credit;
+
+        _costSince.Should().Be(Instant.FromUtc(2026, 11, 15, 0, 0));
+        credit.LeftUsd.Should().Be(87.40m);
+        credit.NextReset.Should().Be(new LocalDate(2026, 12, 15));
+    }
+
+    [HumansFact]
+    public async Task GetDashboard_SpendUnreadable_ShowsNoCreditFigure()
+    {
+        StoreCredit("140", null);
+        _cost = new LLMCost(null, null, "rate_limit_error");
+
+        var credit = (await CreateService().GetDashboardAsync(Xunit.TestContext.Current.CancellationToken)).Credit;
+
+        credit.LeftUsd.Should().BeNull();
+        credit.PeriodStart.Should().Be(new LocalDate(2026, 12, 1));
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData("2026-12-31", 1, "2026-12-01")]
+    [Xunit.InlineData("2026-12-04", 4, "2026-12-04")]
+    [Xunit.InlineData("2026-12-04", 15, "2026-11-15")]
+    [Xunit.InlineData("2027-01-10", 15, "2026-12-15")]
+    [Xunit.InlineData("2026-04-30", 31, "2026-04-30")]
+    [Xunit.InlineData("2026-03-01", 31, "2026-02-28")]
+    public void PeriodStart_ResetDay_IsLatestResetNotAfterToday(string today, int resetDay, string expected)
+    {
+        var parse = NodaTime.Text.LocalDatePattern.Iso;
+
+        LLMsService.PeriodStart(parse.Parse(today).Value, resetDay).Should().Be(parse.Parse(expected).Value);
+    }
+
+    [HumansFact]
+    public async Task SetCredit_Changed_IsSavedWithAuditEntry()
+    {
+        StoreCredit("100", null);
+
+        var saved = await CreateService().SetCreditAsync(140, 15, Xunit.TestContext.Current.CancellationToken);
+
+        saved.Should().BeTrue();
+        await _settings.Received().SetValueAsync(SettingKeys.LLMsMonthlyCreditUsd, "140", Arg.Any<CancellationToken>());
+        await _settings.Received().SetValueAsync(SettingKeys.LLMsCreditResetDay, "15", Arg.Any<CancellationToken>());
+        await _audit.Received().LogAsync(LLMsAuditActions.LLMsMonthlyCreditChanged, Arg.Any<string>(), Guid.Empty,
+            "Monthly credit changed from $100 resetting on day 1 to $140 resetting on day 15");
+    }
+
+    [HumansTheory]
+    [Xunit.InlineData(0, 1)]
+    [Xunit.InlineData(140, 0)]
+    [Xunit.InlineData(140, 32)]
+    public async Task SetCredit_OutOfRange_SavesNothing(int allowanceUsd, int resetDay)
+    {
+        var saved = await CreateService().SetCreditAsync(allowanceUsd, resetDay, Xunit.TestContext.Current.CancellationToken);
+
+        saved.Should().BeFalse();
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
+        _audit.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [HumansFact]
+    public async Task SetCredit_NonAdmin_IsDenied()
+    {
+        _caller.AsUser(Guid.NewGuid());
+
+        await FluentActions.Awaiting(() => CreateService().SetCreditAsync(140, 1))
+            .Should().ThrowAsync<AccessDeniedException>();
+        await _settings.DidNotReceiveWithAnyArgs().SetValueAsync(default!, default!);
+    }
+
+    private sealed class ScriptedClient(
+        IReadOnlyList<LLMStreamEvent> events, Action<LLMRequest>? onRequest = null, Func<Instant, LLMCost>? cost = null) : IAnthropicClient
+    {
+        public Task<LLMCost> GetCostAsync(Instant since, CancellationToken cancellationToken = default) =>
+            Task.FromResult(cost!(since));
+
         public async IAsyncEnumerable<LLMStreamEvent> StreamAsync(
             LLMRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {

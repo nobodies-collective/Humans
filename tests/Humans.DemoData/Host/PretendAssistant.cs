@@ -67,6 +67,10 @@ internal sealed class PretendAssistant(IClock clock) : IAnthropicClient
 
     public Task<int> CountTokensAsync(string model, string text, CancellationToken cancellationToken = default) => Task.FromResult(text.Length / 4);
 
+    /// <summary>The company's bill so far this month, a few hours behind as theirs is.</summary>
+    public Task<LLMCost> GetCostAsync(Instant since, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new LLMCost(38.25m, clock.GetCurrentInstant() - Duration.FromHours(3)));
+
     private static LLMStreamEvent Broken() => new(null, null, Used(0, 0, "error"), Failure: new LLMFailure(OutOfCredit: false, "overloaded_error"));
 
     private static LLMUsage Used(int read, int wrote, string stopped) => new(read, wrote, read == 0 ? 0 : 38200, 0, stopped);

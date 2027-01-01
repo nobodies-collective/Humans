@@ -34,8 +34,8 @@ LLMs is the one door from Humans to a language model, today Anthropic's Claude. 
 
 | Actor | Capabilities |
 |-------|--------------|
-| Board, Admin | See `/LLMs`: calls and tokens per caller and per day, failed calls, the credit warning and the default model |
-| Admin | Choose the default family and effort |
+| Board, Admin | See `/LLMs`: the credit left this month, calls and tokens per caller and per day, failed calls, the credit warning and the default model |
+| Admin | Choose the default family and effort; set the monthly credit and the day it starts again |
 
 ## Concepts
 
@@ -50,7 +50,7 @@ None.
 
 ## Architecture
 
-**Owning services:** `LLMsService` (calls, the record, the default), `AnthropicClient` (the only code that uses Anthropic's library), `LLMModelCatalog` (models and prices)
+**Owning services:** `LLMsService` (calls, the record, the default, the credit left), `AnthropicClient` (the only code that uses Anthropic's library), `LLMModelCatalog` (models and prices)
 **Owned tables:** `llm_calls`
 **Caching:** none.
 
@@ -61,6 +61,7 @@ None.
 What the code does on purpose, and a change could easily break:
 
 - **Anthropic has no way to ask for the balance.** Out of credit is known only from a refused call: HTTP 402, `billing_error`, or a 400 that says the balance is too low.
+- **Credit left is worked out, not read.** It is the monthly credit an Admin entered, minus what Anthropic says the whole organization spent since the last reset day (UTC). That spend needs the admin key and runs hours behind. When it cannot be read, the page says why and shows no figure.
 - **A provider failure is not an exception.** The stream ends with an event that says why; only the caller's own cancellation is thrown.
 - **A new model or price is a code change** in `LLMModelCatalog`. An unknown model is priced as Sonnet 4.6, so cost figures are estimates.
 - **An effort level the model does not accept is adjusted or dropped, never sent.**

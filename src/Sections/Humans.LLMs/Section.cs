@@ -54,9 +54,13 @@ public sealed class Section : SectionBase, ISectionAdminNav, ISectionConfigurati
         ]),
     ];
 
-    void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry) =>
+    void ISectionConfiguration.DeclareSettings(IConfiguration configuration, ConfigurationRegistry registry)
+    {
         configuration.GetOptionalSetting(registry, "Anthropic:ApiKey", "Anthropic", isSensitive: true,
             importance: ConfigurationImportance.Recommended, setup: AnthropicCredentials.ApiKey);
+        configuration.GetOptionalSetting(registry, "Anthropic:AdminApiKey", "Anthropic", isSensitive: true,
+            importance: ConfigurationImportance.Optional, setup: AnthropicCredentials.AdminApiKey);
+    }
 
     void ISectionHealthChecks.AddHealthChecks(IHealthChecksBuilder builder, IConfiguration configuration) =>
         builder.AddCheck<AnthropicHealthCheck>("anthropic-api-reachable", tags: [HealthCheckTags.External]);

@@ -3,17 +3,23 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Anthropic.Core;
 using Anthropic.Exceptions;
+using Anthropic.Models.Beta.Organization.Analytics.Cost;
 using Anthropic.Models.Messages;
 using Humans.Base.Extensions;
 using Microsoft.Extensions.Options;
 using Humans.LLMs.Contracts;
+using NodaTime;
 using SdkAnthropicClient = Anthropic.AnthropicClient;
 
 namespace Humans.LLMs.Services.Anthropic;
 
 internal sealed class AnthropicClient : IAnthropicClient
 {
+    /// <summary>The cost read is part of a page load, so it gives up long before a model call would.</summary>
+    private static readonly TimeSpan CostTimeout = TimeSpan.FromSeconds(10);
+
     private readonly SdkAnthropicClient _sdk;
+    private readonly SdkAnthropicClient? _admin;
     private readonly ILogger<AnthropicClient> _logger;
 
     public AnthropicClient(IOptions<AnthropicOptions> options, ILogger<AnthropicClient> logger)
@@ -24,12 +30,15 @@ internal sealed class AnthropicClient : IAnthropicClient
             ApiKey = opts.ApiKey,
             Timeout = opts.Timeout,
         });
+        if (!string.IsNullOrWhiteSpace(opts.AdminApiKey))
+            _admin = new SdkAnthropicClient(new ClientOptions { ApiKey = opts.AdminApiKey, Timeout = CostTimeout, MaxRetries = 0 });
         _logger = logger;
     }
 
-    internal AnthropicClient(SdkAnthropicClient sdk, ILogger<AnthropicClient> logger)
+    internal AnthropicClient(SdkAnthropicClient sdk, ILogger<AnthropicClient> logger, SdkAnthropicClient? admin = null)
     {
         _sdk = sdk;
+        _admin = admin;
         _logger = logger;
     }
 
@@ -265,6 +274,36 @@ internal sealed class AnthropicClient : IAnthropicClient
         catch (AnthropicIOException ex)
         {
             throw new IOException(ex.InnerException.Message, ex);
+        }
+    }
+
+    public async Task<LLMCost> GetCostAsync(Instant since, CancellationToken cancellationToken = default)
+    {
+        if (_admin is null)
+            return new LLMCost(null, null, LLMCost.NoAdminKey);
+
+        try
+        {
+            // No grouping and no time bucket: one row totalling the range, which ends now. Read raw, because the SDK's
+            // page drops data_refreshed_at.
+            using var response = await _admin.Beta.Organization.Analytics.Cost.WithRawResponse
+                .List(new CostListParams { StartingAt = since.ToDateTimeOffset() }, cancellationToken)
+                .ConfigureAwait(false);
+            var page = JsonSerializer.Deserialize<CostListPageResponse>(
+                await response.ReadAsString(cancellationToken).ConfigureAwait(false))!;
+            var refreshedAt = page.DataRefreshedAt;
+            // Nothing has landed for the range yet: that is not zero spend.
+            if (refreshedAt is null)
+                return new LLMCost(null, null);
+
+            var cents = page.Data.Sum(row => decimal.Parse(row.Cost.Amount, System.Globalization.CultureInfo.InvariantCulture));
+            return new LLMCost(cents / 100m, Instant.FromDateTimeOffset(refreshedAt.Value));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Anthropic cost read failed: {Reason}", ex.Message);
+            return new LLMCost(null, null,
+                ex is AnthropicServiceException { Type: { } type } && type.Raw() is { Length: > 0 } raw ? raw : ex.GetType().Name);
         }
     }
 

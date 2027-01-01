@@ -19,6 +19,11 @@ internal static class AgentScenes
             await browser.SubmitAsync("/Settings", "form[action='/Agent/Admin/Settings']",
                 ("Enabled", "true"), ("HourlyMessageCap", AgentPlans.PerHour.ToString(CultureInfo.InvariantCulture)));
         }),
+        new(-140, "The founder notes the credit the company gives each month", async world =>
+        {
+            var browser = await world.BrowseAsync(world.Cast[NamedPeople.Founder]);
+            await browser.SubmitAsync("/LLMs", "form[action='/LLMs/Credit']", ("allowanceUsd", "100"), ("resetDay", "1"));
+        }),
         .. AgentPlans.All.Select((talk, i) => new Scene(talk.Day, "Somebody asks the assistant", world => AskAsync(world, talk))
         {
             Time = new LocalTime(7, 0).PlusMinutes(i * 173 % 960),

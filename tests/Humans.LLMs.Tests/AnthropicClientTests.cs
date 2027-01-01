@@ -3,7 +3,9 @@ using System.Text;
 using AwesomeAssertions;
 using Anthropic.Core;
 using Humans.LLMs.Contracts;
+using Humans.LLMs.Services.Anthropic;
 using Microsoft.Extensions.Logging.Abstractions;
+using NodaTime;
 using ProviderClient = Anthropic.AnthropicClient;
 using ClientAdapter = Humans.LLMs.Services.Anthropic.AnthropicClient;
 
@@ -276,6 +278,63 @@ public sealed class AnthropicClientTests
         config.TryGetProperty("format", out _).Should().Be(hasFormat);
     }
 
+    private static ClientAdapter CostAdapter(HttpMessageHandler handler)
+    {
+        var options = new ClientOptions { ApiKey = "admin-key", HttpClient = new HttpClient(handler), MaxRetries = 0 };
+        return new ClientAdapter(new ProviderClient(options), NullLogger<ClientAdapter>.Instance, new ProviderClient(options));
+    }
+
+    [HumansFact]
+    public async Task GetCostAsync_SpendReported_ReturnsDollars()
+    {
+        var handler = new StreamResponseHandler("""
+            {"data":[{"starting_at":"2026-12-01T00:00:00Z","ending_at":"2026-12-30T14:00:00Z","group":{},
+            "cost":{"amount":"5260.500000","list_amount":"6000.000000","currency":"USD","requests":42}}],
+            "has_more":false,"next_page":null,"data_refreshed_at":"2026-12-30T14:02:11Z"}
+            """);
+
+        var cost = await CostAdapter(handler).GetCostAsync(Instant.FromUtc(2026, 12, 1, 0, 0), Xunit.TestContext.Current.CancellationToken);
+
+        cost.Should().Be(new LLMCost(52.605m, Instant.FromUtc(2026, 12, 30, 14, 2, 11)));
+        handler.LastRequestUri!.AbsolutePath.Should().Be("/v1/organizations/analytics/cost");
+        Uri.UnescapeDataString(handler.LastRequestUri.Query).Should().Contain("starting_at=2026-12-01T00:00:00");
+    }
+
+    [HumansFact]
+    public async Task GetCostAsync_NoFiguresYet_IsNotZeroSpend()
+    {
+        var handler = new StreamResponseHandler("""{"data":[],"has_more":false,"next_page":null,"data_refreshed_at":null}""");
+
+        var cost = await CostAdapter(handler).GetCostAsync(Instant.FromUtc(2026, 12, 1, 0, 0), Xunit.TestContext.Current.CancellationToken);
+
+        cost.Should().Be(new LLMCost(null, null));
+    }
+
+    [HumansFact]
+    public async Task GetCostAsync_ProviderRefuses_ReturnsItsErrorType()
+    {
+        var adapter = CostAdapter(new FailedResponseHandler(ProviderFailureKind.Api, null));
+
+        var cost = await adapter.GetCostAsync(Instant.FromUtc(2026, 12, 1, 0, 0), Xunit.TestContext.Current.CancellationToken);
+
+        cost.Should().Be(new LLMCost(null, null, "rate_limit_error"));
+    }
+
+    [HumansFact]
+    public async Task GetCostAsync_NoAdminKey_AsksNothing()
+    {
+        var handler = new StreamResponseHandler("{}");
+        using var http = new HttpClient(handler);
+        var adapter = new ClientAdapter(
+            new ProviderClient(new ClientOptions { ApiKey = "test-key", HttpClient = http, MaxRetries = 0 }),
+            NullLogger<ClientAdapter>.Instance);
+
+        var cost = await adapter.GetCostAsync(Instant.FromUtc(2026, 12, 1, 0, 0), Xunit.TestContext.Current.CancellationToken);
+
+        cost.Error.Should().Be(LLMCost.NoAdminKey);
+        handler.LastRequestUri.Should().BeNull();
+    }
+
     private sealed class FailedResponseHandler(ProviderFailureKind kind, Exception? failure) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -307,9 +366,11 @@ public sealed class AnthropicClientTests
     private sealed class StreamResponseHandler(string body) : HttpMessageHandler
     {
         public string? LastRequestBody { get; private set; }
+        public Uri? LastRequestUri { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            LastRequestUri = request.RequestUri;
             if (request.Content is not null)
                 LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken);
             return new HttpResponseMessage(HttpStatusCode.OK)
