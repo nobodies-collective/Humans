@@ -92,9 +92,9 @@ public class TeamRolesHandoverTests(HumansTestDatabase database) : EventIdsHando
         }
 
         await ExecuteAsync($"""
-            INSERT INTO users ("Id", "DisplayName", "State", "UserName", "CreatedAt", "PreferredLanguage", "EmailConfirmed", "PhoneNumberConfirmed",
+            INSERT INTO users ("Id", "DisplayName", "State", "UserName", "CreatedAt", "PreferredLanguage", "PhoneNumberConfirmed",
                 "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
-            SELECT id, '', 'Active', id::text, now(), 'en', false, false, false, false, 0
+            SELECT id, '', 'Active', id::text, now(), 'en', false, false, false, 0
             FROM (VALUES ('{Ana}'::uuid), ('{Bo}'::uuid)) AS people(id);
             INSERT INTO teams ("Id", "Name", "Slug", "IsActive", "SystemTeamType", "CreatedAt", "UpdatedAt", "IsPublicPage",
                 "HasBudget", "IsHidden", "IsSensitive", "EarlyEntryEnabled", "IsPromotedToDirectory")

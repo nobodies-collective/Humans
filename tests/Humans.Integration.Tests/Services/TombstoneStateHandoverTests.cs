@@ -1,81 +1,70 @@
 using AwesomeAssertions;
-using Humans.Base.Interfaces;
+using Humans.Base.Hosting;
 using Humans.Integration.Tests.Infrastructure;
-using Humans.Users.Contracts;
 using Humans.Users.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
-using NodaTime;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Xunit;
 
 namespace Humans.Integration.Tests.Services;
 
 /// <summary>
-/// The tombstone-state handover against the real tables, run the way the Apply button runs it. Start-up runs the same
-/// statement on other deployments once it is retired.
+/// The tombstone-state handover against the real tables, the way start-up runs it on a deployment that never pressed
+/// the button: users still has its old email columns, start-up stores the states and only then drops them.
 /// </summary>
 public class TombstoneStateHandoverTests(HumansTestDatabase database) : IntegrationTestBase(database)
 {
-    private const string Key = "users.tombstone-state";
+    private const string BeforeDrop = "20261227130149_DropPeopleAdminNotes";
 
     [HumansFact(Timeout = 180000)]
-    public async Task Apply_ColumnTombstones_StoresTheirState()
+    public async Task Startup_ColumnTombstones_StoresTheirStateBeforeDrop()
     {
-        var erased = await SeedUserAsync(u => u.Email = $"deleted-{u.Id:N}@deleted.local");
-        var merged = await SeedUserAsync(u => u.MergedAt = Instant.FromUtc(2026, 1, 1, 0, 0));
-        var purged = await SeedUserAsync(u => u.Email = "someone@purged.local");
-        var live = await SeedUserAsync(_ => { });
+        await RevertDropAsync();
+        var erased = await SeedUserAsync("someone@deleted.local");
+        var merged = await SeedUserAsync("merged@example.org", mergedAt: "now()");
+        var purged = await SeedUserAsync("someone@purged.local");
+        var live = await SeedUserAsync("live@example.org");
 
-        (await PendingIdsAsync()).Should().Contain([erased, merged, purged]).And.NotContain(live);
-        await ApplyAsync();
+        await RestartAsync();
 
-        (await StateAsync(erased)).Should().Be(nameof(UserState.Deleted));
-        (await StateAsync(merged)).Should().Be(nameof(UserState.Merged));
-        (await StateAsync(purged)).Should().Be(nameof(UserState.Deleted));
-        (await StateAsync(live)).Should().Be(nameof(UserState.Active));
+        (await StateAsync(erased)).Should().Be("Deleted");
+        (await StateAsync(merged)).Should().Be("Merged");
+        (await StateAsync(purged)).Should().Be("Deleted");
+        (await StateAsync(live)).Should().Be("Active");
         (await ScalarAsync($"""SELECT "Description" FROM audit_log_entries WHERE "Action" = 'TombstoneStateRecorded' AND "SubjectId" = '{erased}'"""))
             .Should().Be("State Active stored as Deleted, the tombstone its columns held");
-        (await PendingIdsAsync()).Should().BeEmpty();
+        (await ScalarAsync("""
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_name = 'users' AND column_name IN ('Email', 'NormalizedEmail', 'EmailConfirmed')
+            """)).Should().Be("0");
     }
 
-    private async Task<Guid> SeedUserAsync(Action<User> shape)
+    /// <summary>Takes Users back to the migration before the drop: the shape an older deployment still has.</summary>
+    private async Task RevertDropAsync()
     {
-        var id = Guid.NewGuid();
-        var user = new User
-        {
-            Id = id,
-            UserName = $"tombstone-{id:N}@example.org",
-            Email = $"tombstone-{id:N}@example.org",
-            BurnerName = "Seeded",
-            CreatedAt = Instant.FromUtc(2026, 1, 1, 0, 0),
-            State = UserState.Active,
-        };
-        shape(user);
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        db.Users.Add(user);
-        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await db.GetService<IMigrator>().MigrateAsync(BeforeDrop, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Runs start-up's database step again on the same database: migrations, held drops and handovers.</summary>
+    private Task RestartAsync() => Factory.Services.GetServices<IHostedService>()
+        .OfType<DatabaseMigrationHostedService>()
+        .Single()
+        .StartingAsync(TestContext.Current.CancellationToken);
+
+    private async Task<Guid> SeedUserAsync(string email, string mergedAt = "NULL")
+    {
+        var id = Guid.NewGuid();
+        await ScalarAsync($"""
+            INSERT INTO users ("Id", "DisplayName", "State", "UserName", "Email", "MergedAt", "CreatedAt", "PreferredLanguage",
+                "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+            VALUES ('{id}', '', 'Active', '{id}', '{email}', {mergedAt}, now(), 'en', false, false, false, false, 0)
+            """);
         return id;
-    }
-
-    private Backfill Migration(IServiceProvider services) => services.GetServices<ISectionHandovers>()
-        .SelectMany(s => s.Handovers())
-        .Single(h => string.Equals(h.Key, Key, StringComparison.Ordinal))
-        .AsBackfill();
-
-    private async Task<IReadOnlyList<Guid>> PendingIdsAsync()
-    {
-        using var scope = Factory.Services.CreateScope();
-        var status = await Migration(scope.ServiceProvider).Status(scope.ServiceProvider, TestContext.Current.CancellationToken);
-        return [.. status.PendingRows.Select(r => Guid.Parse(r[0]))];
-    }
-
-    private async Task ApplyAsync()
-    {
-        var admin = await Factory.SignInAsFullyOnboardedAsync(Client, DevPersona.Admin);
-        using var scope = Factory.Services.CreateScope();
-        ActAs(scope.ServiceProvider, admin);
-        await Migration(scope.ServiceProvider).Apply(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private Task<string?> StateAsync(Guid id) =>

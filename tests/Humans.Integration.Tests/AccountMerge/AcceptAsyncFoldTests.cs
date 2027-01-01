@@ -428,8 +428,7 @@ public class AcceptAsyncFoldTests(HumansTestDatabase database) : IntegrationTest
         sourceUser.MergedToUserId.Should().Be(targetId);
         sourceUser.MergedAt.Should().NotBeNull();
         sourceUser.DisplayName.Should().Be("Merged User");
-        // Legacy Identity email/username PII is scrubbed to a tombstone sentinel (GDPR).
-        db.Entry(sourceUser).Property(u => u.Email).CurrentValue.Should().BeNull();
+        // Legacy Identity username PII is scrubbed to a tombstone sentinel (GDPR).
         sourceUser.UserName.Should().Be($"merged-{sourceId:N}@merged.local");
     }
 

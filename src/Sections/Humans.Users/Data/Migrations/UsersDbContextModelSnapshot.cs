@@ -61,13 +61,6 @@ namespace Humans.Users.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
-                    b.Property<string>("Email")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<bool>("EmailConfirmed")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("ExternalSourceId")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -100,10 +93,6 @@ namespace Humans.Users.Data.Migrations
 
                     b.Property<Guid?>("MergedToUserId")
                         .HasColumnType("uuid");
-
-                    b.Property<string>("NormalizedEmail")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("NormalizedUserName")
                         .HasMaxLength(256)
@@ -144,13 +133,8 @@ namespace Humans.Users.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email");
-
                     b.HasIndex("MergedToUserId")
                         .HasFilter("\"MergedToUserId\" IS NOT NULL");
-
-                    b.HasIndex("NormalizedEmail")
-                        .HasDatabaseName("EmailIndex");
 
                     b.HasIndex("NormalizedUserName")
                         .IsUnique()

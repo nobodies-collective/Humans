@@ -78,9 +78,9 @@ public class CampSeasonRolesHandoverTests(HumansTestDatabase database) : EventId
     }
 
     private Task SeedPeopleAsync() => ExecuteAsync($"""
-        INSERT INTO users ("Id", "DisplayName", "State", "UserName", "CreatedAt", "PreferredLanguage", "EmailConfirmed", "PhoneNumberConfirmed",
+        INSERT INTO users ("Id", "DisplayName", "State", "UserName", "CreatedAt", "PreferredLanguage", "PhoneNumberConfirmed",
             "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
-        SELECT id, '', state, id::text, now(), 'en', false, false, false, false, 0
+        SELECT id, '', state, id::text, now(), 'en', false, false, false, 0
         FROM (VALUES ('{Early}'::uuid, 'Active'), ('{Late}', 'Active'), ('{Erased}', 'Deleted'), ('{Joined}', 'Active')) AS people(id, state);
         """);
 

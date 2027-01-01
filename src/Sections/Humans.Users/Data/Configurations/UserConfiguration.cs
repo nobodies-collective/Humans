@@ -29,13 +29,18 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.CreatedAt)
             .IsRequired();
 
+        // Identity's own model maps these; the addresses live in user_emails.
+        builder.Ignore(u => u.Email);
+#pragma warning disable HUM_USER_NORMALIZEDEMAIL
+        builder.Ignore(u => u.NormalizedEmail);
+#pragma warning restore HUM_USER_NORMALIZEDEMAIL
+        builder.Ignore(u => u.EmailConfirmed);
+
         // The User.Email override depends on this nav.
         builder.HasMany(u => u.UserEmails)
             .WithOne()
             .HasForeignKey(e => e.UserId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasIndex(u => u.Email);
 
         builder.Property(u => u.ContactSource)
             .HasConversion<string>()
