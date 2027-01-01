@@ -124,14 +124,17 @@ internal sealed class TeamPageService(
     public async Task<IReadOnlyList<TeamSearchHit>> SearchAsync(string query, CancellationToken cancellationToken = default)
     {
         var hits = await teamService.SearchAsync(query, int.MaxValue, cancellationToken);
-        if (hits.Count > 0 || !Guid.TryParse(query, out var teamId) || caller.UserId is not { } viewerId)
+        if (caller.UserId is not { } viewerId || !await CanSeeHiddenTeamsAsync(viewerId, cancellationToken))
             return hits;
 
-        if (await teamService.GetTeamAsync(teamId, cancellationToken) is not { IsHidden: true } team
-            || !await CanSeeHiddenTeamsAsync(viewerId, cancellationToken))
-            return hits;
+        var hiddenTeams = (await teamService.GetTeamsAsync(cancellationToken)).Values.Where(t => t.IsHidden);
+        if (Guid.TryParse(query, out var teamId))
+            return [.. hits, .. hiddenTeams.Where(t => t.Id == teamId)
+                .Select(t => new TeamSearchHit(t.Id, t.Name, StringSearchExtensions.ExactNameScore))];
 
-        return [new TeamSearchHit(team.Id, team.Name, StringSearchExtensions.ExactNameScore)];
+        return [.. hits, .. hiddenTeams.Where(t => t.IsActive)
+            .Select(t => new TeamSearchHit(t.Id, t.Name, t.Name.NameMatchScore(query.Trim())))
+            .Where(hit => hit.Score > 0)];
     }
 
     private async Task<bool> CanSeeHiddenTeamsAsync(Guid userId, CancellationToken cancellationToken) =>

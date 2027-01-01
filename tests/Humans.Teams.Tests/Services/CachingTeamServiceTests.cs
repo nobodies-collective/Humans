@@ -772,22 +772,22 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
     }
 
     [HumansFact]
-    public async Task PageSearchAsync_HiddenTeamIdForMember_ReturnsNothing()
+    public async Task PageSearchAsync_HiddenTeamForMember_ReturnsNothing()
     {
         var hidden = SeedTeam("Kitchenette");
         hidden.IsHidden = true;
         await SaveAllAsync();
+        var pages = _pages.As(_caller, Guid.NewGuid());
 
-        var results = await _pages.As(_caller, Guid.NewGuid()).SearchAsync(hidden.Id.ToString());
-
-        results.Should().BeEmpty();
+        (await pages.SearchAsync(hidden.Id.ToString())).Should().BeEmpty();
+        (await pages.SearchAsync("kitchen")).Should().BeEmpty();
     }
 
     [HumansTheory]
     [InlineData(RoleNames.Admin)]
     [InlineData(RoleNames.Board)]
     [InlineData(TeamsRoles.TeamsAdmin)]
-    public async Task PageSearchAsync_HiddenTeamIdForPrivilegedViewer_ResolvesTeam(string role)
+    public async Task PageSearchAsync_HiddenTeamForPrivilegedViewer_FindsTeam(string role)
     {
         var hidden = SeedTeam("Kitchenette");
         hidden.IsHidden = true;
@@ -800,11 +800,12 @@ public sealed class CachingTeamServiceTests : TeamsTestHarness
         _systemRoleService.IsUserTeamsAdminAsync(viewerId, Arg.Any<CancellationToken>())
             .Returns(string.Equals(role, TeamsRoles.TeamsAdmin, StringComparison.Ordinal));
 
-        var results = await _pages.As(_caller, viewerId).SearchAsync(hidden.Id.ToString());
+        var pages = _pages.As(_caller, viewerId);
 
-        var hit = results.Should().ContainSingle().Subject;
-        hit.TeamId.Should().Be(hidden.Id);
-        hit.Score.Should().Be(StringSearchExtensions.ExactNameScore);
+        (await pages.SearchAsync(hidden.Id.ToString())).Should().ContainSingle()
+            .Which.Should().Be(new TeamSearchHit(hidden.Id, "Kitchenette", StringSearchExtensions.ExactNameScore));
+        (await pages.SearchAsync("kitchen")).Should().ContainSingle()
+            .Which.Should().Be(new TeamSearchHit(hidden.Id, "Kitchenette", StringSearchExtensions.PrefixNameScore));
     }
 
     [HumansFact]

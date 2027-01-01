@@ -14,8 +14,8 @@ public sealed class TeamsSearchResultViewComponent(ITeamService teams) : ViewCom
         var team = await teams.GetTeamAsync(key);
         return team is null
             ? Content(string.Empty)
-            : View(new TeamsSearchResultViewModel(team.Name, team.Slug));
+            : View(new TeamsSearchResultViewModel(team.Name, team.Slug, team.IsHidden));
     }
 }
 
-internal sealed record TeamsSearchResultViewModel(string Name, string Slug);
+internal sealed record TeamsSearchResultViewModel(string Name, string Slug, bool IsHidden);

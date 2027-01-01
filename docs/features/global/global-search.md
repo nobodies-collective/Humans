@@ -70,15 +70,14 @@ Members find a person, team, camp, rota, event, task, workgroup, survey or ride 
 - Results link to their owning section's normal surface.
 
 ### US-GS.4: Section admins also find their own hidden items
-**As a** Camps, Shifts or Events Admin
+**As a** Camps, Shifts, Events or Teams Admin
 **I want** text search to include my section's hidden items, marked
 **So that** I find a pending camp without opening the admin page first
 
 **Acceptance Criteria:**
 - Members find only public camps, rotas open to volunteers and approved events.
-- Camps Admin also finds camps that are not public, Shifts Admin hidden rotas, and Events Admin events that were sent in but not approved. Admin finds all three. Each one carries its state, such as Pending or Hidden.
+- Camps Admin also finds camps that are not public, Shifts Admin hidden rotas, and Events Admin events that were sent in but not approved. Teams Admin and Board also find hidden teams. Admin finds all of them. Each one carries its state, such as Pending or Hidden.
 - An unapproved event opens the moderation tab that lists it.
-- A hidden team is never found by text.
 - Person search widens for Users Admin, Board and Admin, and only to the fields named above.
 
 ### US-GS.5: A GUID query resolves straight to the entity
@@ -95,4 +94,4 @@ Members find a person, team, camp, rota, event, task, workgroup, survey or ride 
 
 What can be found by whom is in [Search](../../../src/Sections/Humans.Search/Docs/Search.md#purpose); inline person pickers are a different surface from `/Search`.
 
-Search does not traverse relationships to pull in related entities, and the navigation does not provide cross-section as-you-type autocomplete. Finding hidden teams by text remains a separate proposal ([nobodies-collective/Humans#693](https://github.com/nobodies-collective/Humans/issues/693)).
+Search does not traverse relationships to pull in related entities, and the navigation does not provide cross-section as-you-type autocomplete.
