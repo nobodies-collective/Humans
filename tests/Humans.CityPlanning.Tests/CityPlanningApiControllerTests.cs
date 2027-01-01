@@ -199,6 +199,28 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
     }
 
     [HumansFact]
+    public async Task GetContainers_Overview_ReturnsPlacedMapFields()
+    {
+        var placed = new ContainerDto(Guid.NewGuid(), Guid.NewGuid(), "Placed", "Inventory description", []);
+        var unplaced = new ContainerDto(Guid.NewGuid(), null, "Stored", null, []);
+        _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns([placed, unplaced]);
+        _containers.GetPlacementsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns(
+            [new(placed.Id, Event2026, Square, "Delivery instructions", "/sketch.png", "sketch.png", Clock.GetCurrentInstant())]);
+        _campService.GetCampsForEventAsync(Event2026, Arg.Any<CancellationToken>()).Returns([]);
+
+        var result = await CreateController().GetContainers(Event2026);
+
+        var value = result.Should().BeOfType<OkObjectResult>().Which.Value;
+        var rows = JsonSerializer.SerializeToElement(value).EnumerateArray().ToArray();
+        var row = rows.Should().ContainSingle().Which;
+        row.EnumerateObject().Select(property => property.Name)
+            .Should().BeEquivalentTo(["Id", "Name", "LocationGeoJson"]);
+        row.GetProperty("Id").GetGuid().Should().Be(placed.Id);
+        row.GetProperty("Name").GetString().Should().Be(placed.Name);
+        row.GetProperty("LocationGeoJson").GetString().Should().Be(Square);
+    }
+
+    [HumansFact]
     public async Task GetContainers_CanEdit_FollowsPlaceRequirement()
     {
         var eventId = EventIdOf(2025);
@@ -211,8 +233,16 @@ public sealed class CityPlanningApiControllerTests : CityPlanningTestBase
         { RegistrationNumber = "BB74" };
         _containers.GetAllAsync(Arg.Any<CancellationToken>()).Returns([editable, other]);
         _containers.GetPlacementsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([]);
-        _campService.GetCampsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([]);
+        var season = (await _campService.GetCampSeasonByIdAsync(_campSeasonId))! with
+        {
+            CampId = editableCampId,
+            EventSettingsId = eventId,
+        };
+        var camp = new CampInfo(editableCampId, "mine", "", "", false, 0, [season]) { LeadUserIds = [_userId] };
+        _campService.GetCampsForEventAsync(eventId, Arg.Any<CancellationToken>()).Returns([camp]);
         _authorization = Substitute.For<IAuthorizationService>();
+        _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object?>(), PolicyNames.CityPlanningMapAdmin)
+            .Returns(AuthorizationResult.Failed());
         _authorization.AuthorizeAsync(Arg.Any<ClaimsPrincipal>(), Arg.Any<object>(), Arg.Any<IEnumerable<IAuthorizationRequirement>>())
             .Returns(call => call.ArgAt<object>(1) is ContainerAuthorizationTarget target && target.EventSettingsId == eventId
                 && target.CampId == editableCampId
