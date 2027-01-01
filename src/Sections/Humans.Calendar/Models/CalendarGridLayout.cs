@@ -72,36 +72,22 @@ internal static class CalendarGridLayout
         }
 
         var placed = new List<BannerPlacement>();
-        var slots = new List<List<BannerPlacement>>();
-        foreach (var b in multiDay)
+        var occupiedThrough = new int[MaxBannerSlots];
+        Array.Fill(occupiedThrough, -1);
+        foreach (var banner in multiDay)
         {
-            var assigned = false;
-            for (var s = 0; s < slots.Count; s++)
+            // Banners arrive in start-day order, so only the last end in each slot can block this one.
+            var slot = Array.FindIndex(occupiedThrough, end => end < banner.StartDow);
+            if (slot >= 0)
             {
-                var conflicts = slots[s].Any(existing => !(b.EndDow < existing.StartDow || b.StartDow > existing.EndDow));
-                if (!conflicts)
-                {
-                    slots[s].Add(b);
-                    placed.Add(b with { SlotIndex = s });
-                    assigned = true;
-                    break;
-                }
+                occupiedThrough[slot] = banner.EndDow;
+                placed.Add(banner with { SlotIndex = slot });
+                continue;
             }
-            if (!assigned && slots.Count < MaxBannerSlots)
-            {
-                var idx = slots.Count;
-                slots.Add([b]);
-                placed.Add(b with { SlotIndex = idx });
-                assigned = true;
-            }
+
             // No slot left: the banner counts toward each covered day's "+N more".
-            if (!assigned)
-            {
-                for (var d = b.StartDow; d <= b.EndDow; d++)
-                {
-                    singleDayByDow[d].Add(b.Occurrence);
-                }
-            }
+            for (var day = banner.StartDow; day <= banner.EndDow; day++)
+                singleDayByDow[day].Add(banner.Occurrence);
         }
 
         return new WeekLayout(
