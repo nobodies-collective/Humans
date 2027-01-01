@@ -464,9 +464,10 @@ internal sealed class RoleService(
 
         if (string.IsNullOrWhiteSpace(input.Name))
             return localizer["Roles_Refusal_NoName"];
-        if (input.Name.Trim().EnumerateRunes().Count() > 100)
+        var name = input.Name.Trim();
+        if (name.EnumerateRunes().Count() > 100)
             return localizer["Roles_Refusal_NameTooLong"];
-        if (others.Any(r => string.Equals(r.Name, input.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
+        if (others.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)))
             return localizer["Roles_Refusal_NameTaken"];
 
         var slug = SlugFor(input, siblings.FirstOrDefault(r => r.Id == excluding));
@@ -483,6 +484,11 @@ internal sealed class RoleService(
         if (taken.Contains(slug) || (customSlug is not null && (taken.Contains(customSlug) || string.Equals(customSlug, slug, StringComparison.Ordinal))))
             return localizer["Roles_Refusal_LinkTaken"];
 
+        return ScheduleRefusal(input) ?? PermissionRefusal(input, ownerKind, owner, others);
+    }
+
+    private string? ScheduleRefusal(RoleInput input)
+    {
         if (input.SlotCount < 0)
             return localizer["Roles_Refusal_NoSlots"];
         // Count separators and default priorities before allocating from the submitted slot count.
@@ -503,6 +509,12 @@ internal sealed class RoleService(
         if (!Enum.IsDefined(input.Period))
             return localizer["Roles_Refusal_Period"];
 
+        return null;
+    }
+
+    private string? PermissionRefusal(
+        RoleInput input, string ownerKind, OwnerNode owner, IReadOnlyList<Role> others)
+    {
         if (input.IsCoordinator && others.Any(r => r.IsCoordinator))
             return localizer["Roles_Refusal_SecondCoordinator"];
         if (input.IsCoordinator && input.PermissionKeys.Count > 0)
