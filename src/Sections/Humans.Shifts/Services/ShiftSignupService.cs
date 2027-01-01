@@ -657,9 +657,6 @@ internal sealed class ShiftSignupService(
         await repo.DeleteVolunteerTagPreferencesForUserAsync(userId, ct);
     }
 
-    public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<CalendarFeedItem>>([]);
-
     public async Task<IReadOnlyList<(Guid SignupId, Guid ShiftId)>> CancelActiveSignupsForUserAsync(
         Guid userId, string reason, CancellationToken ct = default)
     {
@@ -1064,7 +1061,8 @@ internal sealed class ShiftSignupService(
                     Start: ss.Shift.GetAbsoluteStart(es),
                     End: ss.Shift.GetAbsoluteEnd(es),
                     Location: null,
-                    Url: "/Shifts/Mine");
+                    Url: "/Shifts/Mine",
+                    Kinds: CalendarItemKinds.Personal);
             })];
     }
 

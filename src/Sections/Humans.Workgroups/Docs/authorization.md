@@ -21,7 +21,7 @@ group status and the current caller again before each member or document change.
 - Non-members cannot edit a group, its meetings, log, documents or comment responses.
 - Draft documents require membership or Board/Admin; other documents require AppAccess.
 - Meetings and minutes on the group page require AppAccess, regardless of `IsPublic`.
-  That flag controls listing in the community calendar, not privacy on the register.
+  That flag puts a meeting on everyone's calendar, and only the group's coordinators or Board/Admin can set it.
 - Nested meeting, log, document and comment IDs must belong to the route's group.
   A mismatch returns 404 before mutation, including form submissions.
 - Join, leave and posting comments do not require the Member operation.

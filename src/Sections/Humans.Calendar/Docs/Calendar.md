@@ -11,11 +11,11 @@
 
 ## Purpose
 
-Calendar shows everyone in the collective what is happening and when. Teams publish their meetings, workshops and gatherings in one shared calendar. Each member can also subscribe to an iCal feed, so their own commitments appear in the calendar app they already use.
+Calendar shows each member what is happening for them and when: public events, their teams' events, their workgroups' meetings, their shifts and their favourites. The same calendar comes to the calendar app they already use, as an iCal feed.
 
-**What good looks like.** A member looks in one place and sees every team's events at the right local time. A team can publish or correct an event in a minute, without asking an admin. A shift signup or a favourited event reaches the member's phone by itself.
+**What good looks like.** A member looks in one place and sees everything that concerns them at the right local time. A team can publish or correct an event in a minute, without asking an admin. A shift signup or a favourited event reaches the member's phone by itself.
 
-**Deliberate choices.** Any signed-in member may add, change or delete any team's event; the audit log is the safeguard, not permissions. The shared calendar and the iCal feed are separate: the feed holds only the member's own commitments, not team events. Other sections put their own dates into one or both, and Calendar only shows them.
+**Deliberate choices.** Any signed-in member may add, change or delete any team's event; the audit log is the safeguard, not permissions. The exception is making an event public, because that puts it on everyone's calendar. The page and the iCal feed are one calendar with one source. Other sections put their own dates into it, and Calendar only shows them.
 
 **Out of scope.** Invitations, replies and reminders. Shifts, the event programme, workgroup meetings and assemblies are managed in their own sections.
 
@@ -23,19 +23,24 @@ What members do here is in the [use cases](features/community-calendar.md).
 
 ## Invariants
 
-- **Calendar-7.** Every event in the shared calendar belongs to a team.
+- **Calendar-7.** Every calendar event belongs to a team, public ones too.
 - **Calendar-3.** The feed link's secret never appears in the audit log or in a data export.
 - **Calendar-26.** Any member may add, change or delete any team's event; the audit log is the safeguard.
-- **Calendar-27.** The iCal feed holds only the member's own commitments, not team events.
+- **Calendar-29.** A public event is on everyone's calendar. Only the team's coordinators or the Board can make one public.
+- **Calendar-30.** Any other event is on the calendars of the people on that team, or on one of its sub-teams, and of whoever favourites it.
+- **Calendar-31.** General Assemblies are only on the calendars of the association: Asociados, Colaboradores and the Board.
+- **Calendar-27.** The iCal feed holds all of My calendar. The page's checkboxes never change it.
+- **Calendar-32.** A repeating event ends within six months. Older ones without an end run until someone edits them.
 - **Calendar-28.** Other sections bring their own dates; Calendar only shows them.
 
 ## Actors & Roles
 
 | Actor | Capabilities |
 |-------|--------------|
-| Any signed-in member | See every event. Create, edit or delete an event of any team, and change or cancel one date. Create their own feed link and replace it |
+| Any signed-in member | See every event, on My calendar or on its team's calendar. Favourite any event. Create, edit or delete an event of any team, and change or cancel one date. Create their own feed link and replace it |
+| The team's coordinators, a department's coordinators for its sub-teams, Board, Admin | Make that team's event public, or no longer public |
 | Anyone with a feed link | Read that feed |
-| UsersAdmin, Board, Admin | No extra calendar rights. On a member's admin page: see the items in their feed and whether they have a feed link |
+| UsersAdmin, Board, Admin | On a member's admin page: see the items in their feed and whether they have a feed link |
 
 ## Concepts
 
@@ -44,22 +49,22 @@ The words people see are in the [glossary](CONTEXT.md). The code adds:
 - **Occurrence**: the code's name for one date of a repeating event.
 - **Changed occurrence**: one date that was moved, edited or cancelled on its own.
 - **All-day event**: covers whole dates, with no time and no time zone.
-- **Contributor**: another section that puts its dates into the shared calendar, the iCal feeds, or both.
+- **Contributor**: another section that puts its dates on My calendar and the iCal feed.
 
 ## Triggers
 
-- **When another section cannot deliver its dates**, an iCal feed fails as a whole, so that commitments never silently disappear from someone's phone.
+- **When another section cannot deliver its dates**, an iCal feed fails as a whole, so that commitments never silently disappear from someone's phone. The page leaves out only that section's dates.
 
 ## Architecture
 
-**Owning services:** `CalendarService` (events), `CachingCalendarService` (cache in front of it), `CalendarFeedTokenService` (feed links, export, erasure, merge), `ICalFeedService` (builds the feed)
-**Owned tables:** `calendar_events`, `calendar_event_exceptions`, `calendar_feed_tokens`
+**Owning services:** `CalendarService` (events), `CachingCalendarService` (cache in front of it), `ICalFeedService` (puts My calendar together, for the page and the feed), `CalendarFavouriteService` (favourites), `CalendarFeedTokenService` (feed links, export, erasure, merge)
+**Owned tables:** `calendar_events`, `calendar_event_exceptions`, `calendar_event_favourites`, `calendar_feed_tokens`
 **Caching:** every event that is not deleted, with its changed occurrences, is held in memory; changing an occurrence refreshes its event.
 
 | Public interface | For |
 |---|---|
-| `ICalendarFeedContributor` | Sections that put dates into the calendar or the feeds |
-| `IICalFeedService` | Reading one member's feed items |
+| `ICalendarFeedContributor` | Sections that put dates on My calendar |
+| `IICalFeedService` | Reading what is on one member's calendar |
 | `ICalendarEventForm` | Sections that reuse the event form |
 
 What the code does on purpose, and a change could easily break:

@@ -68,7 +68,7 @@ Unique on (`WorkgroupId`, `UserId`) where `LeftAt` is null.
 | RecurrenceTimezone | string(100)? | The zone it repeats in, so 19:00 stays 19:00 all year. Set exactly when the rule is |
 | Description | string(4000)? | |
 | Location, LocationUrl | string(500)?, string(2000)? | The link is http or https only |
-| IsPublic | bool | Also shown on the community calendar |
+| IsPublic | bool | On everyone's calendar, not only the members'. Set by the group's coordinators or the Board |
 | Minutes | text? | Old notes, shown but not editable |
 | CreatedByUserId | Guid? | |
 | CreatedAt, UpdatedAt | Instant | |

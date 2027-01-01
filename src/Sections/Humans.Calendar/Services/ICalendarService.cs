@@ -6,17 +6,16 @@ using NodaTime;
 namespace Humans.Calendar.Services;
 
 /// <summary>
-/// Query facade over <see cref="CachingCalendarService"/>'s snapshot. The inner
-/// <see cref="ICalendarService"/> composes occurrences from the supplied cached events.
+/// Query facade over <see cref="CachingCalendarService"/>'s snapshot. What a person sees of it is
+/// <see cref="ICalFeedService"/>'s.
 /// </summary>
 internal interface ICalendarQueries : IApplicationService
 {
-    Task<IReadOnlyList<CalendarOccurrence>> GetOccurrencesInWindowAsync(
-        Instant from,
-        Instant to,
-        DateTimeZone viewerZone,
-        Guid? teamId = null,
-        CancellationToken ct = default);
+    /// <summary>One team's own events, for anyone who opens its page.</summary>
+    Task<IReadOnlyList<CalendarOccurrence>> GetTeamOccurrencesAsync(
+        Guid teamId, Instant from, Instant to, DateTimeZone viewerZone, CancellationToken ct = default);
+
+    Task<IReadOnlyList<CalendarEventInfo>> GetAllEventInfosAsync(CancellationToken ct = default);
 
     Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default);
 }
@@ -28,9 +27,11 @@ internal interface ICalendarService : IApplicationService
 
     Task<CalendarEventInfo?> GetEventInfoAsync(Guid id, CancellationToken ct = default);
 
-    Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
-        IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to, DateTimeZone viewerZone,
-        Guid? teamId = null, CancellationToken ct = default);
+    /// <summary>
+    /// The active teams whose events the caller may make public: those they coordinate, and the sub-teams of those;
+    /// every team for the Board and Admin.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetTeamsCallerCanPublishForAsync(CancellationToken ct = default);
 
     // Only the result-returning forms are published: a caller catching ValidationException to fill a form field
     // would be doing the service's job.

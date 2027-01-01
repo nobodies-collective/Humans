@@ -114,6 +114,60 @@ internal sealed class CalendarRepository(IDbContextFactory<CalendarDbContext> fa
         await ctx.SaveChangesAsync(ct);
     }
 
+    public async Task<IReadOnlyList<CalendarEvent>> GetFavouriteEventsAsync(Guid userId, CancellationToken ct = default) =>
+        await RunAsync(ctx => ctx.CalendarEventFavourites
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(f => f.UserId == userId)
+            .Select(f => f.Event)
+            .ToListAsync(ct), ct);
+
+    public async Task<bool> AddFavouriteAsync(Guid userId, Guid eventId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        if (await ctx.CalendarEventFavourites.AnyAsync(f => f.UserId == userId && f.EventId == eventId, ct))
+            return false;
+
+        ctx.CalendarEventFavourites.Add(new CalendarEventFavourite { UserId = userId, EventId = eventId });
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<bool> RemoveFavouriteAsync(Guid userId, Guid eventId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var row = await ctx.CalendarEventFavourites.FirstOrDefaultAsync(f => f.UserId == userId && f.EventId == eventId, ct);
+        if (row is null) return false;
+
+        ctx.CalendarEventFavourites.Remove(row);
+        await ctx.SaveChangesAsync(ct);
+        return true;
+    }
+
+    // Export, erasure and merge ignore the soft-delete filter: a deleted event's favourite is still the person's data.
+    public async Task DeleteFavouritesAsync(Guid userId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        ctx.CalendarEventFavourites.RemoveRange(
+            await ctx.CalendarEventFavourites.IgnoreQueryFilters().Where(f => f.UserId == userId).ToListAsync(ct));
+        await ctx.SaveChangesAsync(ct);
+    }
+
+    public async Task MoveFavouritesAsync(Guid fromUserId, Guid toUserId, CancellationToken ct = default)
+    {
+        await using var ctx = await CreateDbContextAsync(ct);
+        var rows = await ctx.CalendarEventFavourites.IgnoreQueryFilters()
+            .Where(f => f.UserId == fromUserId || f.UserId == toUserId).ToListAsync(ct);
+        var kept = rows.Where(f => f.UserId == toUserId).Select(f => f.EventId).ToHashSet();
+        foreach (var row in rows.Where(f => f.UserId == fromUserId))
+        {
+            ctx.CalendarEventFavourites.Remove(row);
+            if (kept.Add(row.EventId))
+                ctx.CalendarEventFavourites.Add(new CalendarEventFavourite { UserId = toUserId, EventId = row.EventId });
+        }
+        await ctx.SaveChangesAsync(ct);
+    }
+
     public async Task<Guid?> GetFeedTokenAsync(Guid userId, CancellationToken ct = default)
     {
         await using var ctx = await CreateDbContextAsync(ct);

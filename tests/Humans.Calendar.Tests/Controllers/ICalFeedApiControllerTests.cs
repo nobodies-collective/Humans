@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Humans.Calendar.Services;
-using Humans.Base.Configuration;
-using Microsoft.Extensions.Options;
+using Humans.Teams.Contracts;
 using Humans.Calendar.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,9 +14,8 @@ public class ICalFeedApiControllerTests
     private readonly IUserService _users = Substitute.For<IUserService>();
 
     private ICalFeedApiController CreateController(ICalendarFeedTokenService? tokens = null) =>
-        new(new ICalFeedService(_users, tokens ?? Substitute.For<ICalendarFeedTokenService>(), [],
-                Options.Create(new EmailSettings { BaseUrl = "https://calendar.example" }),
-                NullLogger<ICalFeedService>.Instance),
+        new(CalendarFeeds.Create(Substitute.For<ICalendarQueries>(), Substitute.For<ITeamService>(), _users,
+                tokens ?? Substitute.For<ICalendarFeedTokenService>()),
             _users, NullLogger<ICalFeedApiController>.Instance);
 
     [HumansFact]

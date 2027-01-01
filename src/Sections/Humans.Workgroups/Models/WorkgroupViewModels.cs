@@ -204,8 +204,11 @@ internal sealed class MeetingFormViewModel : ICalendarEventForm
 
     public string? LocationUrl { get; set; }
 
-    [BindRequired]
     public bool IsPublic { get; set; }
+
+    /// <summary>The Public box shows only for the group's coordinators and the Board.</summary>
+    [BindNever]
+    public bool CanPublish { get; set; }
 
     // Meetings are always timed.
     public bool IsAllDay { get; set; }

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from '../helpers/auth';
 
-test.describe('Community calendar', () => {
+test.describe('My calendar', () => {
   test('logged-in volunteer can view the month view', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto('/Calendar');
@@ -25,10 +25,10 @@ test.describe('Community calendar', () => {
     await expect(form.locator('select[name="OwningTeamId"]')).toBeVisible();
   });
 
-  test('agenda view renders', async ({ page }) => {
+  test('upcoming view renders', async ({ page }) => {
     await loginAs(page, 'volunteer');
     await page.goto('/Calendar/Agenda');
 
-    await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Upcoming' })).toBeVisible();
   });
 });

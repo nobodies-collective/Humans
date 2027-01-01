@@ -54,7 +54,8 @@ public class CalendarPageRenderTests(HumansTestDatabase database) : IntegrationT
                 EndUtc: SeriesEnd,
                 IsAllDay: false,
                 RecurrenceRule: "FREQ=WEEKLY;COUNT=6",
-                RecurrenceTimezone: "Europe/Madrid"),
+                RecurrenceTimezone: "Europe/Madrid",
+                IsPublic: true),
             ct: CancellationToken.None);
 
         created.Succeeded.Should().BeTrue(created.ErrorMessage);

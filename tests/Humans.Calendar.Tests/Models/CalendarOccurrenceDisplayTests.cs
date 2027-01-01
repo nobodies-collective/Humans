@@ -84,13 +84,13 @@ public sealed class CalendarOccurrenceDisplayTests
     }
 
     [HumansFact]
-    public void IsCommunityContribution_TrueOnlyForNonCalendarSource()
+    public void IsContributed_TrueOnlyForNonCalendarSource()
     {
         var ownEvent = Occurrence(Instant.FromUtc(2026, 6, 1, 10, 0), Instant.FromUtc(2026, 6, 1, 11, 0));
         var contributed = ownEvent with { Source = "Workgroups" };
 
-        ownEvent.IsCommunityContribution().Should().BeFalse();
-        contributed.IsCommunityContribution().Should().BeTrue();
+        ownEvent.IsContributed().Should().BeFalse();
+        contributed.IsContributed().Should().BeTrue();
     }
 
     private static CalendarOccurrence AllDayOccurrence(LocalDate start, LocalDate endExclusive) => new(

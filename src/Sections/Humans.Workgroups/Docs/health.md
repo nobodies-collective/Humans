@@ -122,8 +122,8 @@ loader and must not be gated. The group-loading methods take the check from the 
   (`Services/WorkgroupService.cs`).
 - **A sensitive group's content stays inside it.** Its documents 404 for anyone but members and
   the Board (`Controllers/WorkgroupsController.cs:311`), its roster and history render only for
-  them (`Models/WorkgroupViewModels.cs:129`), and its meetings never reach the public calendar
-  (`Services/Contributors/WorkgroupCalendarContributor.cs:37`).
+  them (`Models/WorkgroupViewModels.cs:129`), and its meetings never reach anyone else's calendar
+  (`Services/Contributors/WorkgroupCalendarContributor.cs`).
 - **A bulk answer never overwrites an individual one.** The per-category response touches only
   still-Pending, non-hidden comments (`Services/WorkgroupService.cs`).
 - **System log entries never change.** Editing or deleting checks the stored kind as well as the

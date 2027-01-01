@@ -206,7 +206,7 @@ No DB access, no cache.
 
 No repository, no DB access, no cache. Calendar's `ICalendarFeedContributor`
 fan-out: reads `IAssemblyVoteService.GetAssembliesAsync` and returns the
-announced assemblies as `CalendarFeedItem`s. Read-only.
+announced assemblies as `CalendarFeedItem`s to anyone in a `GovernanceBodyRosters` body. Read-only.
 
 ### GitHubPullRequestSource (Singleton, internal)
 

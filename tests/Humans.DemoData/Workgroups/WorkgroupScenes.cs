@@ -70,7 +70,7 @@ internal static class WorkgroupScenes
             case Meet meet:
                 var starts = world.At(meet.On, new LocalTime(19, 0));
                 world.Cast.Add(MeetingOf(plan, meet.Title), Done(await groups.CreateMeetingAsync(group, new WorkgroupMeetingSave(meet.Title, starts, starts + Duration.FromMinutes(75),
-                    meet.Place, meet.Link, meet.IsPublic, meet.About, meet.IsWeekly ? "FREQ=WEEKLY" : null, meet.IsWeekly ? World.Zone.Id : null)), what));
+                    meet.Place, meet.Link, meet.IsPublic, meet.About, meet.IsWeekly ? "FREQ=WEEKLY;COUNT=20" : null, meet.IsWeekly ? World.Zone.Id : null)), what));
                 break;
             default:
                 await PlayPaperAsync(world, plan, step, groups, group);

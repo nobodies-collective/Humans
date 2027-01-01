@@ -22,7 +22,7 @@ Business requirements, user stories, data model, and workflows for each feature 
 | [Department planning through MCP](../src/Sections/Humans.Teams/Docs/features/department-planning-mcp.md) | Read visible departments and edit a specific team within the caller’s permissions |
 | [Role planning through MCP](../src/Sections/Humans.Roles/Docs/features/mcp-planning.md) | Inspect roles and manage planning details for authorized owners |
 | [Budget](../src/Sections/Humans.Budget/Docs/features/Budget-feature.md) | Seasonal budget planning, tracking, and transparency replacing the spreadsheet as the financial source of truth |
-| [Community Calendar](../src/Sections/Humans.Calendar/Docs/features/community-calendar.md) | Centralized calendar of team-organized events with month/agenda views and recurrence support |
+| [Calendar](../src/Sections/Humans.Calendar/Docs/features/community-calendar.md) | My calendar: public events, your teams, workgroups, shifts and favourites, by month, list or upcoming |
 | [Feature 22: Campaigns](../src/Sections/Humans.Campaigns/Docs/features/Campaigns-feature.md) | Bulk individualized code distribution (e.g., presale ticket codes) sent in team-filtered email waves |
 | [Camps](../src/Sections/Humans.Camps/Docs/features/Camps-feature.md) | Annual camping area ("barrio") registration, admin approval, public listing, and seasonal opt-ins |
 | [Camping plans and Free Camping](../src/Sections/Humans.Camps/Docs/features/free-camping.md) | Declare an event camping plan, control who can see it, confirm named camp plans and find other free campers |
@@ -125,7 +125,7 @@ Terse, authoritative invariant docs for each major section: concepts, data model
 | [Backdoor](../src/Sections/Humans.Backdoor/Docs/Backdoor.md) | The Backdoor API — every key-authed API an agent talks to, under `/api/backdoor/*`, gated by one personal key per human |
 | [Box Office](../src/Sections/Humans.BoxOffice/Docs/BoxOffice.md) | Humans' own ticketing platform behind Tickets' `ITicketingPlatform` port: payment through Stripe hosted Checkout, refunds through the Stripe API; owns no tables |
 | [Budget](../src/Sections/Humans.Budget/Docs/Budget.md) | Fiscal-year budgets (Draft/Active/Closed) with groups, categories, line items, and an append-only audit log |
-| [Calendar](../src/Sections/Humans.Calendar/Docs/Calendar.md) | Per-team community calendar with one-off and recurring events plus per-occurrence overrides and cancellations |
+| [Calendar](../src/Sections/Humans.Calendar/Docs/Calendar.md) | Each member's calendar and its iCal feed; teams' one-off and repeating events, with single dates changed or cancelled |
 | [Campaigns](../src/Sections/Humans.Campaigns/Docs/Campaigns.md) | Bulk code-distribution campaigns: codes imported or generated, assigned to humans, delivered via email waves |
 | [Camps](../src/Sections/Humans.Camps/Docs/Camps.md) | Themed community camps (Barrios) with per-year season registrations, leads, images, and renaming history |
 | [Cantina](../src/Sections/Humans.Cantina/Docs/Cantina.md) | Who is on site each day and what they can and cannot eat, for the food team; keeps what members say they eat |

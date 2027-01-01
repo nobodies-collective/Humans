@@ -15,4 +15,20 @@
     <span asp-validation-for="OwningTeamId" class="text-danger small"></span>
 </div>
 
+@if (Model.PublishableTeamIds.Count > 0)
+{
+    <div class="form-check mb-3 @(Model.PublishableTeamIds.Contains(Model.OwningTeamId) ? null : "d-none")"
+         id="calendar-public" data-teams="@string.Join(' ', Model.PublishableTeamIds)">
+        <input asp-for="IsPublic" class="form-check-input" />
+        <label asp-for="IsPublic" class="form-check-label">@Localizer["Calendar_FormPublic"]</label>
+    </div>
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            var team = document.getElementById('OwningTeamId'), box = document.getElementById('calendar-public');
+            var teams = box.dataset.teams.split(' ');
+            team.addEventListener('change', function () { box.classList.toggle('d-none', teams.indexOf(team.value) < 0); });
+        })();
+    </script>
+}
+
 <partial name="_CalendarEventForm" model="Model" />

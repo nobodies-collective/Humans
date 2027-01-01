@@ -91,9 +91,11 @@ public static class CalendarEventForm
     /// <summary>
     /// Returns null after adding the first field error to <paramref name="modelState"/>.
     /// User-entered dates and times that cannot be represented are reported as field errors.
+    /// <paramref name="today"/> is the date the six-month limit counts from for a series that has already begun.
     /// </summary>
     public static CalendarEventTimes? Resolve(
-        ICalendarEventForm form, ModelStateDictionary modelState, IStringLocalizer<CalendarResource> localizer)
+        ICalendarEventForm form, ModelStateDictionary modelState, IStringLocalizer<CalendarResource> localizer,
+        LocalDate today)
     {
         ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(modelState);
@@ -105,12 +107,16 @@ public static class CalendarEventForm
         if (!CalendarRecurrence.IsValidRule(rule))
         {
             modelState.AddModelError(nameof(ICalendarEventForm.RecurrenceRule),
-                localizer[allDay ? "Calendar_InvalidAllDayRecurrence" : "Calendar_InvalidTimedRecurrence"]);
+                localizer["Calendar_InvalidRepeat"]);
             return null;
         }
-        return allDay && form.IsAllDay
+        var times = allDay
             ? ResolveAllDay(form, modelState, localizer, rule)
             : ResolveTimed(form, modelState, localizer, rule);
+        if (times is null || CalendarRecurrence.EndsInTime(rule, form.StartDate!.Value, today)) return times;
+
+        modelState.AddModelError(nameof(ICalendarEventForm.RecurrenceRule), localizer["Calendar_RepeatTooLong"]);
+        return null;
     }
 
     private static CalendarEventTimes? ResolveAllDay(ICalendarEventForm form, ModelStateDictionary modelState,

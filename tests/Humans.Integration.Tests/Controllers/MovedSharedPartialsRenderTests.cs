@@ -30,7 +30,7 @@ public class MovedSharedPartialsRenderTests(HumansTestDatabase database) : Integ
         ("_VolunteerProfileBadges", "Humans.Shifts"),
         ("_TeamShiftsCard", "Humans.Shifts"),
         ("_RoleBadge", "Humans.Teams"),
-        ("_FavouriteButton", "Humans.Events"),
+        ("_FavouriteButton", "Humans.Base"),
     ];
 
     [HumansFact(Timeout = 120000)]

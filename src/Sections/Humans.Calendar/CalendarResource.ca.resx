@@ -62,7 +62,6 @@
   <data name="Calendar_AllDay" xml:space="preserve"><value>tot el dia</value></data>
   <data name="Calendar_AllDayEvent" xml:space="preserve"><value>Esdeveniment de tot el dia</value></data>
   <data name="Calendar_AllDayLabel" xml:space="preserve"><value>Tot el dia</value></data>
-  <data name="Calendar_AllTeamsMonthView" xml:space="preserve"><value>Tots els equips (vista de mes)</value></data>
   <data name="Calendar_BackToCalendar" xml:space="preserve"><value>Torna al calendari</value></data>
   <data name="Calendar_CancelOccurrenceConfirm" xml:space="preserve"><value>Vols cancel·lar aquesta data?</value></data>
   <data name="Calendar_CancelThisOccurrence" xml:space="preserve"><value>Cancel·la aquesta data</value></data>
@@ -80,14 +79,12 @@
   <data name="Calendar_EndDate" xml:space="preserve"><value>Data de fi</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>La data d'inici és obligatòria.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>La data de fi ha de ser igual o posterior a la d'inici.</value></data>
-  <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Zona horària IANA desconeguda.</value></data>
+  <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Zona horària desconeguda.</value></data>
   <data name="Calendar_StartRequired" xml:space="preserve"><value>L'hora d'inici és obligatòria.</value></data>
   <data name="Calendar_EndBeforeStart" xml:space="preserve"><value>El final ha de ser igual o posterior a l'inici.</value></data>
   <data name="Calendar_SaveFailed" xml:space="preserve"><value>No s'ha pogut desar l'esdeveniment del calendari.</value></data>
-  <data name="Calendar_InvalidTimedRecurrence" xml:space="preserve"><value>Utilitza una regla de recurrència vàlida.</value></data>
-  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Introdueix un títol i un interval de temps vàlid. Indica la regla de recurrència i la zona horària juntes.</value></data>
+  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Introdueix un títol i un interval de temps vàlid.</value></data>
   <data name="Calendar_EventTitle" xml:space="preserve"><value>Esdeveniment</value></data>
-  <data name="Calendar_FirstStart" xml:space="preserve"><value>Inici</value></data>
   <data name="Calendar_FormTitle" xml:space="preserve"><value>Títol</value></data>
   <data name="Calendar_LastUpdated" xml:space="preserve"><value>· Última actualització {0}</value></data>
   <data name="Calendar_LocationUrl" xml:space="preserve"><value>URL de la reunió</value></data>
@@ -105,22 +102,38 @@
   <data name="Calendar_OwningTeam" xml:space="preserve"><value>Equip</value></data>
   <data name="Calendar_Prev" xml:space="preserve"><value>Anterior</value></data>
   <data name="Calendar_Recurrence" xml:space="preserve"><value>Es repeteix</value></data>
+  <data name="Calendar_RecursDaily" xml:space="preserve"><value>Es repeteix cada dia</value></data>
+  <data name="Calendar_RecursDays" xml:space="preserve"><value>Es repeteix cada {0} dies</value></data>
+  <data name="Calendar_RecursWeekly" xml:space="preserve"><value>Es repeteix cada {0}</value></data>
+  <data name="Calendar_RecursWeeks" xml:space="preserve"><value>Es repeteix cada {0} setmanes, el {1}</value></data>
+  <data name="Calendar_RecursMonthly" xml:space="preserve"><value>Es repeteix cada mes, {0}</value></data>
+  <data name="Calendar_RecursMonths" xml:space="preserve"><value>Es repeteix cada {0} mesos, {1}</value></data>
+  <data name="Calendar_RecursYearly" xml:space="preserve"><value>Es repeteix cada any</value></data>
+  <data name="Calendar_RecursUntil" xml:space="preserve"><value>{0} fins al {1}</value></data>
+  <data name="Calendar_RecursAnd" xml:space="preserve"><value>{0} i {1}</value></data>
+  <data name="Calendar_InvalidRepeat" xml:space="preserve"><value>Tria com es repeteix.</value></data>
+  <data name="Calendar_RepeatTooLong" xml:space="preserve"><value>Les repeticions han d’acabar en 6 mesos com a màxim.</value></data>
+  <data name="Calendar_RepeatLong" xml:space="preserve"><value>Es repeteix durant més de 3 mesos.</value></data>
+  <data name="Calendar_KindsLegend" xml:space="preserve"><value>Mostra</value></data>
+  <data name="Calendar_KindPublic" xml:space="preserve"><value>Públics</value></data>
+  <data name="Calendar_KindTeams" xml:space="preserve"><value>Equips</value></data>
+  <data name="Calendar_KindPersonal" xml:space="preserve"><value>Personals</value></data>
+  <data name="Calendar_PublicBadge" xml:space="preserve"><value>Públic</value></data>
+  <data name="Calendar_FormPublic" xml:space="preserve"><value>Públic, al calendari de tothom</value></data>
+  <data name="Calendar_AddToFavourites" xml:space="preserve"><value>Afegeix als preferits</value></data>
+  <data name="Calendar_RemoveFromFavourites" xml:space="preserve"><value>Treu dels preferits</value></data>
+  <data name="Calendar_Source_Shifts" xml:space="preserve"><value>Torns</value></data>
+  <data name="Calendar_Source_Events" xml:space="preserve"><value>Guia d’esdeveniments</value></data>
   <data name="Calendar_TimeZoneLabel" xml:space="preserve"><value>Zona horària</value></data>
-  <data name="Calendar_RecurrenceTimezoneNote" xml:space="preserve"><value>Zona horària: {0}</value></data>
-  <data name="Calendar_RRule" xml:space="preserve"><value>RRULE</value></data>
-  <data name="Calendar_RRuleHelpPrefix" xml:space="preserve"><value>RRULE de l'RFC 5545. Deixa-ho en blanc per a un esdeveniment únic. Exemple:</value></data>
   <data name="Calendar_Repeats" xml:space="preserve"><value>Es repeteix</value></data>
   <data name="Calendar_RepeatNone" xml:space="preserve"><value>No es repeteix</value></data>
   <data name="Calendar_RepeatDaily" xml:space="preserve"><value>Cada dia</value></data>
   <data name="Calendar_RepeatWeekly" xml:space="preserve"><value>Cada setmana</value></data>
   <data name="Calendar_RepeatMonthly" xml:space="preserve"><value>Cada mes</value></data>
-  <data name="Calendar_RepeatYearly" xml:space="preserve"><value>Cada any</value></data>
-  <data name="Calendar_RepeatCustom" xml:space="preserve"><value>Personalitzat (RRULE)</value></data>
   <data name="Calendar_RepeatEvery" xml:space="preserve"><value>Repeteix cada</value></data>
   <data name="Calendar_RepeatUnitDay" xml:space="preserve"><value>dia/dies</value></data>
   <data name="Calendar_RepeatUnitWeek" xml:space="preserve"><value>setmana/es</value></data>
   <data name="Calendar_RepeatUnitMonth" xml:space="preserve"><value>mes/os</value></data>
-  <data name="Calendar_RepeatUnitYear" xml:space="preserve"><value>any/s</value></data>
   <data name="Calendar_RepeatOn" xml:space="preserve"><value>Repeteix el</value></data>
   <data name="Calendar_RepeatMonthlyLegend" xml:space="preserve"><value>Mensualment</value></data>
   <data name="Calendar_RepeatMonthlyDay" xml:space="preserve"><value>El dia {0}</value></data>
@@ -130,7 +143,6 @@
   <data name="Calendar_RepeatMonthlyNth4" xml:space="preserve"><value>El quart {0}</value></data>
   <data name="Calendar_RepeatMonthlyNthLast" xml:space="preserve"><value>L'últim {0}</value></data>
   <data name="Calendar_RepeatEnds" xml:space="preserve"><value>Acaba</value></data>
-  <data name="Calendar_RepeatEndsNever" xml:space="preserve"><value>Mai</value></data>
   <data name="Calendar_RepeatEndsOn" xml:space="preserve"><value>El</value></data>
   <data name="Calendar_RepeatEndsAfter" xml:space="preserve"><value>Després de</value></data>
   <data name="Calendar_RepeatOccurrences" xml:space="preserve"><value>vegades</value></data>
@@ -138,27 +150,23 @@
   <data name="Calendar_Start" xml:space="preserve"><value>Inici</value></data>
   <data name="Calendar_StartDate" xml:space="preserve"><value>Data d'inici</value></data>
   <data name="Calendar_TeamFallback" xml:space="preserve"><value>Equip</value></data>
-  <data name="Calendar_Title" xml:space="preserve"><value>Calendari</value></data>
+  <data name="Calendar_Title" xml:space="preserve"><value>El meu calendari</value></data>
   <data name="Calendar_Today" xml:space="preserve"><value>Avui</value></data>
   <data name="Calendar_UpcomingOccurrences" xml:space="preserve"><value>Properes dates</value></data>
   <data name="Calendar_ViewAriaLabel" xml:space="preserve"><value>Vista del calendari</value></data>
   <data name="Calendar_ViewGrid" xml:space="preserve"><value>Mes</value></data>
   <data name="Calendar_ViewList" xml:space="preserve"><value>Llista</value></data>
-  <data name="Calendar_Yes" xml:space="preserve"><value>Sí</value></data>
   <data name="Calendar_InvalidOccurrenceOverride" xml:space="preserve">
     <value>Introdueix un interval de dates o hores vàlid.</value>
   </data>
   <data name="Calendar_InvalidAllDayEvent" xml:space="preserve">
     <value>Introdueix un títol i un interval de dates vàlid sense hores.</value>
   </data>
-  <data name="Calendar_InvalidAllDayRecurrence" xml:space="preserve">
-    <value>Fes servir una regla de repetició vàlida sense hores, amb UNTIL en format YYYYMMDD.</value>
-  </data>
   <data name="Calendar_CannotChangeEventType" xml:space="preserve">
     <value>S'han canviat algunes dates d'aquest esdeveniment que es repeteix. Conserva el tipus de dia complet o amb hores, o crea un esdeveniment nou.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>Feed iCal</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Subscriu-te als teus torns, preferits i reunions a la teva app de calendari:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Porta El meu calendari a la teva app de calendari:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Copiar</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>L'enllaç actual deixarà de funcionar. Vols continuar?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Substitueix l'enllaç del feed</value></data>

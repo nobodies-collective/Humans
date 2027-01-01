@@ -2,7 +2,7 @@
 @{
     var o = Model.Occurrence;
     var localStart = o.OccurrenceStartUtc?.InZone(Model.Zone).LocalDateTime;
-    var isCommunityItem = o.IsCommunityContribution();
+    var isContributed = o.IsContributed();
 }
 
 <span class="@Model.BadgeClass">
@@ -19,7 +19,7 @@
             break;
     }
 </span>
-@if (isCommunityItem)
+@if (isContributed)
 {
     if (o.Url is { } occUrl)
     {

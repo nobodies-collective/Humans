@@ -1,5 +1,5 @@
 using Humans.Calendar.Contracts;
-using Microsoft.Extensions.DependencyInjection;
+using Humans.Auth.Contracts;
 using Humans.Calendar.Services.Dtos;
 using Humans.Base.Extensions;
 using Humans.Base.Authorization;
@@ -12,17 +12,16 @@ using NodaTime;
 namespace Humans.Calendar.Services;
 
 /// <summary>
-/// The keyed inner behind <see cref="CachingCalendarService"/>. Owns persistence and occurrence composition;
-/// the decorator supplies cached event snapshots for window reads.
+/// The keyed inner behind <see cref="CachingCalendarService"/>. Owns persistence and the rules on what may be saved.
 /// </summary>
 internal sealed class CalendarService(
     ICalendarRepository repo,
     ITeamService teams,
+    ISystemRoleService systemRoles,
     IClock clock,
     IAuditLogService audit,
     ICurrentUserContext caller,
-    ILogger<CalendarService> logger,
-    IServiceScopeFactory scopeFactory) : ICalendarService
+    ILogger<CalendarService> logger) : ICalendarService
 {
     /// <summary>Forms use an inclusive last day; storage uses an exclusive date.</summary>
     public static (LocalDate Start, LocalDate End) AllDayWindow(LocalDate startDate, LocalDate inclusiveEndDate) =>
@@ -46,6 +45,18 @@ internal sealed class CalendarService(
     /// <summary>An event's owner must be an active, non-hidden team — the set the form's team picker offers.</summary>
     internal static bool CanOwnEvents(TeamInfo team) => team.IsActive && !team.IsHidden;
 
+    public async Task<IReadOnlySet<Guid>> GetTeamsCallerCanPublishForAsync(CancellationToken ct = default)
+    {
+        var userId = caller.RequireUserId();
+        var active = (await teams.GetTeamsAsync(ct)).Values.Where(CanOwnEvents);
+        if (!await systemRoles.IsUserBoardMemberAsync(userId, ct) && !await systemRoles.IsUserAdminAsync(userId, ct))
+        {
+            var coordinated = (await teams.GetUserCoordinatedTeamIdsAsync(userId, ct)).ToHashSet();
+            active = active.Where(t => coordinated.Contains(t.Id) || (t.ParentTeamId is { } parent && coordinated.Contains(parent)));
+        }
+        return active.Select(t => t.Id).ToHashSet();
+    }
+
     private async Task<CalendarEventMutationResult?> RejectOwningTeamAsync(Guid owningTeamId, CancellationToken ct)
     {
         var team = await teams.GetTeamAsync(owningTeamId, ct);
@@ -64,22 +75,29 @@ internal sealed class CalendarService(
         {
             logger.LogWarning("Calendar recurrence rejected: {Reason}", recurrenceRefusal);
             return CalendarEventMutationResult.ValidationFailed(nameof(CreateCalendarEventDto.RecurrenceRule),
-                dto.IsAllDay ? "Calendar_InvalidAllDayRecurrence" : "Calendar_InvalidTimedRecurrence");
+                "Calendar_InvalidRepeat");
         }
         if (CalendarRecurrenceRules.TimezoneRefusal(dto.RecurrenceTimezone) is { } timezoneRefusal)
         {
             logger.LogWarning("Calendar recurrence timezone rejected: {Reason}", timezoneRefusal);
             return CalendarEventMutationResult.ValidationFailed(nameof(CreateCalendarEventDto.RecurrenceTimezone),
-                dto.IsAllDay ? "Calendar_InvalidAllDayRecurrence" : "Calendar_UnknownTimezone");
+                dto.IsAllDay ? "Calendar_InvalidRepeat" : "Calendar_UnknownTimezone");
         }
         if (dto.IsAllDay && !CalendarRecurrenceRules.IsDateOnlyRecurrence(dto.RecurrenceRule))
         {
             logger.LogWarning("All-day recurrence rejected: rule contains time components");
             return CalendarEventMutationResult.ValidationFailed(nameof(CreateCalendarEventDto.RecurrenceRule),
-                "Calendar_InvalidAllDayRecurrence");
+                "Calendar_InvalidRepeat");
         }
 
         var now = clock.GetCurrentInstant();
+        var firstDate = dto.StartDate
+            ?? dto.StartUtc?.InZone(CalendarEventForm.TryResolveZone(dto.RecurrenceTimezone) ?? DateTimeZone.Utc).Date;
+        if (firstDate is { } first && !CalendarRecurrence.EndsInTime(dto.RecurrenceRule, first, now.InUtc().Date))
+        {
+            logger.LogWarning("Calendar recurrence rejected: it does not end within {Months} months", CalendarRecurrence.MaxMonths);
+            return CalendarEventMutationResult.ValidationFailed(nameof(CreateCalendarEventDto.RecurrenceRule), "Calendar_RepeatTooLong");
+        }
 
         var ev = new CalendarEvent
         {
@@ -89,6 +107,7 @@ internal sealed class CalendarService(
             Location = dto.Location,
             LocationUrl = dto.LocationUrl,
             OwningTeamId = dto.OwningTeamId,
+            IsPublic = dto.IsPublic,
             StartUtc = dto.StartUtc,
             EndUtc = dto.EndUtc,
             StartDate = dto.StartDate,
@@ -124,12 +143,13 @@ internal sealed class CalendarService(
             if (!prepared.Succeeded) return prepared;
             if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
             var ev = prepared.Event!;
+            ev.IsPublic = dto.IsPublic && (await GetTeamsCallerCanPublishForAsync(ct)).Contains(dto.OwningTeamId);
 
             await repo.AddAsync(ev, ct);
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventCreated, ev.Id,
-                $"Created calendar event '{ev.Title}'", ev.OwningTeamId);
+                $"Created {(ev.IsPublic == true ? "public " : "")}calendar event '{ev.Title}'", ev.OwningTeamId);
 
             return CalendarEventMutationResult.Success(ev);
         }
@@ -153,7 +173,9 @@ internal sealed class CalendarService(
             if (!prepared.Succeeded) return prepared;
             if (await RejectOwningTeamAsync(dto.OwningTeamId, ct) is { } teamRejection) return teamRejection;
             var candidate = prepared.Event!;
+            var canPublish = (await GetTeamsCallerCanPublishForAsync(ct)).Contains(dto.OwningTeamId);
             CalendarEvent? mutated = null;
+            var wasPublic = false;
             CalendarEventMutationResult? rejection = null;
 
             var found = await repo.UpdateAsync(id, ev =>
@@ -190,6 +212,10 @@ internal sealed class CalendarService(
                         exception.OverrideEndUtc = null;
                     }
                 }
+                // The box is only offered to those who may use it. Anyone else's edit leaves the event as public as it
+                // was, unless it moves to a team they can't publish for.
+                wasPublic = ev.IsPublic == true;
+                ev.IsPublic = canPublish ? dto.IsPublic : wasPublic && ev.OwningTeamId == dto.OwningTeamId;
                 ev.Title = candidate.Title;
                 ev.Description = candidate.Description;
                 ev.Location = candidate.Location;
@@ -218,7 +244,7 @@ internal sealed class CalendarService(
 
             await LogCommittedMutationAsync(
                 CalendarAuditActions.CalendarEventUpdated, mutated.Id,
-                $"Updated calendar event '{mutated.Title}'", mutated.OwningTeamId);
+                $"Updated calendar event '{mutated.Title}'{PublicChange(wasPublic, mutated.IsPublic == true)}", mutated.OwningTeamId);
 
             return CalendarEventMutationResult.Success(mutated);
         }
@@ -228,6 +254,9 @@ internal sealed class CalendarService(
             return CalendarEventMutationResult.Failed("Calendar_SaveFailed");
         }
     }
+
+    private static string PublicChange(bool before, bool after) =>
+        before == after ? string.Empty : after ? " and made it public" : " and made it no longer public";
 
     public async Task DeleteEventAsync(Guid id, CancellationToken ct = default)
     {
@@ -247,84 +276,6 @@ internal sealed class CalendarService(
             action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description,
             targetId: owningTeamId,
             targetType: owningTeamId.HasValue ? CalendarAuditSubjectTypes.Team : null);
-
-    public async Task<IReadOnlyList<CalendarOccurrence>> ComposeOccurrencesAsync(
-        IReadOnlyList<CalendarEventInfo> events, Instant from, Instant to, DateTimeZone viewerZone,
-        Guid? teamId = null, CancellationToken ct = default)
-    {
-        var matched = CalendarOccurrenceExpander.FilterForWindow(
-            events,
-            from, to, teamId, viewerZone);
-
-        var teamNames = await ResolveTeamNamesAsync(matched, ct);
-        var occurrences = CalendarOccurrenceExpander.Expand(matched, from, to, teamNames, viewerZone).ToList();
-
-        // Community items carry no team, so a ?teamId filter has nothing of theirs to show.
-        if (teamId is null)
-            occurrences.AddRange(await FanOutContributorItemsAsync(from, to, ct));
-
-        return occurrences;
-    }
-
-    /// <summary>
-    /// Never cached. A throwing contributor is logged and skipped so it can't take down the community calendar.
-    /// </summary>
-    private async Task<IReadOnlyList<CalendarOccurrence>> FanOutContributorItemsAsync(
-        Instant from, Instant to, CancellationToken ct)
-    {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var contributors = scope.ServiceProvider.GetServices<ICalendarFeedContributor>();
-
-        var items = new List<CalendarOccurrence>();
-        foreach (var contributor in contributors)
-        {
-            try
-            {
-                var contributed = await contributor.GetPublicItemsForWindowAsync(from, to, ct);
-                var occurrences = contributed.SelectMany(item => item.RecurrenceRule is null
-                    ? [ToOccurrence(item, item.Start, item.End, recurring: false)]
-                    : CalendarRecurrence.Occurrences(item.Start, item.End, item.RecurrenceRule, item.RecurrenceTimezone, from, to)
-                        .Select(o => ToOccurrence(item, o.Start, o.End, recurring: true))).ToList();
-                items.AddRange(occurrences);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-            {
-                logger.LogError(ex,
-                    "Community calendar contributor {Contributor} failed for window [{From}, {To}); its items are skipped",
-                    contributor.GetType().Name, from, to);
-            }
-        }
-
-        return items;
-    }
-
-    private static CalendarOccurrence ToOccurrence(CalendarFeedItem item, Instant start, Instant end, bool recurring) => new(
-        EventId: Guid.Empty,
-        OccurrenceStartUtc: start,
-        OccurrenceEndUtc: end,
-        IsAllDay: false,
-        Title: item.Summary,
-        Description: item.Description,
-        Location: item.Location,
-        LocationUrl: item.LocationUrl,
-        OwningTeamName: string.Empty,
-        IsRecurring: recurring,
-        OriginalOccurrenceStartUtc: recurring ? start : null,
-        Source: item.Source,
-        Url: item.Url);
-
-    private async Task<IReadOnlyDictionary<Guid, string>> ResolveTeamNamesAsync(
-        IReadOnlyList<CalendarEventInfo> events, CancellationToken ct)
-    {
-        if (events.Count == 0)
-            return new Dictionary<Guid, string>();
-
-        var teamIds = events.Select(e => e.OwningTeamId).Distinct().ToList();
-        var teamsById = await teams.GetTeamsAsync(ct);
-        return teamIds
-            .Where(teamsById.ContainsKey)
-            .ToDictionary(id => id, id => teamsById[id].Name);
-    }
 
     public Task<bool> CancelOccurrenceAsync(Guid eventId, Instant? originalOccurrenceStartUtc, CancellationToken ct = default, LocalDate? originalDate = null) =>
         UpsertExceptionAsync(eventId, originalOccurrenceStartUtc,

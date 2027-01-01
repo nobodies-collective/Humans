@@ -1,0 +1,39 @@
+@using Humans.Calendar.Contracts
+@* The unticked kinds travel in the address, so every visit starts with all four on. *@
+@{
+    var hide = ViewData["Hide"] as CalendarItemKinds? ?? CalendarItemKinds.None;
+    var kinds = new[]
+    {
+        (Kind: CalendarItemKinds.Public, Label: "Calendar_KindPublic"),
+        (Kind: CalendarItemKinds.Teams, Label: "Calendar_KindTeams"),
+        (Kind: CalendarItemKinds.Workgroups, Label: "Calendar_Source_Workgroups"),
+        (Kind: CalendarItemKinds.Personal, Label: "Calendar_KindPersonal"),
+    };
+}
+<fieldset id="calendar-kinds">
+    <legend class="visually-hidden">@Localizer["Calendar_KindsLegend"]</legend>
+    @foreach (var (kind, label) in kinds)
+    {
+        <div class="form-check form-check-inline d-inline-flex align-items-center">
+            <input class="form-check-input mt-0 me-2" type="checkbox" id="kind-@kind" value="@kind" checked="@(!hide.HasFlag(kind))" autocomplete="off" />
+            <label class="form-check-label py-2" for="kind-@kind">@Localizer[label]</label>
+        </div>
+    }
+</fieldset>
+<script nonce="@Context.Items["CspNonce"]">
+    (function () {
+        var kinds = document.getElementById('calendar-kinds');
+        // The page reloads on each tick, which would send a keyboard user back to the top.
+        var last = sessionStorage.getItem('calendar-kind');
+        sessionStorage.removeItem('calendar-kind');
+        if (last) document.getElementById(last).focus({ preventScroll: true });
+        kinds.addEventListener('change', function (e) {
+            sessionStorage.setItem('calendar-kind', e.target.id);
+            var hidden = [].slice.call(kinds.querySelectorAll('input:not(:checked)')).map(function (box) { return box.value; });
+            var url = new URL(location.href);
+            if (hidden.length) url.searchParams.set('hide', hidden.join(','));
+            else url.searchParams.delete('hide');
+            location.assign(url);
+        });
+    })();
+</script>

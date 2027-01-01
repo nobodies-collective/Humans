@@ -129,7 +129,6 @@ public sealed class WorkgroupsControllerAuthorizationTests : WorkgroupsTestHarne
 
     [HumansTheory]
     [InlineData("IsRecurring")]
-    [InlineData("IsPublic")]
     [InlineData(null)]
     public async Task MeetingForm_MissingChoices_IsRefused(string? missingField)
     {

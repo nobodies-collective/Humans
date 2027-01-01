@@ -14,4 +14,5 @@ internal sealed record CreateCalendarEventDto(
     string? RecurrenceRule,
     string? RecurrenceTimezone,
     LocalDate? StartDate = null,
-    LocalDate? EndDateExclusive = null);
+    LocalDate? EndDateExclusive = null,
+    bool IsPublic = false);

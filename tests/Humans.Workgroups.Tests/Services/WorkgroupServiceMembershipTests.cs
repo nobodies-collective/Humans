@@ -681,6 +681,29 @@ public sealed class WorkgroupServiceMembershipTests : WorkgroupsTestHarness
             Arg.Any<string>(), Arg.Any<Guid?>(), Arg.Any<string?>());
     }
 
+    [HumansTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SavingMeeting_Public_OnlyCoordinatorCan(bool asCoordinator)
+    {
+        var workgroup = await SeedWorkgroupAsync();
+        var coordinator = workgroup.Members.Single().UserId;
+        var member = SeedUser("Member");
+        await AddMemberAsync(workgroup.Id, member);
+        var now = Clock.GetCurrentInstant();
+        Roles.IsUserAdminAsync(member, Arg.Any<CancellationToken>()).Returns(false);
+        var service = NewService().As(Caller, asCoordinator ? coordinator : member);
+        var save = new WorkgroupMeetingSave("Sync", now, now.Plus(Duration.FromHours(1)), null, null, IsPublic: true);
+
+        var created = (await service.CreateMeetingAsync(workgroup.Id, save)).Value;
+        var edited = (await AddMeetingAsync(workgroup.Id, now)).Id;
+        await service.UpdateMeetingAsync(edited, save);
+
+        await using var ctx = OpenContext();
+        (await ctx.Meetings.Where(m => m.Id == created || m.Id == edited).ToListAsync())
+            .Should().HaveCount(2).And.OnlyContain(m => m.IsPublic == asCoordinator);
+    }
+
     [HumansFact]
     public async Task EditingAMeeting_IsAudited()
     {

@@ -62,7 +62,6 @@
   <data name="Calendar_AllDay" xml:space="preserve"><value>tutto il giorno</value></data>
   <data name="Calendar_AllDayEvent" xml:space="preserve"><value>Evento di tutto il giorno</value></data>
   <data name="Calendar_AllDayLabel" xml:space="preserve"><value>Tutto il giorno</value></data>
-  <data name="Calendar_AllTeamsMonthView" xml:space="preserve"><value>Tutti i team (vista mensile)</value></data>
   <data name="Calendar_BackToCalendar" xml:space="preserve"><value>Torna al calendario</value></data>
   <data name="Calendar_CancelOccurrenceConfirm" xml:space="preserve"><value>Annullare questa data?</value></data>
   <data name="Calendar_CancelThisOccurrence" xml:space="preserve"><value>Annulla questa data</value></data>
@@ -80,14 +79,12 @@
   <data name="Calendar_EndDate" xml:space="preserve"><value>Data di fine</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>La data di inizio è obbligatoria.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>La data di fine deve essere uguale o successiva alla data di inizio.</value></data>
-  <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Fuso orario IANA sconosciuto.</value></data>
+  <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Fuso orario sconosciuto.</value></data>
   <data name="Calendar_StartRequired" xml:space="preserve"><value>L'ora di inizio è obbligatoria.</value></data>
   <data name="Calendar_EndBeforeStart" xml:space="preserve"><value>La fine deve essere uguale o successiva all'inizio.</value></data>
   <data name="Calendar_SaveFailed" xml:space="preserve"><value>Impossibile salvare l'evento del calendario.</value></data>
-  <data name="Calendar_InvalidTimedRecurrence" xml:space="preserve"><value>Usa una regola di ricorrenza valida.</value></data>
-  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Inserisci un titolo e un intervallo di tempo valido. Specifica insieme la regola di ricorrenza e il fuso orario.</value></data>
+  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Inserisci un titolo e un intervallo di tempo valido.</value></data>
   <data name="Calendar_EventTitle" xml:space="preserve"><value>Evento</value></data>
-  <data name="Calendar_FirstStart" xml:space="preserve"><value>Inizio</value></data>
   <data name="Calendar_FormTitle" xml:space="preserve"><value>Titolo</value></data>
   <data name="Calendar_LastUpdated" xml:space="preserve"><value>· Ultimo aggiornamento {0}</value></data>
   <data name="Calendar_LocationUrl" xml:space="preserve"><value>URL della riunione</value></data>
@@ -105,22 +102,38 @@
   <data name="Calendar_OwningTeam" xml:space="preserve"><value>Team</value></data>
   <data name="Calendar_Prev" xml:space="preserve"><value>Prec.</value></data>
   <data name="Calendar_Recurrence" xml:space="preserve"><value>Si ripete</value></data>
+  <data name="Calendar_RecursDaily" xml:space="preserve"><value>Si ripete ogni giorno</value></data>
+  <data name="Calendar_RecursDays" xml:space="preserve"><value>Si ripete ogni {0} giorni</value></data>
+  <data name="Calendar_RecursWeekly" xml:space="preserve"><value>Si ripete ogni {0}</value></data>
+  <data name="Calendar_RecursWeeks" xml:space="preserve"><value>Si ripete ogni {0} settimane, di {1}</value></data>
+  <data name="Calendar_RecursMonthly" xml:space="preserve"><value>Si ripete ogni mese, {0}</value></data>
+  <data name="Calendar_RecursMonths" xml:space="preserve"><value>Si ripete ogni {0} mesi, {1}</value></data>
+  <data name="Calendar_RecursYearly" xml:space="preserve"><value>Si ripete ogni anno</value></data>
+  <data name="Calendar_RecursUntil" xml:space="preserve"><value>{0} fino al {1}</value></data>
+  <data name="Calendar_RecursAnd" xml:space="preserve"><value>{0} e {1}</value></data>
+  <data name="Calendar_InvalidRepeat" xml:space="preserve"><value>Scegli come si ripete.</value></data>
+  <data name="Calendar_RepeatTooLong" xml:space="preserve"><value>Le ripetizioni devono finire entro 6 mesi.</value></data>
+  <data name="Calendar_RepeatLong" xml:space="preserve"><value>Si ripete per più di 3 mesi.</value></data>
+  <data name="Calendar_KindsLegend" xml:space="preserve"><value>Mostra</value></data>
+  <data name="Calendar_KindPublic" xml:space="preserve"><value>Pubblici</value></data>
+  <data name="Calendar_KindTeams" xml:space="preserve"><value>Team</value></data>
+  <data name="Calendar_KindPersonal" xml:space="preserve"><value>Personali</value></data>
+  <data name="Calendar_PublicBadge" xml:space="preserve"><value>Pubblico</value></data>
+  <data name="Calendar_FormPublic" xml:space="preserve"><value>Pubblico, nel calendario di tutti</value></data>
+  <data name="Calendar_AddToFavourites" xml:space="preserve"><value>Aggiungi ai preferiti</value></data>
+  <data name="Calendar_RemoveFromFavourites" xml:space="preserve"><value>Rimuovi dai preferiti</value></data>
+  <data name="Calendar_Source_Shifts" xml:space="preserve"><value>Turni</value></data>
+  <data name="Calendar_Source_Events" xml:space="preserve"><value>Guida agli eventi</value></data>
   <data name="Calendar_TimeZoneLabel" xml:space="preserve"><value>Fuso orario</value></data>
-  <data name="Calendar_RecurrenceTimezoneNote" xml:space="preserve"><value>Fuso orario: {0}</value></data>
-  <data name="Calendar_RRule" xml:space="preserve"><value>RRULE</value></data>
-  <data name="Calendar_RRuleHelpPrefix" xml:space="preserve"><value>RRULE RFC 5545. Lascia vuoto per un evento singolo. Esempio:</value></data>
   <data name="Calendar_Repeats" xml:space="preserve"><value>Ripetizione</value></data>
   <data name="Calendar_RepeatNone" xml:space="preserve"><value>Non si ripete</value></data>
   <data name="Calendar_RepeatDaily" xml:space="preserve"><value>Ogni giorno</value></data>
   <data name="Calendar_RepeatWeekly" xml:space="preserve"><value>Ogni settimana</value></data>
   <data name="Calendar_RepeatMonthly" xml:space="preserve"><value>Ogni mese</value></data>
-  <data name="Calendar_RepeatYearly" xml:space="preserve"><value>Ogni anno</value></data>
-  <data name="Calendar_RepeatCustom" xml:space="preserve"><value>Personalizzata (RRULE)</value></data>
   <data name="Calendar_RepeatEvery" xml:space="preserve"><value>Ripeti ogni</value></data>
   <data name="Calendar_RepeatUnitDay" xml:space="preserve"><value>giorno/i</value></data>
   <data name="Calendar_RepeatUnitWeek" xml:space="preserve"><value>settimana/e</value></data>
   <data name="Calendar_RepeatUnitMonth" xml:space="preserve"><value>mese/i</value></data>
-  <data name="Calendar_RepeatUnitYear" xml:space="preserve"><value>anno/i</value></data>
   <data name="Calendar_RepeatOn" xml:space="preserve"><value>Ripeti il</value></data>
   <data name="Calendar_RepeatMonthlyLegend" xml:space="preserve"><value>Mensilmente</value></data>
   <data name="Calendar_RepeatMonthlyDay" xml:space="preserve"><value>Il giorno {0}</value></data>
@@ -130,7 +143,6 @@
   <data name="Calendar_RepeatMonthlyNth4" xml:space="preserve"><value>Il quarto {0}</value></data>
   <data name="Calendar_RepeatMonthlyNthLast" xml:space="preserve"><value>L'ultimo {0}</value></data>
   <data name="Calendar_RepeatEnds" xml:space="preserve"><value>Termina</value></data>
-  <data name="Calendar_RepeatEndsNever" xml:space="preserve"><value>Mai</value></data>
   <data name="Calendar_RepeatEndsOn" xml:space="preserve"><value>Il</value></data>
   <data name="Calendar_RepeatEndsAfter" xml:space="preserve"><value>Dopo</value></data>
   <data name="Calendar_RepeatOccurrences" xml:space="preserve"><value>volte</value></data>
@@ -138,27 +150,23 @@
   <data name="Calendar_Start" xml:space="preserve"><value>Inizio</value></data>
   <data name="Calendar_StartDate" xml:space="preserve"><value>Data di inizio</value></data>
   <data name="Calendar_TeamFallback" xml:space="preserve"><value>Team</value></data>
-  <data name="Calendar_Title" xml:space="preserve"><value>Calendario</value></data>
+  <data name="Calendar_Title" xml:space="preserve"><value>Il mio calendario</value></data>
   <data name="Calendar_Today" xml:space="preserve"><value>Oggi</value></data>
   <data name="Calendar_UpcomingOccurrences" xml:space="preserve"><value>Prossime date</value></data>
   <data name="Calendar_ViewAriaLabel" xml:space="preserve"><value>Vista calendario</value></data>
   <data name="Calendar_ViewGrid" xml:space="preserve"><value>Mese</value></data>
   <data name="Calendar_ViewList" xml:space="preserve"><value>Elenco</value></data>
-  <data name="Calendar_Yes" xml:space="preserve"><value>Sì</value></data>
   <data name="Calendar_InvalidOccurrenceOverride" xml:space="preserve">
     <value>Inserisci un intervallo di date o orari valido.</value>
   </data>
   <data name="Calendar_InvalidAllDayEvent" xml:space="preserve">
     <value>Inserisci un titolo e un intervallo di date valido senza orari.</value>
   </data>
-  <data name="Calendar_InvalidAllDayRecurrence" xml:space="preserve">
-    <value>Usa una regola di ricorrenza valida senza orari, con UNTIL nel formato YYYYMMDD.</value>
-  </data>
   <data name="Calendar_CannotChangeEventType" xml:space="preserve">
     <value>Alcune date di questo evento ricorrente sono state modificate. Mantieni il tipo a giornata intera o con orari, oppure crea un nuovo evento.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>Feed iCal</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Iscriviti ai tuoi turni, preferiti e riunioni nella tua app calendario:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Porta Il mio calendario nella tua app calendario:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Copia</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>Il link attuale smetterà di funzionare. Continuare?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Sostituisci il link del feed</value></data>

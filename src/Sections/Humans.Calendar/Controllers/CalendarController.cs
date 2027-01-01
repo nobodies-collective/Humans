@@ -20,6 +20,7 @@ namespace Humans.Calendar.Controllers;
 internal sealed class CalendarController(
     IUserService userService,
     ICalendarFeedTokenService feedTokens,
+    ICalFeedService myCalendar,
     ICalendarQueries calendarRead,
     ICalendarService calendar,
     ITeamService teamService,
@@ -41,9 +42,9 @@ internal sealed class CalendarController(
     public async Task<IActionResult> Index(
         [FromQuery] int? year,
         [FromQuery] int? month,
-        [FromQuery] Guid? teamId)
+        [FromQuery] CalendarItemKinds hide)
     {
-        var model = await BuildMonthViewAsync(year, month, teamId);
+        var model = await BuildMonthViewAsync(year, month, hide);
         if (model is null) return BadRequest();
 
         // GET never mints a token.
@@ -74,14 +75,14 @@ internal sealed class CalendarController(
     public async Task<IActionResult> List(
         [FromQuery] int? year,
         [FromQuery] int? month,
-        [FromQuery] Guid? teamId)
+        [FromQuery] CalendarItemKinds hide)
     {
-        var model = await BuildMonthViewAsync(year, month, teamId);
+        var model = await BuildMonthViewAsync(year, month, hide);
         return model is null ? BadRequest() : View(model);
     }
 
     private async Task<CalendarMonthViewModel?> BuildMonthViewAsync(
-        int? year, int? month, Guid? teamId)
+        int? year, int? month, CalendarItemKinds hide)
     {
         var zone = GetViewerZone();
         var resolvedMonth = ResolveMonth(year, month, zone);
@@ -93,13 +94,22 @@ internal sealed class CalendarController(
         var from = gridStart.AtMidnight().InZoneLeniently(zone).ToInstant();
         var to = gridEnd.PlusDays(1).AtMidnight().InZoneLeniently(zone).ToInstant();
 
-        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(from, to, zone, teamId), zone);
+        var occ = await GetMyOccurrencesAsync(from, to, zone, hide);
 
         return new CalendarMonthViewModel(
             Month: ym,
             Occurrences: occ,
-            FilterTeamId: teamId,
+            TeamId: null,
             ViewerTimezoneLabel: zone.Id);
+    }
+
+    /// <summary>My calendar, less the kinds whose checkbox is off. The phone feed ignores the checkboxes.</summary>
+    private async Task<IReadOnlyList<CalendarOccurrence>> GetMyOccurrencesAsync(
+        Instant from, Instant to, DateTimeZone zone, CalendarItemKinds hide)
+    {
+        ViewData["Hide"] = hide;
+        var all = await myCalendar.GetOccurrencesAsync(CurrentUserId, from, to, zone, skipFailures: true);
+        return OrderForDisplay(all.Where(o => o.IsShown(hide)), zone);
     }
 
     private YearMonth? ResolveMonth(int? year, int? month, DateTimeZone zone)
@@ -134,7 +144,7 @@ internal sealed class CalendarController(
     public async Task<IActionResult> Agenda(
         [FromQuery] LocalDate? from,
         [FromQuery] LocalDate? to,
-        [FromQuery] Guid? teamId)
+        [FromQuery] CalendarItemKinds hide)
     {
         if (!ModelState.IsValid)
         {
@@ -163,7 +173,7 @@ internal sealed class CalendarController(
             return BadRequest();
         }
 
-        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(fromUtc, toUtc, zone, teamId), zone);
+        var occ = await GetMyOccurrencesAsync(fromUtc, toUtc, zone, hide);
         return View(new CalendarAgendaViewModel(fromUtc, toUtc, occ, zone.Id));
     }
 
@@ -186,14 +196,15 @@ internal sealed class CalendarController(
         var from = firstOfMonth.AtMidnight().InZoneLeniently(zone).ToInstant();
         var to = firstOfMonth.PlusDays(daysInMonth).AtMidnight().InZoneLeniently(zone).ToInstant();
 
-        var occ = OrderForDisplay(await _calendarRead.GetOccurrencesInWindowAsync(from, to, zone, teamId), zone);
+        var occ = OrderForDisplay(await _calendarRead.GetTeamOccurrencesAsync(teamId, from, to, zone), zone);
 
         ViewData["TeamName"] = team.Name;
         return View(new CalendarMonthViewModel(
             Month: ym,
             Occurrences: occ,
-            FilterTeamId: teamId,
-            ViewerTimezoneLabel: zone.Id));
+            TeamId: teamId,
+            ViewerTimezoneLabel: zone.Id)
+        { MyKinds = await myCalendar.GetEventKindsAsync(CurrentUserId) });
     }
 
     [HttpGet("Event/{id:guid}")]
@@ -206,7 +217,7 @@ internal sealed class CalendarController(
         var now = _clock.GetCurrentInstant();
         var horizon = now.Plus(Duration.FromDays(180));
         var upcoming = OrderForDisplay(
-                await _calendarRead.GetOccurrencesInWindowAsync(now, horizon, zone, ev.OwningTeamId), zone)
+                await _calendarRead.GetTeamOccurrencesAsync(ev.OwningTeamId, now, horizon, zone), zone)
             .Where(o => o.EventId == id)
             .Take(5)
             .ToList();
@@ -214,7 +225,8 @@ internal sealed class CalendarController(
         var owningTeam = await _teams.GetTeamAsync(ev.OwningTeamId);
         var owningTeamName = owningTeam?.Name ?? string.Empty;
 
-        return View(new CalendarEventViewModel(ev, owningTeamName, upcoming, zone.Id));
+        var myKinds = (await myCalendar.GetEventKindsAsync(CurrentUserId)).GetValueOrDefault(id);
+        return View(new CalendarEventViewModel(ev, owningTeamName, upcoming, zone.Id, myKinds));
     }
 
     [HttpGet("Event/Create")]
@@ -225,7 +237,8 @@ internal sealed class CalendarController(
 
         var zone = GetViewerZone();
         var today = _clock.GetCurrentInstant().InZone(zone).Date;
-        var form = new CalendarEventFormViewModel { OwningTeamId = teamId ?? teams[0].Id, TeamOptions = teams };
+        var form = new CalendarEventFormViewModel { OwningTeamId = teamId ?? teams[0].Id };
+        await FillOptionsAsync(form);
         CalendarEventForm.SetTimed(form, today.At(new LocalTime(19, 0)).InZoneLeniently(zone).ToInstant(),
             today.At(new LocalTime(20, 0)).InZoneLeniently(zone).ToInstant(), zone);
         return View(form);
@@ -238,11 +251,11 @@ internal sealed class CalendarController(
         var team = await _teams.GetTeamAsync(form.OwningTeamId);
         if (team is null) return NotFound();
 
-        var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
+        var times = CalendarEventForm.Resolve(form, ModelState, _localizer, _clock.GetCurrentInstant().InUtc().Date);
         if (times is null || !ModelState.IsValid)
         {
             _logger.LogWarning("Rejected invalid calendar creation form for user {UserId}", CurrentUserId);
-            form.TeamOptions = await GetSelectableTeamsAsync();
+            await FillOptionsAsync(form);
             return View(form);
         }
 
@@ -254,7 +267,7 @@ internal sealed class CalendarController(
         }
 
         AddCalendarEventMutationError(result);
-        form.TeamOptions = await GetSelectableTeamsAsync();
+        await FillOptionsAsync(form);
         return View(form);
     }
 
@@ -277,8 +290,9 @@ internal sealed class CalendarController(
             IsRecurring = ev.RecurrenceRule is not null,
             RecurrenceRule = ev.RecurrenceRule,
             TimeZoneId = zone.Id,
-            TeamOptions = await GetSelectableTeamsAsync(),
+            IsPublic = ev.IsPublic,
         };
+        await FillOptionsAsync(form);
         if (ev.IsAllDay)
         {
             CalendarEventForm.SetAllDay(form, ev.StartDate!.Value, ev.EndDateExclusive!.Value);
@@ -298,11 +312,11 @@ internal sealed class CalendarController(
         if (ev is null) return NotFound();
         if (await _teams.GetTeamAsync(form.OwningTeamId) is null) return NotFound();
 
-        var times = CalendarEventForm.Resolve(form, ModelState, _localizer);
+        var times = CalendarEventForm.Resolve(form, ModelState, _localizer, _clock.GetCurrentInstant().InUtc().Date);
         if (times is null || !ModelState.IsValid)
         {
             _logger.LogWarning("Rejected invalid calendar edit form for user {UserId}", CurrentUserId);
-            form.TeamOptions = await GetSelectableTeamsAsync();
+            await FillOptionsAsync(form);
             return View(form);
         }
 
@@ -312,14 +326,14 @@ internal sealed class CalendarController(
         if (result.Succeeded) return RedirectToAction(nameof(Event), new { id });
 
         AddCalendarEventMutationError(result);
-        form.TeamOptions = await GetSelectableTeamsAsync();
+        await FillOptionsAsync(form);
         return View(form);
     }
 
     private static CreateCalendarEventDto ToDto(CalendarEventFormViewModel form, CalendarEventTimes times) => new(
         form.Title, form.Description, form.Location, form.LocationUrl,
         form.OwningTeamId, times.Start, times.End, form.IsAllDay,
-        times.RecurrenceRule, times.RecurrenceTimezone, times.StartDate, times.EndDateExclusive);
+        times.RecurrenceRule, times.RecurrenceTimezone, times.StartDate, times.EndDateExclusive, form.IsPublic);
 
     [HttpPost("Event/{id:guid}/Delete")]
     [ValidateAntiForgeryToken]
@@ -363,6 +377,7 @@ internal sealed class CalendarController(
         {
             EventId = id,
             IsAllDay = ev.IsAllDay,
+            DateOf = DateOf(ev, original, originalDate),
             OriginalOccurrenceStartUtc = originalStartUtc,
             RecurrenceTimezone = zone.Id,
             OverrideStartLocal = exception?.OverrideStartUtc?.InZone(zone).LocalDateTime,
@@ -390,6 +405,7 @@ internal sealed class CalendarController(
         form.EventId = id;
         form.OriginalOccurrenceStartUtc = originalStartUtc;
         form.IsAllDay = ev.IsAllDay;
+        form.DateOf = DateOf(ev, original, originalDate);
         if (ev.IsAllDay) ModelState.Remove(nameof(form.RecurrenceTimezone));
         var zone = CalendarEventForm.TryResolveZone(form.RecurrenceTimezone);
         if (!ModelState.IsValid) return View("OccurrenceEdit", form);
@@ -408,6 +424,19 @@ internal sealed class CalendarController(
         }
 
         return RedirectToAction(nameof(Event), new { id });
+    }
+
+    private string DateOf(CalendarEventInfo ev, Instant? start, LocalDate? date)
+    {
+        var local = start?.InZone(CalendarEventForm.TryResolveZone(ev.RecurrenceTimezone) ?? GetViewerZone()).LocalDateTime;
+        var day = (date ?? local!.Value.Date).ToWeekdayDayMonth();
+        return local is { } at ? $"{ev.Title}, {day} {at.ToTime()}" : $"{ev.Title}, {day}";
+    }
+
+    private async Task FillOptionsAsync(CalendarEventFormViewModel form)
+    {
+        form.TeamOptions = await GetSelectableTeamsAsync();
+        form.PublishableTeamIds = await _calendar.GetTeamsCallerCanPublishForAsync();
     }
 
     private async Task<IReadOnlyList<TeamInfo>> GetSelectableTeamsAsync()

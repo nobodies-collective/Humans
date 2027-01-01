@@ -26,6 +26,8 @@ internal sealed class CalendarEventFormViewModel : ICalendarEventForm
     [Required(ErrorMessage = "Validation_Required")]
     public Guid OwningTeamId { get; set; }
 
+    public bool IsPublic { get; set; }
+
     [BindRequired]
     public bool IsAllDay { get; set; }
 
@@ -51,6 +53,9 @@ internal sealed class CalendarEventFormViewModel : ICalendarEventForm
     public bool SupportsRecurrence => true;
 
     public IReadOnlyList<TeamInfo> TeamOptions { get; set; } = [];
+
+    /// <summary>The teams the viewer may make an event public for; the Public box shows only for these.</summary>
+    public IReadOnlySet<Guid> PublishableTeamIds { get; set; } = new HashSet<Guid>();
 
     /// <summary>
     /// An unnamed service error belongs in the form-level validation summary.

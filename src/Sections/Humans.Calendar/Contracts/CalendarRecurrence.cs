@@ -6,12 +6,24 @@ namespace Humans.Calendar.Contracts;
 
 /// <summary>
 /// Calendar's RRULE handling for sections that store their own repeating timed items, so every section repeats
-/// a rule the same way the community calendar does.
+/// a rule the same way.
 /// </summary>
 public static class CalendarRecurrence
 {
     /// <summary>True for a blank rule or one Calendar would accept on a timed event.</summary>
     public static bool IsValidRule(string? rule) => CalendarRecurrenceRules.RecurrenceRuleRefusal(rule) is null;
+
+    /// <summary>
+    /// True for a blank rule or one that stops within six months. The six months run from the first date, or from
+    /// <paramref name="today"/> for a series that has already begun, so an old one can be edited without ending it.
+    /// </summary>
+    public static bool EndsInTime(string? rule, LocalDate firstDate, LocalDate today) =>
+        string.IsNullOrWhiteSpace(rule) || CalendarRecurrenceRules.EndsBy(rule, firstDate, LastAllowedDate(firstDate, today));
+
+    internal static LocalDate LastAllowedDate(LocalDate firstDate, LocalDate today) =>
+        LocalDate.Max(firstDate, today).PlusMonths(MaxMonths);
+
+    internal const int MaxMonths = 6;
 
     /// <summary>
     /// The occurrences of a timed item overlapping [<paramref name="from"/>, <paramref name="to"/>), first-occurrence

@@ -115,13 +115,34 @@ internal static class CalendarRecurrenceRules
         if (pattern.Until is not null)
             return EndDateBound(LocalDate.FromDateTime(pattern.Until.Value), days);
         if (pattern.Count is not > 0) return null;
+        return EndDateBound(Dates(pattern, start.Value).Take(pattern.Count.Value).LastOrDefault(start.Value), days);
+    }
+
+    /// <summary>The last date the rule gives, or null when it never ends.</summary>
+    internal static LocalDate? LastDate(string rule, LocalDate firstDate)
+    {
+        var pattern = ParseRecurrenceRule(rule);
+        if (pattern.Until is { } until) return LocalDate.FromDateTime(until.Value);
+        return pattern.Count is > 0 ? Dates(pattern, firstDate).Take(pattern.Count.Value).LastOrDefault(firstDate) : null;
+    }
+
+    internal static bool EndsBy(string rule, LocalDate firstDate, LocalDate limit)
+    {
+        var pattern = ParseRecurrenceRule(rule);
+        if (pattern.Until is { } until) return LocalDate.FromDateTime(until.Value) <= limit;
+
+        // Counting stops at the limit, so a huge COUNT costs no more than a six-month one.
+        return pattern.Count is > 0 && Dates(pattern, firstDate).TakeWhile(d => d <= limit).Take(pattern.Count.Value).Count() == pattern.Count;
+    }
+
+    private static IEnumerable<LocalDate> Dates(RecurrencePattern pattern, LocalDate firstDate)
+    {
         var ical = new IcalEvent
         {
-            DtStart = new CalDateTime(start.Value.ToDateTimeUnspecified(), hasTime: false),
+            DtStart = new CalDateTime(firstDate.ToDateTimeUnspecified(), hasTime: false),
             RecurrenceRule = pattern,
         };
-        var last = ical.GetOccurrences(ical.DtStart, new EvaluationOptions()).Take(pattern.Count.Value).LastOrDefault();
-        return last is null ? null : EndDateBound(LocalDate.FromDateTime(last.Period.StartTime.Value), days);
+        return ical.GetOccurrences(ical.DtStart, new EvaluationOptions()).Select(o => LocalDate.FromDateTime(o.Period.StartTime.Value));
     }
 
     // A prefilter bound may saturate: expansion still checks each occurrence's exact window overlap.

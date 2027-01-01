@@ -111,6 +111,7 @@ graph LR
     Budget -.-> Teams
     Budget -.-> Tickets
     Calendar --> Audit
+    Calendar --> Auth
     Calendar -.-> Teams
     Campaigns --> Auth
     Campaigns --> Email

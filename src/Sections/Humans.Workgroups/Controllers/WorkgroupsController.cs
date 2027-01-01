@@ -83,7 +83,7 @@ internal sealed class WorkgroupsController(
             IsPendingMember = workgroup.IsPendingMember(CurrentUserId),
             CanAdminister = canAdminister,
             CanDoMemberWork = await MayDoMemberWorkAsync(workgroup),
-            CanManageMembers = (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded,
+            CanManageMembers = await CanManageMembersAsync(workgroup),
             CanSeeBudget = canAdminister,
             ExpenseAccounts = accounts,
             OrganisationZone = await OrganisationZoneAsync(),
@@ -178,16 +178,26 @@ internal sealed class WorkgroupsController(
         // The next whole hour, so the default never starts in the past.
         var now = clock.GetCurrentInstant().InZone(zone).LocalDateTime;
         var start = now.Date.At(new LocalTime(now.Hour, 0)).PlusHours(1).InZoneLeniently(zone).ToInstant();
-        return await MemberFormAsync(slug, w => MeetingFormViewModel.New(w.Slug, start, zone), MeetingForm);
+        return await MeetingFormAsync(slug, w => MeetingFormViewModel.New(w.Slug, start, zone));
     }
 
     [HttpGet("{slug}/Meetings/{id:guid}/Edit")]
     public async Task<IActionResult> EditMeeting(string slug, Guid id)
     {
         var zone = await OrganisationZoneAsync();
-        return await MemberFormAsync(slug, w => w.Meetings.FirstOrDefault(m => m.Id == id) is { } meeting
+        return await MeetingFormAsync(slug, w => w.Meetings.FirstOrDefault(m => m.Id == id) is { } meeting
             ? MeetingFormViewModel.FromMeeting(w.Slug, meeting, zone)
-            : null, MeetingForm);
+            : null);
+    }
+
+    private async Task<IActionResult> MeetingFormAsync(string slug, Func<WorkgroupInfo, MeetingFormViewModel?> build)
+    {
+        var (error, _, workgroup) = await ResolveMemberWorkAsync(slug);
+        if (error is not null) return error;
+        if (build(workgroup) is not { } model) return NotFound();
+
+        model.CanPublish = await CanManageMembersAsync(workgroup);
+        return View(MeetingForm, model);
     }
 
     [HttpPost("{slug}/Meetings/Save")]
@@ -197,7 +207,8 @@ internal sealed class WorkgroupsController(
         var (error, userId, workgroup) = await ResolveMemberWorkAsync(slug);
         if (error is not null) return error;
         if (model.Id is { } editing && !workgroup.Meetings.Any(m => m.Id == editing)) return NotFound();
-        var times = CalendarEventForm.Resolve(model, ModelState, calendarLocalizer);
+        var times = CalendarEventForm.Resolve(model, ModelState, calendarLocalizer, clock.GetCurrentInstant().InUtc().Date);
+        model.CanPublish = await CanManageMembersAsync(workgroup);
         if (times is null || !ModelState.IsValid)
         {
             logger.LogWarning("Rejected invalid meeting form for workgroup {WorkgroupId}, user {UserId}", workgroup.Id, userId);
@@ -474,7 +485,7 @@ internal sealed class WorkgroupsController(
         string slug, Func<Guid, Task<WorkgroupMutationResult>> action, string successKey)
     {
         if (await ResolveAsync(slug) is not { } workgroup) return NotFound();
-        if (!(await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded)
+        if (!await CanManageMembersAsync(workgroup))
             return Forbid();
 
         Flash(await action(workgroup.Id), successKey);
@@ -511,6 +522,10 @@ internal sealed class WorkgroupsController(
     }
 
     private string ActionName() => ControllerContext.ActionDescriptor.ActionName;
+
+    /// <summary>The group's coordinators and the Board: they manage its members and may make a meeting public.</summary>
+    private async Task<bool> CanManageMembersAsync(WorkgroupInfo workgroup) =>
+        (await authorization.AuthorizeAsync(User, workgroup, WorkgroupOperationRequirement.ManageMembership)).Succeeded;
 
     private async Task<DateTimeZone> OrganisationZoneAsync() =>
         CalendarEventForm.TryResolveZone(await settings.GetTimeZoneIdAsync()) ?? DateTimeZone.Utc;

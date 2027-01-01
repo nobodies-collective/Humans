@@ -1,13 +1,12 @@
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Calendar.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NodaTime.Testing;
-using Humans.Calendar.Contracts;
 using Humans.Calendar.Services.Dtos;
 using Humans.Calendar.Services;
-using Humans.Teams.Contracts;
 using Humans.Calendar.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -64,8 +63,8 @@ public sealed class CachingCalendarServiceTests
             RecurrenceTimezone = "UTC",
         };
         await repo.AddAsync(ev);
-        var inner = new CalendarService(repo, CalendarServiceValidationTests.ActiveTeams(), new FakeClock(before.UpdatedAt),
-            Substitute.For<IAuditLogService>(), CalendarCaller, NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+        var inner = new CalendarService(repo, CalendarServiceValidationTests.ActiveTeams(), Substitute.For<ISystemRoleService>(),
+            new FakeClock(before.UpdatedAt), Substitute.For<IAuditLogService>(), CalendarCaller, NullLogger<CalendarService>.Instance);
         var services = new ServiceCollection();
         services.AddKeyedScoped<ICalendarService>(CachingCalendarService.InnerServiceKey, (_, _) => inner);
         await using var provider = services.BuildServiceProvider();
@@ -97,28 +96,14 @@ public sealed class CachingCalendarServiceTests
     }
 
     private readonly ICalendarService _inner = Substitute.For<ICalendarService>();
-    private readonly ITeamService _teamService = Substitute.For<ITeamService>();
     private readonly ILogger<CachingCalendarService> _logger = Substitute.For<ILogger<CachingCalendarService>>();
-    private readonly ILogger<CalendarService> _compositionLogger = Substitute.For<ILogger<CalendarService>>();
 
-    private CachingCalendarService CreateSut(params ICalendarFeedContributor[] contributors)
+    private CachingCalendarService CreateSut()
     {
         var services = new ServiceCollection();
         services.AddKeyedScoped<ICalendarService>(
             CachingCalendarService.InnerServiceKey, (_, _) => _inner);
-        services.AddScoped(_ => _teamService);
-        foreach (var contributor in contributors)
-            services.AddScoped(_ => contributor);
-
-        var scopeFactory = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
-        var composer = new CalendarService(Substitute.For<ICalendarRepository>(), _teamService, SystemClock.Instance,
-            Substitute.For<IAuditLogService>(), CalendarCaller, _compositionLogger, scopeFactory);
-        _inner.ComposeOccurrencesAsync(Arg.Any<IReadOnlyList<CalendarEventInfo>>(), Arg.Any<Instant>(), Arg.Any<Instant>(),
-                Arg.Any<DateTimeZone>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
-            .Returns(call => composer.ComposeOccurrencesAsync(call.ArgAt<IReadOnlyList<CalendarEventInfo>>(0),
-                call.ArgAt<Instant>(1), call.ArgAt<Instant>(2), call.ArgAt<DateTimeZone>(3),
-                call.ArgAt<Guid?>(4), call.ArgAt<CancellationToken>(5)));
-        return new CachingCalendarService(scopeFactory, _logger);
+        return new CachingCalendarService(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), _logger);
     }
 
     private static Task WarmAsync(CachingCalendarService sut) =>
@@ -145,7 +130,6 @@ public sealed class CachingCalendarServiceTests
         };
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([before]);
         _inner.GetEventInfoAsync(before.Id, Arg.Any<CancellationToken>()).Returns(after);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var sut = CreateSut();
         await WarmAsync(sut);
         var detail = await sut.GetEventInfoAsync(before.Id);
@@ -154,7 +138,7 @@ public sealed class CachingCalendarServiceTests
         detail.StartUtc.Should().BeNull();
         await sut.CancelOccurrenceAsync(before.Id, null, originalDate: day);
         await _inner.Received(1).CancelOccurrenceAsync(before.Id, null, Arg.Any<CancellationToken>(), day);
-        var occurrences = await sut.GetOccurrencesInWindowAsync(Instant.FromUtc(2026, 3, 28, 0, 0),
+        var occurrences = await sut.GetTeamOccurrencesAsync(before.OwningTeamId, Instant.FromUtc(2026, 3, 28, 0, 0),
             Instant.FromUtc(2026, 3, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
         occurrences.Should().BeEmpty();
     }
@@ -192,7 +176,7 @@ public sealed class CachingCalendarServiceTests
     }
 
     [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_AnswersFromCachedReadModel()
+    public async Task GetTeamOccurrencesAsync_AnswersFromCachedReadModel()
     {
         var teamId = Guid.NewGuid();
         var inWindow = BuildInfo(
@@ -207,13 +191,11 @@ public sealed class CachingCalendarServiceTests
             end: Instant.FromUtc(2027, 1, 1, 1, 0));
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>())
             .Returns([inWindow, outsideWindow]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, TeamInfo>());
 
         var sut = CreateSut();
 
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0),
+        var results = await sut.GetTeamOccurrencesAsync(
+            teamId, Instant.FromUtc(2026, 6, 1, 0, 0),
             Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
 
         results.Should().ContainSingle();
@@ -221,75 +203,7 @@ public sealed class CachingCalendarServiceTests
     }
 
     [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_ContributorItems_MergeWithOwn()
-    {
-        var ownEvent = BuildInfo(title: "Own event", start: Instant.FromUtc(2026, 6, 5, 9, 0), end: Instant.FromUtc(2026, 6, 5, 10, 0));
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([ownEvent]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var item = MakeItem("Workgroups", Instant.FromUtc(2026, 6, 5, 14, 0));
-        var sut = CreateSut(new FakeContributor(item));
-
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
-
-        results.Should().HaveCount(2);
-        var contributed = results.Single(r => r.IsCommunityContribution());
-        contributed.Title.Should().Be(item.Summary);
-        contributed.Source.Should().Be("Workgroups");
-        contributed.Url.Should().Be(item.Url);
-        results.Should().Contain(r => r.EventId == ownEvent.Id && !r.IsCommunityContribution());
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_LaterAllDayEvents_AreIncluded()
-    {
-        var allDay = BuildInfo(title: "All-day", start: null, end: null) with
-        {
-            IsAllDay = true,
-            StartUtc = null,
-            EndUtc = null,
-            StartDate = new LocalDate(2026, 6, 6),
-            EndDateExclusive = new LocalDate(2026, 6, 7),
-        };
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([allDay]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var item = MakeItem("Workgroups", Instant.FromUtc(2026, 6, 5, 14, 0));
-        var sut = CreateSut(new FakeContributor(item));
-
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
-
-        results.Select(r => r.Title).Should().BeEquivalentTo([item.Summary, "All-day"]);
-    }
-
-    [HumansTheory]
-    [InlineData("America/Los_Angeles")]
-    [InlineData("Europe/Madrid")]
-    [InlineData("Pacific/Auckland")]
-    public async Task GetOccurrencesInWindowAsync_ComposesMixedSourcesInViewerZone(string timezone)
-    {
-        var allDay = BuildInfo(title: "All-day", start: null, end: null) with
-        {
-            IsAllDay = true,
-            StartUtc = null,
-            EndUtc = null,
-            StartDate = new LocalDate(2026, 6, 6),
-            EndDateExclusive = new LocalDate(2026, 6, 7),
-        };
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([allDay]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var item = MakeItem("Workgroups", Instant.FromUtc(2026, 6, 6, 0, 0));
-        var sut = CreateSut(new FakeContributor(item));
-
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0),
-            DateTimeZoneProviders.Tzdb[timezone]);
-
-        results.Select(r => r.Title).Should().BeEquivalentTo([item.Summary, "All-day"]);
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_AllDayBoundsFollowViewerMidnight()
+    public async Task GetTeamOccurrencesAsync_AllDayBoundsFollowViewerMidnight()
     {
         var day = new LocalDate(2026, 6, 5);
         var first = BuildInfo(title: "Today", start: null, end: null) with
@@ -302,18 +216,17 @@ public sealed class CachingCalendarServiceTests
         };
         var next = first with { Id = Guid.NewGuid(), Title = "Tomorrow", StartDate = day.PlusDays(1), EndDateExclusive = day.PlusDays(2) };
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([first, next]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var sut = CreateSut();
         var zone = DateTimeZoneProviders.Tzdb["America/Los_Angeles"];
 
-        var results = await sut.GetOccurrencesInWindowAsync(day.AtMidnight().InZoneLeniently(zone).ToInstant(),
+        var results = await sut.GetTeamOccurrencesAsync(first.OwningTeamId, day.AtMidnight().InZoneLeniently(zone).ToInstant(),
             day.PlusDays(1).AtMidnight().InZoneLeniently(zone).ToInstant(), zone);
 
         results.Should().ContainSingle().Which.EventId.Should().Be(first.Id);
     }
 
     [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_LateViewerDate_KeepsLastOccurrence()
+    public async Task GetTeamOccurrencesAsync_LateViewerDate_KeepsLastOccurrence()
     {
         var day = new LocalDate(2026, 6, 5);
         var last = BuildInfo(title: "Last day", start: null, end: null) with
@@ -327,147 +240,13 @@ public sealed class CachingCalendarServiceTests
             RecurrenceUntilDate = day,
         };
         _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([last]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
         var sut = CreateSut();
         var zone = DateTimeZoneProviders.Tzdb["Pacific/Honolulu"];
         var from = day.At(new LocalTime(23, 0)).InZoneLeniently(zone).ToInstant();
 
-        var results = await sut.GetOccurrencesInWindowAsync(from, from.Plus(Duration.FromHours(1)), zone);
+        var results = await sut.GetTeamOccurrencesAsync(last.OwningTeamId, from, from.Plus(Duration.FromHours(1)), zone);
 
         results.Should().ContainSingle().Which.EventId.Should().Be(last.Id);
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_PassesRequestedWindowToContributor()
-    {
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
-        var contributor = Substitute.For<ICalendarFeedContributor>();
-        contributor.GetPublicItemsForWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns([]);
-        var sut = CreateSut(contributor);
-
-        var from = Instant.FromUtc(2026, 6, 1, 0, 0);
-        var to = Instant.FromUtc(2026, 6, 30, 0, 0);
-        await sut.GetOccurrencesInWindowAsync(from, to, DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
-
-        await contributor.Received(1).GetPublicItemsForWindowAsync(from, to, Arg.Any<CancellationToken>());
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_RepeatingContributedItem_IsExpanded()
-    {
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
-        var contributor = Substitute.For<ICalendarFeedContributor>();
-        var first = Instant.FromUtc(2026, 5, 4, 17, 0);
-        contributor.GetPublicItemsForWindowAsync(Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>())
-            .Returns([new CalendarFeedItem("wg@humans", "Workgroups", "Sync", null, first, first.Plus(Duration.FromHours(1)),
-                null, null, "FREQ=WEEKLY", "Europe/Madrid")]);
-        var sut = CreateSut(contributor);
-
-        var results = await sut.GetOccurrencesInWindowAsync(Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 15, 0, 0),
-            DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
-
-        results.Select(o => o.OccurrenceStartUtc).Should().Equal(
-            Instant.FromUtc(2026, 6, 1, 17, 0), Instant.FromUtc(2026, 6, 8, 17, 0));
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_ContributorThrows_KeepsOwnEvents()
-    {
-        var ownEvent = BuildInfo(title: "Own event", start: Instant.FromUtc(2026, 6, 5, 9, 0), end: Instant.FromUtc(2026, 6, 5, 10, 0));
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([ownEvent]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var sut = CreateSut(new FakeContributor(new InvalidOperationException("boom")));
-
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
-
-        results.Should().ContainSingle();
-        results[0].EventId.Should().Be(ownEvent.Id);
-        _compositionLogger.Received(1).Log(
-            LogLevel.Error,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(o => o.ToString()!.Contains("FakeContributor")),
-            Arg.Any<Exception?>(),
-            Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_ExpansionFails_DiscardsContributorBatch()
-    {
-        var start = Instant.FromUtc(2026, 6, 5, 9, 0);
-        var ownEvent = BuildInfo(title: "Own event", start: start, end: start.Plus(Duration.FromHours(1)));
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([ownEvent]);
-        _teamService.GetTeamsAsync(Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, TeamInfo>());
-        var broken = MakeItem("Broken", start) with
-        {
-            RecurrenceRule = "FREQ=WEEKLY;INTERVAL=oops",
-            RecurrenceTimezone = "Europe/Madrid",
-        };
-        var sut = CreateSut(
-            new FakeContributor(MakeItem("Before", start)),
-            new FakeContributor(MakeItem("Partial", start), broken),
-            new FakeContributor(MakeItem("After", start)));
-
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"]);
-
-        results.Select(item => item.Title).Should().BeEquivalentTo("Own event", "Before meeting", "After meeting");
-        _compositionLogger.Received(1).Log(
-            LogLevel.Error,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(state => state.ToString()!.Contains("FakeContributor")),
-            Arg.Any<Exception?>(),
-            Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    [HumansFact]
-    public async Task GetOccurrencesInWindowAsync_TeamFilterExcludesContributorItems()
-    {
-        var teamId = Guid.NewGuid();
-        _inner.GetAllEventInfosAsync(Arg.Any<CancellationToken>()).Returns([]);
-        var contributor = Substitute.For<ICalendarFeedContributor>();
-        var sut = CreateSut(contributor);
-
-        var results = await sut.GetOccurrencesInWindowAsync(
-            Instant.FromUtc(2026, 6, 1, 0, 0), Instant.FromUtc(2026, 6, 30, 0, 0), DateTimeZoneProviders.Tzdb["Europe/Madrid"], teamId);
-
-        results.Should().BeEmpty();
-        await contributor.DidNotReceive().GetPublicItemsForWindowAsync(
-            Arg.Any<Instant>(), Arg.Any<Instant>(), Arg.Any<CancellationToken>());
-    }
-
-    private static CalendarFeedItem MakeItem(string source, Instant start) => new(
-        Uid: $"{source}-1@humans.nobodies.team",
-        Source: source,
-        Summary: $"{source} meeting",
-        Description: null,
-        Start: start,
-        End: start.Plus(Duration.FromHours(1)),
-        Location: null,
-        Url: "/Workgroups/Mine");
-
-    private sealed class FakeContributor : ICalendarFeedContributor
-    {
-        private readonly CalendarFeedItem[] _items;
-        private readonly Exception? _throw;
-
-        public FakeContributor(params CalendarFeedItem[] items) => _items = items;
-
-        public FakeContributor(Exception throwOnCall)
-        {
-            _items = [];
-            _throw = throwOnCall;
-        }
-
-        public Task<IReadOnlyList<CalendarFeedItem>> GetCalendarItemsForUserAsync(Guid userId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<CalendarFeedItem>>(_items);
-
-        public Task<IReadOnlyList<CalendarFeedItem>> GetPublicItemsForWindowAsync(Instant from, Instant to, CancellationToken ct)
-        {
-            if (_throw is not null) throw _throw;
-            return Task.FromResult<IReadOnlyList<CalendarFeedItem>>(_items);
-        }
     }
 
     [HumansTheory]

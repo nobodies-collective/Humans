@@ -1,6 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using AwesomeAssertions;
 using Humans.Audit.Contracts;
+using Humans.Auth.Contracts;
 using Humans.Base.Authorization;
 using Humans.Calendar.Data;
 using Humans.Calendar.Domain;
@@ -34,11 +34,11 @@ public class CalendarServiceAuditTests
 
     private CalendarService CreateSut() => new(
         _repo,
-        CalendarServiceValidationTests.ActiveTeams(),
+        CalendarServiceValidationTests.ActiveTeams(), Substitute.For<ISystemRoleService>(),
         new FakeClock(Now),
         _audit,
         _caller,
-        NullLogger<CalendarService>.Instance, Substitute.For<IServiceScopeFactory>());
+        NullLogger<CalendarService>.Instance);
 
     [HumansFact]
     public async Task Writes_NoSignedInCaller_AreDenied()

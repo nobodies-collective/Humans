@@ -9,7 +9,7 @@ using NodaTime.Text;
 
 namespace Humans.DemoData.Calendar;
 
-/// <summary>What the teams put in the shared calendar, and what changes after everybody wrote it down.</summary>
+/// <summary>What the teams put in the calendar, and what changes after everybody wrote it down.</summary>
 internal static class CalendarScenes
 {
     public static readonly IReadOnlyList<Scene> All =
@@ -32,6 +32,8 @@ internal static class CalendarScenes
             var browser = await world.BrowseAsync(world.Cast[who]);
             await browser.SubmitAsync("/Calendar", "form[action='/Calendar/Ical/Create']");
         })),
+        new(-83, "Someone wants to come to another team's event", world => world.AsAsync(world.Cast[NamedPeople.Volunteer], async services =>
+            World.Require(await services.GetRequiredService<CalendarFavouriteService>().AddAsync(IdOf(world, CalendarPlans.Later)), "The event could not be favourited."))),
     ];
 
     private static async Task PlanAsync(World world, Meeting meeting)
@@ -43,6 +45,7 @@ internal static class CalendarScenes
             ("Title", meeting.Title), ("Description", meeting.About ?? ""), ("Location", meeting.Place ?? ""), ("LocationUrl", meeting.Link ?? ""),
             ("OwningTeamId", $"{world.Cast.Id(meeting.Team)}"), ("StartDate", Date(first)),
             ("IsRecurring", meeting.Repeats is null ? "false" : "true"), ("RecurrenceRule", meeting.Repeats ?? ""),
+            ("IsPublic", meeting.IsPublic ? "true" : "false"),
         ];
         if (meeting.Starts is { } starts)
         {

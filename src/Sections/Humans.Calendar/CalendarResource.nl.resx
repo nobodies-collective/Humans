@@ -62,7 +62,6 @@
   <data name="Calendar_AllDay" xml:space="preserve"><value>hele dag</value></data>
   <data name="Calendar_AllDayEvent" xml:space="preserve"><value>Hele dag</value></data>
   <data name="Calendar_AllDayLabel" xml:space="preserve"><value>Hele dag</value></data>
-  <data name="Calendar_AllTeamsMonthView" xml:space="preserve"><value>Alle teams (maandweergave)</value></data>
   <data name="Calendar_BackToCalendar" xml:space="preserve"><value>Terug naar kalender</value></data>
   <data name="Calendar_CancelOccurrenceConfirm" xml:space="preserve"><value>Deze datum annuleren?</value></data>
   <data name="Calendar_CancelThisOccurrence" xml:space="preserve"><value>Deze datum annuleren</value></data>
@@ -80,14 +79,12 @@
   <data name="Calendar_EndDate" xml:space="preserve"><value>Einddatum</value></data>
   <data name="Calendar_StartDateRequired" xml:space="preserve"><value>Startdatum is verplicht.</value></data>
   <data name="Calendar_EndDateBeforeStart" xml:space="preserve"><value>De einddatum moet op of na de startdatum liggen.</value></data>
-  <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Onbekende IANA-tijdzone.</value></data>
+  <data name="Calendar_UnknownTimezone" xml:space="preserve"><value>Onbekende tijdzone.</value></data>
   <data name="Calendar_StartRequired" xml:space="preserve"><value>Begin is verplicht.</value></data>
   <data name="Calendar_EndBeforeStart" xml:space="preserve"><value>Het einde moet op of na het begin liggen.</value></data>
   <data name="Calendar_SaveFailed" xml:space="preserve"><value>Kalenderevenement opslaan mislukt.</value></data>
-  <data name="Calendar_InvalidTimedRecurrence" xml:space="preserve"><value>Gebruik een geldige herhalingsregel.</value></data>
-  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Vul een titel en een geldig tijdsbereik in. Stel de herhalingsregel en de tijdzone samen in.</value></data>
+  <data name="Calendar_InvalidTimedEvent" xml:space="preserve"><value>Vul een titel en een geldig tijdsbereik in.</value></data>
   <data name="Calendar_EventTitle" xml:space="preserve"><value>Evenement</value></data>
-  <data name="Calendar_FirstStart" xml:space="preserve"><value>Start</value></data>
   <data name="Calendar_FormTitle" xml:space="preserve"><value>Titel</value></data>
   <data name="Calendar_LastUpdated" xml:space="preserve"><value>· Laatst bijgewerkt op {0}</value></data>
   <data name="Calendar_LocationUrl" xml:space="preserve"><value>Vergader-URL</value></data>
@@ -105,22 +102,38 @@
   <data name="Calendar_OwningTeam" xml:space="preserve"><value>Team</value></data>
   <data name="Calendar_Prev" xml:space="preserve"><value>Vorige</value></data>
   <data name="Calendar_Recurrence" xml:space="preserve"><value>Herhaalt zich</value></data>
+  <data name="Calendar_RecursDaily" xml:space="preserve"><value>Herhaalt zich elke dag</value></data>
+  <data name="Calendar_RecursDays" xml:space="preserve"><value>Herhaalt zich elke {0} dagen</value></data>
+  <data name="Calendar_RecursWeekly" xml:space="preserve"><value>Herhaalt zich elke {0}</value></data>
+  <data name="Calendar_RecursWeeks" xml:space="preserve"><value>Herhaalt zich elke {0} weken op {1}</value></data>
+  <data name="Calendar_RecursMonthly" xml:space="preserve"><value>Herhaalt zich elke maand, {0}</value></data>
+  <data name="Calendar_RecursMonths" xml:space="preserve"><value>Herhaalt zich elke {0} maanden, {1}</value></data>
+  <data name="Calendar_RecursYearly" xml:space="preserve"><value>Herhaalt zich elk jaar</value></data>
+  <data name="Calendar_RecursUntil" xml:space="preserve"><value>{0} tot en met {1}</value></data>
+  <data name="Calendar_RecursAnd" xml:space="preserve"><value>{0} en {1}</value></data>
+  <data name="Calendar_InvalidRepeat" xml:space="preserve"><value>Kies hoe het zich herhaalt.</value></data>
+  <data name="Calendar_RepeatTooLong" xml:space="preserve"><value>Herhalingen moeten binnen 6 maanden eindigen.</value></data>
+  <data name="Calendar_RepeatLong" xml:space="preserve"><value>Dit herhaalt zich langer dan 3 maanden.</value></data>
+  <data name="Calendar_KindsLegend" xml:space="preserve"><value>Tonen</value></data>
+  <data name="Calendar_KindPublic" xml:space="preserve"><value>Openbaar</value></data>
+  <data name="Calendar_KindTeams" xml:space="preserve"><value>Teams</value></data>
+  <data name="Calendar_KindPersonal" xml:space="preserve"><value>Persoonlijk</value></data>
+  <data name="Calendar_PublicBadge" xml:space="preserve"><value>Openbaar</value></data>
+  <data name="Calendar_FormPublic" xml:space="preserve"><value>Openbaar, in ieders kalender</value></data>
+  <data name="Calendar_AddToFavourites" xml:space="preserve"><value>Toevoegen aan favorieten</value></data>
+  <data name="Calendar_RemoveFromFavourites" xml:space="preserve"><value>Verwijderen uit favorieten</value></data>
+  <data name="Calendar_Source_Shifts" xml:space="preserve"><value>Diensten</value></data>
+  <data name="Calendar_Source_Events" xml:space="preserve"><value>Evenementengids</value></data>
   <data name="Calendar_TimeZoneLabel" xml:space="preserve"><value>Tijdzone</value></data>
-  <data name="Calendar_RecurrenceTimezoneNote" xml:space="preserve"><value>Tijdzone: {0}</value></data>
-  <data name="Calendar_RRule" xml:space="preserve"><value>RRULE</value></data>
-  <data name="Calendar_RRuleHelpPrefix" xml:space="preserve"><value>RFC 5545 RRULE. Laat leeg voor een eenmalig evenement. Voorbeeld:</value></data>
   <data name="Calendar_Repeats" xml:space="preserve"><value>Herhaling</value></data>
   <data name="Calendar_RepeatNone" xml:space="preserve"><value>Wordt niet herhaald</value></data>
   <data name="Calendar_RepeatDaily" xml:space="preserve"><value>Dagelijks</value></data>
   <data name="Calendar_RepeatWeekly" xml:space="preserve"><value>Wekelijks</value></data>
   <data name="Calendar_RepeatMonthly" xml:space="preserve"><value>Maandelijks</value></data>
-  <data name="Calendar_RepeatYearly" xml:space="preserve"><value>Jaarlijks</value></data>
-  <data name="Calendar_RepeatCustom" xml:space="preserve"><value>Aangepast (RRULE)</value></data>
   <data name="Calendar_RepeatEvery" xml:space="preserve"><value>Herhaal elke</value></data>
   <data name="Calendar_RepeatUnitDay" xml:space="preserve"><value>dag(en)</value></data>
   <data name="Calendar_RepeatUnitWeek" xml:space="preserve"><value>week/weken</value></data>
   <data name="Calendar_RepeatUnitMonth" xml:space="preserve"><value>maand(en)</value></data>
-  <data name="Calendar_RepeatUnitYear" xml:space="preserve"><value>jaar</value></data>
   <data name="Calendar_RepeatOn" xml:space="preserve"><value>Herhalen op</value></data>
   <data name="Calendar_RepeatMonthlyLegend" xml:space="preserve"><value>Maandelijks op</value></data>
   <data name="Calendar_RepeatMonthlyDay" xml:space="preserve"><value>Op dag {0}</value></data>
@@ -130,7 +143,6 @@
   <data name="Calendar_RepeatMonthlyNth4" xml:space="preserve"><value>Op de vierde {0}</value></data>
   <data name="Calendar_RepeatMonthlyNthLast" xml:space="preserve"><value>Op de laatste {0}</value></data>
   <data name="Calendar_RepeatEnds" xml:space="preserve"><value>Eindigt</value></data>
-  <data name="Calendar_RepeatEndsNever" xml:space="preserve"><value>Nooit</value></data>
   <data name="Calendar_RepeatEndsOn" xml:space="preserve"><value>Op</value></data>
   <data name="Calendar_RepeatEndsAfter" xml:space="preserve"><value>Na</value></data>
   <data name="Calendar_RepeatOccurrences" xml:space="preserve"><value>keer</value></data>
@@ -138,27 +150,23 @@
   <data name="Calendar_Start" xml:space="preserve"><value>Start</value></data>
   <data name="Calendar_StartDate" xml:space="preserve"><value>Startdatum</value></data>
   <data name="Calendar_TeamFallback" xml:space="preserve"><value>Team</value></data>
-  <data name="Calendar_Title" xml:space="preserve"><value>Kalender</value></data>
+  <data name="Calendar_Title" xml:space="preserve"><value>Mijn kalender</value></data>
   <data name="Calendar_Today" xml:space="preserve"><value>Vandaag</value></data>
   <data name="Calendar_UpcomingOccurrences" xml:space="preserve"><value>Komende datums</value></data>
   <data name="Calendar_ViewAriaLabel" xml:space="preserve"><value>Kalenderweergave</value></data>
   <data name="Calendar_ViewGrid" xml:space="preserve"><value>Maand</value></data>
   <data name="Calendar_ViewList" xml:space="preserve"><value>Lijst</value></data>
-  <data name="Calendar_Yes" xml:space="preserve"><value>Ja</value></data>
   <data name="Calendar_InvalidOccurrenceOverride" xml:space="preserve">
     <value>Voer een geldig datum- of tijdsbereik in.</value>
   </data>
   <data name="Calendar_InvalidAllDayEvent" xml:space="preserve">
     <value>Vul een titel en een geldig datumbereik zonder tijden in.</value>
   </data>
-  <data name="Calendar_InvalidAllDayRecurrence" xml:space="preserve">
-    <value>Gebruik een geldige herhalingsregel met alleen datums, met UNTIL als YYYYMMDD.</value>
-  </data>
   <data name="Calendar_CannotChangeEventType" xml:space="preserve">
     <value>Sommige datums van dit terugkerende evenement zijn gewijzigd. Behoud het type (hele dag of met tijd) of maak een nieuw evenement aan.</value>
   </data>
   <data name="Calendar_IcalFeedTitle" xml:space="preserve"><value>iCal-feed</value></data>
-  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Abonneer je in je agenda-app op je diensten, favorieten en vergaderingen:</value></data>
+  <data name="Calendar_IcalFeedHelp" xml:space="preserve"><value>Zet Mijn kalender in je agenda-app:</value></data>
   <data name="Calendar_IcalCopy" xml:space="preserve"><value>Kopiëren</value></data>
   <data name="Calendar_IcalRegenerateConfirm" xml:space="preserve"><value>De huidige link werkt dan niet meer. Doorgaan?</value></data>
   <data name="Calendar_IcalRegenerate" xml:space="preserve"><value>Feedlink vervangen</value></data>

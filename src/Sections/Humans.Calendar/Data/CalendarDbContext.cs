@@ -9,6 +9,7 @@ internal sealed class CalendarDbContext(DbContextOptions<CalendarDbContext> opti
 {
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<CalendarEventException> CalendarEventExceptions => Set<CalendarEventException>();
+    public DbSet<CalendarEventFavourite> CalendarEventFavourites => Set<CalendarEventFavourite>();
     public DbSet<CalendarFeedToken> CalendarFeedTokens => Set<CalendarFeedToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -17,6 +18,7 @@ internal sealed class CalendarDbContext(DbContextOptions<CalendarDbContext> opti
 
         builder.ApplyConfiguration(new CalendarEventConfiguration());
         builder.ApplyConfiguration(new CalendarEventExceptionConfiguration());
+        builder.ApplyConfiguration(new CalendarEventFavouriteConfiguration());
         builder.ApplyConfiguration(new CalendarFeedTokenConfiguration());
     }
 }

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Humans.Calendar.Contracts;
 using Humans.Workgroups.Domain;
 using Humans.Workgroups.Services.Contributors;
 using Humans.Workgroups.Tests.Infrastructure;
@@ -7,9 +8,8 @@ using NodaTime;
 namespace Humans.Workgroups.Tests.Services.Contributors;
 
 /// <summary>
-/// Workgroups' half of Calendar's fan-out (design §8, §20): a member's own meetings on
-/// their personal feed (Dormant groups excluded), and every public meeting overlapping the
-/// requested window on the community calendar. A soft-deleted meeting appears in neither.
+/// Workgroups' part of My calendar: a member's meetings, and public ones for everyone. A Dormant group's meetings
+/// and soft-deleted ones appear for nobody.
 /// </summary>
 public sealed class WorkgroupCalendarContributorTests : WorkgroupsTestHarness
 {
@@ -66,72 +66,37 @@ public sealed class WorkgroupCalendarContributorTests : WorkgroupsTestHarness
     }
 
     [HumansFact]
-    public async Task PublicItems_IncludeOnlyPublicMeetingsOverlappingTheWindow()
+    public async Task PublicMeeting_NotMember_IsListedAsPublic()
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
-        var now = Clock.GetCurrentInstant();
-        var inWindowPublic = await AddMeetingAsync(workgroup.Id, now.Plus(Duration.FromDays(1)), isPublic: true);
-        await AddMeetingAsync(workgroup.Id, now.Plus(Duration.FromDays(1)), isPublic: false);
-        await AddMeetingAsync(workgroup.Id, now.Plus(Duration.FromDays(30)), isPublic: true);
+        var member = workgroup.Members.Single().UserId;
+        var starts = Clock.GetCurrentInstant().Plus(Duration.FromDays(1));
+        var meeting = await AddMeetingAsync(workgroup.Id, starts, isPublic: true, weeklyIn: "Europe/Madrid");
+        await AddMeetingAsync(workgroup.Id, starts);
 
-        var items = await NewContributor().GetPublicItemsForWindowAsync(
-            now, now.Plus(Duration.FromDays(7)), CancellationToken.None);
+        var forOutsider = await NewContributor().GetCalendarItemsForUserAsync(SeedUser("Outsider"), CancellationToken.None);
+        var forMember = await NewContributor().GetCalendarItemsForUserAsync(member, CancellationToken.None);
 
-        items.Should().ContainSingle(i => i.Uid == $"workgroup-meeting-{inWindowPublic.Id}@humans.nobodies.team");
+        var item = forOutsider.Should().ContainSingle().Which;
+        item.Uid.Should().Be($"workgroup-meeting-{meeting.Id}@humans.nobodies.team");
+        item.Kinds.Should().Be(CalendarItemKinds.Public);
+        item.RecurrenceRule.Should().Be("FREQ=WEEKLY");
+        item.RecurrenceTimezone.Should().Be("Europe/Madrid");
+        forMember.Select(i => i.Kinds).Should().BeEquivalentTo(
+            [CalendarItemKinds.Workgroups | CalendarItemKinds.Public, CalendarItemKinds.Workgroups]);
     }
 
     [HumansFact]
-    public async Task PublicItems_PassAStartedSeriesWithItsRule()
-    {
-        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
-        var now = Clock.GetCurrentInstant();
-        await AddMeetingAsync(workgroup.Id, now.Minus(Duration.FromDays(30)), isPublic: true, weeklyIn: "Europe/Madrid");
-
-        var items = await NewContributor().GetPublicItemsForWindowAsync(now, now.Plus(Duration.FromDays(7)), CancellationToken.None);
-
-        items.Should().ContainSingle().Which.Should().Match<Calendar.Contracts.CalendarFeedItem>(
-            i => i.RecurrenceRule == "FREQ=WEEKLY" && i.RecurrenceTimezone == "Europe/Madrid");
-    }
-
-    [HumansFact]
-    public async Task PublicItems_ExcludeMeetingsOfDormantGroups()
-    {
-        var workgroup = await SeedWorkgroupAsync(
-            status: WorkgroupStatus.Dormant, dormantReason: WorkgroupDormantReason.Quiet);
-        var now = Clock.GetCurrentInstant();
-        await AddMeetingAsync(workgroup.Id, now.Plus(Duration.FromDays(1)), isPublic: true);
-
-        var items = await NewContributor().GetPublicItemsForWindowAsync(
-            now, now.Plus(Duration.FromDays(7)), CancellationToken.None);
-
-        items.Should().BeEmpty();
-    }
-
-    [HumansFact]
-    public async Task PublicItems_SensitiveGroup_ExcludeMeetings()
+    public async Task PublicMeeting_SensitiveGroup_OnlyReachesMembers()
     {
         var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active, isSensitive: true);
         var member = workgroup.Members.Single().UserId;
-        var now = Clock.GetCurrentInstant();
-        await AddMeetingAsync(workgroup.Id, now.Plus(Duration.FromDays(1)), isPublic: true);
+        await AddMeetingAsync(workgroup.Id, Clock.GetCurrentInstant().Plus(Duration.FromDays(1)), isPublic: true);
 
-        var publicItems = await NewContributor().GetPublicItemsForWindowAsync(now, now.Plus(Duration.FromDays(7)), CancellationToken.None);
-        var memberItems = await NewContributor().GetCalendarItemsForUserAsync(member, CancellationToken.None);
+        var forOutsider = await NewContributor().GetCalendarItemsForUserAsync(SeedUser("Outsider"), CancellationToken.None);
+        var forMember = await NewContributor().GetCalendarItemsForUserAsync(member, CancellationToken.None);
 
-        publicItems.Should().BeEmpty();
-        memberItems.Should().ContainSingle();
-    }
-
-    [HumansFact]
-    public async Task PublicItems_ExcludeASoftDeletedMeeting()
-    {
-        var workgroup = await SeedWorkgroupAsync(status: WorkgroupStatus.Active);
-        var now = Clock.GetCurrentInstant();
-        await AddMeetingAsync(workgroup.Id, now.Plus(Duration.FromDays(1)), isPublic: true, deletedAt: now);
-
-        var items = await NewContributor().GetPublicItemsForWindowAsync(
-            now, now.Plus(Duration.FromDays(7)), CancellationToken.None);
-
-        items.Should().BeEmpty();
+        forOutsider.Should().BeEmpty();
+        forMember.Should().ContainSingle().Which.Kinds.Should().Be(CalendarItemKinds.Workgroups);
     }
 }
