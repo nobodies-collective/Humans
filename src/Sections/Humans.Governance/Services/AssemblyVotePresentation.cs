@@ -171,6 +171,6 @@ internal static class AssemblyVotePresentation
         }
     }
 
-    internal static LocalDateTime ClosingLocal(Instant closesAt, DateTimeZone orgZone) =>
+    private static LocalDateTime ClosingLocal(Instant closesAt, DateTimeZone orgZone) =>
         closesAt.InZone(orgZone).LocalDateTime;
 }

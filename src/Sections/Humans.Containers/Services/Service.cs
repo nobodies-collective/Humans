@@ -659,7 +659,7 @@ internal sealed class Service(
             ?? throw new InvalidOperationException($"Event {eventSettingsId} does not exist.");
     }
 
-    internal static ContainerPlacementDto ToPlacementDto(ContainerPlacement p, Guid eventSettingsId) => new(
+    private static ContainerPlacementDto ToPlacementDto(ContainerPlacement p, Guid eventSettingsId) => new(
         p.ContainerId,
         eventSettingsId,
         p.LocationGeoJson,

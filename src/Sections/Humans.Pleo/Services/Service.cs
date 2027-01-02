@@ -189,7 +189,7 @@ internal sealed class Service(
             UnlinkedCategoryIds(m).Count);
     }
 
-    internal static PleoReconciliation Reconcile(IReadOnlyList<PleoEntry> entries, PleoBalance? balance)
+    private static PleoReconciliation Reconcile(IReadOnlyList<PleoEntry> entries, PleoBalance? balance)
     {
         var completed = entries.Where(e => PleoEntryRules.IsCompleted(e.Status)).ToList();
         var counted = completed.Where(e => e.AmountEur is not null).ToList();

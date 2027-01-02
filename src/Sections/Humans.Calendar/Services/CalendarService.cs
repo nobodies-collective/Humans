@@ -241,7 +241,7 @@ internal sealed class CalendarService(
             $"Deleted calendar event '{result.Value.Title}'", result.Value.OwningTeamId);
     }
 
-    internal Task LogCommittedMutationAsync(
+    private Task LogCommittedMutationAsync(
         AuditActionDefinition action, Guid eventId, string description, Guid? owningTeamId = null) =>
         audit.LogAsync(
             action, CalendarAuditSubjectTypes.CalendarEvent, eventId, description,

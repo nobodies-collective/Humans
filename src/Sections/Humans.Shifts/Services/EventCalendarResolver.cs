@@ -35,7 +35,7 @@ internal sealed class EventCalendarResolver(ISettingsService settingsService, IS
     private async Task<BurnSettingsInfo?> WithSubPeriodsAsync(EventSettingsInfo? calendar, CancellationToken ct) =>
         calendar is null ? null : WithSubPeriods(calendar, await repo.GetEventSettingsByIdAsync(calendar.Id, ct));
 
-    internal static BurnSettingsInfo WithSubPeriods(EventSettingsInfo calendar, EventSettings? local) => new(
+    private static BurnSettingsInfo WithSubPeriods(EventSettingsInfo calendar, EventSettings? local) => new(
         Id: calendar.Id,
         EventName: calendar.EventName,
         Year: calendar.Year,
