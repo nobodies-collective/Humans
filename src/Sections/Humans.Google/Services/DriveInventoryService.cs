@@ -183,86 +183,12 @@ internal sealed class DriveInventoryService(
         {
             ct.ThrowIfCancellationRequested();
             run.Publish(scan with { Progress = $"{root.Name} · {++driveNumber} of {drives.Count}" });
-            var previousGaps = gaps.Count;
-            var items = new Dictionary<string, InventoryItem>(StringComparer.Ordinal)
-            {
-                [root.Id] = new(root.Id, root.Name, null, true, true),
-            };
-            try
-            {
-                foreach (var file in await drive.ListItemsAsync(root.Id, ct))
-                    items.TryAdd(file.Id, file);
-            }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
-            {
-                listingFailed = true;
-                logger.LogError(ex, "Could not list files on shared drive {DriveId}", root.Id);
-                gaps.Add($"{root.Name} — file listing failed. Only drive membership was checked.");
-            }
-
-            missing.ExceptWith(items.Keys);
-            var restriction = root.DomainOnly ? "Domain only" : root.MembersOnly ? "Drive members only" : null;
-            var tree = new SharedItem(items[root.Id], TeamNames(root.Id), restriction);
-            shared.Add(tree);
-            var branches = new Dictionary<string, SharedItem>(StringComparer.Ordinal) { [root.Id] = tree };
-            foreach (var item in items.Values)
-            {
-                ct.ThrowIfCancellationRequested();
-                if (item.IsFolder && !item.CanListChildren)
-                    gaps.Add($"{root.Name} / {item.Name} — folder contents unavailable.");
-                if (!item.CheckPermissions)
-                {
-                    itemCount++;
-                    continue;
-                }
-
-                var result = await drive.ListPermissionsAsync(item.Id, ct);
-                if (result.Permissions is null)
-                {
-                    var reason = result.Error?.StatusCode == 403 ? "access denied" : "permissions unavailable";
-                    gaps.Add($"{root.Name} / {item.Name} — {reason}.");
-                    continue;
-                }
-
-                itemCount++;
-                var grants = result.Permissions.Select(p => Describe(p, serviceEmail)).OfType<DriveShare>().ToList();
-                if (grants.Count == 0) continue;
-
-                var node = Include(item);
-                node.Shares.AddRange(grants);
-            }
-
-            tree.GapCount = gaps.Count - previousGaps;
-
-            // Materialise only paths leading to a direct grant. Google may list children before parents.
-            SharedItem Include(InventoryItem item)
-            {
-                if (branches.TryGetValue(item.Id, out var existing)) return existing;
-                var path = new Stack<InventoryItem>();
-                var seen = new HashSet<string>(StringComparer.Ordinal);
-                while (!branches.ContainsKey(item.Id))
-                {
-                    path.Push(item);
-                    seen.Add(item.Id);
-                    if (item.ParentId is not { } id || seen.Contains(id) || !items.TryGetValue(id, out var parent))
-                    {
-                        gaps.Add($"{root.Name} / {item.Name} — parent path unavailable. Shown at the drive root.");
-                        item = tree.Item;
-                        break;
-                    }
-                    item = parent;
-                }
-
-                var node = branches[item.Id];
-                foreach (var child in path)
-                {
-                    var next = new SharedItem(child with { ParentId = node.Item.Id }, TeamNames(child.Id));
-                    branches.Add(child.Id, next);
-                    shared.Add(next);
-                    node = next;
-                }
-                return node;
-            }
+            var result = await ReadDriveAsync(root, serviceEmail, TeamNames, ct);
+            missing.ExceptWith(result.ItemIds);
+            listingFailed |= result.ListingFailed;
+            shared.AddRange(result.Shared);
+            gaps.AddRange(result.Gaps);
+            itemCount += result.ItemCount;
         }
 
         // Claims carry no drive id, so an unlisted drive could account for any unseen item.
@@ -284,6 +210,99 @@ internal sealed class DriveInventoryService(
 
         string TeamNames(string id) => string.Join(", ",
             (claims.GetValueOrDefault(id)?.LinkedTeams ?? []).Select(t => t.Name).Distinct(StringComparer.Ordinal));
+    }
+
+    private sealed record DriveScan(
+        IReadOnlyCollection<string> ItemIds, IReadOnlyList<SharedItem> Shared, IReadOnlyList<string> Gaps,
+        int ItemCount, bool ListingFailed);
+
+    private async Task<DriveScan> ReadDriveAsync(
+        InventoryDrive root, string serviceEmail, Func<string, string> teamNames, CancellationToken ct)
+    {
+        var gaps = new List<string>();
+        var shared = new List<SharedItem>();
+        var itemCount = 0;
+        var listingFailed = false;
+        var items = new Dictionary<string, InventoryItem>(StringComparer.Ordinal)
+        {
+            [root.Id] = new(root.Id, root.Name, null, true, true),
+        };
+        try
+        {
+            foreach (var file in await drive.ListItemsAsync(root.Id, ct))
+                items.TryAdd(file.Id, file);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            listingFailed = true;
+            logger.LogError(ex, "Could not list files on shared drive {DriveId}", root.Id);
+            gaps.Add($"{root.Name} — file listing failed. Only drive membership was checked.");
+        }
+
+        var restriction = root.DomainOnly ? "Domain only" : root.MembersOnly ? "Drive members only" : null;
+        var tree = new SharedItem(items[root.Id], teamNames(root.Id), restriction);
+        shared.Add(tree);
+        var branches = new Dictionary<string, SharedItem>(StringComparer.Ordinal) { [root.Id] = tree };
+        foreach (var item in items.Values)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (item.IsFolder && !item.CanListChildren)
+                gaps.Add($"{root.Name} / {item.Name} — folder contents unavailable.");
+            if (!item.CheckPermissions)
+            {
+                itemCount++;
+                continue;
+            }
+
+            var result = await drive.ListPermissionsAsync(item.Id, ct);
+            if (result.Permissions is null)
+            {
+                var reason = result.Error?.StatusCode == 403 ? "access denied" : "permissions unavailable";
+                gaps.Add($"{root.Name} / {item.Name} — {reason}.");
+                continue;
+            }
+
+            itemCount++;
+            var grants = result.Permissions.Select(p => Describe(p, serviceEmail)).OfType<DriveShare>().ToList();
+            if (grants.Count == 0) continue;
+
+            var node = Include(item);
+            node.Shares.AddRange(grants);
+        }
+
+        tree.GapCount = gaps.Count;
+
+        // Materialise only paths leading to a direct grant. Google may list children before parents.
+        SharedItem Include(InventoryItem item)
+        {
+            if (branches.TryGetValue(item.Id, out var existing)) return existing;
+            var path = new Stack<InventoryItem>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            while (!branches.ContainsKey(item.Id))
+            {
+                path.Push(item);
+                seen.Add(item.Id);
+                if (item.ParentId is not { } id || seen.Contains(id) || !items.TryGetValue(id, out var parent))
+                {
+                    gaps.Add($"{root.Name} / {item.Name} — parent path unavailable. Shown at the drive root.");
+                    item = tree.Item;
+                    break;
+                }
+                item = parent;
+            }
+
+            var node = branches[item.Id];
+            foreach (var child in path)
+            {
+                var next = new SharedItem(child with { ParentId = node.Item.Id }, teamNames(child.Id));
+                branches.Add(child.Id, next);
+                shared.Add(next);
+                node = next;
+            }
+            return node;
+        }
+
+        return new(items.Keys, shared, gaps, itemCount, listingFailed);
     }
 
     private DriveShare? Describe(DrivePermission p, string serviceEmail)

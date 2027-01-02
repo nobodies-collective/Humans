@@ -582,7 +582,7 @@ internal sealed partial class PretixPlatform(
 
     internal static string FormatPlatformOrderId(string eventSlug, string code) => $"{eventSlug}/{code}";
 
-    internal static (string EventSlug, string Code) ParsePlatformOrderId(string platformOrderId)
+    private static (string EventSlug, string Code) ParsePlatformOrderId(string platformOrderId)
     {
         var parts = platformOrderId.Split('/');
         if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
@@ -590,7 +590,7 @@ internal sealed partial class PretixPlatform(
         return (parts[0], parts[1]);
     }
 
-    internal static PlatformOrderStatus MapStatus(PretixOrder order, ILogger logger)
+    private static PlatformOrderStatus MapStatus(PretixOrder order, ILogger logger)
     {
         var state = order.Status switch
         {
@@ -774,7 +774,7 @@ internal sealed partial class PretixPlatform(
     };
 
     /// <summary>pretix's 400 for a provider that cannot refund this amount itself; every other 400 is a decline.</summary>
-    internal static bool IsManualOnly(string body) =>
+    private static bool IsManualOnly(string body) =>
         body.Contains("refund not available for this payment method", StringComparison.Ordinal);
 
     private async Task<PretixFee> AddRefundFeeAsync(

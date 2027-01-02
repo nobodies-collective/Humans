@@ -184,7 +184,7 @@ internal sealed class CommunityFaqReader(
                body;
     }
 
-    internal static IndexEntry ParseIndexEntry(string topic, string body)
+    private static IndexEntry ParseIndexEntry(string topic, string body)
     {
         var lines = body.Split('\n');
         var title = topic;
@@ -206,7 +206,7 @@ internal sealed class CommunityFaqReader(
     /// The topic's declared <c>## Keywords</c> line, so the index shows terms the Overview hides. Never derived from
     /// the prose: keyword extraction belongs to the offline FAQ pipeline. "" when the file declares none.
     /// </summary>
-    internal static string ExtractKeywords(string[] lines)
+    private static string ExtractKeywords(string[] lines)
     {
         var inSection = false;
         var collected = new List<string>();

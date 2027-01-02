@@ -42,15 +42,7 @@ internal static class TaxWorksheet
             int quarter = Quarter(day);
             active.Add(quarter);
             var entry = group.ToList();
-            if (day.Year == SplitYear)
-            {
-                foreach (var line in entry.Where(l => l.AccountNum is 72100001 or 75900001))
-                {
-                    if (line.Credit > line.Debit) grossSales.Add((day.Month, line.AccountNum));
-                    if (entry.Any(l => l.AccountNum / 100000 == 477 && l.Debit != l.Credit))
-                        salesVat.Add((day.Month, line.AccountNum));
-                }
-            }
+            TrackMonthlyVat(day, entry, grossSales, salesVat);
             if (entry.Sum(l => l.Debit - l.Credit) != 0m)
             {
                 // A missing line may be the only VAT or withholding posting in the entry.
@@ -73,33 +65,7 @@ internal static class TaxWorksheet
         {
             warnings.Add($"Month {month} · {account} has sales but no related 477 posting. Check the monthly VAT split. Output VAT may be understated.");
         }
-        var accounts = chart.ToHashSet();
-        var hasOutput = accounts.Any(n => n / 100000 == 477);
-        var hasInput = accounts.Any(n => n / 100000 == 472);
-        var hasWithheld = accounts.Any(n => n / 10000 == 4751);
-        if (!hasOutput || !hasInput || !hasWithheld)
-            warnings.Add("A tax account is missing. Check 477, 472 and 4751 before interpreting blank boxes.");
-        var quarters = new List<TaxQuarter>();
-        for (var q = Quarter(period.From); q <= Quarter(period.Through!.Value); q++)
-        {
-            if (!active.Contains(q)) warnings.Add($"No mirrored entries in Q{q}. The year totals cannot be established.");
-            var postings = rows.Where(r => Quarter(r.Posting.Day) == q).ToList();
-            foreach (var review in postings.Where(r => r.Part == Part.PendingVat).DistinctBy(r => r.Posting.Entry))
-            {
-                invalidVat.Add(q);
-                warnings.Add($"Q{q} · Check entry {review.Posting.Entry}. {review.Label}. VAT totals are unavailable.");
-            }
-            if (postings.Any(r => r.Part == Part.PendingWithholding))
-            {
-                invalidWithholding.Add(q);
-                warnings.Add($"Q{q} · Check payment dates and return type for unresolved 4751 entries. Box 28 is unavailable.");
-            }
-            decimal? Sum(Part part, bool available) =>
-                active.Contains(q) && available ? postings.Where(r => r.Part == part).Sum(r => r.Posting.Tax) : null;
-            quarters.Add(new(q, Sum(Part.Output, hasOutput && !invalidVat.Contains(q)),
-                Sum(Part.Input, hasInput && !invalidVat.Contains(q)),
-                Sum(Part.Withholding, hasWithheld && !invalidWithholding.Contains(q))));
-        }
+        var quarters = BuildQuarters(period, chart, rows, active, invalidVat, invalidWithholding, warnings);
 
         var detail = rows.GroupBy(r => (r.Part, r.BoxHint, r.Label))
             .OrderBy(g => g.Key.Part).ThenBy(g => g.Key.BoxHint, StringComparer.Ordinal)
@@ -129,6 +95,57 @@ internal static class TaxWorksheet
             Breakdown = detail,
             Quarters = quarters,
         };
+    }
+
+    private static void TrackMonthlyVat(
+        LocalDate day, IReadOnlyList<HoldedLedgerLineInfo> entry,
+        HashSet<(int Month, int Account)> grossSales, HashSet<(int Month, int Account)> salesVat)
+    {
+        if (day.Year != SplitYear) return;
+
+        var hasVat = entry.Any(l => l.AccountNum / 100000 == 477 && l.Debit != l.Credit);
+        foreach (var line in entry.Where(l => l.AccountNum is 72100001 or 75900001))
+        {
+            if (line.Credit > line.Debit) grossSales.Add((day.Month, line.AccountNum));
+            if (hasVat) salesVat.Add((day.Month, line.AccountNum));
+        }
+    }
+
+    private static List<TaxQuarter> BuildQuarters(
+        TaxFormsVm period, IEnumerable<int> chart, IReadOnlyList<Line> rows, IReadOnlySet<int> active,
+        IReadOnlySet<int> invalidVat, IReadOnlySet<int> invalidWithholding, List<string> warnings)
+    {
+        var accounts = chart.ToHashSet();
+        var hasOutput = accounts.Any(n => n / 100000 == 477);
+        var hasInput = accounts.Any(n => n / 100000 == 472);
+        var hasWithheld = accounts.Any(n => n / 10000 == 4751);
+        if (!hasOutput || !hasInput || !hasWithheld)
+            warnings.Add("A tax account is missing. Check 477, 472 and 4751 before interpreting blank boxes.");
+
+        var quarters = new List<TaxQuarter>();
+        for (var q = Quarter(period.From); q <= Quarter(period.Through!.Value); q++)
+        {
+            var hasPostings = active.Contains(q);
+            if (!hasPostings)
+                warnings.Add($"No mirrored entries in Q{q}. The year totals cannot be established.");
+
+            var postings = rows.Where(r => Quarter(r.Posting.Day) == q).ToList();
+            var pendingVat = postings.Where(r => r.Part == Part.PendingVat).DistinctBy(r => r.Posting.Entry).ToList();
+            foreach (var review in pendingVat)
+                warnings.Add($"Q{q} · Check entry {review.Posting.Entry}. {review.Label}. VAT totals are unavailable.");
+
+            var pendingWithholding = postings.Any(r => r.Part == Part.PendingWithholding);
+            if (pendingWithholding)
+                warnings.Add($"Q{q} · Check payment dates and return type for unresolved 4751 entries. Box 28 is unavailable.");
+
+            var vatAvailable = hasPostings && pendingVat.Count == 0 && !invalidVat.Contains(q);
+            var withholdingAvailable = hasPostings && !pendingWithholding && !invalidWithholding.Contains(q);
+            decimal? Sum(Part part, bool available) => available ? postings.Where(r => r.Part == part).Sum(r => r.Posting.Tax) : null;
+
+            quarters.Add(new(q, Sum(Part.Output, hasOutput && vatAvailable), Sum(Part.Input, hasInput && vatAvailable),
+                Sum(Part.Withholding, hasWithheld && withholdingAvailable)));
+        }
+        return quarters;
     }
 
     private static int Quarter(LocalDate day) => (day.Month - 1) / 3 + 1;

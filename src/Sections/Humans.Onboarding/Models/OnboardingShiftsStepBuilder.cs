@@ -59,7 +59,7 @@ internal static class OnboardingShiftsStepBuilder
             EventSettings = null,
         };
 
-    internal static string NormalizePriority(string? value) =>
+    private static string NormalizePriority(string? value) =>
         value switch
         {
             PriorityImportant => PriorityImportant,

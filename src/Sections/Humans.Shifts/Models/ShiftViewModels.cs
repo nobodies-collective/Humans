@@ -431,7 +431,7 @@ internal sealed class ShiftInfoViewModel
         return result;
     }
 
-    internal static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks)
+    private static List<string> ExtractUnknownQuirks(IReadOnlyList<string> quirks)
         => [.. quirks
             .Where(q => !TimePreferenceOptions.Contains(q, StringComparer.Ordinal) &&
                 !ToggleQuirkOptions.Contains(q, StringComparer.Ordinal))];

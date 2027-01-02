@@ -208,7 +208,7 @@ internal sealed class StripeMirrorClient(IHttpClient? httpClient = null) : IStri
         _ => value.ValueKind.ToString().ToLowerInvariant(),
     };
 
-    internal static StripeBalanceTransaction ToTransaction(string accountId, BalanceTransaction t, string? payoutId)
+    private static StripeBalanceTransaction ToTransaction(string accountId, BalanceTransaction t, string? payoutId)
     {
         var (paymentIntentId, name, email, metadata) = t.Source switch
         {

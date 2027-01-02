@@ -334,7 +334,7 @@ internal sealed class Service(
     }
 
     /// <summary>Every chart account plus any number that only appears on a cached line, archived included.</summary>
-    internal async Task<List<HoldedAccountRow>> GetAccountRowsAsync(CancellationToken ct)
+    private async Task<List<HoldedAccountRow>> GetAccountRowsAsync(CancellationToken ct)
     {
         var totals = (await repo.GetAccountTotalsAsync(ct)).ToDictionary(t => t.AccountNum);
         var accounts = await repo.GetAccountsAsync(ct);

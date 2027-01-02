@@ -359,15 +359,10 @@ internal sealed class TeamAdminController(
     [HttpGet("EarlyEntry")]
     public async Task<IActionResult> EarlyEntry(string slug)
     {
-        var (teamError, _, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, _, team) = await ResolveEnabledEarlyEntryAsync(slug);
         if (teamError is not null)
         {
             return teamError;
-        }
-
-        if (!team.EarlyEntryEnabled)
-        {
-            return NotFound();
         }
 
         var vm = await BuildEarlyEntryPageAsync(team);
@@ -378,15 +373,10 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddEarlyEntry(string slug, AddTeamEarlyEntryInput input)
     {
-        var (teamError, userId, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveEnabledEarlyEntryAsync(slug);
         if (teamError is not null)
         {
             return teamError;
-        }
-
-        if (!team.EarlyEntryEnabled)
-        {
-            return NotFound();
         }
 
         if (!ModelState.IsValid)
@@ -416,15 +406,10 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditEarlyEntry(string slug, EditTeamEarlyEntryInput input)
     {
-        var (teamError, userId, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveEnabledEarlyEntryAsync(slug);
         if (teamError is not null)
         {
             return teamError;
-        }
-
-        if (!team.EarlyEntryEnabled)
-        {
-            return NotFound();
         }
 
         if (!ModelState.IsValid)
@@ -454,15 +439,10 @@ internal sealed class TeamAdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveEarlyEntry(string slug, Guid grantId)
     {
-        var (teamError, userId, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, userId, team) = await ResolveEnabledEarlyEntryAsync(slug);
         if (teamError is not null)
         {
             return teamError;
-        }
-
-        if (!team.EarlyEntryEnabled)
-        {
-            return NotFound();
         }
 
         var result = await _teamService.RemoveEarlyEntryGrantAsync(team.Id, grantId);
@@ -480,15 +460,10 @@ internal sealed class TeamAdminController(
     [HttpGet("EarlyEntry/LookupTicket")]
     public async Task<IActionResult> LookupTicket(string slug, string? q)
     {
-        var (teamError, _, team) = await ResolveEarlyEntryManagementAsync(slug);
+        var (teamError, _, _) = await ResolveEnabledEarlyEntryAsync(slug);
         if (teamError is not null)
         {
             return teamError;
-        }
-
-        if (!team.EarlyEntryEnabled)
-        {
-            return NotFound();
         }
 
         var hit = await _tickets.FindCurrentEventAttendeeByBarcodeAsync(q);
@@ -499,6 +474,14 @@ internal sealed class TeamAdminController(
 
         var detailLabel = localizer["Teams_TeamAdmin_TicketLabel", hit?.Barcode ?? string.Empty].Value;
         return Json(BuildTicketLookupRows(hit, matched, detailLabel));
+    }
+
+    private async Task<(IActionResult? ErrorResult, Guid UserId, TeamInfo Team)> ResolveEnabledEarlyEntryAsync(string slug)
+    {
+        var result = await ResolveEarlyEntryManagementAsync(slug);
+        return result.ErrorResult is null && !result.Team.EarlyEntryEnabled
+            ? (NotFound(), result.UserId, result.Team)
+            : result;
     }
 
     private async Task<TeamEarlyEntryPageViewModel> BuildEarlyEntryPageAsync(TeamInfo team)
