@@ -201,24 +201,26 @@ internal sealed class ViewMarkup
             if (q >= n || text[q] != '=')
                 continue;
 
-            q = SkipSpace(text, q + 1);
-            if (q < n && (text[q] == '"' || text[q] == '\''))
-            {
-                var end = ScanQuoted(text, q + 1, text[q]);
-                attribute.SetValue(text.Substring(q + 1, end - q - 1), q + 1);
-                p = Math.Min(n, end + 1);
-            }
-            else
-            {
-                var end = q;
-                while (end < n && !char.IsWhiteSpace(text[end]) && text[end] != '>')
-                    end = text[end] == '@' ? SkipRazor(text, end) : end + 1;
-                attribute.SetValue(text.Substring(q, end - q), q);
-                p = end;
-            }
+            p = ReadAttributeValue(text, SkipSpace(text, q + 1), attribute);
         }
 
         return p;
+    }
+
+    private static int ReadAttributeValue(string text, int start, ViewAttribute attribute)
+    {
+        if (start < text.Length && text[start] is '"' or '\'')
+        {
+            var end = ScanQuoted(text, start + 1, text[start]);
+            attribute.SetValue(text.Substring(start + 1, end - start - 1), start + 1);
+            return Math.Min(text.Length, end + 1);
+        }
+
+        var cursor = start;
+        while (cursor < text.Length && !char.IsWhiteSpace(text[cursor]) && text[cursor] != '>')
+            cursor = text[cursor] == '@' ? SkipRazor(text, cursor) : cursor + 1;
+        attribute.SetValue(text.Substring(start, cursor - start), start);
+        return cursor;
     }
 
     private static int ScanQuoted(string text, int p, char quote)
