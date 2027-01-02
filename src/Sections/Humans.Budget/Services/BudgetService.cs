@@ -533,7 +533,7 @@ internal sealed class BudgetService(
             ? (year.Year ?? "", year.Name ?? "")
             : (yearEvent.Year.ToString(CultureInfo.InvariantCulture), yearEvent.EventName);
 
-    internal static BudgetGroupDetail ToGroupDetail(BudgetGroup group) =>
+    private static BudgetGroupDetail ToGroupDetail(BudgetGroup group) =>
         new(
             group.Id,
             group.BudgetYearId,
@@ -556,7 +556,7 @@ internal sealed class BudgetService(
                     group.TicketingProjection.PlatformFeePercent),
             [.. group.Categories.Select(ToCategoryDetail)]);
 
-    internal static BudgetCategoryDetail ToCategoryDetail(BudgetCategory category) =>
+    private static BudgetCategoryDetail ToCategoryDetail(BudgetCategory category) =>
         new(
             category.Id,
             category.Name,

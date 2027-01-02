@@ -40,7 +40,7 @@ internal sealed record TasksAccess(Guid UserId, bool SeesAll, IReadOnlySet<Guid>
             ? new DependencyRow(l.Id, l.Title, l.Status)
             : new DependencyRow(l.Id, null, null))];
 
-    public bool IsConfirmedOn(TaskInfo task) =>
+    private bool IsConfirmedOn(TaskInfo task) =>
         task.Assignments.Any(a => a.IsConfirmed && a.UserId == UserId);
 
     public bool HasRequestOn(TaskInfo task) =>

@@ -596,7 +596,7 @@ internal sealed class HiEventsPlatform(
     internal static string ToPlatformOrderId(int eventId, int orderId) =>
         string.Create(CultureInfo.InvariantCulture, $"{eventId}:{orderId}");
 
-    internal static (int EventId, int OrderId) ParsePlatformOrderId(string platformOrderId)
+    private static (int EventId, int OrderId) ParsePlatformOrderId(string platformOrderId)
     {
         var parts = platformOrderId.Split(':');
         if (parts.Length == 2
