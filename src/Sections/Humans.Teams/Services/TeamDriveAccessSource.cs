@@ -49,19 +49,24 @@ internal sealed class TeamDriveAccessSource(
             {
                 var memberLink = new TeamLink(memberTeam.Name, memberTeam.Slug, level.ToString());
                 foreach (var member in memberTeam.Members)
-                {
-                    if (!access.TryGetValue(member.UserId, out var existingLevel) || level > existingLevel)
-                        access[member.UserId] = level;
-                    if (!memberLinks.TryGetValue(member.UserId, out var links))
-                        memberLinks[member.UserId] = links = [];
-                    var existing = links.FindIndex(l => string.Equals(l.Slug, memberLink.Slug, StringComparison.Ordinal));
-                    if (existing < 0) links.Add(memberLink);
-                    else if (Enum.TryParse<DrivePermissionLevel>(links[existing].PermissionLevel, out var oldLevel)
-                        && level > oldLevel) links[existing] = memberLink;
-                }
+                    MergeMemberAccess(member.UserId, level, memberLink, access, memberLinks);
             }
         }
         return new(access, linkedTeams,
             memberLinks.ToDictionary(entry => entry.Key, entry => (IReadOnlyList<TeamLink>)entry.Value));
+    }
+
+    private static void MergeMemberAccess(
+        Guid memberId, DrivePermissionLevel level, TeamLink memberLink,
+        Dictionary<Guid, DrivePermissionLevel> access, Dictionary<Guid, List<TeamLink>> memberLinks)
+    {
+        if (!access.TryGetValue(memberId, out var existingLevel) || level > existingLevel)
+            access[memberId] = level;
+        if (!memberLinks.TryGetValue(memberId, out var links))
+            memberLinks[memberId] = links = [];
+        var existing = links.FindIndex(l => string.Equals(l.Slug, memberLink.Slug, StringComparison.Ordinal));
+        if (existing < 0) links.Add(memberLink);
+        else if (Enum.TryParse<DrivePermissionLevel>(links[existing].PermissionLevel, out var oldLevel)
+            && level > oldLevel) links[existing] = memberLink;
     }
 }
